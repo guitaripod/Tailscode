@@ -111,7 +111,7 @@ extension ChatViewController {
         Theme.Haptics.tap()
         let panel = GitStatusViewController(
             backend: backend, directory: viewModel.session.directory,
-            sessionID: viewModel.session.id)
+            sessionID: viewModel.session.id, context: gitContext())
         if let inspector = workspace?.inspector, inspector.isInstalled {
             panel.isBesideConversation = true
             inspector.show(panel)
@@ -122,6 +122,20 @@ extension ChatViewController {
         nav.sheetPresentationController?.detents = [.medium(), .large()]
         nav.sheetPresentationController?.prefersGrabberVisible = true
         present(nav, animated: true)
+    }
+
+    /// What the repository panel needs to tell this chat's work from another's and to open the
+    /// chat that made a commit: who this chat is, which server it is on, and every server's word
+    /// on who made what.
+    func gitContext() -> GitStatusViewController.Context {
+        GitStatusViewController.Context(
+            here: GitStrata.Here(profileID: viewModel.contextID, sessionID: viewModel.session.id),
+            place: viewModel.serverName,
+            makers: { await GitPanelSources.makers() },
+            openChat: { maker in
+                guard let url = SceneRouting.sessionURL(maker.sessionID) else { return }
+                PendingRoute.deliver(url)
+            })
     }
 
     /// Read on the same slow beat as the price, and again the moment a turn ends: an agent that

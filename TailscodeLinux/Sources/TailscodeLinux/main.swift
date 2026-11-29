@@ -173,6 +173,7 @@ Gtk.connect(UnsafeMutableRawPointer(app), "activate") {
         BackgroundAgent.hold()
         DeskSense.start()
         Summon.shared.start { mainWindow?.summonQuickAsk() }
+        KRunnerCommits.serve(on: app)
         Gtk.after(1500) { Gtk.onMain { mainWindow?.prepareQuickAsk() } }
     }
     if wantsAsk {

@@ -9,6 +9,7 @@ extension SelfTest {
     /// builds its rows, a row says the commit, how far it got and where it happened, the model's
     /// sentence sits on the first row only, and every class a row wears has a rule to wear.
     static func checkShipped() throws -> Int {
+        guard gtk_init_check() != 0 else { return 0 }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("shipped: \(label)") }

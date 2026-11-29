@@ -298,3 +298,57 @@ struct ShippedRankingTests {
         #expect(await desk.board(query: "sidebar", sources: []).rows.isEmpty)
     }
 }
+
+@Suite("What the system's own search is told")
+struct ShippedSpotlightTests {
+    @Test("each commit is one item whose identifier is its chat's own link, newest first")
+    func items() throws {
+        let items = ShippedSpotlight.items(index(history), now: noon)
+        #expect(items.count == 4)
+        let first = try #require(items.first)
+        #expect(first.title == "Make the sidebar chat menu compact")
+        #expect(first.detail == "menu is too tall · Tailscode · not pushed · 10m ago")
+        #expect(first.keywords.prefix(3) == ["e8fce608", "e8fce60833", "Tailscode"])
+        #expect(first.keywords.contains("SidebarMenu.swift"))
+        #expect(first.identifier == "tailscode://session/s3?profile=arch&commit=e8fce60833")
+        let read = try #require(ShippedSpotlight.session(in: first.identifier))
+        #expect(read.sessionID == "s3" && read.profileID == "arch")
+        #expect(URL(string: first.identifier)?.path == "/s3")
+    }
+
+    @Test("an id with a slash or a space survives the link, and anything else is not a chat")
+    func links() throws {
+        let link = try #require(ShippedSpotlight.link(sessionID: "a b/c", profileID: "p", hash: "h"))
+        #expect(ShippedSpotlight.session(in: link)?.sessionID == "a b/c")
+        #expect(ShippedSpotlight.session(in: "https://example.com/session/x") == nil)
+        #expect(ShippedSpotlight.session(in: "tailscode://agents") == nil)
+        #expect(ShippedSpotlight.link(sessionID: "", profileID: "p", hash: "h") == nil)
+    }
+
+    @Test("the digest moves when what would be indexed does, and only then")
+    func digest() {
+        let one = ShippedSpotlight.items(index(history), now: noon)
+        #expect(ShippedSpotlight.digest(one) == ShippedSpotlight.digest(ShippedSpotlight.items(index(history), now: noon)))
+        #expect(ShippedSpotlight.digest(one) != ShippedSpotlight.digest(Array(one.dropFirst())))
+    }
+
+    @Test("a fresh reading of the fleet is announced, and a held one is not")
+    func announces() async {
+        let desk = ShippedDesk(clock: { noon }, helper: { nil }, isOn: { false }, isReady: { _ in false })
+        let source = [ShippedSearch.Source(profileID: "arch", name: "arch", backend: MockBackend(work: WorkLedger(commits: history)))]
+        let heard = Counter()
+        let token = NotificationCenter.default.addObserver(forName: ShippedDesk.didLoad, object: nil, queue: nil) { _ in heard.add() }
+        defer { NotificationCenter.default.removeObserver(token) }
+        _ = await desk.index(sources: source)
+        _ = await desk.index(sources: source)
+        try? await Task.sleep(for: .milliseconds(200))
+        #expect(heard.value == 1)
+    }
+}
+
+private final class Counter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    func add() { lock.withLock { count += 1 } }
+    var value: Int { lock.withLock { count } }
+}

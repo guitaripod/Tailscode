@@ -319,6 +319,22 @@ public enum SelfTest {
         }
 
         do {
+            let checks = try checkGitStrata()
+            report("git strata: \(checks) claims hold — whose each change is, the layers git draws and the chats inside them")
+        } catch {
+            report("git strata: \(error)")
+            failures += 1
+        }
+
+        do {
+            let checks = try checkRunner()
+            report("runner: \(checks) claims hold — KRunner is answered with the commits typed for, each running its chat")
+        } catch {
+            report("runner: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkShipped()
             report("shipped: \(checks) claims hold — a commit opens its chat, the model's pick leads, the offer asks once")
         } catch {

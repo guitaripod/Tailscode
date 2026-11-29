@@ -143,6 +143,11 @@ extension SelfTest {
         do {
             switch name {
             case "party": report("party: \(try checkPartyCards()) claims hold")
+            case "git":
+                report("git: \(try checkGit()) claims hold")
+                report("git strata: \(try checkGitStrata()) claims hold")
+                report("shipped: \(try checkShipped()) claims hold")
+                report("runner: \(try checkRunner()) claims hold")
             case "terminal":
                 if let problem = try runBlocking({ await checkTerminal() }) { throw SelfTestFailure(problem) }
                 report("terminal: a shell held by a server draws what is typed and what it answers")

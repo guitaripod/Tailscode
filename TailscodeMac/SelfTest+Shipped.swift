@@ -1,5 +1,6 @@
 import AppKit
 import CodingAgentKit
+import CoreSpotlight
 import TailscodeCore
 
 extension SelfTest {
@@ -70,6 +71,62 @@ extension SelfTest {
         try claim(!SidebarRow.shippedHeader("Shipped", nil).isPressable && !SidebarRow.shippedOffer("x").isPressable, "a heading and an offer are not rows to press")
         try claim(SidebarRow.shipped(ranked.board.rows[0], namesServer: false).isPressable, "a commit is")
         try claim(ShippedDesk.shared.isMuted, "the desk is muted under a selftest, so no model is asked")
+        return checks
+    }
+}
+
+extension SelfTest {
+    /// The repository panel and the system's ways in, proved on this Mac: the panel's layers and
+    /// owners from the fixture repository, the Services menu entry the Info.plist declares and the
+    /// words it hands over, and a Spotlight result read back into the chat it names.
+    static func checkGitStrata() throws -> Int {
+        var checks = 0
+        func claim(_ holds: Bool, _ words: String) throws {
+            guard holds else { throw SelfTestFailure("git strata case failed: \(words)") }
+            checks += 1
+        }
+        let panel = GitPanelViewController(
+            state: GitStrataDemo.state(), title: GitStrataDemo.hereTitle, here: GitStrataDemo.here,
+            herePlace: "desk", known: GitStrataDemo.makers(), makers: nil, openChat: { _ in },
+            patch: { _ in nil }, commit: { _ in nil }, openDiff: { _, _, _ in })
+        panel.loadView()
+        panel.view.layoutSubtreeIfNeeded()
+        let said = panel.said
+        try claim(said.first == "reconnect-backoff", "the panel leads with the branch")
+        try claim(said.contains("origin/reconnect-backoff · fetched 40m ago"), "the header's table is one line")
+        try claim(said.contains("This chat") && said.contains("“Tests time out on CI” · running") && said.contains("Not traced to a chat"), "the working tree is read by whose it is")
+        try claim(said.contains("Not pushed · 2") && said.contains("origin/reconnect-backoff") && said.contains("v2.3 · 3d ago"), "the history is its layers")
+        try claim(said.contains("Fix the flaky WebSocket reconnect test") && said.contains("Why do drops say nothing"), "inside a layer, the chats that made its commits")
+        try claim(said.contains("Hold the socket open across a suspend"), "a commit is its subject's first clause")
+        try claim(!said.contains { $0.contains("9f3a21c8") }, "no row leads with a hash")
+
+        let services = Bundle.main.infoDictionary?["NSServices"] as? [[String: Any]] ?? []
+        try claim(services.contains { $0["NSMessage"] as? String == "findChat" }, "the Services menu entry is declared")
+        try claim(MacServices.shared.responds(to: NSSelectorFromString("findChat:userData:error:")), "and answered")
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("tailscode.selftest.services"))
+        pasteboard.clearContents()
+        pasteboard.setString("  e8fce608  \nsecond line", forType: .string)
+        var found: [String] = []
+        MacServices.shared.onFind = { found.append($0) }
+        defer { MacServices.shared.onFind = nil }
+        var refusal: NSString = ""
+        MacServices.shared.findChat(pasteboard, userData: nil, error: &refusal)
+        try claim(found == ["e8fce608"], "the service hands over the selection's first line, trimmed")
+        pasteboard.clearContents()
+        pasteboard.setString("   ", forType: .string)
+        MacServices.shared.findChat(pasteboard, userData: nil, error: &refusal)
+        try claim(found.count == 1 && refusal.length > 0, "an empty selection is refused in words")
+        pasteboard.releaseGlobally()
+
+        guard let link = ShippedSpotlight.link(sessionID: "s3", profileID: "arch", hash: "e8fce608") else {
+            throw SelfTestFailure("git strata case failed: a link is made")
+        }
+        let activity = NSUserActivity(activityType: CSSearchableItemActionType)
+        activity.userInfo = [CSSearchableItemActivityIdentifier: link]
+        try claim(CommitSpotlight.link(from: activity)?.absoluteString == link, "a Spotlight result is the chat's own link")
+        try claim(CommitSpotlight.link(from: NSUserActivity(activityType: "elsewhere")) == nil, "and nothing else is")
+        let item = CommitSpotlight.searchable(ShippedSpotlight.items(ShippedDemo.index()).first!)
+        try claim(item.domainIdentifier == ShippedSpotlight.domain && item.attributeSet.title != nil, "an item carries the commit's words")
         return checks
     }
 }

@@ -123,6 +123,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         PushRegistrar.reregisterIfNeeded()
         UpdateMonitor.checkIfDue()
         HapticEngine.shared.prepare()
+        CommitSpotlight.cameForward(sources: GitPanelSources.sources)
         ReviewPromptCoordinator.shared.appDidBecomeActive()
     }
 

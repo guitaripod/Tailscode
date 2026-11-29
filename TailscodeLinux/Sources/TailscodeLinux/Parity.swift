@@ -31,6 +31,7 @@ enum ParityManifest {
         case .forkSession: return .implemented("forkSession")
         case .transcriptSearch: return .implemented("runTranscriptSearch")
         case .shippedSearch: return .implemented("runShippedSearch")
+        case .systemSearch: return .implemented("KRunnerCommits")
         case .listFilter: return .implemented("searchEntry")
         case .autoOpenLastSession: return .implemented("lastSession")
         case .chatTrail: return .implemented("stepTrail")

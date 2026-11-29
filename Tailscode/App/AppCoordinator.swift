@@ -164,6 +164,9 @@ final class AppCoordinator: NSObject {
             if let state = ProcessInfo.processInfo.environment["TAILSCODE_SHIPPED"] {
                 openShippedForDebug(state: state)
             }
+            if ProcessInfo.processInfo.environment["TAILSCODE_GIT_STRATA"] != nil {
+                openGitStrataForDebug()
+            }
             if CommandLine.arguments.contains("--tour") { TourDriver.start(in: window) }
             if CommandLine.arguments.contains("--preview-tour") {
                 TourDriver.startPreview(in: window)
@@ -253,6 +256,27 @@ final class AppCoordinator: NSObject {
                 if let primary = try? await backend.usageQuota() { quotas.append(primary) }
                 if let extra = try? await backend.additionalUsageQuotas() { quotas += extra }
                 UsageWidgetStore.writeLive(quotas, reload: false)
+            }
+        }
+
+        /// `TAILSCODE_GIT_STRATA=1` opens the repository panel on a fixture repository with every
+        /// layer and every kind of row, as the sheet a chat presents it in.
+        private func openGitStrataForDebug() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                let panel = GitStatusViewController(
+                    staged: GitStrataDemo.state(),
+                    context: GitStatusViewController.Context(
+                        here: GitStrataDemo.here, place: "desk",
+                        makers: { GitStrataDemo.makers() },
+                        openChat: { maker in
+                            MidgarLog.info("git strata opens \(maker.title)", category: .session)
+                        }))
+                let nav = UINavigationController(rootViewController: panel)
+                nav.modalPresentationStyle = .pageSheet
+                nav.sheetPresentationController?.detents = [.medium(), .large()]
+                nav.sheetPresentationController?.selectedDetentIdentifier = .large
+                nav.sheetPresentationController?.prefersGrabberVisible = true
+                self?.window.rootViewController?.present(nav, animated: false)
             }
         }
 

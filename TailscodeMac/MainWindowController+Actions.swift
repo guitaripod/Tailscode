@@ -390,14 +390,29 @@ extension MainWindowController {
 
     /// The repository behind the branch on the band, in a popover off the band itself. A path or a
     /// commit inside it opens in a window, because a diff outlives the popover that offered it.
-    func presentGit(for pane: TranscriptViewController) {
-        guard let git = pane.git, let backend = pane.gitBackend, let entry = pane.currentEntry
+    func presentGit(for pane: TranscriptViewController, staged: Bool = false) {
+        guard let live = pane.git, let backend = pane.gitBackend, let entry = pane.currentEntry
         else { return }
         gitPopover?.close()
         let directory = entry.session.directory
         let sessionID = entry.session.id
+        let git = staged ? GitStrataDemo.state() : live
         let panel = GitPanelViewController(
-            state: git, title: entry.session.title,
+            state: git, title: staged ? GitStrataDemo.hereTitle : entry.session.title,
+            here: staged
+                ? GitStrataDemo.here
+                : GitStrata.Here(profileID: entry.profileID, sessionID: entry.session.id),
+            herePlace: staged ? "desk" : entry.profileName,
+            known: staged ? GitStrataDemo.makers() : nil,
+            makers: {
+                if staged { return GitStrataDemo.makers() }
+                let sources = await MainActor.run { ShippedSearch.Source.fleet() }
+                return GitStrata.makers(in: await ShippedDesk.shared.index(sources: sources))
+            },
+            openChat: { [weak self] maker in
+                self?.gitPopover?.close()
+                self?.sidebar.openSearchResult(profileID: maker.profileID, sessionID: maker.sessionID)
+            },
             patch: { row in
                 try? await backend.gitPatch(
                     directory: directory, sessionID: sessionID, path: row.path, staged: row.staged)?

@@ -31,6 +31,7 @@ enum SceneRouting {
     }
 
     static func url(from activity: NSUserActivity) -> URL? {
+        if let link = CommitSpotlight.link(from: activity) { return link }
         guard activity.activityType == activityType,
             let raw = activity.userInfo?[urlKey] as? String
         else { return nil }

@@ -233,6 +233,14 @@ enum SelfTest {
         }
 
         do {
+            let checks = try checkGitStrata()
+            report("git strata: \(checks) claims hold — layers, whose, the Services entry and Spotlight's way back")
+        } catch {
+            report("git strata: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkShipped()
             report("shipped: \(checks) claims hold — a commit opens its chat, the model's pick leads, the offer asks once")
         } catch {

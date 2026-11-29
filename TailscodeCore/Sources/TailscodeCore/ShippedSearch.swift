@@ -302,7 +302,7 @@ public enum ShippedSearch {
 
     /// Six or more hex digits with a digit among them: a word that could be a hash and is
     /// unlikely to be a word.
-    static func isHash(_ word: String) -> Bool {
+    public static func isHash(_ word: String) -> Bool {
         word.count >= 6 && word.count <= 40 && word.allSatisfy(\.isHexDigit)
             && word.contains(where: \.isNumber)
     }

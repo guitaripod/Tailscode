@@ -30,19 +30,46 @@ final class GitPanelViewController: NSViewController {
     private let patch: @Sendable (GitRow) async -> String?
     private let commit: @Sendable (GitCommitRow) async -> String?
     private var openDiff: ((String, String, @escaping @Sendable () async -> String?) -> Void)?
+    private let here: GitStrata.Here?
+    private let herePlace: String
+    private let makers: (@Sendable () async -> [String: GitStrata.Maker])?
+    private let openChat: ((GitStrata.Maker) -> Void)?
+    /// Who made the commits as far as is known when the panel opens: the desk's held ledgers
+    /// unless the opener knows better, as a fixture does.
+    private let known: [String: GitStrata.Maker]?
+    private let history = FillingStack()
+    private var makersTask: Task<Void, Never>?
+    /// What the panel says, for a check: every line it drew, top to bottom.
+    private(set) var said: [String] = []
 
+    /// - Parameters:
+    ///   - here: the conversation the panel is opened from, so its own work reads as its own.
+    ///   - makers: asks every server which conversation made which commit. The panel is drawn
+    ///     with what is already held and its history is drawn again when the answer lands.
+    ///   - openChat: opens the conversation a run of commits or a group of changes belongs to.
     init(
-        state: GitState, title: String, patch: @escaping @Sendable (GitRow) async -> String?,
+        state: GitState, title: String, here: GitStrata.Here? = nil, herePlace: String = "",
+        known: [String: GitStrata.Maker]? = nil,
+        makers: (@Sendable () async -> [String: GitStrata.Maker])? = nil,
+        openChat: ((GitStrata.Maker) -> Void)? = nil,
+        patch: @escaping @Sendable (GitRow) async -> String?,
         commit: @escaping @Sendable (GitCommitRow) async -> String?,
         openDiff: @escaping (String, String, @escaping @Sendable () async -> String?) -> Void
     ) {
         self.state = state
         self.chatTitle = title
+        self.here = here
+        self.herePlace = herePlace
+        self.makers = makers
+        self.known = known
+        self.openChat = openChat
         self.patch = patch
         self.commit = commit
         self.openDiff = openDiff
         super.init(nibName: nil, bundle: nil)
     }
+
+    deinit { makersTask?.cancel() }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
@@ -56,6 +83,9 @@ final class GitPanelViewController: NSViewController {
     /// has no fitting height of its own — pinning it to the container's four edges asks for zero.
     /// So the column's height is tied to the scroll below the cap, which is what makes the panel
     /// as tall as what is in it and no taller than the cap allows.
+    /// The tie is weaker than a label's hold on its own height: at the strength of that hold a
+    /// column taller than the cap was squeezed into it, every row a few points short, where it
+    /// should have scrolled.
     override func loadView() {
         let column = FillingStack()
         column.spacing = MacTheme.Spacing.m
@@ -63,14 +93,24 @@ final class GitPanelViewController: NSViewController {
             top: MacTheme.Spacing.m, left: MacTheme.Spacing.m, bottom: MacTheme.Spacing.m,
             right: MacTheme.Spacing.m)
 
+        let held = known ?? GitStrata.makers(in: ShippedDesk.shared.held)
+        let strata = GitStrata(state: state, makers: held, here: here, herePlace: herePlace)
         column.addArrangedSubview(header())
-        for section in state.sections { column.addArrangedSubview(files(section)) }
+        if strata.knowsOwners {
+            column.addArrangedSubview(now(strata))
+        } else {
+            for section in state.sections { column.addArrangedSubview(files(section)) }
+        }
         if let note {
             column.addArrangedSubview(
                 RowKit.wrapping(
                     note, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel))
         }
-        if !state.commits.isEmpty { column.addArrangedSubview(commits()) }
+        if !strata.isEmpty {
+            history.addArrangedSubview(layers(strata))
+            column.addArrangedSubview(history)
+            loadMakers(unless: held)
+        }
 
         let clip = RowKit.FlippedClip()
         clip.drawsBackground = false
@@ -96,7 +136,7 @@ final class GitPanelViewController: NSViewController {
             scroll.heightAnchor.constraint(lessThanOrEqualToConstant: 580),
         ])
         let fit = scroll.heightAnchor.constraint(equalTo: column.heightAnchor)
-        fit.priority = .defaultHigh
+        fit.priority = .defaultLow
         fit.isActive = true
         view = container
     }
@@ -153,21 +193,16 @@ final class GitPanelViewController: NSViewController {
             ])
             views.append(box)
         }
-        for fact in state.facts {
-            let key = RowKit.label(
-                fact.label, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
-            key.setContentHuggingPriority(.defaultHigh, for: .horizontal)
-            let value = RowKit.label(
-                fact.value, font: MacTheme.Ramp.font(.panelFootnote),
-                color: fact.tone == .neutral ? MacTheme.Color.label : fact.tone.color)
-            value.lineBreakMode = .byTruncatingMiddle
-            value.alignment = .right
-            let row = NSStackView(views: [key, value])
-            row.orientation = .horizontal
-            row.spacing = MacTheme.Spacing.m
-            row.distribution = .fill
-            views.append(row)
+        let provenance = GitStrata.provenance(state)
+        if !provenance.isEmpty {
+            let line = RowKit.label(
+                provenance, font: MacTheme.Ramp.font(.panelFootnote),
+                color: MacTheme.Color.secondaryLabel)
+            line.lineBreakMode = .byTruncatingMiddle
+            line.toolTip = state.facts.map { $0.label + "  " + $0.value }.joined(separator: "\n")
+            views.append(line)
         }
+        said = [state.title, state.sync, state.summary, provenance].filter { !$0.isEmpty }
         return card(views)
     }
 
@@ -175,15 +210,25 @@ final class GitPanelViewController: NSViewController {
         var views: [NSView] = [
             heading(section.title, trailing: "\(section.rows.count)", tone: section.tone)
         ]
-        for row in section.rows {
+        for row in section.rows { views.append(fileLine(row)) }
+        return card(views)
+    }
+
+    /// One changed path: what happened to it, its name and where it lives, and how much moved.
+    private func fileLine(_ row: GitRow, saysStaged: Bool = false) -> NSView {
+        do {
             let glyph = RowKit.label(
                 row.kind.glyph, font: MacTheme.Ramp.font(.toolOutput), color: row.tone.color)
             glyph.setContentHuggingPriority(.required, for: .horizontal)
             let name = RowKit.label(
                 row.name, font: MacTheme.Ramp.font(.panelLabel), color: MacTheme.Color.label)
             name.lineBreakMode = .byTruncatingMiddle
+            var whereabouts = row.original.map { "← \($0)" } ?? row.folder
+            if saysStaged, row.staged {
+                whereabouts += (whereabouts.isEmpty ? "" : " · ") + Localized.text("staged")
+            }
             let place = RowKit.label(
-                row.original.map { "← \($0)" } ?? row.folder, font: MacTheme.Ramp.font(.panelFootnote),
+                whereabouts, font: MacTheme.Ramp.font(.panelFootnote),
                 color: MacTheme.Color.secondaryLabel)
             place.lineBreakMode = .byTruncatingHead
             let counts = NSTextField(labelWithAttributedString: Self.counts(row))
@@ -193,38 +238,159 @@ final class GitPanelViewController: NSViewController {
             line.orientation = .horizontal
             line.spacing = MacTheme.Spacing.s
             line.toolTip = row.spoken
-            views.append(ClickRow(line, label: row.spoken) { [weak self] in self?.open(row) })
+            said.append(row.name)
+            return ClickRow(line, label: row.spoken) { [weak self] in self?.open(row) }
+        }
+    }
+
+    /// The working tree by whose it is: this conversation's changes, each other conversation's
+    /// under its name (a press goes to it), and last what no conversation's edit explains.
+    private func now(_ strata: GitStrata) -> NSView {
+        var views: [NSView] = [heading(Localized.text("NOW"), trailing: nil, tone: .neutral)]
+        for group in strata.now {
+            let mark = RowKit.label("●", font: MacTheme.Ramp.font(.panelFootnote), color: group.tone.color)
+            mark.setContentHuggingPriority(.required, for: .horizontal)
+            let title = RowKit.label(
+                group.title, font: MacTheme.Ramp.font(.cardTitle), color: MacTheme.Color.label)
+            title.lineBreakMode = .byTruncatingTail
+            let count = RowKit.label(
+                group.count, font: MacTheme.Ramp.font(.panelFootnote),
+                color: MacTheme.Color.secondaryLabel)
+            count.setContentHuggingPriority(.required, for: .horizontal)
+            let line = NSStackView(views: [mark, title, NSView(), count])
+            line.orientation = .horizontal
+            line.spacing = MacTheme.Spacing.s
+            said.append(group.title)
+            if let maker = group.opens, let openChat {
+                line.toolTip = Localized.text("Open “%@”", maker.title)
+                views.append(ClickRow(line, label: group.title) { openChat(maker) })
+            } else {
+                views.append(line)
+            }
+            for row in group.rows { views.append(fileLine(row, saysStaged: true)) }
         }
         return card(views)
     }
 
-    private func commits() -> NSView {
-        var views: [NSView] = [
-            heading(Localized.text("RECENT COMMITS"), trailing: nil, tone: .neutral)
-        ]
-        for entry in state.commits.prefix(20) {
-            let hash = RowKit.label(
-                entry.short, font: MacTheme.Ramp.font(.toolOutput),
-                color: entry.isHead ? MacTheme.Color.accent : MacTheme.Color.secondaryLabel)
-            hash.setContentHuggingPriority(.required, for: .horizontal)
-            let subject = RowKit.label(
-                entry.subject, font: MacTheme.Ramp.font(.panelLabel), color: MacTheme.Color.label)
-            subject.lineBreakMode = .byTruncatingTail
-            let age = RowKit.label(
-                entry.age, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
-            age.setContentHuggingPriority(.required, for: .horizontal)
-            let line = NSStackView(views: [hash, subject, NSView(), age])
-            line.orientation = .horizontal
-            line.spacing = MacTheme.Spacing.s
-            var tip = [entry.short, entry.author, entry.age]
-            if !entry.refs.isEmpty { tip.append(entry.refs.joined(separator: ", ")) }
-            line.toolTip = tip.joined(separator: " · ")
-            views.append(
-                ClickRow(line, label: ([entry.subject] + tip).joined(separator: " · ")) {
-                    [weak self] in self?.open(entry)
-                })
+    /// The history as layers: a line where each one begins, and under it the conversations whose
+    /// commits are in it. A conversation's name opens the conversation; a commit opens its change.
+    private func layers(_ strata: GitStrata) -> NSView {
+        var views: [NSView] = []
+        for stratum in strata.strata {
+            views.append(StratumLine(stratum))
+            said.append(stratum.title)
+            for run in stratum.runs { views.append(contentsOf: lines(for: run)) }
         }
         return card(views)
+    }
+
+    private func lines(for run: GitStrata.Run) -> [NSView] {
+        let mark = RowKit.label(
+            run.maker == nil ? "○" : "◆", font: MacTheme.Ramp.font(.panelFootnote),
+            color: run.maker == nil ? MacTheme.Color.tertiaryLabel : MacTheme.Color.mark)
+        mark.setContentHuggingPriority(.required, for: .horizontal)
+        let title = RowKit.label(
+            run.title, font: MacTheme.Ramp.font(run.maker == nil ? .panelLabel : .cardTitle),
+            color: MacTheme.Color.label)
+        title.lineBreakMode = .byTruncatingTail
+        title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let trailing = RowKit.label(
+            run.trailing, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
+        trailing.setContentHuggingPriority(.required, for: .horizontal)
+        trailing.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let head = NSStackView(views: [mark, title, NSView(), trailing])
+        head.orientation = .horizontal
+        head.spacing = MacTheme.Spacing.s
+        said.append(run.title)
+        guard let maker = run.maker else {
+            guard let only = run.commits.first else { return [head] }
+            head.toolTip = Self.tip(only)
+            return [ClickRow(head, label: run.spoken) { [weak self] in self?.open(only) }]
+        }
+        var views: [NSView] = []
+        if !run.isHere, let openChat {
+            head.toolTip = Localized.text("Open “%@”", maker.title)
+            views.append(ClickRow(head, label: run.spoken) { openChat(maker) })
+        } else {
+            views.append(head)
+        }
+        var hidden: [NSView] = []
+        for (index, entry) in run.commits.enumerated() {
+            let line = commitLine(entry)
+            if index >= run.atRest.count {
+                line.isHidden = true
+                hidden.append(line)
+            }
+            views.append(line)
+        }
+        if let more = run.more {
+            let label = RowKit.label(
+                more, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.tertiaryLabel)
+            let line = NSStackView(views: [Self.indent(), label, NSView()])
+            line.orientation = .horizontal
+            line.spacing = MacTheme.Spacing.s
+            let own = WeakRow()
+            let reveal = ClickRow(line, label: more) {
+                for view in hidden { view.isHidden = false }
+                own.row?.isHidden = true
+            }
+            own.row = reveal
+            views.append(reveal)
+        }
+        return views
+    }
+
+    /// One commit under its conversation: what it changed and how long ago. The hash is in the
+    /// hover, for the day someone needs it.
+    private func commitLine(_ entry: GitCommitRow) -> NSView {
+        let subject = RowKit.label(
+            GitStrata.line(entry), font: MacTheme.Ramp.font(.panelLabel),
+            color: MacTheme.Color.secondaryLabel)
+        subject.lineBreakMode = .byTruncatingTail
+        subject.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let age = RowKit.label(
+            entry.age, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.tertiaryLabel)
+        age.setContentHuggingPriority(.required, for: .horizontal)
+        age.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let line = NSStackView(views: [Self.indent(), subject, NSView(), age])
+        line.orientation = .horizontal
+        line.spacing = MacTheme.Spacing.s
+        line.toolTip = Self.tip(entry)
+        said.append(GitStrata.line(entry))
+        return ClickRow(line, label: GitStrata.line(entry) + ", " + entry.age) { [weak self] in
+            self?.open(entry)
+        }
+    }
+
+    private static func indent() -> NSView {
+        let space = NSView()
+        space.translatesAutoresizingMaskIntoConstraints = false
+        space.widthAnchor.constraint(equalToConstant: 10).isActive = true
+        return space
+    }
+
+    private static func tip(_ entry: GitCommitRow) -> String {
+        var parts = [entry.short, entry.author, entry.age]
+        if !entry.refs.isEmpty { parts.append(entry.refs.joined(separator: ", ")) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Asks who made the commits and draws the history again when the answer differs from what
+    /// was held when the panel opened.
+    private func loadMakers(unless held: [String: GitStrata.Maker]) {
+        guard let makers else { return }
+        makersTask = Task { [weak self] in
+            let found = await makers()
+            guard !Task.isCancelled, let self, found != held else { return }
+            for view in self.history.arrangedSubviews {
+                self.history.removeArrangedSubview(view)
+                view.removeFromSuperview()
+            }
+            self.history.addArrangedSubview(
+                self.layers(
+                    GitStrata(
+                        state: self.state, makers: found, here: self.here, herePlace: self.herePlace)))
+        }
     }
 
     private func open(_ row: GitRow) {
@@ -523,5 +689,55 @@ final class GitDiffWindowController: NSWindowController {
                     attributes: [.foregroundColor: colour, .font: mono]))
         }
         return result
+    }
+}
+
+/// A row a closure made before the row existed can still reach, without keeping it alive.
+@MainActor
+private final class WeakRow {
+    weak var row: NSView?
+}
+
+/// The line a layer begins at: a short rule, the layer's name in its own ink, and the rule carried
+/// to the edge.
+final class StratumLine: NSView {
+    init(_ stratum: GitStrata.Stratum) {
+        super.init(frame: .zero)
+        let ink = stratum.tone.color
+        let name = RowKit.label(
+            stratum.title.uppercased(), font: MacTheme.Ramp.font(.sectionLabel), color: ink)
+        name.lineBreakMode = .byTruncatingMiddle
+        name.setContentHuggingPriority(.required, for: .horizontal)
+        let lead = Self.rule(ink)
+        let rest = Self.rule(ink)
+        lead.widthAnchor.constraint(equalToConstant: 12).isActive = true
+        rest.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        let row = NSStackView(views: [lead, name, rest])
+        row.orientation = .horizontal
+        row.spacing = MacTheme.Spacing.s
+        row.alignment = .centerY
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
+        NSLayoutConstraint.activate([
+            row.leadingAnchor.constraint(equalTo: leadingAnchor),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: MacTheme.Spacing.s),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2),
+        ])
+        setAccessibilityElement(true)
+        setAccessibilityRole(.staticText)
+        setAccessibilityLabel(stratum.title)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    private static func rule(_ ink: NSColor) -> NSView {
+        let rule = NSView()
+        rule.wantsLayer = true
+        rule.layer?.backgroundColor = ink.withAlphaComponent(0.35).cgColor
+        rule.translatesAutoresizingMaskIntoConstraints = false
+        rule.heightAnchor.constraint(equalToConstant: 1).isActive = true
+        return rule
     }
 }

@@ -848,3 +848,4 @@ long tailscode_soak_rows(void);
 #include "desk.h"
 #include "termview.h"
 #include "hovertip.h"
+#include "runner.h"

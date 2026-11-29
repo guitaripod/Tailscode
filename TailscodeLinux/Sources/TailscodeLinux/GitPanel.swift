@@ -29,24 +29,60 @@ extension GitTone {
 /// any path to what actually changed in it. Nothing here writes: staging or committing from a
 /// remote client is a change nobody reviewed on the machine that has to live with it.
 enum GitPanel {
+    /// - Parameters:
+    ///   - here: the conversation the panel is opened from, so its own work reads as its own.
+    ///   - makers: asks every server which conversation made which commit. The panel is drawn
+    ///     with what is already held and its history is drawn again when the answer lands.
+    ///   - openChat: opens the conversation a run of commits or a group of changes belongs to.
     static func present(
         parent: UnsafeMutablePointer<GtkWidget>?, state: GitState, title: String,
+        here: GitStrata.Here? = nil, herePlace: String = "",
+        makers: (@Sendable () async -> [String: GitStrata.Maker])? = nil,
+        openChat: (@Sendable (GitStrata.Maker) -> Void)? = nil,
         patch: @escaping @Sendable (GitRow) async -> String?,
         commit: @escaping @Sendable (GitCommitRow) async -> String?
     ) {
         let (window, content) = Dialogs.window(
             title: Localized.text("Repository"), parent: parent, width: 560)
+        let held = GitStrata.makers(in: ShippedDesk.shared.held)
+        let strata = GitStrata(state: state, makers: held, here: here, herePlace: herePlace)
 
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 12)
         gtk_box_append(ptr(column), header(state, title: title))
-        for section in state.sections {
-            gtk_box_append(ptr(column), files(section, parent: window, patch: patch))
+        if strata.knowsOwners {
+            gtk_box_append(
+                ptr(column), now(strata, parent: window, patch: patch, openChat: openChat))
+        } else {
+            for section in state.sections {
+                gtk_box_append(ptr(column), files(section, parent: window, patch: patch))
+            }
         }
         if let note = note(state) {
             gtk_box_append(ptr(column), Gtk.label(note, css: "usage-source", wrap: true))
         }
-        if !state.commits.isEmpty {
-            gtk_box_append(ptr(column), commits(state, parent: window, commit: commit))
+        if !strata.isEmpty {
+            let history = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+            gtk_box_append(
+                ptr(history), layers(strata, parent: window, commit: commit, openChat: openChat))
+            gtk_box_append(ptr(column), history)
+            if let makers {
+                let historyHold = Gtk.WeakWidget(history)
+                let windowHold = Gtk.WeakWidget(window)
+                Task {
+                    let found = await makers()
+                    guard found != held else { return }
+                    Gtk.onMain {
+                        guard let history = historyHold.widget, let window = windowHold.widget
+                        else { return }
+                        Gtk.removeChildren(of: history)
+                        gtk_box_append(
+                            ptr(history),
+                            layers(
+                                GitStrata(state: state, makers: found, here: here, herePlace: herePlace),
+                                parent: window, commit: commit, openChat: openChat))
+                    }
+                }
+            }
         }
 
         let scroller = gtk_scrolled_window_new()!
@@ -97,6 +133,7 @@ enum GitPanel {
             }.joined(separator: "<span alpha='45%'> · </span>"), css: "usage-detail-key",
             wrap: false)
         gtk_label_set_xalign(op(summary), 0)
+        gtk_label_set_selectable(op(summary), 0)
         gtk_box_append(ptr(card), summary)
 
         if let alert = state.alert {
@@ -106,6 +143,12 @@ enum GitPanel {
             gtk_box_append(ptr(card), banner)
         }
 
+        let provenance = GitStrata.provenance(state)
+        let details = gtk_expander_new(
+            provenance.isEmpty ? Localized.text("Details") : provenance)!
+        Gtk.addClass(details, "git-details")
+        let facts = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
+        Gtk.margins(facts, top: 4)
         for fact in state.facts {
             let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
             let key = Gtk.label(fact.label, css: "usage-detail-key", selectable: false)
@@ -117,8 +160,10 @@ enum GitPanel {
                 selectable: true)
             gtk_label_set_ellipsize(op(value), PANGO_ELLIPSIZE_MIDDLE)
             gtk_box_append(ptr(row), value)
-            gtk_box_append(ptr(card), row)
+            gtk_box_append(ptr(facts), row)
         }
+        gtk_expander_set_child(op(details), facts)
+        gtk_box_append(ptr(card), details)
         return card
     }
 
@@ -138,8 +183,20 @@ enum GitPanel {
         gtk_box_append(ptr(heading), count)
         gtk_box_append(ptr(card), heading)
 
-        let parentHold = Gtk.WeakWidget(parent)
         for entry in section.rows {
+            gtk_box_append(ptr(card), fileRow(entry, parent: parent, patch: patch))
+        }
+        return card
+    }
+
+    /// One changed path: what happened to it, its name and where it lives, and how much moved.
+    /// A press opens what changed in it.
+    static func fileRow(
+        _ entry: GitRow, parent: UnsafeMutablePointer<GtkWidget>, says staged: Bool = false,
+        patch: @escaping @Sendable (GitRow) async -> String?
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        let parentHold = Gtk.WeakWidget(parent)
+        do {
             let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
             Gtk.addClass(row, "git-row")
             let glyph = Gtk.label(entry.kind.glyph, css: entry.tone.css, selectable: false)
@@ -147,7 +204,11 @@ enum GitPanel {
             gtk_widget_set_size_request(glyph, 14, -1)
             gtk_box_append(ptr(row), glyph)
 
-            let path = Gtk.markupLabel(name(of: entry), css: "usage-gauge-label", wrap: false)
+            let words =
+                staged && entry.staged
+                ? name(of: entry) + " <span alpha='55%'>· " + PangoMarkdown.escape(Localized.text("staged")) + "</span>"
+                : name(of: entry)
+            let path = Gtk.markupLabel(words, css: "usage-gauge-label", wrap: false)
             gtk_label_set_ellipsize(op(path), PANGO_ELLIPSIZE_MIDDLE)
             gtk_label_set_xalign(op(path), 0)
             gtk_widget_set_hexpand(path, 1)
@@ -167,53 +228,8 @@ enum GitPanel {
                         subtitle: entry.path, load: { await patch(entry) })
                 }
             }
-            gtk_box_append(ptr(card), row)
+            return row
         }
-        return card
-    }
-
-    private static func commits(
-        _ state: GitState, parent: UnsafeMutablePointer<GtkWidget>,
-        commit: @escaping @Sendable (GitCommitRow) async -> String?
-    ) -> UnsafeMutablePointer<GtkWidget> {
-        let card = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
-        Gtk.addClass(card, "usage-card")
-        let title = Gtk.label(Localized.text("RECENT COMMITS"), css: "git-neutral", selectable: false)
-        gtk_label_set_xalign(op(title), 0)
-        gtk_box_append(ptr(card), title)
-
-        let parentHold = Gtk.WeakWidget(parent)
-        for entry in state.commits.prefix(20) {
-            let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-            Gtk.addClass(row, "git-row")
-            let hash = Gtk.label(entry.short, css: entry.isHead ? "git-added" : "spend-caption", selectable: false)
-            gtk_label_set_ellipsize(op(hash), PANGO_ELLIPSIZE_NONE)
-            gtk_widget_set_size_request(hash, 66, -1)
-            gtk_label_set_xalign(op(hash), 0)
-            gtk_box_append(ptr(row), hash)
-            let subject = Gtk.label(entry.subject, css: "usage-gauge-label", selectable: false)
-            gtk_label_set_ellipsize(op(subject), PANGO_ELLIPSIZE_END)
-            gtk_label_set_xalign(op(subject), 0)
-            gtk_widget_set_hexpand(subject, 1)
-            gtk_box_append(ptr(row), subject)
-            let age = Gtk.label(entry.age, css: "spend-caption", selectable: false)
-            gtk_label_set_ellipsize(op(age), PANGO_ELLIPSIZE_NONE)
-            gtk_box_append(ptr(row), age)
-            var tip = [entry.short, entry.author, entry.age]
-            if !entry.refs.isEmpty { tip.append(entry.refs.joined(separator: ", ")) }
-            Tip.set(row, tip.joined(separator: " · "))
-            Gtk.onRelease(row) {
-                Gtk.onMain {
-                    guard let held = parentHold.widget else { return }
-                    GitDiffWindow.present(
-                        parent: held, title: entry.subject,
-                        subtitle: "\(entry.short) · \(entry.author) · \(entry.age)",
-                        load: { await commit(entry) })
-                }
-            }
-            gtk_box_append(ptr(card), row)
-        }
-        return card
     }
 
     private static func note(_ state: GitState) -> String? {

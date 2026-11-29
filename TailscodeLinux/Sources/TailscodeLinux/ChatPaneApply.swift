@@ -452,9 +452,21 @@ extension ChatPane {
             guard let git, let backend, let entry else { return }
             let directory = entry.session.directory
             let sessionID = entry.session.id
+            let window = host
             GitPanel.present(
                 parent: host?.windowWidget, state: git,
                 title: entry.session.title,
+                here: GitStrata.Here(profileID: entry.profileID, sessionID: entry.session.id),
+                herePlace: entry.profileName,
+                makers: {
+                    GitStrata.makers(
+                        in: await ShippedDesk.shared.index(sources: await MainWindow.shippedSources()))
+                },
+                openChat: { maker in
+                    Gtk.onMain {
+                        window?.openSearchResult(profileID: maker.profileID, sessionID: maker.sessionID)
+                    }
+                },
                 patch: { row in
                     guard let observer = backend as? any GitObservingBackend else { return nil }
                     return try? await observer.gitPatch(

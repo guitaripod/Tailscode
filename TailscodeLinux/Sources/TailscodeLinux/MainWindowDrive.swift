@@ -208,6 +208,20 @@ extension MainWindow {
                 FileHandle.standardOutput.write(
                     Data("SHIPPED \(state.rawValue) rows=\(scene.board.rows.count) of \(scene.board.total)\n".utf8))
             }
+        case "shippedplace":
+            ShippedDesk.shared.place(ShippedDemo.index())
+            FileHandle.standardOutput.write(Data("SHIPPEDPLACE \(ShippedDesk.shared.held?.entries.count ?? 0)\n".utf8))
+        case "gitstrata":
+            GitPanel.present(
+                parent: self.windowWidget, state: GitStrataDemo.state(owners: argument != "plain"),
+                title: GitStrataDemo.hereTitle, here: GitStrataDemo.here, herePlace: "desk",
+                makers: { GitStrataDemo.makers() },
+                openChat: { maker in
+                    FileHandle.standardOutput.write(Data("GITSTRATA open \(maker.title)\n".utf8))
+                },
+                patch: { _ in GitStrataDemo.patch },
+                commit: { _ in GitStrataDemo.patch })
+            FileHandle.standardOutput.write(Data("GITSTRATA \(argument)\n".utf8))
         case "archive":
             if let entry = self.activePane.entry {
                 let word = self.toggleArchived(entry)

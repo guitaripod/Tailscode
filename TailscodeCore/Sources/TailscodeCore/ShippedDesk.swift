@@ -13,6 +13,9 @@ public final class ShippedDesk: @unchecked Sendable {
     public static let shared = ShippedDesk()
     /// How long a ledger is believed before the servers are asked again.
     public static let indexHolds: TimeInterval = 30
+    /// Posted when a fresh reading of every server's ledger is held, so what the system's own
+    /// search knows can follow it.
+    public static let didLoad = Notification.Name("tailscode.shipped.didLoad")
 
     public enum Ranking: Sendable, Equatable {
         /// Matching's own order.
@@ -118,13 +121,14 @@ public final class ShippedDesk: @unchecked Sendable {
             return started
         }
         let found = await task.value
-        lock.withLock {
-            if loading == task {
-                loading = nil
-                index = found
-                loadedAt = clock()
-            }
+        let fresh = lock.withLock { () -> Bool in
+            guard loading == task else { return false }
+            loading = nil
+            index = found
+            loadedAt = clock()
+            return true
         }
+        if fresh, found.answers { StoreNotice.post(Self.didLoad) }
         return found
     }
 

@@ -398,6 +398,14 @@ extension MatrixStylesheet {
         .git-neutral { color: \(text); \(t(.pill)) }
         .git-neutral-ink { color: \(text); }
         .git-row { padding: 2px 4px; border-radius: 6px; }
+        .git-stratum { margin-top: 10px; margin-bottom: 2px; font-weight: 700; }
+        .git-stratum separator { background-color: alpha(currentColor, 0.35); min-height: 1px; }
+        .git-stratum-name { \(t(.pill)) letter-spacing: 0.5px; }
+        .git-run-title { color: \(text); font-weight: 700; \(t(.control)) }
+        .git-run-mark { color: \(special); }
+        .git-commit-line { color: \(textDim); \(t(.control)) }
+        .git-whose { margin-top: 6px; }
+        .git-details title, .git-details title label { color: \(textDim); \(t(.control)) }
         .git-row:hover { background-color: alpha(currentColor, 0.07); }
         .git-alert {
             color: \(warn);

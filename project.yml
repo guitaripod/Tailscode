@@ -34,6 +34,7 @@ targetTemplates:
       - path: Shared/Neural
       - path: Shared/Scenery
       - path: Shared/Media
+      - path: Shared/Spotlight
       - path: Resources/Neural/ntex
         type: folder
         buildPhase: resources
@@ -102,6 +103,13 @@ targetTemplates:
         NSLocalNetworkUsageDescription: Tailscode connects to coding-agent servers you run on your own machines, including ones on your local network.
         NSMicrophoneUsageDescription: Dictate prompts on this Mac, where your voice never leaves it, or talk to your agent in a call, where it goes over your tailnet to the server you chose and nowhere else.
         NSSpeechRecognitionUsageDescription: Dictation turns your speech into text on this Mac. Nothing you say leaves it.
+        NSServices:
+          - NSMenuItem:
+              default: Find the Chat That Made This
+            NSMessage: findChat
+            NSPortName: $(PRODUCT_NAME)
+            NSSendTypes: [public.utf8-plain-text, NSStringPboardType]
+            NSRequiredContext: {}
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.guitaripod.tailscode
@@ -133,6 +141,7 @@ targets:
       - path: Shared/Scenery
       - path: Shared/Media
       - path: Shared/Handoff
+      - path: Shared/Spotlight
       - path: Resources/Neural/ntex
         type: folder
         buildPhase: resources

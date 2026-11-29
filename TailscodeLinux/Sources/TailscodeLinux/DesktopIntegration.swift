@@ -1,5 +1,6 @@
 import CGtkShim
 import Foundation
+import TailscodeCore
 
 /// The shell shows an app's icon only when it can match the window to a desktop entry — and on
 /// Wayland the match key is the GApplication id, so the entry must be named after it exactly.
@@ -56,6 +57,9 @@ enum DesktopIntegration {
         }
         let changed = write(desktopEntry(), to: entry)
         if changed { registerLinkHandler() }
+        if write(runnerPlugin, to: data.appendingPathComponent("krunner/dbusplugins/\(appID).desktop")) {
+            announceRunner()
+        }
 
         for legacy in [
             data.appendingPathComponent("applications/tailscode.desktop"),
@@ -75,6 +79,46 @@ enum DesktopIntegration {
             at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? content.write(to: target, atomically: true, encoding: .utf8)
         return true
+    }
+
+    /// What tells Plasma's KRunner to ask this app for the chat behind a commit (`KRunnerCommits`).
+    /// Harmless on a desktop that has no KRunner: nothing else reads the folder it lives in.
+    static var runnerPlugin: String {
+        """
+        [Desktop Entry]
+        Name=Tailscode
+        Comment=Find the chat that made a commit
+        X-KDE-ServiceTypes=Plasma/Runner
+        Type=Service
+        Icon=\(appID)
+        X-KDE-PluginInfo-Author=Tailscode
+        X-KDE-PluginInfo-Name=\(appID)
+        X-KDE-PluginInfo-Version=1.0
+        X-KDE-PluginInfo-License=GPL-3.0
+        X-KDE-PluginInfo-EnabledByDefault=true
+        X-Plasma-API=DBus
+        X-Plasma-DBusRunner-Service=\(appID)
+        X-Plasma-DBusRunner-Path=\(KRunnerCommits.path)
+        X-Plasma-Request-Actions-Once=true
+        X-Plasma-Runner-Min-Letter-Count=\(ShippedRunner.fewestLetters)
+
+        """
+    }
+
+    /// KRunner reads its plugins when its own settings change, not when a file appears, so the
+    /// first time the plugin is written the setting that enables it is written too, through the
+    /// desktop's own tool and with its change notice: KRunner then loads the runner at once
+    /// instead of at the next login.
+    private static func announceRunner() {
+        let tool = Process()
+        tool.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        tool.arguments = [
+            "kwriteconfig6", "--file", "krunnerrc", "--group", "Plugins", "--key", "\(appID)Enabled",
+            "--notify", "true",
+        ]
+        tool.standardOutput = FileHandle.nullDevice
+        tool.standardError = FileHandle.nullDevice
+        try? tool.run()
     }
 
     /// Makes this the app a `tailscode://` link opens in, which is the road a pairing link takes

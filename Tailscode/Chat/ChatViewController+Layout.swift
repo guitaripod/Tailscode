@@ -453,7 +453,8 @@ extension ChatViewController {
         guard let backend = viewModel.backend as? any GitObservingBackend, git?.isRepository == true
         else { return ChatInspector.placeholder() }
         let panel = GitStatusViewController(
-            backend: backend, directory: viewModel.session.directory, sessionID: viewModel.session.id)
+            backend: backend, directory: viewModel.session.directory, sessionID: viewModel.session.id,
+            context: gitContext())
         panel.isBesideConversation = true
         return panel
     }

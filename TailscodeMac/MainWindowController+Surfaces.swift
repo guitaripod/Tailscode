@@ -75,7 +75,7 @@ extension MainWindowController {
                 if parts.count > 1, parts[1] == "diff" {
                     presentDemoDiff(for: transcript)
                 } else {
-                    presentGit(for: transcript)
+                    presentGit(for: transcript, staged: parts.count > 1 && parts[1] == "strata")
                 }
             #else
                 presentGit(for: transcript)

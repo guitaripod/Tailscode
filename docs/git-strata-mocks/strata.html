@@ -1,0 +1,74 @@
+<!doctype html><meta charset="utf-8">
+<style>
+:root{--bg:#141416;--card:#1d1d21;--ink:#f2f2f4;--dim:#9a9aa3;--faint:#62626b;--rule:#2c2c33;--accent:#3b9dff;--warn:#ff9f3a;--add:#35c97a;--del:#ff6b6b;--mark:#d05be8;--info:#8a8cff}
+*{box-sizing:border-box}body{margin:0;background:#0c0c0e;color:var(--ink);font:13px/1.35 -apple-system,"Inter","SF Pro Text",sans-serif;display:flex;gap:28px;padding:28px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:10px}.cap{color:var(--dim);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.panel{background:var(--bg);border:1px solid var(--rule);border-radius:14px;padding:14px;width:430px}
+.phone{width:372px;border-radius:34px;padding:16px 14px 20px}
+h1{font-size:21px;margin:0;font-weight:700}.sub{display:flex;justify-content:space-between;color:var(--dim);margin-top:3px}
+.sub b{font-weight:600}.a{color:var(--accent)}.w{color:var(--warn)}.g{color:var(--add)}.r{color:var(--del)}.i{color:var(--info)}.m{color:var(--mark)}
+.more{color:var(--faint)}
+.sec{margin-top:14px;color:var(--dim);font-size:11px;font-weight:700;letter-spacing:.06em;display:flex;justify-content:space-between}
+.file{display:flex;gap:8px;padding:4px 0;align-items:baseline}.file .k{width:12px;font-weight:700}.file .p{color:var(--faint);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.file .n{font-variant-numeric:tabular-nums}
+.who{display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600}.who .dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}.who small{color:var(--dim);font-weight:400;margin-left:auto}
+.stratum{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:11px;font-weight:700;letter-spacing:.06em}
+.stratum:before,.stratum:after{content:"";height:1px;background:currentColor;opacity:.35}.stratum:before{width:14px}.stratum:after{flex:1}
+.run{padding:5px 0 5px 22px;position:relative}.run:before{content:"";position:absolute;left:6px;top:11px;width:7px;height:7px;border-radius:2px;transform:rotate(45deg);background:var(--mark)}
+.run.none:before{background:none;border:1.5px solid var(--faint);border-radius:50%;transform:none}
+.run .t{font-weight:600;display:flex;gap:8px}.run .t small{color:var(--dim);font-weight:400;margin-left:auto;white-space:nowrap}
+.run .c{color:var(--dim);display:flex;gap:8px;padding-top:2px}.run .c small{margin-left:auto;color:var(--faint);white-space:nowrap}
+.sys{background:var(--card);border-radius:12px;padding:10px 12px;width:430px}.sys .q{font-size:17px;padding:4px 2px 9px;border-bottom:1px solid var(--rule);margin-bottom:6px;color:var(--ink)}
+.hit{display:flex;gap:10px;padding:6px 2px;align-items:center}.ico{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#2a2a35,#3d2f55);flex:none}.hit b{display:block;font-weight:600}.hit span{color:var(--dim);font-size:12px}
+</style>
+<div class="col"><div class="cap">Desk · the panel</div>
+<div class="panel">
+ <h1>reconnect-backoff</h1>
+ <div class="sub"><span><span class="g">1 staged</span> · <span class="i">2 changed</span> · 1 untracked</span><span>origin · fetched 40m ago <span class="more">⌄</span></span></div>
+ <div class="sec"><span>NOW</span><span><span class="g">+34</span> <span class="r">−5</span></span></div>
+ <div class="who"><span class="dot"></span>This chat<small>3 files</small></div>
+ <div class="file"><span class="k g">M</span><b>Reconnect.swift</b><span class="p">Sources/Pulse/Socket · staged</span><span class="n"><span class="g">+7</span> <span class="r">−2</span></span></div>
+ <div class="file"><span class="k i">M</span><b>Backoff.swift</b><span class="p">Sources/Pulse/Socket</span><span class="n"><span class="g">+2</span> <span class="r">−1</span></span></div>
+ <div class="file"><span class="k">?</span><b>Jitter.swift</b><span class="p">Sources/Pulse/Socket</span><span class="n g">+17</span></div>
+ <div class="who"><span class="dot" style="background:var(--warn)"></span>“Tests time out on CI” · running<small>1 file</small></div>
+ <div class="file"><span class="k i">M</span><b>ReconnectTests.swift</b><span class="p">Tests/PulseTests</span><span class="n"><span class="g">+8</span> <span class="r">−2</span></span></div>
+ <div class="stratum w">NOT PUSHED · 2</div>
+ <div class="run"><div class="t">Fix the flaky WebSocket reconnect test<small>this chat</small></div>
+  <div class="c">Hold the socket open across a suspend<small>15m</small></div>
+  <div class="c">Give the reconnect its own clock<small>7h</small></div></div>
+ <div class="stratum a">ORIGIN/RECONNECT-BACKOFF</div>
+ <div class="run"><div class="t">Why do drops say nothing<small>laptop · 1d</small></div>
+  <div class="c">Log every drop with the reason the peer gave<small>1d</small></div></div>
+ <div class="run none"><div class="t" style="font-weight:400">Merge branch 'main'<small>you · 2d</small></div></div>
+ <div class="stratum" style="color:var(--dim)">V2.3 · 3 DAYS AGO</div>
+ <div class="run"><div class="t">Pin the jitter in tests<small>desk · 3d</small></div>
+  <div class="c">Take the jitter source as a parameter<small>3d</small></div>
+  <div class="c more">… 4 more</div></div>
+</div></div>
+<div class="col"><div class="cap">Phone · the same panel, a sheet</div>
+<div class="panel phone">
+ <h1>reconnect-backoff</h1>
+ <div class="sub"><span><span class="g">1 staged</span> · <span class="i">2 changed</span> · 1 untracked</span><span class="w">2 not pushed</span></div>
+ <div class="sec"><span>NOW</span><span><span class="g">+34</span> <span class="r">−5</span></span></div>
+ <div class="who"><span class="dot"></span>This chat<small>3 files</small></div>
+ <div class="file"><span class="k g">M</span><b>Reconnect.swift</b><span class="p">staged</span><span class="n"><span class="g">+7</span> <span class="r">−2</span></span></div>
+ <div class="file"><span class="k i">M</span><b>Backoff.swift</b><span class="p"></span><span class="n"><span class="g">+2</span> <span class="r">−1</span></span></div>
+ <div class="file"><span class="k">?</span><b>Jitter.swift</b><span class="p"></span><span class="n g">+17</span></div>
+ <div class="who"><span class="dot" style="background:var(--warn)"></span>“Tests time out on CI”<small>1 file</small></div>
+ <div class="file"><span class="k i">M</span><b>ReconnectTests.swift</b><span class="p"></span><span class="n"><span class="g">+8</span> <span class="r">−2</span></span></div>
+ <div class="stratum w">NOT PUSHED · 2</div>
+ <div class="run"><div class="t">Fix the flaky WebSocket reconnect test</div>
+  <div class="c">Hold the socket open across a suspend<small>15m</small></div>
+  <div class="c">Give the reconnect its own clock<small>7h</small></div></div>
+ <div class="stratum a">ORIGIN/RECONNECT-BACKOFF</div>
+ <div class="run"><div class="t">Why do drops say nothing<small>laptop</small></div>
+  <div class="c">Log every drop with the reason the peer gave<small>1d</small></div></div>
+</div></div>
+<div class="col"><div class="cap">Every OS · its own search finds the chat</div>
+<div class="sys"><div class="q">reconnect clock</div>
+ <div class="hit"><div class="ico"></div><div><b>Give the reconnect its own clock</b><span>Fix the flaky WebSocket reconnect test · pulse-server · 7h ago</span></div></div>
+ <div class="hit"><div class="ico"></div><div><b>Take the jitter source as a parameter</b><span>Pin the jitter in tests · pulse-server · in v2.3</span></div></div>
+</div>
+<div class="cap" style="margin-top:6px">Spotlight on iPhone, iPad and Mac · KRunner on the desk</div>
+<div class="sys"><div class="q" style="font-size:13px;color:var(--dim);border:0;margin:0;padding:2px">Terminal ▸ Services</div>
+ <div class="hit"><div class="ico"></div><div><b>Find the Chat That Made This</b><span>a selected hash or a few words, from any Mac app</span></div></div></div>
+</div>

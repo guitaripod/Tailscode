@@ -14,14 +14,7 @@ extension SidebarViewController {
         shippedOffer = nil
         shippedReading = nil
         shippedTask = Task { [weak self] in
-            let sources = ServerDirectory.shared.profiles.compactMap { profile in
-                ServerDirectory.shared.backend(for: profile).map {
-                    ShippedSearch.Source(
-                        profileID: profile.id,
-                        name: ServerLabel.display(name: profile.name, backend: profile.backend),
-                        backend: $0)
-                }
-            }
+            let sources = ShippedSearch.Source.fleet()
             let board = await ShippedDesk.shared.board(query: query, sources: sources)
             guard !Task.isCancelled else { return }
             let writer = board.rows.count > 1 ? ShippedDesk.shared.writer : nil
@@ -488,4 +481,19 @@ final class SidebarShippedOfferCell: NSView {
 
     @objc private func accepted() { onAnswer?(true) }
     @objc private func declined() { onAnswer?(false) }
+}
+
+extension ShippedSearch.Source {
+    /// Every server this Mac knows, as Shipped asks them.
+    @MainActor
+    static func fleet() -> [ShippedSearch.Source] {
+        ServerDirectory.shared.profiles.compactMap { profile in
+            ServerDirectory.shared.backend(for: profile).map {
+                ShippedSearch.Source(
+                    profileID: profile.id,
+                    name: ServerLabel.display(name: profile.name, backend: profile.backend),
+                    backend: $0)
+            }
+        }
+    }
 }

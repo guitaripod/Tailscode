@@ -68,6 +68,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { self?.main?.presentProWeekEndIfDue() }
         }
         MacSummon.shared.start { [weak controller] in controller?.summonQuickAsk() }
+        MacServices.shared.main = controller
+        NSApp.servicesProvider = MacServices.shared
+        NSUpdateDynamicServices()
         MacNotifier.shared.activate()
         MacNotifier.shared.onOpen = { [weak controller] sessionID in
             controller?.openSession(withID: sessionID)
@@ -117,6 +120,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #else
             false
         #endif
+    }
+
+    /// A Spotlight result for a commit opens the chat that made it.
+    func application(
+        _ application: NSApplication, continue userActivity: NSUserActivity,
+        restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void
+    ) -> Bool {
+        guard let link = CommitSpotlight.link(from: userActivity),
+            let chat = ShippedSpotlight.session(in: link.absoluteString)
+        else { return false }
+        main?.openSession(withID: chat.sessionID)
+        return true
     }
 
     /// A `tailscode://` address opened from outside. One that arrives while the app is still
@@ -199,6 +214,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// A Mac that slept holds sockets that look alive and deliver nothing; coming back to the
     /// app is the moment to re-dial the stream and re-list the chats.
     func applicationDidBecomeActive(_ notification: Notification) {
+        CommitSpotlight.cameForward(sources: ShippedSearch.Source.fleet)
         MacAgent.shared.read()
         ProAccess.shared.refreshProWeek()
         main?.handleDidBecomeActive()
