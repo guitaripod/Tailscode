@@ -145,18 +145,18 @@
   ],
   "mac": [
     {
-      "master": "fl-agents",
+      "master": "fl-wall",
       "slug": "01-all-your-agents",
       "headline": "Claude Code,\nem um app nativo de Mac.",
-      "subline": "Cada agente rodando nas suas máquinas, ao vivo, com Peek e Hour. Codex, opencode e Hermes também.",
+      "subline": "Cada agente das suas máquinas, ao vivo em uma só tela. Codex, opencode e Hermes também.",
       "highlight": "em um app nativo de Mac."
     },
     {
-      "master": "fl-wall",
+      "master": "fl-agents",
       "slug": "02-the-wall",
-      "headline": "Deixe ligado.\nVeja-os trabalhar.",
-      "subline": "Cada agente e ajudante ao vivo, em qualquer tela. Segure para aprovar.",
-      "highlight": "Veja-os trabalhar."
+      "headline": "Ele pergunta.\nVocê clica em Aprovar.",
+      "subline": "Comandos arriscados esperam por você, com todos os outros agentes à vista.",
+      "highlight": "Você clica em Aprovar."
     },
     {
       "master": "01-conversation",

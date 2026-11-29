@@ -145,18 +145,18 @@
   ],
   "mac": [
     {
-      "master": "fl-agents",
+      "master": "fl-wall",
       "slug": "01-all-your-agents",
       "headline": "Claude Code を、\nネイティブの Mac アプリで",
-      "subline": "全マシンで動く全エージェントを、ライブで。Peek と Hour付き。Codex、opencode、Hermes にも対応。",
+      "subline": "全マシンのエージェントを、ひとつの画面にライブで。Codex、opencode、Hermes にも対応。",
       "highlight": "ネイティブの Mac アプリで"
     },
     {
-      "master": "fl-wall",
+      "master": "fl-agents",
       "slug": "02-the-wall",
-      "headline": "つけたままに。\n働く姿を見守る。",
-      "subline": "すべてのエージェントとヘルパーを、どの画面にもライブ表示。長押しで承認。",
-      "highlight": "働く姿を見守る。"
+      "headline": "聞かれたら、\n承認をクリック",
+      "subline": "リスクのあるコマンドはあなたを待ちます。ほかのエージェントも見えたまま。",
+      "highlight": "承認をクリック"
     },
     {
       "master": "01-conversation",

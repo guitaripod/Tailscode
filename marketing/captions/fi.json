@@ -145,18 +145,18 @@
   ],
   "mac": [
     {
-      "master": "fl-agents",
+      "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Kaikki agenttisi.\nYksi ikkuna.",
-      "subline": "Jokainen käynnissä oleva agentti kaikilla koneillasi reaaliajassa, mukana esikatselu ja viimeinen tunti.",
-      "highlight": "Yksi ikkuna."
+      "headline": "Claude Code,\nnatiivina Mac-sovelluksena.",
+      "subline": "Jokainen agentti kaikilla koneillasi, reaaliajassa yhdellä näytöllä. Myös Codex, opencode ja Hermes.",
+      "highlight": "natiivina Mac-sovelluksena."
     },
     {
-      "master": "fl-wall",
+      "master": "fl-agents",
       "slug": "02-the-wall",
-      "headline": "Jätä päälle.\nKatso niiden työtä.",
-      "subline": "Jokainen agentti ja avustaja reaaliajassa millä tahansa näytöllä. Pidä painettuna hyväksyäksesi.",
-      "highlight": "Katso niiden työtä."
+      "headline": "Se kysyy.\nKlikkaa Hyväksy.",
+      "subline": "Riskialttiit komennot odottavat sinua, ja muut agentit pysyvät näkyvissä.",
+      "highlight": "Klikkaa Hyväksy."
     },
     {
       "master": "01-conversation",

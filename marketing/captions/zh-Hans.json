@@ -145,18 +145,18 @@
   ],
   "mac": [
     {
-      "master": "fl-agents",
+      "master": "fl-wall",
       "slug": "01-all-your-agents",
       "headline": "Claude Code，\n原生 Mac 应用",
-      "subline": "你所有机器上运行中的智能体，实时呈现，支持 Peek 与 Hour。也支持 Codex、opencode 和 Hermes。",
+      "subline": "你所有机器上的智能体，在一个屏幕上实时呈现。也支持 Codex、opencode 和 Hermes。",
       "highlight": "原生 Mac 应用"
     },
     {
-      "master": "fl-wall",
+      "master": "fl-agents",
       "slug": "02-the-wall",
-      "headline": "一直开着\n看它们工作",
-      "subline": "每个智能体和子智能体，在任何屏幕上实时呈现。长按即可批准。",
-      "highlight": "看它们工作"
+      "headline": "它来询问\n你点击批准",
+      "subline": "有风险的命令会等你，其他智能体也一直在视野里。",
+      "highlight": "你点击批准"
     },
     {
       "master": "01-conversation",

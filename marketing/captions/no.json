@@ -145,18 +145,18 @@
   ],
   "mac": [
     {
-      "master": "fl-agents",
+      "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Alle agentene dine.\nEtt vindu.",
-      "subline": "Hver kjørende agent på tvers av maskinene dine, live, med forhåndsvisning og Time.",
-      "highlight": "Ett vindu."
+      "headline": "Claude Code,\ni en native Mac-app.",
+      "subline": "Hver agent på tvers av maskinene dine, live på én skjerm. Også Codex, opencode og Hermes.",
+      "highlight": "i en native Mac-app."
     },
     {
-      "master": "fl-wall",
+      "master": "fl-agents",
       "slug": "02-the-wall",
-      "headline": "La den stå på.\nSe dem jobbe.",
-      "subline": "Hver agent og subagent, live på hvilken som helst skjerm. Hold inne for å godkjenne.",
-      "highlight": "Se dem jobbe."
+      "headline": "Den spør.\nDu klikker Godkjenn.",
+      "subline": "Risikable kommandoer venter på deg, med alle de andre agentene i syne.",
+      "highlight": "Du klikker Godkjenn."
     },
     {
       "master": "01-conversation",

@@ -145,18 +145,18 @@
   ],
   "mac": [
     {
-      "master": "fl-agents",
+      "master": "fl-wall",
       "slug": "01-all-your-agents",
       "headline": "Claude Code，\n原生 Mac App",
-      "subline": "你所有機器上運作中的智慧代理，即時呈現，支援 Peek 與 Hour。也支援 Codex、opencode 和 Hermes。",
+      "subline": "你所有機器上的智慧代理，在一個螢幕上即時呈現。也支援 Codex、opencode 和 Hermes。",
       "highlight": "原生 Mac App"
     },
     {
-      "master": "fl-wall",
+      "master": "fl-agents",
       "slug": "02-the-wall",
-      "headline": "一直開著\n看它們工作",
-      "subline": "每個代理和子代理，在任何螢幕上即時呈現。長按即可核准。",
-      "highlight": "看它們工作"
+      "headline": "它來詢問\n你點按核准",
+      "subline": "有風險的指令會等你，其他代理也一直在視野中。",
+      "highlight": "你點按核准"
     },
     {
       "master": "01-conversation",

@@ -145,18 +145,18 @@
   ],
   "mac": [
     {
-      "master": "fl-agents",
+      "master": "fl-wall",
       "slug": "01-all-your-agents",
       "headline": "Claude Code,\nin a native Mac app.",
-      "subline": "Every running agent across your machines, live, with peek and hour. Codex, opencode and Hermes too.",
+      "subline": "Every agent across your machines, live on one screen. Codex, opencode and Hermes too.",
       "highlight": "in a native Mac app."
     },
     {
-      "master": "fl-wall",
+      "master": "fl-agents",
       "slug": "02-the-wall",
-      "headline": "Leave it on.\nWatch them work.",
-      "subline": "Every agent and helper, live on any screen. Hold to approve.",
-      "highlight": "Watch them work."
+      "headline": "It asks.\nYou click Approve.",
+      "subline": "Risky commands wait for you, with every other agent still in view.",
+      "highlight": "You click Approve."
     },
     {
       "master": "01-conversation",

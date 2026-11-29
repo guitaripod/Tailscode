@@ -145,18 +145,18 @@
   ],
   "mac": [
     {
-      "master": "fl-agents",
+      "master": "fl-wall",
       "slug": "01-all-your-agents",
       "headline": "Claude Code를\n네이티브 Mac 앱으로",
-      "subline": "모든 기기에서 도는 에이전트를 라이브로, Peek와 Hour와 함께. Codex, opencode, Hermes도 지원합니다.",
+      "subline": "모든 기기의 에이전트를 한 화면에서 실시간으로. Codex, opencode, Hermes도 지원합니다.",
       "highlight": "네이티브 Mac 앱으로"
     },
     {
-      "master": "fl-wall",
+      "master": "fl-agents",
       "slug": "02-the-wall",
-      "headline": "켜 두고\n지켜보세요",
-      "subline": "모든 에이전트와 보조 에이전트를 어떤 화면에서든 실시간으로. 길게 눌러 승인하세요.",
-      "highlight": "지켜보세요"
+      "headline": "물어보면,\n승인을 클릭하세요",
+      "subline": "위험한 명령은 나를 기다리고, 다른 에이전트도 계속 보입니다.",
+      "highlight": "승인을 클릭하세요"
     },
     {
       "master": "01-conversation",
