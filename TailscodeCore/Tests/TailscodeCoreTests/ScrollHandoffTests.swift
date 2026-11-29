@@ -7,6 +7,8 @@ import Testing
 struct ScrollHandoffTests {
     typealias Owner = ScrollHandoff.Owner
     typealias Event = ScrollHandoff.Event
+    /// A pause of the wheel long enough to end its turn.
+    private let rest = ScrollHandoff.wheelTurnGap + 0.01
 
     private func metrics(_ offset: Double, content: Double = 600, viewport: Double = 200)
         -> ScrollHandoff.Metrics
@@ -67,7 +69,38 @@ struct ScrollHandoffTests {
         #expect(handoff.route(Event(delta: -3), in: metrics(0, content: 201.5, viewport: 200)) == .inner)
     }
 
-    @Test("a wheel with notches decides every event on its own")
+    @Test("a wheel wheeled to the list's end holds the notches that follow until it rests")
+    func wheelTurn() {
+        var handoff = ScrollHandoff()
+        #expect(handoff.route(Event(delta: -50), in: metrics(350), at: 1.00) == .inner)
+        #expect(handoff.route(Event(delta: -50), in: metrics(400), at: 1.08) == .inner)
+        #expect(handoff.route(Event(delta: -50), in: metrics(400), at: 1.16) == .inner)
+        #expect(handoff.route(Event(delta: -50), in: metrics(400), at: 1.16 + rest) == .outer)
+        #expect(handoff.route(Event(delta: -50), in: metrics(400), at: 1.70) == .outer)
+    }
+
+    @Test("a turn of the wheel that begins at the edge it moves past is the page's to its end")
+    func wheelTurnFromTheEdge() {
+        var handoff = ScrollHandoff()
+        #expect(handoff.route(Event(delta: -50), in: metrics(400), at: 3.0) == .outer)
+        #expect(handoff.route(Event(delta: 50), in: metrics(400), at: 3.1) == .outer)
+        #expect(handoff.route(Event(delta: 50), in: metrics(400), at: 3.1 + rest) == .inner)
+    }
+
+    @Test("a wheel's turn is forgotten by a reset, a gesture and content that fits")
+    func wheelTurnEnds() {
+        var handoff = ScrollHandoff()
+        #expect(handoff.route(Event(delta: -50), in: metrics(350), at: 1.0) == .inner)
+        handoff.reset()
+        #expect(handoff.route(Event(delta: -50), in: metrics(400), at: 1.05) == .outer)
+        handoff.reset()
+        #expect(handoff.route(Event(delta: -50), in: metrics(350), at: 2.0) == .inner)
+        _ = handoff.route(Event(delta: -5, phase: .began), in: metrics(400))
+        _ = handoff.route(Event(delta: 0, phase: .cancelled), in: metrics(400))
+        #expect(handoff.route(Event(delta: -50), in: metrics(400), at: 2.1) == .outer)
+    }
+
+    @Test("a wheel with notches and no clock decides every event on its own")
     func discrete() {
         var handoff = ScrollHandoff()
         #expect(handoff.route(Event(delta: -3), in: metrics(0)) == .inner)

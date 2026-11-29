@@ -6,7 +6,8 @@ import TailscodeCore
 /// on one is also resting on the page: an event the inner view could not move (its content fits,
 /// or the gesture began at the edge it moves past) goes on to the enclosing scroller as the same
 /// event, phase and momentum intact, and `ScrollHandoff` in Core decides once per gesture so a
-/// list the person began scrolling is theirs until they lift. With no elasticity along the way
+/// list the person began scrolling is theirs until they lift, or, with a wheel of notches, until
+/// the wheel rests. With no elasticity along the way
 /// nothing rubber-bands, so a short list never takes the rest of a gesture for itself.
 ///
 /// It also says when a person moved it, the only scroll that pauses a list following a running
@@ -101,7 +102,7 @@ final class HandoffScrollView: NSScrollView {
         let sent = ScrollHandoff.Event(
             delta: Double(delta(of: event)), phase: Self.phase(event.phase),
             momentum: Self.phase(event.momentumPhase))
-        return handoff.route(sent, in: metrics(vertical: movesVertically))
+        return handoff.route(sent, in: metrics(vertical: movesVertically), at: CACurrentMediaTime())
     }
 
     /// The delta along the gesture's axis. The axis is the one the first event that moved was

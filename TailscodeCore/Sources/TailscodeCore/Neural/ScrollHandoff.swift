@@ -10,7 +10,13 @@ import Foundation
 /// for the momentum that follows it: a gesture that began at the edge it is moving past belongs to
 /// the outer scroller from start to finish, and one the inner view started consuming stays its
 /// own to the end even when it reaches the edge, so a list never hands the page a scroll that
-/// the person began inside it. A wheel without phases decides every event on its own.
+/// the person began inside it.
+///
+/// A wheel with notches has no phases, so its gesture is made of time: the notches of one turn of
+/// the wheel come within ``wheelTurnGap`` of each other, the first decides as a gesture's first
+/// event does, and the rest follow it. A list wheeled to its end holds the notches that follow
+/// until the wheel rests, where each one used to go on to the page and a list was something to
+/// be steered around; a client that passes no time decides every notch on its own.
 ///
 /// Positions and deltas are along one axis, the one the gesture moves on. A positive delta moves
 /// the content toward its start (down on screen for a vertical scroller, which is what the system
@@ -86,22 +92,41 @@ public struct ScrollHandoff: Sendable, Equatable {
     public static let negligibleOverflow = 1.0
     /// How near an edge the offset counts as standing on it.
     public static let edgeTolerance = 0.5
+    /// How long a wheel may rest between two notches of one turn, in seconds.
+    public static let wheelTurnGap: TimeInterval = 0.4
 
     private var latch: Owner?
+    private var wheelTurn: WheelTurn?
+
+    private struct WheelTurn: Sendable, Equatable {
+        var owner: Owner
+        var at: Double
+    }
 
     public init() {}
 
     /// Which scroller takes `event`, with the inner view standing at `metrics` as the event
-    /// arrives. The call also keeps the gesture's decision for the events that follow.
-    public mutating func route(_ event: Event, in metrics: Metrics) -> Owner {
+    /// arrives. The call also keeps the gesture's decision for the events that follow. `clock` is
+    /// when the event happened, on any monotonic clock, and is what makes the notches of a wheel
+    /// one turn.
+    public mutating func route(_ event: Event, in metrics: Metrics, at clock: Double? = nil) -> Owner {
         guard metrics.scrolls else {
             latch = event.isDiscrete || closes(event) ? nil : .outer
+            wheelTurn = nil
             return .outer
         }
         if event.isDiscrete {
             latch = nil
-            return metrics.canMove(event.delta) ? .inner : .outer
+            guard let clock else { return metrics.canMove(event.delta) ? .inner : .outer }
+            if let turn = wheelTurn, clock - turn.at < Self.wheelTurnGap, clock >= turn.at {
+                wheelTurn = WheelTurn(owner: turn.owner, at: clock)
+                return turn.owner
+            }
+            let owner: Owner = metrics.canMove(event.delta) ? .inner : .outer
+            wheelTurn = WheelTurn(owner: owner, at: clock)
+            return owner
         }
+        wheelTurn = nil
         if event.phase == .mayBegin {
             latch = nil
             return .inner
@@ -119,7 +144,10 @@ public struct ScrollHandoff: Sendable, Equatable {
     }
 
     /// Forgets the gesture in progress, for a view that was moved or rebuilt under the pointer.
-    public mutating func reset() { latch = nil }
+    public mutating func reset() {
+        latch = nil
+        wheelTurn = nil
+    }
 
     /// Whether this event is the last of its gesture and of the momentum after it. A gesture that
     /// lifts keeps its owner through the momentum that follows, so the lift alone closes nothing.

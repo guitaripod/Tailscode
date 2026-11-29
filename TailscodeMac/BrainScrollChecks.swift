@@ -117,10 +117,10 @@ enum BrainScrollChecks {
     /// A wheel with notches through the view's own `scrollWheel`, which eases the content in over the next few frames. A phased
     /// event is not: AppKit's scroll view takes a gesture's first event into a loop that waits for
     /// the rest of the gesture from the window server, and a synthetic gesture never finishes it.
-    private static func notch(_ delta: Int32, to view: HandoffScrollView) {
+    private static func notch(_ delta: Int32, to view: HandoffScrollView, rest: Double = 0.4) {
         guard let event = wheel(delta, continuous: false) else { return }
         view.scrollWheel(with: event)
-        spin(0.4)
+        spin(rest)
     }
 
     /// A gesture as the view's decision sees it, each event a real `NSEvent` with its phase read
@@ -208,13 +208,27 @@ enum BrainScrollChecks {
 
         begin(listAt: room / 2)
         let before = inner.handedOff
-        notch(-1, to: inner)
+        notch(-1, to: inner, rest: 0.05)
         place(inner, at: 0)
-        notch(1, to: inner)
+        handoffReset(inner)
+        notch(1, to: inner, rest: 0.05)
         place(outer, at: page)
         place(inner, at: room)
+        handoffReset(inner)
+        notch(-1, to: inner, rest: 0.05)
+        try expect(inner.handedOff == before + 2, "\(name): of three turns of the wheel the list can use one, and the two that begin at an edge go on to the page")
+
+        begin(listAt: room - 1)
+        let held = inner.handedOff
+        notch(-1, to: inner, rest: 0.05)
+        notch(-1, to: inner, rest: 0.05)
+        notch(-1, to: inner, rest: 0.05)
+        try expect(
+            inner.handedOff == held && abs(fromTop(outer) - page) < 0.5,
+            "\(name): a turn of the wheel that runs the list to its end keeps the notches after it, and the page does not move")
+        spin(ScrollHandoff.wheelTurnGap + 0.1)
         notch(-1, to: inner)
-        try expect(inner.handedOff == before + 2, "\(name): of three wheel notches the list can use one, and the two it cannot go on to the page")
+        try expect(inner.handedOff == held + 1, "\(name): once the wheel has rested, the next turn from the end is the page's")
     }
 
     private static func handoffReset(_ view: HandoffScrollView) { view.resetHandoff() }
