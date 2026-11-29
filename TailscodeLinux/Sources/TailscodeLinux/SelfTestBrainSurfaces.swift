@@ -792,10 +792,19 @@ extension SelfTest {
         for _ in 0..<20 {
             stage.refreshScene(BrainClock.now)
             gtk_widget_queue_draw(stage.nodes)
+            stage.nodesStale = true
             stage.recompose()
             _ = brainPump(0.04)
         }
         tailscode_text_cache_stats(&hits, &misses, &entries)
+        let asked = hits + misses
+        for _ in 0..<10 { stage.recompose() }
+        var hitsAfter = 0
+        var missesAfter = 0
+        tailscode_text_cache_stats(&hitsAfter, &missesAfter, &entries)
+        try expect(
+            hitsAfter + missesAfter == asked,
+            "a picture of the head with nothing new in its nodes or its names sets no word again (\(hitsAfter + missesAfter - asked) set)")
         try expect(hits - hit0 > misses / 2 || hits - hit0 > 100, "the nodes' words are laid out once and reused (\(hits - hit0) reused, \(misses) made, \(entries) held)")
 
         let restates = bed.view.row

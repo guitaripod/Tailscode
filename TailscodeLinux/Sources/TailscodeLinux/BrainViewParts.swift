@@ -149,10 +149,11 @@ extension BrainView {
         updateClock()
     }
 
-    /// The page this brain is in moved under the pointer: what slides under it is not a hover and
-    /// the head holds its picture until the page rests, as for a scroll of its own list.
+    /// The page this brain is in moved under the pointer: what slides under it is not a hover, and
+    /// the head, or the card of a turn that is running, holds its picture until the page rests,
+    /// as for a scroll of its own list. A card that is doing nothing has nothing to hold.
     func pageScrolled() {
-        guard stage != nil else { return }
+        guard stage != nil || card.needsLiveClock(at: BrainClock.now) else { return }
         contentScrolled(nil)
     }
 

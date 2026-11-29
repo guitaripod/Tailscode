@@ -92,6 +92,27 @@ final class BrainStage: @unchecked Sendable {
     /// Whether the head is drawn as three layers (a dive or a move) rather than one.
     var layered = false
 
+    /// The nodes and the zones' names as pictures of their own, which the one picture of the head
+    /// is put together from. A head whose turn runs is put together thirty times a second, and
+    /// stroking every node and setting every name again each time was five milliseconds of the
+    /// main loop a frame; the nodes are painted when they are due and the names when they change,
+    /// and a frame of the head is four copies.
+    var nodesPicture: OpaquePointer?
+    var namesPicture: OpaquePointer?
+    var picturesSize = (width: 0, height: 0, scale: 0.0)
+    var nodesStale = true
+    var namesKey: NamesKey?
+
+    /// What the zones' names are drawn from.
+    struct NamesKey: Equatable {
+        let rects: [NeuralRect]
+        let used: Set<NeuralZone>
+        let hot: NeuralZone?
+        let alpha: Double
+        let zoom: Double
+        let centre: NeuralPoint
+    }
+
     var compositor: NeuralCompositor?
     var composer: Composer?
     var submitted: NeuralFrame?
@@ -322,6 +343,7 @@ final class BrainStage: @unchecked Sendable {
         guard !torndown else { return }
         torndown = true
         releaseRenderer()
+        releasePictures()
     }
 
     /// Frees the two surfaces now, for a stage that is leaving a row that stays.
@@ -329,6 +351,17 @@ final class BrainStage: @unchecked Sendable {
         tailscode_layer_release(interior)
         tailscode_layer_release(front)
         tailscode_layer_release(merged)
+        releasePictures()
+    }
+
+    func releasePictures() {
+        if let nodesPicture { cairo_surface_destroy(nodesPicture) }
+        if let namesPicture { cairo_surface_destroy(namesPicture) }
+        nodesPicture = nil
+        namesPicture = nil
+        picturesSize = (0, 0, 0)
+        nodesStale = true
+        namesKey = nil
     }
 
     func releaseRenderer() {

@@ -21,14 +21,15 @@ final class BrainList: @unchecked Sendable {
         didSet { painter = BrainRowPainter(fonts: fonts, input: layout.input) }
     }
     private var painter: BrainRowPainter
+    private let pictures = BrainRowPictures()
     private(set) var scroll = 0.0
     private(set) var target = 0.0
     private(set) var extra = 0.0
     private(set) var extraTarget = 0.0
     private var lastTick = 0.0
-    private var pointer: (x: Double, y: Double)?
     private var glide = 0.0
     private var lastOwnPixels = -1.0
+    private var pointer: (x: Double, y: Double)?
     private(set) var hoverRow: String?
     private var hoverCopy = false
     private var hoverKind: Hit = .none
@@ -47,13 +48,13 @@ final class BrainList: @unchecked Sendable {
     private(set) var worstPaintNanoseconds: UInt64 = 0
 
     static let headerHeight = NeuralStageMetrics.listHeaderHeight
-    static let scrollEase = 0.075
     /// How long a glide takes to lose most of its speed, the slowest speed it is carried at, and
     /// how soon after the fingers' last movement their lift still starts one, in seconds and
     /// pixels a second.
     static let glideTime = 0.325
     static let glideFloor = 24.0
     static let glideGrace = 0.25
+    static let scrollEase = 0.075
     static let extraEase = 0.06
     static let wheelStep = 56.0
     static let arrivalDuration = 0.12
@@ -255,6 +256,7 @@ final class BrainList: @unchecked Sendable {
     }
 
     func retheme() {
+        pictures.removeAll()
         fonts = BrainListFonts()
         gtk_widget_queue_draw(canvas)
     }
@@ -404,8 +406,6 @@ final class BrainList: @unchecked Sendable {
         let dt = lastTick == 0 ? 1.0 / 60 : min(0.1, time - lastTick)
         lastTick = time
         var changed = false
-        if abs(scroll - target) > 0.4 {
-            scroll += (target - scroll) * (1 - exp(-dt / Self.scrollEase))
         if glide != 0 {
             let next = min(max(scroll + glide * dt, 0), maxScroll)
             glide *= exp(-dt / Self.glideTime)
@@ -416,6 +416,8 @@ final class BrainList: @unchecked Sendable {
                 changed = true
             }
         }
+        if abs(scroll - target) > 0.4 {
+            scroll += (target - scroll) * (1 - exp(-dt / Self.scrollEase))
             if abs(scroll - target) <= 0.4 { scroll = target }
             changed = true
         } else if scroll != target {
@@ -625,6 +627,9 @@ final class BrainList: @unchecked Sendable {
         paintHeader(cr, list: list, inks: inks, width: listWidth)
         let viewTop = Self.headerHeight
         let viewHeight = viewportHeight
+        let scale = tailscode_widget_device_scale(canvas)
+        pictures.begin(scale: scale, look: "\(inks.hex.accent)|\(inks.hex.info)|\(fonts.title)")
+        defer { pictures.end() }
         cairo_save(cr)
         cairo_rectangle(cr, 0, viewTop, listWidth + scrollbarRoom, viewHeight)
         cairo_clip(cr)
@@ -665,11 +670,20 @@ final class BrainList: @unchecked Sendable {
                         slide = NeuralRowReveal.travel * (1 - NeuralTransition.easeOutCubic(t))
                         alpha = t
                     }
-                    painter.paintRow(
-                        cr, row: row, previous: previous, next: next, y: viewTop + rowTop + slide,
-                        height: rowH, width: listWidth, inks: inks, isCursor: cursor == row.id,
-                        isHovered: hovered == row.id, pointerHere: hoverRow == row.id, alpha: alpha,
-                        query: query, touch: touch)
+                    let stamp = BrainRowPictures.Stamp(
+                        row: row,
+                        joinsAbove: previous.map { $0.group == row.group && $0.bracket != .none } ?? false,
+                        joinsBelow: next.map { $0.group == row.group && $0.bracket != .none } ?? false,
+                        isCursor: cursor == row.id, isHovered: hovered == row.id, pointerHere: hoverRow == row.id,
+                        copied: touch.copiedID == row.id, copyHot: touch.copyHotID == row.id, query: query,
+                        width: listWidth, height: rowH)
+                    let picture = pictures.picture(stamp) { [painter] inner in
+                        painter.paintRow(
+                            inner, row: row, previous: previous, next: next, y: 0, height: rowH, width: listWidth,
+                            inks: inks, isCursor: stamp.isCursor, isHovered: stamp.isHovered,
+                            pointerHere: stamp.pointerHere, alpha: 1, query: query, touch: touch)
+                    }
+                    place(cr, picture, at: viewTop + rowTop + slide, alpha: alpha, scale: scale)
                     drawn += 1
                 }
                 previous = row
@@ -689,6 +703,14 @@ final class BrainList: @unchecked Sendable {
         paintNanoseconds += spent
         worstPaintNanoseconds = max(worstPaintNanoseconds, spent)
         paints += 1
+    }
+
+    /// Copies a row's picture to where the row stands, on a whole pixel of the display so the
+    /// copy is the picture and not a resampling of it.
+    private func place(_ cr: OpaquePointer, _ picture: OpaquePointer?, at y: Double, alpha: Double, scale: Double) {
+        guard let picture else { return }
+        cairo_set_source_surface(cr, picture, 0, (y * scale).rounded() / scale)
+        if alpha >= 0.999 { cairo_paint(cr) } else { cairo_paint_with_alpha(cr, max(alpha, 0)) }
     }
 
     private func paintHeader(_ cr: OpaquePointer, list: NeuralStepList, inks: BrainInks, width: Double) {

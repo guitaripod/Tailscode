@@ -226,7 +226,7 @@ extension BrainView {
     }
 
     func step(_ time: Double) {
-        card.tickLive(time)
+        if !scrollHover.isMoving(at: time) { card.tickLive(time) }
         if moveState != nil {
             moveStep(time)
             return

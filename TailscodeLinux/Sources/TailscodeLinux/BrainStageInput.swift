@@ -95,6 +95,7 @@ extension BrainStage {
 
     func invalidate() {
         needsFull = true
+        nodesStale = true
         submitted = nil
     }
 

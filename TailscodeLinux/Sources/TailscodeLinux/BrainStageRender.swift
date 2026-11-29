@@ -85,6 +85,7 @@ extension BrainStage {
         guard layered, dive == nil, diveZone == nil else { return }
         layered = false
         needsFull = true
+        nodesStale = true
         submitted = nil
         gtk_widget_queue_draw(leader)
         owner.relayout()
@@ -117,13 +118,17 @@ extension BrainStage {
                 cairo_surface_destroy(source)
             }
         }
+        refreshPictures(width: cut.width, height: full.height, scale: scale)
+        func place(_ picture: OpaquePointer?) {
+            guard let picture else { return }
+            cairo_set_operator(cr, CAIRO_OPERATOR_OVER)
+            cairo_set_source_surface(cr, picture, 0, 0)
+            cairo_paint(cr)
+        }
         lay(composer.pair.interior.bytes, operator: CAIRO_OPERATOR_SOURCE)
-        cairo_set_operator(cr, CAIRO_OPERATOR_OVER)
-        BrainPainter.paint(cr, width: Int32(logical.width), height: Int32(logical.height), scene: scene, inks: inks)
+        place(nodesPicture)
         lay(composer.pair.front.bytes, operator: CAIRO_OPERATOR_OVER)
-        cairo_set_operator(cr, CAIRO_OPERATOR_OVER)
-        BrainPainter.paintLabels(
-            cr, width: Int32(logical.width), height: Int32(logical.height), scene: scene, inks: inks)
+        place(namesPicture)
         cairo_destroy(cr)
         cairo_surface_mark_dirty(surface)
         gtk_widget_queue_draw(merged)
@@ -131,8 +136,51 @@ extension BrainStage {
         recomposes += 1
     }
 
+    /// Brings the nodes' picture and the names' picture to the scene: made at the head's size in
+    /// pixels, the nodes painted when they are stale and the names when what they are drawn from
+    /// has changed.
+    private func refreshPictures(width: Int, height: Int, scale: Double) {
+        if picturesSize.width != width || picturesSize.height != height || picturesSize.scale != scale {
+            releasePictures()
+            picturesSize = (width, height, scale)
+            for slot in 0..<2 {
+                guard let made = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, Int32(width), Int32(height))
+                else { continue }
+                cairo_surface_set_device_scale(made, scale, scale)
+                if slot == 0 { nodesPicture = made } else { namesPicture = made }
+            }
+        }
+        func repaint(_ picture: OpaquePointer?, _ draw: (OpaquePointer) -> Void) {
+            guard let picture, let cr = cairo_create(picture) else { return }
+            cairo_set_operator(cr, CAIRO_OPERATOR_CLEAR)
+            cairo_paint(cr)
+            cairo_set_operator(cr, CAIRO_OPERATOR_OVER)
+            draw(cr)
+            cairo_destroy(cr)
+            cairo_surface_mark_dirty(picture)
+        }
+        if nodesStale {
+            nodesStale = false
+            repaint(nodesPicture) {
+                BrainPainter.paint($0, width: Int32(logical.width), height: Int32(logical.height), scene: scene, inks: inks)
+            }
+        }
+        let key = NamesKey(
+            rects: scene.labels, used: scene.usedZones, hot: scene.hotZone, alpha: scene.labelAlpha,
+            zoom: scene.zoom, centre: scene.zoomCenter)
+        if key != namesKey {
+            namesKey = key
+            repaint(namesPicture) {
+                BrainPainter.paintLabels(
+                    $0, width: Int32(logical.width), height: Int32(logical.height), scene: scene, inks: inks)
+            }
+        }
+    }
+
     /// The look changed: another palette, or another model answered.
     func retheme() {
+        nodesStale = true
+        namesKey = nil
         inks = BrainInks(palette: MatrixTheme.palette, face: owner.model.face)
         ensureRenderer()
         needsFull = true
@@ -210,6 +258,7 @@ extension BrainStage {
             state.dive.center.y, state.scale)
         buildScene(time, scale: state.scale, reduce: reduce, zone: state.zone)
         if !Self.debugSkip.contains("nodes"), nodesDue(time, state: state.scale) {
+            nodesStale = true
             if layered {
                 gtk_widget_queue_draw(nodes)
                 gtk_widget_queue_draw(leader)
