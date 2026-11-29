@@ -390,8 +390,8 @@ extension HomeViewController {
         let proInvitationCell = UICollectionView.CellRegistration<ProInvitationCell, ProInvitationCard> {
             [weak self] cell, _, card in
             cell.configure(card)
-            cell.onAccept = { [weak self] in self?.acceptProInvitation() }
-            cell.onNotNow = { [weak self] in self?.declineProInvitation() }
+            cell.onAccept = { [weak self] in self?.acceptProInvitation(noteAlone: card.noteAlone) }
+            cell.onNotNow = { [weak self] in self?.declineProInvitation(noteAlone: card.noteAlone) }
         }
         let chatCell = UICollectionView.CellRegistration<ChatRowCell, ChatRowCard> {
             cell, _, card in

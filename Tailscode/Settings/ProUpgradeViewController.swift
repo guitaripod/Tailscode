@@ -18,6 +18,7 @@ final class ProUpgradeViewController: UIViewController {
     private let weekButton = PrimaryButton(title: ProWeek.startTitle)
     private let restoreButton = UIButton(type: .system)
     private let statusLabel = UILabel()
+    private let priceNoteLabel = UILabel()
     private var proProduct: StoreProduct?
     private let lead: Lead
     private let facts = ProPersonalDetails.Facts.onThisDevice
@@ -100,6 +101,7 @@ final class ProUpgradeViewController: UIViewController {
 
     @objc private func proStateChanged() {
         guard ProAccess.shared.isPro else { return }
+        priceNoteLabel.isHidden = true
         purchaseButton.isHidden = true
         restoreButton.isHidden = true
         weekButton.isEnabled = false
@@ -184,6 +186,12 @@ final class ProUpgradeViewController: UIViewController {
             stack.addArrangedSubview(card)
             stack.setCustomSpacing(Theme.Spacing.m, after: card)
         }
+        priceNoteLabel.font = Theme.Ramp.font(.panelLabel)
+        priceNoteLabel.textColor = Theme.Color.accent
+        priceNoteLabel.textAlignment = .center
+        priceNoteLabel.numberOfLines = 0
+        priceNoteLabel.isHidden = true
+        stack.addArrangedSubview(priceNoteLabel)
         stack.addArrangedSubview(purchaseButton)
 
         restoreButton.setTitle(String(localized: "Restore purchases"), for: .normal)
@@ -297,13 +305,24 @@ final class ProUpgradeViewController: UIViewController {
                 purchaseButton.isEnabled = true
                 purchaseButton.setTitle(String(localized: "Unlock Pro · \(pro.displayPrice)"))
                 statusLabel.text = nil
+                showPriceNote(price: pro.displayPrice)
             } else {
+                #if DEBUG
+                if let price = ProcessInfo.processInfo.environment["TAILSCODE_DEBUG_PRICE"] { showPriceNote(price: price) }
+                #endif
                 purchaseButton.isEnabled = true
                 purchaseButton.setTitle(String(localized: "Store unavailable — tap to retry"))
                 statusLabel.text = String(
                     localized: "Couldn't reach the App Store. Check your connection and try again.")
             }
         }
+    }
+
+    /// Says beside the button that Pro's price goes up, while that is true (`ProPriceNote`).
+    private func showPriceNote(price: String) {
+        let shows = ProPriceNote.appliesToPurchase(isPro: ProAccess.shared.isPro, sellsPro: ProAccess.shared.sellsPro)
+        priceNoteLabel.text = shows ? ProPriceNote.purchaseLine(price: price) : nil
+        priceNoteLabel.isHidden = !shows
     }
 
     @objc private func purchaseTapped() {

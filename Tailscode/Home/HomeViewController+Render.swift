@@ -169,12 +169,15 @@ extension HomeViewController {
             snapshot.appendSections([.demoNudge])
             snapshot.appendItems([.demoNudge(DemoNudgeCard())], toSection: .demoNudge)
         }
-        if ProInvitation.isDue(isPro: ProAccess.shared.hasProAccess) {
+        let invitationDue = ProInvitation.isDue(isPro: ProAccess.shared.hasProAccess)
+        let notePrice = priceNoteIsDue ? proPrice : nil
+        if invitationDue || notePrice != nil {
             snapshot.appendSections([.proInvitation])
             let gift = ProInvitation.gift(canStartWeek: ProAccess.shared.canStartProWeek)
             let card = ProInvitationCard(
-                gift: gift, price: gift == .pro ? proPrice : nil,
-                facts: ProPersonalDetails.Facts(turns: ReviewPromptPolicy.successCount))
+                gift: gift, price: gift == .pro || !invitationDue ? proPrice : nil,
+                facts: ProPersonalDetails.Facts(turns: ReviewPromptPolicy.successCount),
+                notePrice: notePrice, noteAlone: !invitationDue)
             snapshot.appendItems([.proInvitation(card)], toSection: .proInvitation)
         }
 

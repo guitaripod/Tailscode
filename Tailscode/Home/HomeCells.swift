@@ -466,6 +466,10 @@ struct ProInvitationCard: Hashable {
     let gift: ProInvitation.Gift
     let price: String?
     let facts: ProPersonalDetails.Facts
+    /// Today's price while `ProPriceNote` is due, so the card can say Pro's price goes up.
+    var notePrice: String? = nil
+    /// The card is only the price note: the invitation itself is not due or was answered.
+    var noteAlone = false
 
     static func == (lhs: ProInvitationCard, rhs: ProInvitationCard) -> Bool { true }
     func hash(into hasher: inout Hasher) {}
@@ -543,8 +547,15 @@ final class ProInvitationCell: ContentCardCell {
     }
 
     func configure(_ card: ProInvitationCard) {
+        if card.noteAlone, let price = card.notePrice {
+            titleLabel.text = ProPriceNote.title
+            bodyLabel.text = ProPriceNote.body(price: price)
+            acceptButton.setTitle(ProInvitation.primaryAction(.pro, price: price))
+            return
+        }
         titleLabel.text = ProInvitation.title(card.facts)
-        bodyLabel.text = ProInvitation.body(card.gift)
+        let body = ProInvitation.body(card.gift)
+        bodyLabel.text = card.notePrice.map { body + "\n\n" + ProPriceNote.purchaseLine(price: $0) } ?? body
         acceptButton.setTitle(ProInvitation.primaryAction(card.gift, price: card.price))
     }
 }
