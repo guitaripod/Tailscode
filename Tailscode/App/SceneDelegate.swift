@@ -124,6 +124,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         UpdateMonitor.checkIfDue()
         HapticEngine.shared.prepare()
         CommitSpotlight.cameForward(sources: GitPanelSources.sources)
+        #if DEBUG
+            if let word = ProcessInfo.processInfo.environment["TAILSCODE_SPOTLIGHT_CHECK"] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 25) {
+                    CommitSpotlight.verify(word: word)
+                }
+            }
+        #endif
         ReviewPromptCoordinator.shared.appDidBecomeActive()
     }
 

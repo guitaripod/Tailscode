@@ -87,6 +87,8 @@ final class GitPanelViewController: NSViewController {
     /// column taller than the cap was squeezed into it, every row a few points short, where it
     /// should have scrolled.
     override func loadView() {
+        let trace = Pace.traceStart()
+        defer { Pace.traceEnd("git.build", trace) }
         let column = FillingStack()
         column.spacing = MacTheme.Spacing.m
         column.edgeInsets = NSEdgeInsets(
@@ -285,22 +287,17 @@ final class GitPanelViewController: NSViewController {
     }
 
     private func lines(for run: GitStrata.Run) -> [NSView] {
-        let mark = RowKit.label(
-            run.maker == nil ? "○" : "◆", font: MacTheme.Ramp.font(.panelFootnote),
-            color: run.maker == nil ? MacTheme.Color.tertiaryLabel : MacTheme.Color.mark)
-        mark.setContentHuggingPriority(.required, for: .horizontal)
-        let title = RowKit.label(
-            run.title, font: MacTheme.Ramp.font(run.maker == nil ? .panelLabel : .cardTitle),
-            color: MacTheme.Color.label)
-        title.lineBreakMode = .byTruncatingTail
-        title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let trailing = RowKit.label(
-            run.trailing, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
-        trailing.setContentHuggingPriority(.required, for: .horizontal)
-        trailing.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let head = NSStackView(views: [mark, title, NSView(), trailing])
-        head.orientation = .horizontal
-        head.spacing = MacTheme.Spacing.s
+        let lone = run.maker == nil
+        let head = PanelLineView(
+            mark: .init(
+                text: lone ? "○" : "◆", font: MacTheme.Ramp.font(.panelFootnote),
+                color: { lone ? MacTheme.Color.tertiaryLabel : MacTheme.Color.mark }),
+            words: .init(
+                text: run.title, font: MacTheme.Ramp.font(lone ? .panelLabel : .cardTitle),
+                color: { MacTheme.Color.label }),
+            fact: .init(
+                text: run.trailing, font: MacTheme.Ramp.font(.panelFootnote),
+                color: { MacTheme.Color.secondaryLabel }))
         said.append(run.title)
         guard let maker = run.maker else {
             guard let only = run.commits.first else { return [head] }
@@ -324,11 +321,11 @@ final class GitPanelViewController: NSViewController {
             views.append(line)
         }
         if let more = run.more {
-            let label = RowKit.label(
-                more, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.tertiaryLabel)
-            let line = NSStackView(views: [Self.indent(), label, NSView()])
-            line.orientation = .horizontal
-            line.spacing = MacTheme.Spacing.s
+            let line = PanelLineView(
+                words: .init(
+                    text: more, font: MacTheme.Ramp.font(.panelFootnote),
+                    color: { MacTheme.Color.tertiaryLabel }),
+                indent: Self.indent)
             let own = WeakRow()
             let reveal = ClickRow(line, label: more) {
                 for view in hidden { view.isHidden = false }
@@ -343,18 +340,14 @@ final class GitPanelViewController: NSViewController {
     /// One commit under its conversation: what it changed and how long ago. The hash is in the
     /// hover, for the day someone needs it.
     private func commitLine(_ entry: GitCommitRow) -> NSView {
-        let subject = RowKit.label(
-            GitStrata.line(entry), font: MacTheme.Ramp.font(.panelLabel),
-            color: MacTheme.Color.secondaryLabel)
-        subject.lineBreakMode = .byTruncatingTail
-        subject.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let age = RowKit.label(
-            entry.age, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.tertiaryLabel)
-        age.setContentHuggingPriority(.required, for: .horizontal)
-        age.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let line = NSStackView(views: [Self.indent(), subject, NSView(), age])
-        line.orientation = .horizontal
-        line.spacing = MacTheme.Spacing.s
+        let line = PanelLineView(
+            words: .init(
+                text: GitStrata.line(entry), font: MacTheme.Ramp.font(.panelLabel),
+                color: { MacTheme.Color.secondaryLabel }),
+            fact: .init(
+                text: entry.age, font: MacTheme.Ramp.font(.panelFootnote),
+                color: { MacTheme.Color.tertiaryLabel }),
+            indent: Self.indent)
         line.toolTip = Self.tip(entry)
         said.append(GitStrata.line(entry))
         return ClickRow(line, label: GitStrata.line(entry) + ", " + entry.age) { [weak self] in
@@ -362,12 +355,7 @@ final class GitPanelViewController: NSViewController {
         }
     }
 
-    private static func indent() -> NSView {
-        let space = NSView()
-        space.translatesAutoresizingMaskIntoConstraints = false
-        space.widthAnchor.constraint(equalToConstant: 10).isActive = true
-        return space
-    }
+    private static let indent: CGFloat = 18
 
     private static func tip(_ entry: GitCommitRow) -> String {
         var parts = [entry.short, entry.author, entry.age]
@@ -739,5 +727,86 @@ final class StratumLine: NSView {
         rule.translatesAutoresizingMaskIntoConstraints = false
         rule.heightAnchor.constraint(equalToConstant: 1).isActive = true
         return rule
+    }
+}
+
+/// One line of the history drawn as text instead of built from labels: a mark, the words cut at
+/// the end when they run long, and a fact at the trailing edge, on one baseline. A run of thirty
+/// commits as stacks of labels was several hundred constraints, most of what opening the panel
+/// cost; as drawn lines it is one view and one height each.
+final class PanelLineView: NSView {
+    struct Part {
+        let text: String
+        let font: NSFont
+        /// Read when the line is drawn, so the ink follows the appearance in force then.
+        let color: () -> NSColor
+    }
+
+    private let mark: Part?
+    private let words: Part
+    private let fact: Part?
+    private let indent: CGFloat
+    private static let gap: CGFloat = 8
+    private static let rise: CGFloat = 2
+
+    override var isFlipped: Bool { true }
+
+    init(mark: Part? = nil, words: Part, fact: Part? = nil, indent: CGFloat = 0) {
+        self.mark = mark
+        self.words = words
+        self.fact = fact
+        self.indent = indent
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        setContentHuggingPriority(.required, for: .vertical)
+        setAccessibilityElement(false)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    private var parts: [Part] { [mark, words, fact].compactMap { $0 } }
+
+    private var ascent: CGFloat { parts.map { $0.font.ascender }.max() ?? 0 }
+    private var descent: CGFloat { parts.map { -$0.font.descender }.max() ?? 0 }
+
+    override var intrinsicContentSize: NSSize {
+        NSSize(width: NSView.noIntrinsicMetric, height: ceil(ascent + descent) + Self.rise * 2)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let baseline = Self.rise + ascent
+        var x = indent
+        if let mark {
+            let drawn = string(mark)
+            drawn.draw(at: NSPoint(x: x, y: baseline - mark.font.ascender))
+            x += ceil(drawn.size().width) + Self.gap
+        }
+        var limit = bounds.width
+        if let fact {
+            let drawn = string(fact)
+            let width = ceil(drawn.size().width)
+            drawn.draw(at: NSPoint(x: bounds.width - width, y: baseline - fact.font.ascender))
+            limit = bounds.width - width - Self.gap
+        }
+        let style = NSMutableParagraphStyle()
+        style.lineBreakMode = .byTruncatingTail
+        let text = NSAttributedString(
+            string: words.text,
+            attributes: [.font: words.font, .foregroundColor: words.color(), .paragraphStyle: style])
+        let height = ceil(words.font.ascender - words.font.descender)
+        text.draw(
+            with: NSRect(x: x, y: baseline - words.font.ascender, width: max(0, limit - x), height: height),
+            options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+    }
+
+    private func string(_ part: Part) -> NSAttributedString {
+        NSAttributedString(
+            string: part.text, attributes: [.font: part.font, .foregroundColor: part.color()])
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
     }
 }

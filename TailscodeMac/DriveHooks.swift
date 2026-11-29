@@ -1,5 +1,6 @@
 #if DEBUG
     import AppKit
+    import CoreSpotlight
     import Darwin
     import Foundation
     import TailscodeCore
@@ -284,6 +285,19 @@
             case "shippedflip":
                 main?.sidebar.driveShippedFlip(Int(argument) ?? 12)
                 say("SHIPPEDFLIP \(argument)")
+            case "spotlightcheck":
+                let word = argument.isEmpty ? "the" : argument
+                Task { @MainActor in
+                    _ = await ShippedDesk.shared.index(sources: ShippedSearch.Source.fleet())
+                    CommitSpotlight.tell()
+                    try? await Task.sleep(for: .seconds(6))
+                    CommitSpotlight.verify(word: word)
+                }
+                say("SPOTLIGHTCHECK \(word)")
+            case "spotlightclear":
+                CSSearchableIndex.default().deleteSearchableItems(
+                    withDomainIdentifiers: [ShippedSpotlight.domain]) { _ in }
+                say("SPOTLIGHTCLEAR")
             case "shippedaccept":
                 main?.sidebar.acceptShippedOffer()
                 say("SHIPPEDACCEPT")

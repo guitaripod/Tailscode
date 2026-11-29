@@ -431,11 +431,13 @@ extension MainWindowController {
                 }
                 window.present()
             })
+        let trace = Pace.traceStart()
         let popover = NSPopover()
         popover.behavior = .transient
         popover.ground(panel)
         let anchor = pane.bandAnchor
         popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
+        Pace.traceEnd("git.open", trace)
         gitPopover = popover
     }
 
