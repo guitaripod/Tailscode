@@ -59,27 +59,18 @@ final class BrainSaidView: UIView, BrainAccountContent {
             ? NSAttributedString(
                 string: Localized.text("just now").uppercased(),
                 attributes: Theme.Ramp.attributes(.sectionLabel, color: Theme.Color.accent)) : nil
-        text.attributedText = BrainText.prose(new.text)
+        text.attributedText = newEnv.kept(item.id, .words) { BrainText.prose(new.text) }
         let chipTitle = "#\(new.number)"
         configureButton(chip, title: chipTitle, bordered: false) { [weak self] in
             guard let self, let said = self.said else { return }
             self.env?.chooseStep(said.stepID, false)
         }
         chip.accessibilityLabel = Localized.text("Step %@", chipTitle)
-        configureButton(copy, title: NeuralReading.copyLabel, bordered: true) { [weak self] in
-            guard let self, let said = self.said else { return }
-            self.env?.copyStep(said.stepID)
-            self.copied = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { [weak self] in
-                MainActor.assumeIsolated {
-                    self?.copied = false
-                    self?.setNeedsLayout()
-                }
+        if isCursor || isHover {
+            configureButton(reply, title: NeuralReading.replyLabel, bordered: true) { [weak self] in
+                guard let self, let said = self.said else { return }
+                self.env?.replyStep(said.stepID)
             }
-        }
-        configureButton(reply, title: NeuralReading.replyLabel, bordered: true) { [weak self] in
-            guard let self, let said = self.said else { return }
-            self.env?.replyStep(said.stepID)
         }
         backgroundColor = isCursor ? Theme.Color.accent.wash(0.07) : (isHover ? Theme.Color.accent.wash(0.04) : .clear)
         layer.cornerRadius = 8
@@ -134,13 +125,21 @@ final class BrainSaidView: UIView, BrainAccountContent {
         var actions: CGFloat
     }
 
+    /// Where the note's parts stand at a width, kept with the item: the words are measured once
+    /// for an item and a width, however often the list asks how tall it is and lays it out.
     private func placement(width: CGFloat) -> Placement {
-        guard let said, env != nil else { return Placement(height: 0, header: 0, textWidth: 0, textHeight: 0, showsMore: false, actions: 0) }
+        guard let env, said != nil else { return Placement(height: 0, header: 0, textWidth: 0, textHeight: 0, showsMore: false, actions: 0) }
+        return env.kept(itemID, width: width, .placement) { measured(width: width) }
+    }
+
+    private func measured(width: CGFloat) -> Placement {
+        guard let said else { return Placement(height: 0, header: 0, textWidth: 0, textHeight: 0, showsMore: false, actions: 0) }
         let measure = min(
             max(120, width - Self.left - Self.right - 3), CGFloat(NeuralStageMetrics.proseMeasure))
         let attributed = text.attributedText ?? NSAttributedString()
         let full = BrainText.height(attributed, width: measure)
-        let lines = BrainText.lineCount(attributed, width: measure)
+        let one = BrainText.height(attributed, width: measure, lines: 1)
+        let lines = one > 0 ? Int((full / one).rounded()) : 0
         let limit = NeuralAccount.saidCollapsedLines
         let canClamp = lines > limit
         let shown = canClamp && !expanded ? BrainText.height(attributed, width: measure, lines: limit) : full

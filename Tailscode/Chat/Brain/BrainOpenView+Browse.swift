@@ -134,6 +134,7 @@ extension BrainOpenView {
     func refreshAll(fromBrowse: Bool = false) {
         guard let store, let model = store.model(for: turnID) else { return }
         let list = model.stepList
+        readStamp = ReadStamp(revision: model.revision, steps: model.turn.steps.count, outcome: model.turn.outcome)
         env.model = model
         env.cursor = model.pinnedStep
         env.hovered = model.browseState.hovered

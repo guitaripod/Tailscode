@@ -83,6 +83,9 @@ final class BrainReaderViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         if let focus { account.reveal(step: focus, animated: false) }
+        #if DEBUG
+            ScrollBench.startIfAsked(.sheet, on: account.scroller)
+        #endif
     }
 
     override func viewDidDisappear(_ animated: Bool) {

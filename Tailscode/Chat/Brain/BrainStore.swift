@@ -93,6 +93,9 @@ final class BrainStore {
     private var held: [String: Held] = [:]
     private var drawings: [String: Drawing] = [:]
 
+    /// The open Megatron of the turn whose row is out of the window, kept whole for its return.
+    let shelf = BrainOpenShelf()
+
     /// What a brain row last worked out for a turn, shared by every cell that shows it: a row that
     /// scrolls out and back is handed a fresh cell, and the stage's metrics and the card's words
     /// cost twenty to thirty milliseconds to work out again, a dropped frame at 120 Hz.
@@ -322,6 +325,7 @@ final class BrainStore {
         dirty = []
         shape = nil
         currentOpen = nil
+        shelf.clear()
         table.removeAll()
         messages = []
         answerCache = [:]
@@ -394,6 +398,7 @@ final class BrainStore {
             if let old = currentOpen { dirty.insert(old) }
             if let new = open { dirty.insert(new) }
             currentOpen = open
+            shelf.keepOnly(open)
         }
         for index in from..<list.count {
             visit(index, in: list, isLatest: index == list.count - 1, open: open, context: context)

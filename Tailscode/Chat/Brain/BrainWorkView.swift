@@ -76,15 +76,39 @@ final class BrainWorkView: UIView, BrainAccountContent {
         setNeedsLayout()
     }
 
-    private func buildLine(_ work: BrainAccountItem.Work) {
-        for view in markViews { view.removeFromSuperview() }
-        markViews = []
-        for cluster in work.clusters.prefix(4) {
+    /// The zones' marks at the head of the line, in the views the line already has.
+    private func buildMarks(_ work: BrainAccountItem.Work) {
+        let clusters = work.clusters.prefix(4)
+        while markViews.count > clusters.count { markViews.removeLast().removeFromSuperview() }
+        while markViews.count < clusters.count {
             let icon = BrainShapeIcon()
-            icon.set(shape: cluster.zone.shape, color: BrainCanvas.zone(cluster.zone))
             line.addSubview(icon)
             markViews.append(icon)
         }
+        for (icon, cluster) in zip(markViews, clusters) {
+            (icon as? BrainShapeIcon)?.set(shape: cluster.zone.shape, color: BrainCanvas.zone(cluster.zone))
+        }
+    }
+
+    private func buildLine(_ work: BrainAccountItem.Work) {
+        buildMarks(work)
+        let made = { [self] in lineWords(work) }
+        words.attributedText = (item.flatMap { item in env?.kept(item.id, .line, make: made) }) ?? made()
+        let range = work.numbers.first.map { first -> String in
+            let last = work.numbers.last ?? first
+            return first == last ? "#\(first)" : "#\(first)\u{2013}\(last)"
+        } ?? ""
+        let target = work.firstFailedStepID ?? work.stepIDs.first
+        chip.configure(title: range, bordered: false) { [weak self] in
+            guard let target else { return }
+            self?.env?.chooseStep(target, false)
+        }
+        chip.accessibilityLabel = Localized.text("Steps %@", range)
+    }
+
+    /// What the line says: its clauses with their marks, the word for what was fixed, and how
+    /// many more there are.
+    private func lineWords(_ work: BrainAccountItem.Work) -> NSAttributedString {
         let out = NSMutableAttributedString()
         let (shown, more) = clauses(work)
         for (index, clause) in shown.enumerated() {
@@ -139,17 +163,7 @@ final class BrainWorkView: UIView, BrainAccountContent {
                     string: "  " + Localized.text("+%lld more", more),
                     attributes: Theme.Ramp.attributes(.control, color: Theme.Color.secondaryLabel)))
         }
-        words.attributedText = out
-        let range = work.numbers.first.map { first -> String in
-            let last = work.numbers.last ?? first
-            return first == last ? "#\(first)" : "#\(first)\u{2013}\(last)"
-        } ?? ""
-        let target = work.firstFailedStepID ?? work.stepIDs.first
-        chip.configure(title: range, bordered: false) { [weak self] in
-            guard let target else { return }
-            self?.env?.chooseStep(target, false)
-        }
-        chip.accessibilityLabel = Localized.text("Steps %@", range)
+        return out
     }
 
     /// At most four clauses and how many more there are.
@@ -170,14 +184,29 @@ final class BrainWorkView: UIView, BrainAccountContent {
     private static let rowStride = 40
     private static let rowMax = 400
 
+    /// The row views a line of `count` steps draws in: the ones it has, more made and the rest let
+    /// go. A line a running turn is writing into is drawn again for every step that arrives, and
+    /// made forty rows for it each time.
+    private func fitRows(_ count: Int) {
+        while rowViews.count > count { rowViews.removeLast().removeFromSuperview() }
+        while rowViews.count < count {
+            let view = BrainStepRowView()
+            view.onClick = { [weak self] id, double in self?.env?.chooseStep(id, double) }
+            view.onHover = { [weak self] id in self?.env?.hoverStep(id) }
+            view.onMenu = { [weak self] item, id in self?.env?.menu(item, id) }
+            view.onCopy = { [weak self] id in self?.env?.copyStep(id) }
+            frameView.addSubview(view)
+            rowViews.append(view)
+        }
+    }
+
     private func buildRows(_ work: BrainAccountItem.Work) {
-        for view in rowViews { view.removeFromSuperview() }
-        rowViews = []
         for entry in cards { entry.card.removeFromSuperview() }
         cards = []
         cardAfter = [:]
         shown = []
         guard open, let env, let itemID = item?.id else {
+            fitRows(0)
             frameView.isHidden = true
             return
         }
@@ -190,9 +219,10 @@ final class BrainWorkView: UIView, BrainAccountContent {
         capped = cap
         shown = Array(work.stepIDs.prefix(cap))
         let list = env.list
+        shown = shown.filter { list.row(id: $0) != nil }
+        fitRows(shown.count)
         for (index, id) in shown.enumerated() {
             guard let row = list.row(id: id) else { continue }
-            let view = BrainStepRowView()
             var context = BrainStepRowView.Context()
             context.previous = index > 0 ? list.row(id: shown[index - 1]) : nil
             context.next = index + 1 < shown.count ? list.row(id: shown[index + 1]) : nil
@@ -201,13 +231,7 @@ final class BrainWorkView: UIView, BrainAccountContent {
             context.query = list.filter.query
             context.input = env.input
             context.total = list.total
-            view.configure(row: row, context: context)
-            view.onClick = { [weak env] id, double in env?.chooseStep(id, double) }
-            view.onHover = { [weak env] id in env?.hoverStep(id) }
-            view.onMenu = { [weak env] item, id in env?.menu(item, id) }
-            view.onCopy = { [weak env] id in env?.copyStep(id) }
-            frameView.addSubview(view)
-            rowViews.append(view)
+            rowViews[index].configure(row: row, context: context)
         }
         for spec in specs where shown.contains(spec.stepID) {
             guard let card = env.makeCard(for: spec) else { continue }

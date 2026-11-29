@@ -38,6 +38,10 @@ final class BrainAccountEnv {
     var outputExpanded = false
     var viewportHeight: CGFloat = 0
     var answerText = ""
+    /// What the account's items worked out and keep while they are the same items.
+    let memo = BrainAccountMemo()
+    /// What each item was made for, by its id: the account's own reading of when one is redrawn.
+    var itemKeys: [String: Int] = [:]
 
     init(model: NeuralBrainModel, interaction: BrainInteraction, metrics: NeuralStageMetrics) {
         self.model = model
@@ -60,6 +64,58 @@ final class BrainAccountEnv {
         guard isRunning, list.isFollowing, model.pinnedStep == nil, let last = model.steps.last?.id
         else { return false }
         return work.stepIDs.last == last
+    }
+}
+
+/// What an item of the account worked out the last time it was drawn, kept for as long as it is
+/// the same item at the same width: its words set in type, where its parts stand and how tall it
+/// is. A story is read by scrolling it up and down, and an item that came back on screen used to
+/// set its words and measure them again, a millisecond or two of the main thread for each of the
+/// three or four items a frame brings in.
+@MainActor
+final class BrainAccountMemo {
+    enum Slot: Hashable {
+        case height
+        case placement
+        case words
+        case line
+        case fits
+    }
+
+    private struct Entry {
+        var key: Int
+        var values: [Slot: (width: CGFloat, value: Any)] = [:]
+    }
+
+    private var entries: [String: Entry] = [:]
+
+    /// What `slot` holds for the item, made now when the item, what it was made for or the width
+    /// the slot was worked out at is new. A slot that does not depend on a width is asked at zero.
+    func value<T>(_ id: String, key: Int, width: CGFloat, _ slot: Slot, make: () -> T) -> T {
+        var entry = entries[id] ?? Entry(key: key)
+        if entry.key != key { entry = Entry(key: key) }
+        if let kept = entry.values[slot], abs(kept.width - width) < 0.5, let value = kept.value as? T {
+            return value
+        }
+        let made = make()
+        entry.values[slot] = (width, made)
+        entries[id] = entry
+        return made
+    }
+
+    /// Lets go of every item that is no longer in the story.
+    func keep(only ids: Set<String>) {
+        guard entries.count > ids.count else { return }
+        entries = entries.filter { ids.contains($0.key) }
+    }
+
+    func removeAll() { entries = [:] }
+}
+
+extension BrainAccountEnv {
+    /// What an item keeps under `slot` while it is the same item at this width.
+    func kept<T>(_ id: String, width: CGFloat = 0, _ slot: BrainAccountMemo.Slot, make: () -> T) -> T {
+        memo.value(id, key: itemKeys[id] ?? 0, width: width, slot, make: make)
     }
 }
 
@@ -118,10 +174,26 @@ enum BrainText {
     }
 }
 
-/// One cell of the account's list: it holds the item's own view and asks it how tall it is.
+/// One cell of the account's list: it holds the item's own view and asks it how tall it is. It
+/// remembers which item it shows and what that item was made for, so a cell handed the item it
+/// already shows is left as it is.
 @MainActor
 final class BrainItemCell: UICollectionViewCell {
     private(set) var content: (UIView & BrainAccountContent)?
+    private var shownID: String?
+    private var shownKey = 0
+    private weak var env: BrainAccountEnv?
+
+    /// Whether the cell already shows this item as it was made for `key`.
+    func shows(_ id: String, key: Int) -> Bool {
+        content != nil && shownID == id && shownKey == key
+    }
+
+    func note(_ id: String, key: Int, env newEnv: BrainAccountEnv) {
+        shownID = id
+        shownKey = key
+        env = newEnv
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -144,8 +216,17 @@ final class BrainItemCell: UICollectionViewCell {
     ) -> UICollectionViewLayoutAttributes {
         let attributes = layoutAttributes.copy() as! UICollectionViewLayoutAttributes
         let width = attributes.size.width
-        attributes.size.height = content?.height(forWidth: width) ?? 44
+        attributes.size.height = ScrollCost.time("account.\(reuseIdentifier ?? "-").size") {
+            guard let content else { return 44 }
+            guard let env, let shownID else { return content.height(forWidth: width) }
+            return env.kept(shownID, width: width, .height) { content.height(forWidth: width) }
+        }
         return attributes
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        ScrollCost.time("account.\(reuseIdentifier ?? "-").layout") { content?.layoutIfNeeded() }
     }
 
     override func prepareForReuse() {

@@ -144,6 +144,18 @@ enum BrainDebug {
         #endif
     }
 
+    /// `TAILSCODE_NEURAL_START=everything` (or `said`) starts every Megatron's list there for this
+    /// launch, whatever the phone remembers: a bench of the account wants the whole of it.
+    @MainActor static func stageListStart() {
+        #if DEBUG
+            switch environment["TAILSCODE_NEURAL_START"] {
+            case "everything": NeuralListStart.override = .everything
+            case "said": NeuralListStart.override = .said
+            default: break
+            }
+        #endif
+    }
+
     /// Whether the launch asked for an open brain of its own, which every pass then re-reads.
     static var overridesOpen: Bool {
         #if DEBUG

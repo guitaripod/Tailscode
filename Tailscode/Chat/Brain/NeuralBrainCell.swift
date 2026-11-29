@@ -54,7 +54,9 @@ final class NeuralBrainCell: UICollectionViewCell, RowGapCell {
         if rowView.bounds.width != laidOutWidth(real: width) {
             place(realWidth: width, height: rowView.bounds.height)
         }
-        rowView.configure(row: new, store: newStore, actions: actions, viewport: viewportHeight)
+        ScrollCost.time(new.isOpen ? "brain.open.configure" : "brain.card.configure") {
+            rowView.configure(row: new, store: newStore, actions: actions, viewport: viewportHeight)
+        }
         invalidateIntrinsicContentSize()
         setNeedsLayout()
     }
@@ -94,15 +96,18 @@ final class NeuralBrainCell: UICollectionViewCell, RowGapCell {
         }
         let laid = laidOutWidth(real: width)
         let shrink = BrainDebug.forcedWidth == nil ? 1 : width / laid
-        attributes.size.height = gapAbove + rowView.height(forWidth: laid) * shrink
+        attributes.size.height = ScrollCost.time("brain.size") { gapAbove + rowView.height(forWidth: laid) * shrink }
         return attributes
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        place(
-            realWidth: max(contentView.bounds.width - 2 * Self.inset, 0),
-            height: max(0, contentView.bounds.height - gapAbove))
+        ScrollCost.time("brain.layout") {
+            place(
+                realWidth: max(contentView.bounds.width - 2 * Self.inset, 0),
+                height: max(0, contentView.bounds.height - gapAbove))
+            rowView.layoutIfNeeded()
+        }
     }
 
     /// How the row sits in the cell: its width, and how far the card stands in from its sides.

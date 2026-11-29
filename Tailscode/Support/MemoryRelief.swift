@@ -16,6 +16,7 @@ enum MemoryRelief {
         #if DEBUG
             MemoryWatch.install()
             BrainDebug.stageGist()
+            BrainDebug.stageListStart()
         #endif
         NotificationCenter.default.addObserver(
             forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main

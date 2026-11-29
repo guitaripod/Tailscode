@@ -290,9 +290,7 @@ final class BrainRowView: UIView {
         link?.invalidate()
         link = nil
         transition = nil
-        openView?.dismissReader()
-        openView?.removeFromSuperview()
-        openView = nil
+        shelve()
         phase = .closed
         card.isHidden = false
         card.clearMove()
@@ -394,9 +392,43 @@ final class BrainRowView: UIView {
         ) { _ in }
     }
 
+    /// The row is leaving its turn for another: an open Megatron whose move has landed waits on
+    /// the store's shelf for the row that shows the turn next, and anything else is let go.
+    private func shelve() {
+        guard let open = openView else { return }
+        openView = nil
+        if phase == .open, let store, store.isOpen(turnID) {
+            store.shelf.keep(open, for: turnID)
+        } else {
+            open.dismissReader()
+            open.removeFromSuperview()
+        }
+    }
+
+    /// Takes back the open Megatron this turn's row left on the shelf, as it was: its parts are
+    /// laid out again only for another width and read the model again only when the turn moved.
+    private func adopt(_ open: BrainOpenView, metrics: NeuralStageMetrics, model: NeuralBrainModel) {
+        open.actions = actions
+        open.onSlotsChange = { [weak self] in self?.slotsChanged() }
+        let stale = open.isStale(for: model)
+        if open.metrics != metrics { open.apply(metrics: metrics) }
+        addSubview(open)
+        open.frame = CGRect(x: 0, y: 0, width: bounds.width, height: open.openHeight)
+        if stale {
+            open.refreshAll()
+            let ink = BrainInk(palette: BrainPalette.palette(for: traitCollection), face: model.face)
+            open.configureLights(card: model.brainCard(now: BrainDebug.now), ink: ink)
+        }
+        openView = open
+    }
+
     private func makeOpen() -> BrainOpenView? {
         guard let store, let metrics, let model = store.model(for: turnID) else { return nil }
         if let openView { return openView }
+        if let kept = store.shelf.take(for: turnID) {
+            ScrollCost.time("brain.open.adopt") { adopt(kept, metrics: metrics, model: model) }
+            return kept
+        }
         let made = BrainOpenView(metrics: metrics)
         made.attach(store: store, turnID: turnID, actions: actions!)
         made.onSlotsChange = { [weak self] in self?.slotsChanged() }

@@ -96,6 +96,22 @@ final class BrainOpenView: UIView, BrainBrowsing {
     var reader: BrainReaderViewController?
     var reportingSlots = false
 
+    /// What of the turn the parts were last brought to, so a row that takes this view back off
+    /// the shelf reads the model again only when the turn has moved since.
+    struct ReadStamp: Equatable {
+        let revision: Int
+        let steps: Int
+        let outcome: NeuralOutcome
+    }
+    var readStamp: ReadStamp?
+
+    /// Whether the turn has moved since the parts were brought to it. A running turn always has:
+    /// its clocks and its ages are words too.
+    func isStale(for model: NeuralBrainModel) -> Bool {
+        model.turn.outcome == .running
+            || readStamp != ReadStamp(revision: model.revision, steps: model.turn.steps.count, outcome: model.turn.outcome)
+    }
+
     /// The list wants a different number of rows than the row was laid out for: the row makes its
     /// metrics again.
     var onSlotsChange: (() -> Void)?

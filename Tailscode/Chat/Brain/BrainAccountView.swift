@@ -25,7 +25,13 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
     private let pill = UIButton(type: .system)
 
     private var items: [BrainAccountItem] = []
+    private var index: [String: Int] = [:]
     private var keys: [String: Int] = [:]
+    private var pools: [String: String] = [:]
+    private var epoch = 0
+    private var heldRefresh: (prompt: String?, answer: String)?
+    private var heldRestyle = false
+    private var saidScrolled = false
     private var account: NeuralAccount?
     private var arrivals: [String: CFTimeInterval] = [:]
     private var knownIDs = Set<String>()
@@ -61,7 +67,7 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         collection.contentInsetAdjustmentBehavior = .never
         collection.allowsSelection = false
         collection.selfSizingInvalidation = .disabled
-        for kind in ["asked", "plan", "said", "thought", "work", "result"] {
+        for kind in ["asked", "plan", "said", "thought", "work", Self.openWorkPool, "result"] {
             collection.register(BrainItemCell.self, forCellWithReuseIdentifier: kind)
         }
         dataSource = UICollectionViewDiffableDataSource<Int, String>(collectionView: collection) {
@@ -105,13 +111,40 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         askCard.onShow = { [weak self] id in self?.env.chooseStep(id, false) }
         nowView.onTap = { [weak self] id in self?.env.chooseStep(id, false) }
         env.heightChanged = { [weak self] in self?.relayout() }
+        registerForTraitChanges([
+            UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self, UITraitPreferredContentSizeCategory.self,
+        ]) { (view: BrainAccountView, _) in
+            guard !view.items.isEmpty else { return }
+            view.redrawEverything()
+        }
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
+    private static let openWorkPool = "work.open"
+
+    /// The cells an item is drawn in. A work line that is unfolded holds a row for each of its
+    /// steps and the open step's card, and takes its cells from a pool of its own: handed to a
+    /// folded line and back, a cell made forty rows again every time the unfolded line came on
+    /// screen, twenty milliseconds of a phone's main thread.
+    private func pool(for item: BrainAccountItem) -> String {
+        if case .work(let work) = item.kind, env.isOpen(item.id, work: work) { return Self.openWorkPool }
+        return item.reuseID
+    }
+
     private func cell(_ collection: UICollectionView, indexPath: IndexPath, id: String) -> UICollectionViewCell? {
-        guard let item = items.first(where: { $0.id == id }) else { return nil }
-        let cell = collection.dequeueReusableCell(withReuseIdentifier: item.reuseID, for: indexPath) as! BrainItemCell
+        guard let at = index[id], at < items.count else { return nil }
+        let item = items[at]
+        let pool = pools[id] ?? pool(for: item)
+        let cell = collection.dequeueReusableCell(withReuseIdentifier: pool, for: indexPath) as! BrainItemCell
+        let key = keys[id] ?? 0
+        if cell.shows(id, key: key) { return cell }
+        ScrollCost.time("account.\(pool).configure") { fill(cell, with: item) }
+        cell.note(id, key: key, env: env)
+        return cell
+    }
+
+    private func fill(_ cell: BrainItemCell, with item: BrainAccountItem) {
         switch item.kind {
         case .said(let said):
             let view = (cell.content as? BrainSaidView) ?? BrainSaidView()
@@ -138,7 +171,6 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
             if cell.content !== view { cell.install(view) }
             view.configure(result: result, env: env)
         }
-        return cell
     }
 
     func collectionView(
@@ -162,6 +194,7 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
     /// the cell stays as it is.
     private func key(for item: BrainAccountItem) -> Int {
         var hasher = Hasher()
+        hasher.combine(epoch)
         hasher.combine(Int(storyWidth))
         hasher.combine(env.inlineCards)
         hasher.combine(env.input == .touch)
@@ -210,6 +243,62 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         return hasher.finalize()
     }
 
+    /// Whether the story is moving under a finger. What the turn does meanwhile is kept for the
+    /// moment the story comes to rest: bringing the story to the turn sets every item's key again
+    /// and hands the list a new snapshot, and a page a person is reading moves with the finger
+    /// alone. The header and the line of the step in flight are outside the story and stay live.
+    private var isScrollHeld: Bool {
+        if collection.isDragging || collection.isDecelerating { return true }
+        #if DEBUG
+            return ScrollDrive.isDriving && seeded
+        #else
+            return false
+        #endif
+    }
+
+    /// Brings the story to what was kept from it while it moved.
+    private func settleHeld() {
+        guard !isScrollHeld else { return }
+        if let held = heldRefresh {
+            heldRefresh = nil
+            heldRestyle = false
+            refresh(prompt: held.prompt, answer: held.answer)
+        } else if heldRestyle {
+            heldRestyle = false
+            restyle()
+        }
+    }
+
+    /// Works out what every item is made for now, and names the items whose answer changed.
+    private func rekey(_ list: [BrainAccountItem]) -> [String] {
+        var changed: [String] = []
+        var next: [String: Int] = [:]
+        next.reserveCapacity(list.count)
+        for item in list {
+            let value = key(for: item)
+            next[item.id] = value
+            if let old = keys[item.id], old != value { changed.append(item.id) }
+        }
+        keys = next
+        env.itemKeys = next
+        return changed
+    }
+
+    /// Marks the changed items of a snapshot for drawing again: in the cell they have, or in a
+    /// cell of another pool when a work line was folded or unfolded.
+    private func mark(_ changed: [String], in snapshot: inout NSDiffableDataSourceSnapshot<Int, String>, present: Set<String>) {
+        var redraw: [String] = []
+        var replace: [String] = []
+        for id in changed where present.contains(id) {
+            guard let at = index[id] else { continue }
+            let pool = pool(for: items[at])
+            if let old = pools[id], old != pool { replace.append(id) } else { redraw.append(id) }
+        }
+        for item in items { pools[item.id] = pool(for: item) }
+        if !redraw.isEmpty { snapshot.reconfigureItems(redraw) }
+        if !replace.isEmpty { snapshot.reloadItems(replace) }
+    }
+
     /// Reads the model again and brings what is on screen to it.
     func refresh(prompt: String?, answer: String, animated: Bool = true) {
         refreshes += 1
@@ -217,6 +306,14 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         let whole = model.account(answer: answer.isEmpty ? nil : answer, prompt: prompt)
         let next = scope.map { whole.scoped(to: $0) } ?? whole
         account = next
+        if isScrollHeld {
+            heldRefresh = (prompt, answer)
+            env.now = BrainDebug.now
+            refreshPinned()
+            return
+        }
+        heldRefresh = nil
+        heldRestyle = false
         let list = model.stepList
         let made = BrainAccountItems.make(model: model, account: next, list: list)
         let live = model.turn.outcome == .running
@@ -231,21 +328,17 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         knownIDs.formUnion(made.map(\.id))
         seeded = true
         items = made
+        index = Dictionary(made.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
         env.now = BrainDebug.now
         var snapshot = NSDiffableDataSourceSnapshot<Int, String>()
         snapshot.appendSections([0])
         snapshot.appendItems(made.map(\.id), toSection: 0)
-        var changed: [String] = []
-        var nextKeys: [String: Int] = [:]
-        for item in made {
-            let value = key(for: item)
-            nextKeys[item.id] = value
-            if let old = keys[item.id], old != value { changed.append(item.id) }
-        }
-        keys = nextKeys
+        let changed = rekey(made)
         let present = Set(dataSource.snapshot().itemIdentifiers)
         let reconfigure = changed.filter { present.contains($0) }
-        if !reconfigure.isEmpty { snapshot.reconfigureItems(reconfigure) }
+        pools = pools.filter { index[$0.key] != nil }
+        mark(changed, in: &snapshot, present: present)
+        env.memo.keep(only: Set(index.keys))
         snapshots += 1
         let wasAtEnd = isAtEnd
         dataSource.apply(snapshot, animatingDifferences: false) { [weak self] in
@@ -276,12 +369,8 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, self.justNowTicket == ticket, !self.env.justNow.isEmpty else { return }
-                let expired = self.env.justNow
                 self.env.justNow = []
-                var snapshot = self.dataSource.snapshot()
-                snapshot.reconfigureItems(expired.filter { snapshot.itemIdentifiers.contains($0) })
-                self.keys = self.keys.merging(expired.map { ($0, -1) }) { _, new in new }
-                self.dataSource.apply(snapshot, animatingDifferences: false)
+                self.restyle()
             }
         }
     }
@@ -289,14 +378,11 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
     /// The cursor, the pointer or something unfolded changed without the story's words changing:
     /// what shows it is drawn again.
     func restyle() {
-        var changed: [String] = []
-        for item in items {
-            let value = key(for: item)
-            if keys[item.id] != value {
-                keys[item.id] = value
-                changed.append(item.id)
-            }
+        if isScrollHeld {
+            heldRestyle = true
+            return
         }
+        let changed = rekey(items)
         let outputChanged = env.outputExpanded != readerWasOpen
         if outputChanged {
             readerWasOpen = env.outputExpanded
@@ -304,7 +390,7 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         }
         if !changed.isEmpty {
             var snapshot = dataSource.snapshot()
-            snapshot.reconfigureItems(changed.filter { snapshot.itemIdentifiers.contains($0) })
+            mark(changed, in: &snapshot, present: Set(snapshot.itemIdentifiers))
             dataSource.apply(snapshot, animatingDifferences: false) { [weak self] in
                 self?.collection.collectionViewLayout.invalidateLayout()
                 if outputChanged { self?.settleReader() }
@@ -348,16 +434,22 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         return find(scroller)
     }
 
+    /// Something an item holds changed its height without the story's words changing (a plan
+    /// folded, a card's output opened): every item is drawn and measured again.
     private func relayout() {
         collection.collectionViewLayout.invalidateLayout()
-        let ids = dataSource.snapshot().itemIdentifiers
-        if !ids.isEmpty {
-            var snapshot = dataSource.snapshot()
-            snapshot.reconfigureItems(ids)
-            keys = [:]
-            dataSource.apply(snapshot, animatingDifferences: false)
-        }
+        redrawEverything()
         refreshDetail()
+    }
+
+    private func redrawEverything() {
+        epoch &+= 1
+        env.memo.removeAll()
+        let changed = rekey(items)
+        guard !changed.isEmpty else { return }
+        var snapshot = dataSource.snapshot()
+        mark(changed, in: &snapshot, present: Set(snapshot.itemIdentifiers))
+        dataSource.apply(snapshot, animatingDifferences: false)
     }
 
     private func followCursor() {
@@ -431,6 +523,7 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         guard account != nil else { return }
         env.now = BrainDebug.now
         refreshPinned()
+        settleHeld()
     }
 
     private func refreshDetail() {
@@ -525,28 +618,45 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         if abs(lastWidth - collection.frame.width) > 0.5 {
             lastWidth = collection.frame.width
             collection.collectionViewLayout.invalidateLayout()
-            if !items.isEmpty {
-                var snapshot = dataSource.snapshot()
-                snapshot.reconfigureItems(snapshot.itemIdentifiers)
-                keys = [:]
-                dataSource.apply(snapshot, animatingDifferences: false)
-            }
+            if !items.isEmpty { redrawEverything() }
         }
     }
 
-    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { userDragging = true }
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        userDragging = true
+        saidScrolled = false
+    }
 
+    /// Whether the story is being moved by a person, or by a harness standing in for one.
+    private var movesByHand: Bool {
+        #if DEBUG
+            if ScrollDrive.isDriving { return true }
+        #endif
+        return userDragging
+    }
+
+    /// A hand on a running turn's story stops the story following the turn, and says so once: the
+    /// answer to it brings every part of the open Megatron to the model, which a drag asked for on
+    /// each of its frames.
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        if userDragging, scrollView === collection, env.model.turn.outcome == .running {
-            env.scrolledByHand()
-        }
+        guard scrollView === collection, movesByHand, !saidScrolled, env.model.scrollStopsFollowing
+        else { return }
+        saidScrolled = true
+        env.scrolledByHand()
     }
 
     func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
-        if !decelerate { userDragging = false }
+        guard !decelerate else { return }
+        userDragging = false
+        settleHeld()
     }
 
-    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { userDragging = false }
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+        userDragging = false
+        settleHeld()
+    }
+
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) { settleHeld() }
 
     #if DEBUG
         /// Scrolls the open reader of a whole file to `y` points, or `y,x`, for a debug walk.
@@ -565,6 +675,7 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         }
     #endif
 
+    var scroller: UIScrollView { collection }
     var itemCount: Int { items.count }
     var realizedCells: Int { collection.visibleCells.count }
     var contentHeight: CGFloat { collection.contentSize.height }

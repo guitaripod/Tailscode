@@ -4,19 +4,26 @@
     import UIKit
 
     /// Whether a list keeps the display's full pace while it moves, measured on the device:
-    /// `TAILSCODE_SCROLL_BENCH=<chat|home|list>:<passes>:<points a second>` scrolls the chat a
-    /// `TAILSCODE_OPEN_SESSION` launch opened (`chat`), Home's board (`home`) or the chat list
-    /// beside a conversation (`list`, the iPad's and a phone held sideways) from top to bottom
-    /// and back, `passes` times, a display frame at a time the way a finger moves it, asking the
-    /// display for 120 Hz. Every pass writes one `SCROLL_BENCH` line: frames shown, the frames the
-    /// display had to repeat because the main thread was late (`late`), the worst wait and the
-    /// 50th, 95th and 99th percentile frame times; the run ends with the same over every pass.
+    /// `TAILSCODE_SCROLL_BENCH=<chat|home|list|sheet>:<passes>:<points a second>` scrolls the chat a
+    /// `TAILSCODE_OPEN_SESSION` launch opened (`chat`), Home's board (`home`), the chat list
+    /// beside a conversation (`list`, the iPad's and a phone held sideways) or the account of a
+    /// Megatron in its sheet (`sheet`, opened by a `TAILSCODE_NEURAL_WALK` `sheet` step) from top
+    /// to bottom and back, `passes` times, a display frame at a time the way a finger moves it,
+    /// asking the display for 120 Hz. A fourth field, `here`, starts where the list stands and
+    /// heads up first, which is how a list opened at its end is read. Every pass writes one
+    /// `SCROLL_BENCH` line: frames shown, the frames the display had to repeat because the main
+    /// thread was late (`late`), the worst wait, the 50th, 95th and 99th percentile frame times,
+    /// and how often what was on screen moved by anything but the scroll (`jumps`, with the worst
+    /// in points: a row that was measured late and pushed the rows under the finger). A
+    /// `SCROLL_COST` line beside it prices the parts that were timed (`ScrollCost`), and the run
+    /// ends with the same over every pass.
     @MainActor
     final class ScrollBench: NSObject {
         enum Target: String {
             case chat
             case home
             case list
+            case sheet
         }
 
         private static var running: ScrollBench?
@@ -36,6 +43,7 @@
             let passes = parts.count > 1 ? Int(parts[1]) ?? 4 : 4
             let speed = parts.count > 2 ? Double(parts[2]) ?? 2400 : 2400
             let bench = ScrollBench(view: view, target: target, passes: passes, speed: speed)
+            bench.startsHere = parts.count > 3 && parts[3] == "here"
             running = bench
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(3))
@@ -50,12 +58,19 @@
         private var link: CADisplayLink?
         private var last: CFTimeInterval = 0
         private var headingDown = true
+        private var startsHere = false
         private var pass = 1
         private var waits: [Double] = []
         private var all: [Double] = []
         private var late = 0
         private var lateAll = 0
         private var expected: Double = 1.0 / 120
+        private weak var tracked: UIView?
+        private var trackedAt: CGFloat = 0
+        private var jumps = 0
+        private var jumpsAll = 0
+        private var worstJump: CGFloat = 0
+        private var worstJumpAll: CGFloat = 0
 
         private init(view: UIScrollView, target: Target, passes: Int, speed: Double) {
             self.view = view
@@ -67,8 +82,14 @@
         private func begin() {
             guard let view else { return }
             ScrollDrive.isDriving = true
+            ScrollCost.isOn = true
+            NeuralHeadView.costProbe = { name, spent in ScrollCost.note(name, spent) }
             let inset = view.adjustedContentInset
-            view.setContentOffset(CGPoint(x: view.contentOffset.x, y: -inset.top), animated: false)
+            if startsHere {
+                headingDown = false
+            } else {
+                view.setContentOffset(CGPoint(x: view.contentOffset.x, y: -inset.top), animated: false)
+            }
             let link = CADisplayLink(target: self, selector: #selector(step))
             link.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
             link.add(to: .main, forMode: .common)
@@ -86,6 +107,7 @@
             last = now
             waits.append(wait)
             if wait > expected * 1.5 { late += Int((wait / expected).rounded()) - 1 }
+            noteJump(in: view)
             let inset = view.adjustedContentInset
             let floor = -inset.top
             let ceiling = max(floor, view.contentSize.height + inset.bottom - view.bounds.height)
@@ -100,16 +122,46 @@
                 if pass > passes { return finish() }
             }
             view.setContentOffset(CGPoint(x: view.contentOffset.x, y: y), animated: false)
+            track(in: view, at: y)
+        }
+
+        /// Whether the row followed since the last frame stands where the scroll alone would have
+        /// put it, now that the frame between has been laid out.
+        private func noteJump(in view: UIScrollView) {
+            guard let tracked, tracked.superview != nil, tracked.window != nil else { return }
+            let moved = abs(tracked.frame.minY - view.contentOffset.y - trackedAt)
+            guard moved > 0.75 else { return }
+            jumps += 1
+            worstJump = max(worstJump, moved)
+        }
+
+        /// Follows the row nearest the middle of the window, which is the one a reader's eye is on,
+        /// and notes where the offset just set puts it.
+        private func track(in view: UIScrollView, at y: CGFloat) {
+            guard let collection = view as? UICollectionView else { return }
+            let middle = y + view.bounds.height / 2
+            if let held = tracked, held.superview != nil, held.frame.minY <= middle, held.frame.maxY >= middle {
+                trackedAt = held.frame.minY - y
+                return
+            }
+            let next = collection.visibleCells.first { $0.frame.minY <= middle && $0.frame.maxY >= middle }
+            tracked = next
+            trackedAt = (next?.frame.minY ?? 0) - y
         }
 
         private func endPass() {
             MidgarLog.notice(
-                "SCROLL_BENCH \(target.rawValue) pass=\(pass) \(Self.summary(waits, late: late, frame: expected))",
+                "SCROLL_BENCH \(target.rawValue) pass=\(pass) \(Self.summary(waits, late: late, frame: expected)) jumps=\(jumps) worstJump=\(Int(worstJump.rounded()))",
                 category: .performance)
+            MidgarLog.notice("SCROLL_COST \(target.rawValue) pass=\(pass) \(ScrollCost.drain())", category: .performance)
             all += waits
             lateAll += late
+            jumpsAll += jumps
+            worstJumpAll = max(worstJumpAll, worstJump)
             waits = []
             late = 0
+            jumps = 0
+            worstJump = 0
             pass += 1
         }
 
@@ -117,8 +169,10 @@
             link?.invalidate()
             link = nil
             ScrollDrive.isDriving = false
+            ScrollCost.isOn = false
+            NeuralHeadView.costProbe = nil
             MidgarLog.notice(
-                "SCROLL_BENCH \(target.rawValue) total \(Self.summary(all, late: lateAll, frame: expected))",
+                "SCROLL_BENCH \(target.rawValue) total \(Self.summary(all, late: lateAll, frame: expected)) jumps=\(jumpsAll) worstJump=\(Int(worstJumpAll.rounded()))",
                 category: .performance)
             MidgarLog.flush()
             Self.running = nil
@@ -137,3 +191,45 @@
         }
     }
 #endif
+
+/// What the parts of a row cost the main thread while a list is being scrolled by the bench:
+/// `ScrollCost.time("account.said.configure") { … }` adds the time the work took under that name,
+/// and every pass of the bench writes one `SCROLL_COST` line with each name's calls, total and
+/// worst. Outside a bench run, and in a release build, it is the work and nothing else.
+@MainActor
+enum ScrollCost {
+    #if DEBUG
+        private static var table: [String: (calls: Int, total: Double, worst: Double)] = [:]
+        static var isOn = false
+    #endif
+
+    @inline(__always)
+    static func time<T>(_ name: @autoclosure () -> String, _ work: () throws -> T) rethrows -> T {
+        #if DEBUG
+            guard isOn else { return try work() }
+            let began = CACurrentMediaTime()
+            defer { note(name(), CACurrentMediaTime() - began) }
+            return try work()
+        #else
+            return try work()
+        #endif
+    }
+
+    #if DEBUG
+        static func note(_ name: String, _ spent: Double) {
+            var entry = table[name] ?? (0, 0, 0)
+            entry.calls += 1
+            entry.total += spent
+            entry.worst = max(entry.worst, spent)
+            table[name] = entry
+        }
+
+        /// The names in order of what they cost, and nothing kept for the next pass.
+        static func drain() -> String {
+            defer { table = [:] }
+            return table.sorted { $0.value.total > $1.value.total }.prefix(14).map {
+                String(format: "%@=%dx%.1fms/%.1f", $0.key, $0.value.calls, $0.value.total * 1000, $0.value.worst * 1000)
+            }.joined(separator: " ")
+        }
+    #endif
+}

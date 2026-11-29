@@ -36,9 +36,12 @@ final class BrainThoughtView: UIView, BrainAccountContent {
         glyph.set(shape: .circle, color: BrainCanvas.zone(.think))
         text.numberOfLines = expanded ? 0 : 1
         text.lineBreakMode = .byTruncatingTail
-        text.attributedText = NSAttributedString(
-            string: expanded ? new.text : new.firstLine,
-            attributes: Theme.Ramp.attributes(.thought, color: Theme.Color.secondaryLabel))
+        let unfolded = expanded
+        text.attributedText = newEnv.kept(item.id, .words) {
+            NSAttributedString(
+                string: unfolded ? new.text : new.firstLine,
+                attributes: Theme.Ramp.attributes(.thought, color: Theme.Color.secondaryLabel))
+        }
         chip.configure(title: "#\(new.number)", bordered: false) { [weak self] in
             guard let self, let thought = self.thought else { return }
             self.env?.chooseStep(thought.stepID, false)
@@ -66,8 +69,9 @@ final class BrainThoughtView: UIView, BrainAccountContent {
     private var canUnfold: Bool {
         guard let thought else { return false }
         if thought.canUnfold { return true }
-        let room = bounds.width - 19 - 8 - 18 - 10 - 90
-        return (thought.firstLine as NSString).size(withAttributes: [.font: Theme.Ramp.font(.thought)]).width > room
+        let width = bounds.width
+        let fits = { (thought.firstLine as NSString).size(withAttributes: [.font: Theme.Ramp.font(.thought)]).width <= width - 19 - 8 - 18 - 10 - 90 }
+        return !(env?.kept(itemID, width: width, .fits, make: fits) ?? fits())
     }
 
     func height(forWidth width: CGFloat) -> CGFloat {
@@ -97,7 +101,9 @@ final class BrainThoughtView: UIView, BrainAccountContent {
             right = toggle.frame.minX - 8
         }
         let width = max(0, right - 44)
-        let height = expanded ? BrainText.height(text.attributedText, width: width) : ceil(text.attributedText?.size().height ?? 18)
+        let line = { [text] in ceil(text.attributedText?.size().height ?? 18) }
+        let height = expanded
+            ? BrainText.height(text.attributedText, width: width) : (env?.kept(itemID, .line, make: line) ?? line())
         text.frame = CGRect(x: 44, y: expanded ? 5 : (bounds.height - height) / 2, width: width, height: height)
     }
 }
