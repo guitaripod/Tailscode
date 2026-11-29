@@ -34,17 +34,16 @@ enum SteerGate {
     /// start its week shows the ordinary face, since its first steer goes through.
     static var showsLock: Bool { !isOpen && !ProAccess.shared.canStartProWeek }
 
-    /// Runs `action` when this copy may steer, or opens Pro over `presenter` (the frontmost screen when nil), grown out of
-    /// `source`, and runs it once Pro is open. Returns whether it ran now.
+    /// Whether the caller may go on with its steer now, starting the week of a copy that never had one. When it may not,
+    /// Pro opens over `presenter` (the frontmost screen when nil), grown out of `source`, and `action` runs once Pro is
+    /// open: every caller passes itself, so the steer that was turned down goes through then. `action` never runs on the
+    /// way in, which is what keeps a caller that hands itself over from calling itself forever.
     @discardableResult
     static func steer(
         from presenter: UIViewController? = nil, lead: ProUpgradeViewController.Lead = .steer, source: UIView? = nil,
         _ action: @escaping () -> Void
     ) -> Bool {
-        if mayProceed() {
-            action()
-            return true
-        }
+        if mayProceed() { return true }
         MidgarLog.info("steer: refused, opening Pro", category: .commerce)
         guard let host = presenter.map(frontmost) ?? frontmostScreen else { return false }
         guard host is UIAlertController, let below = host.presentingViewController else {

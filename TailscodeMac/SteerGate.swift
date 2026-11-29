@@ -25,14 +25,13 @@ enum SteerGate {
         return true
     }
 
-    /// Runs `action` when this copy may steer, or opens the Pro window and runs it once Pro is open. Returns whether it
-    /// ran now.
+    /// Whether the caller may go on with its steer now, starting the week of a copy that never had one. When it may not,
+    /// the Pro window opens and `action` runs once Pro is open: every caller passes itself, so the steer that was turned
+    /// down goes through then. `action` never runs on the way in, which is what keeps a caller that hands itself over
+    /// from calling itself forever.
     @discardableResult
     static func steer(_ action: @escaping @MainActor () -> Void) -> Bool {
-        if mayProceed() {
-            action()
-            return true
-        }
+        if mayProceed() { return true }
         MidgarLog.info("steer: refused, opening Pro", category: .commerce)
         if proWindow == nil { proWindow = ProWindowController() }
         proWindow?.present(placement: .feature, onAccess: action)
