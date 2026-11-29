@@ -27,8 +27,9 @@ enum BoardBench {
 
     /// A tick's own cost: it re-words the cards on screen and rebuilds no board, so it should be a
     /// fraction of a pass. Anything near a frame is written down.
-    static func note(tick: TimeInterval, cards: Int = 0) {
+    static func note(tick: TimeInterval, cards: Int = 0, since wall: CFTimeInterval? = nil) {
         let work = takeRowWork()
+        if let wall, cards > 0 { MainSampler.shared?.report("Board tick", since: wall, every: 40) }
         guard tick >= 0.004 else { return }
         MidgarLog.notice(
             "Board tick \(milliseconds(tick)) ms cards \(cards) [\(work)]", category: .performance)
@@ -84,11 +85,18 @@ enum BoardBench {
     /// loaded phone inflates with everything else the machine is doing. Every pass is counted so
     /// the run can end with a mean, and one long enough to cost a frame is written as it happens,
     /// with what each stage of it cost.
-    static func note(pass: TimeInterval, stages: Stages? = nil) {
+    static func note(pass: TimeInterval, stages: Stages? = nil, since wall: CFTimeInterval? = nil) {
         passes += 1
         spent += pass
         worst = max(worst, pass)
         let work = takeRowWork()
+        if let wall {
+            if pass >= 0.025 {
+                MainSampler.shared?.report("Board pass \(milliseconds(pass)) ms", since: wall)
+            } else {
+                MainSampler.shared?.report("Board pass under 25 ms", since: wall, every: 30)
+            }
+        }
         guard pass >= 0.008 else { return }
         let detail = stages.map { " [\($0.summary) | \(work)]" } ?? ""
         MidgarLog.notice("Board pass \(milliseconds(pass)) ms\(detail)", category: .performance)

@@ -9,10 +9,11 @@ extension HomeViewController {
     func renderSnapshot() {
         #if DEBUG
             let passBegan = BoardBench.cpuTime()
+            let wallBegan = CACurrentMediaTime()
             var bench = BoardBench.Stages()
             defer {
                 bench.mark("rest")
-                BoardBench.note(pass: BoardBench.cpuTime() - passBegan, stages: bench)
+                BoardBench.note(pass: BoardBench.cpuTime() - passBegan, stages: bench, since: wallBegan)
             }
         #endif
         boardGeneration += 1
@@ -57,11 +58,12 @@ extension HomeViewController {
             }
             #if DEBUG
                 let passBegan = BoardBench.cpuTime() - planned
+                let wallBegan = CACurrentMediaTime()
                 var bench = BoardBench.Stages(spent: planned, as: "plan")
                 bench.note(away: spent)
                 defer {
                     bench.mark("rest")
-                    BoardBench.note(pass: BoardBench.cpuTime() - passBegan, stages: bench)
+                    BoardBench.note(pass: BoardBench.cpuTime() - passBegan, stages: bench, since: wallBegan)
                 }
                 self.present(walk, plan: plan, bench: &bench)
             #else

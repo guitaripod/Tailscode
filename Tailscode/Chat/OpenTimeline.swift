@@ -30,5 +30,8 @@ final class OpenTimeline {
         let line = marks.map { "\($0.name)=\(Int((($0.at - start) * 1000).rounded()))" }
             .joined(separator: " ")
         MidgarLog.info("journey timeline session=\(session) rows=\(rows) \(line)", category: .performance)
+        #if DEBUG
+            MainSampler.shared?.report("chat open, \(rows) rows", since: start)
+        #endif
     }
 }

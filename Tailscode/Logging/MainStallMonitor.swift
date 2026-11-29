@@ -177,6 +177,9 @@ final class MainStallMonitor: @unchecked Sendable {
             lock.unlock()
             guard current, late > Self.threshold else { return }
             MidgarLog.info("stall ms=\(Int(late * 1000))", category: .performance)
+            #if DEBUG
+                MainSampler.shared?.report("stall \(Int(late * 1000)) ms", since: sent)
+            #endif
             noteActivity()
         }
     }

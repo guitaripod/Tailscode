@@ -67,11 +67,12 @@ extension HomeViewController {
     private func refreshTickedCards(asOf now: Date) {
         #if DEBUG
             let began = BoardBench.cpuTime()
+            let wallBegan = CACurrentMediaTime()
             var retimedCards = 0
         #endif
         defer {
             #if DEBUG
-                BoardBench.note(tick: BoardBench.cpuTime() - began, cards: retimedCards)
+                BoardBench.note(tick: BoardBench.cpuTime() - began, cards: retimedCards, since: wallBegan)
             #endif
         }
         guard viewIfLoaded?.window != nil, !isUnderSettings, !isLeaving, !isUnderFinger else { return }

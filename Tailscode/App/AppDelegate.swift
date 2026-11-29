@@ -29,6 +29,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         ReviewPromptPolicy.migrateIfNeeded()
         LiveActivitySettings.suiteName = UsageWidgetStore.suiteName
         FieldMetrics.shared.start()
+        #if DEBUG
+            MainSampler.startIfAsked()
+        #endif
         MainStallMonitor.shared.start()
         MemoryRelief.install()
         ShortcutSet.configDirectoryOverride = FileManager.default.urls(
