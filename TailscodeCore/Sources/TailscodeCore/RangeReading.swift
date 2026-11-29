@@ -20,13 +20,14 @@ public struct RangeClock: Sendable {
     /// "Fri 13:00": the day is named because the time alone is ambiguous past half a day.
     public func dayTime(_ date: Date) -> String { format("EEEjm", date) }
 
+    /// "28 Nov", with the year when it is not `now`'s: a date that stays true wherever it is kept.
+    public func day(_ date: Date, now: Date) -> String {
+        let thisYear = calendar.component(.year, from: date) == calendar.component(.year, from: now)
+        return format(thisYear ? "dMMM" : "dMMMy", date)
+    }
+
     private func format(_ template: String, _ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.locale = locale
-        formatter.timeZone = calendar.timeZone
-        formatter.setLocalizedDateFormatFromTemplate(template)
-        return formatter.string(from: date)
+        FormatterShelf.shared.string(from: date, template: template, calendar: calendar, locale: locale)
     }
 }
 
