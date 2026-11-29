@@ -168,9 +168,11 @@ public struct AgentBoard: Sendable, Equatable {
         return parts.isEmpty ? Localized.text("Nothing is running") : parts.joined(separator: " · ")
     }
 
-    /// What the board is watching, said as it is: all of them, or the six it can afford of more.
+    /// What the board is watching, said as it is: all of them, or the six it can afford of more, then
+    /// each machine once, however many servers on it are listed.
     public var watchLine: String {
-        let names = machines.map(\.name).joined(separator: ", ")
+        var seen: Set<String> = []
+        let names = machines.map(\.name).filter { seen.insert($0).inserted }.joined(separator: ", ")
         let lead: String
         if running == 0 {
             lead = Localized.text("Nothing to watch")

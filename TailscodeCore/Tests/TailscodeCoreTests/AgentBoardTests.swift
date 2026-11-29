@@ -330,6 +330,17 @@ private func state(
         #expect(two.watchLine.contains("studio, homelab"))
     }
 
+    @Test func aMachineWithSeveralServersIsNamedOnce() {
+        let board = AgentBoard.read(
+            sources: [
+                AgentSource(entry: entry("a", profile: "claude", machine: "arch"), facts: working, reachable: true, unread: false),
+                AgentSource(entry: entry("b", profile: "mac", machine: "macbook"), facts: working, reachable: true, unread: false),
+                AgentSource(entry: entry("c", profile: "opencode", machine: "arch"), facts: nil, reachable: true, unread: false),
+                AgentSource(entry: entry("d", profile: "omp", machine: "arch"), facts: nil, reachable: true, unread: false),
+            ], now: epoch)
+        #expect(board.watchLine.hasSuffix(" · arch, macbook"))
+    }
+
     @Test func theWatchLineSaysWhatItCouldNotAfford() {
         var sources: [AgentSource] = []
         for index in 0..<9 {
