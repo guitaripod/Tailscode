@@ -9,7 +9,7 @@ extension ChatViewController {
         fab.accessibilityLabel = JumpReading.read(
             rowsNow: 0, rowsAtDeparture: nil, needsYou: false).spoken
         fab.translatesAutoresizingMaskIntoConstraints = false
-        fab.isHidden = true
+        setFABPresence(false)
         fab.addTarget(self, action: #selector(fabTapped), for: .touchUpInside)
         view.addSubview(fab)
         let sides = (
@@ -48,6 +48,17 @@ extension ChatViewController {
     /// How far the jump control stands above the facts row, or the composer when the row has
     /// nothing to say, so it never covers a chip.
     private static let fabClearance: CGFloat = 10
+
+    /// Whether the jump control is up. It is never hidden and its view's alpha never reaches zero:
+    /// it is a glass button, and either change makes UIKit walk the glass's whole subtree to tell it
+    /// it went out of sight, about twenty milliseconds on the main thread each time the reader
+    /// crossed the bottom of the page. It fades by its layer and stops taking touches instead.
+    private func setFABPresence(_ shown: Bool) {
+        fabShown = shown
+        fab.isUserInteractionEnabled = shown
+        fab.accessibilityElementsHidden = !shown
+        if !shown, fab.layer.opacity != 0, fab.layer.animationKeys() == nil { fab.layer.opacity = 0 }
+    }
 
     private func fabConfiguration(reading: JumpReading) -> UIButton.Configuration {
         var config = Theme.Glass.buttonConfiguration()
@@ -148,35 +159,27 @@ extension ChatViewController {
             rowsAtDeparture = nil
         }
         refreshJumpReading()
-        guard fab.isHidden == show else { return }
-        if UIAccessibility.isReduceMotionEnabled {
-            fab.isHidden = !show
-            fab.alpha = 1
+        guard fabShown != show else { return }
+        setFABPresence(show)
+        guard !UIAccessibility.isReduceMotionEnabled else {
+            fab.layer.opacity = show ? 1 : 0
             fab.transform = .identity
             return
         }
         if show {
-            fab.isHidden = false
-            fab.alpha = 0
+            fab.layer.opacity = 0
             fab.transform = CGAffineTransform(scaleX: 0.6, y: 0.6)
             UIView.animate(
                 withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.7, initialSpringVelocity: 0.5
             ) {
-                self.fab.alpha = 1
+                self.fab.layer.opacity = 1
                 self.fab.transform = .identity
             }
         } else {
-            UIView.animate(
-                withDuration: 0.15,
-                animations: {
-                    self.fab.alpha = 0
-                    self.fab.transform = CGAffineTransform(scaleX: 0.6, y: 0.6)
-                },
-                completion: { _ in
-                    self.fab.isHidden = true
-                    self.fab.transform = .identity
-                    self.fab.alpha = 1
-                })
+            UIView.animate(withDuration: 0.15) {
+                self.fab.layer.opacity = 0
+                self.fab.transform = CGAffineTransform(scaleX: 0.6, y: 0.6)
+            }
         }
     }
 }

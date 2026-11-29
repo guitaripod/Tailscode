@@ -222,6 +222,9 @@ final class SessionListViewController: UIViewController {
         super.viewDidAppear(animated)
         MidgarSignals.noteScreen("sessions")
         becomeFirstResponder()
+        #if DEBUG
+            ScrollBench.startIfAsked(.list, on: collectionView)
+        #endif
     }
 
     override var canBecomeFirstResponder: Bool { true }

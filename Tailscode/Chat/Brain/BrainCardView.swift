@@ -209,14 +209,16 @@ final class BrainCardView: UIView {
     /// changed.
     func configure(
         model newModel: NeuralBrainModel, row newRow: BrainRow, memory newMemory: BrainLiveMemory,
-        metrics newMetrics: NeuralStageMetrics, now: Date = BrainDebug.now
+        metrics newMetrics: NeuralStageMetrics, store: BrainStore? = nil, now: Date = BrainDebug.now
     ) {
         model = newModel
         row = newRow
         memory = newMemory
         let changedWidth = metrics?.width != newMetrics.width || metrics?.density != newMetrics.density
         metrics = newMetrics
-        let made = Self.inShort(newModel, now: now)
+        let made =
+            store?.card(for: newModel.turn.id, now: now) { Self.inShort(newModel, now: now) }
+            ?? Self.inShort(newModel, now: now)
         card = made
         let palette = BrainPalette.palette(for: traitCollection)
         if ink == nil || ink?.palette != palette || ink?.face != newModel.face {

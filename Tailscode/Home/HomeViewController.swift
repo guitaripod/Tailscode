@@ -442,6 +442,7 @@ final class HomeViewController: UIViewController {
         #if DEBUG
             DelegateGate.debugOpenIfAsked(from: self)
             BoardBench.startIfAsked(in: self)
+            ScrollBench.startIfAsked(.home, on: collectionView)
             BoardBench.probeIfAsked(controller: self)
         #endif
         if let draft = pendingComposerDraft {

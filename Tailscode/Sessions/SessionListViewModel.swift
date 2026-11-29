@@ -127,41 +127,86 @@ final class SessionListViewModel {
         let batch = pendingChanges
         pendingChanges = []
         guard !batch.isEmpty else { return }
-        var upserts: [String: SessionEntry] = [:]
-        var removals: Set<String> = []
-        func key(_ profileID: String, _ sessionID: String) -> String {
-            "\(profileID)\u{1}\(sessionID)"
-        }
+        var upserts: [EntryKey: SessionEntry] = [:]
+        var removals: Set<EntryKey> = []
         for pending in batch {
             let profile = pending.profile
             observedAt[profile.id] = Date()
             switch pending.change {
             case .upsert(let session):
-                let id = key(profile.id, session.id)
+                let id = EntryKey(profileID: profile.id, sessionID: session.id)
                 removals.remove(id)
                 upserts[id] = SessionEntry(
                     profileID: profile.id, profileName: profile.name,
                     host: profile.baseURL.host ?? profile.name,
                     backendType: profile.backend, session: session)
             case .remove(let sessionID):
-                let id = key(profile.id, sessionID)
+                let id = EntryKey(profileID: profile.id, sessionID: sessionID)
                 upserts[id] = nil
                 removals.insert(id)
             case .invalidated:
                 break
             }
         }
-        let touched = Set(upserts.keys).union(removals)
-        var merged = entries.filter { !touched.contains(key($0.profileID, $0.session.id)) }
-        merged.append(contentsOf: upserts.values)
-        merged.sort { $0.session.updatedAt > $1.session.updatedAt }
-        entries = merged
+        var list = entries
+        entries = []
+        Self.merge(&list, upserts: Array(upserts.values), removals: removals)
+        entries = list
         rememberDirectories(upserts.values.compactMap(\.session.directory))
         if !upserts.isEmpty {
             SessionListCache.scheduleSave(entries)
             SessionMarks.reconcile(with: Array(upserts.values))
         }
         onChange?()
+    }
+
+    /// A conversation in the listing, named without building a string for every entry.
+    struct EntryKey: Hashable {
+        let profileID: String
+        let sessionID: String
+    }
+
+    /// The listing with a burst's changes folded in, newest first. A burst touches a handful of
+    /// the thousands of chats a fleet holds, so the touched ones are taken out and the changed
+    /// ones put back where their time places them, instead of keying and sorting every entry: that
+    /// cost the main thread twenty to thirty milliseconds a push on a 2,000-chat fleet, a dropped
+    /// frame under any list or chat being scrolled. A listing that was not in order is sorted.
+    static func merge(
+        _ list: inout [SessionEntry], upserts: [SessionEntry], removals: Set<EntryKey>
+    ) {
+        let touchedSessions = Set(upserts.map(\.session.id)).union(removals.map(\.sessionID))
+        if !touchedSessions.isEmpty {
+            let touched = Set(upserts.map { EntryKey(profileID: $0.profileID, sessionID: $0.session.id) })
+                .union(removals)
+            list.removeAll {
+                touchedSessions.contains($0.session.id)
+                    && touched.contains(EntryKey(profileID: $0.profileID, sessionID: $0.session.id))
+            }
+        }
+        var ordered = true
+        var index = 1
+        while ordered, index < list.count {
+            ordered = list[index - 1].session.updatedAt >= list[index].session.updatedAt
+            index += 1
+        }
+        guard ordered else {
+            list.append(contentsOf: upserts)
+            list.sort { $0.session.updatedAt > $1.session.updatedAt }
+            return
+        }
+        for entry in upserts.sorted(by: { $0.session.updatedAt > $1.session.updatedAt }) {
+            var low = 0
+            var high = list.count
+            while low < high {
+                let middle = (low + high) / 2
+                if list[middle].session.updatedAt >= entry.session.updatedAt {
+                    low = middle + 1
+                } else {
+                    high = middle
+                }
+            }
+            list.insert(entry, at: low)
+        }
     }
 
     /// Rebuilds the backends from the saved profiles, dropping entries whose
@@ -410,7 +455,7 @@ final class SessionListViewModel {
         for id in candidates where !down.contains(id) { healthilySlow.insert(id) }
         let verdicts = candidates.filter { down.contains($0) || !healthilySlow.contains($0) }
         let changed = collected.count != entries.count || verdicts != unreachable
-        entries = Self.distinct(collected).sorted { $0.session.updatedAt > $1.session.updatedAt }
+        entries = await Task.detached(priority: .userInitiated) { Self.ordered(collected) }.value
         unreachable = verdicts
         SessionListCache.scheduleSave(entries)
         SessionMarks.reconcile(with: fresh.values.flatMap { $0 })
@@ -431,13 +476,16 @@ final class SessionListViewModel {
         scheduleConfirmation(live.filter { failureStreaks[$0] == 1 })
     }
 
-    /// The listing with each conversation once, the first copy kept. Telling copies apart by
-    /// their whole value hashed every field of every row, titles and last words included, on each
-    /// refresh of a fleet of over a thousand.
-    private static func distinct(_ entries: [SessionEntry]) -> [SessionEntry] {
-        var seen = Set<String>()
+    /// The listing with each conversation once, the first copy kept, newest first. Telling copies
+    /// apart by their whole value hashed every field of every row, titles and last words included,
+    /// on each refresh of a fleet of over a thousand; and ordering two thousand chats on the main
+    /// thread cost a dropped frame under any list being scrolled, so this runs away from it.
+    nonisolated static func ordered(_ entries: [SessionEntry]) -> [SessionEntry] {
+        var seen = Set<EntryKey>()
         seen.reserveCapacity(entries.count)
-        return entries.filter { seen.insert("\($0.profileID)\u{1}\($0.session.id)").inserted }
+        return entries
+            .filter { seen.insert(EntryKey(profileID: $0.profileID, sessionID: $0.session.id)).inserted }
+            .sorted { $0.session.updatedAt > $1.session.updatedAt }
     }
 
     /// A server that has missed once is re-checked on its own a moment later

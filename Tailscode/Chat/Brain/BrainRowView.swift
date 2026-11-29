@@ -51,6 +51,24 @@ final class BrainRowView: UIView {
     private var cardIsStale = false
     private var wasAsking = false
     private var cardRevision = -1
+    private var drawn: Drawn?
+
+    /// Everything a configure reads, so a row that scrolls back into view as it left is not
+    /// measured and worded again: the card's census of the turn, its words and the stage's metrics
+    /// cost the main thread twenty to thirty milliseconds, a dropped frame at 120 Hz every time
+    /// the card came on screen.
+    private struct Drawn: Hashable {
+        let row: BrainRow
+        let store: ObjectIdentifier
+        let width: CGFloat
+        let viewport: CGFloat
+        let revision: Int
+        let outcome: NeuralOutcome
+        let steps: Int
+        let telling: NeuralGistLine?
+        let scale: CGFloat
+        let density: ChatDensity
+    }
     private var openedByMove = false
     private var wasConfigured = false
     private var liveRegistered = false
@@ -117,6 +135,7 @@ final class BrainRowView: UIView {
 
     /// A telling arrived or went: a closed card says the turn in short from it.
     private func tellingChanged() {
+        drawn = nil
         guard phase == .closed, window != nil, let model = store?.model(for: turnID) else { return }
         card.refresh(model: model)
     }
@@ -146,11 +165,33 @@ final class BrainRowView: UIView {
         turnID = new.turnID
         guard let model = newStore.model(for: new.turnID) else { return }
         let width = bounds.width > 0 ? bounds.width : 360
-        metrics = makeMetrics(width: width, model: model)
-        cardMetrics = makeCardMetrics(model: model)
+        let signature = Drawn(
+            row: new, store: ObjectIdentifier(newStore), width: width, viewport: newViewport,
+            revision: model.revision, outcome: model.turn.outcome, steps: model.turn.steps.count,
+            telling: NeuralGistDesk.shared.line(for: new.turnID),
+            scale: Self.textScale(for: traitCollection), density: ChatDensitySetting.current)
+        if sameTurn, wasConfigured, phase != .moving, signature == drawn {
+            updateClock()
+            return
+        }
+        drawn = signature
+        if let known = newStore.drawing(for: new.turnID, signature: signature) {
+            metrics = known.metrics
+            cardMetrics = known.cardMetrics
+        } else {
+            let made = makeMetrics(width: width, model: model)
+            metrics = made
+            let madeCard = makeCardMetrics(model: model)
+            cardMetrics = madeCard
+            newStore.keep(
+                BrainStore.Drawing(signature: signature, metrics: made, cardMetrics: madeCard),
+                for: new.turnID)
+        }
         if !sameTurn { resetState() }
         wantCardInShort(model, isOpen: new.isOpen)
-        card.configure(model: model, row: new, memory: newStore.memory(for: new.turnID), metrics: cardMetrics!)
+        card.configure(
+            model: model, row: new, memory: newStore.memory(for: new.turnID), metrics: cardMetrics!,
+            store: newStore)
         cardRevision = model.revision
         let wantsOpen = new.isOpen
         switch (phase, wantsOpen) {
@@ -222,6 +263,7 @@ final class BrainRowView: UIView {
     /// The open stage's list wants another number of rows than it was laid out for: lay it out
     /// again, move the transcript's row to its new height, and draw the rows.
     private func slotsChanged() {
+        drawn = nil
         guard phase == .open, let store, let model = store.model(for: turnID) else { return }
         metrics = makeMetrics(width: bounds.width, model: model)
         cardMetrics = makeCardMetrics(model: model)
@@ -241,6 +283,7 @@ final class BrainRowView: UIView {
         card.isHidden = false
         card.clearMove()
         wasConfigured = false
+        drawn = nil
     }
 
     func prepareForReuse() {

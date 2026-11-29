@@ -91,6 +91,35 @@ final class BrainStore {
     private let cache = NeuralTurnCache(capacity: 4096)
     private var turns = NeuralTurnList()
     private var held: [String: Held] = [:]
+    private var drawings: [String: Drawing] = [:]
+
+    /// What a brain row last worked out for a turn, shared by every cell that shows it: a row that
+    /// scrolls out and back is handed a fresh cell, and the stage's metrics and the card's words
+    /// cost twenty to thirty milliseconds to work out again, a dropped frame at 120 Hz.
+    struct Drawing {
+        let signature: AnyHashable
+        let metrics: NeuralStageMetrics
+        let cardMetrics: NeuralStageMetrics
+        var card: (second: Int, card: NeuralBrainCard)?
+    }
+
+    func drawing(for turnID: String, signature: AnyHashable) -> Drawing? {
+        guard let found = drawings[turnID], found.signature == signature else { return nil }
+        return found
+    }
+
+    func keep(_ drawing: Drawing, for turnID: String) {
+        drawings[turnID] = drawing
+    }
+
+    /// The card's words as of `now`, worked out once a second for a turn whatever cell asks.
+    func card(for turnID: String, now: Date, make: () -> NeuralBrainCard) -> NeuralBrainCard {
+        let second = Int(now.timeIntervalSinceReferenceDate)
+        if let known = drawings[turnID]?.card, known.second == second { return known.card }
+        let made = make()
+        drawings[turnID]?.card = (second, made)
+        return made
+    }
     private var models: [String: NeuralBrainModel] = [:]
     private var choices: [String: Bool] = [:]
     private var listing: Set<String> = []

@@ -28,6 +28,22 @@ final class TextBubbleCell: UICollectionViewCell {
     /// configured on every arrival, so a reconfigure of the same kind of row leaves them be.
     var wearsAnswerStyle = false
     private var fit: CGSize?
+    /// What a prompt's size depends on besides its cell's width, set while a prompt is drawn.
+    var promptFitKey: PromptFit?
+
+    /// A prompt bubble hugs its words, so Auto Layout measures it, which lays the words out twice
+    /// and cost twelve to seventeen milliseconds for a long prompt every time it scrolled into
+    /// view. Its size is the same for the same words, type and width, so it is remembered.
+    struct PromptFit: Hashable {
+        let text: String
+        let fold: String?
+        let pointSize: CGFloat
+        let padding: CGFloat
+        var width: CGFloat
+    }
+
+    private static var promptFits: [PromptFit: CGSize] = [:]
+    private static let promptFitCapacity = 512
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -137,9 +153,10 @@ final class TextBubbleCell: UICollectionViewCell {
         accessibilityHint = nil
         accessibilityTraits = []
         accessibilityCustomActions = nil
-        textView.textAlignment = .natural
+        if textView.textAlignment != .natural { textView.textAlignment = .natural }
         wearsAnswerStyle = false
         measuresItself = false
+        promptFitKey = nil
         textView.measuredHeight = nil
         contentChanged()
         timestampLeading?.isActive = false
@@ -181,8 +198,21 @@ final class TextBubbleCell: UICollectionViewCell {
         guard let height, let sized = layoutAttributes.copy() as? UICollectionViewLayoutAttributes
         else {
             constrainWords()
+            var key = promptFitKey
+            key?.width = layoutAttributes.size.width
+            if let key, let known = Self.promptFits[key],
+                let copy = layoutAttributes.copy() as? UICollectionViewLayoutAttributes
+            {
+                copy.size = known
+                fit = known
+                return copy
+            }
             let measured = super.preferredLayoutAttributesFitting(layoutAttributes)
             fit = measured.size
+            if let key {
+                if Self.promptFits.count >= Self.promptFitCapacity { Self.promptFits.removeAll() }
+                Self.promptFits[key] = measured.size
+            }
             return measured
         }
         let bubbleHeight = textTop.constant + height - textBottom.constant

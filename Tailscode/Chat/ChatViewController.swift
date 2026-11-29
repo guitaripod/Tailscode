@@ -160,6 +160,7 @@ final class ChatViewController: UIViewController {
     let navStatusRow = UIStackView()
     var lastNotifiedPermissionID: String?
     let fab = UIButton(type: .system)
+    var fabShown = true
     var fabSideConstraints: (leading: NSLayoutConstraint, trailing: NSLayoutConstraint)?
     var rowsAtDeparture: Int?
     let agentsChip = ChatSpares.takeChip(.live)
@@ -583,6 +584,9 @@ final class ChatViewController: UIViewController {
             "chat appeared session=\(viewModel.session.id) title=\(viewModel.displayTitle)", category: .chat)
         AppActivityController.shared.shown(viewModel.session.id, in: self)
         if let handoff = HandoffInbox.claim(viewModel.session.id) { take(handoff) }
+        #if DEBUG
+            ScrollBench.startIfAsked(.chat, on: collectionView)
+        #endif
         isChangingColumns = false
         if findVisible, !brainSearch.isWarm { brainSearch.start() }
         if carriesEndThroughMove {

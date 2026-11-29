@@ -12,6 +12,7 @@ extension TextBubbleCell {
         let isUser = role == .user
         contentChanged()
         measuresItself = false
+        promptFitKey = nil
 
         padText(isUser && !timestamp ? CGFloat(Theme.Chat.metrics.promptBubblePadding) : 0)
         aurora.release()
@@ -26,9 +27,10 @@ extension TextBubbleCell {
             wearsAnswerStyle = false
             constrainWords()
             bubble.backgroundColor = .clear
+            emptyBeforeRestyling(for: text)
             textView.textColor = Theme.Color.tertiaryLabel
             textView.font = Theme.Ramp.font(.rowStamp)
-            textView.textAlignment = .center
+            if textView.textAlignment != .center { textView.textAlignment = .center }
             textView.text = text
             leadingPin.isActive = false
             trailingPin.isActive = false
@@ -56,8 +58,14 @@ extension TextBubbleCell {
         if reasoning {
             wearsAnswerStyle = false
             bubble.backgroundColor = .clear
-            textView.textColor = Theme.Color.secondaryLabel
-            textView.font = Theme.Ramp.font(.thought)
+            if cascade == nil {
+                emptyBeforeRestyling(for: text)
+                textView.textColor = Theme.Color.secondaryLabel
+                textView.font = Theme.Ramp.font(.thought)
+            } else {
+                restyle(color: Theme.Color.secondaryLabel)
+                restyle(font: Theme.Ramp.font(.thought))
+            }
             if let cascade {
                 let string = NSAttributedString(
                     string: text,
@@ -77,8 +85,8 @@ extension TextBubbleCell {
         } else if isUser {
             wearsAnswerStyle = false
             bubble.backgroundColor = Theme.Color.userBubble
-            textView.textColor = Theme.Color.onAccent
-            textView.font = Theme.Ramp.font(.prompt)
+            restyle(color: Theme.Color.onAccent)
+            restyle(font: Theme.Ramp.font(.prompt))
             let words = NSMutableAttributedString(
                 string: text,
                 attributes: Theme.Ramp.attributes(.prompt, color: Theme.Color.onAccent))
@@ -86,12 +94,15 @@ extension TextBubbleCell {
                 words.append(Self.foldLine(foldLine.words, address: foldLine.address))
             }
             textView.attributedText = words
+            promptFitKey = PromptFit(
+                text: text, fold: foldLine?.words, pointSize: textView.font?.pointSize ?? 0,
+                padding: CGFloat(Theme.Chat.metrics.promptBubblePadding), width: 0)
             textView.linkTextAttributes = [.foregroundColor: Theme.Color.onAccent]
         } else {
             bubble.backgroundColor = .clear
             if !wearsAnswerStyle {
-                textView.textColor = Theme.Color.label
-                textView.font = Theme.Ramp.font(.answer)
+                restyle(color: Theme.Color.label)
+                restyle(font: Theme.Ramp.font(.answer))
             }
             let rendered = Self.rendered(text, color: Theme.Color.label)
             let drawn = cascade.map { paintAurora(rendered, cascade: $0, reasoning: false) } ?? false
@@ -107,6 +118,23 @@ extension TextBubbleCell {
                 wearsAnswerStyle = true
             }
         }
+    }
+
+    /// Sets the words' colour only when it differs: a text view lays every word it holds out again
+    /// for each change of style, and a reused cell was restyled with the style it already wore,
+    /// laying the previous row's words out twice before its own arrived.
+    private func restyle(color: UIColor) {
+        if textView.textColor != color { textView.textColor = color }
+    }
+
+    private func restyle(font: UIFont) {
+        if textView.font != font { textView.font = font }
+    }
+
+    /// Plain words take the view's own font and colour, which are set for them whatever the view
+    /// holds; the words the view holds from another row go first, so those sets cost nothing.
+    private func emptyBeforeRestyling(for text: String) {
+        if textView.textStorage.length > 0, textView.text != text { textView.text = nil }
     }
 
     /// The line under a long prompt that opens or folds it: its words as a link on a line tall

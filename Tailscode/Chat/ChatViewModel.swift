@@ -317,6 +317,11 @@ final class ChatViewModel {
     /// Whether the turn this chat last watched has been put to rest on the Lock Screen already, so
     /// a conversation that sits idle is not settled again on every state it streams.
     var cardSettled = false
+    /// When the running card was last written, and the write held back behind it.
+    var cardWrittenAt: Date?
+    var cardTrailing: Task<Void, Never>?
+    /// A running card being read away from the main thread: reading it walks the whole turn.
+    var cardReading: Task<Void, Never>?
     /// The moments this chat's running turn was seen to move, for its card's pulse.
     var cardPulse = LiveActivityPulse()
     /// The card's brief as last read, with what it was read from, so a streamed token that changes

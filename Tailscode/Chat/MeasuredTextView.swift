@@ -42,9 +42,37 @@ final class MeasuredTextView: UITextView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     override var intrinsicContentSize: CGSize {
-        guard let measuredHeight else { return super.intrinsicContentSize }
-        return CGSize(width: UIView.noIntrinsicMetric, height: measuredHeight)
+        if let measuredHeight { return CGSize(width: UIView.noIntrinsicMetric, height: measuredHeight) }
+        let key = Intrinsic(
+            text: textStorage.string, width: bounds.width, pointSize: font?.pointSize ?? 0,
+            inset: textContainerInset, padding: textContainer.lineFragmentPadding)
+        if let known = Self.intrinsics[key] { return known }
+        let size = super.intrinsicContentSize
+        if Self.intrinsics.count >= 512 { Self.intrinsics.removeAll() }
+        Self.intrinsics[key] = size
+        return size
     }
+
+    /// What a text view nobody measured answers Auto Layout, for the same words at the same width:
+    /// a prompt bubble that hugs its words is asked again each time it comes on screen, and the
+    /// text view answers by setting its container to the width, laying every word out and setting
+    /// it back, which throws the layout away twice.
+    private struct Intrinsic: Hashable {
+        let text: String
+        let width: CGFloat
+        let pointSize: CGFloat
+        let inset: UIEdgeInsets
+        let padding: CGFloat
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine(text)
+            hasher.combine(width)
+            hasher.combine(pointSize)
+            hasher.combine(padding)
+        }
+    }
+
+    private static var intrinsics: [Intrinsic: CGSize] = [:]
 }
 
 /// A layout manager that is told when an edit to its text is a change of colours, which move no

@@ -31,16 +31,27 @@ extension BrainCardView {
     /// The card's layout at a width. Measuring its lines is what a card costs the main thread
     /// most, and every state a conversation emits asks the transcript to size every card again, so
     /// a layout is kept for what it was made from: the words drawn (`drawnSignature` changes with
-    /// any of them), the width, the metrics' height and the reader's type size.
+    /// any of them), the width, the metrics' height, the reader's type size and how the card is
+    /// set. It is kept for every card, not only this view: a row that scrolls back into view is
+    /// handed a fresh cell, and measuring its lines again cost a dropped frame at 120 Hz.
     private func fittedLayout(width: CGFloat) -> Layout {
         guard !drawnSignature.isEmpty, let metrics else { return computeLayout(width: width) }
         let key =
-            "\(drawnSignature)|\(Int(width * 4))|\(metrics.card.height)|\(traitCollection.preferredContentSizeCategory.rawValue)"
+            "\(drawnSignature)|\(Int(width * 4))|\(metrics.card.height)|\(traitCollection.preferredContentSizeCategory.rawValue)|\(isTucked)|\(isCompact)|\(card?.live != nil)"
         if let memo = layoutMemo, memo.key == key { return memo.layout }
+        if let shared = Self.sharedLayouts[key] {
+            layoutMemo = (key, shared)
+            return shared
+        }
         let made = computeLayout(width: width)
         layoutMemo = (key, made)
+        if Self.sharedLayouts.count >= Self.sharedLayoutCapacity { Self.sharedLayouts.removeAll() }
+        Self.sharedLayouts[key] = made
         return made
     }
+
+    private static let sharedLayoutCapacity = 64
+    private static var sharedLayouts: [String: Layout] = [:]
 
     private func computeLayout(width: CGFloat) -> Layout {
         guard let metrics, let card else {

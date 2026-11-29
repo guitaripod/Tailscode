@@ -38,13 +38,14 @@ extension ChatViewModel {
         if state.status == .running {
             turnSawRunning = true
             cardSettled = false
-            let now = Date()
-            cardPulse.note(now)
-            cards.update(
-                sessionID: session.id, reading: LiveActivityReading.live(in: state),
-                title: cardTitle, brief: cardBrief(for: state, now: now))
+            cardPulse.note(Date())
+            writeRunningCard(state)
             return
         }
+        cardTrailing?.cancel()
+        cardTrailing = nil
+        cardReading?.cancel()
+        cardReading = nil
         guard state.status == .idle || state.status == .stable, !optimisticThinking, !cardSettled
         else { return }
         if cardFollowed, !turnSawRunning {
@@ -64,6 +65,45 @@ extension ChatViewModel {
             sessionID: session.id, reading: LiveActivityReading.settled(from: state),
             title: cardTitle, brief: brief)
     }
+
+    /// Reading a running card walks the whole conversation, and a streaming turn emits a state for
+    /// every token: on the main thread that was fifteen to twenty milliseconds many times a second,
+    /// a dropped frame under any scroll. A card cannot show more than about one change a second, so
+    /// it is written at most every `cardInterval`, the newest state last.
+    private func writeRunningCard(_ state: ConversationState) {
+        let now = Date()
+        let since = cardWrittenAt.map { now.timeIntervalSince($0) } ?? .infinity
+        guard since < Self.cardInterval else {
+            cardTrailing?.cancel()
+            cardTrailing = nil
+            cardWrittenAt = now
+            let brief = cardBrief(for: state, now: now)
+            let title = cardTitle
+            let id = session.id
+            cardReading?.cancel()
+            cardReading = Task { @MainActor [weak self] in
+                let reading = await Task.detached(priority: .utility) {
+                    LiveActivityReading.live(in: state)
+                }.value
+                guard let self, !Task.isCancelled, self.state.status == .running else { return }
+                AppActivityController.shared.update(
+                    sessionID: id, reading: reading, title: title, brief: brief)
+            }
+            return
+        }
+        guard cardTrailing == nil else { return }
+        let wait = Self.cardInterval - since
+        cardTrailing = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(wait))
+            guard let self, !Task.isCancelled else { return }
+            self.cardTrailing = nil
+            guard self.state.status == .running, AppActivityController.shared.follows(self.session.id)
+            else { return }
+            self.writeRunningCard(self.state)
+        }
+    }
+
+    static let cardInterval: TimeInterval = 0.5
 
     /// Settles the card on an outcome this device decided rather than one the server reported.
     func settleCard(_ detail: LiveActivityDetail) {
