@@ -195,7 +195,7 @@ final class ForgeRunner {
     /// yields back into it. The stream always ends on a terminal phase, so nothing here has to
     /// invent a timeout.
     func render(_ recipe: ForgeRecipe) {
-        guard renderTask == nil, let client else { return }
+        guard renderTask == nil, let client, SteerGate.steer({ [weak self] in self?.render(recipe) }) else { return }
         ForgeStore.remember(recipe)
         MidgarLog.info(
             "forge render \(recipe.size.label) \(recipe.seconds)s seed=\(recipe.seed)",

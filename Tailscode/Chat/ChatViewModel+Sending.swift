@@ -30,6 +30,11 @@ extension ChatViewModel {
         _ text: String, model: ModelSelection? = nil, effort: String? = nil,
         attachments: [PromptAttachment] = []
     ) {
+        guard
+            SteerGate.steer({ [weak self] in
+                self?.send(text, model: model, effort: effort, attachments: attachments)
+            })
+        else { return }
         if isBusy || !pending.waiting.isEmpty || queueHeldAfterFailure
             || queue.holdsDeviceHead(routing: queueRouting)
         {
@@ -44,7 +49,7 @@ extension ChatViewModel {
 
     /// Re-sends the most recent user prompt (regenerate).
     func regenerate() {
-        guard let last = lastSent, !isBusy else { return }
+        guard let last = lastSent, !isBusy, SteerGate.steer({ [weak self] in self?.regenerate() }) else { return }
         deliver(last.text, model: last.model, effort: last.effort, attachments: last.attachments)
     }
 
@@ -402,11 +407,13 @@ extension ChatViewModel {
     func answerFromNotice(
         _ permission: PermissionRequest, decision: PermissionDecision
     ) async throws -> PermissionAnswer.Outcome {
-        try await PermissionAnswer.answer(
+        guard SteerGate.mayProceed() else { throw SteerRefused() }
+        return try await PermissionAnswer.answer(
             permission, decision: decision, through: conversation, backend: nil)
     }
 
     func respond(to permission: PermissionRequest, decision: PermissionDecision) {
+        guard SteerGate.steer({ [weak self] in self?.respond(to: permission, decision: decision) }) else { return }
         MidgarLog.info(
             "permission \(permission.toolName ?? "?") -> \(decision.rawValue)", category: .chat)
         Task {
@@ -423,6 +430,10 @@ extension ChatViewModel {
     /// (which a direct call would be refused for), echoes locally, and reads back
     /// as what the user actually said.
     func answerQuestion(_ question: QuestionRequest, answers: [[String]]) {
+        guard SteerGate.steer({ [weak self] in self?.answerQuestion(question, answers: answers) }) else {
+            onQuestionFailed?(question.id)
+            return
+        }
         MidgarLog.info("question \(question.id) answered", category: .chat)
         if backend.capabilities.answersQuestionsByMessage {
             let text = question.answerMessage(answers)

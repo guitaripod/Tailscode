@@ -16,7 +16,10 @@ extension MainWindowController {
         ProAccess.shared.markProWeekEndNoticeShown()
         let alert = NSAlert()
         alert.messageText = ProWeek.endedTitle
-        alert.informativeText = ProWeek.endedBody(kept: kept.map(\.name), resting: resting.map(\.name))
+        alert.informativeText =
+            ProAccess.shared.steeringIsPro
+            ? ProSteering.weekEndedBody(kept: kept.map(\.name), resting: resting.map(\.name))
+            : ProWeek.endedBody(kept: kept.map(\.name), resting: resting.map(\.name))
         alert.addButton(withTitle: Localized.text("Get Tailscode Pro"))
         if !resting.isEmpty { alert.addButton(withTitle: ProWeek.chooseServerTitle) }
         alert.addButton(withTitle: Localized.text("OK"))

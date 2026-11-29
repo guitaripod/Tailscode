@@ -281,6 +281,7 @@ enum ParityManifest {
         case .proUnlock: return .implemented("ProAccess")
         case .proInvitation: return .implemented("ProInvitationCell")
         case .proWeek: return .implemented("presentRestingChoices")
+        case .proSteering: return .implemented("SteerGate")
         case .reviewPrompt: return .implemented("ReviewPromptCoordinator")
         case .rateAndShare: return .implemented("AppStoreLinks")
         case .midgarPortal: return .implemented("MidgarEntryView")

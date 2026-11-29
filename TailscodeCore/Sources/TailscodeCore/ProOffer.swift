@@ -4,9 +4,10 @@ import Foundation
 ///
 /// Tailscode is GPL-3.0 and every screen is in the free app, so Pro is not a wall around the product. It is what a
 /// person gets once one machine is no longer enough: every machine on their tailnet in one session list, a Live
-/// Activity for every running session, Delegate, on iPhone and Mac for one purchase. That decides the shape of it:
-/// one honest gate on adding a second server, every word about what the buyer gets and none about what the app
-/// needs, and no countdown, no trial that expires, no screen that nags on launch.
+/// Activity for every running session, Delegate, on iPhone and Mac for one purchase, and for a copy downloaded from
+/// 2.0 on, steering its agents at all (`ProSteering`, D48). That decides the shape of it: honest gates that name what
+/// they hold, every word about what the buyer gets and none about what the app needs, and no countdown and no screen
+/// that nags on launch.
 ///
 /// The store record is shared with iOS, so the product identifiers are the same on both and one
 /// purchase covers both. That is worth saying out loud rather than leaving somebody to discover it.
@@ -50,8 +51,10 @@ public enum ProOffer: Sendable {
     }
 
     /// What Pro gives, in the order the sheet lists it, Delegate last.
-    /// - Parameter liveActivities: whether this client has Live Activities to offer, which only the phone does.
-    public static func perks(liveActivities: Bool = false) -> [Perk] {
+    /// - Parameters:
+    ///   - liveActivities: whether this client has Live Activities to offer, which only the phone does.
+    ///   - steering: whether this copy's steering is part of Pro (`ProSteering`), which then leads the list.
+    public static func perks(liveActivities: Bool = false, steering: Bool = false) -> [Perk] {
         let servers = Perk(
             symbol: "server.rack",
             text: Localized.text(
@@ -62,7 +65,8 @@ public enum ProOffer: Sendable {
         let devices = Perk(
             symbol: "macbook.and.iphone",
             text: Localized.text("One purchase covers iPhone and Mac, on the same Apple Account"))
-        return [servers] + (liveActivities ? [activities] : []) + [devices, DelegateProGate.perk]
+        return (steering ? [ProSteering.perk] : []) + [servers] + (liveActivities ? [activities] : [])
+            + [devices, DelegateProGate.perk]
     }
 
     /// What the app says at the gate. It names the limit and what lifting it costs, and it never

@@ -63,9 +63,10 @@ public enum ProPersonalDetails: Sendable {
     }
 
     /// `ProOffer.perks` with the servers perk told about the person where there is something to tell.
-    public static func perks(_ facts: Facts, liveActivities: Bool = false) -> [ProOffer.Perk] {
+    public static func perks(_ facts: Facts, liveActivities: Bool = false, steering: Bool = false) -> [ProOffer.Perk] {
         let general = ProOffer.perks(liveActivities: liveActivities)
-        guard let servers = serversLine(facts), let first = general.first else { return general }
-        return [ProOffer.Perk(symbol: first.symbol, text: servers)] + general.dropFirst()
+        let lead = steering ? [ProSteering.perk] : []
+        guard let servers = serversLine(facts), let first = general.first else { return lead + general }
+        return lead + [ProOffer.Perk(symbol: first.symbol, text: servers)] + general.dropFirst()
     }
 }

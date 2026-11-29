@@ -57,6 +57,7 @@ extension MainWindowController {
     /// `demoServer` adds one machine with a name long enough to test the aim strip, so the panel
     /// can be measured against the worst name a person might give a server — `--open quickask:long`.
     func presentQuickAsk(demoServer: Bool = false) {
+        guard demoServer || SteerGate.steer({ [weak self] in self?.presentQuickAsk() }) else { return }
         var profiles = ServerDirectory.shared.profiles
         if demoServer, let address = URL(string: "http://100.64.0.99:4098") {
             profiles.append(

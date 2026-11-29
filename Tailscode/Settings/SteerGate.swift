@@ -1,0 +1,71 @@
+import MidgarCore
+import TailscodeCore
+import UIKit
+
+/// The one door every send, approval, answer and new chat on the phone goes through (`ProSteering`, D48). A copy that may
+/// steer goes straight on. A copy downloaded from 2.0 on that never had its Pro week starts it at its first steer and goes
+/// on. After the week the Pro sheet opens, led by steering, and what was asked for runs once Pro is open.
+@MainActor
+enum SteerGate {
+    static var isOpen: Bool { ProAccess.shared.canSteer || (ConnectionController.shared.isDemoMode && !demoIsGated) }
+
+    /// `TAILSCODE_STEERING=gated-demo` stages a gated copy whose demo world is gated too, so the gate can be seen and
+    /// photographed on the scripted machines without a server of its own.
+    private static var demoIsGated: Bool {
+        #if DEBUG
+            ProcessInfo.processInfo.environment["TAILSCODE_STEERING"] == "gated-demo"
+        #else
+            false
+        #endif
+    }
+
+    /// Whether a steer may go ahead now, starting the week of a copy that never had one. For callers with no screen to hang
+    /// the Pro sheet from: a notification reply, Siri, a control.
+    static func mayProceed() -> Bool {
+        if isOpen { return true }
+        guard ProAccess.shared.canStartProWeek else { return false }
+        let servers = ConnectionController.shared.savedProfiles.filter { !$0.id.hasPrefix(DemoWorld.profilePrefix) }.count
+        guard ProAccess.shared.startProWeek(servers: servers) else { return false }
+        MidgarLog.info("steer: the first steer started the Pro week", category: .commerce)
+        return true
+    }
+
+    /// Runs `action` when this copy may steer, or opens Pro over `presenter` (the frontmost screen when nil) and runs it
+    /// once Pro is open. Returns whether it ran now.
+    @discardableResult
+    static func steer(from presenter: UIViewController? = nil, _ action: @escaping () -> Void) -> Bool {
+        if mayProceed() {
+            action()
+            return true
+        }
+        MidgarLog.info("steer: refused, opening Pro", category: .commerce)
+        guard let host = presenter.map(frontmost) ?? frontmostScreen else { return false }
+        guard host is UIAlertController, let below = host.presentingViewController else {
+            ProUpgradeViewController.present(from: host, lead: .steer, placement: .feature, onAccess: action)
+            return false
+        }
+        host.dismiss(animated: true) {
+            ProUpgradeViewController.present(from: below, lead: .steer, placement: .feature, onAccess: action)
+        }
+        return false
+    }
+
+    /// The screen on top of everything `controller` presents, which is where a sheet can hang.
+    private static func frontmost(_ controller: UIViewController) -> UIViewController {
+        var top = controller
+        while let presented = top.presentedViewController, !presented.isBeingDismissed { top = presented }
+        return top
+    }
+
+    private static var frontmostScreen: UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.first { $0.activationState == .foregroundActive }?.keyWindow ?? scenes.first?.keyWindow
+        return window?.rootViewController.map(frontmost)
+    }
+}
+
+/// A steer refused where no Pro sheet can open: a notification's reply or approval, Siri, a control. Its description is
+/// what the person reads there.
+struct SteerRefused: LocalizedError {
+    var errorDescription: String? { ProSteering.requirement }
+}

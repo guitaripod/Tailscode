@@ -16,6 +16,11 @@ enum NoticeActionID {
 
     static func choice(_ index: Int) -> String { "\(choicePrefix)\(index)" }
 
+    /// Whether the button steers an agent (`ProSteering`): every one but opening the notice.
+    static func steers(_ action: String) -> Bool {
+        [approve, deny, reply, retry, answer].contains(action) || action.hasPrefix(choicePrefix)
+    }
+
     /// The category of a notice that has nothing to be done with: no chat to reply to, no request
     /// to answer. Buttons that cannot act are worse than none.
     static let plainCategory = "tailscode.plain"

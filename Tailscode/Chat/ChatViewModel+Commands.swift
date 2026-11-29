@@ -65,6 +65,7 @@ extension ChatViewModel {
     /// nothing let the server answer on its own default, and the chat then renamed itself after a
     /// model nobody picked.
     func run(_ command: AgentCommand, arguments: String? = nil) {
+        guard SteerGate.steer({ [weak self] in self?.run(command, arguments: arguments) }) else { return }
         if backend.resolvesCommandsFromPromptText {
             send(command.invocation(arguments: arguments))
             return

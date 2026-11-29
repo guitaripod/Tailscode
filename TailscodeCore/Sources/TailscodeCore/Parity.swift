@@ -259,6 +259,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case proUnlock
     case proInvitation
     case proWeek
+    case proSteering
     case videoForge
     case forgeEntry
     case forgeSetup

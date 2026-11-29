@@ -570,6 +570,11 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, Send
         let typed = (response as? UNTextInputNotificationResponse)?.userText
         nonisolated(unsafe) let complete = completionHandler
         Task { @MainActor in
+            if NoticeActionID.steers(action), !isTest, !SteerGate.mayProceed() {
+                NoticeReplies.refuse(identifier: identifier, title: title)
+                complete()
+                return
+            }
             switch action {
             case NoticeActionID.approve, NoticeActionID.deny:
                 await Self.decide(

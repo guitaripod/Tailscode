@@ -31,6 +31,7 @@ final class ProUpgradeViewController: UIViewController {
     enum Lead {
         case general
         case delegate
+        case steer
     }
 
     /// - Parameters:
@@ -108,6 +109,30 @@ final class ProUpgradeViewController: UIViewController {
         statusLabel.text = nil
     }
 
+    private var heroSymbol: String {
+        switch lead {
+        case .general: "sparkles"
+        case .delegate: DelegateEntryPoint.symbol
+        case .steer: ProSteering.perk.symbol
+        }
+    }
+
+    private func heroTitleText(isPro: Bool) -> String {
+        switch lead {
+        case .general: ProPersonalDetails.headline(facts, isPro: isPro)
+        case .delegate: DelegateProGate.requirement
+        case .steer: ProSteering.headline
+        }
+    }
+
+    private func heroBodyText(isPro: Bool) -> String? {
+        switch lead {
+        case .general: ProPersonalDetails.subline(facts, isPro: isPro)
+        case .delegate: DelegateProGate.pitch
+        case .steer: ProSteering.pitch
+        }
+    }
+
     private func build() {
         let hero = Theme.Glass.view()
         hero.layer.cornerRadius = Theme.Radius.card
@@ -118,21 +143,20 @@ final class ProUpgradeViewController: UIViewController {
 
         let heroIcon = UIImageView(
             image: UIImage(
-                systemName: lead == .delegate ? DelegateEntryPoint.symbol : "sparkles",
+                systemName: heroSymbol,
                 withConfiguration: UIImage.SymbolConfiguration(pointSize: 34, weight: .medium)))
         heroIcon.tintColor = Theme.Color.accent
         heroIcon.contentMode = .scaleAspectFit
 
         let heroTitle = UILabel()
         let isPro = ProAccess.shared.isPro
-        heroTitle.text =
-            lead == .delegate ? DelegateProGate.requirement : ProPersonalDetails.headline(facts, isPro: isPro)
+        heroTitle.text = heroTitleText(isPro: isPro)
         heroTitle.font = Theme.Ramp.font(.cardTitle)
         heroTitle.textAlignment = .center
         heroTitle.numberOfLines = 0
 
         let heroBody = UILabel()
-        heroBody.text = lead == .delegate ? DelegateProGate.pitch : ProPersonalDetails.subline(facts, isPro: isPro)
+        heroBody.text = heroBodyText(isPro: isPro)
         heroBody.isHidden = heroBody.text == nil
         heroBody.font = Theme.Ramp.font(.panelLabel)
         heroBody.textColor = Theme.Color.secondaryLabel
@@ -166,7 +190,9 @@ final class ProUpgradeViewController: UIViewController {
         stack.setCustomSpacing(Theme.Spacing.xl, after: heroContainer)
         if let endsAt = ProAccess.shared.proWeekEndsAt {
             let running = UILabel()
-            running.text = ProWeek.runningLine(endsAt: endsAt)
+            running.text =
+                ProAccess.shared.steeringIsPro
+                ? ProSteering.weekRunningLine(endsAt: endsAt) : ProWeek.runningLine(endsAt: endsAt)
             running.font = Theme.Ramp.font(.panelLabel)
             running.textColor = Theme.Color.accent
             running.textAlignment = .center
@@ -175,7 +201,7 @@ final class ProUpgradeViewController: UIViewController {
             stack.setCustomSpacing(Theme.Spacing.xl, after: running)
         }
 
-        for perk in ProPersonalDetails.perks(facts, liveActivities: true) {
+        for perk in ProPersonalDetails.perks(facts, liveActivities: true, steering: ProAccess.shared.steeringIsPro) {
             stack.addArrangedSubview(featureRow(symbol: perk.symbol, text: perk.text))
         }
 
@@ -232,7 +258,7 @@ final class ProUpgradeViewController: UIViewController {
         title.accessibilityTraits = .header
 
         let body = UILabel()
-        body.text = ProWeek.offerBody
+        body.text = ProAccess.shared.steeringIsPro ? ProSteering.weekOfferBody : ProWeek.offerBody
         body.font = Theme.Ramp.font(.panelFootnote)
         body.textColor = Theme.Color.secondaryLabel
         body.textAlignment = .center

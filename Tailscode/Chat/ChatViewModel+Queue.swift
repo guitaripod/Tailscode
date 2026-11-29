@@ -232,7 +232,8 @@ extension ChatViewModel {
     /// against the transcript first: the row may be standing in for words the server already
     /// has, and pressing it must not post them twice. A held send never left, so it goes at once.
     func retryPending(id: UUID) {
-        guard let send = pending.send(id: id), send.isUnsent else { return }
+        guard let send = pending.send(id: id), send.isUnsent, SteerGate.steer({ [weak self] in self?.retryPending(id: id) })
+        else { return }
         let attachments = send.attachments
         let text = send.text
         sendWaits[id]?.clock?.cancel()

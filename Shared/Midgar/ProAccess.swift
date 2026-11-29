@@ -2,6 +2,7 @@ import Foundation
 import MidgarCommerce
 import MidgarCore
 import Observation
+import StoreKit
 import TailscodeCore
 
 #if canImport(UIKit)
@@ -12,8 +13,9 @@ import TailscodeCore
 
 /// Whether Pro is held, and the one way the iPhone app and the Mac app buy and restore it.
 ///
-/// The app is open source and every screen is in the free copy, so Pro is what a person gets past one machine,
-/// never a wall, and every check here is an honest gate. The purchase engine is `MidgarStore`: it listens to `Transaction.updates`, finishes what it grants,
+/// The app is open source and every screen is in the free copy, so Pro is what a person gets past one machine, and for
+/// a copy downloaded from 2.0 on, steering its agents past its Pro week (`ProSteering`); every check here is an honest
+/// gate. The purchase engine is `MidgarStore`: it listens to `Transaction.updates`, finishes what it grants,
 /// carries the Midgar ID as the `appAccountToken` and reports every purchase to the Midgar ledger. This
 /// model reads `store.isEntitled(to: "pro")` and keeps three things the engine does not:
 ///
@@ -21,6 +23,7 @@ import TailscodeCore
 /// - A copy that sells nothing, the direct Mac build, which is unlocked rather than pretending to sell.
 /// - A developer unlock for debug builds on the phone, switched off by `--simulate-free`.
 /// - The Pro week (`ProWeek`): every gate reads `hasProAccess`, which it opens; only the purchase screens read `isPro`.
+/// - Which side of the steering gate this copy was downloaded on (`ProSteering`, D48), read once from `AppTransaction`.
 @MainActor
 @Observable
 final class ProAccess {
@@ -36,11 +39,19 @@ final class ProAccess {
         store: TailscodeMidgar.shared.store,
         sellsPro: TailscodeMidgar.sellsPro,
         debugUnlock: debugUnlockByDefault,
-        week: .live())
+        week: .live(),
+        appTransaction: liveAppTransaction)
+
+    /// The first download as StoreKit verified it: the version it was, and whether a Mac made it, where StoreKit says.
+    struct FirstDownload: Sendable, Equatable {
+        let originalAppVersion: String
+        let originalPlatformIsMac: Bool?
+    }
 
     static let didChange = Notification.Name("ProAccess.didChange")
 
     private static let cacheKey = "tailscode.isPro"
+    private static let steeringKey = "tailscode.steering.gate"
 
     /// Whether this copy can sell anything. Every surface that would offer a purchase reads this rather
     /// than the compile flag.
@@ -51,6 +62,9 @@ final class ProAccess {
     /// The Pro week as of the last check. `didChange` is posted when it begins and when it ends.
     private(set) var proWeekPhase: ProWeek.Phase
 
+    /// Whether this copy was first downloaded before the steering gate; nil until StoreKit has answered once.
+    private(set) var startedBeforeSteeringGate: Bool?
+
     @ObservationIgnored private let store: MidgarStore?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let debugUnlock: Bool
@@ -58,6 +72,7 @@ final class ProAccess {
     @ObservationIgnored private let week: ProWeekStore
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private var weekTimer: Task<Void, Never>?
+    @ObservationIgnored private let appTransaction: (@Sendable () async -> FirstDownload?)?
 
     /// Debug builds on the phone are Pro by default so the developer's own device is never gated; pass
     /// `--simulate-free` to exercise the paywall and gates.
@@ -73,9 +88,11 @@ final class ProAccess {
     ///   - week: Where the Pro week is remembered. Only the shared instance passes the live store, keychain included;
     ///     every other instance, as in tests, keeps the week in `defaults` alone.
     ///   - now: The clock, injectable for tests.
+    ///   - appTransaction: Reads the first download from StoreKit; nil, as in tests, leaves the steering gate undecided.
     init(
         store: MidgarStore?, sellsPro: Bool, defaults: UserDefaults = .standard,
-        debugUnlock: Bool = false, week: ProWeekStore? = nil, now: @escaping () -> Date = Date.init
+        debugUnlock: Bool = false, week: ProWeekStore? = nil, now: @escaping () -> Date = Date.init,
+        appTransaction: (@Sendable () async -> FirstDownload?)? = nil
     ) {
         self.store = store
         self.sellsPro = sellsPro
@@ -83,12 +100,24 @@ final class ProAccess {
         self.debugUnlock = debugUnlock
         self.week = week ?? ProWeekStore(defaults: defaults, usesKeychain: false)
         self.now = now
+        self.appTransaction = appTransaction
         isPro = debugUnlock || !sellsPro || defaults.bool(forKey: Self.cacheKey)
         proWeekPhase = ProWeek.phase(start: self.week.start, now: now())
+        startedBeforeSteeringGate = defaults.string(forKey: Self.steeringKey).map { $0 != "gated" }
     }
 
     /// Pro is held or the Pro week runs. Every gate reads this.
     var hasProAccess: Bool { isPro || proWeekPhase.isActive }
+
+    /// Whether this copy may send, approve, answer and start chats (`ProSteering`). The demo world is the platform gate's to
+    /// add.
+    var canSteer: Bool {
+        ProSteering.allows(
+            hasProAccess: hasProAccess, sellsPro: sellsPro, demo: false, startedBeforeGate: startedBeforeSteeringGate)
+    }
+
+    /// Whether steering is part of Pro for this copy, so the Pro sheet and the week speak of it.
+    var steeringIsPro: Bool { sellsPro && startedBeforeSteeringGate == false }
 
     /// When the Pro week ends, while it runs for a copy that has not bought Pro.
     var proWeekEndsAt: Date? {
@@ -185,6 +214,7 @@ final class ProAccess {
     /// made on another device all arrive as events.
     func start() {
         refreshProWeek()
+        if sellsPro { Task { await decideSteeringGateIfNeeded() } }
         guard sellsPro, let store, eventsTask == nil else { return }
         eventsTask = Task { [weak self] in
             let events = await store.events()
@@ -286,6 +316,39 @@ final class ProAccess {
         case .refused(let productID):
             MidgarLog.error("purchase of \(productID) failed verification", category: .commerce)
         }
+    }
+
+    /// Decides once, from the first download, which side of the steering gate this copy is on, and keeps the answer, so a
+    /// later launch without a network reads it at once. Until it is known, or when StoreKit cannot say, the copy steers.
+    private func decideSteeringGateIfNeeded() async {
+        #if DEBUG
+            if let staged = ProcessInfo.processInfo.environment["TAILSCODE_STEERING"] {
+                startedBeforeSteeringGate = !staged.hasPrefix("gated")
+                MidgarLog.info("steering gate: staged \(staged)", category: .commerce)
+                NotificationCenter.default.post(name: Self.didChange, object: nil)
+                return
+            }
+        #endif
+        guard defaults.string(forKey: Self.steeringKey) == nil, let appTransaction else { return }
+        guard let first = await appTransaction() else {
+            MidgarLog.notice("steering gate: no verified app transaction, steering stays open", category: .commerce)
+            return
+        }
+        let before = ProSteering.startedBeforeGate(
+            originalAppVersion: first.originalAppVersion, originalPlatformIsMac: first.originalPlatformIsMac)
+        defaults.set(before ? "open" : "gated", forKey: Self.steeringKey)
+        startedBeforeSteeringGate = before
+        MidgarLog.info(
+            "steering gate: \(before ? "open" : "gated") (originalAppVersion=\(first.originalAppVersion))", category: .commerce)
+        NotificationCenter.default.post(name: Self.didChange, object: nil)
+    }
+
+    /// The verified `AppTransaction` of this install, read without a sign-in prompt.
+    private static let liveAppTransaction: @Sendable () async -> FirstDownload? = {
+        guard let result = try? await AppTransaction.shared, case .verified(let transaction) = result else { return nil }
+        var isMac: Bool?
+        if #available(iOS 18.4, macOS 15.4, *) { isMac = transaction.originalPlatform == .macOS }
+        return FirstDownload(originalAppVersion: transaction.originalAppVersion, originalPlatformIsMac: isMac)
     }
 
     private func adoptEntitlement(of store: MidgarStore) async {

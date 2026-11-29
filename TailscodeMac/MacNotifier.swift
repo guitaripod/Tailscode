@@ -396,6 +396,11 @@ extension MacNotifier: UNUserNotificationCenterDelegate {
             if let sessionID { MacDeskSense.look(sessionID) }
             switch action {
             case AlertCategory.approveActionID, AlertCategory.denyActionID:
+                guard SteerGate.mayProceed() else {
+                    NSApp.activate(ignoringOtherApps: true)
+                    SteerGate.steer {}
+                    break
+                }
                 await Self.decide(
                     payload: payload, profileID: profileID, identifier: identifier,
                     approve: action == AlertCategory.approveActionID)

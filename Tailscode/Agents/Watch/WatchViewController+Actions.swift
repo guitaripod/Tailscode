@@ -11,7 +11,9 @@ extension WatchViewController {
             openChat(tile: id)
             return
         }
-        guard !(actions[id]?.isBusy ?? false) else { return }
+        guard !(actions[id]?.isBusy ?? false),
+            SteerGate.steer(from: self, { [weak self] in self?.approve(id) })
+        else { return }
         actions[id] = .busy(.approve)
         applyWordsNow()
         Task { [weak self] in
@@ -36,7 +38,7 @@ extension WatchViewController {
 
     func deny(_ id: String) {
         guard let tile = tiles.first(where: { $0.id == id }), tile.ask?.isApproval == true,
-            !(actions[id]?.isBusy ?? false)
+            !(actions[id]?.isBusy ?? false), SteerGate.steer(from: self, { [weak self] in self?.deny(id) })
         else { return }
         actions[id] = .busy(.deny)
         applyWordsNow()

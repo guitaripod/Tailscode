@@ -105,6 +105,19 @@ enum NoticeReplies {
             UNNotificationRequest(identifier: "unsent:\(identifier)", content: content, trigger: nil))
     }
 
+    /// A button pressed on a copy whose steering is part of Pro, past its week: the notice says so in place of what it
+    /// would have done, and opening it opens the app.
+    static func refuse(identifier: String, title: String) {
+        MidgarLog.info("notice action refused: steering is part of Pro", category: .session)
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.subtitle = ProOffer.title
+        content.body = ProSteering.requirement
+        content.interruptionLevel = .active
+        UNUserNotificationCenter.current().add(
+            UNNotificationRequest(identifier: "steer:\(identifier)", content: content, trigger: nil))
+    }
+
     private static func hold(
         _ name: String, _ work: @MainActor () async -> Bool,
         done: @MainActor (Bool) -> Void

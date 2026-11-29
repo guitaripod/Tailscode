@@ -155,7 +155,9 @@ final class ProWindowController: NSWindowController {
             column.addArrangedSubview(
                 RowKit.wrapping(subline, font: MacTheme.Ramp.font(.cardBody), color: MacTheme.Color.secondaryLabel))
         }
-        for perk in ProPersonalDetails.perks(facts) { column.addArrangedSubview(perkRow(perk)) }
+        for perk in ProPersonalDetails.perks(facts, steering: ProAccess.shared.steeringIsPro) {
+            column.addArrangedSubview(perkRow(perk))
+        }
 
         if !isPro { addOffer() }
 
@@ -193,7 +195,7 @@ final class ProWindowController: NSWindowController {
                 RowKit.label(ProWeek.offerTitle, font: MacTheme.Ramp.font(.cardTitle), color: MacTheme.Color.label))
             column.addArrangedSubview(
                 RowKit.wrapping(
-                    ProWeek.offerBody, font: MacTheme.Ramp.font(.cardBody), color: MacTheme.Color.secondaryLabel))
+                    ProAccess.shared.steeringIsPro ? ProSteering.weekOfferBody : ProWeek.offerBody, font: MacTheme.Ramp.font(.cardBody), color: MacTheme.Color.secondaryLabel))
             let week = RowKit.ActionButton(title: ProWeek.startTitle) { [weak self] in self?.startWeek() }
             prominent(week)
             column.addArrangedSubview(week)
@@ -201,7 +203,9 @@ final class ProWindowController: NSWindowController {
         } else if let endsAt = ProAccess.shared.proWeekEndsAt {
             column.addArrangedSubview(
                 RowKit.wrapping(
-                    ProWeek.runningLine(endsAt: endsAt), font: MacTheme.Ramp.font(.cardBody),
+                    ProAccess.shared.steeringIsPro
+                        ? ProSteering.weekRunningLine(endsAt: endsAt) : ProWeek.runningLine(endsAt: endsAt),
+                    font: MacTheme.Ramp.font(.cardBody),
                     color: MacTheme.Color.accent))
         }
         purchase.controlSize = .large

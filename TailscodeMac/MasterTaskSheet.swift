@@ -212,7 +212,9 @@ final class MasterTaskSheet: NSObject, NSTextViewDelegate {
     /// The machine makes the conversation and sends the first words; the sheet goes once it has,
     /// and says why when it could not.
     func start() {
-        guard canStart, let keeping = MasterDesk.shared.keeping(for: row.profileID) else { return }
+        guard canStart, let keeping = MasterDesk.shared.keeping(for: row.profileID),
+            SteerGate.steer({ [weak self] in self?.start() })
+        else { return }
         let typed = textView.string.trimmingCharacters(in: .whitespacesAndNewlines)
         let text = carry.map { $0.wrapped(with: typed) } ?? typed
         let title = typed.isEmpty ? carry?.source : nil

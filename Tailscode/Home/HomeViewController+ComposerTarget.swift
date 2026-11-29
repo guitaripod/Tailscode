@@ -279,6 +279,7 @@ extension HomeViewController {
     /// The session is created only now, on commit; the box keeps the words and whatever is in its
     /// strip until the create succeeds, so a dead server loses nothing.
     func composerSend(_ text: String) {
+        guard SteerGate.steer(from: self, { [weak self] in self?.composerSend(text) }) else { return }
         if askLane == .video { return renderSend(text) }
         if askLane == .image { return paintSend(text) }
         let text = PasteFold.wrap(text, pastes: composePastes)

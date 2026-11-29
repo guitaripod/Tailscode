@@ -424,7 +424,7 @@ final class ImageStudio {
 
     func submit(prompt raw: String) {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !isPainting else { return }
+        guard !text.isEmpty, !isPainting, SteerGate.steer({ [weak self] in self?.submit(prompt: raw) }) else { return }
         if let blocked = engineBlocked {
             slot.promptDraft = text
             slot.fail(prompt: text, reason: blocked)

@@ -210,7 +210,9 @@ extension TranscriptViewController {
     /// catalog, and no backend writes a user message for an echo to reconcile against, so a
     /// pending row would say "still sending" for the rest of the conversation.
     func runCommand(_ send: QueuedSend) {
-        guard let conversation, case .command(let name, let arguments) = send.kind else { return }
+        guard let conversation, case .command(let name, let arguments) = send.kind,
+            SteerGate.steer({ [weak self] in self?.runCommand(send) })
+        else { return }
         SlashRecents.record(name)
         openHandoff()
         Task { [weak self] in
@@ -273,7 +275,9 @@ extension TranscriptViewController {
     }
 
     func respond(to permission: PermissionRequest, decision: PermissionDecision) {
-        guard let conversation else { return }
+        guard let conversation,
+            SteerGate.steer({ [weak self] in self?.respond(to: permission, decision: decision) })
+        else { return }
         Task { [weak self] in
             do {
                 try await conversation.respond(to: permission, decision: decision)
@@ -289,7 +293,9 @@ extension TranscriptViewController {
     /// question standing, with the reason, instead of losing the words behind a card that vanished.
     /// A press while the first is still on the wire is ignored so one answer cannot go twice.
     func answer(_ question: QuestionRequest, answers: [[String]]) {
-        guard let conversation, answeringQuestions.insert(question.id).inserted else { return }
+        guard let conversation, SteerGate.steer({ [weak self] in self?.answer(question, answers: answers) }),
+            answeringQuestions.insert(question.id).inserted
+        else { return }
         let byMessage = backend?.capabilities.answersQuestionsByMessage == true
         Task { [weak self] in
             do {

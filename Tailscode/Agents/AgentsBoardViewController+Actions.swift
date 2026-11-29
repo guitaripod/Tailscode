@@ -19,7 +19,9 @@ extension AgentsBoardViewController {
     }
 
     func decide(_ card: AgentAskCard, allow: Bool) {
-        guard !isBusy(card), !card.isAway else { return }
+        guard !isBusy(card), !card.isAway,
+            SteerGate.steer(from: self, { [weak self] in self?.decide(card, allow: allow) })
+        else { return }
         let kind: AgentsActionState.Kind = allow ? .approve : .deny
         setState(.busy(kind), for: card)
         Task { [weak self] in
@@ -31,7 +33,9 @@ extension AgentsBoardViewController {
     }
 
     func choose(_ card: AgentAskCard, option: String) {
-        guard !isBusy(card), !card.isAway else { return }
+        guard !isBusy(card), !card.isAway,
+            SteerGate.steer(from: self, { [weak self] in self?.choose(card, option: option) })
+        else { return }
         let kind = AgentsActionState.Kind.option(option)
         setState(.busy(kind), for: card)
         Task { [weak self] in

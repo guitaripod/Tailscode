@@ -128,7 +128,7 @@ final class MasterComposerBar: UIView, UITextViewDelegate {
 
     private func submit() {
         let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !words.isEmpty, !busy else { return }
+        guard !words.isEmpty, !busy, SteerGate.steer({ [weak self] in self?.submit() }) else { return }
         Theme.Haptics.tap()
         onSend?(words)
     }

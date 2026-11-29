@@ -9,6 +9,7 @@ extension MainWindowController {
     /// together. What happened is one sentence, and the list is asked again so the rows that
     /// started a turn say so.
     func sendNudge(_ nudge: ChatNudge, to chosen: [SessionEntry]) {
+        guard SteerGate.steer({ [weak self] in self?.sendNudge(nudge, to: chosen) }) else { return }
         var direct: [SessionEntry] = []
         var sentHere = 0
         var workingHere = 0

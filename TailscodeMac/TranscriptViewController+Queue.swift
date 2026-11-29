@@ -84,7 +84,12 @@ extension TranscriptViewController {
         _ text: String, model: ModelSelection?, effort: String?,
         attachments: [PromptAttachment], reusing: UUID? = nil, spoken: Bool = false
     ) {
-        guard let conversation else { return }
+        guard let conversation,
+            SteerGate.steer({ [weak self] in
+                self?.sendPrompt(
+                    text, model: model, effort: effort, attachments: attachments, reusing: reusing, spoken: spoken)
+            })
+        else { return }
         if !spoken, let id = editingQueued {
             editingQueued = nil
             if let queue, let row = queueDisplay.row(id: id) {

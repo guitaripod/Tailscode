@@ -16,7 +16,9 @@ extension HomeViewController {
         ProAccess.shared.markProWeekEndNoticeShown()
         let alert = UIAlertController(
             title: ProWeek.endedTitle,
-            message: ProWeek.endedBody(kept: kept.map(\.name), resting: resting.map(\.name)),
+            message: ProAccess.shared.steeringIsPro
+                ? ProSteering.weekEndedBody(kept: kept.map(\.name), resting: resting.map(\.name))
+                : ProWeek.endedBody(kept: kept.map(\.name), resting: resting.map(\.name)),
             preferredStyle: .alert)
         let pro = UIAlertAction(title: String(localized: "Get Tailscode Pro"), style: .default) { [weak self] _ in
             guard let self else { return }

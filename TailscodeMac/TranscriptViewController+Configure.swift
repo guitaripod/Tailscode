@@ -83,7 +83,9 @@ extension TranscriptViewController {
             self?.sendPrompt(text, model: model, effort: effort, attachments: attachments)
         }
         composer.onRunCommand = { [weak self] command, arguments, model, effort in
-            guard let conversation = self?.conversation else { return }
+            guard let conversation = self?.conversation,
+                SteerGate.steer({ [weak self] in self?.composer.onRunCommand?(command, arguments, model, effort) })
+            else { return }
             Task {
                 try? await conversation.run(
                     command, arguments: arguments, model: model, reasoningEffort: effort)

@@ -116,6 +116,11 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
         _ text: String, model: ModelSelection? = nil, effort: String? = nil,
         attachments carrying: [PromptAttachment]? = nil
     ) {
+        guard
+            SteerGate.steer(from: self, { [weak self] in
+                self?.sendDraft(text, model: model, effort: effort, attachments: carrying)
+            })
+        else { return }
         let attachments = carrying ?? pendingAttachments
         if carrying == nil {
             pendingAttachments = []

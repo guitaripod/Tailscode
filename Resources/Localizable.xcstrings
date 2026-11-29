@@ -685512,6 +685512,720 @@
           }
         }
       }
+    },
+    "Steer your agents from anywhere": {
+      "comment": "Headline of the Pro sheet opened by a send, approval or answer that needs Pro.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steer your agents from anywhere"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steuere deine Agenten von überall"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pilotez vos agents de n’importe où"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirige tus agentes desde cualquier lugar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guida i tuoi agenti da ovunque"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "どこからでもエージェントを操作"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어디서든 에이전트를 조종하세요"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steruj swoimi agentami z dowolnego miejsca"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comande seus agentes de qualquer lugar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随时随地指挥你的智能体"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隨時隨地指揮你的智慧代理"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Styr dine agenter hvorfra som helst"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohjaa agenttejasi mistä tahansa"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stýrðu umboðsmönnunum þínum hvaðan sem er"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Styr agentene dine fra hvor som helst"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Styr dina agenter var du än är"
+          }
+        }
+      }
+    },
+    "Watching every session stays free. Sending, approving and answering from iPhone and Mac is part of Tailscode Pro.": {
+      "comment": "Pro sheet line under the steering headline.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watching every session stays free. Sending, approving and answering from iPhone and Mac is part of Tailscode Pro."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Sitzungen ansehen bleibt kostenlos. Senden, Freigeben und Antworten auf iPhone und Mac ist Teil von Tailscode Pro."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivre toutes les sessions reste gratuit. Envoyer, approuver et répondre depuis l’iPhone et le Mac fait partie de Tailscode Pro."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver todas las sesiones sigue siendo gratis. Enviar, aprobar y responder desde el iPhone y el Mac es parte de Tailscode Pro."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardare ogni sessione resta gratis. Inviare, approvare e rispondere da iPhone e Mac fa parte di Tailscode Pro."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのセッションの閲覧は無料のままです。iPhone と Mac からの送信、承認、回答は Tailscode Pro の機能です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 세션 보기는 계속 무료입니다. iPhone과 Mac에서 보내기, 승인, 답변은 Tailscode Pro에 포함됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oglądanie wszystkich sesji pozostaje bezpłatne. Wysyłanie, zatwierdzanie i odpowiadanie z iPhone’a i Maca to część Tailscode Pro."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acompanhar todas as sessões continua grátis. Enviar, aprovar e responder pelo iPhone e pelo Mac faz parte do Tailscode Pro."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看所有会话仍然免费。在 iPhone 和 Mac 上发送、批准和回答属于 Tailscode Pro。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看所有工作階段仍然免費。在 iPhone 和 Mac 上傳送、核准和回答屬於 Tailscode Pro。"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det er stadig gratis at følge alle sessioner. At sende, godkende og svare fra iPhone og Mac er en del af Tailscode Pro."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaikkien istuntojen seuraaminen pysyy ilmaisena. Lähettäminen, hyväksyminen ja vastaaminen iPhonesta ja Macista kuuluvat Tailscode Prohon."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Það er áfram ókeypis að fylgjast með öllum lotum. Að senda, samþykkja og svara úr iPhone og Mac er hluti af Tailscode Pro."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det er fortsatt gratis å følge alle økter. Å sende, godkjenne og svare fra iPhone og Mac er en del av Tailscode Pro."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Att följa alla sessioner är fortsatt gratis. Att skicka, godkänna och svara från iPhone och Mac ingår i Tailscode Pro."
+          }
+        }
+      }
+    },
+    "Sending, approving and answering from Tailscode is part of Pro. Open Tailscode to get it.": {
+      "comment": "Notification text when a reply or approval button needs Pro.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending, approving and answering from Tailscode is part of Pro. Open Tailscode to get it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senden, Freigeben und Antworten in Tailscode ist Teil von Pro. Öffne Tailscode, um es zu holen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer, approuver et répondre depuis Tailscode fait partie de Pro. Ouvrez Tailscode pour l’obtenir."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar, aprobar y responder desde Tailscode es parte de Pro. Abre Tailscode para conseguirlo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inviare, approvare e rispondere da Tailscode fa parte di Pro. Apri Tailscode per ottenerlo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscode からの送信、承認、回答は Pro の機能です。Tailscode を開いて入手してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscode에서 보내기, 승인, 답변은 Pro에 포함됩니다. Tailscode를 열어 구입하세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wysyłanie, zatwierdzanie i odpowiadanie w Tailscode to część Pro. Otwórz Tailscode, aby je zdobyć."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar, aprovar e responder pelo Tailscode faz parte do Pro. Abra o Tailscode para obtê-lo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Tailscode 中发送、批准和回答属于 Pro。打开 Tailscode 获取。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Tailscode 中傳送、核准和回答屬於 Pro。打開 Tailscode 取得。"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At sende, godkende og svare fra Tailscode er en del af Pro. Åbn Tailscode for at få det."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lähettäminen, hyväksyminen ja vastaaminen Tailscodessa kuuluvat Prohon. Avaa Tailscode hankkiaksesi sen."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Að senda, samþykkja og svara í Tailscode er hluti af Pro. Opnaðu Tailscode til að fá það."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Å sende, godkjenne og svare fra Tailscode er en del av Pro. Åpne Tailscode for å få det."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Att skicka, godkänna och svara i Tailscode ingår i Pro. Öppna Tailscode för att skaffa det."
+          }
+        }
+      }
+    },
+    "Send, approve and answer on every session, from iPhone and Mac": {
+      "comment": "Pro perk: steering agents.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send, approve and answer on every session, from iPhone and Mac"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senden, freigeben und antworten in jeder Sitzung, auf iPhone und Mac"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyez, approuvez et répondez dans chaque session, depuis l’iPhone et le Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envía, aprueba y responde en cada sesión, desde el iPhone y el Mac"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invia, approva e rispondi in ogni sessione, da iPhone e Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのセッションで送信、承認、回答。iPhone でも Mac でも"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 세션에서 보내고, 승인하고, 답변하세요. iPhone과 Mac에서"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wysyłaj, zatwierdzaj i odpowiadaj w każdej sesji, z iPhone’a i Maca"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envie, aprove e responda em todas as sessões, pelo iPhone e pelo Mac"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在每个会话中发送、批准和回答，iPhone 和 Mac 均可"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在每個工作階段中傳送、核准和回答，iPhone 和 Mac 皆可"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send, godkend og svar i alle sessioner, fra iPhone og Mac"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lähetä, hyväksy ja vastaa jokaisessa istunnossa iPhonesta ja Macista"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendu, samþykktu og svaraðu í öllum lotum, úr iPhone og Mac"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send, godkjenn og svar i alle økter, fra iPhone og Mac"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skicka, godkänn och svara i alla sessioner, från iPhone och Mac"
+          }
+        }
+      }
+    },
+    "Sending, approving and answering, unlimited servers, Delegate and every Live Activity, for seven days. Nothing is charged and nothing renews. Afterwards you keep watching every session.": {
+      "comment": "What the free Pro week lends, for a copy whose steering is part of Pro.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending, approving and answering, unlimited servers, Delegate and every Live Activity, for seven days. Nothing is charged and nothing renews. Afterwards you keep watching every session."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senden, Freigeben und Antworten, unbegrenzt viele Server, Delegate und jede Live-Aktivität, sieben Tage lang. Es wird nichts berechnet und nichts verlängert sich. Danach kannst du weiterhin jede Sitzung ansehen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer, approuver et répondre, des serveurs illimités, Delegate et toutes les activités en direct pendant sept jours. Rien n’est facturé et rien ne se renouvelle. Ensuite, vous continuez à suivre chaque session."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar, aprobar y responder, servidores ilimitados, Delegate y todas las actividades en vivo durante siete días. No se cobra nada y nada se renueva. Después sigues viendo todas las sesiones."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inviare, approvare e rispondere, server illimitati, Delegate e tutte le attività in tempo reale per sette giorni. Non viene addebitato nulla e nulla si rinnova. Dopo continui a guardare ogni sessione."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信、承認、回答、サーバの無制限接続、Delegate、すべてのライブアクティビティを 7 日間。料金はかからず、自動更新もありません。その後もすべてのセッションを閲覧できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보내기, 승인, 답변, 무제한 서버, Delegate, 모든 실시간 현황을 7일 동안. 요금이 청구되지 않고 갱신되지도 않습니다. 그 후에도 모든 세션을 계속 볼 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wysyłanie, zatwierdzanie i odpowiadanie, nieograniczona liczba serwerów, Delegate i wszystkie aktywności na żywo przez siedem dni. Nic nie jest pobierane i nic się nie odnawia. Potem nadal oglądasz każdą sesję."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar, aprovar e responder, servidores ilimitados, Delegate e todas as atividades ao vivo por sete dias. Nada é cobrado e nada se renova. Depois, você continua acompanhando todas as sessões."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "七天内可发送、批准和回答，并使用无限服务器、Delegate 和全部实时活动。不收取任何费用，也不会自动续订。之后你仍可查看每个会话。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "七天內可傳送、核准和回答，並使用無限伺服器、Delegate 和全部即時動態。不收取任何費用，也不會自動續訂。之後你仍可查看每個工作階段。"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sende, godkende og svare, ubegrænset antal servere, Delegate og alle Live Activities i syv dage. Der opkræves intet, og intet fornyes. Bagefter kan du stadig følge alle sessioner."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lähettäminen, hyväksyminen ja vastaaminen, rajattomasti palvelimia, Delegate ja jokainen Live Activity seitsemän päivän ajan. Mitään ei veloiteta eikä mikään uusiudu. Sen jälkeen voit yhä seurata jokaista istuntoa."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Að senda, samþykkja og svara, ótakmarkaður fjöldi netþjóna, Delegate og öll Live Activity, í sjö daga. Ekkert er rukkað og ekkert endurnýjast. Eftir það geturðu áfram fylgst með öllum lotum."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sende, godkjenne og svare, ubegrenset antall servere, Delegate og alle Live Activities i sju dager. Du belastes ikke, og ingenting fornyes. Etterpå kan du fortsatt følge alle økter."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skicka, godkänna och svara, obegränsat antal servrar, Delegera och alla Live Activities i sju dagar. Inget debiteras och inget förnyas. Efteråt kan du fortfarande följa alla sessioner."
+          }
+        }
+      }
+    },
+    "Your Pro week runs until %@. Get Pro to keep sending, approving and answering after that.": {
+      "comment": "Pro sheet line while the week runs. %@ is the end date, for example Saturday, December 5.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Pro week runs until %@. Get Pro to keep sending, approving and answering after that."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Pro-Woche läuft bis %@. Hol dir Pro, um danach weiter senden, freigeben und antworten zu können."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre semaine Pro dure jusqu’au %@. Prenez Pro pour continuer à envoyer, approuver et répondre ensuite."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu semana Pro dura hasta el %@. Consigue Pro para seguir enviando, aprobando y respondiendo después."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua settimana Pro dura fino a %@. Prendi Pro per continuare a inviare, approvare e rispondere anche dopo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro ウィークは %@ までです。その後も送信、承認、回答を続けるには Pro を入手してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 위크는 %@까지입니다. 그 후에도 보내기, 승인, 답변을 계속하려면 Pro를 구입하세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twój tydzień Pro trwa do %@. Kup Pro, aby potem dalej wysyłać, zatwierdzać i odpowiadać."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua semana Pro vai até %@. Tenha o Pro para continuar enviando, aprovando e respondendo depois."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的 Pro 周持续到 %@。获得 Pro 即可在之后继续发送、批准和回答。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的 Pro 週持續到 %@。取得 Pro 即可在之後繼續傳送、核准和回答。"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din Pro-uge løber til %@. Få Pro for at blive ved med at sende, godkende og svare derefter."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro-viikkosi kestää %@ asti. Hanki Pro, jotta voit lähettää, hyväksyä ja vastata sen jälkeenkin."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro-vikan þín gildir til %@. Fáðu Pro til að halda áfram að senda, samþykkja og svara eftir það."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro-uka di varer til %@. Skaff deg Pro for å fortsette å sende, godkjenne og svare etterpå."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din Pro-vecka varar till %@. Skaffa Pro för att fortsätta skicka, godkänna och svara efter det."
+          }
+        }
+      }
+    },
+    "You keep watching every session. Sending, approving and answering are part of Tailscode Pro again.": {
+      "comment": "Note after the Pro week ends, for a copy whose steering is part of Pro.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You keep watching every session. Sending, approving and answering are part of Tailscode Pro again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst weiterhin jede Sitzung ansehen. Senden, Freigeben und Antworten sind wieder Teil von Tailscode Pro."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous continuez à suivre chaque session. Envoyer, approuver et répondre font de nouveau partie de Tailscode Pro."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sigues viendo todas las sesiones. Enviar, aprobar y responder vuelven a ser parte de Tailscode Pro."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continui a guardare ogni sessione. Inviare, approvare e rispondere tornano a far parte di Tailscode Pro."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのセッションは引き続き閲覧できます。送信、承認、回答は再び Tailscode Pro の機能になります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 세션은 계속 볼 수 있습니다. 보내기, 승인, 답변은 다시 Tailscode Pro에 포함됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadal oglądasz każdą sesję. Wysyłanie, zatwierdzanie i odpowiadanie znów są częścią Tailscode Pro."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você continua acompanhando todas as sessões. Enviar, aprovar e responder voltam a fazer parte do Tailscode Pro."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你仍可查看每个会话。发送、批准和回答再次属于 Tailscode Pro。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你仍可查看每個工作階段。傳送、核准和回答再次屬於 Tailscode Pro。"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kan stadig følge alle sessioner. At sende, godkende og svare er igen en del af Tailscode Pro."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voit yhä seurata jokaista istuntoa. Lähettäminen, hyväksyminen ja vastaaminen kuuluvat taas Tailscode Prohon."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þú getur áfram fylgst með öllum lotum. Að senda, samþykkja og svara er aftur hluti af Tailscode Pro."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kan fortsatt følge alle økter. Å sende, godkjenne og svare er igjen en del av Tailscode Pro."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kan fortfarande följa alla sessioner. Att skicka, godkänna och svara ingår i Tailscode Pro igen."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

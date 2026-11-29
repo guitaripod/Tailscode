@@ -11,6 +11,7 @@ extension ChatViewController {
 
     /// The shell on this chat's machine, in this chat's folder, pushed like any other screen.
     func presentTerminal() {
+        guard SteerGate.steer(from: self, { [weak self] in self?.presentTerminal() }) else { return }
         Theme.Haptics.tap()
         let session = TerminalDesk.session(
             profileID: viewModel.contextID,

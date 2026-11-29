@@ -311,7 +311,8 @@ final class ComposerView: NSView {
         let text = composedText
         let commandText = PasteFold.inline(editor.text, pastes: pastes)
         let outgoing = attachments
-        guard hasSomethingToSend(text: text, attachments: outgoing) else { return }
+        guard hasSomethingToSend(text: text, attachments: outgoing), SteerGate.steer({ [weak self] in self?.sendNow() })
+        else { return }
         if !pastes.isEmpty {
             pastes = []
             syncChips()

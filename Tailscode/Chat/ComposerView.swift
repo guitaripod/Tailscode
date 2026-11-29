@@ -821,6 +821,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
             if isBusy { delegate?.composerDidTapStop() }
             return
         }
+        guard SteerGate.steer({ [weak self] in self?.sendTapped() }) else { return }
         Theme.Haptics.send()
         if sendButton.face.launches {
             sendButton.launch { [weak self] in self?.sendFace ?? .idle }

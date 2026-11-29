@@ -305,7 +305,8 @@ extension TranscriptViewController {
     /// held on this device, and goes first when the way is clear: moved into the queue it would be
     /// sent unchecked, and behind whatever was written after it.
     func retryUnsent(_ id: UUID) {
-        guard let send = pending.send(id: id), send.isUnsent else { return }
+        guard let send = pending.send(id: id), send.isUnsent, SteerGate.steer({ [weak self] in self?.retryUnsent(id) })
+        else { return }
         if send.isWaiting {
             attemptWaiting(id)
             return

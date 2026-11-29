@@ -330,7 +330,8 @@ final class ForgeRunner {
     /// on its way out, after which Stop had nothing to cancel. A render already in hand is the
     /// guard, and the ticket is what makes an ending belong to the task that owns it.
     func start(_ recipe: ForgeRecipe) {
-        guard renderTask == nil, let connection = connection() else { return }
+        guard renderTask == nil, let connection = connection(), SteerGate.steer({ [weak self] in self?.start(recipe) })
+        else { return }
         ForgeStore.remember(recipe)
         renderClient = connection
         renderTicket += 1
