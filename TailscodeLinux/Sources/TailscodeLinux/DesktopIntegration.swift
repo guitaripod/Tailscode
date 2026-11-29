@@ -57,9 +57,9 @@ enum DesktopIntegration {
         }
         let changed = write(desktopEntry(), to: entry)
         if changed { registerLinkHandler() }
-        if write(runnerPlugin, to: data.appendingPathComponent("krunner/dbusplugins/\(appID).desktop")) {
-            announceRunner()
-        }
+        let wrote = write(
+            runnerPlugin, to: data.appendingPathComponent("krunner/dbusplugins/\(appID).desktop"))
+        if isPlasma, wrote || !runnerAnnounced { announceRunner() }
 
         for legacy in [
             data.appendingPathComponent("applications/tailscode.desktop"),
@@ -103,6 +103,24 @@ enum DesktopIntegration {
         X-Plasma-Runner-Min-Letter-Count=\(ShippedRunner.fewestLetters)
 
         """
+    }
+
+    private static var isPlasma: Bool {
+        (ProcessInfo.processInfo.environment["XDG_CURRENT_DESKTOP"] ?? "").uppercased().contains("KDE")
+    }
+
+    /// Whether KRunner's settings already say anything about this runner: a plugin written by a
+    /// copy that could not reach the desktop's settings (a build run in a harness with its own) is
+    /// announced by the next copy that can.
+    private static var runnerAnnounced: Bool {
+        let environment = ProcessInfo.processInfo.environment
+        let config = environment["XDG_CONFIG_HOME"].map { URL(fileURLWithPath: $0) }
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config")
+        guard
+            let text = try? String(
+                contentsOf: config.appendingPathComponent("krunnerrc"), encoding: .utf8)
+        else { return false }
+        return text.contains("\(appID)Enabled=")
     }
 
     /// KRunner reads its plugins when its own settings change, not when a file appears, so the
