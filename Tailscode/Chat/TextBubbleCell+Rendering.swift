@@ -95,7 +95,7 @@ extension TextBubbleCell {
             }
             textView.attributedText = words
             promptFitKey = PromptFit(
-                text: text, fold: foldLine?.words, pointSize: textView.font?.pointSize ?? 0,
+                text: text, fold: foldLine?.words, font: textView.font,
                 padding: CGFloat(Theme.Chat.metrics.promptBubblePadding), width: 0)
             textView.linkTextAttributes = [.foregroundColor: Theme.Color.onAccent]
         } else {

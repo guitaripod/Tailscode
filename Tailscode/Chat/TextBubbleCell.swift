@@ -33,16 +33,18 @@ final class TextBubbleCell: UICollectionViewCell {
 
     /// A prompt bubble hugs its words, so Auto Layout measures it, which lays the words out twice
     /// and cost twelve to seventeen milliseconds for a long prompt every time it scrolled into
-    /// view. Its size is the same for the same words, type and width, so it is remembered.
+    /// view. The bubble is the same size for the same words, type and width, so it is remembered;
+    /// the air above it belongs to the row's place in the list, not to its words, and is added to
+    /// the remembered bubble each time it is answered.
     struct PromptFit: Hashable {
         let text: String
         let fold: String?
-        let pointSize: CGFloat
+        let font: UIFont?
         let padding: CGFloat
         var width: CGFloat
     }
 
-    private static var promptFits: [PromptFit: CGSize] = [:]
+    private static var promptBubbles: [PromptFit: CGSize] = [:]
     private static let promptFitCapacity = 512
 
     override init(frame: CGRect) {
@@ -200,18 +202,19 @@ final class TextBubbleCell: UICollectionViewCell {
             constrainWords()
             var key = promptFitKey
             key?.width = layoutAttributes.size.width
-            if let key, let known = Self.promptFits[key],
+            if let key, let bubble = Self.promptBubbles[key],
                 let copy = layoutAttributes.copy() as? UICollectionViewLayoutAttributes
             {
-                copy.size = known
-                fit = known
+                copy.size = CGSize(width: bubble.width, height: bubbleTop.constant + bubble.height)
+                fit = copy.size
                 return copy
             }
             let measured = super.preferredLayoutAttributesFitting(layoutAttributes)
             fit = measured.size
             if let key {
-                if Self.promptFits.count >= Self.promptFitCapacity { Self.promptFits.removeAll() }
-                Self.promptFits[key] = measured.size
+                if Self.promptBubbles.count >= Self.promptFitCapacity { Self.promptBubbles.removeAll() }
+                Self.promptBubbles[key] = CGSize(
+                    width: measured.size.width, height: measured.size.height - bubbleTop.constant)
             }
             return measured
         }
