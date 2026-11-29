@@ -61,7 +61,7 @@ public struct NeuralGist: Sendable, Equatable {
 }
 
 /// A turn in short as a closed card says it: what it is for and what it came to or is doing.
-public struct NeuralGistLine: Sendable, Equatable {
+public struct NeuralGistLine: Sendable, Hashable {
     public let title: String
     public let sentence: String
     /// A model wrote the words, so they wear its mark; an outline's are the turn's own.

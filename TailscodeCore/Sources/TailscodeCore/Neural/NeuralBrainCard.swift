@@ -234,11 +234,21 @@ public struct NeuralBrainCard: Sendable, Equatable {
         turn: NeuralTurn, glyph: NeuralGlyph, eyeTone: NeuralTone, now: Date = Date(),
         verdicts: NeuralVerdict.TurnReading? = nil, live: NeuralLiveCard? = nil
     ) {
+        self.init(
+            turn: turn, glyph: glyph, eyeTone: eyeTone, now: now, verdicts: verdicts, live: live,
+            census: NeuralReading.Census(turn.steps))
+    }
+
+    /// `census` is the turn's own (`NeuralReading.Census(turn.steps)`), passed by a model that
+    /// keeps it between cards of the same steps.
+    init(
+        turn: NeuralTurn, glyph: NeuralGlyph, eyeTone: NeuralTone, now: Date,
+        verdicts: NeuralVerdict.TurnReading?, live: NeuralLiveCard?, census: NeuralReading.Census
+    ) {
         let reading = verdicts ?? NeuralVerdict.read(turn)
         self.live = live
         verdict = reading.verdict
-        let census = NeuralReading.Census(turn.steps)
-        let line = NeuralReading.line(for: turn, now: now)
+        let line = NeuralReading.line(for: turn, now: now, census: census)
         turnID = turn.id
         headline = Self.makeHeadline(
             line, census: census, steps: turn.steps.count, state: Self.stateClause(turn),
@@ -265,7 +275,7 @@ public struct NeuralBrainCard: Sendable, Equatable {
         }
         self.eyeTone = eyeTone
         edge = Self.makeEdge(turn, census: census)
-        spoken = NeuralReading.spoken(turn, now: now)
+        spoken = NeuralReading.spoken(turn, now: now, census: census)
         quote = NeuralAccount.firstSaid(in: turn.steps).map {
             Quote(
                 speaker: NeuralAccount.speakerName(modelID: turn.modelID),
@@ -367,7 +377,8 @@ extension NeuralBrainModel {
     /// The card this turn is drawn as when it is collapsed.
     public func brainCard(now: Date) -> NeuralBrainCard {
         NeuralBrainCard(
-            turn: turn, glyph: glyph, eyeTone: state.tone, now: now, verdicts: verdicts, live: liveCard)
+            turn: turn, glyph: glyph, eyeTone: state.tone, now: now, verdicts: verdicts, live: liveCard,
+            census: censusMemo.census(revision: revision, steps: turn.steps))
     }
 
     /// The card as of now.

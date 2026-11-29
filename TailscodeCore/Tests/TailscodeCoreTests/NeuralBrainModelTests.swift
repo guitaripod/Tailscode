@@ -36,6 +36,26 @@ enum BrainFixtures {
 struct NeuralBrainModelTests {
     typealias Fixtures = NeuralTurnFixtures
 
+    @Test("a card worded from the kept census says what a card counted afresh says, before and after the turn moves")
+    func keptCensusSaysTheSame() {
+        let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        func fresh(_ model: NeuralBrainModel) -> NeuralBrainCard {
+            NeuralBrainCard(
+                turn: model.turn, glyph: model.glyph, eyeTone: model.state.tone, now: now,
+                verdicts: model.verdicts, live: model.liveCard)
+        }
+        var model = BrainFixtures.model(BrainFixtures.turn(running: true), context: BrainFixtures.working())
+        #expect(model.brainCard(now: now) == fresh(model))
+        #expect(model.brainCard(now: now) == fresh(model))
+        #expect(model.line(now: now) == NeuralReading.line(for: model.turn, now: now))
+        #expect(model.spoken(now: now) == NeuralReading.spoken(model.turn, now: now))
+        let copy = model
+        model.update(turn: BrainFixtures.buildFix(), context: .none)
+        #expect(model.brainCard(now: now) == fresh(model))
+        #expect(copy.brainCard(now: now) == fresh(copy))
+        #expect(model.brainCard(now: now) == fresh(model))
+    }
+
     @Test("a node is hit at its centre and within its radius plus the slop")
     func hitsNodes() throws {
         let model = BrainFixtures.model(BrainFixtures.buildFix())

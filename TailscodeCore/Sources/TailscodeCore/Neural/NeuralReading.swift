@@ -55,7 +55,11 @@ public enum NeuralReading {
     public static func isTool(_ step: NeuralStep) -> Bool { !isThought(step) && !isNote(step) }
 
     public static func line(for turn: NeuralTurn, now: Date = Date()) -> Line {
-        let census = Census(turn.steps)
+        line(for: turn, now: now, census: Census(turn.steps))
+    }
+
+    /// `census` is the turn's own, passed by a caller that already counted it.
+    static func line(for turn: NeuralTurn, now: Date, census: Census) -> Line {
         let seconds = elapsed(turn, now: now)
         return Line(
             tools: census.tools,
@@ -76,7 +80,10 @@ public enum NeuralReading {
 
     /// The accessibility sentence for a whole turn, written from counts only.
     public static func spoken(_ turn: NeuralTurn, now: Date = Date()) -> String {
-        let census = Census(turn.steps)
+        spoken(turn, now: now, census: Census(turn.steps))
+    }
+
+    static func spoken(_ turn: NeuralTurn, now: Date, census: Census) -> String {
         var parts: [String] = []
         let count = countText(census, steps: turn.steps.count)
         if let seconds = elapsed(turn, now: now) {

@@ -86,6 +86,27 @@ public struct NeuralTicker: Sendable, Equatable {
 /// arrived, changed status, tie key or arguments); a streamed word of a thought or an answer
 /// costs a fingerprint pass over the steps and nothing else. Time is whatever monotonic clock the
 /// client already draws from, in seconds, and the same one is passed to `startReplay`.
+/// The census a model last counted, kept by reference so a card read from a copy of the model
+/// finds it; a revision it was not counted at is counted again.
+final class CensusMemo: @unchecked Sendable {
+    private let lock = NSLock()
+    private var held: (revision: Int, count: Int, census: NeuralReading.Census)?
+
+    func census(revision: Int, steps: [NeuralStep]) -> NeuralReading.Census {
+        lock.lock()
+        if let held, held.revision == revision, held.count == steps.count {
+            lock.unlock()
+            return held.census
+        }
+        lock.unlock()
+        let counted = NeuralReading.Census(steps)
+        lock.lock()
+        held = (revision, steps.count, counted)
+        lock.unlock()
+        return counted
+    }
+}
+
 public struct NeuralBrainModel: Sendable {
     public enum Mode: Sendable, Equatable {
         case live
@@ -125,6 +146,10 @@ public struct NeuralBrainModel: Sendable {
     public private(set) var mode: Mode = .live
     /// Counts the changes a layout reads; a client keys what it memoises on it.
     public private(set) var revision: Int = 0
+    /// The turn's census, counted once per revision of its steps rather than for every card: a
+    /// card is worded each second a turn runs and each time its row comes on screen, and counting
+    /// a long turn's steps was most of the twenty to thirty milliseconds that cost.
+    let censusMemo = CensusMemo()
     public internal(set) var hovered: String?
     public internal(set) var pinned: String?
     /// The member of a ganglion that was asked for when the ganglion was pinned from the zone
@@ -420,12 +445,18 @@ public struct NeuralBrainModel: Sendable {
     }
 
     /// What a collapsed turn says beside its glyph.
-    public func line(now: Date = Date()) -> NeuralReading.Line { NeuralReading.line(for: turn, now: now) }
+    public func line(now: Date = Date()) -> NeuralReading.Line {
+        NeuralReading.line(
+            for: turn, now: now, census: censusMemo.census(revision: revision, steps: turn.steps))
+    }
 
     public var line: NeuralReading.Line { line(now: Date()) }
 
     /// The sentence a screen reader says for the whole turn.
-    public func spoken(now: Date = Date()) -> String { NeuralReading.spoken(turn, now: now) }
+    public func spoken(now: Date = Date()) -> String {
+        NeuralReading.spoken(
+            turn, now: now, census: censusMemo.census(revision: revision, steps: turn.steps))
+    }
 
     public var spoken: String { spoken(now: Date()) }
 
