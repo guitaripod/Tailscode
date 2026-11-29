@@ -1,5 +1,6 @@
 import AppKit
 import QuartzCore
+import MidgarCore
 import TailscodeCore
 
 extension WatchWallViewController {
@@ -57,6 +58,9 @@ extension WatchWallViewController {
         fetchHourIfDue(now)
         hideChromeIfIdle(now)
         applyCadence()
+        if metal?.reviveIfStalled() == true {
+            MidgarLog.info("agents: wall frames stalled, display link made again", category: .performance)
+        }
     }
 
     /// The static chrome moves a few points on a ten-minute loop, so no pixel is lit for days.
