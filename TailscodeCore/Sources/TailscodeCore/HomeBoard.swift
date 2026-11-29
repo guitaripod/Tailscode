@@ -426,11 +426,11 @@ public struct ApprovalAsk: Equatable, Sendable {
 /// has been read does not: no line at all is how a row says "nothing happened", and writing "idle"
 /// there would spend a line of every row on the one thing nobody asked. `lead` is words; `object`
 /// is the command or path the lead is about and is set in the machine's face.
-public struct ChatRowNews: Equatable, Sendable {
+public struct ChatRowNews: Hashable, Sendable {
     /// What kind of news the line is, which is what a client colours it by: a row says a failure
     /// in the failure tone and quotes an answer in the reader's own ink, and neither is decided by
     /// reading the words back.
-    public enum Voice: Equatable, Sendable {
+    public enum Voice: Hashable, Sendable {
         /// The turn is waiting on the person.
         case asking
         /// Work is under way: a step, a task, a command carried between turns.

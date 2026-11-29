@@ -8,7 +8,7 @@ import Foundation
 /// settled and has been seen. The figures are here rather than in each client because a list that
 /// dims by 84% on one desk and 70% on another is two lists.
 public enum ChatRowInk {
-    public enum Emphasis: Equatable, Sendable {
+    public enum Emphasis: Hashable, Sendable {
         /// Waiting on the person, or unread: the heavier face at full strength.
         case strong
         /// Busy, failed or away: the regular face at full strength.

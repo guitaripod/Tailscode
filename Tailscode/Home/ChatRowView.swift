@@ -9,7 +9,7 @@ import UIKit
 /// news line, and who and where is always the last line. Nothing here is a second opinion about
 /// the conversation — it is `SessionRowModel` and `ChatRowNews` spelled for UIKit.
 struct ChatRowFacts: Equatable {
-    struct Piece: Equatable {
+    struct Piece: Hashable {
         let text: String
         let isQuiet: Bool
     }
@@ -26,7 +26,24 @@ struct ChatRowFacts: Equatable {
     var age: String
     var pinned: Bool
     var dimmed: Bool
-    var spoken: String
+    private var said: Said
+
+    /// What a screen reader is told, put together only when one asks: the relative date in it is
+    /// an ICU call, and a row's facts are built for every card on every rebuild.
+    var spoken: String {
+        Self.spoken(
+            title: said.title, state: said.state, news: said.news, unread: said.unread,
+            pinned: said.pinned, updatedAt: said.updatedAt)
+    }
+
+    private struct Said: Equatable {
+        let title: String
+        let state: String?
+        let news: String?
+        let unread: Bool
+        let pinned: Bool
+        let updatedAt: Date
+    }
 
     /// - Parameter section: the heading the row sits under, whose mark it need not wear again.
     @MainActor
@@ -54,7 +71,7 @@ struct ChatRowFacts: Equatable {
         self.age = facets.age
         self.pinned = row.titleMarks(under: section).contains(.pinned)
         self.dimmed = row.state == .offline
-        self.spoken = Self.spoken(
+        self.said = Said(
             title: title, state: row.state.activity?.spoken, news: news?.spoken,
             unread: row.unread, pinned: row.pinned, updatedAt: row.entry.session.updatedAt)
     }
@@ -74,22 +91,25 @@ struct ChatRowFacts: Equatable {
         self.age = SessionRowModel.age(of: chat.updatedAt)
         self.pinned = false
         self.dimmed = false
-        self.spoken = Self.spoken(
+        self.said = Said(
             title: chat.displayTitle, state: nil, news: news?.spoken, unread: unread,
             pinned: false, updatedAt: chat.updatedAt)
     }
 
+    /// Everything the row draws, folded to one value. The enums are folded by their cases rather
+    /// than by `String(describing:)`, which reads them by reflection: four of those were most of
+    /// what a one-second tick cost a working card.
     var signature: Int {
         var hasher = Hasher()
         hasher.combine(icon.symbol)
-        hasher.combine(String(describing: icon.tone))
+        hasher.combine(icon.tone.rawValue)
         hasher.combine(title)
         hasher.combine(unread)
-        hasher.combine(String(describing: mark))
-        hasher.combine(String(describing: emphasis))
+        hasher.combine(Self.code(mark))
+        hasher.combine(emphasis)
         hasher.combine(news?.lead)
         hasher.combine(news?.object)
-        hasher.combine(news.map { String(describing: $0.voice) })
+        hasher.combine(news?.voice)
         hasher.combine(chip)
         for piece in pieces {
             hasher.combine(piece.text)
@@ -99,6 +119,36 @@ struct ChatRowFacts: Equatable {
         hasher.combine(pinned)
         hasher.combine(dimmed)
         return hasher.finalize()
+    }
+
+    /// The row as far as its height goes. On one line a title, a meta line and an age take the
+    /// same room whatever they say (only whether they say anything), so a clock that only moved
+    /// the age leaves a card the height it was measured at; at the accessibility sizes every line
+    /// wraps, so every word counts.
+    func layoutKey(large: Bool) -> LayoutKey {
+        func room(_ words: String) -> String { large || words.isEmpty ? words : " " }
+        return LayoutKey(
+            large: large, title: room(title), emphasis: emphasis, news: news, chip: chip,
+            pieces: pieces, age: room(age), pinned: pinned)
+    }
+
+    struct LayoutKey: Hashable {
+        let large: Bool
+        let title: String
+        let emphasis: ChatRowInk.Emphasis
+        let news: ChatRowNews?
+        let chip: ModelChip?
+        let pieces: [Piece]
+        let age: String
+        let pinned: Bool
+    }
+
+    private static func code(_ mark: ChatRowInk.ColumnMark) -> Int {
+        switch mark {
+        case .activity: return 0
+        case .unread: return 1
+        case .none: return 2
+        }
     }
 
     private static func pieces(of facets: SessionRowFacets) -> [Piece] {
@@ -154,6 +204,19 @@ final class ChatRowContentView: UIView, UIContentView {
     private let text = UIStackView()
     private var applied: ChatRowFacts?
 
+    /// Heights already measured, shared by every row: a cell the list reuses for a card, or makes
+    /// again when a band opens, asks for a height some row already worked out. Kept per layout,
+    /// width and type size, and let go of whole once it holds more than a board's worth.
+    private struct Measured: Hashable {
+        let key: ChatRowFacts.LayoutKey
+        let width: CGFloat
+        let category: UIContentSizeCategory
+        let bold: Bool
+    }
+
+    private static var heights: [Measured: CGFloat] = [:]
+    private static let mostHeights = 400
+
     static let tileSize: CGFloat = 30
     static let dotSize: CGFloat = 9
     static let textInset: CGFloat = Theme.Spacing.m + tileSize + Theme.Spacing.m
@@ -163,7 +226,7 @@ final class ChatRowContentView: UIView, UIContentView {
         super.init(frame: .zero)
         build()
         apply()
-        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self, UITraitLegibilityWeight.self]) {
             (view: ChatRowContentView, _) in
             view.applied = nil
             view.apply()
@@ -253,6 +316,15 @@ final class ChatRowContentView: UIView, UIContentView {
         _ targetSize: CGSize, withHorizontalFittingPriority horizontalFittingPriority: UILayoutPriority,
         verticalFittingPriority: UILayoutPriority
     ) -> CGSize {
+        let category = traitCollection.preferredContentSizeCategory
+        let measured = applied.map {
+            Measured(
+                key: $0.layoutKey(large: category.isAccessibilityCategory), width: targetSize.width,
+                category: category, bold: traitCollection.legibilityWeight == .bold)
+        }
+        if let measured, let height = Self.heights[measured] {
+            return CGSize(width: targetSize.width, height: height)
+        }
         #if DEBUG
             let began = BoardBench.cpuTime()
             defer { BoardBench.note(measure: BoardBench.cpuTime() - began) }
@@ -265,6 +337,10 @@ final class ChatRowContentView: UIView, UIContentView {
             CGSize(width: textWidth, height: UIView.layoutFittingCompressedSize.height),
             withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
         let height = max(fitted.height + margins.top + margins.bottom, Self.tileSize + margins.top + margins.bottom)
+        if let measured {
+            if Self.heights.count >= Self.mostHeights { Self.heights.removeAll(keepingCapacity: true) }
+            Self.heights[measured] = height
+        }
         return CGSize(width: targetSize.width, height: height)
     }
 
@@ -334,7 +410,11 @@ final class ChatRowContentView: UIView, UIContentView {
         if before?.dimmed != facts.dimmed || before == nil {
             alpha = facts.dimmed ? 0.62 : 1
         }
-        accessibilityLabel = facts.spoken
+    }
+
+    override var accessibilityLabel: String? {
+        get { applied?.spoken }
+        set {}
     }
 
     /// The news in the tone of what it is: a failure in the failure colour, work in the live one,
