@@ -163,10 +163,16 @@ private final class GaugeRow: UIStackView {
 
 /// A conversation that stopped to ask, drawn as the whole question rather than a row: beside a
 /// chat list that already holds every row, the pane that is left owes the person what a list
-/// cannot say — which command, on which machine, for how long it has been waiting.
-struct AskCard: Hashable {
+/// cannot say — which command, on which machine, for how long it has been waiting. A class that
+/// never changes once made, for the reason ``ChatRowCard`` is one.
+final class AskCard: Hashable, Sendable {
     let row: SessionRowModel
     let facts: ChatRowFacts
+
+    init(row: SessionRowModel, facts: ChatRowFacts) {
+        self.row = row
+        self.facts = facts
+    }
 
     var entry: SessionEntry { row.entry }
 

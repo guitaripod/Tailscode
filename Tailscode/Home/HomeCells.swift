@@ -147,10 +147,20 @@ struct QuotaGlanceCard: Hashable {
 /// A conversation in a band. Identity is the pair every store here keys on, so a chat that
 /// changes band moves rather than being deleted and inserted, and everything else it says is
 /// cell content.
-struct ChatRowCard: Hashable {
+///
+/// It is a class, and never changes once made, because the list copies an identifier every time
+/// it hashes, compares or boxes one: as a value, each copy of a card copied its whole row and
+/// facts, a chat's every field, many times a rebuild; as a reference it is one retain.
+final class ChatRowCard: Hashable, Sendable {
     let row: SessionRowModel
     let facts: ChatRowFacts
     let band: SessionSection
+
+    init(row: SessionRowModel, facts: ChatRowFacts, band: SessionSection) {
+        self.row = row
+        self.facts = facts
+        self.band = band
+    }
 
     var entry: SessionEntry { row.entry }
 

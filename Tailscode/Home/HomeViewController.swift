@@ -124,6 +124,8 @@ final class HomeViewController: UIViewController {
     /// the read marks alone are a thousand rows, so a board rebuilt on every listing push paid for
     /// all of it each time. The stores say when they move, so the reading is held until they do.
     struct StoreReadings {
+        /// Which reading this is, so a walk made from an earlier one is known for what it is.
+        var revision: Int
         var saved: [SavedChat]
         var archived: Set<ArchivedChatStore.ChatKey>
         var pins: Set<String>
@@ -133,6 +135,9 @@ final class HomeViewController: UIViewController {
         var trail: QuotaTrail?
     }
     var readingsCache: StoreReadings?
+    var readingsMade = 0
+    /// The fleet as the last walk found it, which a press that moves only a limit draws from.
+    var lastBoardBase: HomeBoardWalk.Base?
     /// When the board was last built, which is the reference its drawn ages and durations were
     /// measured against.
     var lastRenderAt = Date()

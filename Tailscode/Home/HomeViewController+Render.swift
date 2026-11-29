@@ -21,7 +21,9 @@ extension HomeViewController {
         #if DEBUG
             bench.mark("plan")
         #endif
-        let walk = HomeBoardWalk.make(plan.input)
+        let made = HomeBoardWalk.make(plan.input, reusing: lastBoardBase)
+        lastBoardBase = made.base
+        let walk = made.walk
         #if DEBUG
             bench.mark("walk")
             present(walk, plan: plan, bench: &bench)
@@ -45,9 +47,11 @@ extension HomeViewController {
         #if DEBUG
             let planned = BoardBench.cpuTime() - planBegan
         #endif
+        let kept = lastBoardBase
         Task { @MainActor [weak self] in
-            let (walk, spent) = await HomeBoardWalk.away(plan.input)
+            let (walk, base, spent) = await HomeBoardWalk.away(plan.input, reusing: kept)
             guard let self, self.boardGeneration == generation else { return }
+            self.lastBoardBase = base
             guard self.viewIfLoaded?.window != nil, !self.isUnderSettings, !self.isLeaving else {
                 self.deferredSnapshot = true
                 return
@@ -107,7 +111,8 @@ extension HomeViewController {
             ActivityInbox.all().map { ($0.sessionID, $0.reason) }, uniquingKeysWith: { first, _ in first })
         let input = HomeBoardWalk.Input(
             entries: viewModel.entries, unreachable: viewModel.unreachable, archived: readings.archived,
-            pins: readings.pins, unread: readings.unread, presence: presence, saved: readings.saved,
+            pins: readings.pins, unread: readings.unread, readings: readings.revision, presence: presence,
+            saved: readings.saved,
             serverIDs: Set(servers.map(\.id)), limits: limits, hasLoadedOnce: hasLoadedOnce,
             notices: missed.count,
             status: hasLoadedOnce && !servers.isEmpty
@@ -344,7 +349,9 @@ extension HomeViewController {
     func toggleFold(_ section: SessionSection) {
         let shut = HomeFolds.toggle(section)
         if shut, section == .recent { recentReach = HomeReach() }
-        forgetStoreReadings()
+        if readingsCache != nil {
+            readingsCache?.folds = HomeFolds.shut()
+        }
         renderSnapshot()
         UIAccessibility.post(
             notification: .layoutChanged,
@@ -541,8 +548,9 @@ extension HomeViewController {
     /// carries lives in them.
     func storeReadings() -> StoreReadings {
         if let readingsCache { return readingsCache }
+        readingsMade += 1
         let made = StoreReadings(
-            saved: SavedChatStore.all(), archived: ArchivedChatStore.keys(),
+            revision: readingsMade, saved: SavedChatStore.all(), archived: ArchivedChatStore.keys(),
             pins: Set(SessionPinStore.all()), unread: SessionSeenStore.unreadEvaluator(),
             folds: HomeFolds.shut(), quotaBoard: QuotaBoardStore.current, trail: RangeStore.trail)
         readingsCache = made

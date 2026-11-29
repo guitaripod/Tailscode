@@ -67,7 +67,7 @@ public struct HomeStatus: Equatable, Sendable {
                 working += 1
             }
             guard !state.isInFlight else { continue }
-            let updated = row.entry.session.updatedAt
+            let updated = row.updatedAt
             if lastSettled == nil || updated > lastSettled! { lastSettled = updated }
             guard today.holds(updated) else { continue }
             if state == .idle {

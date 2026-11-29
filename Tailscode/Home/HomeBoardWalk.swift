@@ -16,6 +16,8 @@ struct HomeBoardWalk: Sendable {
         let archived: Set<ArchivedChatStore.ChatKey>
         let pins: Set<String>
         let unread: @Sendable (String, Date) -> Bool
+        /// Which reading of the stores the archive, pins, read marks and bookmarks came from.
+        let readings: Int
         let presence: [String: SessionPresence]
         let saved: [SavedChat]
         let serverIDs: Set<String>
@@ -45,20 +47,46 @@ struct HomeBoardWalk: Sendable {
     let status: HomeStatus?
     let hasNews: Bool
 
-    /// The walk, on whatever thread asks. A rebuild the listing asked for calls ``away(_:)``.
-    static func make(_ input: Input) -> HomeBoardWalk {
-        let seeds = input.entries
-            .filter {
-                !input.archived.contains(
-                    ArchivedChatStore.ChatKey(profileID: $0.profileID, sessionID: $0.session.id))
-            }
-            .map { entry in
-                HomeRowSeed(
-                    entry: entry, unreachable: input.unreachable.contains(entry.profileID),
-                    unread: input.unread(entry.session.id, entry.session.updatedAt), saved: false,
-                    pinned: input.pins.contains(SessionPinStore.key(entry.profileID, entry.session.id)),
-                    presence: input.presence[entry.session.id] ?? .unobserved)
-            }
+    /// What a walk works out from the fleet before the board's limits come in: every kept chat as a
+    /// seed, the words the list shares and whether anything is news. The screen keeps the last one,
+    /// so a press that moves only a limit or a fold (a band's foot, a heading) draws its bands from
+    /// it instead of walking two thousand chats again on the main thread, under the finger that
+    /// pressed.
+    struct Base: Sendable {
+        let key: Key
+        let seeds: [HomeRowSeed]
+        let vocabulary: ChatListVocabulary
+        let hasNews: Bool
+    }
+
+    /// Everything a base is made from, so a base is used again only for exactly these. The listing
+    /// compares by its storage first, so an unchanged one costs nothing to compare.
+    struct Key: Equatable, Sendable {
+        let entries: [SessionEntry]
+        let unreachable: [String]
+        let readings: Int
+        let presence: [String: SessionPresence]
+        let serverIDs: Set<String>
+        let hasLoadedOnce: Bool
+        let notices: Int
+
+        init(_ input: Input) {
+            entries = input.entries
+            unreachable = input.unreachable
+            readings = input.readings
+            presence = input.presence
+            serverIDs = input.serverIDs
+            hasLoadedOnce = input.hasLoadedOnce
+            notices = input.notices
+        }
+    }
+
+    /// The walk, on whatever thread asks, from `kept` when it was made from the same fleet. A
+    /// rebuild the listing asked for calls ``away(_:reusing:)``.
+    static func make(_ input: Input, reusing kept: Base? = nil) -> (walk: HomeBoardWalk, base: Base) {
+        let fleet = Key(input)
+        let base = kept.flatMap { $0.key == fleet ? $0 : nil } ?? walkFleet(input, key: fleet)
+        let seeds = base.seeds
         let saved = savedPicks(seeds: seeds, input: input)
         let savedKeys = Set(saved.map { key($0.chat.profileID, $0.chat.sessionID) })
         let bands = HomeBoard.bands(
@@ -70,20 +98,41 @@ struct HomeBoardWalk: Sendable {
                 rows: seeds, offline: $0.offline,
                 range: RangeHome.line(quotas: $0.quotas, board: $0.board, trail: $0.trail))
         }
+        let walk = HomeBoardWalk(
+            isEmpty: seeds.isEmpty, vocabulary: base.vocabulary, bands: bands, saved: saved,
+            status: status, hasNews: base.hasNews)
+        return (walk, base)
+    }
+
+    private static func walkFleet(_ input: Input, key fleet: Key) -> Base {
+        let pins = PinLookup(input.pins)
+        let seeds = input.entries
+            .filter {
+                !input.archived.contains(
+                    ArchivedChatStore.ChatKey(profileID: $0.profileID, sessionID: $0.session.id))
+            }
+            .map { entry in
+                HomeRowSeed(
+                    entry: entry, unreachable: input.unreachable.contains(entry.profileID),
+                    unread: input.unread(entry.session.id, entry.session.updatedAt), saved: false,
+                    pinned: pins.holds(entry.profileID, entry.session.id),
+                    presence: input.presence[entry.session.id] ?? .unobserved)
+            }
         let sweep = ReadSweep.reading(
             entries: input.entries, saved: input.saved, presence: input.presence,
             unreachable: Set(input.unreachable), notices: input.notices, isUnread: input.unread)
-        return HomeBoardWalk(
-            isEmpty: seeds.isEmpty, vocabulary: ChatListVocabulary(rows: seeds), bands: bands,
-            saved: saved, status: status, hasNews: !sweep.isEmpty)
+        return Base(
+            key: fleet, seeds: seeds, vocabulary: ChatListVocabulary(rows: seeds), hasNews: !sweep.isEmpty)
     }
 
     /// The walk on the cooperative pool, never on the main actor.
     @concurrent
-    static func away(_ input: Input) async -> (walk: HomeBoardWalk, spent: TimeInterval) {
+    static func away(_ input: Input, reusing kept: Base? = nil) async -> (
+        walk: HomeBoardWalk, base: Base, spent: TimeInterval
+    ) {
         let began = threadTime()
-        let walk = make(input)
-        return (walk, threadTime() - began)
+        let made = make(input, reusing: kept)
+        return (made.walk, made.base, threadTime() - began)
     }
 
     /// The bookmarks Home shows: openable, not already on the board as a working or pinned chat,
@@ -120,5 +169,31 @@ struct HomeBoardWalk: Sendable {
         var time = timespec()
         clock_gettime(CLOCK_THREAD_CPUTIME_ID, &time)
         return TimeInterval(time.tv_sec) + TimeInterval(time.tv_nsec) / 1_000_000_000
+    }
+}
+
+/// The pins as a lookup a walk of two thousand chats can ask without making a key for each one:
+/// a chat is a candidate only when its id is what a pin ends in, and only a candidate's key is
+/// made and looked up.
+private struct PinLookup {
+    private let keys: Set<String>
+    private let tails: Set<String>
+
+    init(_ keys: Set<String>) {
+        self.keys = keys
+        var tails = Set<String>()
+        for key in keys {
+            var rest = Substring(key)
+            while let slash = rest.firstIndex(of: "/") {
+                rest = rest[rest.index(after: slash)...]
+                tails.insert(String(rest))
+            }
+        }
+        self.tails = tails
+    }
+
+    func holds(_ profileID: String, _ sessionID: String) -> Bool {
+        guard !keys.isEmpty, tails.contains(sessionID) else { return false }
+        return keys.contains(SessionPinStore.key(profileID, sessionID))
     }
 }

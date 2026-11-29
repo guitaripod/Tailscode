@@ -27,10 +27,11 @@ public struct ReadSweep: Equatable, Sendable {
     ) -> ReadSweep {
         var chats: [String] = []
         var taken = Set<String>()
-        var decided = Set<String>()
+        var decided = Set<Chat>()
+        decided.reserveCapacity(entries.count + saved.count)
         for entry in entries {
             let id = entry.session.id
-            guard decided.insert(SessionPinStore.key(entry.profileID, id)).inserted else { continue }
+            guard decided.insert(Chat(profileID: entry.profileID, sessionID: id)).inserted else { continue }
             let state = SessionRowModel.resolvedState(
                 entry: entry, unreachable: unreachable.contains(entry.profileID),
                 presence: presence[id] ?? .unobserved)
@@ -38,10 +39,16 @@ public struct ReadSweep: Equatable, Sendable {
             if taken.insert(id).inserted { chats.append(id) }
         }
         for chat in saved
-        where decided.insert(SessionPinStore.key(chat.profileID, chat.sessionID)).inserted {
+        where decided.insert(Chat(profileID: chat.profileID, sessionID: chat.sessionID)).inserted {
             guard isUnread(chat.sessionID, chat.updatedAt) else { continue }
             if taken.insert(chat.sessionID).inserted { chats.append(chat.sessionID) }
         }
         return ReadSweep(chats: chats, notices: notices)
+    }
+
+    /// A chat by its server and id, without a string made for the pair.
+    private struct Chat: Hashable {
+        let profileID: String
+        let sessionID: String
     }
 }

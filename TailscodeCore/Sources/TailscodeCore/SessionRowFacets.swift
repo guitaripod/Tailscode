@@ -53,7 +53,7 @@ public struct ChatListVocabulary: Equatable, Sendable {
     public init<Row: HomeRow>(rows: [Row]) {
         var backendsPerServer: [String: Set<AgentType>] = [:]
         for row in rows {
-            backendsPerServer[row.entry.profileID, default: []].insert(row.entry.backendType)
+            backendsPerServer[row.profileID, default: []].insert(row.backendType)
         }
         self.init(
             namesServer: backendsPerServer.count > 1,

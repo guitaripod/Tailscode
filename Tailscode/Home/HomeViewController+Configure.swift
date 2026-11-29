@@ -503,7 +503,7 @@ extension HomeViewController {
     /// reconfigured with the items, so every pass that changes the board says it again.
     fileprivate func configureHeader(_ view: HomeHeaderView, at indexPath: IndexPath) {
         guard let section = dataSource.sectionIdentifier(for: indexPath.section) else { return }
-        let count = dataSource.snapshot().numberOfItems(inSection: section)
+        let count = collectionView.numberOfItems(inSection: indexPath.section)
         let reading = bandReadings[section]
         switch section {
         case .needsYou, .asks:

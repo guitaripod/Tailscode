@@ -333,12 +333,18 @@ public struct SessionRowModel: Equatable, Sendable {
 /// line under it. Home shows twenty rows out of a fleet of thousands, and wording all of them to
 /// find out which twenty cost most of a frame on every listing refresh. A client walks the fleet in
 /// this instead, and builds the row only for what it draws.
+/// A row a board can be walked over. The walks read a few facts of every conversation in the
+/// fleet, and through the protocol `entry` hands back a copy of the whole conversation, every
+/// field of it; the facts a walk reads row by row are asked for one at a time instead.
 public protocol HomeRow: Sendable, Equatable {
     var entry: SessionEntry { get }
     var state: SessionRowState { get }
     var unread: Bool { get }
     var pinned: Bool { get }
     var saved: Bool { get }
+    var profileID: String { get }
+    var backendType: AgentType { get }
+    var updatedAt: Date { get }
 }
 
 /// One conversation as Home needs it before it is drawn.
@@ -364,6 +370,10 @@ public struct HomeRowSeed: HomeRow, Equatable, Sendable {
         self.state = SessionRowModel.resolvedState(
             entry: entry, unreachable: unreachable, presence: presence)
     }
+
+    public var profileID: String { entry.profileID }
+    public var backendType: AgentType { entry.backendType }
+    public var updatedAt: Date { entry.session.updatedAt }
 }
 
 /// The sections the chat list is grouped into, in the order the phone's board uses.
@@ -385,7 +395,11 @@ public enum SessionSection: String, CaseIterable, Sendable {
     }
 }
 
-extension SessionRowModel: HomeRow {}
+extension SessionRowModel: HomeRow {
+    public var profileID: String { entry.profileID }
+    public var backendType: AgentType { entry.backendType }
+    public var updatedAt: Date { entry.session.updatedAt }
+}
 
 extension SessionRowModel {
     /// The row Home actually draws, from the seed it decided to draw. The seed already resolved
