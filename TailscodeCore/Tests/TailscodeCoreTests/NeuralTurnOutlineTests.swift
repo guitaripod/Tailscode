@@ -183,6 +183,22 @@ struct NeuralTurnOutlineTests {
         #expect(outline.answerPartIDs == ["m1:p0", "m2:p0"] && !outline.consumes("m1:p0"))
     }
 
+    @Test("a file the answer names by its path is never consumed by the brain that holds the turn")
+    func namedMediaStays() {
+        let turn = [
+            NeuralTurnFixtures.message(1, [
+                NeuralTurnFixtures.bash("python3 crop.py"),
+                .text("The pictures:\n\n/private/tmp/scratchpad/compare.png\n\n/tmp/scratchpad/off.png"),
+            ])
+        ]
+        let outline = NeuralTurns.outline(messages: turn, running: false)
+        let shown = MediaMentions.expanded(turn)[0]
+        let mentions = shown.parts.map { "\(shown.id):\($0.id)" }.filter(MediaMentions.isMention)
+        #expect(outline.isBrain && mentions.count == 2)
+        #expect(mentions.allSatisfy { !outline.consumes($0) })
+        #expect(outline.consumes("m1:p0") && !MediaMentions.isMention("m1:p0#mediax"))
+    }
+
     @Test("the anchor is the first member step and falls back to the first step when all are cards")
     func anchors() {
         let task = NeuralTurnFixtures.task("sub", out: ["done"])

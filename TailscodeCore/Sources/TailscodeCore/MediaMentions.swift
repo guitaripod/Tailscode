@@ -69,7 +69,16 @@ public enum MediaKind: String, Sendable, CaseIterable {
 /// name is left to `PictureShowing`, which draws it from its own copy.
 public enum MediaMentions {
     /// The part id a mention is drawn under, after the text part `part` that names it.
-    public static func partID(after part: String, index: Int) -> String { "\(part)#media\(index)" }
+    public static func partID(after part: String, index: Int) -> String { "\(part)\(marker)\(index)" }
+
+    /// Whether a part id (bare, or `"messageID:partID"`) is one `partID(after:index:)` made.
+    public static func isMention(_ partID: String) -> Bool {
+        guard let range = partID.range(of: marker, options: .backwards) else { return false }
+        let index = partID[range.upperBound...]
+        return !index.isEmpty && index.allSatisfy(\.isASCII) && index.allSatisfy(\.isNumber)
+    }
+
+    private static let marker = "#media"
 
     /// The messages with each settled reply's named media added after the text that names it, or
     /// `messages` itself when no reply names any. `turnOpen` says the newest message is still

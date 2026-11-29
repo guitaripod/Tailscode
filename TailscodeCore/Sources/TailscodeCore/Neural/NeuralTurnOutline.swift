@@ -65,8 +65,12 @@ public struct NeuralTurnOutline: Sendable, Hashable {
 
     /// Whether the brain consumes the part `partID` (`"messageID:partID"`), so the client builds no
     /// row of its own for it. Only a part of this turn's own messages may be asked about: every
-    /// part of those messages is consumed except the ones the client keeps.
-    public func consumes(_ partID: String) -> Bool { !keptPartIDs.contains(partID) }
+    /// part of those messages is consumed except the ones the client keeps. A file a reply names by
+    /// its path (`MediaMentions`) is added after the outline is read and is never consumed: the
+    /// person asked to see it, and a brain does not draw it.
+    public func consumes(_ partID: String) -> Bool {
+        !keptPartIDs.contains(partID) && !MediaMentions.isMention(partID)
+    }
 }
 
 extension NeuralTurn {
