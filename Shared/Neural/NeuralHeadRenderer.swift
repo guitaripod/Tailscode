@@ -76,16 +76,52 @@ enum NeuralFrameDelta {
     }
 }
 
+/// Lets one frame at a time wait to be shown. A layer keeps three drawables: the one on screen,
+/// the one waiting for the screen and one more, so a frame begun only when nothing waits always
+/// finds a drawable free and never waits for one. The frame says it was shown from the
+/// drawable's own handler, on whatever thread that runs; a frame that never says so (its layer
+/// left the screen first) stops counting after ``patience``.
+final class NeuralFramePacer: @unchecked Sendable {
+    /// How long a frame that was never reported shown is waited for, in seconds.
+    static let patience = 0.25
+
+    private let lock = NSLock()
+    private var waiting: (ticket: Int, since: Double)?
+    private var issued = 0
+
+    /// A ticket for a frame begun at `time`, or nil while the frame before it waits to be shown.
+    func begin(at time: Double) -> Int? {
+        lock.lock()
+        defer { lock.unlock() }
+        if let waiting, time - waiting.since < Self.patience, time >= waiting.since { return nil }
+        issued += 1
+        waiting = (issued, time)
+        return issued
+    }
+
+    /// The frame with this ticket was shown, or will never be.
+    func end(_ ticket: Int) {
+        lock.lock()
+        if waiting?.ticket == ticket { waiting = nil }
+        lock.unlock()
+    }
+}
+
 /// Draws the head with Metal: the interior, an opaque pass over the dome's mesh, and the front,
 /// the chassis with the eye, ear and rib glow and the glass over it, premultiplied over nothing,
 /// as the browser mock stacks them and as `NeuralCompositor` computes them on the CPU.
 ///
 /// A frame costs one uniform write into a three-deep ring, one command buffer and no allocation of
 /// its own: the render-pass descriptors, the texture bindings and the tone scratch are built once.
-/// Two frames may be in flight, the most a layer's two drawables allow, so a renderer that is
-/// behind drops the frame it was asked for rather than blocking the main thread in
-/// `nextDrawable()`; the ring's third slot is slack that keeps the slot the GPU is reading from
-/// being the one the next frame writes.
+/// Two frames may be on the GPU, and the ring's third slot is slack that keeps the slot the GPU is
+/// reading from being the one the next frame writes.
+///
+/// A layer is drawn into only when the frame before it has been shown (``NeuralFramePacer``), and
+/// a frame asked for sooner is dropped: `nextDrawable()` waits for the screen to give a drawable
+/// back, and it waits on the main thread. A page scrolled under a head that was animating had
+/// two of its frames land a few milliseconds apart, the second waited thirty-five milliseconds
+/// for a drawable, the frames after it came late in turn, and a phone's scroll ran at half its
+/// rate while the GPU spent under a millisecond a frame.
 @MainActor
 final class NeuralHeadRenderer {
     /// What both layers and every offscreen target are: the shaders write linear light and the
@@ -101,6 +137,12 @@ final class NeuralHeadRenderer {
 
     /// Whether the last frame `draw` presented redrew only the eye, ear and ribs.
     private(set) var lastDrawWasEyeOnly = false
+
+    /// Whether the last `draw` drew nothing because the frame before it has not been shown yet:
+    /// the frame is worth asking for again, which a failure of any other kind is not.
+    private(set) var lastDrawWasHeld = false
+
+    private let pacer = NeuralFramePacer()
 
     private let ring: MTLBuffer
     private let permits = DispatchSemaphore(value: NeuralHeadRenderer.framesInFlight)
@@ -150,11 +192,25 @@ final class NeuralHeadRenderer {
     ) -> Bool {
         let width = Int(front.drawableSize.width)
         let height = Int(front.drawableSize.height)
+        lastDrawWasHeld = false
         guard width > 0, height > 0, let textures = context.currentTextures() else { return false }
         let eyeOnly = scope == .eyeOnly && canDrawEyeOnly(width: width, height: height)
-        guard permits.wait(timeout: .now()) == .success else { return false }
+        guard let ticket = pacer.begin(at: CACurrentMediaTime()) else {
+            lastDrawWasHeld = true
+            return false
+        }
+        guard permits.wait(timeout: .now()) == .success else {
+            pacer.end(ticket)
+            lastDrawWasHeld = true
+            return false
+        }
         var armed = true
-        defer { if armed { permits.signal() } }
+        defer {
+            if armed {
+                permits.signal()
+                pacer.end(ticket)
+            }
+        }
 
         let prepared = writeSlot(
             frame: frame, table: table, time: time, width: width, height: height, dive: dive)
@@ -192,7 +248,13 @@ final class NeuralHeadRenderer {
         }
         guard ok else { return false }
         commands.present(frontDrawable)
-        commit(commands)
+        #if targetEnvironment(simulator)
+            commit(commands, ticket: ticket, shownWhenCompleted: true)
+        #else
+            let pacer = pacer
+            frontDrawable.addPresentedHandler { _ in pacer.end(ticket) }
+            commit(commands, ticket: ticket, shownWhenCompleted: false)
+        #endif
         armed = false
         lastDrawWasEyeOnly = eyeOnly
         return true
@@ -400,12 +462,18 @@ extension NeuralHeadRenderer {
         return true
     }
 
-    fileprivate func commit(_ commands: MTLCommandBuffer) {
+    /// Sends a layer's frame to the GPU. A simulator's drawable does not say when it is shown,
+    /// so there the frame counts as shown when the GPU has finished it; a frame that failed is
+    /// never shown anywhere.
+    fileprivate func commit(_ commands: MTLCommandBuffer, ticket: Int, shownWhenCompleted: Bool) {
         let permits = permits
+        let pacer = pacer
         let report = onGPUTime
         commands.addCompletedHandler { buffer in
             permits.signal()
+            if shownWhenCompleted { pacer.end(ticket) }
             if buffer.status == .error {
+                pacer.end(ticket)
                 MidgarLog.error(
                     "neural frame failed: \(buffer.error?.localizedDescription ?? "unknown")", category: .performance)
             }

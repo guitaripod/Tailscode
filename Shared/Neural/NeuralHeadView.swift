@@ -102,6 +102,10 @@ final class NeuralHeadView: NeuralPlatformView {
         /// A harness on a Mac whose screen is locked, where no window is ever active or visible,
         /// sets this to run the clock anyway.
         static var forcesActive = false
+
+        /// Told what each of the head's own pieces of main-thread work took, by name and in
+        /// seconds: a bench sets it to price a head that comes on screen under a scroll.
+        static var costProbe: ((String, Double) -> Void)?
     #endif
 
     /// A client that parks the head (a pane that is not live, a row scrolled away) sets this; the
@@ -127,6 +131,7 @@ final class NeuralHeadView: NeuralPlatformView {
     private var lastDive: NeuralDive?
     private var needsFullRender = true
     private var renderScheduled = false
+    private var retryScheduled = false
     private var holdsContext = false
     private var texturesReady = false
     private var link: CADisplayLink?
@@ -297,7 +302,7 @@ extension NeuralHeadView {
         for layer in [interiorLayer, frontLayer] {
             layer.pixelFormat = NeuralHeadRenderer.pixelFormat
             layer.framebufferOnly = true
-            layer.maximumDrawableCount = 2
+            layer.maximumDrawableCount = 3
             layer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
             layer.isHidden = true
             layer.device = NeuralMetalContext.shared?.device
@@ -439,16 +444,41 @@ extension NeuralHeadView {
         {
             scope = .eyeOnly
         }
+        #if DEBUG
+            let began = CACurrentMediaTime()
+        #endif
         let drawn = renderer.draw(
             frame: next, table: table, time: time, dive: dive, scope: scope,
             retainFront: retainsFront(model), interior: interiorLayer, front: frontLayer)
-        guard drawn else { return }
+        #if DEBUG
+            Self.costProbe?(drawn ? "head.draw" : "head.draw.dropped", CACurrentMediaTime() - began)
+        #endif
+        guard drawn else {
+            if renderer.lastDrawWasHeld { retryHeldFrame() }
+            return
+        }
         framesDrawn += 1
         if renderer.lastDrawWasEyeOnly { eyeOnlyFrames += 1 }
         lastFrame = next
         lastDive = dive
         needsFullRender = false
         showLayers()
+    }
+
+    /// Asks again, a frame later, for a picture the renderer would not draw because the one before
+    /// it had not been shown. While the clock runs its next tick asks anyway; a head that is about
+    /// to stand still has no next tick, and the picture it settles on must not be the one that
+    /// was dropped.
+    private func retryHeldFrame() {
+        guard !retryScheduled else { return }
+        retryScheduled = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0 / 60) { [weak self] in
+            neuralOnMain {
+                guard let self else { return }
+                self.retryScheduled = false
+                self.render(time: CACurrentMediaTime())
+            }
+        }
     }
 
     /// Whether the front is worth keeping in a texture of its own: the head is at rest and only a
