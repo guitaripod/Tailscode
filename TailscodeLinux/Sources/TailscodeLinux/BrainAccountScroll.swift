@@ -5,15 +5,54 @@ import Foundation
 import TailscodeCore
 
 extension BrainAccount {
+    /// One notch of a wheel as a turn of its own, for the harness and the checks.
     func wheel(_ dy: Double) -> Bool {
+        owner.host?.scrollTurn.reset()
+        return scrolled(.notch(dy))
+    }
+
+    /// A scroll event over the account. The story takes it only where the story is: not while the
+    /// telling or a dive stands in its place, where it used to be scrolled unseen until its end
+    /// let the page go, and not from the column of the open step's detail beside it. A wheel's
+    /// notch, or the fraction of one, moves the target the story eases to; a touchpad's pixels
+    /// move it with the fingers and the speed they leave carries it on. An event of a turn that
+    /// is the Megatron's moves nothing at the story's edge and stops there (`ScrollTurn`).
+    func scrolled(_ event: Gtk.ScrollEvent) -> Bool {
+        switch event.kind {
+        case .began:
+            glide = 0
+            return false
+        case .ended:
+            return false
+        case .glide:
+            guard BrainClock.now - lastOwnPixels < BrainList.glideGrace, !BrainBudget.reduceMotion else { return false }
+            glide = event.dy
+            owner.listAnimationChanged()
+            return true
+        case .moved:
+            return moved(by: event.dy, precise: event.precise)
+        }
+    }
+
+    /// Whether the pointer is where the story is drawn and scrolls.
+    private var pointerIsOnStory: Bool {
+        if owner.readoutHoldsBody || showsShort { return false }
+        guard let frame = frameCache, frame.twoColumns, let pointerX else { return true }
+        return pointerX <= frame.story.maxX
+    }
+
+    private func moved(by dy: Double, precise: Bool) -> Bool {
+        guard pointerIsOnStory else { return false }
         let place = ScrollHandoff.Metrics(offset: target, content: total, viewport: viewHeight)
-        guard ScrollHandoff.notch(-dy, in: place) == .inner else { return false }
+        guard owner.scrollClaims(-dy, in: place) else { return false }
+        glide = 0
+        if precise { lastOwnPixels = BrainClock.now }
         holdAnchor = nil
-        let next = min(max(target + dy * Self.wheelStep, 0), maxScroll)
+        let next = min(max(target + (precise ? dy : dy * Self.wheelStep), 0), maxScroll)
         guard next != target else { return true }
         pendingReveal = nil
         target = next
-        if BrainBudget.reduceMotion { scroll = target }
+        if precise || BrainBudget.reduceMotion { scroll = target }
         owner.contentScrolled(.account)
         owner.scrolledByHand()
         owner.listAnimationChanged()
@@ -47,7 +86,7 @@ extension BrainAccount {
     }
 
     var isAnimating: Bool {
-        if abs(scroll - target) > 0.4 { return true }
+        if abs(scroll - target) > 0.4 || glide != 0 { return true }
         let now = BrainClock.now
         if arrivals.values.contains(where: { now - $0 < Self.arrivalDuration }) { return true }
         return justNow.values.contains { now - $0 < Self.justNowDuration + 0.05 }
@@ -58,6 +97,17 @@ extension BrainAccount {
         let dt = lastTick == 0 ? 1.0 / 60 : min(0.1, time - lastTick)
         lastTick = time
         var changed = false
+        if glide != 0 {
+            let next = min(max(scroll + glide * dt, 0), maxScroll)
+            glide *= exp(-dt / BrainList.glideTime)
+            if abs(glide) < BrainList.glideFloor || next == scroll { glide = 0 }
+            if next != scroll {
+                scroll = next
+                target = next
+                changed = true
+                owner.contentScrolled(.account)
+            }
+        }
         if abs(scroll - target) > 0.4 {
             let before = scroll
             scroll += (target - scroll) * (1 - exp(-dt / Self.scrollEase))

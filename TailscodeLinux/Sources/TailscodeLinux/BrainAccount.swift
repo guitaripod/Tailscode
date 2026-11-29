@@ -4,21 +4,6 @@ import CodingAgentKit
 import Foundation
 import TailscodeCore
 
-/// A wheel controller that sees each notch after the widgets inside have had it.
-extension Gtk {
-    static func onScrollBubble(
-        _ widget: UnsafeMutablePointer<GtkWidget>, _ handler: @escaping @Sendable (Double) -> Bool
-    ) {
-        _ = releaseInstalled
-        let box = Unmanaged.passRetained(ScrollBox(handler)).toOpaque()
-        let callback: @convention(c) (Double, UnsafeMutableRawPointer?) -> gboolean = { dy, raw in
-            guard let raw else { return 0 }
-            return Unmanaged<ScrollBox>.fromOpaque(raw).takeUnretainedValue().handler(dy) ? 1 : 0
-        }
-        tailscode_connect_scroll_bubble(widget, callback, box)
-    }
-}
-
 /// The right side of an open brain: the agent talking to you. A column of what it said, what it
 /// thought, the work it did folded to a line, and the answer that closes the turn, with whatever
 /// it is waiting on you for pinned above it and the step under the cursor opened inside the story.
@@ -111,6 +96,10 @@ final class BrainAccount: @unchecked Sendable {
     var storyWidth = 0.0
     var boxWidth = 0.0
     var lastTick = 0.0
+    var glide = 0.0
+    var lastOwnPixels = -1.0
+    /// Where the pointer is across the account, nil when it is not over it.
+    var pointerX: Double?
     var arrivals: [String: Double] = [:]
     var justNow: [String: Double] = [:]
     var knownIDs = Set<String>()

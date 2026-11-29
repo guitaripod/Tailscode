@@ -739,34 +739,86 @@ double tailscode_label_line_height(GtkWidget *label) {
 }
 
 typedef struct {
-    gboolean (*handler)(double, void *);
+    TailscodeScrollStream handler;
     void *data;
-} BrainScrollWatch;
+    GtkWidget *widget;
+    gboolean probe;
+} ScrollStreamWatch;
 
-static gboolean brain_scroll_trampoline(
-    GtkEventControllerScroll *controller, double dx, double dy, gpointer raw) {
-    (void)controller;
-    (void)dx;
-    BrainScrollWatch *watch = raw;
-    return watch->handler(dy, watch->data);
+static gboolean scroller_has_room(GtkWidget *widget) {
+    if (!GTK_IS_SCROLLED_WINDOW(widget)) return FALSE;
+    GtkAdjustment *adjustment = gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(widget));
+    if (!adjustment) return FALSE;
+    return gtk_adjustment_get_upper(adjustment) - gtk_adjustment_get_lower(adjustment)
+        > gtk_adjustment_get_page_size(adjustment) + 1.0;
 }
 
-static void brain_scroll_free(gpointer raw, GClosure *closure) {
+static gboolean stream_over_scroller(GtkEventController *controller, GtkWidget *root) {
+    GdkEvent *event = gtk_event_controller_get_current_event(controller);
+    GtkNative *native = gtk_widget_get_native(root);
+    if (!event || !native) return FALSE;
+    double x = 0;
+    double y = 0;
+    if (!gdk_event_get_position(event, &x, &y)) return FALSE;
+    double left = 0;
+    double top = 0;
+    gtk_native_get_surface_transform(native, &left, &top);
+    GtkWidget *hit = gtk_widget_pick(GTK_WIDGET(native), x - left, y - top, GTK_PICK_DEFAULT);
+    for (GtkWidget *at = hit; at != NULL && at != root; at = gtk_widget_get_parent(at)) {
+        if (scroller_has_room(at)) return TRUE;
+    }
+    return FALSE;
+}
+
+static void stream_began(GtkEventControllerScroll *controller, gpointer raw) {
+    (void)controller;
+    ScrollStreamWatch *watch = raw;
+    watch->handler(0, 0, 0, watch->data);
+}
+
+static gboolean stream_moved(GtkEventControllerScroll *controller, double dx, double dy, gpointer raw) {
+    (void)dx;
+    ScrollStreamWatch *watch = raw;
+    int flags = gtk_event_controller_scroll_get_unit(controller) == GDK_SCROLL_UNIT_SURFACE ? 1 : 0;
+    if (watch->probe && stream_over_scroller(GTK_EVENT_CONTROLLER(controller), watch->widget)) flags |= 2;
+    return watch->handler(1, dy, flags, watch->data);
+}
+
+static void stream_ended(GtkEventControllerScroll *controller, gpointer raw) {
+    (void)controller;
+    ScrollStreamWatch *watch = raw;
+    watch->handler(2, 0, 0, watch->data);
+}
+
+static void stream_glides(GtkEventControllerScroll *controller, double vx, double vy, gpointer raw) {
+    (void)controller;
+    (void)vx;
+    ScrollStreamWatch *watch = raw;
+    watch->handler(3, vy, 1, watch->data);
+}
+
+static void stream_free(gpointer raw, GClosure *closure) {
     (void)closure;
-    BrainScrollWatch *watch = raw;
+    ScrollStreamWatch *watch = raw;
     if (watch->data) tailscode_box_release_call(watch->data);
     g_free(watch);
 }
 
-void tailscode_connect_scroll_bubble(
-    GtkWidget *widget, gboolean (*handler)(double dy, void *), void *data) {
-    BrainScrollWatch *watch = g_new0(BrainScrollWatch, 1);
+void tailscode_connect_scroll_stream(
+    GtkWidget *widget, gboolean capture, gboolean kinetic, gboolean probe, TailscodeScrollStream handler,
+    void *data) {
+    ScrollStreamWatch *watch = g_new0(ScrollStreamWatch, 1);
     watch->handler = handler;
     watch->data = data;
-    GtkEventController *controller = gtk_event_controller_scroll_new(
-        GTK_EVENT_CONTROLLER_SCROLL_VERTICAL | GTK_EVENT_CONTROLLER_SCROLL_DISCRETE);
-    gtk_event_controller_set_propagation_phase(controller, GTK_PHASE_BUBBLE);
-    g_signal_connect_data(
-        controller, "scroll", G_CALLBACK(brain_scroll_trampoline), watch, brain_scroll_free, 0);
+    watch->widget = widget;
+    watch->probe = probe;
+    GtkEventControllerScrollFlags flags = GTK_EVENT_CONTROLLER_SCROLL_VERTICAL;
+    if (kinetic) flags |= GTK_EVENT_CONTROLLER_SCROLL_KINETIC;
+    GtkEventController *controller = gtk_event_controller_scroll_new(flags);
+    gtk_event_controller_set_propagation_phase(controller, capture ? GTK_PHASE_CAPTURE : GTK_PHASE_BUBBLE);
+    g_signal_connect(controller, "scroll-begin", G_CALLBACK(stream_began), watch);
+    g_signal_connect(controller, "scroll-end", G_CALLBACK(stream_ended), watch);
+    g_signal_connect(controller, "decelerate", G_CALLBACK(stream_glides), watch);
+    g_signal_connect_data(controller, "scroll", G_CALLBACK(stream_moved), watch, stream_free, 0);
     gtk_widget_add_controller(widget, controller);
 }

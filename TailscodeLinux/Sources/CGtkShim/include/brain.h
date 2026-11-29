@@ -147,8 +147,20 @@ double tailscode_label_line_height(GtkWidget *label);
 /// How the text layout cache has done since launch: hits, misses and the layouts it holds.
 void tailscode_text_cache_stats(long *hits, long *misses, int *entries);
 
-/// A wheel controller on `widget` that sees each notch after the widgets inside it have had it:
-/// a scrolled region in a card scrolls first, and the notch it cannot use reaches the handler.
-/// Returning true keeps the notch from scrolling whatever the widget sits in.
-void tailscode_connect_scroll_bubble(
-    GtkWidget *widget, gboolean (*handler)(double dy, void *), void *data);
+/// What a scroll controller heard: `kind` is 0 for fingers beginning a gesture, 1 for an event
+/// that moves, 2 for the fingers lifting and 3 for the speed a lifted gesture leaves, in pixels a
+/// second. `dy` is in pixels when `flags` has bit 1 (a touchpad) and in notches of a wheel, which
+/// may be fractions of one, when it has not. Bit 2 says the pointer is over a scrolled window
+/// that sits inside the widget and has something to scroll.
+typedef gboolean (*TailscodeScrollStream)(int kind, double dy, int flags, void *data);
+
+/// A scroll controller on `widget` that hears every vertical event as it is, with no rounding to
+/// whole notches: a wheel with fine steps and a touchpad send fractions, and a controller that
+/// waits for a whole notch lets every one of them through to whatever the widget sits in.
+/// `capture` hears an event on its way down to what is under the pointer, before anything has
+/// taken it; otherwise after the widgets inside have had it. `kinetic` asks for the speed at the
+/// end of a gesture. `probe` fills bit 2 of the flags. The handler's answer to a moving event is
+/// whether the event stops here.
+void tailscode_connect_scroll_stream(
+    GtkWidget *widget, gboolean capture, gboolean kinetic, gboolean probe, TailscodeScrollStream handler,
+    void *data);

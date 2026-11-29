@@ -66,6 +66,10 @@ extension ChatPane {
                 }
             })
         transcriptScroller = scroller
+        Gtk.onScrollStream(scroller, capture: true) { [weak self] event in
+            self?.brains.pageHeard(event)
+            return false
+        }
 
         let overlay = gtk_overlay_new()!
         gtk_overlay_set_child(op(overlay), scroller)
@@ -539,6 +543,7 @@ extension ChatPane {
         brains.userToggled = { [weak self] in self?.followsBottom = false }
         brains.policy = { [weak self] in self?.rowBuilder.brainPolicy }
         brains.onScreen = { [weak self] view in self?.brainOnScreen(view) ?? true }
+        brains.scrollPage = { [weak self] dy, precise in self?.scrollTranscript(byEvent: dy, precise: precise) }
         brains.revealApproval = { [weak self] in self?.scroll(toEnd: true) }
         brains.reply = { [weak self] quote in self?.replyWithQuote(quote) }
         brains.revealAnswer = { [weak self] turnID in self?.revealAnswer(afterBrain: turnID) }

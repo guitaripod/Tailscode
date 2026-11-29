@@ -27,6 +27,8 @@ final class BrainList: @unchecked Sendable {
     private(set) var extraTarget = 0.0
     private var lastTick = 0.0
     private var pointer: (x: Double, y: Double)?
+    private var glide = 0.0
+    private var lastOwnPixels = -1.0
     private(set) var hoverRow: String?
     private var hoverCopy = false
     private var hoverKind: Hit = .none
@@ -46,6 +48,12 @@ final class BrainList: @unchecked Sendable {
 
     static let headerHeight = NeuralStageMetrics.listHeaderHeight
     static let scrollEase = 0.075
+    /// How long a glide takes to lose most of its speed, the slowest speed it is carried at, and
+    /// how soon after the fingers' last movement their lift still starts one, in seconds and
+    /// pixels a second.
+    static let glideTime = 0.325
+    static let glideFloor = 24.0
+    static let glideGrace = 0.25
     static let extraEase = 0.06
     static let wheelStep = 56.0
     static let arrivalDuration = 0.12
@@ -111,7 +119,9 @@ final class BrainList: @unchecked Sendable {
                 guard let raw else { return }
                 Unmanaged<ClickBox>.fromOpaque(raw).takeUnretainedValue().handler(x, y, presses, button)
             }, box)
-        Gtk.onScroll(canvas) { [weak self] dy in self?.wheel(dy) ?? false }
+        Gtk.onScrollStream(canvas, capture: false, kinetic: true) { [weak self] event in
+            self?.scrolled(event) ?? false
+        }
         let ref = self.ref
         Gtk.onKey(canvas) { keyval, state in ref.view?.brainKey(keyval: keyval, state: state) ?? false }
         let focus = Unmanaged.passRetained(FocusBox { [ref] entered in
@@ -314,13 +324,36 @@ final class BrainList: @unchecked Sendable {
 
     // MARK: scrolling
 
-    private func wheel(_ dy: Double) -> Bool {
+    /// A scroll event over the list. A wheel's notch, or the fraction of one a fine wheel sends,
+    /// moves the target the list eases to; a touchpad's pixels move the list with the fingers,
+    /// and the speed they leave carries it on. The list takes an event only when the turn is its
+    /// own (`ScrollTurn`), and one it takes at its edge moves nothing and stops there.
+    func scrolled(_ event: Gtk.ScrollEvent) -> Bool {
+        switch event.kind {
+        case .began:
+            glide = 0
+            return false
+        case .ended:
+            return false
+        case .glide:
+            guard BrainClock.now - lastOwnPixels < Self.glideGrace, !BrainBudget.reduceMotion else { return false }
+            glide = event.dy
+            ref.view?.listAnimationChanged()
+            return true
+        case .moved:
+            return moved(by: event.dy, precise: event.precise)
+        }
+    }
+
+    private func moved(by dy: Double, precise: Bool) -> Bool {
         let place = ScrollHandoff.Metrics(offset: target, content: contentHeight, viewport: viewportHeight)
-        guard ScrollHandoff.notch(-dy, in: place) == .inner else { return false }
-        let next = min(max(target + dy * Self.wheelStep, 0), maxScroll)
+        guard ref.view?.scrollClaims(-dy, in: place) ?? false else { return false }
+        glide = 0
+        if precise { lastOwnPixels = BrainClock.now }
+        let next = min(max(target + (precise ? dy : dy * Self.wheelStep), 0), maxScroll)
         guard next != target else { return true }
         target = next
-        if BrainBudget.reduceMotion { scroll = target }
+        if precise || BrainBudget.reduceMotion { scroll = target }
         ref.view?.contentScrolled(.list)
         ref.view?.scrolledByHand()
         ref.view?.listAnimationChanged()
@@ -362,7 +395,7 @@ final class BrainList: @unchecked Sendable {
     /// The list's own animations that need frames: the scroll, the accordion's opening, rows
     /// arriving and the Copied word. Called from the brain's clock.
     var isAnimating: Bool {
-        abs(scroll - target) > 0.4 || abs(extra - extraTarget) > 0.4
+        abs(scroll - target) > 0.4 || abs(extra - extraTarget) > 0.4 || glide != 0
             || (arrival.map { BrainClock.now - $0.start < Self.arrivalDuration } ?? false)
             || (copied.map { BrainClock.now < $0.until } ?? false)
     }
@@ -373,6 +406,16 @@ final class BrainList: @unchecked Sendable {
         var changed = false
         if abs(scroll - target) > 0.4 {
             scroll += (target - scroll) * (1 - exp(-dt / Self.scrollEase))
+        if glide != 0 {
+            let next = min(max(scroll + glide * dt, 0), maxScroll)
+            glide *= exp(-dt / Self.glideTime)
+            if abs(glide) < Self.glideFloor || next == scroll { glide = 0 }
+            if next != scroll {
+                scroll = next
+                target = next
+                changed = true
+            }
+        }
             if abs(scroll - target) <= 0.4 { scroll = target }
             changed = true
         } else if scroll != target {

@@ -46,6 +46,11 @@ final class BrainHost: @unchecked Sendable {
     var viewportHeight: Double? { viewport?() }
     /// A zone a card's chip asked to open the brain diving into, by turn.
     var pendingDive: [String: NeuralZone] = [:]
+    /// Whose the scroll in progress is, for every Megatron of the pane and the page they are in.
+    var scrollTurn = ScrollTurn()
+    /// Moves the transcript as its own scroller would, by an event's amount: for an event of the
+    /// page's turn that a scrolled window inside a Megatron would otherwise have taken.
+    var scrollPage: ((_ dy: Double, _ precise: Bool) -> Void)?
     private var swapping: Set<String> = []
     private var scrollPending = false
     var sessionKey = "none" {

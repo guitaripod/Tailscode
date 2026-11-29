@@ -283,6 +283,17 @@ extension ChatPane {
         adjust { $0 + amount }
     }
 
+    /// Moves the transcript by what a scroll event asks of it, the way its own scroller reads
+    /// one: a touchpad's pixels as they are, and a notch of a wheel as the page's height to the
+    /// power of two thirds.
+    func scrollTranscript(byEvent dy: Double, precise: Bool) {
+        guard let scroller = transcriptScroller,
+            let adjustment = gtk_scrolled_window_get_vadjustment(op(scroller))
+        else { return }
+        let notch = pow(max(gtk_adjustment_get_page_size(adjustment), 1), 2.0 / 3.0)
+        scroll(by: precise ? dy : dy * notch)
+    }
+
     /// The transcript's whole content height — the scrolled window's adjustment upper bound — with
     /// the pane's width and what is drawn, the figure the compact-chat measure is taken from.
     var contentHeightSummary: String {

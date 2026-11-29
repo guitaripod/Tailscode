@@ -290,10 +290,13 @@ extension BrainAccount {
 
     func installInput() {
         let ref = self.ref
-        Gtk.onScrollBubble(root) { [weak self] dy in
-            guard let self else { return false }
-            return self.wheel(dy)
+        Gtk.onScrollStream(root, capture: false, kinetic: true) { [weak self] event in
+            self?.scrolled(event) ?? false
         }
+        Gtk.onPointer(
+            root,
+            move: { [weak self] x, _ in self?.pointerX = x },
+            leave: { [weak self] in self?.pointerX = nil })
         Gtk.onKey(root) { keyval, state in
             ref.view?.accountKey(keyval: keyval, state: state) ?? false
         }

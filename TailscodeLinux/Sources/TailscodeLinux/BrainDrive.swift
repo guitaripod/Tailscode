@@ -24,7 +24,10 @@ extension MainWindow {
     /// or a folder, or to the harness data directory), `shareopen` (the sheet itself),
     /// `meter=<seconds>` (stamps every frame the window draws for that long and says what each cost
     /// the main thread, while a wheel from outside moves a Megatron) and `where` (the open
-    /// Megatron's row, list and account in the window's coordinates, for that wheel to aim at).
+    /// Megatron's row, list and account in the window's coordinates, for that wheel to aim at),
+    /// and `wheel=<list|account|page>[:<notches a second>[:<seconds>[:<span>]]]` (turns the wheel
+    /// from inside, `span` notches down and then as many up, through the same routing a real
+    /// notch takes, for a display that takes no input from outside).
     func driveBrain(_ argument: String) {
         let pane = activePane
         let parts = argument.split(separator: "=", maxSplits: 1).map(String.init)
@@ -96,6 +99,9 @@ extension MainWindow {
             driveScrollBench(seconds: Double(value) ?? 4, pane: pane)
         case "meter":
             driveMeter(seconds: Double(value) ?? 4, host: host)
+            return
+        case "wheel":
+            WheelDrive(value, pane: pane)?.turn()
             return
         case "where":
             guard let window = windowWidget else { return }
@@ -696,5 +702,41 @@ extension ChatPane {
     /// Applies a scripted state the way a stream's would be: through the row builder, then the pane.
     private func brainSettingsChanged(demo state: ConversationState) {
         apply(state: state, rows: rowBuilder.rows(state: state))
+    }
+}
+
+/// A wheel turned from inside the app: notches at a hand's pace over the open Megatron's list,
+/// its account or the page, each one put through what a real notch goes through.
+private final class WheelDrive: @unchecked Sendable {
+    private let pane: ChatPane
+    private let surface: String
+    private let rate: Double
+    private let total: Int
+    private let span: Int
+    private var count = 0
+
+    init?(_ value: String, pane: ChatPane) {
+        let parts = value.split(separator: ":").map(String.init)
+        guard let surface = parts.first, ["list", "account", "page"].contains(surface) else { return nil }
+        self.pane = pane
+        self.surface = surface
+        rate = parts.count > 1 ? max(1, Double(parts[1]) ?? 14) : 14
+        total = Int((parts.count > 2 ? Double(parts[2]) ?? 4 : 4) * rate)
+        span = max(1, parts.count > 3 ? Int(parts[3]) ?? 18 : 18)
+    }
+
+    func turn() {
+        guard count < total else { return }
+        let notch = Gtk.ScrollEvent.notch((count / span) % 2 == 0 ? 1 : -1)
+        count += 1
+        if surface == "page" {
+            pane.brains.pageHeard(notch)
+            pane.scrollTranscript(byEvent: notch.dy, precise: false)
+        } else {
+            pane.brainView(value: "")?.playScroll(notch, overAccount: surface == "account")
+        }
+        Gtk.after(UInt32(1000 / rate)) { [self] in
+            Gtk.onMain { [self] in turn() }
+        }
     }
 }

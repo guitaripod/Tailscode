@@ -186,6 +186,12 @@ final class BrainView: @unchecked Sendable {
             widget,
             move: { [weak self] _, _ in self?.pointerOverRow(true) },
             leave: { [weak self] in self?.pointerOverRow(false) })
+        Gtk.onScrollStream(widget, capture: true, probe: true) { [weak self] event in
+            self?.scrollPassing(event) ?? false
+        }
+        Gtk.onScrollStream(widget, capture: false) { [weak self] event in
+            self?.scrollSurfaced(event) ?? false
+        }
         let focus = Unmanaged.passRetained(FocusWatch { [weak self] entered in
             self?.frameFocus(entered)
         }).toOpaque()

@@ -533,6 +533,34 @@ extension SelfTest {
         try expect(
             !account.wheel(1) && account.wheel(-1),
             "a notch moving down from the end goes on to the page, and one moving up is the account's")
+        account.driveScroll(1_000_000)
+        view.host?.scrollTurn.reset()
+        let stays = [-1.0, 1, 1, 1].map { view.playScroll(.notch($0), overAccount: true) }
+        try expect(
+            stays.allSatisfy { $0 } && account.target == account.maxScroll,
+            "a turn of the wheel that runs the account to its end stops there and leaves the page still (\(stays))")
+        view.host?.scrollTurn.reset()
+        let passes = [1.0, -1].map { view.playScroll(.notch($0), overAccount: true) }
+        try expect(
+            passes == [false, false] && account.target == account.maxScroll,
+            "a turn that begins at the end is the page's, and stays the page's for a notch the account could have used")
+        view.host?.scrollTurn.reset()
+        view.host?.pageHeard(.notch(1))
+        try expect(
+            !view.playScroll(.notch(-1), overAccount: true),
+            "a chat being wheeled is not caught by an account that comes under the pointer")
+        view.host?.scrollTurn.reset()
+        let from = account.target
+        _ = view.playScroll(.notch(-0.25), overAccount: true)
+        try expect(
+            abs(account.target - (from - 0.25 * BrainAccount.wheelStep)) < 0.01,
+            "a quarter of a notch from a fine wheel moves the account a quarter of a notch")
+        view.host?.scrollTurn.reset()
+        _ = view.playScroll(Gtk.ScrollEvent(kind: .moved, dy: -30, precise: true), overAccount: true)
+        try expect(
+            abs(account.scroll - (from - 0.25 * BrainAccount.wheelStep - 30)) < 0.01 && account.scroll == account.target,
+            "a touchpad's pixels move the account with the fingers, with no ease behind them")
+        view.host?.scrollTurn.reset()
 
         account.driveScroll(60)
         settleAccount(view)
