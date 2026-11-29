@@ -12,8 +12,10 @@ import Foundation
 /// successes since the one before it, so the three asks a year Apple allows are spread over a year
 /// of use rather than spent in its first weeks, and no ask is ever due once three already sit
 /// inside the trailing year — Apple's own ceiling on how often the system will even show the sheet.
-/// Nothing is due for the rest of a run in which the Pro sheet went unanswered: someone who just
-/// turned down paying is the wrong person to ask for stars.
+/// Nothing is due for the rest of a run in which someone met a Pro gate (a limit or a feature they
+/// reached for) and closed it without Pro: someone who just turned down paying is the wrong person to
+/// ask for stars. A sheet opened by choice, from Settings or Home, holds nothing, because looking at
+/// what Pro is declines nothing; holding those too kept the asks from the people who use the app most.
 public enum ReviewPromptPolicy {
     nonisolated(unsafe) private static let defaults = UserDefaults.standard
 
@@ -61,8 +63,8 @@ public enum ReviewPromptPolicy {
         }
     }
 
-    /// The Pro sheet is on screen: nothing is due again in this run unless a purchase follows.
-    public static func notePaywallShown() {
+    /// A Pro gate was closed without Pro: nothing is due again in this run unless a purchase follows.
+    public static func notePaywallDeclined() {
         paywall.isUnanswered = true
     }
 

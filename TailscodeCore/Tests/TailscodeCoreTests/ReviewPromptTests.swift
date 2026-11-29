@@ -95,12 +95,12 @@ extension DeviceStores {
             }
         }
 
-        @Test("Nothing is due in a run where the Pro sheet went unanswered, until a purchase")
+        @Test("Nothing is due in a run where a Pro gate was declined, until a purchase")
         func heldWhileThePaywallIsUnanswered() {
             withCleanStore {
                 let now = Date()
                 Self.seed(successes: 1)
-                ReviewPromptPolicy.notePaywallShown()
+                ReviewPromptPolicy.notePaywallDeclined()
                 defer { ReviewPromptPolicy.notePurchase() }
                 #expect(!ReviewPromptPolicy.recordSuccess(now: now))
                 #expect(!ReviewPromptPolicy.isDue(now: now))
