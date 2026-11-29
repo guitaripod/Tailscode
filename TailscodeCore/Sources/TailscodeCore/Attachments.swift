@@ -24,24 +24,37 @@ public struct PendingAttachment: Sendable {
 public enum AttachmentIntake {
     public struct Refusal: Error, Sendable {
         public let message: String
+
+        public init(message: String) {
+            self.message = message
+        }
     }
 
     public static let byteCap = 8 * 1024 * 1024
 
     public static func read(path: String) -> Result<PendingAttachment, Refusal> {
         let url = URL(fileURLWithPath: path)
+        if let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? Int,
+            size > byteCap
+        {
+            return .failure(oversize(url.lastPathComponent, bytes: size))
+        }
         guard let data = try? Data(contentsOf: url) else {
             return .failure(Refusal(message: Localized.text("Could not read %@", url.lastPathComponent)))
         }
         guard data.count <= byteCap else {
-            return .failure(
-                Refusal(message: Localized.text(
-                    "%@ is %@ — the cap is 8 MB", url.lastPathComponent, sizeText(data.count))))
+            return .failure(oversize(url.lastPathComponent, bytes: data.count))
         }
         return .success(
             PendingAttachment(
                 name: url.lastPathComponent, mime: mime(forExtension: url.pathExtension),
                 data: data))
+    }
+
+    /// The refusal for a file past the cap, said before a byte of it is read: a film copied in a
+    /// file manager is gigabytes, and reading it to learn it is too big is the app falling over.
+    public static func oversize(_ name: String, bytes: Int) -> Refusal {
+        Refusal(message: Localized.text("%@ is %@ — the cap is 8 MB", name, sizeText(bytes)))
     }
 
     public static func mime(forExtension ext: String) -> String {

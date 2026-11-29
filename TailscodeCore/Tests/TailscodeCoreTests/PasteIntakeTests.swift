@@ -29,6 +29,23 @@ struct PasteIntakeTests {
         #expect(second.attachments.first?.name == "pasted-2.jpg")
     }
 
+    @Test("Several pictures copied at once each become a chip, keeping their names, and one too big does not lose the rest")
+    func pictures() {
+        let offer = ClipboardOffer(images: [
+            ClipboardImage(data: Data([1]), mime: "image/jpeg", name: "IMG_4574.HEIC"),
+            ClipboardImage(data: Data(count: AttachmentIntake.byteCap + 1)),
+            ClipboardImage(data: Data([2]), mime: "image/png"),
+        ])
+        let plan = PasteIntake.plan(for: offer, abilities: able, alreadyNamed: 3)
+        #expect(plan.attachments.map(\.name) == ["IMG_4574.jpg", "pasted-5.png"])
+        #expect(plan.attachments.map(\.mime) == ["image/jpeg", "image/png"])
+        #expect(plan.notices.count == 1 && plan.named == 5 && plan.text == nil)
+        var single = ClipboardOffer(image: Data([3]), imageMime: "image/gif")
+        #expect(single.images.count == 1 && single.imageMime == "image/gif")
+        single.image = nil
+        #expect(single.isEmpty)
+    }
+
     @Test("A picture too big to send says so instead of failing on the other machine")
     func oversizePicture() {
         let plan = PasteIntake.plan(

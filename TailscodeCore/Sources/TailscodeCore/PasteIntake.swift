@@ -1,12 +1,26 @@
 import Foundation
 
+/// A picture on the clipboard, in the format it was copied in, and the name it came with when it
+/// came with one.
+public struct ClipboardImage: Sendable, Equatable {
+    public var data: Data
+    public var mime: String
+    public var name: String?
+
+    public init(data: Data, mime: String = "image/png", name: String? = nil) {
+        self.data = data
+        self.mime = mime
+        self.name = name
+    }
+}
+
 /// What the clipboard is holding, as the platform found it. Every desktop and the phone report the
 /// same three things in the same order of preference, so what a paste *means* is decided once here
-/// rather than three times in three toolkits.
+/// rather than three times in three toolkits. A phone copies several pictures at once from Photos,
+/// so the pictures are a list; a desktop's screenshot is one.
 public struct ClipboardOffer: Sendable {
     public var paths: [String]
-    public var image: Data?
-    public var imageMime: String
+    public var images: [ClipboardImage]
     public var text: String?
 
     public init(
@@ -14,13 +28,32 @@ public struct ClipboardOffer: Sendable {
         text: String? = nil
     ) {
         self.paths = paths
-        self.image = image
-        self.imageMime = imageMime
+        self.images = image.map { [ClipboardImage(data: $0, mime: imageMime)] } ?? []
         self.text = text
     }
 
+    public init(paths: [String] = [], images: [ClipboardImage], text: String? = nil) {
+        self.paths = paths
+        self.images = images
+        self.text = text
+    }
+
+    /// The first picture's bytes; setting it replaces every picture with this one.
+    public var image: Data? {
+        get { images.first?.data }
+        set { images = newValue.map { [ClipboardImage(data: $0, mime: imageMime)] } ?? [] }
+    }
+
+    public var imageMime: String {
+        get { images.first?.mime ?? "image/png" }
+        set {
+            guard !images.isEmpty else { return }
+            images[0].mime = newValue
+        }
+    }
+
     public var isEmpty: Bool {
-        paths.isEmpty && image == nil && (text ?? "").isEmpty
+        paths.isEmpty && images.isEmpty && (text ?? "").isEmpty
     }
 }
 
@@ -103,27 +136,27 @@ public enum PasteIntake {
                 attachments: attachments, text: nil, notices: notices, named: named)
         }
 
-        if let image = offer.image {
+        if !offer.images.isEmpty {
             guard abilities.vision else {
                 return PastePlan(
                     attachments: [], text: nil,
                     notices: [Localized.text("This model can't read pictures.")], named: named)
             }
-            guard image.count <= AttachmentIntake.byteCap else {
-                return PastePlan(
-                    attachments: [], text: nil,
-                    notices: [
+            for image in offer.images {
+                guard image.data.count <= AttachmentIntake.byteCap else {
+                    notices.append(
                         Localized.text(
                             "That picture is %@ — the cap is 8 MB",
-                            AttachmentIntake.sizeText(image.count))
-                    ], named: named)
+                            AttachmentIntake.sizeText(image.data.count)))
+                    continue
+                }
+                named += 1
+                attachments.append(
+                    PendingAttachment(
+                        name: pictureName(image, ordinal: named), mime: image.mime,
+                        data: image.data))
             }
-            named += 1
-            attachments.append(
-                PendingAttachment(
-                    name: "pasted-\(named).\(Self.extension(forImage: offer.imageMime))",
-                    mime: offer.imageMime, data: image))
-            return PastePlan(attachments: attachments, text: nil, notices: [], named: named)
+            return PastePlan(attachments: attachments, text: nil, notices: notices, named: named)
         }
 
         guard let text = offer.text, !text.isEmpty else {
@@ -151,11 +184,24 @@ public enum PasteIntake {
             ], named: named)
     }
 
+    /// A picture keeps the name it was copied under, given the extension its bytes call for, and
+    /// one that came without a name is numbered so two pastes never collide.
+    private static func pictureName(_ image: ClipboardImage, ordinal: Int) -> String {
+        let ext = Self.extension(forImage: image.mime)
+        guard let given = image.name?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !given.isEmpty
+        else { return "pasted-\(ordinal).\(ext)" }
+        let stem = given.lastIndex(of: ".").map { String(given[..<$0]) } ?? given
+        return "\(stem.isEmpty ? "pasted-\(ordinal)" : stem).\(ext)"
+    }
+
     private static func `extension`(forImage mime: String) -> String {
         switch mime {
         case "image/jpeg": return "jpg"
         case "image/gif": return "gif"
         case "image/webp": return "webp"
+        case "image/heic": return "heic"
+        case "image/heif": return "heif"
         default: return "png"
         }
     }
