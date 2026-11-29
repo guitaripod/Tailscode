@@ -233,6 +233,14 @@ enum SelfTest {
         }
 
         do {
+            let checks = try checkShipped()
+            report("shipped: \(checks) claims hold — a commit opens its chat, the model's pick leads, the offer asks once")
+        } catch {
+            report("shipped: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkPointerFeedback()
             report("pointer: \(checks) claims hold — what can be pressed answers before the press")
         } catch {

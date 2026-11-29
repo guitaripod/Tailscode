@@ -105,6 +105,7 @@ final class YourModelViewController: UIViewController {
         stack.addArrangedSubview(modelsStack)
         stack.addArrangedSubview(sectionLabel(YourModelWords.usesTitle))
         stack.addArrangedSubview(card(shortContent()))
+        stack.addArrangedSubview(card(shippedContent()))
         stack.addArrangedSubview(card(studioContent()))
         stack.addArrangedSubview(sectionLabel(YourModelWords.agentsTitle))
         stack.addArrangedSubview(card(agentsContent()))
@@ -217,6 +218,35 @@ final class YourModelViewController: UIViewController {
         row.alignment = .firstBaseline
         row.spacing = Theme.Spacing.s
         row.isHidden = true
+        return row
+    }
+
+    /// The switch for the model picking the commit a search means.
+    private func shippedContent() -> UIView {
+        let title = UILabel()
+        title.text = ShippedWords.useTitle
+        title.font = Theme.Ramp.font(.cardTitle)
+        title.numberOfLines = 0
+        let subtitle = UILabel()
+        subtitle.text = ShippedWords.useSubtitle
+        subtitle.font = Theme.Ramp.font(.panelDetail)
+        subtitle.textColor = Theme.Color.secondaryLabel
+        subtitle.numberOfLines = 0
+        let text = UIStackView(arrangedSubviews: [title, subtitle])
+        text.axis = .vertical
+        text.spacing = 2
+        let toggle = UISwitch()
+        toggle.isOn = ShippedSetting.isOn
+        toggle.accessibilityLabel = ShippedWords.useTitle
+        toggle.addAction(
+            UIAction { [weak toggle] _ in
+                Theme.Haptics.tap()
+                ShippedSetting.set(toggle?.isOn ?? true)
+            }, for: .valueChanged)
+        let row = UIStackView(arrangedSubviews: [text, toggle])
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = Theme.Spacing.m
         return row
     }
 

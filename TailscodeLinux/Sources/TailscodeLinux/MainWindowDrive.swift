@@ -188,6 +188,26 @@ extension MainWindow {
             self.renderSidebar()
             FileHandle.standardOutput.write(
                 Data("CHATLIST \(self.sidebarFixture?.count ?? 0) sections\n".utf8))
+        case "search":
+            self.driveSearchBox(argument) { window in
+                window.runTranscriptSearch()
+                FileHandle.standardOutput.write(Data("SEARCH \(argument)\n".utf8))
+            }
+        case "shipped":
+            let state = ShippedDemo.State(rawValue: argument) ?? .plain
+            let scene = ShippedDemo.scene(state)
+            self.driveSearchBox(scene.board.query) { window in
+                window.searchRunning = false
+                window.searchBoard = TranscriptSearch.Board(
+                    query: scene.board.query, rows: [], outcomes: [])
+                window.shippedBoard = scene.board
+                window.shippedReading = scene.reading
+                window.shippedOffer = scene.offer
+                window.lastSidebar = nil
+                window.renderSidebar()
+                FileHandle.standardOutput.write(
+                    Data("SHIPPED \(state.rawValue) rows=\(scene.board.rows.count) of \(scene.board.total)\n".utf8))
+            }
         case "archive":
             if let entry = self.activePane.entry {
                 let word = self.toggleArchived(entry)

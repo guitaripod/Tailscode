@@ -123,7 +123,40 @@ Elsewhere, each item measured before it was changed:
 - **Settings** — pages are made the first time their tab is shown; opening the window used to build
   all seven.
 
+## A search, on the built-in display
+
+Measured 2026-11-29 on the MacBook's own panel (120 Hz) with the frame watch, against one machine's
+real listing (3,600 chats) and its real ledger of what shipped (1,500 commits, 307 KB on the wire,
+48 ms to fetch), the person's own model ranking the matches. The drive verbs are `find=<words>`
+(typed a letter every 70 ms, then submitted, with a `submitted` mark between), `shippedaccept`,
+`shippedsay`, `shippedflip=<n>` and `scroll=sidebar,<seconds>`, run from a copy of the debug app
+re-signed under its own bundle id with `CFFIXED_USER_HOME` in a scratch tree.
+
+| Stage | Before | Now |
+|---|---|---|
+| the Shipped rows landing after Return | 42–47 ms worst | 21–30 ms, none of 50 ms or more |
+| the model's pick moving to the top | inside the same window | inside the same window, 26 ms worst |
+| the conversations found seconds later landing under them | 69 ms | 43–49 ms |
+| the section redrawn four times a second | 46–53 ms a redraw, 11–13 late in two seconds | 17–41 ms, 1–10 late |
+| the results scrolled | 33–47 ms on the first frame, then 8–17 | 34 ms on the first frame, then 8–17 |
+| frames in a two-second stretch after Return | 224–237 of 240 | 228–240 of 240 |
+
+What went: every change to the results (the rows landing, the line that says who is reading them,
+the model's order) drew the whole chat list again, a walk of every chat on the machine to say that
+eight rows had changed; it now draws the result rows and only those that differ
+(`renderSearchRows`, 2–6 ms), so the conversations a search finds seconds later no longer rebuild
+the commits above them. A result row was three stacked, wrapping labels, forty milliseconds of
+constraint solving for eight of them in the frame they arrived in; it is placed by frame and
+states its own height (`SidebarShippedCell`).
+
 ## What is left
+
+Typing the first letter or two of a filter into a list of 3,600 chats still costs one frame of
+54–79 ms each (the title filter rebuilding its sixty rows; `sidebar.render` itself is 5 ms of it),
+and the conversations a search finds are still built in the turn they land (43–49 ms). Neither is
+the Shipped section's and both are below what the steady state calls felt on most runs, but on a
+120 Hz panel they are five to nine frames.
+
 
 Opening something is still a single main-thread cost, because the window (or the pane, or the
 chat's first rows) is built in one turn:

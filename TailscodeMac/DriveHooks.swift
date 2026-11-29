@@ -274,6 +274,21 @@
             case "draftclear":
                 main?.transcript.composer.fill(with: "")
                 say("DRAFTCLEAR")
+            case "find":
+                main?.sidebar.driveFind(argument)
+                say("FIND \(argument)")
+            case "shipped":
+                let state = ShippedDemo.State(rawValue: argument) ?? .plain
+                main?.sidebar.stageShipped(state)
+                say("SHIPPED \(state.rawValue) rows=\(main?.sidebar.shippedBoard?.rows.count ?? 0)")
+            case "shippedflip":
+                main?.sidebar.driveShippedFlip(Int(argument) ?? 12)
+                say("SHIPPEDFLIP \(argument)")
+            case "shippedaccept":
+                main?.sidebar.acceptShippedOffer()
+                say("SHIPPEDACCEPT")
+            case "shippedsay":
+                say(main?.sidebar.shippedSaid ?? "SHIPPED nothing")
             default:
                 say("DRIVE unknown verb \(verb)")
             }

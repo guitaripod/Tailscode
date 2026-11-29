@@ -24,6 +24,7 @@ extension SidebarViewController {
         searchBoard = nil
         lastSidebar = nil
         render()
+        runShippedSearch(query)
         let listed = entries
         searchTask = Task { [weak self] in
             let sources = ServerDirectory.shared.profiles.compactMap { profile in
@@ -39,8 +40,7 @@ extension SidebarViewController {
             guard !Task.isCancelled else { return }
             self?.searchRunning = false
             self?.searchBoard = board
-            self?.lastSidebar = nil
-            self?.render()
+            self?.renderSearchRows()
         }
     }
 
@@ -48,6 +48,7 @@ extension SidebarViewController {
     func searchRows() -> [SidebarRow] {
         let query = searchBoard?.query ?? filter
         var next: [SidebarRow] = [.searchHeader(query, searchBoard?.rows.count ?? 0, searchRunning)]
+        next.append(contentsOf: shippedRows())
         if searchRunning {
             next.append(.empty(Localized.text("Asking every server…")))
             return next
@@ -66,6 +67,7 @@ extension SidebarViewController {
         searchTask = nil
         searchRunning = false
         searchBoard = nil
+        leaveShippedSearch()
         lastSidebar = nil
         if shouldRender { render() }
     }

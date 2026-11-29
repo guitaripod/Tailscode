@@ -122,6 +122,13 @@ final class YourModelPanel: @unchecked Sendable {
         }
         adw_action_row_set_subtitle_lines(ptr(short), 0)
         SettingsRows.add(short, to: uses)
+        let shipped = SettingsRows.switchRow(
+            title: ShippedWords.useTitle, subtitle: ShippedWords.useSubtitle,
+            value: ShippedSetting.isOn
+        ) { on in
+            ShippedSetting.set(on)
+        }
+        adw_action_row_set_subtitle_lines(ptr(shipped), 0)
         let shortSample = Self.sampleRow(
             title: YourModelWords.rulesSay + ": " + NeuralGistSample.rulesWords
         ) { [weak self] in
@@ -129,6 +136,7 @@ final class YourModelPanel: @unchecked Sendable {
         }
         adw_action_row_set_subtitle_lines(ptr(shortSample), 0)
         SettingsRows.add(shortSample, to: uses)
+        SettingsRows.add(shipped, to: uses)
         self.shortSample = Gtk.WeakWidget(shortSample)
         let (words, setup) = SettingsPlainWords.add(to: page)
         plainWords = setup

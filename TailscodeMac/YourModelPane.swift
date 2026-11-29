@@ -27,6 +27,7 @@ final class YourModelPane: NSObject {
     private let modelsCount = MacDialogs.detailLabel("", wraps: false)
     private let studioToggle = NSButton(checkboxWithTitle: YourModelWords.studioTitle, target: nil, action: nil)
     private let shortToggle = NSButton(checkboxWithTitle: NeuralGistWords.settingTitle, target: nil, action: nil)
+    private let shippedToggle = NSButton(checkboxWithTitle: ShippedWords.useTitle, target: nil, action: nil)
     private let shortSampleLabel = NSTextField(wrappingLabelWithString: "")
     private var shortTask: Task<Void, Never>?
     private let sampleLabel = MacDialogs.detailLabel("", wraps: true)
@@ -153,6 +154,13 @@ final class YourModelPane: NSObject {
         shortSampleLabel.textColor = .secondaryLabelColor
         shortSampleLabel.isHidden = true
         column.addArrangedSubview(indented(shortSampleLabel))
+
+        column.addArrangedSubview(spacer(MacTheme.Spacing.s))
+        shippedToggle.font = MacTheme.Ramp.font(.panelLabel)
+        shippedToggle.state = ShippedSetting.isOn ? .on : .off
+        target(shippedToggle, #selector(shippedChanged))
+        column.addArrangedSubview(shippedToggle)
+        column.addArrangedSubview(indented(MacDialogs.detailLabel(ShippedWords.useSubtitle, wraps: true)))
 
         column.addArrangedSubview(spacer(MacTheme.Spacing.m))
         column.addArrangedSubview(MacDialogs.sectionHeader(YourModelWords.agentsTitle))
@@ -385,6 +393,10 @@ final class YourModelPane: NSObject {
 
     @objc private func shortChanged() {
         NeuralGistSetting.set(shortToggle.state == .on)
+    }
+
+    @objc private func shippedChanged() {
+        ShippedSetting.set(shippedToggle.state == .on)
     }
 
     @objc private func showShortSample() {

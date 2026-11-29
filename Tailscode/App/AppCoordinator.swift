@@ -161,6 +161,9 @@ final class AppCoordinator: NSObject {
             if let slug = ProcessInfo.processInfo.environment["TAILSCODE_SETTINGS_SECTION"] {
                 openSettingsForDebug(slug: slug)
             }
+            if let state = ProcessInfo.processInfo.environment["TAILSCODE_SHIPPED"] {
+                openShippedForDebug(state: state)
+            }
             if CommandLine.arguments.contains("--tour") { TourDriver.start(in: window) }
             if CommandLine.arguments.contains("--preview-tour") {
                 TourDriver.startPreview(in: window)
@@ -250,6 +253,18 @@ final class AppCoordinator: NSObject {
                 if let primary = try? await backend.usageQuota() { quotas.append(primary) }
                 if let extra = try? await backend.additionalUsageQuotas() { quotas += extra }
                 UsageWidgetStore.writeLive(quotas, reload: false)
+            }
+        }
+
+        /// `TAILSCODE_SHIPPED=ranked` opens the search results on one state of the Shipped
+        /// section, drawn with nothing real in it.
+        private func openShippedForDebug(state: String) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+                self?.home?.navigationController?.pushViewController(
+                    TranscriptSearchViewController(
+                        query: ShippedDemo.query, sources: [],
+                        staged: ShippedDemo.State(rawValue: state) ?? .plain
+                    ) { _, _ in }, animated: false)
             }
         }
 

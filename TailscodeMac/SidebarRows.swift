@@ -38,6 +38,12 @@ enum SidebarRow: Equatable {
     /// is still answering. Clicking it is the way back to the list.
     case searchHeader(String, Int, Bool)
     case searchResult(TranscriptSearch.Row)
+    /// What shipped that says the searched words: the heading with who read the rows, a model on
+    /// offer to read them, one commit with the chat that made it, and a line about coverage.
+    case shippedHeader(String, String?)
+    case shippedOffer(String)
+    case shipped(ShippedSearch.Row, namesServer: Bool)
+    case shippedNote(String)
 
     /// Whether the row stands for a conversation, which is the one kind a range mark can measure
     /// between — a header or an action row is a place in the list, not a chat.
@@ -52,7 +58,8 @@ enum SidebarRow: Equatable {
     /// pointer. A heading, a banner and an empty list's sentence are read, not pressed.
     var isPressable: Bool {
         switch self {
-        case .banner, .header, .empty, .missedHeader: return false
+        case .banner, .header, .empty, .missedHeader, .shippedHeader, .shippedOffer, .shippedNote:
+            return false
         default: return true
         }
     }
@@ -128,7 +135,8 @@ final class SidebarRowView: NSTableRowView {
 enum SidebarCellFactory {
     static func view(
         for row: SidebarRow, in tableView: NSTableView, onClearMissed: (() -> Void)? = nil,
-        onOpenMember: ((SplitTab, Int) -> Void)? = nil
+        onOpenMember: ((SplitTab, Int) -> Void)? = nil,
+        onShippedOffer: ((Bool) -> Void)? = nil
     ) -> NSView {
         switch row {
         case .session(let model, let marked, let dress):
@@ -191,6 +199,24 @@ enum SidebarCellFactory {
         case .searchResult(let result):
             let cell = reuse("searchResult", in: tableView) { SidebarSearchResultCell() }
             cell.configure(with: result)
+            return cell
+        case .shippedHeader(let title, let note):
+            let cell = reuse("shippedHeader", in: tableView) { SidebarShippedHeaderCell() }
+            cell.configure(title: title, note: note)
+            return cell
+        case .shippedOffer(let text):
+            let cell = reuse("shippedOffer", in: tableView) { SidebarShippedOfferCell() }
+            cell.configure(text: text, onAnswer: onShippedOffer)
+            return cell
+        case .shipped(let result, let namesServer):
+            let cell = reuse("shipped", in: tableView) { SidebarShippedCell() }
+            cell.configure(
+                with: result, namesServer: namesServer,
+                width: tableView.tableColumns.first?.width ?? tableView.bounds.width)
+            return cell
+        case .shippedNote(let text):
+            let cell = reuse("message", in: tableView) { SidebarMessageCell() }
+            cell.configure(text: text, style: .note)
             return cell
         }
     }
@@ -464,6 +490,7 @@ final class SidebarHeaderCell: NSView {
 final class SidebarMessageCell: NSView {
     enum Style {
         case banner
+        case note
         case empty
         case action
         case primary
@@ -498,6 +525,10 @@ final class SidebarMessageCell: NSView {
             label.font = MacTheme.Ramp.font(.panelLabel)
             label.textColor = MacTheme.Color.tertiaryLabel
             label.alignment = .center
+        case .note:
+            label.font = MacTheme.Ramp.font(.panelFootnote)
+            label.textColor = MacTheme.Color.tertiaryLabel
+            label.alignment = .left
         case .action:
             label.font = MacTheme.Ramp.font(.panelFootnote)
             label.textColor = MacTheme.Color.secondaryLabel

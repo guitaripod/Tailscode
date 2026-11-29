@@ -449,6 +449,39 @@ extension SidebarViewController {
     /// again where it stands (``redressInPlace(_:from:to:)``): asking the table to reload it made
     /// a new cell and measured it, three quarters of a millisecond a row, for the three to five
     /// rows every push from a working turn changes.
+    /// Draws a search's results again and nothing else. A result list changes while the chat
+    /// list behind it does not (rows arrive, a model reorders them), and walking the whole fleet
+    /// to say so is a frame a person feels on a machine with thousands of chats. Only the rows
+    /// that differ are touched: what is already drawn above and below them stays as it is, so
+    /// the conversations a search finds seconds later do not rebuild the commits over them.
+    func renderSearchRows() {
+        guard fixture == nil, searchRunning || searchBoard != nil else { return }
+        let trace = Pace.traceStart()
+        defer { Pace.traceEnd("sidebar.results", trace) }
+        let next = searchRows()
+        let old = rows
+        var head = 0
+        while head < old.count, head < next.count, old[head] == next[head] { head += 1 }
+        var tail = 0
+        while tail < old.count - head, tail < next.count - head,
+            old[old.count - 1 - tail] == next[next.count - 1 - tail]
+        {
+            tail += 1
+        }
+        let leaving = IndexSet(integersIn: head..<(old.count - tail))
+        let arriving = IndexSet(integersIn: head..<(next.count - tail))
+        guard !leaving.isEmpty || !arriving.isEmpty else { return }
+        guard leaving.count != arriving.count else {
+            reloadChangedRows(next)
+            return
+        }
+        tableView.beginUpdates()
+        rows = next
+        tableView.removeRows(at: leaving, withAnimation: [])
+        tableView.insertRows(at: arriving, withAnimation: [])
+        tableView.endUpdates()
+    }
+
     private func reloadChangedRows(_ next: [SidebarRow]) {
         let before = rows
         let changed = IndexSet(rows.indices.filter { rows[$0] != next[$0] })

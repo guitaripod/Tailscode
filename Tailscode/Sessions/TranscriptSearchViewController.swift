@@ -13,29 +13,52 @@ import UIKit
 /// early, or never replied is named under the results instead of quietly contributing nothing.
 @MainActor
 final class TranscriptSearchViewController: UIViewController {
+    /// The two lists a search fills: what shipped that says the words, then where they were said.
+    enum Section: Int, Hashable {
+        case shipped
+        case said
+    }
+
+    enum Item: Hashable {
+        case offer(String)
+        case shipped(ShippedSearch.Row, namesServer: Bool)
+        case said(TranscriptSearch.Row)
+    }
+
     private let query: String
     private let sources: [TranscriptSearch.Source]
     private let onOpen: (String, String) -> Void
+    private let staged: ShippedDemo.State?
 
     private var board: TranscriptSearch.Board?
+    private var shippedBoard: ShippedDesk.Board?
+    private var shippedOffer: YourModelCandidate?
+    private var shippedReading: String?
     private var collectionView: UICollectionView!
-    private var dataSource: UICollectionViewDiffableDataSource<Int, TranscriptSearch.Row>!
+    private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     private let spinner = ActivityBadgeView(pointSize: 16)
     private var searchTask: Task<Void, Never>?
+    private var shippedTask: Task<Void, Never>?
 
+    /// - Parameter staged: one state of the Shipped section drawn with nothing real in it, for a
+    ///   picture and a check. Nil asks the servers.
     init(
-        query: String, sources: [TranscriptSearch.Source],
+        query: String, sources: [TranscriptSearch.Source], staged: ShippedDemo.State? = nil,
         onOpen: @escaping (String, String) -> Void
     ) {
         self.query = query
         self.sources = sources
+        self.staged = staged
         self.onOpen = onOpen
         super.init(nibName: nil, bundle: nil)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    deinit { searchTask?.cancel() }
+    deinit {
+        searchTask?.cancel()
+        shippedTask?.cancel()
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -45,13 +68,23 @@ final class TranscriptSearchViewController: UIViewController {
         configureCollectionView()
         configureDataSource()
         spinner.translatesAutoresizingMaskIntoConstraints = false
-        spinner.working(true, spoken: String(localized: "Searching the transcripts"))
         view.addSubview(spinner)
         NSLayoutConstraint.activate([
             spinner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             spinner.centerYAnchor.constraint(equalTo: view.centerYAnchor),
         ])
+        if let staged {
+            let scene = ShippedDemo.scene(staged, query: query)
+            board = TranscriptSearch.Board(query: query, rows: [], outcomes: [])
+            shippedBoard = scene.board
+            shippedReading = scene.reading
+            shippedOffer = scene.offer
+            applySnapshot()
+            return
+        }
+        spinner.working(true, spoken: String(localized: "Searching the transcripts"))
         run()
+        runShippedSearch()
     }
 
     private func run() {
@@ -66,16 +99,128 @@ final class TranscriptSearchViewController: UIViewController {
         }
     }
 
+    /// What shipped that says the words, asked beside the search and shown above it. The ledgers
+    /// are held on this device, so these rows are there before the first server has answered the
+    /// search under them; the person's own model, when one may be asked, then puts the commit
+    /// they mean first.
+    private func runShippedSearch() {
+        let query = query
+        let asked = sources.map {
+            ShippedSearch.Source(profileID: $0.profileID, name: $0.name, backend: $0.backend)
+        }
+        shippedTask = Task { [weak self] in
+            let board = await ShippedDesk.shared.board(query: query, sources: asked)
+            guard !Task.isCancelled else { return }
+            let writer = board.rows.count > 1 ? ShippedDesk.shared.writer : nil
+            self?.showShipped(board, reading: writer.map { $0.label ?? $0.model })
+            if writer != nil {
+                let ranked = await ShippedDesk.shared.ranked(board)
+                guard !Task.isCancelled else { return }
+                self?.showShipped(ranked ?? board, reading: nil)
+                return
+            }
+            guard board.rows.count > 1, YourModelStore.current() == nil else { return }
+            let offer = await ShippedDesk.shared.offer(
+                places: YourModelSurvey.places(
+                    profiles: ConnectionController.shared.profiles,
+                    painting: ImageGenDoor.current().endpoint, thisDevice: false))
+            guard !Task.isCancelled, let offer else { return }
+            self?.shippedOffer = offer
+            self?.applySnapshot()
+        }
+    }
+
+    private func showShipped(_ board: ShippedDesk.Board, reading: String?) {
+        shippedBoard = board
+        shippedReading = reading
+        applySnapshot()
+    }
+
+    /// Files the offered model as the person's and has it read the results that are already up.
+    private func acceptShippedOffer() {
+        guard let board = shippedBoard, let candidate = shippedOffer else { return }
+        Theme.Haptics.tap()
+        ShippedDesk.shared.accept(candidate)
+        shippedOffer = nil
+        showShipped(board, reading: candidate.label)
+        shippedTask = Task { [weak self] in
+            let ranked = await ShippedDesk.shared.ranked(board)
+            guard !Task.isCancelled else { return }
+            self?.showShipped(ranked ?? board, reading: nil)
+        }
+    }
+
+    private func declineShippedOffer() {
+        ShippedSetting.declineOffer()
+        shippedOffer = nil
+        applySnapshot()
+    }
+
+    /// The commits to draw: none while nothing is known, where no server can say what shipped, and
+    /// where nothing matched.
+    private var shippedShown: [ShippedSearch.Row] {
+        guard let shippedBoard, shippedBoard.answers else { return [] }
+        return Array(shippedBoard.rows.prefix(ShippedSearch.rowLimit))
+    }
+
     private func applySnapshot() {
-        var snapshot = NSDiffableDataSourceSnapshot<Int, TranscriptSearch.Row>()
-        snapshot.appendSections([0])
-        snapshot.appendItems(board?.rows ?? [], toSection: 0)
+        var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
+        let shipped = shippedShown
+        if !shipped.isEmpty {
+            let namesServer = Set(sources.map(\.profileID)).count > 1 || staged != nil
+            snapshot.appendSections([.shipped])
+            if let shippedOffer {
+                snapshot.appendItems([.offer(ShippedWords.offer(shippedOffer))], toSection: .shipped)
+            }
+            snapshot.appendItems(
+                shipped.map { .shipped($0, namesServer: namesServer) }, toSection: .shipped)
+        }
+        if let rows = board?.rows, !rows.isEmpty {
+            snapshot.appendSections([.said])
+            snapshot.appendItems(rows.map(Item.said), toSection: .said)
+        }
         dataSource.apply(snapshot, animatingDifferences: false)
+        for section in snapshot.sectionIdentifiers { refreshHeader(of: section, in: snapshot) }
         updateEmptyState()
     }
 
+    /// A heading already on screen is told its new words: who is reading the rows changes while
+    /// the rows under it do not.
+    private func refreshHeader(
+        of section: Section, in snapshot: NSDiffableDataSourceSnapshot<Section, Item>
+    ) {
+        guard let index = snapshot.indexOfSection(section),
+            let header = collectionView.supplementaryView(
+                forElementKind: UICollectionView.elementKindSectionHeader,
+                at: IndexPath(item: 0, section: index)) as? ShippedHeaderView
+        else { return }
+        configure(header, for: section)
+    }
+
+    private func configure(_ header: ShippedHeaderView, for section: Section) {
+        switch section {
+        case .shipped:
+            guard let shippedBoard else { return }
+            header.configure(
+                title: ShippedWords.header(
+                    count: shippedShown.count, total: shippedBoard.total,
+                    closest: shippedBoard.closest),
+                note: shippedNote(shippedBoard))
+        case .said:
+            header.configure(title: String(localized: "Said"), note: nil)
+        }
+    }
+
+    private func shippedNote(_ board: ShippedDesk.Board) -> String? {
+        if let shippedReading { return ShippedWords.reading(shippedReading) }
+        if case .ranked(let writer, let place) = board.ranking {
+            return ShippedWords.ranked(by: writer, place: place)
+        }
+        return nil
+    }
+
     private func updateEmptyState() {
-        guard let board, board.isEmpty else {
+        guard let board, board.isEmpty, shippedShown.isEmpty else {
             contentUnavailableConfiguration = nil
             return
         }
@@ -90,6 +235,7 @@ final class TranscriptSearchViewController: UIViewController {
 
     private func configureCollectionView() {
         var config = UICollectionLayoutListConfiguration.themed(.insetGrouped)
+        config.headerMode = .supplementary
         config.footerMode = .supplementary
         let layout = UICollectionViewCompositionalLayout.readableList(using: config)
         collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
@@ -100,34 +246,79 @@ final class TranscriptSearchViewController: UIViewController {
     }
 
     private func configureDataSource() {
-        let cell = UICollectionView.CellRegistration<
+        let said = UICollectionView.CellRegistration<
             TranscriptSearchCell, TranscriptSearch.Row
         > { cell, _, row in cell.configure(row) }
+        let shipped = UICollectionView.CellRegistration<ShippedSearchCell, ShippedSearchCell.Model> {
+            cell, _, model in cell.configure(model)
+        }
+        let offer = UICollectionView.CellRegistration<ShippedOfferCell, String> {
+            [weak self] cell, _, text in
+            cell.configure(text: text) { accepted in
+                if accepted { self?.acceptShippedOffer() } else { self?.declineShippedOffer() }
+            }
+        }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) {
-            view, indexPath, row in
-            view.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: row)
+            view, indexPath, item in
+            switch item {
+            case .said(let row):
+                return view.dequeueConfiguredReusableCell(using: said, for: indexPath, item: row)
+            case .shipped(let row, let namesServer):
+                return view.dequeueConfiguredReusableCell(
+                    using: shipped, for: indexPath,
+                    item: ShippedSearchCell.Model(row: row, namesServer: namesServer))
+            case .offer(let text):
+                return view.dequeueConfiguredReusableCell(using: offer, for: indexPath, item: text)
+            }
+        }
+        let header = UICollectionView.SupplementaryRegistration<ShippedHeaderView>(
+            elementKind: UICollectionView.elementKindSectionHeader
+        ) { [weak self] view, _, indexPath in
+            guard let self, let section = self.dataSource.sectionIdentifier(for: indexPath.section)
+            else { return }
+            self.configure(view, for: section)
         }
         let footer = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(
             elementKind: UICollectionView.elementKindSectionFooter
-        ) { [weak self] view, _, _ in
+        ) { [weak self] view, _, indexPath in
             var content = view.defaultContentConfiguration()
-            content.text = self?.board.flatMap(TranscriptSearch.caveat)
+            switch self?.dataSource.sectionIdentifier(for: indexPath.section) {
+            case .shipped: content.text = self?.shippedBoard?.caveat
+            case .said: content.text = self?.board.flatMap(TranscriptSearch.caveat)
+            case nil: content.text = nil
+            }
             content.textProperties.font = Theme.Ramp.font(.panelDetail)
             content.textProperties.color = Theme.Color.secondaryLabel
             view.contentConfiguration = content
         }
-        dataSource.supplementaryViewProvider = { view, _, indexPath in
-            view.dequeueConfiguredReusableSupplementary(using: footer, for: indexPath)
+        dataSource.supplementaryViewProvider = { view, kind, indexPath in
+            kind == UICollectionView.elementKindSectionHeader
+                ? view.dequeueConfiguredReusableSupplementary(using: header, for: indexPath)
+                : view.dequeueConfiguredReusableSupplementary(using: footer, for: indexPath)
         }
     }
 }
 
 extension TranscriptSearchViewController: UICollectionViewDelegate {
+    func collectionView(
+        _ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath
+    ) -> Bool {
+        if case .offer = dataSource.itemIdentifier(for: indexPath) { return false }
+        return true
+    }
+
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: true)
-        guard let row = dataSource.itemIdentifier(for: indexPath) else { return }
-        Theme.Haptics.tap()
-        onOpen(row.profileID, row.sessionID)
+        switch dataSource.itemIdentifier(for: indexPath) {
+        case .said(let row):
+            Theme.Haptics.tap()
+            onOpen(row.profileID, row.sessionID)
+        case .shipped(let row, _):
+            Theme.Haptics.tap()
+            onOpen(row.profileID, row.sessionID)
+        case .offer, nil:
+            return
+        }
     }
 }
 

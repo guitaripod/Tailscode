@@ -138,6 +138,12 @@ final class SidebarViewController: NSViewController {
     var searchBoard: TranscriptSearch.Board?
     var searchRunning = false
     var searchTask: Task<Void, Never>?
+    /// What shipped that says the searched words, the model offered to read it, and who is
+    /// reading it now.
+    var shippedBoard: ShippedDesk.Board?
+    var shippedOffer: YourModelCandidate?
+    var shippedReading: String?
+    var shippedTask: Task<Void, Never>?
     var cursor = 0
     var selectedID: String?
     /// What the list would draw, for deciding whether it has to draw it again: how many rows, the
@@ -479,6 +485,9 @@ extension SidebarViewController: NSTableViewDelegate {
                 else { return }
                 SessionSeenStore.markSeen(entry.entry.session.id)
                 self.onGoToMember?(entry.entry)
+            },
+            onShippedOffer: { [weak self] accepted in
+                if accepted { self?.acceptShippedOffer() } else { self?.declineShippedOffer() }
             })
         if let cell = view as? SidebarSessionCell, case .session(let model, _, _) = rows[row] {
             let entry = model.entry

@@ -213,6 +213,12 @@ final class MainWindow: @unchecked Sendable {
     var searchBoard: TranscriptSearch.Board?
     var searchRunning = false
     var searchTask: Task<Void, Never>?
+    /// What shipped that says the searched words, the model offered to read it, and who is
+    /// reading it now.
+    var shippedBoard: ShippedDesk.Board?
+    var shippedOffer: YourModelCandidate?
+    var shippedReading: String?
+    var shippedTask: Task<Void, Never>?
     var pendingChords: [KeyChord] = []
     /// The key the last press was, so an action that has to watch for the same key rising (hold to
     /// talk) knows which one to watch.

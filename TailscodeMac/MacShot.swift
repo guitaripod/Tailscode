@@ -91,7 +91,7 @@ enum MacShot {
     static var staysInTheChatWindow: Bool {
         guard let surface else { return false }
         return surface.hasPrefix("welcome") || surface.hasPrefix("chat-list")
-            || surface.hasPrefix("stage:")
+            || surface.hasPrefix("stage:") || surface.hasPrefix("shipped")
     }
 
     /// Whether `--shot-size` is a surface's size, drawn once it is up. A staged transcript is the

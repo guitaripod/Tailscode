@@ -436,6 +436,8 @@ struct MatrixStylesheet {
         .pill-saved { color: \(special); border: 1px solid alpha(\(special), 0.7); }
         .pill-pinned { color: \(accent); border: 1px solid alpha(\(accent), 0.7); }
         .pill-offline { color: \(textDim); border: 1px solid alpha(\(textDim), 0.5); }
+        .shipped-why { color: \(special); \(t(.panelDetail)) }
+        .shipped-offer { border-radius: 8px; background-color: alpha(\(special), 0.08); }
         .beta-badge {
             \(t(.pill))
             padding: 2px 9px;

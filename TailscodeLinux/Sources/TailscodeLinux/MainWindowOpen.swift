@@ -17,6 +17,7 @@ extension MainWindow {
         searchBoard = nil
         lastSidebar = nil
         renderSidebar()
+        runShippedSearch(query)
         // The listing is read here, on the GLib main loop, and carried into the task. Nothing on
         // this client may hop to the Swift main actor: GTK runs its own loop and the main-actor
         // executor is never drained, so an `await MainActor.run` here simply never returns.
@@ -64,6 +65,7 @@ extension MainWindow {
             ) { [weak self] in
                 Gtk.onMain { [weak self] in self?.leaveTranscriptSearch() }
             })
+        renderShipped()
         if searchRunning {
             gtk_box_append(ptr(sidebarList), SidebarRow.empty(Localized.text("Asking every server…")))
             return
@@ -112,6 +114,7 @@ extension MainWindow {
         searchTask = nil
         searchRunning = false
         searchBoard = nil
+        leaveShippedSearch()
         lastSidebar = nil
         if render { renderSidebar() }
     }

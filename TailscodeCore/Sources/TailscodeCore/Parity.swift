@@ -58,6 +58,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case forkSession
     case listFilter
     case transcriptSearch
+    case shippedSearch
     case autoOpenLastSession
     case chatTrail
     case liveListUpdates
