@@ -74,8 +74,20 @@ final class ProUpgradeViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         MidgarSignals.noteScreen("paywall")
-        ReviewPromptPolicy.notePaywallShown()
         reportShownOnce()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        guard navigationController?.isBeingDismissed == true || isBeingDismissed else { return }
+        noteDeclinedGateIfNeeded()
+    }
+
+    /// A sheet that a limit or a feature opened, closed without Pro, holds the review ask for this run
+    /// (`ReviewPromptPolicy`); one opened from Settings, Home or onboarding declines nothing.
+    private func noteDeclinedGateIfNeeded() {
+        guard placement == .limit || placement == .feature, !ProAccess.shared.hasProAccess else { return }
+        ReviewPromptPolicy.notePaywallDeclined()
     }
 
     /// Sends `paywall.view` with where the sheet was opened from, once per sheet: a page pushed over it and popped

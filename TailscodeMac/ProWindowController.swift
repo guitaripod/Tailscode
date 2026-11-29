@@ -24,6 +24,7 @@ final class ProWindowController: NSWindowController {
         "", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
     private var proProduct: StoreProduct?
     private var onAccess: (@MainActor () -> Void)?
+    private var placement: MidgarSignal.Placement?
     private var hasChosenSize = false
     private var sizedToPage: CGFloat?
     private var isLoading = false
@@ -54,6 +55,15 @@ final class ProWindowController: NSWindowController {
     /// hours later must not suddenly save a server or open Delegate.
     @objc private func closed() {
         onAccess = nil
+        noteDeclinedGateIfNeeded()
+    }
+
+    /// A window that a limit or a feature opened, closed without Pro, holds the review ask for this run
+    /// (`ReviewPromptPolicy`); one opened from the menu, Settings or Home declines nothing.
+    private func noteDeclinedGateIfNeeded() {
+        defer { placement = nil }
+        guard placement == .limit || placement == .feature, !ProAccess.shared.hasProAccess else { return }
+        ReviewPromptPolicy.notePaywallDeclined()
     }
 
     @available(*, unavailable)
@@ -82,8 +92,8 @@ final class ProWindowController: NSWindowController {
     ///   and the window stays to say what the person now has.
     func present(placement: MidgarSignal.Placement, onAccess: (@MainActor () -> Void)? = nil) {
         self.onAccess = onAccess
+        self.placement = placement
         if window?.isVisible != true {
-            ReviewPromptPolicy.notePaywallShown()
             MidgarPaywallMoments.noteShown(placement: placement)
             fitToPage()
         }
