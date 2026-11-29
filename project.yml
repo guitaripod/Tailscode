@@ -132,6 +132,7 @@ targets:
       - path: Shared/Neural
       - path: Shared/Scenery
       - path: Shared/Media
+      - path: Shared/Handoff
       - path: Resources/Neural/ntex
         type: folder
         buildPhase: resources
@@ -168,6 +169,8 @@ targets:
         embed: true
       - target: TailscodeNotificationUI
         embed: true
+      - target: TailscodeShare
+        embed: true
       - sdk: WidgetKit.framework
         weak: true
       - sdk: FoundationModels.framework
@@ -185,6 +188,11 @@ targets:
         NSSupportsLiveActivities: true
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Any file
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.data, public.content]
         CFBundleURLTypes:
           - CFBundleURLName: com.guitaripod.tailscode
             CFBundleURLSchemes: [tailscode, com.guitaripod.tailscode]
@@ -425,6 +433,57 @@ targets:
         Release:
           CODE_SIGN_IDENTITY[sdk=iphoneos*]: "Apple Distribution"
           PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]: Tailscode NSE App Store 2026
+
+  TailscodeShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TailscodeShare
+      - path: Shared/Handoff
+      - path: Resources/Localizable.xcstrings
+        buildPhase: resources
+      - path: Tailscode/Logging/TailscodeLogging.swift
+    info:
+      path: TailscodeShare/Info.plist
+      properties:
+        CFBundleDisplayName: Tailscode
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsAttachmentsWithMaxCount: 10
+              NSExtensionActivationSupportsFileWithMaxCount: 10
+              NSExtensionActivationSupportsImageWithMaxCount: 10
+              NSExtensionActivationSupportsMovieWithMaxCount: 10
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+    dependencies:
+      - package: MidgarKit
+        product: MidgarCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.guitaripod.tailscode.share
+        MARKETING_VERSION: "1.84"
+        CURRENT_PROJECT_VERSION: "268"
+        SKIP_INSTALL: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        TARGETED_DEVICE_FAMILY: "1,2"
+        DEVELOPMENT_TEAM: P4DQK6SRKR
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]: NO
+        CODE_SIGN_ENTITLEMENTS: TailscodeShare/TailscodeShare.entitlements
+      configs:
+        Debug:
+          CODE_SIGN_IDENTITY[sdk=iphoneos*]: "Apple Development: Marcus Ziadé (AUJJ76QHS7)"
+          PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]: Tailscode Share Dev 2026-11
+        Release:
+          CODE_SIGN_IDENTITY[sdk=iphoneos*]: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]: Tailscode Share App Store 2026
 
   TailscodeNotificationUI:
     type: app-extension

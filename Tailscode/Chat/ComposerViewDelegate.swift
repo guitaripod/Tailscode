@@ -6,10 +6,11 @@ protocol ComposerViewDelegate: AnyObject {
     func composerTextDidChange(_ text: String)
     func composerDidLongPressSend(from view: UIView)
     func composerDidPasteLargeText(_ text: String)
-    /// A picture on the pasteboard, pasted into the box. A screenshot is the commonest thing a
-    /// phone has in hand, and making someone save it to Photos and pick it back up through the
-    /// attach menu is a detour the clipboard already answered.
-    func composerDidPasteImage(_ data: Data, mime: String)
+    /// Pictures and files on the pasteboard, pasted into the box. A screenshot is the commonest
+    /// thing a phone has in hand, and making someone save it to Photos and pick it back up through
+    /// the attach menu is a detour the clipboard already answered; a PDF copied in Files is the
+    /// same.
+    func composerDidPasteThings(_ providers: [NSItemProvider])
     /// Built when the attach menu opens, so it always reflects what the model
     /// selected right now can actually accept.
     func composerAttachOptions() -> [UIMenuElement]

@@ -14,7 +14,7 @@ protocol HomeComposerBarDelegate: AnyObject {
     func homeComposerDidToggleLane(_ bar: HomeComposerBar)
     /// Built when the attach menu opens, so it always reflects what the aim can actually accept.
     func homeComposerAttachOptions() -> [UIMenuElement]
-    func homeComposerDidPasteImage(_ data: Data, mime: String)
+    func homeComposerDidPasteThings(_ providers: [NSItemProvider])
     func homeComposerDidPasteLargeText(_ text: String)
     func homeComposerDidLongPressSend(from view: UIView)
 }
@@ -221,8 +221,8 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         textView.inlinePredictionType = .yes
         textView.isScrollEnabled = true
         textView.delegate = self
-        textView.onPasteImage = { [weak self] data, mime in
-            self?.delegate?.homeComposerDidPasteImage(data, mime: mime)
+        textView.onPasteThings = { [weak self] providers in
+            self?.delegate?.homeComposerDidPasteThings(providers)
         }
         textView.translatesAutoresizingMaskIntoConstraints = false
 

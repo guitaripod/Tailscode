@@ -235,24 +235,8 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
         presentEnhanceOverlay(original: text)
     }
 
-    func composerDidPasteImage(_ data: Data, mime: String) {
-        guard viewModel.canAttachImages else {
-            presentToast(String(localized: "This model can't see images."))
-            return
-        }
-        guard data.count <= Self.attachmentSizeLimit else {
-            let size = ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)
-            presentToast(String(localized: "That picture is \(size) — attachments are capped at 8 MB."))
-            return
-        }
-        pastedImageCount += 1
-        pendingAttachments.append(
-            PromptAttachment(
-                mime: mime, filename: "pasted-\(pastedImageCount).png", data: data))
-        composer.showsAttach = true
-        updateAttachmentStrip()
-        Theme.Haptics.success()
-        UIAccessibility.post(notification: .announcement, argument: String(localized: "Picture attached."))
+    func composerDidPasteThings(_ providers: [NSItemProvider]) {
+        take(providers)
     }
 
     /// A paste too long for the box is read by the same intake every client uses: past the file
@@ -436,6 +420,12 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
                 }, at: 0)
         }
         if let scan = composer.scanTextAction() { actions.append(scan) }
+        if canAttachAnything, PhoneClipboard.holdsThings(UIPasteboard.general) {
+            actions.append(
+                UIAction(
+                    title: String(localized: "Paste"), image: UIImage(systemName: "doc.on.clipboard")
+                ) { [weak self] _ in self?.pasteThingsFromClipboard() })
+        }
         actions.append(
             UIMenu(
                 options: .displayInline,

@@ -108,6 +108,12 @@ final class AppCoordinator: NSObject {
             if let sessionID = ProcessInfo.processInfo.environment["TAILSCODE_OPEN_SESSION"] {
                 deliver(URL(string: "tailscode://session/\(sessionID)")!)
             }
+            if let folder = ProcessInfo.processInfo.environment["TAILSCODE_HANDOFF"] {
+                let files = (try? FileManager.default.contentsOfDirectory(
+                    at: URL(fileURLWithPath: folder), includingPropertiesForKeys: nil))?
+                    .sorted { $0.lastPathComponent < $1.lastPathComponent } ?? []
+                receive(opened: files)
+            }
             if ProcessInfo.processInfo.environment["TAILSCODE_SELFTEST_CHAT"] == "1" {
                 let failures = ChatSpacing.selfCheck()
                 MidgarLog.info(
@@ -505,7 +511,14 @@ final class AppCoordinator: NSObject {
     /// delivered on the next route to the main UI; a link older than 30s is
     /// dropped rather than hijacking navigation long after the tap.
     func handle(_ url: URL) {
+        if url.isFileURL { return receive(opened: [url]) }
         guard url.scheme == "tailscode" else { return }
+        if url.host() == HandoffDrop.host {
+            if let folder = HandoffDrop.folder(forLink: url), let handoff = HandoffIntake.take(drop: folder) {
+                deliver(handoff)
+            }
+            return
+        }
         if url.host() == "settings" {
             openSettings(page: SettingsViewController.Page(slug: url.lastPathComponent))
             return
@@ -710,7 +723,33 @@ final class AppCoordinator: NSObject {
         case .link(let url): handle(url)
         case .question(let question): perform(.question(question, askedAt: Date()))
         case .partySlot(let number): perform(.partySlot(number))
+        case .handoff(let handoff): deliver(handoff)
         }
+    }
+
+    /// Files opened with Tailscode from another app (Files' Share, Open In, a Mail attachment).
+    func receive(opened urls: [URL]) {
+        guard let handoff = HandoffIntake.take(opened: urls) else { return }
+        deliver(handoff)
+    }
+
+    /// A share the extension could not open the app for waits in the app group; the newest one
+    /// is asked about when the app next comes forward, and older ones are let go.
+    func collectWaitingHandoff() {
+        let waiting = HandoffDrop.waiting()
+        guard let newest = waiting.first else { return }
+        waiting.dropFirst().forEach { try? FileManager.default.removeItem(at: $0) }
+        guard let handoff = HandoffIntake.take(drop: newest) else { return }
+        deliver(handoff)
+    }
+
+    private func deliver(_ handoff: Handoff) {
+        guard let home else {
+            MidgarLog.info("handoff set aside: no Home to ask from", category: .lifecycle)
+            handoff.release()
+            return
+        }
+        home.receive(handoff)
     }
 
     /// The one Home this window has, held rather than found: on an iPad it moves between the

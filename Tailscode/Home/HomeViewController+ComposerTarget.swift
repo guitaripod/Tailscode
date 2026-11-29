@@ -211,7 +211,7 @@ extension HomeViewController {
     /// Moving the question to another machine takes the draft with it: what is typed belongs to
     /// the question, not to the server it was pointed at a second ago, and the words already filed
     /// under the machine being left stay there for the next time it is aimed at.
-    private func aimAsk(at profileID: String) {
+    func aimAsk(at profileID: String) {
         guard profileID != composerAim?.profile.id else { return }
         QuickAskDefaults.record(profileID: profileID)
         Theme.Haptics.selection()

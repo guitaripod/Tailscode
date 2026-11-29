@@ -107,6 +107,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case slashDispatch
     case commandCatalog
     case attachments
+    case handedFromOtherApps
     case foldedPaste
     case composerRoom
     case draftInk

@@ -143,24 +143,44 @@ extension HomeViewController {
         present(picker, animated: true)
     }
 
-    /// The pasteboard, taken for what it is holding: a picture becomes an attachment, words go
-    /// into the box where the caret is.
+    /// The pasteboard, taken for what it is holding: pictures and files become attachments, words
+    /// go into the box where the caret is.
     func pasteFromClipboard() {
         let pasteboard = UIPasteboard.general
-        if pasteboard.hasImages, abilities.vision {
-            guard let image = pasteboard.image, let data = image.pngData() else {
-                toast(String(localized: "The clipboard holds no picture."))
-                return
-            }
-            pastedImageCount += 1
-            attach(data: data, name: "pasted-\(pastedImageCount).png", mime: "image/png")
-            return
+        let providers = pasteboard.itemProviders
+        let things = providers.filter { PhoneClipboard.shape(of: $0) != .words }
+        if things.count < providers.count, let text = pasteboard.string, !text.isEmpty {
+            composerBar.insertText(text)
         }
-        guard let text = pasteboard.string, !text.isEmpty else {
+        guard !providers.isEmpty else {
             toast(String(localized: "The clipboard holds nothing to send."))
             return
         }
-        composerBar.insertText(text)
+        take(things)
+    }
+
+    func take(_ providers: [NSItemProvider]) {
+        guard !providers.isEmpty else { return }
+        Task { @MainActor [weak self] in
+            let holding = await PhoneClipboard.read(providers)
+            self?.take(holding)
+        }
+    }
+
+    /// What was pasted, dropped or brought in from another app, planned by the intake every
+    /// client uses and said once rather than a toast per file.
+    func take(_ holding: PhoneClipboard.Holding) {
+        defer { holding.release() }
+        let plan = PasteIntake.plan(
+            for: holding.offer, abilities: abilities, alreadyNamed: pastedImageCount)
+        pastedImageCount = plan.named
+        let notices = holding.notices + plan.notices
+        if !plan.attachments.isEmpty {
+            attachments.append(contentsOf: plan.attachments)
+            Theme.Haptics.success()
+            refreshAttachments()
+        }
+        if let notice = notices.first { toast(notice) }
     }
 
     func toast(_ message: String) {
@@ -351,28 +371,12 @@ extension HomeViewController: UIDropInteractionDelegate {
     }
 
     func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {
-        for item in session.items {
-            let provider = item.itemProvider
-            let name = provider.suggestedName ?? String(localized: "attachment")
-            if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
-                provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) {
-                    [weak self] data, _ in
-                    guard let data else { return }
-                    let kind = ImageBytes.kind(of: data)
-                    Task { @MainActor in
-                        self?.attach(data: data, name: "\(name).\(kind.ext)", mime: kind.mime)
-                    }
-                }
-                continue
-            }
-            provider.loadFileRepresentation(forTypeIdentifier: UTType.item.identifier) {
-                [weak self] url, _ in
-                guard let url, let data = try? Data(contentsOf: url) else { return }
-                let filename = url.lastPathComponent
-                let mime = AttachmentIntake.mime(forExtension: url.pathExtension)
-                Task { @MainActor in
-                    self?.attach(data: data, name: filename, mime: mime)
-                }
+        let providers = session.items.map(\.itemProvider)
+        take(providers.filter { PhoneClipboard.shape(of: $0) != .words })
+        for provider in providers where PhoneClipboard.shape(of: provider) == .words {
+            _ = provider.loadObject(ofClass: String.self) { [weak self] words, _ in
+                guard let words, !words.isEmpty else { return }
+                Task { @MainActor in self?.composerBar.insertText(words) }
             }
         }
     }

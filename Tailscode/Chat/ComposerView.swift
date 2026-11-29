@@ -188,8 +188,8 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         textView.inlinePredictionType = .yes
         textView.isScrollEnabled = true
         textView.delegate = self
-        textView.onPasteImage = { [weak self] data, mime in
-            self?.delegate?.composerDidPasteImage(data, mime: mime)
+        textView.onPasteThings = { [weak self] providers in
+            self?.delegate?.composerDidPasteThings(providers)
         }
         textView.translatesAutoresizingMaskIntoConstraints = false
 

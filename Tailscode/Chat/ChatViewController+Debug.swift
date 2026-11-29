@@ -1,5 +1,6 @@
 import TailscodeCore
 import UIKit
+import UniformTypeIdentifiers
 
 extension ChatViewController {
     #if DEBUG
@@ -389,7 +390,7 @@ extension ChatViewController {
                 }
             }
             guard let data = image.pngData() else { return }
-            composerDidPasteImage(data, mime: "image/png")
+            take([NSItemProvider(item: data as NSData, typeIdentifier: UTType.png.identifier)])
         }
     }
 #endif

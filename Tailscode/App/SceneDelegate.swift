@@ -38,9 +38,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         coordinator.start()
         Task { @MainActor in BrainPictures.prewarm() }
         WallRenderer.prewarm()
-        if let url = connectionOptions.urlContexts.first?.url {
+        let opened = connectionOptions.urlContexts.map(\.url)
+        if let url = opened.first(where: { !$0.isFileURL }) {
             coordinator.handle(url)
         }
+        let files = opened.filter(\.isFileURL)
+        if !files.isEmpty { coordinator.receive(opened: files) }
         if let shortcut = connectionOptions.shortcutItem {
             coordinator.handleShortcut(shortcut)
         }
@@ -102,7 +105,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
-        guard let url = URLContexts.first?.url else { return }
+        let opened = URLContexts.map(\.url)
+        let files = opened.filter(\.isFileURL)
+        if !files.isEmpty { coordinator?.receive(opened: files) }
+        guard let url = opened.first(where: { !$0.isFileURL }) else { return }
         coordinator?.handle(url)
     }
 
@@ -113,6 +119,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         Task { await AppActivityController.shared.catchUp() }
         NotificationManager.syncBadge()
         coordinator?.handleControlRouteIfNeeded()
+        coordinator?.collectWaitingHandoff()
         PushRegistrar.reregisterIfNeeded()
         UpdateMonitor.checkIfDue()
         HapticEngine.shared.prepare()

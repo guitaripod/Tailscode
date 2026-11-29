@@ -22,6 +22,7 @@ enum PendingRoute {
         case link(URL)
         case question(String)
         case partySlot(Int)
+        case handoff(Handoff)
     }
 
     private static let horizon: TimeInterval = 30
@@ -42,6 +43,8 @@ enum PendingRoute {
 
     static func deliver(partySlot number: Int) { deliver(.partySlot(number)) }
 
+    static func deliver(handoff: Handoff) { deliver(.handoff(handoff)) }
+
     private static func deliver(_ route: Route) {
         let scenes = UIApplication.shared.connectedScenes
             .sorted { priority($0.activationState) < priority($1.activationState) }
@@ -54,7 +57,10 @@ enum PendingRoute {
     static func take() -> Route? {
         guard let pending = parked else { return nil }
         parked = nil
-        guard Date().timeIntervalSince(pending.at) < horizon else { return nil }
+        guard Date().timeIntervalSince(pending.at) < horizon else {
+            if case .handoff(let handoff) = pending.route { handoff.release() }
+            return nil
+        }
         return pending.route
     }
 
@@ -64,6 +70,7 @@ enum PendingRoute {
         case .link(let url): return url.absoluteString
         case .question(let text): return "a spoken question of \(text.count) characters"
         case .partySlot(let number): return "party slot \(number)"
+        case .handoff(let handoff): return "a handoff of \(handoff.files.count) files"
         }
     }
 }

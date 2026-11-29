@@ -84,6 +84,7 @@ final class HomeViewController: UIViewController {
     var hasLoadedOnce = false
     private var wantsComposerFocus = false
     private var pendingComposerDraft: String?
+    var pendingHandoffs: [Handoff] = []
     var pendingDeepLink: (sessionID: String, parkedAt: Date)?
     var modelChoices: [String: ModelChoice] = [:]
     var resolvingModels: Set<String> = []
@@ -437,6 +438,7 @@ final class HomeViewController: UIViewController {
         startLiveRefresh()
         DelegateGate.watchNotices()
         presentProWeekEndIfDue()
+        receivePendingHandoffs()
         #if DEBUG
             DelegateGate.debugOpenIfAsked(from: self)
             BoardBench.startIfAsked(in: self)

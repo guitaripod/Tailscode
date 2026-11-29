@@ -112,7 +112,9 @@ extension HomeViewController: HomeComposerBarDelegate {
                 UIAction(title: String(localized: "Files"), image: UIImage(systemName: "folder")
                 ) { [weak self] _ in self?.presentDocumentPicker() })
         }
-        if UIPasteboard.general.hasImages || UIPasteboard.general.hasStrings {
+        if UIPasteboard.general.hasImages || UIPasteboard.general.hasStrings
+            || PhoneClipboard.holdsThings(UIPasteboard.general)
+        {
             actions.append(
                 UIAction(
                     title: String(localized: "Paste"),
@@ -135,14 +137,9 @@ extension HomeViewController: HomeComposerBarDelegate {
     }
 
     /// A screenshot in hand is the commonest thing a phone has to show an agent, so pasting one
-    /// attaches it rather than doing nothing at all.
-    func homeComposerDidPasteImage(_ data: Data, mime: String) {
-        guard abilities.vision else {
-            toast(String(localized: "This model can't read pictures."))
-            return
-        }
-        pastedImageCount += 1
-        attach(data: data, name: "pasted-\(pastedImageCount).png", mime: mime)
+    /// attaches it rather than doing nothing at all, and so does a file copied in Files.
+    func homeComposerDidPasteThings(_ providers: [NSItemProvider]) {
+        take(providers)
     }
 
     /// A paste too large to read as a sentence is read by the same intake every client uses: past

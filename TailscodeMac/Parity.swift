@@ -114,6 +114,8 @@ enum ParityManifest {
         case .slashDispatch: return .implemented("SlashDispatch.decide")
         case .commandCatalog: return .implemented("CommandCatalogWindow")
         case .attachments: return .implemented("AttachmentIntake")
+        case .handedFromOtherApps:
+            return .gap("files dropped on the Dock icon, Open With and a Share menu extension are not built for the Mac yet; a file reaches a chat by dragging it onto the composer")
         case .foldedPaste: return .implemented("PasteChipView")
         case .composerRoom: return .notApplicable("a desk's box already grows to as many lines as the person set, up to twenty, beside a transcript that keeps its own room; the handle exists because a phone's box has six")
         case .draftInk: return .gap("the box draws every word in one ink: a command, a file's path, backticked code and the power word are not told apart while they are written")

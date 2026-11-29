@@ -312,6 +312,7 @@ final class ChatViewController: UIViewController {
         composer.dictation.vocabulary = { [weak self] in self?.dictationVocabulary() ?? .empty }
         callController.onLiveChanged = { [weak self] live in self?.composer.dictation.callLive = live }
         composer.showsAttach = canAttachAnything
+        view.addInteraction(UIDropInteraction(delegate: self))
         teachComposer()
         enhancement.onStatusChange = { [weak self] status in
             self?.handleEnhancementStatus(status)
@@ -581,6 +582,7 @@ final class ChatViewController: UIViewController {
         MidgarLog.info(
             "chat appeared session=\(viewModel.session.id) title=\(viewModel.displayTitle)", category: .chat)
         AppActivityController.shared.shown(viewModel.session.id, in: self)
+        if let handoff = HandoffInbox.claim(viewModel.session.id) { take(handoff) }
         isChangingColumns = false
         if findVisible, !brainSearch.isWarm { brainSearch.start() }
         if carriesEndThroughMove {
