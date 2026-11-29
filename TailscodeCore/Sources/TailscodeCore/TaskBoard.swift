@@ -68,7 +68,11 @@ public struct TaskBoard: Sendable, Hashable {
     private mutating func apply(_ call: ToolCall) {
         let lowered = call.name.lowercased()
         if lowered.contains("todo") {
-            applySnapshot(call)
+            if case .array? = call.input?["todos"] {
+                applySnapshot(call)
+            } else {
+                applyListing(call)
+            }
         } else if lowered == "taskcreate" {
             applyCreate(call)
         } else if lowered == "taskupdate" {
@@ -87,6 +91,41 @@ public struct TaskBoard: Sendable, Hashable {
                 activeForm: todo["activeForm"]?.stringValue,
                 status: Self.status(todo["status"]?.stringValue) ?? .pending)
         }
+    }
+
+    /// omp's `todo` changes the list an operation at a time (`init`, `start`, `done`, `view` …) and
+    /// answers every one with the whole list, phase by phase, as `- [X] task (dropped)` lines, so
+    /// the answer replaces the board. An answer that carries no list (only an error) leaves it be.
+    private mutating func applyListing(_ call: ToolCall) {
+        guard let output = call.output else { return }
+        let listed = output.split(separator: "\n").compactMap(Self.listedTask)
+        guard !listed.isEmpty else { return }
+        items = listed.enumerated().map { index, task in
+            Item(id: "todo-\(index)", subject: task.subject, activeForm: nil, status: task.status)
+        }
+    }
+
+    static func listedTask(_ line: Substring) -> (subject: String, status: Status)? {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        let checked: Bool
+        if trimmed.hasPrefix("- [X] ") || trimmed.hasPrefix("- [x] ") {
+            checked = true
+        } else if trimmed.hasPrefix("- [ ] ") {
+            checked = false
+        } else {
+            return nil
+        }
+        var subject = String(trimmed.dropFirst(6))
+        var status: Status = checked ? .completed : .pending
+        if let tag = subject.range(of: #" \((in progress|dropped|blocked(: .*)?)\)$"#, options: .regularExpression) {
+            switch subject[tag].dropFirst(2).prefix(4) {
+            case "in p": status = .inProgress
+            case "drop": status = .completed
+            default: status = .pending
+            }
+            subject.removeSubrange(tag)
+        }
+        return subject.isEmpty ? nil : (subject, status)
     }
 
     /// The task's number exists only in the result string ("Task #5 created …"); a call whose

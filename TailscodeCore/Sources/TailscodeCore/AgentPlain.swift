@@ -80,7 +80,7 @@ public enum AgentPlain {
         case "webfetch": return Localized.text("Reading web pages")
         case "websearch": return Localized.text("Searching the web")
         case "task", "agent": return Localized.text("Handing work to a helper")
-        case "todowrite", "todoread": return Localized.text("Updating its to-do list")
+        case "todowrite", "todoread", "todo": return Localized.text("Updating its to-do list")
         case "skill": return Localized.text("Following a playbook")
         default: return nil
         }

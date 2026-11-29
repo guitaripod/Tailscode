@@ -116,4 +116,45 @@ struct TaskBoardTests {
         ])
         #expect(board.headline == "1 of 1 done")
     }
+
+    private func ompTodo(_ op: String, output: String?) -> ToolCall {
+        ToolCall(
+            id: UUID().uuidString, name: "todo", status: output == nil ? .running : .completed,
+            input: .object(["op": .string(op), "i": .string("Planning")]), output: output)
+    }
+
+    @Test("omp's todo answers with the whole list, which replaces the board")
+    func ompListing() {
+        let first = """
+            Remaining items (3):
+              - Download base [in_progress] (Download)
+            Overall: 0/3 done, 3 open.
+            Active phase 1/2 "Download" (0/2).
+              Download:
+                - [ ] Download base (in progress)
+                - [ ] Download update
+              Extract:
+                - [ ] Extract base
+            """
+        let later = """
+            Errors: Task "x" not found
+            Overall: 2/4 done, 2 open, 1 blocked.
+              Download:
+                - [X] Download base
+                - [ ] Download update (dropped)
+              Extract:
+                - [ ] Extract base (in progress)
+                - [ ] Verify (blocked: waiting on the download)
+            """
+        let board = TaskBoard.fold([
+            ompTodo("init", output: first),
+            ompTodo("done", output: later),
+            ompTodo("view", output: "Errors: Task \"y\" not found"),
+            ompTodo("start", output: nil),
+        ])
+        #expect(board.items.map(\.subject) == ["Download base", "Download update", "Extract base", "Verify"])
+        #expect(board.items.map(\.status) == [.completed, .completed, .inProgress, .pending])
+        #expect(board.current?.subject == "Extract base")
+        #expect(TaskBoard.isBoardCall("todo"))
+    }
 }
