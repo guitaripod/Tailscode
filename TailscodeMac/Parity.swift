@@ -398,7 +398,12 @@ enum ParityManifest {
         case .setupChecklist: return .implemented("SetupChecklistViewController")
         case .serverCapabilities: return .implemented("SetupCapabilitiesView")
         case .reviewPrompt: return .implemented("MacReviewPrompt")
-        case .rateAndShare: return .gap("the Help menu carries no Rate or Share item yet: MacReviewPrompt asks at the right moment, but a person who wants to write a review or hand the store listing to a colleague has no door of their own — two Help items, one opening the App Store review form and one handing the listing to NSSharingServicePicker, with the review item held back from the ad-hoc copy the store never sold")
+        case .rateAndShare:
+            return .varies(
+                direct: .notApplicable("a copy the store never sold has no review to write; its Help menu still shares the listing and hands over the phone app"),
+                appStore: .implemented("MacStoreDoors"),
+                because: "the review form belongs to the copy the store sold, and Rate is held back from the one it never did")
+        case .phoneHandoff: return .implemented("MacPhoneCodeWindow")
         case .midgarPortal: return .implemented("MidgarEntryView")
         case .usageCounts:
             return .varies(

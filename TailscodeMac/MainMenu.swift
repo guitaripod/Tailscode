@@ -488,6 +488,12 @@ final class MainMenu: NSObject {
         menu.addItem(.separator())
         menu.addItem(item(Localized.text("Report an Issue…"), #selector(reportIssue), ""))
         menu.addItem(item(Localized.text("Privacy Policy"), #selector(privacy), ""))
+        menu.addItem(.separator())
+        menu.addItem(item(Localized.text("Tailscode on iPhone…"), #selector(phoneCode), ""))
+        #if TAILSCODE_MAS
+            menu.addItem(item(Localized.text("Rate Tailscode…"), #selector(rate), ""))
+        #endif
+        menu.addItem(MacStoreDoors.shareMenuItem())
         NSApp.helpMenu = menu
         return holder(menu)
     }
@@ -594,6 +600,12 @@ final class MainMenu: NSObject {
     @objc private func support() { NSWorkspace.shared.open(Link.support) }
     @objc private func reportIssue() { NSWorkspace.shared.open(Link.issue) }
     @objc private func privacy() { NSWorkspace.shared.open(Link.privacy) }
+
+    @objc private func phoneCode() { MacPhoneCodeWindow.present() }
+
+    #if TAILSCODE_MAS
+        @objc private func rate() { MacStoreDoors.rate() }
+    #endif
     @objc private func settings() { hub.presentPreferences() }
     @objc private func typeSize() { hub.presentPreferences(typeSize: true) }
     @objc private func pro() { hub.presentPro(placement: .settings) }

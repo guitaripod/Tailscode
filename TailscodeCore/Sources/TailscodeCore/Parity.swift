@@ -293,6 +293,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case delegateHandoff
     case delegateRehearsal
     case rateAndShare
+    case phoneHandoff
     case midgarPortal
     case usageCounts
     case worldClock

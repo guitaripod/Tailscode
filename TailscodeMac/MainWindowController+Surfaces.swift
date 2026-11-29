@@ -50,6 +50,7 @@ extension MainWindowController {
                 }
             #endif
         case "cheatsheet", "shortcuts": presentCheatsheet()
+        case "phone-code": MacPhoneCodeWindow.present()
         case "commands": transcript.presentCommandCatalog()
         case "chooser": presentChooser(in: transcript)
         case "models":
