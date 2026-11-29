@@ -299,7 +299,7 @@ extension DeviceStores {
                 return PartyCard(
                     slot: slot, preset: preset, name: nil, modelWord: model ?? "", title: "",
                     subtitle: "", chip: nil, bars: 0, takesLevels: true, machine: nil,
-                    server: profile, profileID: profile, resolved: preset, isInUse: false,
+                    server: profile, door: nil, profileID: profile, resolved: preset, isInUse: false,
                     isAway: away, isSpent: spent, serverAnswers: true, spoken: "")
             }
             let cards = [

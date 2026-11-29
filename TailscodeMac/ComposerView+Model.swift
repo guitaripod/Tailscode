@@ -22,7 +22,10 @@ extension ComposerView {
         let options = effortOptions(activeModel: activeModel)
         let effort = displayedEffort(options: options, observed: observedEffort())
         let face = ModelDial.face(
-            modelWord: modelPillText(observed: observedModel), effort: effort, options: options)
+            modelWord: modelPillText(observed: observedModel), effort: effort, options: options,
+            door: activeModel.flatMap {
+                ModelDoor.name(providerID: chosenModel?.providerID, modelID: $0, in: models)
+            })
         let tint = activeModel
             .flatMap {
                 ModelBadge.chip(model: $0, effort: nil, providerID: nil, catalog: models)

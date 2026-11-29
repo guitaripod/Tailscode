@@ -43,7 +43,7 @@ final class PartyRecentChip: NSView {
         label.font = PartyMetrics.chipFont
         label.textColor = MacTheme.Color.label
         label.maximumNumberOfLines = 3
-        label.stringValue = recent.word + " · " + recent.server
+        label.stringValue = recent.word + " · " + recent.place
         label.toolTip = label.stringValue
         addSubview(label)
         addTrackingArea(
@@ -53,7 +53,7 @@ final class PartyRecentChip: NSView {
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
         setAccessibilityLabel(
-            Localized.text("%@ on %@", recent.word, recent.server))
+            Localized.text("%@ on %@", recent.word, recent.place))
         restyle()
     }
 

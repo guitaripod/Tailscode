@@ -193,6 +193,14 @@ extension ChatPane {
         return Localized.text("model")
     }
 
+    /// The door the pill's model goes through, said on hover where the server has several.
+    func modelPillDoor() -> String? {
+        guard let id = chosenModel?.modelID ?? observedModelID() ?? entry?.session.model else {
+            return nil
+        }
+        return ModelDoor.name(providerID: chosenModel?.providerID, modelID: id, in: models)
+    }
+
     func observedModelID() -> String? {
         guard let messages = lastState?.messages else { return nil }
         for message in messages.reversed() where message.role == .assistant {

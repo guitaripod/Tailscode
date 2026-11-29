@@ -105,6 +105,25 @@ public struct ModelDoor: Sendable, Hashable, Identifiable {
     /// What kind of door this is — where the request goes and who bills it.
     public var kind: ModelDoorKind { isLocal ? .local : ModelDoorKind.classify(providerID) }
 
+    /// The door a model goes through on a server whose catalog is `models`, or nothing where the
+    /// catalog has a single door or does not settle which of several the model takes: a pick names
+    /// its door, and a model known only by its id has one only when a single door offers it.
+    public static func name(
+        providerID: String?, modelID: String, in models: [ModelInfo]
+    ) -> String? {
+        guard Set(models.map { $0.providerID.lowercased() }).count > 1 else { return nil }
+        if let providerID,
+            models.contains(where: {
+                $0.id == modelID && $0.providerID.caseInsensitiveCompare(providerID) == .orderedSame
+            })
+        {
+            return ProviderIdentity.displayName(providerID)
+        }
+        let offers = models.filter { $0.id == modelID }
+        guard offers.count == 1, let only = offers.first else { return nil }
+        return ProviderIdentity.displayName(only.providerID)
+    }
+
     public var detail: String {
         isLocal
             ? Localized.text("%@ on the server's own hardware", ModelChooser.modelCount(count))

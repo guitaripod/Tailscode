@@ -18,6 +18,10 @@ public struct PartyCard: Sendable, Hashable, Identifiable {
     /// `machine` is what a take would move the work to and is empty on the server in hand, this is
     /// where the model lives, and it is empty only when no server has the model.
     public let server: String?
+    /// The door a take goes through — the subscription, key or gateway that runs and bills the
+    /// model — named only on a server that has more than one, where the same model through two
+    /// doors is two accounts. A server with one door has said it by being named.
+    public let door: String?
     public let profileID: String?
     public let resolved: ModelPreset?
     public let isInUse: Bool
@@ -37,8 +41,8 @@ public struct PartyCard: Sendable, Hashable, Identifiable {
     public static func hollow(_ slot: Int) -> PartyCard {
         PartyCard(
             slot: slot, preset: nil, name: nil, modelWord: "", title: "", subtitle: "", chip: nil,
-            bars: 0, takesLevels: false, machine: nil, server: nil, profileID: nil, resolved: nil,
-            isInUse: false, isAway: false, isSpent: false, serverAnswers: nil,
+            bars: 0, takesLevels: false, machine: nil, server: nil, door: nil, profileID: nil,
+            resolved: nil, isInUse: false, isAway: false, isSpent: false, serverAnswers: nil,
             spoken: Localized.text("Slot %d, empty", slot + 1))
     }
 }
@@ -52,9 +56,16 @@ public struct PartyRecent: Sendable, Hashable, Identifiable {
     public let machine: String?
     /// The server that runs it, named whether or not it is the one in hand.
     public let server: String
+    /// The door a pick goes through, named only on a server that has more than one.
+    public let door: String?
     public let serverAnswers: Bool?
 
     public var id: String { profileID + "·" + selection.rawValue }
+
+    /// Where a pick of it runs, in one line: the door when the server has several, then the server.
+    public var place: String {
+        door.map { PartyReading.facts([PartyReading.unbroken($0), server]) } ?? server
+    }
 }
 
 public enum PartyReading {
@@ -77,10 +88,7 @@ public enum PartyReading {
         _ index: Int, _ slot: PartySlot, sources: [ModelSource], model: ModelSelection?,
         effort: String?, agentOptions: [String], quotas: [UsageQuota]
     ) -> PartyCard {
-        let located = sources.lazy.compactMap { source in
-            ModelPresetCycle.resolve(slot.preset, on: source).map { (source, $0) }
-        }.first
-        guard let (source, resolved) = located else {
+        guard let (source, resolved) = ModelPresetCycle.locate(slot.preset, among: sources) else {
             let word = ModelBadge.shortName(
                 slot.preset.selection.modelID, catalogName: nil,
                 providerID: slot.preset.selection.providerID)
@@ -89,8 +97,8 @@ public enum PartyReading {
                 title: slot.name ?? word, subtitle: Localized.text("Not on any machine you have"),
                 chip: ModelBadge.chip(
                     selection: slot.preset.selection, effort: nil, catalog: []),
-                bars: 0, takesLevels: false, machine: nil, server: nil, profileID: nil,
-                resolved: nil, isInUse: false, isAway: true, isSpent: false, serverAnswers: nil,
+                bars: 0, takesLevels: false, machine: nil, server: nil, door: nil,
+                profileID: nil, resolved: nil, isInUse: false, isAway: true, isSpent: false, serverAnswers: nil,
                 spoken: spoken(index, slot.name ?? word, word, nil, away: true))
         }
         let word = ModelBadge.word(for: resolved.selection, in: source.models)
@@ -105,8 +113,9 @@ public enum PartyReading {
         case .server: levelWord = takesLevels ? Localized.text("server") : nil
         case .level: levelWord = face.effortWord
         }
-        let subtitle = levelWord.map { word + " · " + $0 } ?? word
+        let door = door(of: resolved.selection, on: source)
         let title = slot.name ?? word
+        let subtitle = subtitle(word: word, isNamed: slot.name != nil, door: door, level: levelWord)
         let away = source.isReachable == false
         let machine = source.isCurrent ? nil : source.title
         let spent = isSpent(resolved.selection, on: source, quotas: quotas)
@@ -116,13 +125,37 @@ public enum PartyReading {
             chip: ModelBadge.chip(
                 selection: resolved.selection, effort: nil, catalog: source.models),
             bars: takesLevels && resolved.effort != .keep ? face.heat : 0,
-            takesLevels: takesLevels, machine: machine, server: source.title,
+            takesLevels: takesLevels, machine: machine, server: source.title, door: door,
             profileID: source.profileID, resolved: resolved,
             isInUse: source.isCurrent && resolved.matches(model: model, effort: effort),
             isAway: away, isSpent: spent, serverAnswers: source.isReachable,
             spoken: spoken(
                 index, title, subtitle, source.title, here: source.isCurrent, away: away,
                 spent: spent))
+    }
+
+    /// The door a selection goes through on a server, or nothing on a server with a single door.
+    static func door(of selection: ModelSelection, on source: ModelSource) -> String? {
+        ModelDoor.name(
+            providerID: selection.providerID, modelID: selection.modelID, in: source.models)
+    }
+
+    /// The line under a card's title: which model, through which door, at which level. A card
+    /// with no name of its own already wears the model as its title, so where there is a door to
+    /// say the line leads with the door instead of saying the model twice.
+    static func subtitle(word: String, isNamed: Bool, door: String?, level: String?) -> String {
+        let model: String? = isNamed || door == nil ? word : nil
+        return facts([model, door.map(unbroken), level].compactMap { $0 })
+    }
+
+    /// Facts on one line that may wrap: a line breaks after a dot, never before one and never
+    /// inside a door's name, so "OpenCode Go" is not left as "OpenCode" over "Go · high".
+    static func facts(_ parts: [String]) -> String {
+        parts.joined(separator: "\u{00A0}· ")
+    }
+
+    static func unbroken(_ words: String) -> String {
+        words.replacingOccurrences(of: " ", with: "\u{00A0}")
     }
 
     private static func isSpent(
@@ -183,7 +216,8 @@ public enum PartyReading {
                     word: ModelBadge.word(for: selection, in: source.models),
                     chip: ModelBadge.chip(selection: selection, effort: nil, catalog: source.models),
                     profileID: source.profileID, machine: source.isCurrent ? nil : source.title,
-                    server: source.title, serverAnswers: source.isReachable))
+                    server: source.title, door: door(of: selection, on: source),
+                    serverAnswers: source.isReachable))
             if found.count == limit { break }
         }
         return found

@@ -208,8 +208,8 @@ final class PartyRecentRow: UIControl {
 
     private static func place(of recent: PartyRecent) -> String {
         recent.serverAnswers == false
-            ? String(localized: "on \(recent.server) · not answering")
-            : String(localized: "on \(recent.server)")
+            ? String(localized: "on \(recent.place) · not answering")
+            : String(localized: "on \(recent.place)")
     }
 
     private static func spoken(_ recent: PartyRecent) -> String {

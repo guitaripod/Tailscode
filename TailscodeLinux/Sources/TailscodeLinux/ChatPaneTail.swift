@@ -458,10 +458,11 @@ extension ChatPane {
             entry?.session.directory.map { URL(fileURLWithPath: $0).lastPathComponent },
         ].compactMap { $0 }.joined(separator: " · ")
         let face = ModelDial.face(
-            modelWord: modelPillText(), effort: resolvedEffort(), options: effortOptions())
+            modelWord: modelPillText(), effort: resolvedEffort(), options: effortOptions(),
+            door: modelPillDoor())
         let tint = modelTintClass() ?? ""
         let signature =
-            "\(destination)|\(face.modelWord)|\(face.effortWord ?? "")|\(face.heat)|\(face.isPower)|\(tint)|\(abilities.attachments)"
+            "\(destination)|\(face.spoken)|\(face.modelWord)|\(face.effortWord ?? "")|\(face.heat)|\(face.isPower)|\(tint)|\(abilities.attachments)"
         guard signature != lastPillsSignature else {
             dropUnsendableAttachments()
             return

@@ -487,9 +487,7 @@ extension PartyViewController {
     func stepLevel(slot: Int) {
         guard let held = ModelParty.slot(slot), cards.indices.contains(slot),
             cards[slot].takesLevels, let resolved = cards[slot].resolved,
-            let source = currentSources.first(where: {
-                ModelPresetCycle.resolve(held.preset, on: $0) != nil
-            })
+            let source = currentSources.first(where: { $0.profileID == cards[slot].profileID })
         else { return }
         let options = ModelEffort.options(
             models: source.models, selection: resolved.selection, agentOptions: aim().agentOptions)

@@ -16,6 +16,7 @@ Pins already exist (`ModelPresetStore`: a model plus a level, up to twelve expli
 - **Fill from anywhere.** *Add to party* on any model in the chooser, at the level a pick of it would run at, takes the first hollow slot; with six full it shows them and asks which one makes room. Pins and stars made the old way keep working and are the box.
 - **Chords and swipes.** ⌃⌥1–6 take slot n, a swipe along the pill walks the filled slots as a ring, a toast says what was taken. An empty party falls back to the pins, exactly as today.
 - **Names** are up to 24 characters and wrap rather than cut; empty the field and the model's own word returns. The pill keeps saying what actually runs.
+- **A slot is its door.** The same model through two providers is two accounts, so a slot is read on the first machine that runs it through the provider it names, and only when none does on one that offers the id through another (`ModelPresetCycle.locate`). Where a server has several doors the card says which one under its title, a recent chip says it before the server, and the pill says it on hover.
 - **A slot on another machine** asks first and carries the conversation, as *Continue on…* does (`docs/model-carry.md`), or re-aims the Home composer.
 - **First launch.** The party is empty: six hollow slots on every client, never filled from the pins or stars. An empty party rings through the pins, as before there was one. A device that ran an early build and still holds exactly that fill has it let go once.
 

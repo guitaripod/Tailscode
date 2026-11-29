@@ -203,6 +203,27 @@ public enum ModelPresetCycle {
         resolve(preset, models: source.models, acceptsAnyModelID: source.acceptsAnyModelID)
     }
 
+    /// Whether a machine runs a pin through the very door the pin names, rather than through a
+    /// namesake another door happens to offer.
+    public static func holdsDoor(_ preset: ModelPreset, on source: ModelSource) -> Bool {
+        if source.models.contains(where: { $0.selection == preset.selection }) { return true }
+        return source.acceptsAnyModelID && speaksForHouse(preset.selection, models: source.models)
+    }
+
+    /// One pin among every machine a person has, in the order they are given: the first machine
+    /// that runs it through the door the pin names, and only when none does the first that offers
+    /// the same id once through another door. A pin for OpenCode Go's model is OpenCode Go's on the
+    /// machine that has that subscription, never a namesake on the machine in hand that another
+    /// account bills.
+    public static func locate(
+        _ preset: ModelPreset, among sources: [ModelSource]
+    ) -> (source: ModelSource, preset: ModelPreset)? {
+        if let home = sources.first(where: { holdsDoor(preset, on: $0) }) { return (home, preset) }
+        return sources.lazy.compactMap { source in
+            resolve(preset, on: source).map { (source, $0) }
+        }.first
+    }
+
     /// Where every pin stands from the machine a surface is aimed at: the ones it can run, resolved
     /// to their doors, then the ones it cannot, each naming the machine that can — so a pin that
     /// lives elsewhere is said rather than silently missing from the list.
@@ -212,12 +233,16 @@ public enum ModelPresetCycle {
     ) -> PinPlacement {
         var reachable: [ModelPreset] = []
         var away: [PinPlacement.Away] = []
+        let others = elsewhere.filter { !$0.isCurrent }
         for preset in presets {
-            if let here = resolve(preset, models: models, acceptsAnyModelID: acceptsAnyModelID) {
+            let doorElsewhere = others.first { holdsDoor(preset, on: $0) }
+            if let here = resolve(preset, models: models, acceptsAnyModelID: acceptsAnyModelID),
+                here == preset || doorElsewhere == nil
+            {
                 reachable.append(here)
                 continue
             }
-            let home = elsewhere.first { !$0.isCurrent && resolve(preset, on: $0) != nil }
+            let home = doorElsewhere ?? others.first { resolve(preset, on: $0) != nil }
             away.append(
                 PinPlacement.Away(
                     preset: preset, profileID: home?.profileID, serverName: home?.title))

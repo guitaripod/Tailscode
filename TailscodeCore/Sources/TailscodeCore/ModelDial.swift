@@ -369,11 +369,14 @@ public enum ModelDial {
     /// The pill, from what the composer already knows: the model's word and the level a send
     /// would carry, resolved against what the model takes. `effort` nil with levels on offer is
     /// the server deciding; no levels at all is no meter and no word.
-    public static func face(modelWord: String, effort: String?, options: [String]) -> DialFace {
+    public static func face(
+        modelWord: String, effort: String?, options: [String], door: String? = nil
+    ) -> DialFace {
+        let through = door.map { " · " + Localized.text("via %@", $0) } ?? ""
         guard ModelEffort.isOffered(options: options) else {
             return DialFace(
                 modelWord: modelWord, effortWord: nil, heat: 0, isPower: false, isServer: false,
-                spoken: Localized.text("%@, no effort level", modelWord))
+                spoken: Localized.text("%@, no effort level", modelWord) + through)
         }
         let level = ModelEffort.surviving(effort, options: options)
         let word = level.map { isPower($0) ? Ultracode.menuTitle.lowercased() : $0 }
@@ -384,7 +387,8 @@ public enum ModelDial {
             modelWord: modelWord, effortWord: word ?? Localized.text("server"),
             heat: heat(level, options: options), isPower: isPower(level),
             isServer: level.map(EffortVocabulary.isAutomatic) ?? true,
-            spoken: spoken, slotWords: slotWords(options: options), isEmber: isEmber(level))
+            spoken: spoken + through, slotWords: slotWords(options: options),
+            isEmber: isEmber(level))
     }
 
     /// Every word the pill's effort slot can show for these levels, the server's included.

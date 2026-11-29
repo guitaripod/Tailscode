@@ -173,7 +173,7 @@ extension DeviceStores {
                 agentOptions: [])
             #expect(cards.count == 6)
             #expect(cards[0].title == "Local" && cards[0].isInUse && cards[0].machine == nil)
-            #expect(cards[0].subtitle == "Qwen Daily · think")
+            #expect(cards[0].subtitle == "Qwen Daily\u{00A0}· think")
             #expect(cards[1].machine == there.title && !cards[1].isInUse && cards[1].bars > 0)
             #expect(cards[1].title == ModelBadge.word(for: cards[1].preset!.selection, in: there.models))
             #expect(cards[2].isAway && cards[2].profileID == nil)
@@ -204,6 +204,74 @@ extension DeviceStores {
             #expect(cards[1].spoken.hasSuffix("on \(there.title)"))
             #expect(cards[2].server == nil && !cards[2].isHere)
             #expect(cards[3].server == nil && !cards[3].isHere)
+        }
+
+        @Test func aSlotGoesToTheMachineThatHasItsDoorNotToANamesakeHere() {
+            let omp = source("arch · Oh My Pi", current: true, models: [
+                ModelInfo(id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", providerID: "ollama-cloud", variants: ["low", "high"]),
+                ModelInfo(id: "pennyroyal", name: "Pennyroyal", providerID: "llama-swap"),
+            ])
+            let opencode = source("arch · opencode", current: false, models: [
+                ModelInfo(id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", providerID: "opencode-go", variants: ["low", "high"]),
+                ModelInfo(id: "grok-4.7", name: "Grok 4.7", providerID: "xai"),
+            ])
+            let go = ModelPreset(
+                selection: ModelSelection(providerID: "opencode-go", modelID: "deepseek-v4.1-flash"),
+                effort: .level("high"))
+            let slots: [PartySlot?] = [PartySlot(preset: go), PartySlot(preset: go, name: "Flash"), nil, nil, nil, nil]
+            let running = ModelSelection(providerID: "ollama-cloud", modelID: "deepseek-v4.1-flash")
+            let cards = PartyReading.cards(
+                slots: slots, sources: [omp, opencode], model: running, effort: "high", agentOptions: [])
+            #expect(cards[0].server == opencode.title && cards[0].machine == opencode.title)
+            #expect(cards[0].resolved == go && !cards[0].isInUse)
+            #expect(cards[0].door == "OpenCode Go")
+            #expect(cards[0].subtitle == "OpenCode\u{00A0}Go\u{00A0}· high")
+            #expect(
+                cards[1].subtitle
+                    == PartyReading.facts([
+                        ModelBadge.word(for: go.selection, in: opencode.models), "OpenCode\u{00A0}Go", "high",
+                    ]))
+            #expect(cards[0].spoken.contains("OpenCode Go"))
+
+            let alone = PartyReading.cards(
+                slots: slots, sources: [omp], model: running, effort: "high", agentOptions: [])
+            #expect(alone[0].server == omp.title && alone[0].door == "Ollama Cloud")
+            #expect(alone[0].resolved?.selection == running && alone[0].isInUse)
+
+            let placed = ModelPresetCycle.placement(
+                [go], models: omp.models, acceptsAnyModelID: false, elsewhere: [opencode])
+            #expect(placed.reachable.isEmpty)
+            #expect(placed.away.first?.profileID == opencode.profileID)
+            let onlyHere = ModelPresetCycle.placement(
+                [go], models: omp.models, acceptsAnyModelID: false, elsewhere: [])
+            #expect(onlyHere.reachable.map(\.selection) == [running])
+        }
+
+        @Test func aServerWithOneDoorNamesNoDoorAndARecentSaysItsPlace() {
+            let claude = source("macbook", current: true, models: [
+                ModelInfo(id: "opus", name: "Opus", providerID: "anthropic", variants: ["low", "high"]),
+            ])
+            let opencode = source("arch", current: false, models: [
+                ModelInfo(id: "gpt-6-luna", name: "GPT-6 Luna", providerID: "opencode-go"),
+                ModelInfo(id: "grok-4.7", name: "Grok 4.7", providerID: "xai-oauth"),
+            ])
+            let opus = ModelPreset(
+                selection: ModelSelection(providerID: "anthropic", modelID: "opus"), effort: .level("high"))
+            let cards = PartyReading.cards(
+                slots: [PartySlot(preset: opus), nil, nil, nil, nil, nil], sources: [claude, opencode],
+                model: nil, effort: nil, agentOptions: [])
+            #expect(cards[0].door == nil && cards[0].subtitle == "Opus\u{00A0}· high")
+            let grok = ModelSelection(providerID: "xai-oauth", modelID: "grok-4.7")
+            let recents = PartyReading.recents(
+                slots: [nil, nil, nil, nil, nil, nil], sources: [claude, opencode],
+                recent: [grok, opus.selection])
+            #expect(recents.first?.place == "xAI\u{00A0}· " + opencode.title)
+            #expect(recents.last?.place == claude.title)
+            #expect(
+                ModelDial.face(modelWord: "Grok", effort: nil, options: [], door: "xAI").spoken
+                    .hasSuffix("via xAI"))
+            #expect(ModelDoor.name(providerID: nil, modelID: "grok-4.7", in: opencode.models) == "xAI")
+            #expect(ModelDoor.name(providerID: nil, modelID: "opus", in: claude.models) == nil)
         }
 
         @Test func aSlotWhoseAccountHasUsedUpItsWindowIsSpentAndSaysSo() {
