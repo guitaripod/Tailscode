@@ -238,3 +238,46 @@ What cost the time, found by sampling and by counting what each layer was asked 
 Linux (`TAILSCODE_TRACE=1`, `lagprobe` around one open in the headless harness on display 81, Release, worst lateness of a 10 ms timer, four runs each): 29 steps 15 / 18 / 14 / 12 ms before, 10 / 6 / 8 / 11 after; 174 steps 16 / 20 / 16 / 17 before, 16 / 19 / 16 / 17 after (the head's first frame, not the build, is the longest block there); the longest gap between two frames of the move at 29 steps 18.6-20.0 ms before, 17.2-17.5 ms after (one 60 Hz frame is 16.7). The press builds the head, and the list and the account arrive one to a frame, the account read on another thread.
 
 A regression guard runs in `--selftest` (`BrainOpenChecks`, a child process of the binary): the median of the longest turns of several opens and closes must stay under 22 ms and none past 45 ms; it says why it did not run and does not fail when the host's load average is over 4 a core or the display did not tick the move.
+
+## Scrolling a Megatron (2026-11-29)
+
+Asked as "scrolling megatron like here or the view that opens on iOS is still very jittery and not fun to browse". Measured on the iPhone XS (60 Hz, iOS 18.7) and the iPad Pro M1 (120 Hz) with `TAILSCODE_SCROLL_BENCH`, which now also scrolls the account's sheet (`sheet`, opened by a `TAILSCODE_NEURAL_WALK` `sheet` step; a fourth field `here` starts where the list stands and reads upward), counts the frames on which what was on screen moved by anything but the scroll (`jumps`) and writes a `SCROLL_COST` line a pass that prices each part by name (`ScrollCost.time`). Optimised dev build, a chat of thirty turns of twenty-four steps with the newest turn's Megatron open and its head animating, and the account of the 174-step turn (`TAILSCODE_NEURAL_START=everything` shows the whole of it). `xctrace` cannot reach a device on Xcode 27.3, so the split came from those marks and from `sample` on an optimised simulator build.
+
+| late frames a pass (longest wait) | before | after |
+|---|---|---|
+| XS, chat scrolled past an open Megatron whose head animates | 18-20 (60-70 ms) | 0 (16.7 ms) |
+| XS, the account's sheet over a running turn | 2-4 (42-50 ms) | 0-2 (17-42 ms) |
+| iPad Pro, chat past an open Megatron | 4-5 (37-39 ms) | 0, 2 on the second pass (8-25 ms) |
+| iPad Pro, the account's sheet | 3 (29-32 ms) | 0-1 (8-17 ms) |
+| either, jumps in a sheet opened at its end and read upward | | 0 |
+
+What it was:
+
+- The head waited for a drawable on the main thread. Its two layers kept two drawables each, and a frame asked for while the one before it had not been shown waited in `nextDrawable()` for the screen to give one back: 35 to 47 ms on the XS under a scroll, eleven times a pass, while the GPU spent 0.8 ms a frame. A layer now keeps three drawables and is drawn into only when the frame before it has been shown (`NeuralFramePacer`, released from the drawable's own presented handler; a frame asked for sooner is dropped and asked for again a frame later, so the picture a head settles on is never the dropped one). A head's frame is 0.5 ms of the main thread.
+- A row that scrolled away gave its cell to another row, and the open Megatron was made again every time it came back: 38 ms on the iPad, 60 on the XS. The store keeps the one open Megatron on a shelf while its row is out of the window (`BrainOpenShelf`) and the row takes it back as it was, reading the model again only when the turn moved (`BrainOpenView.isStale`); it goes when the turn closes, the chat goes or memory is short. Coming back costs 5 to 10 ms.
+- A drag of a running turn's account reported itself on every frame, and each report brought every part of the open Megatron to the model (`browse(.scrolled)` ends in `refreshAll`). It is reported once, and only when it changes something (`NeuralBrainModel.scrollStopsFollowing`).
+- The account was brought to the turn while a finger moved it: every streamed token and every second of a running turn keyed every item again and handed the list a new snapshot. The story now holds what arrives while it is dragged or coasting and takes it when it rests, as the chat does; the header and the line of the step in flight are outside the story and stay live.
+- Every item set its words and measured them again each time it came on screen, and a work line made its marks, its attachments and, unfolded, forty row views. An item keeps its set words, its placement and its height while it is the same item at the same width (`BrainAccountMemo`, keyed by what the account already redraws an item for), a cell handed the item it shows is left alone (the result, the plan and the ask are one cell each and were 13, 4 and 1 ms every time), an unfolded work line draws in cells of its own pool and keeps its row views, and the item is found by its id in a dictionary. A work line went from 1.5 to 0.9 ms on the iPad and a note's measuring from 0.4 ms to nothing on its second showing.
+
+Linux was measured where its frames are drawn by the renderer a desk uses: the release build on a hidden display of gamescope's headless backend (GTK's GL renderer on the RTX PRO 6000; the harness's Xvfb draws with cairo and prices a frame by a software raster a desk never pays), the wheel turned through XTEST at 14 and 30 notches a second over the step list, the account and the page, and `brain=meter=<seconds>` stamping every frame the window drew (the main thread's time from the start of a frame's cycle to the end of its paint). The turn is `brain=demo=largerun`, 174 steps and running, so its head animates; `brain=where` says where the open Megatron's list and account are for the wheel to aim at. The machine was carrying other work throughout (load 11 to 40), so the pairs were run in one process, old behaviour and new in turn.
+
+| a six-second wheel | before | after |
+|---|---|---|
+| main thread busy, step list at 14 notches a second | 39-43 % | 23-26 % |
+| the same at 30 notches a second | 41-66 % | 27-29 % |
+| main thread busy, the page with the Megatron in it | 44-46 % | 21-26 % |
+| main thread busy, the account | 37-41 % | 25-35 % |
+| pictures of the head put together meanwhile | 228-336 | 26-68 |
+| frames over 6.9 ms, step list, a real turn, quiet machine (of about 415) | 32 | 6 |
+| the same at 30 notches a second (of about 355), and over 16 ms | 59, 4 | 11-33, 0 |
+| longest layout in a list wheel, a real turn | 22-29 ms | 2-3 ms |
+| account items made in one sweep down and back | 56-67 | 24 |
+
+What it was:
+
+- A scroll drew the head. The brain's clock runs at the display's rate while a list or the account eases to its place, and it stepped the head on every one of those frames; a page scrolled under a Megatron asked for the head again ten times a second whether or not it had been out of view. Every picture of the head is put together on the main loop (`BrainStage.recompose`, about 5 ms), a fifth of the main thread's time in a scroll. The head now keeps its own tempo whatever the clock runs at, is not composed at all when settled, is asked for only when it comes into view, and holds its picture while its list, its account or its page is moving.
+- A scroll moved the hover. The list asked which row was under the still pointer every 120 ms of a scroll and the account's items were entered and left as they slid past it; each became the hovered step, with its reading built, its node lit and its leader drawn. A hover that arrives while the content moves, or within 160 ms of its last movement, is kept back and believed when the scroll has rested (`NeuralScrollHover` in Core, on Linux and the Mac).
+- Every notch of the wheel was reported to the model, and the report ended in everything a changed selection redraws: the readout, the head, and the row measured again, which lays the window out from its top. It is reported only when it changes something (`scrollStopsFollowing`).
+- The account hid the items it did not place, and hiding or showing a child asks the window to be measured again; it let an item go at the edge of what it wanted and made it again a moment later. Every item that exists is placed, and items are kept a screen and a half past the wanted range. `Preferences.chatDensity` built the whole process environment as a dictionary on every call, 6 % of the main thread's busy time in an account scroll, and asks `getenv`.
+
+What is left is the renderer's: in a list wheel 60 % of the main thread's busy time is `gsk_renderer_render`, which replays every drawn canvas in the damaged region into pixels and uploads them (the list itself, and the pane's aura at its own thirty a second), so a canvas's own draw time counts only the recording of it. A sampler cannot attach to the app on this desk (`ptrace_scope` 1) unless the app allows it: the walk preloads a three-line library that calls `prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY)` and reads the main thread with `eu-stack -1 -q -m` and `eu-addr2line -f -C -p`.
