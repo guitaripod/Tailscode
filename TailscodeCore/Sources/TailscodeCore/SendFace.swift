@@ -15,6 +15,9 @@ public enum SendFace: Sendable, Equatable, CaseIterable {
     case save
     /// A waiting message is open and the box was emptied: the press takes it out of the queue.
     case takeBack
+    /// There are words, and sending them is part of Pro for this copy (`ProSteering`): the press opens Pro and keeps
+    /// the words where they are.
+    case locked
 
     public enum Tone: Sendable, Equatable {
         case accent
@@ -22,7 +25,10 @@ public enum SendFace: Sendable, Equatable, CaseIterable {
         case quiet
     }
 
-    public static func read(holdsWords: Bool, busy: Bool, editingQueued: Bool) -> SendFace {
+    /// - Parameter steers: whether this copy may send now; a copy that may not wears the lock on any face that would
+    ///   send, and keeps stop and take-back, which steer nothing.
+    public static func read(holdsWords: Bool, busy: Bool, editingQueued: Bool, steers: Bool = true) -> SendFace {
+        if !steers, holdsWords { return .locked }
         if editingQueued { return holdsWords ? .save : .takeBack }
         if holdsWords { return busy ? .queue : .send }
         return busy ? .stop : .idle
@@ -35,13 +41,14 @@ public enum SendFace: Sendable, Equatable, CaseIterable {
         case .stop: return "stop.fill"
         case .save: return "checkmark"
         case .takeBack: return "arrow.uturn.backward"
+        case .locked: return "lock.fill"
         }
     }
 
     public var tone: Tone {
         switch self {
         case .idle, .takeBack: return .quiet
-        case .send, .queue, .save: return .accent
+        case .send, .queue, .save, .locked: return .accent
         case .stop: return .danger
         }
     }
@@ -57,6 +64,7 @@ public enum SendFace: Sendable, Equatable, CaseIterable {
         case .stop: return Localized.text("Stop")
         case .save: return Localized.text("Save changes to the waiting message")
         case .takeBack: return Localized.text("Take the waiting message back")
+        case .locked: return Localized.text("Send with Tailscode Pro")
         }
     }
 

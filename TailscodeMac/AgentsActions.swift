@@ -55,7 +55,7 @@ final class AgentsActions {
     }
 
     func decide(_ key: String, ask: AgentAsk, allow: Bool) {
-        guard SteerGate.steer({ [weak self] in self?.decide(key, ask: ask, allow: allow) }) else { return }
+        guard !allow || SteerGate.steer({ [weak self] in self?.decide(key, ask: ask, allow: allow) }) else { return }
         let verb: Verb = allow ? .approve : .deny
         begin(key, askID: ask.id, verb: verb) { [feed] in await feed.approve(key, allow: allow) }
     }

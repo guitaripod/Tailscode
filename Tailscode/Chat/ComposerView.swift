@@ -115,7 +115,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         get { placeholder.text ?? "" }
         set {
             restingPlaceholder = newValue
-            placeholder.text = dictation.isOpen ? DictationReading.listeningPlaceholder : newValue
+            placeholder.text = dictation.isOpen ? DictationReading.listeningPlaceholder : shownPlaceholder
             textView.accessibilityLabel = newValue
         }
     }
@@ -163,6 +163,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
 
     private func build() {
         backgroundColor = .clear
+        followSteering()
 
         bar.translatesAutoresizingMaskIntoConstraints = false
         bar.layer.cornerRadius = 23
@@ -193,8 +194,9 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         }
         textView.translatesAutoresizingMaskIntoConstraints = false
 
-        placeholder.text = String(localized: "Message your agent…")
-        textView.accessibilityLabel = placeholder.text
+        placeholder.text = shownPlaceholder
+        textView.accessibilityLabel = restingPlaceholder
+        textView.accessibilityHint = SteerGate.showsLock ? ProSteering.lockedHint : nil
         placeholder.isAccessibilityElement = false
         placeholder.font = Theme.Ramp.font(.answer)
         placeholder.textColor = Theme.Color.tertiaryLabel
@@ -468,7 +470,34 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     private var sendFace: SendFace {
         SendFace.read(
             holdsWords: holdsWords || carriesAttachments, busy: isBusy,
-            editingQueued: isEditingQueued)
+            editingQueued: isEditingQueued, steers: !SteerGate.showsLock)
+    }
+
+    /// What the empty box says at rest: that watching is free on a copy whose sending is part of Pro, the end of its
+    /// Pro week while that runs, and otherwise what the chat set.
+    var shownPlaceholder: String {
+        if SteerGate.showsLock { return ProSteering.lockedHint }
+        if ProAccess.shared.steeringIsPro, !ProAccess.shared.isPro, let endsAt = ProAccess.shared.proWeekEndsAt {
+            return ProSteering.weekHint(endsAt: endsAt)
+        }
+        return restingPlaceholder
+    }
+
+    /// Redraws what the steering gate decides here, the lock and the resting sentence, when Pro, the week or the demo
+    /// world changes.
+    private func followSteering() {
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(steeringChanged), name: ProAccess.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(steeringChanged), name: ConnectionController.didChange, object: nil)
+        placeholder.adjustsFontSizeToFitWidth = true
+        placeholder.minimumScaleFactor = 0.72
+    }
+
+    @objc private func steeringChanged() {
+        if !dictation.isOpen { placeholder.text = shownPlaceholder }
+        textView.accessibilityHint = SteerGate.showsLock ? ProSteering.lockedHint : nil
+        updateSendButton()
     }
 
     private func updateSendButton() {
@@ -821,7 +850,10 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
             if isBusy { delegate?.composerDidTapStop() }
             return
         }
-        guard SteerGate.steer({ [weak self] in self?.sendTapped() }) else { return }
+        guard SteerGate.steer(source: sendButton, { [weak self] in self?.sendTapped() }) else {
+            sendButton.refuse()
+            return
+        }
         Theme.Haptics.send()
         if sendButton.face.launches {
             sendButton.launch { [weak self] in self?.sendFace ?? .idle }

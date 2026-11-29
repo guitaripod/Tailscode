@@ -150,8 +150,12 @@ extension ChatViewController {
                     self.recordAnswerDrafts(selection, for: request)
                 },
                 onSubmit: { [weak self] answers in
-                    guard let self, self.answeredQuestionIDs.insert(request.id).inserted
-                    else { return }
+                    guard let self else { return }
+                    guard SteerGate.mayProceed() else {
+                        self.viewModel.answerQuestion(request, answers: answers)
+                        return
+                    }
+                    guard self.answeredQuestionIDs.insert(request.id).inserted else { return }
                     self.clearAnswerDrafts(for: request)
                     self.viewModel.answerQuestion(request, answers: answers)
                 },

@@ -87,6 +87,7 @@ extension ComposerView {
     /// completion accepted — so it is also where the draft is recorded. Recording is a dictionary
     /// write and the store coalesces the file write itself, so nothing here is throttled.
     func editorContentChanged() {
+        refreshSteering()
         if let draftScope {
             let text = draftText
             DraftStore.record(text, for: draftScope)

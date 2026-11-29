@@ -276,7 +276,7 @@ extension TranscriptViewController {
 
     func respond(to permission: PermissionRequest, decision: PermissionDecision) {
         guard let conversation,
-            SteerGate.steer({ [weak self] in self?.respond(to: permission, decision: decision) })
+            decision == .reject || SteerGate.steer({ [weak self] in self?.respond(to: permission, decision: decision) })
         else { return }
         Task { [weak self] in
             do {

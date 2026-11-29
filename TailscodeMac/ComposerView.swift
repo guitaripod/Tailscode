@@ -179,6 +179,33 @@ final class ComposerView: NSView {
         setAccessibilityRole(.group)
         setAccessibilityLabel(editor.placeholder)
         updateVimUI()
+        followSteering()
+    }
+
+    /// Redraws what the steering gate decides here when Pro or the week changes: the lock beside Send and the
+    /// sentence in the empty box.
+    private func followSteering() {
+        refreshSteering()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(refreshSteering), name: ProAccess.didChange, object: nil)
+    }
+
+    /// The lock on Send and the sentence in the empty box: that watching is free on a copy whose sending is part of Pro,
+    /// the end of its Pro week while that runs, otherwise the ordinary prompt.
+    @objc func refreshSteering() {
+        let gated = SteerGate.showsLock
+        let locked = gated && holdsWords
+        sendButton.image =
+            locked ? NSImage(systemSymbolName: SendFace.locked.symbol, accessibilityDescription: nil) : nil
+        sendButton.imagePosition = locked ? .imageLeading : .noImage
+        sendButton.setAccessibilityLabel(locked ? SendFace.locked.spoken : nil)
+        if gated {
+            editor.placeholder = ProSteering.lockedHint
+        } else if ProAccess.shared.steeringIsPro, !ProAccess.shared.isPro, let endsAt = ProAccess.shared.proWeekEndsAt {
+            editor.placeholder = ProSteering.weekHint(endsAt: endsAt)
+        } else {
+            editor.placeholder = Localized.text("Message… (/ for commands)")
+        }
     }
 
     @available(*, unavailable)

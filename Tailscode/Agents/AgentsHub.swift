@@ -140,7 +140,7 @@ final class AgentsHub {
 
     func approve(_ key: String, allow: Bool) async -> AgentTower.Reply {
         guard !isDemo else { return await Self.demoReply() }
-        guard SteerGate.mayProceed() else { return .failed(ProSteering.requirement) }
+        guard !allow || SteerGate.mayProceed() else { return .failed(ProSteering.requirement) }
         return await tower.approve(key, allow: allow)
     }
 

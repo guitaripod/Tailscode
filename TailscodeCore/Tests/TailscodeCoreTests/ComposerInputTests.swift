@@ -443,13 +443,24 @@ private func shelf() -> MentionShelf {
         #expect(SendFace.read(holdsWords: false, busy: false, editingQueued: true) == .takeBack)
     }
 
+    @Test func aCopyThatMayNotSteerWearsTheLockOnlyWhereAPressWouldSend() {
+        #expect(SendFace.read(holdsWords: true, busy: false, editingQueued: false, steers: false) == .locked)
+        #expect(SendFace.read(holdsWords: true, busy: true, editingQueued: false, steers: false) == .locked)
+        #expect(SendFace.read(holdsWords: true, busy: true, editingQueued: true, steers: false) == .locked)
+        #expect(SendFace.read(holdsWords: false, busy: true, editingQueued: false, steers: false) == .stop)
+        #expect(SendFace.read(holdsWords: false, busy: false, editingQueued: true, steers: false) == .takeBack)
+        #expect(SendFace.read(holdsWords: false, busy: false, editingQueued: false, steers: false) == .idle)
+        #expect(SendFace.locked.acts)
+        #expect(!SendFace.locked.launches)
+    }
+
     @Test func onlyIdleDoesNothingAndOnlyWordsLaunch() {
         let still = SendFace.allCases.filter { !$0.acts }
         #expect(still == [.idle])
         let launching = SendFace.allCases.filter { $0.launches }
         #expect(launching == [.send, .queue])
         let symbols = Set(SendFace.allCases.filter { $0 != .idle }.map(\.symbol))
-        #expect(symbols.count == 5)
+        #expect(symbols.count == 6)
     }
 }
 

@@ -166,6 +166,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     private func build() {
+        followSteering()
         backgroundColor = .clear
 
         bar.translatesAutoresizingMaskIntoConstraints = false
@@ -226,7 +227,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         }
         textView.translatesAutoresizingMaskIntoConstraints = false
 
-        placeholder.text = lane.placeholder
+        placeholder.text = shownPlaceholder
         placeholder.font = Theme.Ramp.font(.answer)
         placeholder.textColor = Theme.Color.tertiaryLabel
         placeholder.translatesAutoresizingMaskIntoConstraints = false
@@ -472,11 +473,11 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         guard animated else {
             paintLaneSwitch()
             updateSendButton()
-            placeholder.text = lane.placeholder
+            placeholder.text = shownPlaceholder
             return
         }
         UIView.transition(with: placeholder, duration: 0.22, options: .transitionCrossDissolve) {
-            self.placeholder.text = self.lane.placeholder
+            self.placeholder.text = self.shownPlaceholder
         }
         laneButton.imageView?.transform = CGAffineTransform(scaleX: 0.6, y: 0.6)
         UIView.animate(
@@ -694,17 +695,55 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     private func updateSendButton() {
         let hasText = holdsWords || carriesAttachments
         let live = hasText || isSending
+        let locked = hasText && SteerGate.showsLock
         var config = Theme.Glass.buttonConfiguration(prominent: live)
         config.cornerStyle = .capsule
         config.image = isSending
             ? nil
             : UIImage(
-                systemName: lane.needsRenderer ? lane.symbol : "arrow.up",
+                systemName: locked ? SendFace.locked.symbol : lane.needsRenderer ? lane.symbol : "arrow.up",
                 withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .bold))
         sendButton.configuration = config
         sendWork.show(isSending, on: sendButton)
         sendButton.isEnabled = hasText && !isSending
-        sendButton.accessibilityLabel = lane.sendLabel
+        sendButton.accessibilityLabel = locked ? SendFace.locked.spoken : lane.sendLabel
+    }
+
+    /// The send control, where the Pro sheet grows from when a send needs Pro.
+    var sendControl: UIView { sendButton }
+
+    /// What the empty box says at rest: that watching is free on a copy whose sending is part of Pro, the end of its
+    /// Pro week while that runs, otherwise the lane's own sentence.
+    private var shownPlaceholder: String {
+        guard !lane.needsRenderer else { return lane.placeholder }
+        if SteerGate.showsLock { return ProSteering.lockedHint }
+        if ProAccess.shared.steeringIsPro, !ProAccess.shared.isPro, let endsAt = ProAccess.shared.proWeekEndsAt {
+            return ProSteering.weekHint(endsAt: endsAt)
+        }
+        return lane.placeholder
+    }
+
+    /// Redraws the lock and the resting sentence when Pro, the week or the demo world changes.
+    private func followSteering() {
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(steeringChanged), name: ProAccess.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(steeringChanged), name: ConnectionController.didChange, object: nil)
+        placeholder.adjustsFontSizeToFitWidth = true
+        placeholder.minimumScaleFactor = 0.72
+    }
+
+    @objc private func steeringChanged() {
+        if !dictation.isOpen { placeholder.text = shownPlaceholder }
+        textView.accessibilityHint = SteerGate.showsLock ? ProSteering.lockedHint : nil
+        updateSendButton()
+    }
+
+    /// A send the lock held back: the lock nods once and the Pro sheet takes over.
+    func refuseSend() {
+        Theme.Haptics.tap()
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        sendButton.imageView?.addSymbolEffect(.bounce, options: .nonRepeating)
     }
 
     @objc private func sendTapped() {
@@ -829,7 +868,7 @@ extension HomeComposerBar: DictationComposerHost {
     func dictationSend() { sendTapped() }
 
     func dictationSetListening(_ listening: Bool) {
-        placeholder.text = listening ? DictationReading.listeningPlaceholder : lane.placeholder
+        placeholder.text = listening ? DictationReading.listeningPlaceholder : shownPlaceholder
         UIView.animate(withDuration: 0.2) { self.auraHost.alpha = listening ? 0 : 1 }
         if !listening { paintInk(force: true) }
     }

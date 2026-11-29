@@ -69,6 +69,7 @@ final class MasterComposerBar: UIView, UITextViewDelegate {
         send.translatesAutoresizingMaskIntoConstraints = false
         send.accessibilityLabel = Localized.text("Send")
         send.addAction(UIAction { [weak self] _ in self?.submit() }, for: .touchUpInside)
+        NotificationCenter.default.addObserver(self, selector: #selector(steeringChanged), name: ProAccess.didChange, object: nil)
 
         [pill, textView, placeholder, send].forEach(field.addSubview)
         heightConstraint = textView.heightAnchor.constraint(equalToConstant: 44)
@@ -128,14 +129,26 @@ final class MasterComposerBar: UIView, UITextViewDelegate {
 
     private func submit() {
         let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !words.isEmpty, !busy, SteerGate.steer({ [weak self] in self?.submit() }) else { return }
+        guard !words.isEmpty, !busy else { return }
+        guard SteerGate.steer(source: send, { [weak self] in self?.submit() }) else {
+            Theme.Haptics.tap()
+            if !UIAccessibility.isReduceMotionEnabled { send.imageView?.addSymbolEffect(.bounce, options: .nonRepeating) }
+            return
+        }
         Theme.Haptics.tap()
         onSend?(words)
     }
 
+    @objc private func steeringChanged() { sync() }
+
     private func sync() {
         placeholder.isHidden = !text.isEmpty
         send.isEnabled = !busy && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let locked = SteerGate.showsLock && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        send.configuration?.image = UIImage(
+            systemName: locked ? SendFace.locked.symbol : "arrow.up",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .bold))
+        send.accessibilityLabel = locked ? SendFace.locked.spoken : Localized.text("Send")
         send.configuration?.showsActivityIndicator = busy
         let width = max(textView.bounds.width, 120)
         let fitted = textView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height

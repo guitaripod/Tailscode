@@ -11,6 +11,9 @@ enum SteerGate {
 
     static var isOpen: Bool { ProAccess.shared.canSteer || ServerDirectory.shared.isDemoMode }
 
+    /// Whether a control that steers wears the lock now: the week is spent and Pro is not held.
+    static var showsLock: Bool { !isOpen && !ProAccess.shared.canStartProWeek }
+
     /// Whether a steer may go ahead now, starting the week of a copy that never had one. For callers with no window to
     /// open: a notification's button.
     static func mayProceed() -> Bool {

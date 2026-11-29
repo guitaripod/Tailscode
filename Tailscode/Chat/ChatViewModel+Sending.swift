@@ -407,13 +407,18 @@ extension ChatViewModel {
     func answerFromNotice(
         _ permission: PermissionRequest, decision: PermissionDecision
     ) async throws -> PermissionAnswer.Outcome {
-        guard SteerGate.mayProceed() else { throw SteerRefused() }
+        guard decision == .reject || SteerGate.mayProceed() else { throw SteerRefused() }
         return try await PermissionAnswer.answer(
             permission, decision: decision, through: conversation, backend: nil)
     }
 
     func respond(to permission: PermissionRequest, decision: PermissionDecision) {
-        guard SteerGate.steer({ [weak self] in self?.respond(to: permission, decision: decision) }) else { return }
+        guard
+            decision == .reject
+                || SteerGate.steer(
+                    lead: .decision(permission.title ?? permission.toolName ?? "", isCommand: true),
+                    { [weak self] in self?.respond(to: permission, decision: decision) })
+        else { return }
         MidgarLog.info(
             "permission \(permission.toolName ?? "?") -> \(decision.rawValue)", category: .chat)
         Task {
@@ -430,7 +435,11 @@ extension ChatViewModel {
     /// (which a direct call would be refused for), echoes locally, and reads back
     /// as what the user actually said.
     func answerQuestion(_ question: QuestionRequest, answers: [[String]]) {
-        guard SteerGate.steer({ [weak self] in self?.answerQuestion(question, answers: answers) }) else {
+        guard
+            SteerGate.steer(
+                lead: .decision(question.questions.first?.question ?? "", isCommand: false),
+                { [weak self] in self?.answerQuestion(question, answers: answers) })
+        else {
             onQuestionFailed?(question.id)
             return
         }

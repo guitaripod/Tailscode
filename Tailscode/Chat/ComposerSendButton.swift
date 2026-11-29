@@ -61,7 +61,7 @@ final class ComposerSendButton: SlopButton {
         switch face {
         case .idle, .takeBack: return Theme.Color.separator
         case .stop: return Theme.Color.danger
-        case .send, .queue, .save: return Theme.Color.accent
+        case .send, .queue, .save, .locked: return Theme.Color.accent
         }
     }
 
@@ -84,22 +84,35 @@ final class ComposerSendButton: SlopButton {
         guard next != face else { return }
         let previous = face
         guard animated, window != nil, !UIAccessibility.isReduceMotionEnabled, !launching else {
+            if previous == .locked, next.tone == .accent, window != nil { Theme.Haptics.success() }
             apply(next)
             return
         }
         self.face = next
         isEnabled = next.acts
         accessibilityLabel = next.spoken
+        let opens = previous == .locked && next.tone == .accent
         if previous.symbol == next.symbol {
             glyph.image = Self.image(next)
         } else if let image = Self.image(next) {
-            glyph.setSymbolImage(image, contentTransition: .replace.downUp)
+            glyph.setSymbolImage(image, contentTransition: opens ? .replace.upUp : .replace.downUp)
         }
         UIView.animate(withDuration: 0.2, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
             self.plate.backgroundColor = Self.fill(next)
             self.glyph.tintColor = Self.ink(next)
         }
         if previous == .idle, next.tone == .accent { spring(from: 0.84) }
+        if opens {
+            spring(from: 0.7)
+            Theme.Haptics.success()
+        }
+    }
+
+    /// A press the lock held back: the lock nods once, so the press visibly landed, and the Pro sheet takes over.
+    func refuse() {
+        Theme.Haptics.tap()
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        glyph.addSymbolEffect(.bounce, options: .nonRepeating)
     }
 
     private func spring(from scale: CGFloat) {

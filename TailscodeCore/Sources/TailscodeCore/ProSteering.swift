@@ -1,7 +1,8 @@
 import Foundation
 
-/// Who may steer an agent from this copy: send a prompt, approve or deny a tool call, answer a question, start a chat or a
-/// Master's task (D48).
+/// Who may steer an agent from this copy: send a prompt, approve a tool call, answer a question, start a chat or a Master's
+/// task (D48). Denying a tool call and skipping a question stay free everywhere (D50): a refusal runs nothing, and stopping
+/// an agent is never behind the price.
 ///
 /// A copy first downloaded from 2.0 on watches every session for free, its transcripts, the Agents board, its Live Activity
 /// and its notifications, and steers them with Pro or during its Pro week, which its first steer starts. Every copy
@@ -44,6 +45,25 @@ public enum ProSteering: Sendable {
         Localized.text(
             "Watching every session stays free. Sending, approving and answering from iPhone and Mac is part of Tailscode Pro.")
     }
+
+    /// What the empty prompt box says on a copy that may not steer: watching is the free part.
+    public static var lockedHint: String { Localized.text("Watching is free. Sending is part of Pro.") }
+
+    /// What the empty prompt box says while the Pro week of such a copy runs: its end, as a date.
+    public static func weekHint(endsAt: Date) -> String {
+        Localized.text("Your Pro week runs until %@", ProWeek.endDateText(endsAt))
+    }
+
+    /// What the Pro sheet leads with when an approval or an answer brought somebody there.
+    public static var decisionHeadline: String { Localized.text("Decide from anywhere") }
+
+    public static var decisionPitch: String {
+        Localized.text(
+            "Nothing runs until you decide. Approving and answering on every session, from iPhone and Mac, is part of Tailscode Pro.")
+    }
+
+    /// The line above the command an agent is waiting on, on the Pro sheet.
+    public static var decisionWaiting: String { Localized.text("Waiting for you") }
 
     /// What a steer that cannot open the Pro sheet says instead: a notification reply, Siri, a control.
     public static var requirement: String {

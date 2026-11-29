@@ -16,9 +16,10 @@ enum NoticeActionID {
 
     static func choice(_ index: Int) -> String { "\(choicePrefix)\(index)" }
 
-    /// Whether the button steers an agent (`ProSteering`): every one but opening the notice.
+    /// Whether the button steers an agent (`ProSteering`): every one but opening the notice and denying, since a denial
+    /// runs nothing and stopping an agent is never behind the price.
     static func steers(_ action: String) -> Bool {
-        [approve, deny, reply, retry, answer].contains(action) || action.hasPrefix(choicePrefix)
+        [approve, reply, retry, answer].contains(action) || action.hasPrefix(choicePrefix)
     }
 
     /// The category of a notice that has nothing to be done with: no chat to reply to, no request

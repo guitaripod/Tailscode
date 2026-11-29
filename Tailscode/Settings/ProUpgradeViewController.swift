@@ -25,6 +25,9 @@ final class ProUpgradeViewController: UIViewController {
     private let placement: MidgarSignal.Placement
     private var hasReportedShown = false
     private let onAccess: (() -> Void)?
+    /// Set once what brought the person here has been carried on, so a purchase and the store's own news of it never
+    /// run it twice.
+    private var hasCarriedOn = false
 
     /// Which perk brought somebody here, so the sheet leads with the thing they touched rather than
     /// the general case.
@@ -32,6 +35,17 @@ final class ProUpgradeViewController: UIViewController {
         case general
         case delegate
         case steer
+        /// An approval or an answer that needs Pro, with what the agent is waiting on, shown whole; a command is set in
+        /// the code face, a question in the reading one.
+        case decision(String, isCommand: Bool)
+
+        /// Whether a press that needs Pro brought the sheet up, so it opens tall enough to show the way to Pro.
+        var asksForAction: Bool {
+            switch self {
+            case .general, .delegate: false
+            case .steer, .decision: true
+            }
+        }
     }
 
     /// - Parameters:
@@ -47,16 +61,20 @@ final class ProUpgradeViewController: UIViewController {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
+    /// - Parameter source: the control that was pressed; the sheet grows out of it and goes back into it.
     static func present(
         from presenter: UIViewController, lead: Lead = .general, placement: MidgarSignal.Placement,
-        onAccess: (() -> Void)? = nil
+        source: UIView? = nil, onAccess: (() -> Void)? = nil
     ) {
         let nav = UINavigationController(
             rootViewController: ProUpgradeViewController(lead: lead, placement: placement, onAccess: onAccess))
+        if let source, source.window != nil, !UIAccessibility.isReduceMotionEnabled {
+            nav.preferredTransition = .zoom { [weak source] _ in source?.window == nil ? nil : source }
+        }
         if let sheet = nav.sheetPresentationController {
             sheet.detents = [.medium(), .large()]
             sheet.prefersGrabberVisible = true
-            if ProAccess.shared.canStartProWeek { sheet.selectedDetentIdentifier = .large }
+            if ProAccess.shared.canStartProWeek || lead.asksForAction { sheet.selectedDetentIdentifier = .large }
         }
         presenter.present(nav, animated: true)
     }
@@ -102,6 +120,10 @@ final class ProUpgradeViewController: UIViewController {
 
     @objc private func proStateChanged() {
         guard ProAccess.shared.isPro else { return }
+        if onAccess != nil, !hasCarriedOn, presentingViewController != nil {
+            finishWithAccess()
+            return
+        }
         priceNoteLabel.isHidden = true
         purchaseButton.isHidden = true
         restoreButton.isHidden = true
@@ -114,6 +136,7 @@ final class ProUpgradeViewController: UIViewController {
         case .general: "sparkles"
         case .delegate: DelegateEntryPoint.symbol
         case .steer: ProSteering.perk.symbol
+        case .decision: "checkmark.shield"
         }
     }
 
@@ -122,6 +145,7 @@ final class ProUpgradeViewController: UIViewController {
         case .general: ProPersonalDetails.headline(facts, isPro: isPro)
         case .delegate: DelegateProGate.requirement
         case .steer: ProSteering.headline
+        case .decision: ProSteering.decisionHeadline
         }
     }
 
@@ -130,7 +154,34 @@ final class ProUpgradeViewController: UIViewController {
         case .general: ProPersonalDetails.subline(facts, isPro: isPro)
         case .delegate: DelegateProGate.pitch
         case .steer: ProSteering.pitch
+        case .decision: ProSteering.decisionPitch
         }
+    }
+
+    /// The command an agent is waiting on, in a plate under the headline, so the person sees what their press would
+    /// have let through; nil for every other lead.
+    private var waitingPlate: UIView? {
+        guard case .decision(let command, let isCommand) = lead, !command.isEmpty else { return nil }
+        let caption = UILabel()
+        caption.text = ProSteering.decisionWaiting.uppercased(with: .current)
+        caption.font = Theme.Ramp.font(.panelFootnote)
+        caption.textColor = Theme.Color.secondaryLabel
+        let words = UILabel()
+        words.text = command
+        words.font = Theme.Ramp.font(isCommand ? .code : .answer)
+        words.textColor = Theme.Color.label
+        words.numberOfLines = 0
+        let column = UIStackView(arrangedSubviews: [caption, words])
+        column.axis = .vertical
+        column.spacing = 4
+        column.isLayoutMarginsRelativeArrangement = true
+        column.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14)
+        column.backgroundColor = Theme.Color.groupedSurface
+        column.layer.cornerRadius = 12
+        column.layer.cornerCurve = .continuous
+        column.isAccessibilityElement = true
+        column.accessibilityLabel = "\(ProSteering.decisionWaiting): \(command)"
+        return column
     }
 
     private func build() {
@@ -163,7 +214,7 @@ final class ProUpgradeViewController: UIViewController {
         heroBody.textAlignment = .center
         heroBody.numberOfLines = 0
 
-        let heroStack = UIStackView(arrangedSubviews: [heroIcon, heroTitle, heroBody])
+        let heroStack = UIStackView(arrangedSubviews: [heroIcon, heroTitle, heroBody] + [waitingPlate].compactMap { $0 })
         heroStack.axis = .vertical
         heroStack.spacing = Theme.Spacing.s
         heroStack.translatesAutoresizingMaskIntoConstraints = false
@@ -289,6 +340,8 @@ final class ProUpgradeViewController: UIViewController {
 
     /// Closes the sheet and carries on with whatever brought the person here.
     private func finishWithAccess() {
+        guard !hasCarriedOn else { return }
+        hasCarriedOn = true
         let onAccess = onAccess
         dismiss(animated: true) { onAccess?() }
     }
