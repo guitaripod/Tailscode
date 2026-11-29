@@ -18,6 +18,14 @@ extension NeuralBrainModel {
         return effects
     }
 
+    /// Whether a hand on the list or the account changes anything in the model: a running turn
+    /// that is still being followed stops being followed, and nothing else does. A client asks
+    /// before it reports a scroll (`NeuralBrowse.Action.scrolled`), so a wheel turned over a
+    /// settled turn, or over one that has already been let go, runs no action and draws nothing
+    /// again: reported for every notch, each one brought the readout, the head and the row's
+    /// layout to a model that had not changed.
+    public var scrollStopsFollowing: Bool { browseState.list.isFollowing }
+
     /// The effects the model itself raised since the client last asked, such as scrolling a list
     /// that follows a running turn to its newest step.
     public mutating func drainBrowseEffects() -> [NeuralBrowse.Effect] {
