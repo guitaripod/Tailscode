@@ -6,6 +6,11 @@ import Testing
 @testable import TailscodeCore
 
 private let noon = Date(timeIntervalSince1970: 1_800_000_000)
+private let utc: RangeClock = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "UTC") ?? .current
+    return RangeClock(calendar: calendar, locale: Locale(identifier: "en_GB"))
+}()
 
 private func commit(
     _ hash: String, _ subject: String, minutesAgo: Double, session: String = "s1",
@@ -303,11 +308,11 @@ struct ShippedRankingTests {
 struct ShippedSpotlightTests {
     @Test("each commit is one item whose identifier is its chat's own link, newest first")
     func items() throws {
-        let items = ShippedSpotlight.items(index(history), now: noon)
+        let items = ShippedSpotlight.items(index(history), now: noon, clock: utc)
         #expect(items.count == 4)
         let first = try #require(items.first)
         #expect(first.title == "Make the sidebar chat menu compact")
-        #expect(first.detail == "menu is too tall · Tailscode · not pushed · 10m ago")
+        #expect(first.detail == "menu is too tall · Tailscode · not pushed · 15 Jan")
         #expect(first.keywords.prefix(3) == ["e8fce608", "e8fce60833", "Tailscode"])
         #expect(first.keywords.contains("SidebarMenu.swift"))
         #expect(first.identifier == "tailscode://session/s3?profile=arch&commit=e8fce60833")
@@ -330,6 +335,14 @@ struct ShippedSpotlightTests {
         let one = ShippedSpotlight.items(index(history), now: noon)
         #expect(ShippedSpotlight.digest(one) == ShippedSpotlight.digest(ShippedSpotlight.items(index(history), now: noon)))
         #expect(ShippedSpotlight.digest(one) != ShippedSpotlight.digest(Array(one.dropFirst())))
+    }
+
+    @Test("the digest is the same in every process and every hour, because a device keeps the last one it told")
+    func digestOutlivesTheProcess() {
+        #expect(ShippedSpotlight.digest([]) == "7fbc907b4bc9bf0")
+        let now = ShippedSpotlight.items(index(history), now: noon, clock: utc)
+        let later = ShippedSpotlight.items(index(history), now: noon.addingTimeInterval(3 * 3600), clock: utc)
+        #expect(ShippedSpotlight.digest(now) == ShippedSpotlight.digest(later))
     }
 
     @Test("a fresh reading of the fleet is announced, and a held one is not")

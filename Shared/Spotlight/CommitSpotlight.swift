@@ -14,7 +14,6 @@ import UniformTypeIdentifiers
 /// device by being indexed.
 @MainActor
 enum CommitSpotlight {
-    private static var told: String?
     private static var lastAsked: Date?
     private static var listening: NSObjectProtocol?
 
@@ -39,21 +38,26 @@ enum CommitSpotlight {
     }
 
     /// Tells the system's search what Shipped holds now, unless it already knows exactly that.
+    ///
+    /// The items, their digest and the system's own records are made away from the main thread:
+    /// fifteen hundred commits cost an iPhone XS's main thread a quarter of a second, six seconds
+    /// into every launch. What was told outlives the process, because every launch used to delete
+    /// the whole domain and write it again; an unchanged fleet is told again after a day all the
+    /// same, in case the system let the index go.
     static func tell() {
         guard let index = ShippedDesk.shared.held, index.answers else { return }
-        let items = ShippedSpotlight.items(index)
-        let digest = ShippedSpotlight.digest(items)
-        guard digest != told else { return }
-        told = digest
-        Task { @MainActor in
+        Task.detached(priority: .utility) {
+            let items = ShippedSpotlight.items(index)
+            let digest = ShippedSpotlight.digest(items)
+            guard await claim(digest) else { return }
             let store = CSSearchableIndex.default()
             do {
-                try await store.deleteSearchableItems(
-                    withDomainIdentifiers: [ShippedSpotlight.domain])
+                try await store.deleteSearchableItems(withDomainIdentifiers: [ShippedSpotlight.domain])
                 try await store.indexSearchableItems(items.map(searchable))
+                await settle(digest)
                 MidgarLog.info("spotlight holds \(items.count) commits", category: .session)
             } catch {
-                told = nil
+                await release(digest)
                 MidgarLog.error(
                     "spotlight refused \(items.count) commits: \(error.localizedDescription)",
                     category: .session)
@@ -61,7 +65,43 @@ enum CommitSpotlight {
         }
     }
 
-    static func searchable(_ item: ShippedSpotlight.Item) -> CSSearchableItem {
+    private static var telling: String?
+    private static let toldKey = "tailscode.spotlight.told"
+    private static let toldAtKey = "tailscode.spotlight.toldAt"
+    private static let retellAfter: TimeInterval = 86_400
+
+    /// Whether the index should be told `digest` now: not while the same reading is on its way,
+    /// and not when it was told within the day.
+    private static func claim(_ digest: String) -> Bool {
+        guard telling != digest else { return false }
+        let defaults = UserDefaults.standard
+        if defaults.string(forKey: toldKey) == digest,
+            Date().timeIntervalSince1970 - defaults.double(forKey: toldAtKey) < retellAfter
+        {
+            return false
+        }
+        telling = digest
+        return true
+    }
+
+    private static func settle(_ digest: String) {
+        if telling == digest { telling = nil }
+        UserDefaults.standard.set(digest, forKey: toldKey)
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: toldAtKey)
+    }
+
+    private static func release(_ digest: String) {
+        if telling == digest { telling = nil }
+    }
+
+    /// Forgets what the index was told, so the next reading is told whatever it says.
+    static func forget() {
+        telling = nil
+        UserDefaults.standard.removeObject(forKey: toldKey)
+        UserDefaults.standard.removeObject(forKey: toldAtKey)
+    }
+
+    nonisolated static func searchable(_ item: ShippedSpotlight.Item) -> CSSearchableItem {
         let attributes = CSSearchableItemAttributeSet(contentType: .text)
         attributes.title = item.title
         attributes.contentDescription = item.detail

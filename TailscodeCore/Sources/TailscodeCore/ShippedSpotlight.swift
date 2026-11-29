@@ -26,7 +26,12 @@ public enum ShippedSpotlight {
         public let profileID: String
     }
 
-    public static func items(_ index: ShippedSearch.Index, now: Date = Date()) -> [Item] {
+    /// The items for what the fleet shipped, newest first. A commit's day is written as a date,
+    /// never as an age: an index keeps the words it was told for days, and "10m ago" in it would be
+    /// wrong by the next hour (and would change what is told every time it is asked).
+    public static func items(
+        _ index: ShippedSearch.Index, now: Date = Date(), clock: RangeClock = .current
+    ) -> [Item] {
         let namesServer = Set(index.entries.map(\.profileID)).count > 1
         return index.entries.prefix(mostItems).compactMap { entry in
             let commit = entry.commit
@@ -35,7 +40,7 @@ public enum ShippedSpotlight {
             var detail = [commit.title, commit.project]
             if namesServer { detail.append(entry.profileName) }
             detail.append(ShippedReach(commit).words)
-            detail.append(GitState.age(commit.at, now: now))
+            detail.append(clock.day(commit.at, now: now))
             var keywords = [commit.short, commit.hash, commit.project]
             keywords.append(contentsOf: commit.paths.prefix(8).map { ($0 as NSString).lastPathComponent })
             return Item(
@@ -75,15 +80,24 @@ public enum ShippedSpotlight {
     }
 
     /// One string that changes when what would be indexed does, so an unchanged fleet is not
-    /// indexed again.
+    /// indexed again. It is the same in every process (FNV-1a over the words), because a device
+    /// keeps the last one it told across launches; Swift's `Hasher` is seeded anew in each.
     public static func digest(_ items: [Item]) -> String {
-        var hasher = Hasher()
-        hasher.combine(items.count)
-        for item in items {
-            hasher.combine(item.identifier)
-            hasher.combine(item.title)
-            hasher.combine(item.detail)
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        func mix<S: Sequence>(_ bytes: S) where S.Element == UInt8 {
+            for byte in bytes {
+                hash ^= UInt64(byte)
+                hash = hash &* 0x0000_0100_0000_01b3
+            }
+            hash ^= 0xff
+            hash = hash &* 0x0000_0100_0000_01b3
         }
-        return String(hasher.finalize())
+        mix(String(items.count).utf8)
+        for item in items {
+            mix(item.identifier.utf8)
+            mix(item.title.utf8)
+            mix(item.detail.utf8)
+        }
+        return String(hash, radix: 16)
     }
 }

@@ -289,12 +289,14 @@
                 let word = argument.isEmpty ? "the" : argument
                 Task { @MainActor in
                     _ = await ShippedDesk.shared.index(sources: ShippedSearch.Source.fleet())
+                    CommitSpotlight.forget()
                     CommitSpotlight.tell()
                     try? await Task.sleep(for: .seconds(6))
                     CommitSpotlight.verify(word: word)
                 }
                 say("SPOTLIGHTCHECK \(word)")
             case "spotlightclear":
+                CommitSpotlight.forget()
                 CSSearchableIndex.default().deleteSearchableItems(
                     withDomainIdentifiers: [ShippedSpotlight.domain]) { _ in }
                 say("SPOTLIGHTCLEAR")
