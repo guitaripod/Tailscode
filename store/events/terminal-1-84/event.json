@@ -1,0 +1,106 @@
+{
+  "referenceName": "Terminal, Masters, Outer Rim — Dec 2026",
+  "badge": "MAJOR_UPDATE",
+  "purpose": "ATTRACT_NEW_USERS",
+  "priority": "HIGH",
+  "primaryLocale": "en-US",
+  "deepLink": "tailscode://settings/appearance",
+  "purchaseRequirement": "NO_COST_ASSOCIATED",
+  "schedule": {
+    "publishStart": "2026-11-30T09:00:00Z",
+    "eventStart": "2026-12-02T09:00:00Z",
+    "eventEnd": "2027-01-01T09:00:00Z"
+  },
+  "localizations": {
+    "en-US": {
+      "name": "A Terminal in Your Pocket",
+      "shortDescription": "Your computer's shell, Masters and Outer Rim.",
+      "longDescription": "Open your login shell on your own computer, give a machine a standing role with Masters, and chat under a starfield."
+    },
+    "da": {
+      "name": "En terminal i lommen",
+      "shortDescription": "Din computers shell, Masters og Outer Rim.",
+      "longDescription": "Åbn din login-shell på din egen computer, giv en maskine en fast rolle med Masters, og chat under stjernerne."
+    },
+    "de-DE": {
+      "name": "Ein Terminal in der Tasche",
+      "shortDescription": "Die Shell deines Rechners, Masters und Outer Rim.",
+      "longDescription": "Öffne deine Login-Shell auf dem eigenen Rechner, gib einer Maschine mit Masters eine feste Rolle, chatte unter Sternen."
+    },
+    "en-AU": {
+      "name": "A Terminal in Your Pocket",
+      "shortDescription": "Your computer's shell, Masters and Outer Rim.",
+      "longDescription": "Open your login shell on your own computer, give a machine a standing role with Masters, and chat under a starfield."
+    },
+    "en-GB": {
+      "name": "A Terminal in Your Pocket",
+      "shortDescription": "Your computer's shell, Masters and Outer Rim.",
+      "longDescription": "Open your login shell on your own computer, give a machine a standing role with Masters, and chat under a starfield."
+    },
+    "es-ES": {
+      "name": "Una terminal en tu bolsillo",
+      "shortDescription": "La shell de tu ordenador, Masters y Outer Rim.",
+      "longDescription": "Abre tu shell en tu propio ordenador, da a una máquina un papel fijo con Masters y chatea bajo las estrellas."
+    },
+    "es-MX": {
+      "name": "Una terminal en tu bolsillo",
+      "shortDescription": "La shell de tu computadora, Masters y Outer Rim.",
+      "longDescription": "Abre tu shell en tu propia computadora, da a una máquina un papel fijo con Masters y chatea bajo las estrellas."
+    },
+    "fi": {
+      "name": "Pääte taskussasi",
+      "shortDescription": "Tietokoneesi komentotulkki, Masters ja Outer Rim.",
+      "longDescription": "Avaa kirjautumiskuoresi omalla tietokoneellasi, anna koneelle pysyvä rooli Mastersilla ja keskustele tähtien alla."
+    },
+    "fr-FR": {
+      "name": "Un terminal dans la poche",
+      "shortDescription": "Votre shell, Masters et le thème Outer Rim.",
+      "longDescription": "Ouvrez votre shell sur votre ordinateur, donnez un rôle fixe à une machine avec Masters et discutez sous les étoiles."
+    },
+    "it": {
+      "name": "Un terminale in tasca",
+      "shortDescription": "La shell del tuo computer, Masters e Outer Rim.",
+      "longDescription": "Apri la tua shell sul tuo computer, dai a una macchina un ruolo fisso con Masters e chatta sotto un cielo di stelle."
+    },
+    "ja": {
+      "name": "ポケットにターミナルを",
+      "shortDescription": "自分のコンピュータのシェル、Masters、Outer Rim。",
+      "longDescription": "自分のコンピュータのログインシェルを開き、Mastersでマシンに常設の役割を与え、星空の下でチャットできます。"
+    },
+    "ko": {
+      "name": "주머니 속 터미널",
+      "shortDescription": "내 컴퓨터의 셸, Masters, 그리고 Outer Rim.",
+      "longDescription": "내 컴퓨터의 로그인 셸을 열고, Masters로 기기에 상시 역할을 맡기고, 별빛 아래에서 채팅하세요."
+    },
+    "no": {
+      "name": "En terminal i lommen",
+      "shortDescription": "Datamaskinens skall, Masters og Outer Rim.",
+      "longDescription": "Åpne innloggingsskallet på din egen datamaskin, gi en maskin en fast rolle med Masters og chat under stjernene."
+    },
+    "pl": {
+      "name": "Terminal w kieszeni",
+      "shortDescription": "Powłoka Twojego komputera, Masters i Outer Rim.",
+      "longDescription": "Otwórz powłokę logowania na własnym komputerze, daj maszynie stałą rolę dzięki Masters i rozmawiaj pod gwiazdami."
+    },
+    "pt-BR": {
+      "name": "Um terminal no seu bolso",
+      "shortDescription": "O shell do seu computador, Masters e Outer Rim.",
+      "longDescription": "Abra seu shell no seu próprio computador, dê a uma máquina um papel fixo com Masters e converse sob as estrelas."
+    },
+    "sv": {
+      "name": "En terminal i fickan",
+      "shortDescription": "Din dators skal, Masters och Outer Rim.",
+      "longDescription": "Öppna ditt inloggningsskal på din egen dator, ge en maskin en stående roll med Masters och chatta under stjärnorna."
+    },
+    "zh-Hans": {
+      "name": "口袋里的终端",
+      "shortDescription": "你电脑上的 Shell、Masters 和 Outer Rim。",
+      "longDescription": "打开你自己电脑上的登录 Shell，用 Masters 给机器一个常设角色，并在星空下聊天。"
+    },
+    "zh-Hant": {
+      "name": "口袋裡的終端機",
+      "shortDescription": "你電腦上的 Shell、Masters 與 Outer Rim。",
+      "longDescription": "打開你自己電腦上的登入 Shell，用 Masters 給機器一個常設角色，並在星空下聊天。"
+    }
+  }
+}

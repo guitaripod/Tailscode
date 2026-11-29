@@ -1,0 +1,77 @@
+{
+  "base": [
+    4,
+    6,
+    14
+  ],
+  "glows": [
+    [
+      0.5,
+      0.05,
+      0.42,
+      [
+        30,
+        62,
+        150
+      ],
+      0.75
+    ],
+    [
+      0.08,
+      0.95,
+      0.3,
+      [
+        60,
+        34,
+        130
+      ],
+      0.55
+    ],
+    [
+      0.95,
+      0.9,
+      0.28,
+      [
+        16,
+        90,
+        150
+      ],
+      0.5
+    ]
+  ],
+  "stars": 520,
+  "card": [
+    {
+      "raw": "fl-master",
+      "height": 1220,
+      "centre_x": 372,
+      "top": 210,
+      "angle": 6,
+      "color": "Silver"
+    },
+    {
+      "raw": "fl-agents",
+      "height": 1220,
+      "centre_x": 1548,
+      "top": 210,
+      "angle": -6,
+      "color": "Silver"
+    },
+    {
+      "raw": "fl-terminal",
+      "height": 1420,
+      "centre_x": 960,
+      "top": 84,
+      "color": "Silver"
+    }
+  ],
+  "details": [
+    {
+      "raw": "fl-terminal",
+      "height": 1940,
+      "centre_x": 540,
+      "top": 170,
+      "color": "Silver"
+    }
+  ]
+}
