@@ -199,7 +199,7 @@ final class GitStatusViewController: UIViewController {
             var place = row.folder
             if let original = row.original { place = String(localized: "was \(original)") }
             if self?.strata?.knowsOwners == true, row.staged {
-                place += (place.isEmpty ? "" : " · ") + String(localized: "staged")
+                place += (place.isEmpty ? "" : " · ") + Localized.text("staged")
             }
             content.secondaryText = place.isEmpty ? nil : place
             content.image = UIImage(
@@ -338,7 +338,7 @@ final class GitStatusViewController: UIViewController {
                 content.secondaryText = String(localized: "\(rows)")
                 content.textProperties.color = kind.tone.color
             case .now:
-                content.text = String(localized: "NOW")
+                content.text = Localized.text("NOW")
                 content.secondaryText = self.state.map { "+\(GitState.number($0.insertions)) −\(GitState.number($0.deletions))" }
             case .layer(let stratum):
                 content.text = stratum.title.uppercased()
@@ -369,7 +369,7 @@ final class GitStatusViewController: UIViewController {
     }
 
     private static func commitCount(_ count: Int) -> String {
-        count == 1 ? String(localized: "1 commit") : String(localized: "\(count) commits")
+        count == 1 ? Localized.text("1 commit") : Localized.text("%d commits", count)
     }
 
     private static func rowBackground() -> UIBackgroundConfiguration {
@@ -622,7 +622,7 @@ extension GitStatusViewController: UICollectionViewDelegate {
                 identifier: nil, previewProvider: { [weak self] in self?.diff(row) }
             ) { _ in
                 UIMenu(children: [
-                    UIAction(title: String(localized: "Copy Path"), image: UIImage(systemName: "doc.on.doc")) { _ in
+                    UIAction(title: Localized.text("Copy Path"), image: UIImage(systemName: "doc.on.doc")) { _ in
                         UIPasteboard.general.string = row.path
                     }
                 ])
@@ -635,7 +635,7 @@ extension GitStatusViewController: UICollectionViewDelegate {
             return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
                 UIMenu(children: [
                     UIAction(
-                        title: String(localized: "Open “\(maker.title)”"),
+                        title: Localized.text("Open “%@”", maker.title),
                         image: UIImage(systemName: "bubble.left.and.text.bubble.right")
                     ) { _ in self?.openChat(maker) }
                 ])
@@ -651,7 +651,7 @@ extension GitStatusViewController: UICollectionViewDelegate {
             identifier: nil, previewProvider: { [weak self] in self?.diff(row) }
         ) { [weak self] _ in
             var actions: [UIMenuElement] = [
-                UIAction(title: String(localized: "Copy Hash"), image: UIImage(systemName: "number")) { _ in
+                UIAction(title: Localized.text("Copy Hash"), image: UIImage(systemName: "number")) { _ in
                     UIPasteboard.general.string = row.hash
                 }
             ]

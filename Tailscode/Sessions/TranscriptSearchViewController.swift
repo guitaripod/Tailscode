@@ -207,7 +207,7 @@ final class TranscriptSearchViewController: UIViewController {
                     closest: shippedBoard.closest),
                 note: shippedNote(shippedBoard))
         case .said:
-            header.configure(title: String(localized: "Said"), note: nil)
+            header.configure(title: Localized.text("Said"), note: nil)
         }
     }
 
