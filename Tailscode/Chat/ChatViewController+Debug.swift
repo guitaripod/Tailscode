@@ -42,6 +42,16 @@ extension ChatViewController {
             viewModel.respond(to: request, decision: .once)
         }
 
+        /// `TAILSCODE_PRESS_ALLOW=<seconds>` presses Allow on the chat's waiting approval once the chat stands, the way a
+        /// finger would, so what the steering gate does with it can be seen and photographed on a device.
+        func pressAllowIfAsked() {
+            guard let wait = ProcessInfo.processInfo.environment["TAILSCODE_PRESS_ALLOW"] else { return }
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(Double(wait) ?? 3))
+                self?.tourAllowPermission()
+            }
+        }
+
         func tourAnswerQuestion(option: Int) async {
             await answerPendingQuestion(option: option)
         }
