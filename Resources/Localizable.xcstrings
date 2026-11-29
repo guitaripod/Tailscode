@@ -661572,6 +661572,312 @@
           }
         }
       }
+    },
+    "Pro's price goes up on %1$@": {
+      "comment": "Shown on Home and the Pro sheet before Pro's price rises. %1$@ is the day, for example December 15.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro's price goes up on %1$@"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prisen på Pro stiger den %1$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Preis von Pro steigt am %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El precio de Pro sube el %1$@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro:n hinta nousee %1$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le prix de Pro augmente le %1$@"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verð Pro hækkar %1$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il prezzo di Pro aumenta il %1$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro の価格は %1$@ に上がります"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 가격은 %1$@에 인상됩니다"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prisen på Pro øker %1$@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cena Pro wzrośnie %1$@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O preço do Pro sobe em %1$@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Priset för Pro höjs %1$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 的价格将于 %1$@ 上涨"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 的價格將於 %1$@ 調漲"
+          }
+        }
+      }
+    },
+    "Until then Pro is %1$@, one purchase that stays yours on iPhone and Mac.": {
+      "comment": "Home card body before Pro's price rises. %1$@ is today's price.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until then Pro is %1$@, one purchase that stays yours on iPhone and Mac."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indtil da koster Pro %1$@, et køb der forbliver dit på iPhone og Mac."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis dahin kostet Pro %1$@, ein einmaliger Kauf, der dir auf iPhone und Mac erhalten bleibt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasta entonces, Pro cuesta %1$@, una compra única que es tuya en iPhone y Mac."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siihen asti Pro maksaa %1$@. Se on yksi osto, joka pysyy sinulla iPhonella ja Macilla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D’ici là, Pro coûte %1$@, un achat unique qui vous reste acquis sur iPhone et Mac."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þangað til kostar Pro %1$@, eitt kaup sem verður þitt á iPhone og Mac."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fino ad allora Pro costa %1$@, un acquisto unico che resta tuo su iPhone e Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "それまでは Pro は %1$@ で、iPhone と Mac で使い続けられる買い切りです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그 전까지 Pro는 %1$@이며, iPhone과 Mac에서 계속 쓸 수 있는 한 번의 구매입니다."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inntil da koster Pro %1$@, ett kjøp som er ditt på iPhone og Mac."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do tego czasu Pro kosztuje %1$@, jednorazowy zakup, który zostaje Twój na iPhonie i Macu."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Até lá, o Pro custa %1$@, uma compra única que continua sua no iPhone e no Mac."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fram till dess kostar Pro %1$@, ett köp som stannar hos dig på iPhone och Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此之前 Pro 为 %1$@，一次性购买，在 iPhone 和 Mac 上归你所有。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此之前 Pro 為 %1$@，一次性購買，在 iPhone 和 Mac 上歸你所有。"
+          }
+        }
+      }
+    },
+    "Pro's price goes up on %1$@. Until then it is %2$@.": {
+      "comment": "Beside the purchase button before Pro's price rises. %1$@ is the day, %2$@ today's price.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro's price goes up on %1$@. Until then it is %2$@."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prisen på Pro stiger den %1$@. Indtil da koster den %2$@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Preis von Pro steigt am %1$@. Bis dahin kostet Pro %2$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El precio de Pro sube el %1$@. Hasta entonces es %2$@."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro:n hinta nousee %1$@. Siihen asti se maksaa %2$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le prix de Pro augmente le %1$@. D’ici là, il est de %2$@."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verð Pro hækkar %1$@. Þangað til kostar það %2$@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il prezzo di Pro aumenta il %1$@. Fino ad allora è %2$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro の価格は %1$@ に上がります。それまでは %2$@ です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 가격은 %1$@에 인상됩니다. 그 전까지는 %2$@입니다."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prisen på Pro øker %1$@. Inntil da er den %2$@."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cena Pro wzrośnie %1$@. Do tego czasu wynosi %2$@."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O preço do Pro sobe em %1$@. Até lá, ele é %2$@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Priset för Pro höjs %1$@. Fram till dess är det %2$@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 的价格将于 %1$@ 上涨。在此之前为 %2$@。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 的價格將於 %1$@ 調漲。在此之前為 %2$@。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

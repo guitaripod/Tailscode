@@ -15,6 +15,7 @@ final class ProInvitationCardView: NSView {
     private let notNowButton = NSButton()
     private let column = FillingStack()
     private var price: String?
+    private var showsNoteAlone = false
 
     init() {
         super.init(frame: .zero)
@@ -69,6 +70,8 @@ final class ProInvitationCardView: NSView {
         NotificationCenter.default.addObserver(
             self, selector: #selector(refresh), name: ProInvitation.didChange, object: nil)
         NotificationCenter.default.addObserver(
+            self, selector: #selector(refresh), name: ProPriceNote.didChange, object: nil)
+        NotificationCenter.default.addObserver(
             self, selector: #selector(refresh), name: ProAccess.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(applyTheme), name: MacTheme.Chrome.didRepaint, object: nil)
@@ -82,13 +85,23 @@ final class ProInvitationCardView: NSView {
     @objc func refresh() {
         let store = ProAccess.shared
         if store.isPro { ProInvitation.settle() }
-        let due = store.sellsPro && ProInvitation.isDue(isPro: store.isPro)
-        isHidden = !due
+        let invitationDue = store.sellsPro && ProInvitation.isDue(isPro: store.isPro)
+        let noteDue = ProPriceNote.isDue(
+            isPro: store.isPro, sellsPro: store.sellsPro, turns: ReviewPromptPolicy.successCount)
+        showsNoteAlone = noteDue && !invitationDue
+        isHidden = !(invitationDue || (showsNoteAlone && price != nil))
         let gift = ProInvitation.gift(canStartWeek: store.canStartProWeek)
-        title.stringValue = ProInvitation.title(ProPersonalDetails.Facts(turns: ReviewPromptPolicy.successCount))
-        body.stringValue = ProInvitation.body(gift)
-        acceptButton.title = ProInvitation.primaryAction(gift, price: price)
-        guard due, gift == .pro, price == nil else { return }
+        if showsNoteAlone, let price {
+            title.stringValue = ProPriceNote.title
+            body.stringValue = ProPriceNote.body(price: price)
+            acceptButton.title = ProInvitation.primaryAction(.pro, price: price)
+        } else {
+            title.stringValue = ProInvitation.title(ProPersonalDetails.Facts(turns: ReviewPromptPolicy.successCount))
+            let text = ProInvitation.body(gift)
+            body.stringValue = noteDue ? price.map { text + "\n\n" + ProPriceNote.purchaseLine(price: $0) } ?? text : text
+            acceptButton.title = ProInvitation.primaryAction(gift, price: price)
+        }
+        guard invitationDue && gift == .pro || noteDue, price == nil else { return }
         Task { @MainActor [weak self] in
             guard let product = await store.proProduct() else { return }
             self?.price = product.displayPrice
@@ -115,6 +128,11 @@ final class ProInvitationCardView: NSView {
     /// A copy that can still start its Pro week starts it here, on the person's press, and the invitation is answered;
     /// any other copy opens the Pro window.
     @objc private func accept() {
+        ProPriceNote.dismiss()
+        if showsNoteAlone {
+            onUnlock?()
+            return
+        }
         let servers = ServerDirectory.shared.savedProfiles.filter { !$0.id.hasPrefix(DemoWorld.profilePrefix) }.count
         if ProAccess.shared.startProWeek(servers: servers) {
             ProInvitation.settle()
@@ -124,6 +142,7 @@ final class ProInvitationCardView: NSView {
     }
 
     @objc private func notNow() {
-        ProInvitation.dismiss()
+        ProPriceNote.dismiss()
+        if !showsNoteAlone { ProInvitation.dismiss() }
     }
 }

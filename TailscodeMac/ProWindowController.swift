@@ -291,6 +291,9 @@ final class ProWindowController: NSWindowController {
         if let pro {
             purchase.title = Localized.text("Unlock Pro · %@", pro.displayPrice)
             purchase.setAction { [weak self] in self?.buy(pro) }
+            if ProPriceNote.appliesToPurchase(isPro: ProAccess.shared.isPro, sellsPro: ProAccess.shared.sellsPro) {
+                say(ProPriceNote.purchaseLine(price: pro.displayPrice))
+            }
         } else {
             purchase.title = Localized.text("Try again")
             purchase.setAction { [weak self] in Task { await self?.load() } }

@@ -70,6 +70,9 @@ extension HomeViewController {
             name: ProInvitation.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(proInvitationDidChange),
+            name: ProPriceNote.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(proInvitationDidChange),
             name: ProAccess.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(updateVideoMark),
@@ -167,6 +170,9 @@ extension HomeViewController {
 
     var proPrice: String? {
         if let price = Self.fetchedProPrice { return price }
+        #if DEBUG
+        if let price = ProcessInfo.processInfo.environment["TAILSCODE_DEBUG_PRICE"] { return price }
+        #endif
         Task { @MainActor [weak self] in
             guard let product = await ProAccess.shared.proProduct() else { return }
             Self.fetchedProPrice = product.displayPrice
@@ -195,7 +201,13 @@ extension HomeViewController {
 
     /// The card's own button: a copy that can still start its Pro week starts it here, on the person's press, and the
     /// invitation is answered; any other copy opens the Pro sheet.
-    func acceptProInvitation() {
+    func acceptProInvitation(noteAlone: Bool) {
+        ProPriceNote.dismiss()
+        if noteAlone {
+            Theme.Haptics.tap()
+            ProUpgradeViewController.present(from: self, placement: .moment)
+            return
+        }
         let servers = ConnectionController.shared.savedProfiles.filter { !$0.id.hasPrefix(DemoWorld.profilePrefix) }.count
         if ProAccess.shared.startProWeek(servers: servers) {
             Theme.Haptics.success()
@@ -206,8 +218,15 @@ extension HomeViewController {
         ProUpgradeViewController.present(from: self, placement: .entry)
     }
 
-    func declineProInvitation() {
+    func declineProInvitation(noteAlone: Bool) {
         Theme.Haptics.selection()
-        ProInvitation.dismiss()
+        ProPriceNote.dismiss()
+        if !noteAlone { ProInvitation.dismiss() }
+    }
+
+    /// Home's one note that Pro's price goes up (`ProPriceNote`), for a copy that sells Pro and does not own it.
+    var priceNoteIsDue: Bool {
+        ProPriceNote.isDue(
+            isPro: ProAccess.shared.isPro, sellsPro: ProAccess.shared.sellsPro, turns: ReviewPromptPolicy.successCount)
     }
 }

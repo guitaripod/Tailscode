@@ -1,6 +1,7 @@
 import TailscodeCore
 import CodingAgentKit
 import CodingAgentKitApple
+import MidgarCore
 import UIKit
 
 /// The app's front door, organized around three jobs: triage (what needs you
@@ -320,6 +321,14 @@ final class HomeViewController: UIViewController {
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(3))
                     self?.pushChats()
+                }
+            }
+            if let placement = ProcessInfo.processInfo.environment["TAILSCODE_OPEN_PRO"] {
+                Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(3))
+                    guard let self else { return }
+                    ProUpgradeViewController.present(
+                        from: self, placement: MidgarSignal.Placement(rawValue: placement) ?? .settings)
                 }
             }
             if ProcessInfo.processInfo.environment["TAILSCODE_OPEN_SETTINGS"] != nil {
