@@ -107,16 +107,7 @@ extension SidebarViewController: NSMenuDelegate {
                         action: #selector(menuFork)))
             }
         }
-        menu.addItem(
-            menuItem(
-                Localized.text("Copy session ID"), subtitle: entry.session.id,
-                action: #selector(menuCopyID)))
-        if let directory = entry.session.directory {
-            menu.addItem(
-                menuItem(
-                    Localized.text("Copy project path"), subtitle: directory,
-                    action: #selector(menuCopyPath)))
-        }
+        menu.addItem(copySubmenuItem(for: entry))
         if projectScope == nil {
             menu.addItem(
                 menuItem(
@@ -176,12 +167,31 @@ extension SidebarViewController: NSMenuDelegate {
         onUnsplit?(nil)
     }
 
+    /// Session ID and project path share one "Copy" submenu, so two rarely used items do not
+    /// lengthen the menu.
+    private func copySubmenuItem(for entry: SessionEntry) -> NSMenuItem {
+        let submenu = NSMenu()
+        submenu.addItem(
+            menuItem(
+                Localized.text("Copy session ID"), subtitle: entry.session.id,
+                action: #selector(menuCopyID)))
+        if let directory = entry.session.directory {
+            submenu.addItem(
+                menuItem(
+                    Localized.text("Copy project path"), subtitle: directory,
+                    action: #selector(menuCopyPath)))
+        }
+        let item = NSMenuItem(title: Localized.text("Copy"), action: nil, keyEquivalent: "")
+        item.submenu = submenu
+        return item
+    }
+
     private func menuItem(
         _ title: String, subtitle: String? = nil, destructive: Bool = false, action: Selector
     ) -> NSMenuItem {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
         item.target = self
-        if let subtitle { item.subtitle = subtitle }
+        item.toolTip = subtitle
         if destructive {
             item.attributedTitle = NSAttributedString(
                 string: title, attributes: [.foregroundColor: MacTheme.Color.danger])
