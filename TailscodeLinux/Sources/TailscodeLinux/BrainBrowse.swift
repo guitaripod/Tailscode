@@ -109,12 +109,12 @@ extension BrainView {
 
     /// The pointer is on a list row: the readout previews it and the head rings its node, and
     /// the cursor stays where it is. A narrow row has no readout beside it, so it only rings.
-    func hoverStep(_ id: String) {
-        routeHover(id, delay: NeuralHoverGrace.intentDelay)
+    func hoverStep(_ id: String, on surface: NeuralScrollHover.Surface = .list) {
+        routeHover(id, delay: NeuralHoverGrace.intentDelay, on: surface)
     }
 
-    func hoverLeftStep() {
-        routeHover(nil, delay: 0)
+    func hoverLeftStep(on surface: NeuralScrollHover.Surface = .list) {
+        routeHover(nil, delay: 0, on: surface)
     }
 
     /// The least time between two hovers the brain acts on. A pointer moving over the strip, the
@@ -123,10 +123,16 @@ extension BrainView {
     /// follow within this time are folded into the newest, which is acted on when it has passed.
     static let hoverSpacing = 0.012
 
-    /// Every hover goes through here: a hover of what is already shown is nothing, and the rest
-    /// are rate-limited, newest wins.
-    func routeHover(_ id: String?, delay: Double) {
+    /// Every hover goes through here, with the surface the pointer is over: one that arrives
+    /// from a surface a scroll is moving waits for it to rest, a hover of what is already shown
+    /// is nothing, and the rest are rate-limited, newest wins.
+    func routeHover(_ id: String?, delay: Double, on surface: NeuralScrollHover.Surface) {
         guard !disposed else { return }
+        if scrollHover.holds(surface, at: BrainClock.now) {
+            scrollHover.keep(id, on: surface)
+            armHoverRest()
+            return
+        }
         if id == hoverApplied, !hoverFlushScheduled { return }
         pendingHover = (id, delay)
         if !hoverFlushScheduled, BrainClock.now - lastHoverApply >= Self.hoverSpacing {
@@ -141,6 +147,49 @@ extension BrainView {
                 self.hoverFlushScheduled = false
                 self.flushHover()
             }
+        }
+    }
+
+    /// A hand turned the list or the account. The model hears of it only when it changes
+    /// something (`scrollStopsFollowing`): the first notch over a running turn that was being
+    /// followed, which shows the pill, and no notch after it.
+    func scrolledByHand() {
+        guard model.scrollStopsFollowing else { return }
+        browse(.scrolled(manual: true), grabFocus: false)
+    }
+
+    /// A surface moved under the pointer (nil is the page all of them are in): a wheel's notch,
+    /// or a frame of the scroll easing to its place. What comes under the pointer there meanwhile
+    /// is not a hover until the scroll has rested (`NeuralScrollHover`).
+    func contentScrolled(_ surface: NeuralScrollHover.Surface?) {
+        scrollHover.scrolled(surface, at: BrainClock.now)
+        armHoverRest()
+    }
+
+    private func armHoverRest() {
+        guard !hoverRestArmed else { return }
+        hoverRestArmed = true
+        Gtk.after(UInt32(NeuralScrollHover.rest * 1000) + 8) { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self, !self.disposed else { return }
+                self.hoverRestArmed = false
+                self.settleHoverAfterScroll()
+            }
+        }
+    }
+
+    /// A hover whose surface has rested is believed; while anything still moves the wait goes
+    /// on, and when nothing does the list, which is one canvas and is sent nothing when its rows
+    /// move, says which row the pointer came to rest on.
+    private func settleHoverAfterScroll() {
+        let now = BrainClock.now
+        if let kept = scrollHover.release(at: now) {
+            routeHover(kept.id, delay: kept.id == nil ? 0 : NeuralHoverGrace.intentDelay, on: kept.surface)
+        }
+        if scrollHover.isMoving(at: now) {
+            armHoverRest()
+        } else {
+            list?.pointerRested()
         }
     }
 

@@ -26,7 +26,6 @@ final class BrainList: @unchecked Sendable {
     private(set) var extra = 0.0
     private(set) var extraTarget = 0.0
     private var lastTick = 0.0
-    private var lastHoverEval = 0.0
     private var pointer: (x: Double, y: Double)?
     private(set) var hoverRow: String?
     private var hoverCopy = false
@@ -322,7 +321,8 @@ final class BrainList: @unchecked Sendable {
         guard next != target else { return true }
         target = next
         if BrainBudget.reduceMotion { scroll = target }
-        ref.view?.browse(.scrolled(manual: true), grabFocus: false)
+        ref.view?.contentScrolled(.list)
+        ref.view?.scrolledByHand()
         ref.view?.listAnimationChanged()
         gtk_widget_queue_draw(canvas)
         return true
@@ -332,7 +332,7 @@ final class BrainList: @unchecked Sendable {
     func driveScroll(_ pixels: Double) {
         target = min(max(target + pixels, 0), maxScroll)
         if BrainBudget.reduceMotion { scroll = target }
-        ref.view?.browse(.scrolled(manual: true), grabFocus: false)
+        ref.view?.scrolledByHand()
         ref.view?.listAnimationChanged()
         gtk_widget_queue_draw(canvas)
     }
@@ -400,10 +400,7 @@ final class BrainList: @unchecked Sendable {
             changed = true
         }
         if changed {
-            if time - lastHoverEval > 0.12, pointer != nil {
-                lastHoverEval = time
-                reevaluateHover()
-            }
+            if pointer != nil { ref.view?.contentScrolled(.list) }
             gtk_widget_queue_draw(canvas)
         }
         if lastTick != 0, !isAnimating { lastTick = 0 }
@@ -495,7 +492,9 @@ final class BrainList: @unchecked Sendable {
         evaluate(x: x, y: y)
     }
 
-    private func reevaluateHover() {
+    /// The rows have stopped moving under a pointer that did not move: the row it rests on now
+    /// is the one it points at.
+    func pointerRested() {
         guard let pointer else { return }
         evaluate(x: pointer.x, y: pointer.y)
     }

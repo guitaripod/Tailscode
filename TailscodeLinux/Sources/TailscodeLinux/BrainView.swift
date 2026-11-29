@@ -45,6 +45,9 @@ final class BrainView: @unchecked Sendable {
     var pendingHover: (id: String?, delay: Double)?
     var hoverApplied: String?
     var hoverFlushScheduled = false
+    /// The hover a scroll caused, kept back until the scroll rests.
+    var scrollHover = NeuralScrollHover()
+    var hoverRestArmed = false
     var lastHoverApply = 0.0
     var menuPopover: Gtk.WeakWidget?
     var footer: BrainFooter?
@@ -76,7 +79,11 @@ final class BrainView: @unchecked Sendable {
     var prefetchTicket = 0
     var readoutHeld = false
     var needsDraw = false
+    /// The tempo the head itself asks for, whatever rate the clock is run at for the parts beside it.
+    var headTempo: NeuralTempo = .stopped
+    var lastHeadFrame = 0.0
     var visibleCache: (time: Double, value: Bool)?
+    var wasInView = false
     var tokenComputations = 0
     var tickCosts: [String: UInt64] = [:]
     var tickCount = 0

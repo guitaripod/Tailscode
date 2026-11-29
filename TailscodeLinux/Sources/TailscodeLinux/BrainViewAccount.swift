@@ -44,9 +44,9 @@ extension BrainView {
     func accountHover(_ stepID: String?) {
         guard !disposed else { return }
         if let stepID {
-            routeHover(stepID, delay: NeuralHoverGrace.intentDelay)
+            routeHover(stepID, delay: NeuralHoverGrace.intentDelay, on: .account)
         } else {
-            routeHover(nil, delay: 0)
+            routeHover(nil, delay: 0, on: .account)
         }
     }
 

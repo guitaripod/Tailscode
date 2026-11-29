@@ -10,7 +10,8 @@ import TailscodeCore
 /// ran.
 extension MainWindow {
     /// `TAILSCODE_DRIVE="2000:brain=demo;3000:brain=hover=4;4000:brain=pin=4"`. The argument after
-    /// `brain=` is one of: `demo[=build|turn|both|running|failed|waiting|stopped]`, `live[=seconds]`,
+    /// `brain=` is one of: `demo[=build|turn|both|running|failed|waiting|stopped|large|largerun]`
+    /// (`large` is a turn of 174 steps, `largerun` the same one still running), `live[=seconds]`,
     /// `open|close|toggle[=turn]`, `state=<activity>`, `theme=<id>[,light|dark]`,
     /// `style=brain|lines`, `replay`, `stop`, `scrub=<0..1>`, `hover=<step>`, `pin=<step>`,
     /// `clear`, `esc`, `walk=next|previous`, `dive=<zone>`, `surface`, `chip=<n>`, `rows`,
@@ -20,7 +21,10 @@ extension MainWindow {
     /// full or a quarter of its speed), `width=<points>` (resizes the window until the brain's row
     /// is that wide), `text` (the words the readout says), `demo=cards` (every kind of card),
     /// `share[=dark|light][,app|neural]` (writes the poster's PNG to `TAILSCODE_BRAIN_SHARE_OUT`, a file
-    /// or a folder, or to the harness data directory), `shareopen` (the sheet itself).
+    /// or a folder, or to the harness data directory), `shareopen` (the sheet itself),
+    /// `meter=<seconds>` (stamps every frame the window draws for that long and says what each cost
+    /// the main thread, while a wheel from outside moves a Megatron) and `where` (the open
+    /// Megatron's row, list and account in the window's coordinates, for that wheel to aim at).
     func driveBrain(_ argument: String) {
         let pane = activePane
         let parts = argument.split(separator: "=", maxSplits: 1).map(String.init)
@@ -90,6 +94,22 @@ extension MainWindow {
             driveLagProbe(seconds: Double(value) ?? 5)
         case "scrollbench":
             driveScrollBench(seconds: Double(value) ?? 4, pane: pane)
+        case "meter":
+            driveMeter(seconds: Double(value) ?? 4, host: host)
+            return
+        case "where":
+            guard let window = windowWidget else { return }
+            func place(_ widget: UnsafeMutablePointer<GtkWidget>?) -> String {
+                guard let widget else { return "-" }
+                var x = 0.0
+                var y = 0.0
+                guard gtk_widget_translate_coordinates(widget, window, 0, 0, &x, &y) != 0 else { return "-" }
+                return "\(Int(x)),\(Int(y)),\(gtk_widget_get_width(widget)),\(gtk_widget_get_height(widget))"
+            }
+            for view in host.liveViews where view.row.open {
+                write("where row=\(place(view.widget)) list=\(place(view.list?.canvas)) account=\(place(view.account?.root))")
+            }
+            return
         case "rows":
             if let turn = pane.brainTurn(value) { host.toggleRows(turnID: turn) }
         case "reading", "perf", "text", "dump":
@@ -193,6 +213,59 @@ extension MainWindow {
                         (try? FileManager.default.contentsOfDirectory(atPath: "/proc/self/task").count) ?? 0)
                     FileHandle.standardOutput.write(Data(line.utf8))
                 }
+            }
+        }
+    }
+
+    /// Stamps every frame the window draws for a few seconds while something outside moves a
+    /// Megatron (a wheel over its list, its account or the page it is in) and says how evenly the
+    /// frames came, what each cost the main thread from the start of its cycle to the end of its
+    /// paint, and how many cost more than a frame of a 144 Hz and of a 60 Hz display.
+    private func driveMeter(seconds: Double, host: BrainHost) {
+        guard let window = windowWidget, tailscode_frame_meter_start(window) != 0 else {
+            FileHandle.standardOutput.write(Data("BRAIN meter no window\n".utf8))
+            return
+        }
+        let views = host.liveViews
+        for view in views {
+            view.list?.resetPaintStats()
+            view.account?.resetSolveStats()
+        }
+        let builds = views.reduce(0) { $0 + ($1.account?.buildCount ?? 0) }
+        let stageFrames = views.reduce(0) { $0 + ($1.stage?.frames ?? 0) }
+        let composes = views.reduce(0) { $0 + ($1.stage.map { $0.timings.fulls + $0.timings.deltas } ?? 0) }
+        Gtk.after(UInt32(min(600, max(0.1, seconds)) * 1000)) {
+            Gtk.onMain {
+                let capacity = 65536
+                var gaps = [Double](repeating: 0, count: capacity)
+                var cycles = [Double](repeating: 0, count: capacity)
+                var layouts = [Double](repeating: 0, count: capacity)
+                var cpu = 0.0
+                var elapsed = 0.0
+                var refresh = 0.0
+                let count = Int(
+                    tailscode_frame_meter_stop(&gaps, &cycles, &layouts, Int32(capacity), &cpu, &elapsed, &refresh))
+                let waits = gaps.prefix(count).sorted()
+                let costs = cycles.prefix(count).sorted()
+                func at(_ values: [Double], _ fraction: Double) -> Double {
+                    values.isEmpty ? 0 : values[min(values.count - 1, Int(Double(values.count) * fraction))]
+                }
+                let span = max(elapsed, 0.001)
+                var line = String(
+                    format:
+                        "BRAIN meter frames=%d fps=%.1f refresh=%.2fms gap p50=%.1f p95=%.1f p99=%.1f max=%.1f cycle mean=%.2f p50=%.2f p95=%.2f p99=%.2f max=%.2f over7ms=%d over16ms=%d layout max=%.2f cpu=%.0f%%",
+                    count, Double(count) / span, refresh, at(waits, 0.5), at(waits, 0.95), at(waits, 0.99),
+                    waits.last ?? 0, costs.isEmpty ? 0 : costs.reduce(0, +) / Double(costs.count), at(costs, 0.5),
+                    at(costs, 0.95), at(costs, 0.99), costs.last ?? 0, costs.filter { $0 > 6.9 }.count,
+                    costs.filter { $0 > 16.6 }.count, layouts.prefix(count).max() ?? 0, cpu / span / 10)
+                let live = host.liveViews
+                line += " builds=\(live.reduce(0) { $0 + ($1.account?.buildCount ?? 0) } - builds)"
+                line += " stageFrames=\(live.reduce(0) { $0 + ($1.stage?.frames ?? 0) } - stageFrames)"
+                line += " composes=\(live.reduce(0) { $0 + ($1.stage.map { $0.timings.fulls + $0.timings.deltas } ?? 0) } - composes)"
+                for view in live where view.row.open {
+                    line += " list=[\(view.list?.paintReading ?? "-")] account=[\(view.account?.reading ?? "-")]"
+                }
+                FileHandle.standardOutput.write(Data((line + "\n").utf8))
             }
         }
     }
@@ -453,6 +526,14 @@ extension ChatPane {
             }
         case "cards":
             messages = Self.cardsConversation(now: now)
+        case "large":
+            messages = NeuralDemo.buildFix(prefix: "a-", origin: origin - 7_200)
+                + NeuralDemo.largeTurn(steps: 174, prefix: "big-", origin: origin)
+        case "largerun":
+            messages = NeuralDemo.buildFix(prefix: "a-", origin: origin - 7_200)
+                + NeuralDemo.largeTurn(steps: 174, prefix: "big-", origin: now.timeIntervalSince1970 - 300, answer: false)
+            Self.makeStreaming(&messages)
+            state.status = .running
         case "many":
             let origin = now.timeIntervalSince1970 - 600_000
             messages = (0..<300).flatMap { index in

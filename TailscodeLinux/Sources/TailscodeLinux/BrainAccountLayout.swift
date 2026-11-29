@@ -334,6 +334,10 @@ extension BrainAccount {
         }
     }
 
+    /// Places every item that exists, in view or a little past it. An item left unplaced is
+    /// hidden from its parent, and hiding or showing a child asks the whole window to be measured
+    /// and laid out again: a story scrolled past the edge of its window did that for every item
+    /// that crossed it.
     func solveStory(width: Int, height: Int, sink: OpaquePointer) {
         let begun = DispatchTime.now().uptimeNanoseconds
         setViewHeight(Double(height))
@@ -352,7 +356,6 @@ extension BrainAccount {
                 alpha = 0.55 + 0.45 * t
             }
             let top = offsets[index] - scroll + dy
-            guard top + h > -40, top < Double(height) + 40 else { continue }
             gtk_widget_set_opacity(cell.widget, alpha)
             fitHolders(cell)
             let pad = frameCache?.padLeft ?? Self.padLeft

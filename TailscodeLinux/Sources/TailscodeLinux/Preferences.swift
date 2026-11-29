@@ -203,8 +203,8 @@ enum Preferences {
     /// comfortable — so a density can be shot or asserted without a click, and it is the old
     /// switch's name kept working rather than a second setting.
     static var chatDensity: ChatDensity {
-        if let raw = ProcessInfo.processInfo.environment["TAILSCODE_DENSE"] {
-            return raw == "1" ? .compact : .comfortable
+        if let raw = getenv("TAILSCODE_DENSE") {
+            return String(cString: raw) == "1" ? .compact : .comfortable
         }
         return ChatDensitySetting.current
     }

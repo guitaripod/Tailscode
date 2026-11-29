@@ -128,7 +128,7 @@ final class WorkRows: @unchecked Sendable {
         hoverCopy = onCopy
         if changed {
             gtk_widget_queue_draw(canvas)
-            view.hoverStep(id)
+            view.hoverStep(id, on: .account)
         }
     }
 
@@ -139,7 +139,7 @@ final class WorkRows: @unchecked Sendable {
         hoverID = nil
         hoverCopy = false
         gtk_widget_queue_draw(canvas)
-        ref.view?.hoverLeftStep()
+        ref.view?.hoverLeftStep(on: .account)
     }
 
     private func clicked(x: Double, y: Double, presses: Int, button: Int) {

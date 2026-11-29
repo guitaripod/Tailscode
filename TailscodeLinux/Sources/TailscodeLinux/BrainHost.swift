@@ -197,6 +197,7 @@ final class BrainHost: @unchecked Sendable {
     /// The reader scrolled: every brain asks again whether it is in view, at most ten times a
     /// second however fast the wheel turns.
     func scrolled() {
+        for view in liveViews { view.pageScrolled() }
         guard !scrollPending else { return }
         scrollPending = true
         Gtk.after(100) { [weak self] in

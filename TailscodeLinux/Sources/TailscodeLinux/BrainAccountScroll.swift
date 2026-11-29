@@ -14,7 +14,8 @@ extension BrainAccount {
         pendingReveal = nil
         target = next
         if BrainBudget.reduceMotion { scroll = target }
-        owner.browse(.scrolled(manual: true), grabFocus: false)
+        owner.contentScrolled(.account)
+        owner.scrolledByHand()
         owner.listAnimationChanged()
         tailscode_brain_row_invalidate(story)
         return true
@@ -24,7 +25,7 @@ extension BrainAccount {
         target = min(max(target + pixels, 0), maxScroll)
         pendingReveal = nil
         if BrainBudget.reduceMotion { scroll = target }
-        owner.browse(.scrolled(manual: true), grabFocus: false)
+        owner.scrolledByHand()
         owner.listAnimationChanged()
         tailscode_brain_row_invalidate(story)
     }
@@ -65,6 +66,7 @@ extension BrainAccount {
                 pendingReveal = nil
             }
             changed = changed || before != scroll
+            if before != scroll { owner.contentScrolled(.account) }
         } else if scroll != target {
             scroll = target
             pendingReveal = nil

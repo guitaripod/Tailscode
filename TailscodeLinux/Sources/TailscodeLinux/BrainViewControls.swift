@@ -8,7 +8,7 @@ extension BrainView {
     /// The pointer is over a node of the head, or over none for nil: the readout previews it and
     /// the list marks its row, and the cursor stays where it is.
     func stagePointer(over id: String?) {
-        routeHover(id, delay: 0)
+        routeHover(id, delay: 0, on: .stage)
     }
 
     func stageFocus(_ entered: Bool) {
@@ -35,7 +35,7 @@ extension BrainView {
     }
 
     func stripHover(_ id: String?) {
-        routeHover(id, delay: NeuralHoverGrace.intentDelay)
+        routeHover(id, delay: NeuralHoverGrace.intentDelay, on: .stage)
     }
 
     func stripScrub(toStep id: String) {
@@ -236,14 +236,16 @@ extension BrainView {
             afterReplayChange()
             return
         }
-        needsDraw = false
         var mark = DispatchTime.now().uptimeNanoseconds
         func lap(_ name: String) {
             let now = DispatchTime.now().uptimeNanoseconds
             tickCosts[name, default: 0] += now - mark
             mark = now
         }
-        if let stage { stage.step(time) }
+        if let stage, headOwesFrame(at: time) {
+            needsDraw = false
+            stage.step(time)
+        }
         lap("stage")
         if model.isReplaying || time - lastFooterSync > 0.5 {
             lastFooterSync = time
@@ -274,6 +276,29 @@ extension BrainView {
         updateClock()
     }
 
+    /// Whether the head is drawn on this tick of the clock. The clock runs at the display's rate
+    /// whenever a list or the account beside the head is being scrolled, and the head keeps its
+    /// own tempo through it, never the display's: a settled head is not composed at all, and a
+    /// running one holds its picture while the list, the account or the page it is in is moving
+    /// (`NeuralScrollHover`) and takes up its thirty a second when they rest. Every picture of
+    /// the head is put together on the main loop, five milliseconds of it, and drawn on the frames
+    /// of a scroll it took them.
+    private func headOwesFrame(at time: Double) -> Bool {
+        if scrollHover.isMoving(at: time) { return false }
+        switch headTempo {
+        case .stopped:
+            return false
+        case .display:
+            break
+        case .activity:
+            guard clock.tempo == .display else { break }
+            guard ActivityTuning.wantsFrame(at: time, lastDrawn: lastHeadFrame, rate: BrainClock.activityRate)
+            else { return false }
+        }
+        lastHeadFrame = time
+        return true
+    }
+
     func updateClock() {
         guard !isSuspended else {
             clock.stop()
@@ -291,6 +316,7 @@ extension BrainView {
             }
             if needsDraw, tempo == .stopped { tempo = .activity }
         }
+        headTempo = tempo
         let busy = leaderAnimating || contentFade != nil || (list?.isAnimating ?? false) || (account?.isAnimating ?? false)
         let moving = moveState != nil || (busy && isVisible)
         let now = BrainClock.now

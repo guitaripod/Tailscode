@@ -5,10 +5,9 @@ import Foundation
 import TailscodeCore
 
 extension BrainAccount {
-    /// The range of entries within a screen of the viewport on either side.
-    func wanted() -> Range<Int> {
+    /// The range of entries within `overscan` points of the viewport on either side.
+    func span(overscan: Double) -> Range<Int> {
         guard !entries.isEmpty, offsets.count == entries.count else { return 0..<0 }
-        let overscan = max(480, viewHeight * 0.8)
         let top = scroll - overscan
         let bottom = scroll + viewHeight + overscan
         var low = 0
@@ -23,11 +22,26 @@ extension BrainAccount {
         return low..<max(low, upper)
     }
 
+    private var overscan: Double { max(480, viewHeight * 0.8) }
+
+    /// The range of entries within a screen of the viewport on either side: the items that are
+    /// made.
+    func wanted() -> Range<Int> { span(overscan: overscan) }
+
+    /// The items that are kept once they are made: the wanted ones and a screen and a half past
+    /// them. A story is read back and forth, and an item let go at the edge of what is wanted was
+    /// made again a moment later, a few milliseconds of the main loop and a pass of the window's
+    /// layout each time it came back.
+    func kept() -> Range<Int> { span(overscan: overscan + max(720, viewHeight * 1.5)) }
+
     func needsRealizeNow() -> Bool {
         guard viewHeight > 0 else { return false }
-        let range = wanted()
-        let want = Set(range.map { entries[$0].id })
-        return want != Set(cells.keys)
+        for index in wanted() where cells[entries[index].id] == nil { return true }
+        let keep = kept()
+        for id in cells.keys {
+            guard let at = entryIndex[id], keep.contains(at) else { return true }
+        }
+        return false
     }
 
     /// The next few items of a story that is being made a few at a time.
@@ -63,8 +77,13 @@ extension BrainAccount {
         realizeCount += 1
         if offsets.count != entries.count { recomputeOffsets() }
         let range = wanted()
-        let want = Set(range.map { entries[$0].id })
-        for id in Array(cells.keys) where !want.contains(id) || entryIndex[id] == nil { drop(id) }
+        let keep = kept()
+        for id in Array(cells.keys) {
+            guard let at = entryIndex[id], keep.contains(at) else {
+                drop(id)
+                continue
+            }
+        }
         var made = 0
         var capped = false
         for index in range {
@@ -84,8 +103,7 @@ extension BrainAccount {
         pendingRealize = capped
         syncHeights()
         clampScroll()
-        let again = wanted()
-        if !capped, Set(again.map { entries[$0].id }) != Set(cells.keys) { scheduleRealize() }
+        if !capped, needsRealizeNow() { scheduleRealize() }
         tailscode_brain_row_invalidate(story)
         tailscode_brain_row_invalidate(root)
     }

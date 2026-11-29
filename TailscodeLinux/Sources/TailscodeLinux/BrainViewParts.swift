@@ -137,13 +137,23 @@ extension BrainView {
         return value
     }
 
-    /// The reader scrolled: the brain may have come into view or left it.
+    /// The reader scrolled: the brain may have come into view or left it. A head that came into
+    /// view is drawn; one that was in view already is the picture it was, and asking for it again
+    /// ten times a second of a scroll composed a settled head for every one of them.
     func viewportMoved() {
         visibleCache = nil
         let nowVisible = isVisible
-        if nowVisible, stage != nil { needsDraw = true }
+        if nowVisible, !wasInView, stage != nil { needsDraw = true }
+        wasInView = nowVisible
         if nowVisible { card.ensureContent() }
         updateClock()
+    }
+
+    /// The page this brain is in moved under the pointer: what slides under it is not a hover and
+    /// the head holds its picture until the page rests, as for a scroll of its own list.
+    func pageScrolled() {
+        guard stage != nil else { return }
+        contentScrolled(nil)
     }
 
     /// The answer's literal path-like words that a step carries, which the footer's chips and the
