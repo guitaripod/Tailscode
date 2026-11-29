@@ -229,7 +229,7 @@ final class BrainStageView: NSView, BrainKeyTaker {
     private func revalidateHover() {
         guard currentModel()?.hovered != nil, let window else { return }
         let local = convert(window.mouseLocationOutsideOfEventStream, from: nil)
-        host?.hoverStep(visibleRect.contains(local) ? hit(at: local) : nil)
+        host?.hoverStep(visibleRect.contains(local) ? hit(at: local) : nil, on: .stage)
     }
 
     private func noteVisibility() {
@@ -733,11 +733,11 @@ final class BrainStageView: NSView, BrainKeyTaker {
 
     override func mouseMoved(with event: NSEvent) {
         guard divedZone == nil else { return }
-        host?.hoverStep(hit(at: convert(event.locationInWindow, from: nil)))
+        host?.hoverStep(hit(at: convert(event.locationInWindow, from: nil)), on: .stage)
     }
 
     override func mouseExited(with event: NSEvent) {
-        host?.hoverStep(nil)
+        host?.hoverStep(nil, on: .stage)
     }
 
     override func mouseDown(with event: NSEvent) {

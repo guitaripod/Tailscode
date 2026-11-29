@@ -58,6 +58,9 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
     var pendingHover: (id: String?, delay: Double)?
     var lastHoverApplyTime = 0.0
     var hoverFlush: Timer?
+    /// The hover a scroll caused, kept back until the scroll rests.
+    var scrollHover = NeuralScrollHover()
+    var hoverRest: Timer?
     var graceTimerStore: Timer?
     var announcement: String?
     private var memoStamp = -1
@@ -95,6 +98,7 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
 
     isolated deinit {
         hoverFlush?.invalidate()
+        hoverRest?.invalidate()
         graceTimerStore?.invalidate()
         for token in contextObservers { NotificationCenter.default.removeObserver(token) }
     }

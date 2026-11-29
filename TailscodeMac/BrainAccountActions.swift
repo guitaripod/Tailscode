@@ -23,7 +23,7 @@ extension BrainAccountView {
 
     func hover(_ id: String?) {
         localHover = id
-        host?.hoverStep(id)
+        host?.hoverStep(id, on: .account)
     }
 
     /// A relation chip under the pointer lights the steps it names, without taking the panel.

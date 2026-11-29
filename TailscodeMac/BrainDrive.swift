@@ -61,11 +61,11 @@
                 guard let id = turn(value, in: store) else { break }
                 store.toggleRows(id)
             case "hover":
-                view()?.hoverStep(value.isEmpty ? nil : step(Int(value) ?? 1, in: store))
+                view()?.hoverStep(value.isEmpty ? nil : step(Int(value) ?? 1, in: store), on: .stage)
             case "pin":
                 if let id = step(Int(value) ?? 1, in: store) { view()?.browse(.click(id, double: false), grabFocus: true) }
             case "clear":
-                view()?.hoverStep(nil)
+                view()?.hoverStep(nil, on: .stage)
                 view()?.stage?.setProvenance(nil)
                 view()?.browse(.key(.escape), grabFocus: false)
             case "chip":

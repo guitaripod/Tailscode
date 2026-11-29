@@ -105,7 +105,12 @@ extension BrainRowView {
 
     /// The pointer is over a step (a list row, a node, a relation chip) or none: the account
     /// previews it and the head rings its node, and the cursor stays where it is.
-    func hoverStep(_ id: String?) {
+    func hoverStep(_ id: String?, on surface: NeuralScrollHover.Surface) {
+        if scrollHover.holds(surface, at: BrainClock.now) {
+            scrollHover.keep(id, on: surface)
+            armHoverRest()
+            return
+        }
         let delay = id == nil ? 0 : NeuralHoverGrace.intentDelay
         pendingHover = (id, delay)
         let now = BrainClock.now
@@ -119,6 +124,26 @@ extension BrainRowView {
             MainThread.call {
                 self?.hoverFlush = nil
                 self?.flushHover()
+            }
+        }
+    }
+
+    func contentScrolled(_ surface: NeuralScrollHover.Surface) {
+        scrollHover.scrolled(surface, at: BrainClock.now)
+        armHoverRest()
+    }
+
+    /// Waits out the scroll's rest, then believes the hover it kept back.
+    private func armHoverRest() {
+        guard hoverRest == nil else { return }
+        hoverRest = Timer.scheduledTimer(withTimeInterval: NeuralScrollHover.rest + 0.008, repeats: false) {
+            [weak self] _ in
+            MainThread.call {
+                guard let self else { return }
+                self.hoverRest = nil
+                let now = BrainClock.now
+                if let kept = self.scrollHover.release(at: now) { self.hoverStep(kept.id, on: kept.surface) }
+                if self.scrollHover.isMoving(at: now) { self.armHoverRest() }
             }
         }
     }

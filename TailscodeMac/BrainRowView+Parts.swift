@@ -130,6 +130,8 @@ extension BrainRowView {
         hoverApplied = nil
         pendingHover = nil
         hoverFlush?.invalidate()
+        hoverRest?.invalidate()
+        hoverRest = nil
         graceTimerStore?.invalidate()
         leader.clear()
         updateModel {

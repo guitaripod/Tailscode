@@ -331,6 +331,7 @@ final class BrainListView: NSView, BrainKeyTaker {
         guard abs(y - lastOffset) > 0.01 else { return }
         lastOffset = y
         syncEdgeFade()
+        host?.contentScrolled(.list)
         if scroll.isUserScrolling {
             scrollTarget = y
             if snapshot.list.following {
@@ -447,7 +448,7 @@ final class BrainListView: NSView, BrainKeyTaker {
         rows.pulsesHideRow(id)
         rows.needsDisplay = true
         if copy { NSCursor.pointingHand.set() } else { NSCursor.arrow.set() }
-        if rowChanged { host?.hoverStep(id) }
+        if rowChanged { host?.hoverStep(id, on: .list) }
     }
 
     /// The page scrolled under a resting pointer: the row it was on is not the row it is on.

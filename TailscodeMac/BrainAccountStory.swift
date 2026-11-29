@@ -397,6 +397,7 @@ extension BrainAccountView {
 
 
     func scrolled() {
+        host?.contentScrolled(.account)
         if needsRealizeNow() { realize() } else {
             for cell in cells.values { cell.visibleChanged(documentVisible) }
         }
@@ -406,7 +407,7 @@ extension BrainAccountView {
         pendingReveal = nil
         holdAnchor = nil
         scrollAnimating = false
-        host?.browse(.scrolled(manual: true), grabFocus: false)
+        if model.scrollStopsFollowing { host?.browse(.scrolled(manual: true), grabFocus: false) }
     }
 
     /// Moves the story to `y`: eased, or at once when the person asked for less movement or the
