@@ -120,6 +120,15 @@ enum CommitSpotlight {
         /// the proof on a real device that the index holds the commits, since only the app that
         /// told it may ask it.
         static func verify(word: String) {
+            let query = check(word)
+            asking.append(query)
+            query.start()
+        }
+
+        /// The query and its answers, made outside the main actor: CoreSpotlight hands the answers
+        /// over on a queue of its own, and a handler made in a main-actor function is held to the
+        /// main actor, so the first answer stopped the app on an iPhone and an iPad.
+        nonisolated private static func check(_ word: String) -> CSSearchQuery {
             let tally = Tally()
             let escaped = word.replacingOccurrences(of: "\"", with: "")
             let query = CSSearchQuery(
@@ -129,18 +138,18 @@ enum CommitSpotlight {
                     context.fetchAttributes = ["title"]
                     return context
                 }())
+            let asked = ObjectIdentifier(query)
             query.foundItemsHandler = { items in
                 tally.add(items.compactMap { $0.attributeSet.title })
             }
             query.completionHandler = { error in
-                Task { @MainActor in asking.removeAll { $0 === query } }
+                Task { @MainActor in asking.removeAll { ObjectIdentifier($0) == asked } }
                 let found = tally.titles
                 MidgarLog.info(
                     "spotlight check: \(found.count) commits say “\(escaped)”\(error.map { " (\($0.localizedDescription))" } ?? "")\(found.first.map { ", first: \($0)" } ?? "")",
                     category: .session)
             }
-            asking.append(query)
-            query.start()
+            return query
         }
 
         /// A query is let go of when nothing holds it, and then it never answers: each one is held
