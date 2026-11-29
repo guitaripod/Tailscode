@@ -274,7 +274,7 @@ public struct LiveActivityPlan: Codable, Sendable, Hashable {
 
     /// "Plan · 4 of 7".
     public var headline: String {
-        Localized.text("Plan") + " · " + Localized.text("%d of %d", done, total)
+        Localized.text("Plan · %d of %d", done, total)
     }
 }
 

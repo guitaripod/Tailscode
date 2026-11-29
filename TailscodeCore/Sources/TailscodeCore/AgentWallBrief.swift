@@ -83,7 +83,7 @@ public struct WallPlan: Sendable, Equatable {
 
     /// "Plan · 4 of 7".
     public var headline: String {
-        Localized.text("Plan") + " · " + Localized.text("%d of %d", done, total)
+        Localized.text("Plan · %d of %d", done, total)
     }
 
     /// The lines under the headline, the one in hand first: "▸ Fixing the retry timer", "○ Run the suite".
