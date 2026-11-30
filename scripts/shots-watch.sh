@@ -10,7 +10,7 @@
 #
 # It syncs this repo and the Kit into ~/scratch/watch-ios-sim exactly as build-ios-isolated.sh lays
 # out its tree, builds the Tailscode scheme for the simulator there with derived data inside it (under
-# the same lock every other build on the Mac takes), creates two throwaway simulators on the iOS 27.1
+# the same lock every other build on the Mac takes), creates two throwaway simulators on the iOS 27.2
 # runtime, launches the app with --demo and TAILSCODE_WATCH=<scene> (and TAILSCODE_WATCH_EVENTS=1 so
 # effects are in flight), and copies the PNGs to ./ios-shots (override with SHOTS_OUT). `duoctl` poses
 # the Duo; without it on the Mac only the open pose is shot.
@@ -27,7 +27,7 @@ UIS="controls hold peek style"
 BUILD=yes
 KEEP=no
 BUNDLE=com.guitaripod.tailscode
-RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-1
+RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
 IPAD_RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2
 IPAD_TYPE=com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-16GB
 DUO_TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-Duo
