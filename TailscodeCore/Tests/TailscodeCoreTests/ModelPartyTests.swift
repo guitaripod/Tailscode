@@ -231,7 +231,7 @@ extension DeviceStores {
                     == PartyReading.facts([
                         ModelBadge.word(for: go.selection, in: opencode.models), "OpenCode\u{00A0}Go", "high",
                     ]))
-            #expect(cards[0].spoken.contains("OpenCode Go"))
+            #expect(cards[0].spoken.contains("OpenCode\u{00A0}Go"))
 
             let alone = PartyReading.cards(
                 slots: slots, sources: [omp], model: running, effort: "high", agentOptions: [])
