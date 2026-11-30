@@ -379,7 +379,9 @@ final class PaneDictation: @unchecked Sendable {
             demo ? DictationDemoRecognizer.vocabulary
             : (DictationPreferences.usesChatWords ? host.dictationVocabulary() : .empty)
         let recognizer: any DictationRecognizer =
-            demo ? DictationDemoRecognizer(wordDelay: demoWordDelay) : SherpaDictationRecognizer.shared
+            demo
+            ? DictationDemoRecognizer(wordDelay: demoWordDelay)
+            : DictationEars.around(SherpaDictationRecognizer.shared)
         let capture: any VoiceAudioCapture = demo ? DictationDemoCapture() : PulseVoiceIO().capture
         let atStart = anchor.before.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let session = DictationSession(

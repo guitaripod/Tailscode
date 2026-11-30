@@ -157,6 +157,9 @@ extension SettingsViewController: UICollectionViewDelegate {
             ShortcutCheatsheetViewController.present(from: self)
         case .dictationLanguage:
             chooseDictationLanguage()
+        case .dictationEars:
+            Theme.Haptics.tap()
+            navigationController?.pushViewController(DictationEarsViewController(), animated: true)
         case .streamRenderer:
             Theme.Haptics.tap()
             navigationController?.pushViewController(

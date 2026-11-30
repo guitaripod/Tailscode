@@ -73,6 +73,26 @@ extension PreferencesWindow {
         MacDictationEngines.shared.moved()
     }
 
+    /// The button names the ears a take uses now. The sheet behind it is the only place a server is
+    /// proven, so the name changes only once one has answered — and the pane is rebuilt from this
+    /// same store the next time Settings opens.
+    func dictationEarsRow() -> NSView {
+        let button = NSButton(
+            title: DictationEarsWords.value(DictationPreferences.server), target: self,
+            action: #selector(openDictationEars(_:)))
+        return buttonRow(
+            title: DictationEarsWords.title,
+            subtitle: DictationEarsWords.footer(device: "Mac"),
+            button: button)
+    }
+
+    @objc func openDictationEars(_ sender: NSButton) {
+        guard let window else { return }
+        DictationEarsSheet.present(on: window) { [weak sender] server in
+            sender?.title = DictationEarsWords.value(server)
+        }
+    }
+
     @objc func dictationChatWordsChanged(_ sender: NSButton) {
         DictationPreferences.usesChatWords = sender.state == .on
     }

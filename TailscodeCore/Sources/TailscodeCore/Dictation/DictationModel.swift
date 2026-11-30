@@ -70,10 +70,13 @@ public enum DictationEnd: Sendable, Equatable {
 }
 
 /// One thing the engine heard. A volatile result replaces the tail still being heard; a final one
-/// is settled, appended after what was settled before it, and clears the tail.
+/// is settled, appended after what was settled before it, and clears the tail. A revision is a
+/// second engine's whole reading of the take, which replaces every settled word when it arrives
+/// before the take ends; a take that has already ended keeps the words it sealed.
 public enum DictationHeard: Sendable, Equatable {
     case volatile(String)
     case final(String)
+    case revision(String)
 }
 
 /// Everything a client draws of a take at one instant. The stream of these is latest-wins, so a

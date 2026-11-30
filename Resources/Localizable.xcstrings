@@ -44501,7 +44501,7 @@
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vistfang"
+            "value": "Slóð"
           }
         },
         "nb": {
@@ -197154,7 +197154,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Denne computer"
+            "value": "Denne enhed"
           }
         },
         "fi": {
@@ -197166,7 +197166,7 @@
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Þessi tölva"
+            "value": "Þetta tæki"
           }
         },
         "nb": {
@@ -197178,7 +197178,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Den här datorn"
+            "value": "Den här enheten"
           }
         }
       }
@@ -634707,208 +634707,6 @@
         }
       }
     },
-    "Automatic follows the first language in your Mac's preferred list. Nothing you say leaves it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatic follows the first language in your Mac's preferred list. Nothing you say leaves it."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatisch folgt der ersten Sprache in deiner Vorzugsliste des Macs. Nichts, was du sagst, verlässt ihn."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automático sigue el primer idioma de la lista preferida de tu Mac. Nada de lo que digas sale de él."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatique suit la première langue de la liste préférée de votre Mac. Rien de ce que vous dites ne quitte le Mac."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatico segue la prima lingua nell'elenco preferito del Mac. Nulla di ciò che dici esce dal Mac."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自動は Mac の優先言語リストの先頭の言語に従います。話した内容は Mac から外に出ません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "자동은 Mac의 기본 언어 목록에서 첫 번째 언어를 따릅니다. 말한 내용은 기기 밖으로 나가지 않습니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatycznie wybiera pierwszy język z listy preferowanych języków Mac. Nic, co powiesz, nie opuszcza go."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automático usa o primeiro idioma da lista de preferências do seu Mac. Nada do que você disser sai dele."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动跟随 Mac 偏好列表中的第一种语言。你说的话不会离开 Mac。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自動會依你 Mac 偏好語言清單中的第一種語言辨識。你說的內容都不會離開 Mac。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatisk følger det første sprog på din Macs foretrukne liste. Intet, du siger, forlader den."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automaattinen seuraa Macin ensisijaisten kielten luettelon ensimmäistä kieltä. Mikään sanomasi ei poistu Macista."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sjálfvirkt fylgir fyrsta tungumálinu á óskalista Macsins þíns. Ekkert sem þú segir fer úr honum."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatisk følger første språk i Macens foretrukne liste. Ingenting du sier forlater Macen."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatiskt följer första språket i Macens språklista. Inget du säger lämnar Mac:en."
-          }
-        }
-      }
-    },
-    "Automatic follows the keyboard you are typing with. Nothing you say leaves this device.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatic follows the keyboard you are typing with. Nothing you say leaves this device."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatisch folgt der Tastatur, mit der du schreibst. Nichts, was du sagst, verlässt dieses Gerät."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automático sigue el teclado con el que escribes. Nada de lo que digas sale de este dispositivo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatique suit la disposition du clavier que vous utilisez. Rien de ce que vous dites ne quitte cet appareil."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatico segue la tastiera che stai usando. Nulla di ciò che dici esce da questo dispositivo."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自動は入力中のキーボードに従います。話した内容はこの機器から外に出ません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "자동은 입력 중인 키보드를 따릅니다. 말한 내용은 이 기기를 떠나지 않습니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatycznie wybiera układ klawiatury, na której piszesz. Nic, co powiesz, nie opuszcza tego urządzenia."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automático segue o teclado que você está usando. Nada do que você disser sai deste aparelho."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动跟随你正在使用的键盘。你说的话不会离开这台设备。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自動會依你正在使用的鍵盤語言辨識。你說的內容都不會離開這台裝置。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatisk følger det tastatur, du skriver med. Intet, du siger, forlader denne enhed."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automaattinen seuraa näppäimistöä, jolla kirjoitat. Mikään sanomasi ei poistu tältä laitteelta."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sjálfvirkt fylgir lyklaborðinu sem þú skrifar á. Ekkert sem þú segir fer úr þessu tæki."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatisk følger tastaturet du skriver med. Ingenting du sier forlater denne enheten."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatiskt följer tangentbordet du skriver med. Inget du säger lämnar enheten."
-          }
-        }
-      }
-    },
     "Automatic · %@": {
       "extractionState": "manual",
       "localizations": {
@@ -636319,107 +636117,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diktering behöver en talmodell, en gång"
-          }
-        }
-      }
-    },
-    "Dictation runs on this %@. Nothing you say leaves it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dictation runs on this %@. Nothing you say leaves it."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diktat läuft auf diesem %@. Nichts, was du sagst, verlässt ihn."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El dictado funciona en este %@. Nada de lo que digas sale de él."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La dictée fonctionne sur votre %@. Rien de ce que vous dites n'en sort."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La dettatura funziona su questo %@. Nulla di ciò che dici esce da lì."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "音声入力はこの%@で動作します。話した内容は外に出ません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "받아쓰기는 이 %@에서 실행됩니다. 말한 내용은 밖으로 나가지 않습니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dyktowanie działa na tym %@. Nic, co powiesz, go nie opuszcza."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O ditado roda neste %@. Nada do que você disser sai dele."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "听写在这台%@上运行。你说的话不会离开它。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "聽寫在這台 %@ 上執行。你說的內容都不會離開它。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diktering kører på denne %@. Intet, du siger, forlader den."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sanelu toimii tässä laitteessa (%@). Mikään sanomasi ei poistu laitteelta."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diktun keyrir á þessu tæki (%@). Ekkert sem þú segir fer úr því."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diktering kjører på %@. Ingenting du sier forlater den."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diktering körs på den här %@. Inget du säger lämnar den."
           }
         }
       }
@@ -687541,6 +687238,1723 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tailscode: Claude Code, Codex og aðrir forritunarfulltrúar þínir, úr Mac og iPhone."
+          }
+        }
+      }
+    },
+    "Ears": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ears"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oídos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oreilles"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orecchie"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "耳"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "귀"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uszy"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvidos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "耳朵"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "耳朵"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ører"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korvat"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eyru"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ører"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öron"
+          }
+        }
+      }
+    },
+    "Dictation server": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictation server"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktierserver"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidor de dictado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveur de dictée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server di dettatura"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディクテーションサーバー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "받아쓰기 서버"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serwer dyktowania"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidor de ditado"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听写服务器"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聽寫伺服器"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikteringsserver"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sanelupalvelin"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fyrirlestrarserver"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikteringsserver"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikteringsserver"
+          }
+        }
+      }
+    },
+    "An OpenAI-compatible transcription server on your tailnet, such as http://arch:8080. The microphone still hears every word here; when you stop, the same audio is sent once and the server's words replace them if they arrive in time.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An OpenAI-compatible transcription server on your tailnet, such as http://arch:8080. The microphone still hears every word here; when you stop, the same audio is sent once and the server's words replace them if they arrive in time."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein OpenAI-kompatibler Transkriptionsserver in deinem Tailnet, zum Beispiel http://arch:8080. Das Mikrofon hört hier weiterhin jedes Wort; wenn du aufhörst, wird das Audio einmal gesendet und die Worte des Servers ersetzen sie, wenn sie rechtzeitig ankommen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un servidor de transcripción compatible con OpenAI en tu tailnet, por ejemplo http://arch:8080. El micrófono sigue oyendo cada palabra aquí; al parar, el audio se envía una vez y las palabras del servidor las sustituyen si llegan a tiempo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un serveur de transcription compatible OpenAI sur votre tailnet, par exemple http://arch:8080. Le micro continue d’entendre chaque mot ici ; à l’arrêt, l’audio est envoyé une fois et les mots du serveur remplacent les siens s’ils arrivent à temps."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un server di trascrizione compatibile con OpenAI sulla tua tailnet, ad esempio http://arch:8080. Il microfono continua a sentire ogni parola qui; quando smetti, l’audio viene inviato una volta e le parole del server le sostituiscono se arrivano in tempo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailnet上のOpenAI互換の文字起こしサーバー（例: http://arch:8080）。マイクはここで引き続きすべての言葉を聞きます。話し終えると音声が一度送信され、間に合えばサーバーの言葉が置き換えます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailnet의 OpenAI 호환 전사 서버입니다(예: http://arch:8080). 마이크는 여기서 계속 모든 말을 듣습니다. 말을 멈추면 오디오가 한 번 전송되고, 제때 도착하면 서버의 단어가 이를 대체합니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serwer transkrypcji zgodny z OpenAI w Twoim tailnecie, na przykład http://arch:8080. Mikrofon nadal słyszy tu każde słowo; po zatrzymaniu dźwięk jest wysyłany raz, a słowa serwera zastępują je, jeśli dotrą na czas."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um servidor de transcrição compatível com OpenAI na sua tailnet, por exemplo http://arch:8080. O microfone continua ouvindo cada palavra aqui; ao parar, o áudio é enviado uma vez e as palavras do servidor as substituem se chegarem a tempo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailnet 上兼容 OpenAI 的转写服务器，例如 http://arch:8080。麦克风仍在此设备上听取每个词；停止后，音频会发送一次，服务器返回的词若及时到达就会替换它们。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailnet 上相容於 OpenAI 的轉寫伺服器，例如 http://arch:8080。麥克風仍在此裝置上聽取每個詞；停止後，音訊會傳送一次，伺服器傳回的文字若及時到達就會取代它們。"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En OpenAI-kompatibel transskriptionsserver på dit tailnet, f.eks. http://arch:8080. Mikrofonen hører stadig hvert ord her; når du stopper, sendes lyden én gang, og serverens ord erstatter dem, hvis de når frem i tide."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI-yhteensopiva litterointipalvelin tailnetissäsi, esimerkiksi http://arch:8080. Mikrofoni kuulee täällä edelleen jokaisen sanan; kun lopetat, ääni lähetetään kerran ja palvelimen sanat korvaavat ne, jos ne ehtivät ajoissa."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI-samhæfur umritunarþjónn á tailnetinu þínu, til dæmis http://arch:8080. Hljóðneminn heyrir enn hvert orð hér; þegar þú stoppar er hljóðinu sent einu sinni og orð þjónsins koma í staðinn ef þau berast í tæka tíð."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En OpenAI-kompatibel transkripsjonsserver på tailnettet ditt, for eksempel http://arch:8080. Mikrofonen hører fortsatt hvert ord her; når du stopper, sendes lyden én gang, og serverens ord erstatter dem hvis de kommer frem i tide."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En OpenAI-kompatibel transkriptionsserver på ditt tailnet, till exempel http://arch:8080. Mikrofonen hör fortfarande varje ord här; när du slutar skickas ljudet en gång och serverns ord ersätter dem om de hinner fram."
+          }
+        }
+      }
+    },
+    "Testing…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testing…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird getestet…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probando…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test en cours…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prova in corso…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テスト中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테스트 중…"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testowanie…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testando…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在测试…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在測試…"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tester…"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testataan…"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prófa…"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tester…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testar…"
+          }
+        }
+      }
+    },
+    "Use this server": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use this server"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Server verwenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar este servidor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser ce serveur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa questo server"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサーバーを使う"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 서버 사용"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Użyj tego serwera"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar este servidor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用此服务器"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用此伺服器"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brug denne server"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Käytä tätä palvelinta"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota þennan þjón"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bruk denne serveren"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd den här servern"
+          }
+        }
+      }
+    },
+    "Use this device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use this device"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät verwenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar este dispositivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser cet appareil"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa questo dispositivo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスを使う"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기 사용"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Użyj tego urządzenia"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar este dispositivo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用此设备"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用此裝置"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brug denne enhed"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Käytä tätä laitetta"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota þetta tæki"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bruk denne enheten"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd den här enheten"
+          }
+        }
+      }
+    },
+    "Answered · %@ · %d ms": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answered · %@ · %d ms"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geantwortet · %@ · %d ms"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respondió · %@ · %d ms"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponse · %@ · %d ms"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risposta · %@ · %d ms"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "応答 · %@ · %d ms"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "응답 · %@ · %d ms"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpowiedź · %@ · %d ms"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respondeu · %@ · %d ms"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已应答 · %@ · %d 毫秒"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已回應 · %@ · %d 毫秒"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svaret · %@ · %d ms"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vastasi · %@ · %d ms"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svaraði · %@ · %d ms"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svarte · %@ · %d ms"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svarade · %@ · %d ms"
+          }
+        }
+      }
+    },
+    "The mic hears every word on this %@. Choose a server to hear the same audio again when you stop; its words replace them when it answers in time, and nothing changes when it does not.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The mic hears every word on this %@. Choose a server to hear the same audio again when you stop; its words replace them when it answers in time, and nothing changes when it does not."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Mikrofon hört jedes Wort auf diesem %@. Wähle einen Server, um dasselbe Audio beim Aufhören noch einmal hören zu lassen; seine Worte ersetzen sie, wenn er rechtzeitig antwortet, und nichts ändert sich, wenn nicht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El micrófono oye cada palabra en este %@. Elige un servidor para que vuelva a oír el mismo audio al parar; sus palabras las sustituyen si responde a tiempo, y nada cambia si no."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le micro entend chaque mot sur cet %@. Choisissez un serveur pour lui faire réentendre le même audio à l’arrêt ; ses mots remplacent les siens s’il répond à temps, et rien ne change sinon."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il microfono sente ogni parola su questo %@. Scegli un server per fargli risentire lo stesso audio quando smetti; le sue parole le sostituiscono se risponde in tempo, e non cambia nulla se non lo fa."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マイクはこの%@で全ての言葉を聞きます。サーバーを選ぶと、話し終えたときに同じ音声をもう一度聞かせます。間に合えばサーバーの言葉が置き換え、応答がなければ何も変わりません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마이크는 이 %@에서 모든 말을 듣습니다. 서버를 선택하면 말을 멈출 때 같은 오디오를 다시 듣습니다. 제때 응답하면 서버의 단어가 대체하고, 응답하지 않으면 아무것도 바뀌지 않습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon słyszy każde słowo na tym %@. Wybierz serwer, aby usłyszał ten sam dźwięk ponownie po zatrzymaniu; jego słowa zastąpią je, jeśli odpowie na czas, a jeśli nie, nic się nie zmieni."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O microfone ouve cada palavra neste %@. Escolha um servidor para ele ouvir o mesmo áudio de novo quando você parar; as palavras dele substituem as suas se responderem a tempo, e nada muda se não."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麦克风在此 %@ 上听取每个词。选择服务器后，停止时会再次听取同一段音频；若及时应答，其词会替换；否则不会有任何改变。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麥克風在此 %@ 上聽取每個詞。選擇伺服器後，停止時會再次聽取同一段音訊；若及時回應，其文字會取代；否則不會有任何改變。"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofonen hører hvert ord på denne %@. Vælg en server for at høre den samme lyd igen, når du stopper; dens ord erstatter dem, hvis den svarer i tide, og intet ændres, hvis den ikke gør."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofoni kuulee jokaisen sanan tällä %@:lla. Valitse palvelin, niin se kuulee saman äänen uudelleen lopettaessasi; sen sanat korvaavat ne, jos se vastaa ajoissa, eikä mikään muutu, jos ei."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hljóðneminn heyrir hvert orð á þessu %@. Veldu þjón til að láta hann heyra sama hljóðið aftur þegar þú stoppar; orð hans koma í staðinn ef hann svarar í tæka tíð, og ekkert breytist ef ekki."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofonen hører hvert ord på denne %@. Velg en server for å la den høre den samme lyden igjen når du stopper; ordene dens erstatter dem hvis den svarer i tide, og ingenting endres hvis den ikke gjør det."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofonen hör varje ord på den här %@. Välj en server för att låta den höra samma ljud igen när du slutar; dess ord ersätter dem om den svarar i tid, och inget ändras om den inte gör det."
+          }
+        }
+      }
+    },
+    "That address is not a server.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That address is not a server."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Adresse ist kein Server."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa dirección no es un servidor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette adresse n’est pas un serveur."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quell’indirizzo non è un server."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そのアドレスはサーバーではありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그 주소는 서버가 아닙니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten adres nie jest serwerem."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esse endereço não é um servidor."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该地址不是服务器。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "該位址不是伺服器。"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den adresse er ikke en server."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osoite ei ole palvelin."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þessi slóð er ekki þjónn."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den adressen er ikke en server."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den adressen är inte en server."
+          }
+        }
+      }
+    },
+    "The server answered %d.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server answered %d."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server antwortete mit %d."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor respondió %d."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur a répondu %d."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il server ha risposto %d."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーは %d を返しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서버가 %d을(를) 응답했습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serwer odpowiedział %d."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor respondeu %d."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器返回了 %d。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器回應了 %d。"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveren svarede %d."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palvelin vastasi %d."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þjónninn svaraði %d."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveren svarte %d."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servern svarade %d."
+          }
+        }
+      }
+    },
+    "The server did not answer with a transcript.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server did not answer with a transcript."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server antwortete nicht mit einem Transkript."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor no respondió con una transcripción."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur n’a pas répondu par une transcription."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il server non ha risposto con una trascrizione."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーは文字起こしを返しませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서버가 전사 결과를 응답하지 않았습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serwer nie odpowiedział transkrypcją."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor não respondeu com uma transcrição."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器未返回转写文本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器未回應轉寫文字。"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveren svarede ikke med en transskription."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palvelin ei vastannut litteroinnilla."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þjónninn svaraði ekki með umritun."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveren svarte ikke med en transkripsjon."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servern svarade inte med en transkription."
+          }
+        }
+      }
+    },
+    "Apple Intelligence doesn't support this language yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence doesn't support this language yet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence unterstützt diese Sprache noch nicht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence aún no admite este idioma."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence ne prend pas encore en charge cette langue."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence non supporta ancora questa lingua."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligenceはまだこの言語に対応していません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence는 아직 이 언어를 지원하지 않습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence nie obsługuje jeszcze tego języka."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Apple Intelligence ainda não oferece suporte a este idioma."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence 尚不支持此语言。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence 尚不支援此語言。"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence understøtter ikke dette sprog endnu."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence ei tue tätä kieltä vielä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence styður þetta tungumál ekki enn."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence støtter ikke dette språket ennå."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence stöder inte det här språket ännu."
+          }
+        }
+      }
+    },
+    "http://arch:8080": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://arch:8080"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://arch:8080"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://arch:8080"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://arch:8080"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://arch:8080"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://arch:8080"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://arch:8080"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://arch:8080"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://arch:8080"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://arch:8080"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://arch:8080"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://arch:8080"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://arch:8080"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://arch:8080"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://arch:8080"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://arch:8080"
+          }
+        }
+      }
+    },
+    "ears dictation server transcribe model speech microphone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ears dictation server transcribe model speech microphone"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ohren diktat server transkribieren modell sprache mikrofon"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oídos dictado servidor transcribir modelo voz micrófono"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oreilles dictée serveur transcrire modèle voix micro"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "orecchie dettatura server trascrivere modello voce microfono"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "耳 ディクテーション サーバー 文字起こし モデル 音声 マイク"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "귀 받아쓰기 서버 전사 모델 음성 마이크"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uszy dyktowanie serwer transkrypcja model mowa mikrofon"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ouvidos ditado servidor transcrever modelo fala microfone"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "耳朵 听写 服务器 转写 模型 语音 麦克风"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "耳朵 聽寫 伺服器 轉寫 模型 語音 麥克風"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ører diktering server transskribere model tale mikrofon"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "korvat sanelu palvelin litterointi malli puhe mikrofoni"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eyru fyrirlestur þjónn umritun líkan tal hljóðnemi"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ører diktering server transkribere modell tale mikrofon"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "öron diktering server transkribera modell tal mikrofon"
+          }
+        }
+      }
+    },
+    "Dictation runs on this %@. Nothing you say leaves it unless you choose a server as its ears.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictation runs on this %@. Nothing you say leaves it unless you choose a server as its ears."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktat läuft auf diesem %@. Nichts, was du sagst, verlässt es, es sei denn, du wählst einen Server als Ohren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dictado se ejecuta en este %@. Nada de lo que dices sale de él a menos que elijas un servidor como oídos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dictée s’exécute sur cet %@. Rien de ce que vous dites n’en sort, sauf si vous choisissez un serveur comme oreilles."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dettatura viene eseguita su questo %@. Nulla di ciò che dici esce, a meno che tu non scelga un server come orecchie."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディクテーションはこの%@で実行されます。サーバーを耳として選ばない限り、話した内容が外に出ることはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "받아쓰기는 이 %@에서 실행됩니다. 서버를 귀로 선택하지 않는 한 말한 내용은 밖으로 나가지 않습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dyktowanie działa na tym %@. Nic, co mówisz, go nie opuszcza, chyba że wybierzesz serwer jako uszy."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O ditado roda neste %@. Nada do que você diz sai dele, a menos que você escolha um servidor como ouvidos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听写在此 %@ 上运行。除非你选择服务器作为耳朵，否则你说的话不会离开它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聽寫在此 %@ 上執行。除非你選擇伺服器作為耳朵，否則你說的話不會離開它。"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktering kører på denne %@. Intet af det, du siger, forlader den, medmindre du vælger en server som ører."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sanelu toimii tällä %@:lla. Mikään sanomasi ei poistu siltä, ellet valitse palvelinta sen korviksi."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fyrirlestur keyrir á þessu %@. Ekkert af því sem þú segir fer frá því nema þú veljir þjón sem eyru."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktering kjører på denne %@. Ingenting av det du sier forlater den, med mindre du velger en server som ører."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktering körs på den här %@. Inget av det du säger lämnar den, om du inte väljer en server som öron."
+          }
+        }
+      }
+    },
+    "Automatic follows the keyboard you are typing with.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic follows the keyboard you are typing with."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch folgt der Tastatur, mit der du tippst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automático sigue el teclado con el que escribes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatique suit le clavier avec lequel vous tapez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatico segue la tastiera con cui stai scrivendo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動は、入力中のキーボードに従います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동은 입력 중인 키보드를 따릅니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatycznie podąża za klawiaturą, na której piszesz."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automático segue o teclado com o qual você está digitando."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动会跟随你正在使用的键盘。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動會跟隨你正在使用的鍵盤。"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisk følger det tastatur, du skriver på."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaattinen seuraa näppäimistöä, jolla kirjoitat."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjálfvirkt fylgir lyklaborðinu sem þú skrifar á."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisk følger tastaturet du skriver på."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatiskt följer tangentbordet du skriver på."
+          }
+        }
+      }
+    },
+    "Automatic follows the first language in your Mac's preferred list.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic follows the first language in your Mac's preferred list."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch folgt der ersten Sprache in der Liste deines Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automático sigue el primer idioma de la lista de tu Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatique suit la première langue de la liste de votre Mac."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatico segue la prima lingua nell'elenco del tuo Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動は、Macの優先言語リストの最初の言語に従います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동은 Mac의 선호 언어 목록에서 첫 번째 언어를 따릅니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatycznie podąża za pierwszym językiem z listy preferowanych na Macu."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automático segue o primeiro idioma na lista de preferências do seu Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动会跟随 Mac 首选语言列表中的第一种语言。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動會跟隨 Mac 偏好語言列表中的第一種語言。"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisk følger det første sprog på din Macs liste."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaattinen seuraa Macisi kieliluettelon ensimmäistä kieltä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjálfvirkt fylgir fyrsta tungumálinu á lista Macsins þíns."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisk følger det første språket på Macens liste."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatiskt följer det första språket i Macens lista."
           }
         }
       }

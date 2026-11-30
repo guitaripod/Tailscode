@@ -23,6 +23,7 @@ enum SettingsConversationPage {
             SettingsRows.infoRow(
                 DictationReading.languageTitle, value: DictationReading.languageName(SherpaDictationRecognizer.language),
                 subtitle: DictationModelReading.englishOnly), to: group)
+        SettingsRows.add(SettingsDictationEars.row { _ in }, to: group)
         SettingsRows.add(
             SettingsRows.switchRow(
                 title: DictationReading.chatWordsTitle, subtitle: DictationReading.chatWordsFooter,

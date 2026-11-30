@@ -195,7 +195,9 @@ public enum DictationReading {
     public static var tryAgain: String { Localized.text("Try again") }
 
     public static func privacy(device: String) -> String {
-        Localized.text("Dictation runs on this %@. Nothing you say leaves it.", device)
+        Localized.text(
+            "Dictation runs on this %@. Nothing you say leaves it unless you choose a server as its ears.",
+            device)
     }
 
     public static var settingsTitle: String { Localized.text("Dictation") }
@@ -212,9 +214,9 @@ public enum DictationReading {
     public static func languageFooter(surface: DictationSurface) -> String {
         switch surface {
         case .touch:
-            return Localized.text("Automatic follows the keyboard you are typing with. Nothing you say leaves this device.")
+            return Localized.text("Automatic follows the keyboard you are typing with.")
         case .pointer:
-            return Localized.text("Automatic follows the first language in your Mac's preferred list. Nothing you say leaves it.")
+            return Localized.text("Automatic follows the first language in your Mac's preferred list.")
         }
     }
 
@@ -253,6 +255,50 @@ public enum DictationReading {
         let megabytes = Double(count) / 1_000_000
         if megabytes >= 1000 { return String(format: "%.1f GB", megabytes / 1000) }
         return String(format: "%.0f MB", megabytes.rounded(.up))
+    }
+}
+
+/// The words of the server a person can choose as their ears. The engine on the device is always
+/// the one that hears the take; a server is asked once when it ends.
+public enum DictationEarsWords {
+    public static var title: String { Localized.text("Ears") }
+
+    public static var device: String { Localized.text("This device") }
+
+    public static var serverTitle: String { Localized.text("Dictation server") }
+
+    public static var address: String { Localized.text("Address") }
+
+    public static var addressFooter: String {
+        Localized.text(
+            "An OpenAI-compatible transcription server on your tailnet, such as http://arch:8080. The microphone still hears every word here; when you stop, the same audio is sent once and the server's words replace them if they arrive in time."
+        )
+    }
+
+    public static var test: String { Localized.text("Test") }
+
+    public static var testing: String { Localized.text("Testing…") }
+
+    public static var use: String { Localized.text("Use this server") }
+
+    public static var useDevice: String { Localized.text("Use this device") }
+
+    public static func answered(_ model: String, milliseconds: Int) -> String {
+        Localized.text("Answered · %@ · %d ms", model, milliseconds)
+    }
+
+    public static func failed(_ reason: String) -> String { reason }
+
+    /// What the settings row says under "Ears": the chosen server, or the device.
+    public static func value(_ server: DictationServer?) -> String {
+        server?.label ?? device
+    }
+
+    public static func footer(device: String) -> String {
+        Localized.text(
+            "The mic hears every word on this %@. Choose a server to hear the same audio again when you stop; its words replace them when it answers in time, and nothing changes when it does not.",
+            device
+        )
     }
 }
 

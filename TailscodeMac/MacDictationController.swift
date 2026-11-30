@@ -369,7 +369,9 @@ final class MacDictationController {
         takes += 1
         editor.setDictating(true)
         let session = DictationSession(
-            capture: engines.capture(), recognizer: engines.recognizer, language: language,
+            capture: engines.capture(),
+            recognizer: engines.demo ? engines.recognizer : DictationEars.around(engines.recognizer),
+            language: language,
             vocabulary: engines.demo
                 ? DictationDemoRecognizer.vocabulary
                 : (DictationPreferences.usesChatWords ? host.dictationVocabulary() : .empty),

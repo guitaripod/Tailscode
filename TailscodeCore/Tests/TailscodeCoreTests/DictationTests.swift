@@ -1,5 +1,8 @@
 import CodingAgentKit
 import Foundation
+#if canImport(FoundationNetworking)
+    import FoundationNetworking
+#endif
 import Testing
 
 @testable import TailscodeCore
@@ -507,4 +510,308 @@ private final class RefusingCapture: VoiceAudioCapture, @unchecked Sendable {
     var level: Double { 0 }
     func start() async throws -> AsyncStream<Data> { throw VoiceAudioError.microphoneDenied }
     func stop() async {}
+}
+
+@Suite("Dictation: a server for the second pass")
+struct DictationServerTests {
+    @Test("An address is a base URL, with a scheme and no /v1 tail")
+    func addresses() {
+        #expect(DictationServer.normalise("arch:8080") == "http://arch:8080")
+        #expect(DictationServer.normalise("  http://arch:8080/  ") == "http://arch:8080")
+        #expect(DictationServer.normalise("https://arch/v1/") == "https://arch")
+        #expect(DictationServer.normalise("https://arch/v1/audio") == "https://arch/v1/audio")
+        #expect(DictationServer.normalise("not a host") == nil)
+        #expect(DictationServer.normalise("ftp://arch") == nil)
+        #expect(DictationServer.normalise("") == nil)
+    }
+
+    @Test("The probe is a spoken WAV, not an empty request")
+    func probeClip() {
+        #expect(DictationProbeClip.wav.count == 42_490)
+        #expect(String(data: DictationProbeClip.wav.prefix(4), encoding: .ascii) == "RIFF")
+        let rate = DictationProbeClip.wav[24..<28].reversed().reduce(0) { $0 << 8 | Int($1) }
+        #expect(rate == 16_000)
+    }
+
+    @Test("A take becomes a WAV a server reads")
+    func wav() {
+        let pcm = Data(repeating: 7, count: 48_000)
+        let wav = DictationWAV.pcm16(pcm)
+        #expect(wav.count == pcm.count + 44)
+        #expect(String(data: wav.prefix(4), encoding: .ascii) == "RIFF")
+        #expect(String(data: wav[8..<12], encoding: .ascii) == "WAVE")
+        #expect(wav.suffix(pcm.count) == pcm)
+        let rate = wav[24..<28].reversed().reduce(0) { $0 << 8 | Int($1) }
+        #expect(rate == 24_000)
+    }
+
+    @Test("The multipart body carries the model, the hint and the audio")
+    func body() {
+        let wav = Data("RIFF".utf8)
+        let body = DictationServerClient.body(
+            boundary: "edge", wav: wav, model: "nemotron", vocabulary: ["ComposerView.swift"])
+        let text = String(decoding: body, as: UTF8.self)
+        #expect(text.contains("name=\"model\"\r\n\r\nnemotron"))
+        #expect(text.contains("name=\"prompt\"\r\n\r\nComposerView.swift"))
+        #expect(text.contains("filename=\"take.wav\""))
+        #expect(text.contains("--edge--\r\n"))
+    }
+
+    @Test("The OpenAI and local shapes both read")
+    func transcripts() {
+        #expect(DictationServerClient.text(in: Data(#"{"text":" hello "}"#.utf8)) == "hello")
+        #expect(DictationServerClient.text(in: Data(#"{"transcription":"hi"}"#.utf8)) == "hi")
+        #expect(DictationServerClient.text(in: Data(#"{"words":[]}"#.utf8)) == nil)
+        #expect(
+            DictationServerClient.models(in: Data(#"{"data":[{"id":"a"},{"id":"b"}]}"#.utf8))
+                == ["a", "b"])
+        #expect(
+            DictationServerClient.models(in: Data(#"{"models":[{"name":"c"}]}"#.utf8)) == ["c"])
+    }
+
+    @Test("The choice survives a round trip and an unreadable one is this device")
+    func preferences() throws {
+        let server = DictationServer(address: "arch:8080", model: "nemotron", name: "Nemotron")
+        let data = try JSONEncoder().encode(DictationEars.server(server))
+        #expect(try JSONDecoder().decode(DictationEars.self, from: data) == .server(server))
+        #expect(
+            try JSONDecoder().decode(DictationEars.self, from: Data(#"{"device":{}}"#.utf8))
+                == .device)
+    }
+}
+
+@Suite("Dictation: the second pass replaces the first")
+struct DictationEarsTests {
+    @Test("The server's reading replaces the engine's when it answers in time")
+    func revises() async throws {
+        let ears = DictationEarsRecognizer(
+            live: ScriptedLiveRecognizer(), remote: ScriptedRemote(text: "server words", delay: 0.01),
+            budget: 0.3)
+        let stream = try await ears.begin(language: "en-US", vocabulary: ["ComposerView.swift"])
+        let collector = Task { () -> [DictationHeard] in
+            var out: [DictationHeard] = []
+            for try await one in stream { out.append(one) }
+            return out
+        }
+        await ears.accept(Data(repeating: 0, count: 9_600))
+        await ears.end()
+        #expect(try await collector.value == [.final("local words"), .revision("server words")])
+    }
+
+    @Test("A server that is too slow changes nothing")
+    func timesOut() async throws {
+        let ears = DictationEarsRecognizer(
+            live: ScriptedLiveRecognizer(), remote: ScriptedRemote(text: "server words", delay: 2),
+            budget: 0.05)
+        let stream = try await ears.begin(language: "en-US", vocabulary: [])
+        let collector = Task { () -> [DictationHeard] in
+            var out: [DictationHeard] = []
+            for try await one in stream { out.append(one) }
+            return out
+        }
+        await ears.accept(Data(repeating: 0, count: 9_600))
+        await ears.end()
+        #expect(try await collector.value == [.final("local words")])
+    }
+
+    @Test("A server that fails changes nothing either")
+    func fails() async throws {
+        let ears = DictationEarsRecognizer(
+            live: ScriptedLiveRecognizer(), remote: ScriptedRemote(text: nil, delay: 0.01), budget: 0.3)
+        let stream = try await ears.begin(language: "en-US", vocabulary: [])
+        let collector = Task { () -> [DictationHeard] in
+            var out: [DictationHeard] = []
+            for try await one in stream { out.append(one) }
+            return out
+        }
+        await ears.accept(Data(repeating: 0, count: 9_600))
+        await ears.end()
+        #expect(try await collector.value == [.final("local words")])
+    }
+
+    @Test("Aborting ends the take without waiting for the server")
+    func aborts() async throws {
+        let remote = ScriptedRemote(text: "late", delay: 30)
+        let ears = DictationEarsRecognizer(
+            live: ScriptedLiveRecognizer(), remote: remote, budget: 30)
+        let stream = try await ears.begin(language: "en-US", vocabulary: [])
+        let collector = Task { () -> [DictationHeard] in
+            var out: [DictationHeard] = []
+            for try await one in stream { out.append(one) }
+            return out
+        }
+        await ears.accept(Data(repeating: 0, count: 9_600))
+        let ending = Task { await ears.end() }
+        for _ in 0..<200 where !remote.started { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(remote.started)
+        await ears.abort()
+        await ending.value
+        #expect(try await collector.value == [.final("local words")])
+    }
+
+    @Test("A take that ends with the server's words keeps them through the session")
+    func session() async {
+        let take = DictationSession(
+            capture: DictationDemoCapture(), recognizer: RevisionRecognizer(), language: "en-US",
+            vocabulary: .empty, atStartOfBox: false)
+        await take.open(mode: .handsFree)
+        let result = await take.finish()
+        #expect(result.text == "server words")
+    }
+}
+
+private final class ScriptedLiveRecognizer: DictationRecognizer, @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: AsyncThrowingStream<DictationHeard, Error>.Continuation?
+    private var aborted = false
+
+    func language(for choice: String?, hint: String?) async -> String? { "en-US" }
+    func readiness(language: String) async -> DictationReadiness { .ready }
+    func prepare(language: String) -> AsyncThrowingStream<Double?, Error> {
+        AsyncThrowingStream { $0.finish() }
+    }
+    func languages() async -> [String] { ["en-US"] }
+
+    func begin(language: String, vocabulary: [String]) async throws
+        -> AsyncThrowingStream<DictationHeard, Error>
+    {
+        let (stream, continuation) = AsyncThrowingStream<DictationHeard, Error>.makeStream()
+        lock.withLock { self.continuation = continuation }
+        return stream
+    }
+
+    func accept(_ pcm: Data) async {}
+
+    func end() async {
+        lock.withLock {
+            guard !aborted else { return }
+            continuation?.yield(.final("local words"))
+            continuation?.finish()
+        }
+    }
+
+    func abort() async {
+        lock.withLock {
+            aborted = true
+            continuation?.finish()
+        }
+    }
+}
+
+private final class ScriptedRemote: DictationRemoteSettling, @unchecked Sendable {
+    private let text: String?
+    private let delay: TimeInterval
+    private let lock = NSLock()
+    private var didStart = false
+
+    init(text: String?, delay: TimeInterval) {
+        self.text = text
+        self.delay = delay
+    }
+
+    var started: Bool { lock.withLock { didStart } }
+
+    func settle(wav: Data, vocabulary: [String]) async throws -> String {
+        lock.withLock { didStart = true }
+        try await Task.sleep(for: .seconds(delay))
+        guard let text else { throw DictationServerError.noAnswer("no") }
+        return text
+    }
+}
+
+private final class RevisionRecognizer: DictationRecognizer, @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: AsyncThrowingStream<DictationHeard, Error>.Continuation?
+
+    func language(for choice: String?, hint: String?) async -> String? { "en-US" }
+    func readiness(language: String) async -> DictationReadiness { .ready }
+    func prepare(language: String) -> AsyncThrowingStream<Double?, Error> {
+        AsyncThrowingStream { $0.finish() }
+    }
+    func languages() async -> [String] { ["en-US"] }
+
+    func begin(language: String, vocabulary: [String]) async throws
+        -> AsyncThrowingStream<DictationHeard, Error>
+    {
+        let (stream, continuation) = AsyncThrowingStream<DictationHeard, Error>.makeStream()
+        lock.withLock { self.continuation = continuation }
+        return stream
+    }
+
+    func accept(_ pcm: Data) async {}
+
+    func end() async {
+        lock.withLock {
+            continuation?.yield(.volatile("local"))
+            continuation?.yield(.final("local words"))
+            continuation?.yield(.revision("server words"))
+            continuation?.finish()
+        }
+    }
+
+    func abort() async {
+        lock.withLock { continuation?.finish() }
+    }
+}
+
+@Suite("Dictation: the server on the wire", .serialized)
+struct DictationServerWireTests {
+    @Test("A probe reads the model the server lists and transcribes the spoken clip")
+    func probes() async throws {
+        StubTranscription.answer = { request in
+            if request.url?.path.hasSuffix("/v1/models") == true {
+                return (200, Data(#"{"data":[{"id":"nemotron"}]}"#.utf8))
+            }
+            return (200, Data(#"{"text":"dictation test"}"#.utf8))
+        }
+        let session = StubTranscription.session()
+        let (server, answer) = try await DictationServerProbe.run("arch:8080", session: session)
+        #expect(server.address == "http://arch:8080")
+        #expect(server.model == "nemotron")
+        #expect(server.name == "nemotron")
+        #expect(answer.text == "dictation test")
+        #expect(answer.milliseconds >= 0)
+    }
+
+    @Test("A refusal is a refusal, not an empty transcript")
+    func refuses() async {
+        StubTranscription.answer = { _ in (401, Data()) }
+        let session = StubTranscription.session()
+        await #expect(throws: DictationServerError.rejected(401)) {
+            _ = try await DictationServerProbe.run("arch:8080", session: session)
+        }
+    }
+}
+
+private final class StubTranscription: URLProtocol, @unchecked Sendable {
+    nonisolated(unsafe) static var answer: ((URLRequest) -> (Int, Data))?
+    private static let lock = NSLock()
+
+    static func session() -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubTranscription.self]
+        return URLSession(configuration: configuration)
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        Self.lock.lock()
+        let answer = Self.answer
+        Self.lock.unlock()
+        guard let answer, let url = request.url else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+            return
+        }
+        let (code, data) = answer(request)
+        let response = HTTPURLResponse(
+            url: url, statusCode: code, httpVersion: "HTTP/1.1",
+            headerFields: ["Content-Type": "application/json"])!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: data)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
 }

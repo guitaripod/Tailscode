@@ -428,7 +428,9 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
         lastSettled = 0
         takes += 1
         let session = DictationSession(
-            capture: engines.capture(), recognizer: recognizer, language: language,
+            capture: engines.capture(),
+            recognizer: engines.demo ? recognizer : DictationEars.around(recognizer),
+            language: language,
             vocabulary: engines.demo
                 ? DictationDemoRecognizer.vocabulary
                 : (DictationPreferences.usesChatWords ? vocabulary() : .empty),

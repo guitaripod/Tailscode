@@ -289,6 +289,9 @@ public actor DictationSession {
         case .final(let text):
             settledRaw = DictationText.join(settledRaw, text.trimmingCharacters(in: .whitespacesAndNewlines))
             heardRaw = ""
+        case .revision(let text):
+            settledRaw = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            heardRaw = ""
         }
         publish()
     }

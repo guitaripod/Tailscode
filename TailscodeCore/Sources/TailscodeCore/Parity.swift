@@ -274,6 +274,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case videoLight
     case voiceCall
     case dictation
+    case dictationServer
     case setupChecklist
     case serverCapabilities
     case autoResume

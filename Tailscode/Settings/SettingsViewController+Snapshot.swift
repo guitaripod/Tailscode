@@ -7,7 +7,7 @@ extension SettingsViewController {
     /// Dictation's rows, on a device whose engine exists: iOS 26 and later.
     private var dictationSection: [(Section, [Item])] {
         guard DictationEngines.shared.isSupported else { return [] }
-        return [(.dictation, [.dictationLanguage, .toggle(.dictationChatWords)])]
+        return [(.dictation, [.dictationLanguage, .dictationEars, .toggle(.dictationChatWords)])]
     }
 
     func sections(of page: Page) -> [(Section, [Item])] {
@@ -267,6 +267,11 @@ extension SettingsViewController {
         case .dictationLanguage:
             return "\(DictationReading.settingsTitle) \(DictationReading.languageTitle) "
                 + Localized.text("dictation dictate voice speech microphone mic talk language")
+        case .dictationEars:
+            return "\(DictationEarsWords.title) \(DictationEarsWords.value(DictationPreferences.server)) "
+                + String(
+                    localized: "ears dictation server transcribe model speech microphone",
+                    comment: "search keywords")
         case .streamRenderer:
             return String(
                 localized:

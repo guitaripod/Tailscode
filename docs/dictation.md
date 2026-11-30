@@ -122,7 +122,7 @@ Settings has one switch for it, **Words from the chat**, which is on by default.
 
 **Quick Ask (Mac and Linux).** The panel's field carries the same control between the box and its round Send, styled as Send's round sibling (on Linux the chip drops its word and its pill), with the hint on a line under the field so the box never moves as the hint comes and goes. The chord is the registry's, read through the panel's own key handling because the panel is not the window the registry serves. While a take is open Esc throws it away instead of putting the panel away, ⏎ (or Send) settles it and asks, and ⌥⏎ / Alt+⏎ keeps what is shown and asks the party. With no transcript, the words it knows are what is on offer from the pasteboard, the aimed machine's commands and the model it would ask. While the question is out the control dims and takes no press; a question that comes back hands it back. A panel put away mid-take keeps what it showed and files it as that machine's draft. On the Mac, **Chat ▸ Dictate** acts on the panel when the panel is the key window.
 
-**Settings** (iOS: Chat ▸ Dictation; Mac: Preferences ▸ Chat; Linux: Settings ▸ Chat):
+**Settings** (iOS: Chat ▸ Dictation; Mac: Preferences ▸ Conversation; Linux: Settings ▸ Conversation):
 
 - **Language:** Automatic, or one of the engine's languages. On iOS, Automatic means the keyboard's language; on the Mac, the first preferred language. On Linux it reads *English* (the model's only language) with a footnote.
 - **Words from the chat** (on).
@@ -152,11 +152,12 @@ The chord is on the keyboard page with every other shortcut.
 - **Audio:** the microphone is `PulseVoiceIO`'s capture.
 - **No hotwords:** they need beam search and a `bpe.vocab` this model does not ship, so the shaper carries the vocabulary.
 
+**Ears on a server** (`DictationEarsRecognizer`). Settings ▸ Dictation ▸ Ears can name a transcription server on the person's own tailnet instead of this device. The device's engine still hears the take and inks it live; when the take ends, the same audio is sent once to `/v1/audio/transcriptions` with the chat's words as a prompt, and its transcript replaces the take's words if it arrives inside the settle wait. That is a revision, not a second final: `DictationHeard.revision` replaces what the take settled, and a take that has already been sealed keeps what it sealed. The server is proved before it is saved: the address screen reads `/v1/models` and sends one spoken clip through the same route, reporting the model and the round trip, and only an answer is kept. Nothing is streamed to it, no key is asked for because the machine is the person's own, and a slow, silent or failed server leaves the device's words exactly as they were; takes over two minutes are not uploaded. The choice is read at the start of every take, so it applies to the next one without restarting anything.
+
 ## 10. Not in this
 
 - Voice commands (*delete that*, *send it*).
-- A server-side engine.
-- Languages other than English on Linux.
+- Languages other than English on the Linux engine (a chosen server may hear them).
 - Hotwords on Linux.
 - A global hotkey outside the app.
 - Dictation into the delegate packet.

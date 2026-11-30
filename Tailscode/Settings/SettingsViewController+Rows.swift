@@ -447,6 +447,11 @@ extension SettingsViewController {
             content.secondaryText =
                 DictationPreferences.language.map(DictationReading.languageName) ?? DictationReading.automatic
             cell.accessories = [.disclosureIndicator()]
+        case .dictationEars:
+            content = quiet(.valueCell())
+            content.text = DictationEarsWords.title
+            content.secondaryText = DictationEarsWords.value(DictationPreferences.server)
+            cell.accessories = [.disclosureIndicator()]
         case .streamRenderer:
             content = quiet(.valueCell())
             content.text = String(localized: "Streaming")

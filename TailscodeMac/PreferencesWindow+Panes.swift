@@ -339,6 +339,7 @@ extension PreferencesWindow {
         gap(column)
         column.addArrangedSubview(MacDialogs.sectionHeader(DictationReading.settingsTitle))
         column.addArrangedSubview(dictationLanguageRow())
+        column.addArrangedSubview(dictationEarsRow())
         column.addArrangedSubview(
             switchRow(
                 title: DictationReading.chatWordsTitle, subtitle: DictationReading.chatWordsFooter,

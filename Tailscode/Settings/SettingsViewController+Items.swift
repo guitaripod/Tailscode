@@ -218,6 +218,7 @@ extension SettingsViewController {
         case deepseekKey
         case keyboardShortcuts
         case dictationLanguage
+        case dictationEars
         case haptics
         case yourModel
         case streamRenderer
