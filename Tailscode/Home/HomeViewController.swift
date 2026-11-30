@@ -78,6 +78,11 @@ final class HomeViewController: UIViewController {
     let agentsOrb = AgentsOrbButton()
     lazy var agentsItem = makeAgentsItem()
     lazy var agentsBarItem = makeAgentsBarItem()
+    lazy var sideBar = HomeSideBar(
+        actions: .init(
+            chats: { [weak self] in self?.pushChats() },
+            usage: { [weak self] in self?.pushUsage() },
+            settings: { [weak self] in self?.openSettings() }))
     var quotas: [UsageQuota] = []
     var quotasAnsweredAt: Date?
     var savedChats: [SavedChat] = SavedChatStore.all()
@@ -192,6 +197,7 @@ final class HomeViewController: UIViewController {
         view.backgroundColor = Theme.Color.groupedBackground
         settingsButton.addTarget(self, action: #selector(openSettings), for: .touchUpInside)
         VerticalBar.observe(self) { home in
+            home.applyHomeSideBar()
             home.updateLeftBarItems()
             home.updateComposeButton()
         }
@@ -434,9 +440,7 @@ final class HomeViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        if navigationController?.isToolbarHidden == false {
-            navigationController?.setToolbarHidden(true, animated: animated)
-        }
+        applyHomeSideBar()
         forgetStoreReadings()
         composerFollowsKeyboard(composerBar.isEditing)
         isLeaving = false
@@ -490,6 +494,9 @@ final class HomeViewController: UIViewController {
         composerFollowsKeyboard(false)
         hideCommandPalette()
         stopLiveRefresh()
+        if let navigationController, navigationController.topViewController !== self {
+            navigationController.setToolbarHidden(true, animated: animated)
+        }
     }
 
     /// Beside a chat list the pane that is left is Today: the list already holds every row, so
