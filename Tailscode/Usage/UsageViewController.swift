@@ -32,6 +32,10 @@ final class UsageViewController: UIViewController {
     private let errorLabel = UILabel()
     private let titleView = UsageTitleView()
     private let boardBar = BoardBar()
+    lazy var sideBar = UsageSideBar(
+        actions: .init(
+            refresh: { [weak self] in self?.refreshFromBar() },
+            analytics: { [weak self] in self?.openAnalytics() }))
     private let heroCard = HeroCard()
     private let cardsStack = UIStackView()
     private let moreCard = MoreProvidersCard()
@@ -74,6 +78,7 @@ final class UsageViewController: UIViewController {
             (controller: UsageViewController, _: UITraitCollection) in
             controller.render()
         }
+        VerticalBar.observe(self) { usage in usage.applyUsageSideBar() }
         startLoad()
     }
 
@@ -84,10 +89,18 @@ final class UsageViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        applyUsageSideBar()
         refreshUpdatedLabel()
         guard loadTask == nil else { return }
         if let lastRefreshed, Date().timeIntervalSince(lastRefreshed) > Self.staleInterval {
             startLoad()
+        }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        if let navigationController, navigationController.topViewController !== self {
+            navigationController.setToolbarHidden(true, animated: animated)
         }
     }
 
@@ -184,6 +197,12 @@ final class UsageViewController: UIViewController {
     }
 
     @objc private func pulledToRefresh() {
+        startLoad()
+    }
+
+    /// One press in the side bar asks every bridge again, the same as a pull on the ledger.
+    func refreshFromBar() {
+        Theme.Haptics.tap()
         startLoad()
     }
 
