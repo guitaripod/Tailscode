@@ -208,6 +208,10 @@ final class ChatViewController: UIViewController {
     var lastFindRowCount = 0
     var lastRenderedGoal: SessionGoal?
     let composerAccessories = AccessoryStack()
+    let noticeStack = UIStackView()
+    var demoNotice: ChatNoticeBar?
+    var demoNoticeDismissed = false
+    var activityNotice: ChatNoticeBar?
     var streamingActivityID: String?
     var expandedAgentGroups: Set<String> = []
     let navTitleStack = UIStackView()
@@ -294,6 +298,10 @@ final class ChatViewController: UIViewController {
         navigationItem.backButtonDisplayMode = .minimal
         view.backgroundColor = Theme.Color.background
         configureLayout()
+        viewModel.onActivityLimitChange = { [weak self] in self?.updateNotices() }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(proAccessChanged), name: ProAccess.didChange, object: nil)
+        updateNotices()
         configureFAB()
         configureAgentsChip()
         configureGoalChip()

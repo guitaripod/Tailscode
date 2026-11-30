@@ -69,14 +69,46 @@ struct ProPersonalDetailsTests {
         #expect(ProPersonalDetails.perks(Facts(turns: 99), liveActivities: true) == ProOffer.perks(liveActivities: true))
 
         let facts = Facts(connected: ["studio"])
+        let general = ProOffer.perks()
+        let told = ProPersonalDetails.perks(facts)
+        #expect(told.count == general.count)
+        #expect(told.first?.symbol == "server.rack")
+        #expect(told.first?.text == ProPersonalDetails.serversLine(facts))
+        #expect(Array(told.dropFirst()) == Array(general.dropFirst()))
+    }
+
+    @Test("With one server and Live Activities, the card perk leads the servers perk")
+    func liveActivityLeadsOneServer() throws {
+        let facts = Facts(connected: ["studio"])
+        let perks = ProPersonalDetails.perks(facts, liveActivities: true)
+        let card = try #require(perks.firstIndex { $0.symbol == "bolt.badge.clock" })
+        let servers = try #require(perks.firstIndex { $0.symbol == "server.rack" })
+        #expect(card < servers)
+        #expect(perks[card].text == ProOffer.perks(liveActivities: true).first { $0.symbol == "bolt.badge.clock" }?.text)
+        #expect(perks[servers].text == ProPersonalDetails.serversLine(facts))
+        #expect(perks.count == ProOffer.perks(liveActivities: true).count)
+        #expect(perks.last == DelegateProGate.perk)
+    }
+
+    @Test("With two servers the servers perk stays first, with or without Live Activities")
+    func serversLeadTwoServers() {
+        let facts = Facts(connected: ["studio", "mini"])
         for liveActivities in [false, true] {
-            let general = ProOffer.perks(liveActivities: liveActivities)
             let perks = ProPersonalDetails.perks(facts, liveActivities: liveActivities)
-            #expect(perks.count == general.count)
-            #expect(perks.first?.symbol == general.first?.symbol)
-            #expect(perks.first?.text == ProPersonalDetails.serversLine(facts))
-            #expect(Array(perks.dropFirst()) == Array(general.dropFirst()))
+            #expect(perks == ProOffer.perks(liveActivities: liveActivities))
+            #expect(perks.first?.symbol == "server.rack")
         }
+    }
+
+    @Test("A refusal of the second card leads with it, however many servers are saved")
+    func cardLeadsTheRefusal() throws {
+        let facts = Facts(connected: ["studio", "mini"])
+        let perks = ProPersonalDetails.perks(
+            facts, liveActivities: true, activityFirst: true)
+        let card = try #require(perks.firstIndex { $0.symbol == ProOffer.activitySymbol })
+        let servers = try #require(perks.firstIndex { $0.symbol == "server.rack" })
+        #expect(card < servers)
+        #expect(perks.last == DelegateProGate.perk)
     }
 
     @Test("Live Activities are offered only where the client has them, and Delegate stays last")

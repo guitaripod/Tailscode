@@ -35,6 +35,9 @@ final class ProUpgradeViewController: UIViewController {
         case general
         case delegate
         case steer
+        /// A second running session was refused its Live Activity on the free tier, so the sheet leads with what
+        /// Pro keeps on the Lock Screen.
+        case activities
         /// An approval or an answer that needs Pro, with what the agent is waiting on, shown whole; a command is set in
         /// the code face, a question in the reading one.
         case decision(String, isCommand: Bool)
@@ -43,8 +46,14 @@ final class ProUpgradeViewController: UIViewController {
         var asksForAction: Bool {
             switch self {
             case .general, .delegate: false
-            case .steer, .decision: true
+            case .steer, .activities, .decision: true
             }
+        }
+
+        /// Whether the second running turn is why the sheet is here, so the card it could not keep leads the perks.
+        var leadsWithActivities: Bool {
+            if case .activities = self { return true }
+            return false
         }
     }
 
@@ -136,6 +145,7 @@ final class ProUpgradeViewController: UIViewController {
         case .general: "sparkles"
         case .delegate: DelegateEntryPoint.symbol
         case .steer: ProSteering.perk.symbol
+        case .activities: ProOffer.activitySymbol
         case .decision: "checkmark.shield"
         }
     }
@@ -145,6 +155,7 @@ final class ProUpgradeViewController: UIViewController {
         case .general: ProPersonalDetails.headline(facts, isPro: isPro)
         case .delegate: DelegateProGate.requirement
         case .steer: ProSteering.headline
+        case .activities: ProActivityNote.sheetHeadline
         case .decision: ProSteering.decisionHeadline
         }
     }
@@ -154,6 +165,7 @@ final class ProUpgradeViewController: UIViewController {
         case .general: ProPersonalDetails.subline(facts, isPro: isPro)
         case .delegate: DelegateProGate.pitch
         case .steer: ProSteering.pitch
+        case .activities: ProActivityNote.sheetPitch
         case .decision: ProSteering.decisionPitch
         }
     }
@@ -252,7 +264,10 @@ final class ProUpgradeViewController: UIViewController {
             stack.setCustomSpacing(Theme.Spacing.xl, after: running)
         }
 
-        for perk in ProPersonalDetails.perks(facts, liveActivities: true, steering: ProAccess.shared.steeringIsPro) {
+        for perk in ProPersonalDetails.perks(
+            facts, liveActivities: true, steering: ProAccess.shared.steeringIsPro,
+            activityFirst: lead.leadsWithActivities)
+        {
             stack.addArrangedSubview(featureRow(symbol: perk.symbol, text: perk.text))
         }
 

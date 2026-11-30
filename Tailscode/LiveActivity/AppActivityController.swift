@@ -29,6 +29,17 @@ final class AppActivityController {
     typealias Phase = State.Phase
     typealias PushTokenSink = @Sendable (String, Date) async -> Void
 
+    /// What asking for a card came to, so the chat can tell the one way a start was the free tier's
+    /// limit from every other way it went nowhere: everything else is a setting the person chose or
+    /// a request already in flight, and only a second running session is the moment Pro is for.
+    enum ActivityStart: Sendable, Equatable {
+        case started
+        case alreadyFollowing
+        case refusedSecondCard
+        case turnedOff
+        case unavailable
+    }
+
     static let shared = AppActivityController()
 
     private typealias Entry = AppActivityEntry
@@ -175,18 +186,22 @@ final class AppActivityController {
     /// one this device did not send — so its clock tells the turn's age rather than the card's.
     /// `claim` says whether the person asked for the card or the app is following a turn elsewhere
     /// by itself; only the first makes room among cards still running when iOS holds no more.
+    ///
+    /// What it returns says why nothing is following the conversation when nothing is, so a caller
+    /// can tell the person about the one that is a price rather than a setting.
+    @discardableResult
     func start(
         sessionID: String, sessionTitle: String, serverName: String, profileID: String? = nil,
         startedAt turnBegan: Date? = nil, onPushToken: PushTokenSink? = nil,
         serverAlerts: Bool = false, claim: LiveActivityRoom.Claim = .asked
-    ) {
+    ) -> ActivityStart {
         guard AppPreferences.liveActivitiesEnabled else {
             MidgarLog.info("Live Activity disabled in settings", category: .chat)
-            return
+            return .turnedOff
         }
         guard Self.allowed else {
             MidgarLog.info("Live Activity turned off for the app in iOS Settings", category: .chat)
-            return
+            return .turnedOff
         }
         if isTracking(sessionID), var entry = entries[sessionID] {
             let startedAt = Date()
@@ -207,9 +222,9 @@ final class AppActivityController {
             }
             followTokens(sessionID)
             MidgarLog.info("Live Activity taken back for \(sessionID)", category: .chat)
-            return
+            return .alreadyFollowing
         }
-        guard starting[sessionID] == nil else { return }
+        guard starting[sessionID] == nil else { return .unavailable }
         if let lingering = entries[sessionID] {
             dismiss(sessionID, lingering)
         }
@@ -219,7 +234,7 @@ final class AppActivityController {
                 !starting.keys.contains(where: { $0 != sessionID })
             else {
                 MidgarLog.info("second concurrent Live Activity gated (free tier)", category: .chat)
-                return
+                return .refusedSecondCard
             }
             for (other, entry) in others { dismiss(other, entry) }
         }
@@ -239,6 +254,7 @@ final class AppActivityController {
                 sessionID, request, state: state, startedAt: startedAt, onPushToken: onPushToken,
                 serverAlerts: onPushToken != nil && serverAlerts, claim: claim)
         }
+        return .started
     }
 
     /// What the conversation did while its card was still being asked for, kept to be said to the

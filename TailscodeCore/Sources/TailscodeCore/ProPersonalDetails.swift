@@ -62,11 +62,27 @@ public enum ProPersonalDetails: Sendable {
             "You connect to %@. Pro adds every other machine on your tailnet to the same session list.", name)
     }
 
-    /// `ProOffer.perks` with the servers perk told about the person where there is something to tell.
-    public static func perks(_ facts: Facts, liveActivities: Bool = false, steering: Bool = false) -> [ProOffer.Perk] {
+    /// `ProOffer.perks` with the servers perk told about the person where there is something to tell. On a copy that
+    /// connects one server, the Live Activity perk moves ahead of the servers line — behind steering where steering
+    /// leads, since that is what such a copy sells first — because the card a second running session did not get is
+    /// nearer to the person than the tailnet they have not met yet. A sheet opened by that very refusal asks for it
+    /// with `activityFirst`, which leads with the card whatever the server count.
+    public static func perks(
+        _ facts: Facts, liveActivities: Bool = false, steering: Bool = false,
+        activityFirst: Bool = false
+    ) -> [ProOffer.Perk] {
         let general = ProOffer.perks(liveActivities: liveActivities)
         let lead = steering ? [ProSteering.perk] : []
-        guard let servers = serversLine(facts), let first = general.first else { return lead + general }
-        return lead + [ProOffer.Perk(symbol: first.symbol, text: servers)] + general.dropFirst()
+        let ordered: [ProOffer.Perk]
+        if liveActivities, activityFirst || facts.connected.count == 1,
+            let activity = general.first(where: { $0.symbol == ProOffer.activitySymbol })
+        {
+            ordered = [activity] + general.filter { $0.symbol != ProOffer.activitySymbol }
+        } else {
+            ordered = general
+        }
+        guard let servers = serversLine(facts) else { return lead + ordered }
+        let told = ProOffer.Perk(symbol: "server.rack", text: servers)
+        return lead + ordered.map { $0.symbol == "server.rack" ? told : $0 }
     }
 }

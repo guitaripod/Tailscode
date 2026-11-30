@@ -50,6 +50,10 @@ public enum ProOffer: Sendable {
         }
     }
 
+    /// The mark the Live Activity perk wears, shared by the list, the sheet's hero and the one
+    /// reorder that moves it, so finding the perk by its mark never depends on a copy of it.
+    public static let activitySymbol = "bolt.badge.clock"
+
     /// What Pro gives, in the order the sheet lists it, Delegate last.
     /// - Parameters:
     ///   - liveActivities: whether this client has Live Activities to offer, which only the phone does.
@@ -60,7 +64,7 @@ public enum ProOffer: Sendable {
             text: Localized.text(
                 "Connect unlimited servers — one unified session list across every machine on your tailnet"))
         let activities = Perk(
-            symbol: "bolt.badge.clock",
+            symbol: activitySymbol,
             text: Localized.text("Concurrent Live Activities for every running session, not just one"))
         let devices = Perk(
             symbol: "macbook.and.iphone",

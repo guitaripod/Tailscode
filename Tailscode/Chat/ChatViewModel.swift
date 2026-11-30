@@ -335,6 +335,39 @@ final class ChatViewModel {
     /// for again on every streamed state.
     var cardFollowTried = false
 
+    /// A second running session was refused its card on the free tier, and the chat says so where
+    /// the person pressed Send: the limit is the one gate they cannot see, because the turn they
+    /// sent runs perfectly well without it.
+    private(set) var showsActivityLimit = false
+    private var activityLimitDismissed = false
+    var onActivityLimitChange: (() -> Void)?
+
+    /// Records the free tier's limit, once per refusal: the note is a statement about this turn,
+    /// not a bell, so a stream that asks for a card again and is refused again changes nothing,
+    /// and a person who put the note away does not meet it again in this conversation.
+    func noteActivityLimit() {
+        guard !showsActivityLimit, !activityLimitDismissed else { return }
+        showsActivityLimit = true
+        onActivityLimitChange?()
+    }
+
+    /// The note was put away: it belongs to the refusal that raised it, and the rest of this
+    /// conversation is not told again.
+    func clearActivityLimit() {
+        activityLimitDismissed = true
+        guard showsActivityLimit else { return }
+        showsActivityLimit = false
+        onActivityLimitChange?()
+    }
+
+    /// The chat moved on to a turn that has its card, so the note no longer describes it — without
+    /// spending the one telling this conversation gets.
+    func resolveActivityLimit() {
+        guard showsActivityLimit else { return }
+        showsActivityLimit = false
+        onActivityLimitChange?()
+    }
+
     /// The messages written while a turn was running. Held here rather than handed to the server
     /// precisely so they can still be changed: the next thing you type is the thing you most often
     /// want to reword once you have read another paragraph of the answer.

@@ -192,14 +192,21 @@ extension ChatViewModel {
         onPending?()
     }
 
-    /// Opens the conversation's Live Activity for a send, titled the way the chat will be.
+    /// Opens the conversation's Live Activity for a send, titled the way the chat will be. A card
+    /// refused because another session is running free of charge is the moment the chat says what
+    /// Pro keeps going; a card turned off in settings was the person's own call and says nothing.
     private func openSendCard(for text: String) {
         let activityTitle = AgentSession.isPlaceholderTitle(displayTitle)
             ? AgentSession.provisionalTitle(fromPrompt: text) : displayTitle
-        AppActivityController.shared.start(
+        let started = AppActivityController.shared.start(
             sessionID: session.id, sessionTitle: activityTitle, serverName: serverName,
             profileID: contextID, onPushToken: cardPushSink(title: activityTitle),
             serverAlerts: cardServerAlerts)
+        if started == .refusedSecondCard, !ConnectionController.shared.isDemoMode {
+            noteActivityLimit()
+        } else if started == .started, showsActivityLimit {
+            resolveActivityLimit()
+        }
         cardSettled = false
         cardPulse.reset()
         heldCardBrief = nil

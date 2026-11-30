@@ -132,6 +132,10 @@ extension ChatViewController {
         attachmentStrip.axis = .horizontal
         attachmentStrip.spacing = Theme.Spacing.s
         attachmentStrip.isHidden = true
+        noticeStack.axis = .vertical
+        noticeStack.spacing = Theme.Spacing.xs
+        noticeStack.isHidden = true
+        noticeStack.translatesAutoresizingMaskIntoConstraints = false
         factsRow.translatesAutoresizingMaskIntoConstraints = false
         factsScrim.translatesAutoresizingMaskIntoConstraints = false
         factsScrim.isHidden = true
@@ -139,8 +143,10 @@ extension ChatViewController {
         composerAccessories.spacing = Theme.Spacing.xs
         composerAccessories.alignment = .leading
         composerAccessories.translatesAutoresizingMaskIntoConstraints = false
+        composerAccessories.addArrangedSubview(noticeStack)
         composerAccessories.addArrangedSubview(attachmentStrip)
         composerAccessories.addArrangedSubview(factsRow)
+        noticeStack.widthAnchor.constraint(equalTo: composerAccessories.widthAnchor).isActive = true
         factsRow.widthAnchor.constraint(equalTo: composerAccessories.widthAnchor).isActive = true
         liftScrim.translatesAutoresizingMaskIntoConstraints = false
         liftScrim.backgroundColor = Theme.Color.background.withAlphaComponent(0.8)

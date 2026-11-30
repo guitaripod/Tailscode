@@ -49,7 +49,8 @@ extension ChatViewController {
             ? min(composer.frame.minY, composerAccessories.frame.minY)
             : composer.frame.minY) + composer.liftExtra
         let transcriptEnd = collectionView.frame.maxY
-        let chromeGap = factsRow.isHidden ? 0 : CGFloat(ChatChrome.transcriptToChrome)
+        let chromeGap =
+            factsRow.isHidden && noticeStack.isHidden ? 0 : CGFloat(ChatChrome.transcriptToChrome)
         let composerInset =
             max(0, transcriptEnd - composerTop - collectionView.safeAreaInsets.bottom) + chromeGap
         emptyStateClearance =
