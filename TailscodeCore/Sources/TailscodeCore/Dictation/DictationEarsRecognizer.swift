@@ -32,6 +32,7 @@ public actor DictationEarsRecognizer: DictationRecognizer {
     private var liveWaiters: [CheckedContinuation<Void, Never>] = []
     private var closing = false
     private var aborted = false
+    private var revised = false
     private var take = 0
     private var vocabulary: [String] = []
 
@@ -71,6 +72,7 @@ public actor DictationEarsRecognizer: DictationRecognizer {
         liveDone = false
         closing = false
         aborted = false
+        revised = false
         self.vocabulary = vocabulary
         let heard = try await live.begin(language: language, vocabulary: vocabulary)
         let (stream, continuation) = AsyncThrowingStream<DictationHeard, Error>.makeStream(
@@ -126,6 +128,7 @@ public actor DictationEarsRecognizer: DictationRecognizer {
         let text = await race.value
         settleTask = nil
         if let text, !text.isEmpty, text != local {
+            revised = true
             output?.yield(.revision(text))
         }
         finish()
@@ -143,6 +146,7 @@ public actor DictationEarsRecognizer: DictationRecognizer {
     private func forward(_ heard: DictationHeard, token: Int) {
         guard token == take else { return }
         if case .final(let text) = heard {
+            guard !revised else { return }
             local = DictationText.join(local, text.trimmingCharacters(in: .whitespacesAndNewlines))
         }
         output?.yield(heard)
