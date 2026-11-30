@@ -96,14 +96,17 @@ extension HomeViewController {
 
     func presentSetup() {
         Theme.Haptics.tap()
-        let setup = ServerSetupViewController(mode: .addServer)
-        let nav = UINavigationController(rootViewController: setup)
-        nav.navigationBar.prefersLargeTitles = true
-        setup.navigationItem.leftBarButtonItem = UIBarButtonItem(
-            systemItem: .close,
-            primaryAction: UIAction { [weak nav] _ in nav?.dismiss(animated: true) })
-        setup.onConnected = { [weak nav] in nav?.dismiss(animated: true) }
-        present(nav, animated: true)
+        ServerAddition.request(from: self) { [weak self] in
+            guard let self else { return }
+            let setup = ServerSetupViewController(mode: .addServer)
+            let nav = UINavigationController(rootViewController: setup)
+            nav.navigationBar.prefersLargeTitles = true
+            setup.navigationItem.leftBarButtonItem = UIBarButtonItem(
+                systemItem: .close,
+                primaryAction: UIAction { [weak nav] _ in nav?.dismiss(animated: true) })
+            setup.onConnected = { [weak nav] in nav?.dismiss(animated: true) }
+            present(nav, animated: true)
+        }
     }
 
     /// Home's bar carries the agents, as the orb that says what they are doing and opens their wall

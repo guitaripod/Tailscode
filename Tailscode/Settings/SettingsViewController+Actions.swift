@@ -25,18 +25,8 @@ extension SettingsViewController {
         present(alert, animated: true)
     }
 
-    /// The first server is free forever; additional saved servers are the Pro gate, counted over every saved server,
-    /// resting ones included. A gated copy meets the Pro sheet, and `proceed` runs once Pro is open, by the week or a
-    /// purchase, so adding the server carries on where it stopped.
     func requestAnotherConnection(_ proceed: @escaping () -> Void) {
-        let realProfiles = ConnectionController.shared.savedProfiles.filter {
-            !$0.id.hasPrefix(DemoWorld.profilePrefix)
-        }
-        guard !ProAccess.shared.hasProAccess, !realProfiles.isEmpty else {
-            proceed()
-            return
-        }
-        ProUpgradeViewController.present(from: self, placement: .limit, onAccess: proceed)
+        ServerAddition.request(from: self, proceed: proceed)
     }
 
     /// A resting server's choices: keep it connected in place of one that is, get Pro to keep every server connected, or

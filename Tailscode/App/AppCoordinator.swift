@@ -694,12 +694,14 @@ final class AppCoordinator: NSObject {
             }
             self.dismissAdditionSheet()
             guard let presenter = self.topPresenter else { return }
-            let sheet = AddMachineViewController(flow: flow, link: link)
-            sheet.onOpenExisting = { [weak self] id in self?.openExisting(profileID: id) }
-            let nav = UINavigationController(rootViewController: sheet)
-            nav.modalPresentationStyle = .pageSheet
-            nav.sheetPresentationController?.detents = [.medium(), .large()]
-            presenter.present(nav, animated: true)
+            ServerAddition.request(from: presenter) {
+                let sheet = AddMachineViewController(flow: flow, link: link)
+                sheet.onOpenExisting = { [weak self] id in self?.openExisting(profileID: id) }
+                let nav = UINavigationController(rootViewController: sheet)
+                nav.modalPresentationStyle = .pageSheet
+                nav.sheetPresentationController?.detents = [.medium(), .large()]
+                presenter.present(nav, animated: true)
+            }
         }
     }
 
