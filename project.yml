@@ -114,7 +114,7 @@ targetTemplates:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.guitaripod.tailscode
-        MARKETING_VERSION: "1.84"
+        MARKETING_VERSION: "1.85"
         CURRENT_PROJECT_VERSION: "245"
         SWIFT_VERSION: "6.0"
         SWIFT_STRICT_CONCURRENCY: complete
@@ -282,7 +282,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.guitaripod.tailscode
-        MARKETING_VERSION: "1.84"
+        MARKETING_VERSION: "1.85"
         CURRENT_PROJECT_VERSION: "268"
         SWIFT_VERSION: "6.0"
         SWIFT_STRICT_CONCURRENCY: complete
@@ -478,7 +478,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.guitaripod.tailscode.share
-        MARKETING_VERSION: "1.84"
+        MARKETING_VERSION: "1.85"
         CURRENT_PROJECT_VERSION: "268"
         SKIP_INSTALL: YES
         SWIFT_EMIT_LOC_STRINGS: YES

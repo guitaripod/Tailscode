@@ -69,6 +69,35 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.85" date="2026-11-30">
+      <description>
+        <p>A new icon, the media your agent names, and turns told in short.</p>
+        <p>New:</p>
+        <ul>
+          <li>A new icon: a glass prompt over an aurora night.</li>
+          <li>Pictures, videos and songs an agent names by their path now show in the chat. A clip opens in a sheet with play, seek, speed, loop and sound, each on a key, a short clip loops like a moving picture, and a song plays in place and joins the desktop's media controls when mpv-mpris is installed. With claude-bridge 1.40 or omp-bridge 0.22.</li>
+          <li>Megatron tells a turn in short: a title, one sentence and its stages, written by the model you run yourself, or outlined from the agent's own words when you have none. Each turn also says what it cost, in your currency.</li>
+          <li>Your model: one page that finds the language model you run on your own machines (Ollama, LM Studio, llama.cpp, vLLM and more), proves it with two sentences and keeps it for Megatron.</li>
+          <li>Find a chat by what it shipped: search matches the commits each chat made by subject, file, hash or title, and KRunner finds the chat behind a commit. With claude-bridge 1.42.</li>
+          <li>The repository panel shows whose each uncommitted change is, this chat's first and then each other chat's under its name. With claude-bridge 1.43.</li>
+          <li>Resume and Status? moved from the prompt box onto the chats: a chat's menu sends either, and marked chats get both in one press.</li>
+          <li>Your mouse's side buttons walk back and forward through the chats a pane has shown, and so do Alt+← and Alt+→.</li>
+          <li>Every control explains itself when the pointer rests on it, and right-click menus are one line a row, grouped, and scroll instead of running off the screen.</li>
+          <li>Google Antigravity is a named agent on a machine, with its own sign-in first. With claude-bridge 1.41.</li>
+          <li>The first-run checklist shows at a glance which steps are proven, and each way in is a button.</li>
+          <li>Delegate shows a practice run before it names a price.</li>
+        </ul>
+        <p>Fixes:</p>
+        <ul>
+          <li>A wheel over a Megatron scrolls only the Megatron, and scrolling it no longer redraws it.</li>
+          <li>Video draws on a thread of its own, and the chat list stays off the interface's thread while agents work.</li>
+          <li>A chat loses its bold the moment it is read, and Mark all as read no longer lights chats up again a second later.</li>
+          <li>Quick Ask stays below KDE's clipboard history and other popups called over it.</li>
+          <li>The chat list stays inside its pane while chats are marked.</li>
+          <li>A chat with Hermes, Antigravity or another agent no longer shows the Claude signed-out warning.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.84" date="2026-11-21">
       <description>
         <p>Masters, a terminal that outlives the app, and a Quick Ask that is always ready.</p>
