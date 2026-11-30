@@ -42,6 +42,7 @@ extension ChatViewController: UICollectionViewDelegate {
         guard let indexPath = indexPaths.first,
             let id = dataSource.itemIdentifier(for: indexPath)
         else { return nil }
+        view.window?.endEditing(true)
         if id.hasPrefix("queued:"), let message = viewModel.queueDisplay.row(key: id) {
             return UIContextMenuConfiguration(identifier: id as NSString, previewProvider: nil) {
                 [weak self] _ in

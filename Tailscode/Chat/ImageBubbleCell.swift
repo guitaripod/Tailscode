@@ -322,6 +322,7 @@ extension ImageBubbleCell: UIContextMenuInteractionDelegate {
         configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {
         guard let payload, let delegate else { return nil }
+        window?.endEditing(true)
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) {
             [weak self] _ in
             guard let self else { return nil }

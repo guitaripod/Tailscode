@@ -20,6 +20,21 @@ extension ChatViewController {
             menu: UIMenu(children: overflowMenuChildren(sideBarHoldsFind: false)))
     }
 
+    /// The first thing any menu in this conversation does: put the keyboard away. A menu opened
+    /// over the keys is drawn behind them, with the bar shortened under it, and its lower rows are
+    /// unreachable until the reader dismisses a keyboard the menu never needed.
+    func endTypingForMenu() {
+        view.endEditing(true)
+        view.window?.endEditing(true)
+    }
+
+    private func typingDismissedFirst() -> UIMenuElement {
+        UIDeferredMenuElement.uncached { [weak self] completion in
+            self?.endTypingForMenu()
+            completion([])
+        }
+    }
+
     /// Chapters and the last prompts, built when the menu opens so it lists the conversation as
     /// it stands then.
     func jumpMenuElement() -> UIMenuElement {
@@ -153,7 +168,7 @@ extension ChatViewController {
                 ) { [weak self] _ in self?.presentCommandCatalog() }
             ])
         }
-        var children: [UIMenuElement] = [nudgeMenuElement()]
+        var children: [UIMenuElement] = [typingDismissedFirst(), nudgeMenuElement()]
         if !sideBarHoldsFind {
             children.append(
                 UIAction(

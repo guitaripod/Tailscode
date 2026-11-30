@@ -632,6 +632,7 @@ extension SidebarViewController: UICollectionViewDelegate {
             case .scope(.server(let id)) = dataSource.itemIdentifier(for: indexPath),
             let profile = ConnectionController.shared.profiles.first(where: { $0.id == id })
         else { return nil }
+        view.window?.endEditing(true)
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) {
             [weak self] _ in
             UIMenu(children: [
