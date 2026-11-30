@@ -429,6 +429,8 @@ final class AppCoordinator: NSObject {
     private var pendingConnectLink: (url: URL, parkedAt: Date)?
     private var isStanding = false
     private var pendingShortcut: ShortcutTarget?
+    private var pendingDemoLanding = false
+    private var isEnteringDemo = false
 
     /// The quick actions the Home screen offers on a long press. Every target
     /// lands on the same destination as its in-app tap; one that arrives before
@@ -515,6 +517,7 @@ final class AppCoordinator: NSObject {
     /// for the change themselves and this only steps in when onboarding has to
     /// appear or disappear.
     @objc private func connectionsDidChange() {
+        guard !isEnteringDemo else { return }
         guard ConnectionController.shared.hasConnection != showingMain else { return }
         guard !isSettingUp, window.rootViewController?.presentedViewController == nil else {
             needsRootSync = true
@@ -842,6 +845,12 @@ final class AppCoordinator: NSObject {
         } else {
             window.rootViewController = root
         }
+        if pendingDemoLanding {
+            pendingDemoLanding = false
+            DispatchQueue.main.async { [weak self] in
+                self?.mainHome?.openSession(withID: DemoWorld.landingSessionID)
+            }
+        }
         if let pending = pendingSessionLink {
             pendingSessionLink = nil
             if Date().timeIntervalSince(pending.parkedAt) < 30 {
@@ -870,6 +879,15 @@ final class AppCoordinator: NSObject {
     private func makeOnboarding() -> UIViewController {
         let welcome = WelcomeViewController()
         welcome.onConnected = { [weak self] in self?.route(animated: true) }
+        welcome.onTryDemo = { [weak self] in
+            guard let self else { return }
+            self.pendingDemoLanding = true
+            self.isEnteringDemo = true
+            ConnectionController.shared.enterDemoMode()
+            MidgarLog.info("demo mode entered from welcome", category: .lifecycle)
+            self.isEnteringDemo = false
+            self.route(animated: true)
+        }
         let nav = UINavigationController(rootViewController: welcome)
         nav.navigationBar.prefersLargeTitles = true
         return nav

@@ -17,7 +17,7 @@ final class WelcomeLookRow: UIView {
         title.setContentHuggingPriority(.required, for: .horizontal)
         caption.font = Theme.Ramp.font(.panelFootnote)
         caption.adjustsFontForContentSizeCategory = true
-        caption.textColor = Theme.Color.tertiaryLabel
+        caption.textColor = Theme.Color.secondaryLabel
         caption.textAlignment = .center
         caption.numberOfLines = 0
         control.addAction(UIAction { [weak self] _ in self?.chosen() }, for: .valueChanged)

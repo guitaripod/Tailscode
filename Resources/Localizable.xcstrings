@@ -688958,6 +688958,116 @@
           }
         }
       }
+    },
+    "Nothing real. No sign-in.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing real. No sign-in."
+          }
+        }
+      }
+    },
+    "Demo turn: the agent is fixing a flaky reconnect test, tests running.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo turn: the agent is fixing a flaky reconnect test, tests running."
+          }
+        }
+      }
+    },
+    "Opens the demo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the demo."
+          }
+        }
+      }
+    },
+    "This is the demo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the demo."
+          }
+        }
+      }
+    },
+    "Nothing here is real. Set up your own machine.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing here is real. Set up your own machine."
+          }
+        }
+      }
+    },
+    "One turn on the Lock Screen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One turn on the Lock Screen"
+          }
+        }
+      }
+    },
+    "Pro follows every running turn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro follows every running turn."
+          }
+        }
+      }
+    },
+    "Every turn on the Lock Screen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every turn on the Lock Screen"
+          }
+        }
+      }
+    },
+    "Pro keeps a Live Activity for every running session, on every machine. One purchase, no subscription.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro keeps a Live Activity for every running session, on every machine. One purchase, no subscription."
+          }
+        }
+      }
+    },
+    "Nothing here is real.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing here is real."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

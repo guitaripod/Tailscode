@@ -9,6 +9,10 @@ import Foundation
 public enum DemoWorld {
     public static let profilePrefix = "demo-"
 
+    /// The demo turn already running, the one the welcome preview shows: the flaky WebSocket
+    /// reconnect test, with its `swift test` run still going.
+    public static let landingSessionID = "demo-c1"
+
     public static let claudeProfile = ConnectionProfile(
         id: "demo-claude", name: "studio", backend: .claudeCode,
         baseURL: URL(string: "http://studio.tailnet-demo.ts.net:4098")!)

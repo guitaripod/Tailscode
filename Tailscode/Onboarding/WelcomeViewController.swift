@@ -3,17 +3,19 @@ import MidgarCore
 import TailscodeCore
 import UIKit
 
-/// The first screen of the app. It makes the argument, then asks the one question whose answer
-/// changes what happens next: which agent runs on the person's computer. The question states the
-/// requirement by asking it, and each answer is already the way into that agent's setup, with the
-/// demo as a peer and a door for the person whose machine has printed its code.
+/// The first screen of the app. It opens on a turn already being worked, because the first seconds
+/// should show the product running rather than explain it; the agent question it used to ask is
+/// asked by the setup screen it already leads to, and every press here is a way into working.
 @MainActor
 final class WelcomeViewController: UIViewController {
     var onConnected: (() -> Void)?
+    var onTryDemo: (() -> Void)?
 
-    private let hero = TailnetLinkView()
     private let scroll = UIScrollView()
     private let column = UIStackView()
+    #if DEBUG
+        private var startedDemo = false
+    #endif
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
@@ -24,16 +26,12 @@ final class WelcomeViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = Theme.Color.groupedBackground
         buildUI()
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(refreshTailnet),
-            name: UIApplication.didBecomeActiveNotification, object: nil)
         MidgarLog.info("welcome shown", category: .lifecycle)
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(true, animated: animated)
-        refreshTailnet()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -41,6 +39,12 @@ final class WelcomeViewController: UIViewController {
         MidgarSignals.noteScreen("welcome")
         #if DEBUG
             let environment = ProcessInfo.processInfo.environment
+            if environment["TAILSCODE_WELCOME_DEMO"] == "1" {
+                guard !startedDemo else { return }
+                startedDemo = true
+                demoTapped()
+                return
+            }
             if let answer = Self.seededAnswer(environment["TAILSCODE_WELCOME_ANSWER"]) {
                 pushSetup(.answered(answer))
             } else if environment["TAILSCODE_WELCOME_ANSWER"] == "known" {
@@ -56,15 +60,10 @@ final class WelcomeViewController: UIViewController {
         navigationController?.setNavigationBarHidden(false, animated: animated)
     }
 
-    @objc private func refreshTailnet() {
-        guard let address = TailnetStatus.localAddress() else {
-            hero.setState(.down)
-            return
-        }
-        hero.setState(.linked(address))
-    }
-
     private func buildUI() {
+        let preview = WelcomeTurnView()
+        preview.onTap = { [weak self] in self?.demoTapped() }
+
         let headline = UILabel()
         headline.text = String(localized: "Your agents stay on your machine.")
         headline.font = Theme.Font.display(.title1)
@@ -76,7 +75,7 @@ final class WelcomeViewController: UIViewController {
         let subtitle = UILabel()
         subtitle.text = String(
             localized:
-                "Tailscode is the remote. Send a prompt from anywhere on your tailnet and watch the turn land — thinking, tool runs, approvals."
+                "Send a prompt from anywhere on your tailnet and watch the turn land — thinking, tool runs, approvals."
         )
         subtitle.font = Theme.Ramp.font(.panelLabel)
         subtitle.adjustsFontForContentSizeCategory = true
@@ -84,102 +83,36 @@ final class WelcomeViewController: UIViewController {
         subtitle.numberOfLines = 0
         Self.letWrap(subtitle)
 
-        let values = UIStackView(arrangedSubviews: [
-            Self.valueRow(
-                symbol: "lock.shield",
-                text: String(
-                    localized: "Point to point over your own tailnet. No relay, no sign-in.")),
-            Self.valueRow(
-                symbol: "bell.badge",
-                text: DeviceWord.turnsOnLockScreen),
-        ])
-        values.axis = .vertical
-        values.spacing = Theme.Spacing.m
-
-        let question = FirstRunPlan.question
-        let ask = UILabel()
-        ask.text = question.title
-        ask.font = Theme.Ramp.font(.cardTitle)
-        ask.adjustsFontForContentSizeCategory = true
-        ask.textColor = Theme.Color.label
-        ask.numberOfLines = 0
-        ask.accessibilityTraits = .header
-        Self.letWrap(ask)
-        let answers = AgentTileRow(choices: question.choices) { [weak self] in self?.answered($0) }
-
-        var demoConfig = Theme.Glass.buttonConfiguration()
-        demoConfig.title = String(localized: "Try the demo")
-        demoConfig.subtitle = String(localized: "Two sample servers. Nothing real.")
-        demoConfig.image = UIImage(
-            systemName: "play.circle",
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold))
-        demoConfig.imagePadding = Theme.Spacing.s
-        demoConfig.buttonSize = .large
-        demoConfig.cornerStyle = .large
-        demoConfig.baseForegroundColor = Theme.Color.label
-        demoConfig.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
-            var out = $0
-            out.font = Theme.Ramp.font(.cardTitle)
-            return out
+        let demo = makeDemoButton()
+        let existing = makePlainLink(String(localized: "I have a code or a link")) { [weak self] in
+            self?.pushSetup(.alreadySetUp)
         }
-        demoConfig.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
-            var out = $0
-            out.font = Theme.Ramp.font(.panelFootnote)
-            out.foregroundColor = Theme.Color.secondaryLabel
-            return out
+        let setUp = makePlainLink(String(localized: "Set up a machine")) { [weak self] in
+            self?.pushSetup(.question)
         }
-        let demo = UIButton(configuration: demoConfig)
-        demo.addAction(UIAction { [weak self] _ in self?.demoTapped() }, for: .touchUpInside)
-
-        var existingConfig = UIButton.Configuration.plain()
-        existingConfig.title = String(localized: "I have a code or a link")
-        existingConfig.baseForegroundColor = Theme.Color.accent
-        existingConfig.contentInsets = NSDirectionalEdgeInsets(
-            top: 12, leading: 12, bottom: 12, trailing: 12)
-        let existing = UIButton(configuration: existingConfig)
-        existing.addAction(
-            UIAction { [weak self] _ in
-                Theme.Haptics.tap()
-                self?.pushSetup(.alreadySetUp)
-            }, for: .touchUpInside)
+        let look = WelcomeLookRow()
 
         let footnote = UILabel()
         footnote.text = String(
             localized: "App, engine, and bridge are open source under GPL-3.0.")
         footnote.font = Theme.Ramp.font(.panelFootnote)
         footnote.adjustsFontForContentSizeCategory = true
-        footnote.textColor = Theme.Color.tertiaryLabel
+        footnote.textColor = Theme.Color.secondaryLabel
         footnote.textAlignment = .center
         footnote.numberOfLines = 0
         Self.letWrap(footnote)
 
-        let heroBox = UIView()
-        heroBox.translatesAutoresizingMaskIntoConstraints = false
-        heroBox.addSubview(hero)
-        NSLayoutConstraint.activate([
-            hero.topAnchor.constraint(equalTo: heroBox.topAnchor),
-            hero.bottomAnchor.constraint(equalTo: heroBox.bottomAnchor),
-            hero.centerXAnchor.constraint(equalTo: heroBox.centerXAnchor),
-            hero.widthAnchor.constraint(lessThanOrEqualTo: heroBox.widthAnchor),
-            hero.widthAnchor.constraint(lessThanOrEqualToConstant: 320).withPriority(
-                UILayoutPriority(999)),
-            hero.widthAnchor.constraint(
-                equalTo: heroBox.widthAnchor, multiplier: 1, constant: 0).withPriority(
-                    UILayoutPriority(998)),
-        ])
-
         column.axis = .vertical
         column.spacing = Theme.Spacing.l
-        [heroBox, headline, subtitle, values, ask, answers, demo, existing, WelcomeLookRow(), footnote].forEach(
+        [preview, headline, subtitle, demo, existing, setUp, look, footnote].forEach(
             column.addArrangedSubview)
-        column.setCustomSpacing(Theme.Spacing.xxl, after: heroBox)
+        column.setCustomSpacing(Theme.Spacing.xl, after: preview)
         column.setCustomSpacing(Theme.Spacing.s, after: headline)
         column.setCustomSpacing(Theme.Spacing.xl, after: subtitle)
-        column.setCustomSpacing(Theme.Spacing.xxl, after: values)
-        column.setCustomSpacing(Theme.Spacing.m, after: ask)
-        column.setCustomSpacing(Theme.Spacing.m, after: answers)
         column.setCustomSpacing(Theme.Spacing.s, after: demo)
-        column.setCustomSpacing(Theme.Spacing.l, after: existing)
+        column.setCustomSpacing(0, after: existing)
+        column.setCustomSpacing(Theme.Spacing.xl, after: setUp)
+        column.setCustomSpacing(Theme.Spacing.m, after: look)
         column.translatesAutoresizingMaskIntoConstraints = false
 
         let box = UIView()
@@ -218,44 +151,48 @@ final class WelcomeViewController: UIViewController {
         ])
     }
 
+    private func makeDemoButton() -> UIButton {
+        var config = Theme.Glass.buttonConfiguration(prominent: true)
+        config.title = String(localized: "Try the demo")
+        config.subtitle = String(localized: "Nothing real. No sign-in.")
+        config.buttonSize = .large
+        config.cornerStyle = .large
+        config.baseForegroundColor = Theme.Color.onAccent
+        config.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
+            var outgoing = $0
+            outgoing.font = Theme.Ramp.font(.panelFootnote)
+            outgoing.foregroundColor = Theme.Color.onAccent.withAlphaComponent(0.85)
+            return outgoing
+        }
+        let button = UIButton(configuration: config)
+        button.addAction(UIAction { [weak self] _ in self?.demoTapped() }, for: .touchUpInside)
+        return button
+    }
+
+    private func makePlainLink(_ title: String, action: @escaping () -> Void) -> UIButton {
+        var config = UIButton.Configuration.plain()
+        config.title = title
+        config.baseForegroundColor = Theme.Color.accent
+        config.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 12, bottom: 14, trailing: 12)
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
+            var outgoing = $0
+            outgoing.font = Theme.Ramp.font(.control)
+            return outgoing
+        }
+        let button = UIButton(configuration: config)
+        button.addAction(
+            UIAction { _ in
+                Theme.Haptics.tap()
+                action()
+            }, for: .touchUpInside)
+        return button
+    }
+
     /// A multi-line label defends its longest line at the same priority a column
     /// uses to fit the screen, and that tie is how a headline decides the width
     /// of everything under it. Text that is meant to wrap must say so.
     private static func letWrap(_ label: UILabel) {
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-    }
-
-    private static func valueRow(symbol: String, text: String) -> UIView {
-        let icon = UIImageView(
-            image: UIImage(
-                systemName: symbol,
-                withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)))
-        icon.tintColor = Theme.Color.accent
-        icon.contentMode = .center
-        icon.translatesAutoresizingMaskIntoConstraints = false
-        icon.setContentCompressionResistancePriority(.required, for: .horizontal)
-        icon.isAccessibilityElement = false
-
-        let label = UILabel()
-        label.text = text
-        label.font = Theme.Ramp.font(.panelDetail)
-        label.adjustsFontForContentSizeCategory = true
-        label.textColor = Theme.Color.secondaryLabel
-        label.numberOfLines = 0
-        letWrap(label)
-
-        let row = UIStackView(arrangedSubviews: [icon, label])
-        row.axis = .horizontal
-        row.spacing = Theme.Spacing.m
-        row.alignment = .firstBaseline
-        NSLayoutConstraint.activate([icon.widthAnchor.constraint(equalToConstant: 22)])
-        return row
-    }
-
-    private func answered(_ agent: AgentType) {
-        Theme.Haptics.tap()
-        MidgarLog.info("welcome answered: \(agent.rawValue)", category: .lifecycle)
-        pushSetup(.answered(agent))
     }
 
     private func pushSetup(_ entry: ServerSetupViewController.Entry) {
@@ -306,9 +243,13 @@ final class WelcomeViewController: UIViewController {
 
     private func demoTapped() {
         Theme.Haptics.success()
-        ConnectionController.shared.enterDemoMode()
-        MidgarLog.info("demo mode entered from welcome", category: .lifecycle)
-        onConnected?()
+        guard let onTryDemo else {
+            ConnectionController.shared.enterDemoMode()
+            MidgarLog.info("demo mode entered from welcome", category: .lifecycle)
+            onConnected?()
+            return
+        }
+        onTryDemo()
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
