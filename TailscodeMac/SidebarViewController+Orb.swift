@@ -69,9 +69,17 @@ extension SidebarViewController {
 
     @objc func rowClicked() {
         let index = tableView.clickedRow >= 0 ? tableView.clickedRow : tableView.selectedRow
+        press(row: index, modifiers: NSApp.currentEvent?.modifierFlags ?? [])
+    }
+
+    /// The row read before anything is drawn again: a press that ends the marks redraws the list,
+    /// and a list that re-sorted under the pointer would otherwise open whatever moved into the
+    /// pressed row's place.
+    func press(row index: Int, modifiers: NSEvent.ModifierFlags) {
         guard index >= 0, index < rows.count else { return }
-        if markClick(onRow: index, modifiers: NSApp.currentEvent?.modifierFlags ?? []) { return }
-        switch rows[index] {
+        let pressed = rows[index]
+        if markClick(onRow: index, modifiers: modifiers) { return }
+        switch pressed {
         case .session(let model, _, _):
             open(model.entry)
         case .tab(let model, _):

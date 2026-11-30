@@ -200,6 +200,89 @@ extension SelfTest {
                 && list.listedIndex(ofRow: 9) == nil,
             "a heading, a sentence and a row past the end stand for no chat")
 
+        let hours: [TimeInterval] = [0.1, 0.2, 0.3, 26, 27]
+        let listed = hours.enumerated().map { index, age in
+            SessionEntry(
+                profileID: "probe", profileName: "macbook", host: "macbook",
+                backendType: .claudeCode,
+                session: AgentSession(
+                    id: "press-\(index)", agentType: .claudeCode, title: "Press \(index)",
+                    directory: "/tmp/Tailscode", createdAt: Date().addingTimeInterval(-age * 3600),
+                    updatedAt: Date().addingTimeInterval(-age * 3600)))
+        }
+        let live = SidebarViewController()
+        let stage = NSWindow(
+            contentRect: NSRect(x: -30_000, y: -30_000, width: 320, height: 900),
+            styleMask: [.borderless], backing: .buffered, defer: false)
+        stage.isReleasedWhenClosed = false
+        stage.contentViewController = live
+        stage.setFrame(NSRect(x: -30_000, y: -30_000, width: 320, height: 900), display: true)
+        live.entries = listed
+        live.render()
+        live.tableView.layoutSubtreeIfNeeded()
+        func press(_ id: String, _ modifiers: NSEvent.ModifierFlags) throws {
+            guard let row = live.rowIndex(of: id) else {
+                throw SelfTestFailure("chat list case failed: \(id) is not drawn")
+            }
+            let rect = live.tableView.rect(ofRow: row)
+            let point = live.tableView.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil)
+            for type in [NSEvent.EventType.leftMouseUp, .leftMouseDown] {
+                guard
+                    let event = NSEvent.mouseEvent(
+                        with: type, location: point, modifierFlags: modifiers,
+                        timestamp: ProcessInfo.processInfo.systemUptime,
+                        windowNumber: stage.windowNumber, context: nil, eventNumber: 0,
+                        clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0)
+                else { continue }
+                if type == .leftMouseUp {
+                    NSApp.postEvent(event, atStart: true)
+                } else {
+                    live.tableView.mouseDown(with: event)
+                }
+            }
+        }
+        func held() -> [String] {
+            live.markedModels.map(\.entry.session.id)
+        }
+        try claim(
+            live.rows.contains { if case .header = $0 { return true } else { return false } },
+            "the pressed list draws headings between its chats")
+        live.open(listed[0], reveal: false)
+        try press("press-3", .command)
+        try claim(
+            Set(held()) == ["press-0", "press-3"],
+            "⌘-click holds the open chat and the one pressed, under a second heading: \(held())")
+        try press("press-2", .command)
+        try claim(
+            Set(held()) == ["press-0", "press-2", "press-3"],
+            "another ⌘-click adds exactly the row under the pointer: \(held())")
+        try press("press-3", .command)
+        try claim(
+            Set(held()) == ["press-0", "press-2"], "⌘-click on a held row lets it go: \(held())")
+        func plainPress(_ id: String) {
+            guard let row = live.rowIndex(of: id) else { return }
+            live.press(row: row, modifiers: [])
+        }
+        plainPress("press-1")
+        try claim(held().isEmpty, "a plain click ends the marks: \(held())")
+        try claim(
+            live.selectedID == "press-1",
+            "a plain click opens the row under the pointer: \(live.selectedID ?? "-")")
+        try press("press-4", .shift)
+        try claim(
+            Set(held()) == ["press-1", "press-2", "press-3", "press-4"],
+            "⇧-click holds the span from the open chat to the row pressed: \(held())")
+        live.clearMarks()
+        live.extendMarks(by: 1)
+        live.extendMarks(by: 1)
+        try claim(
+            Set(held()) == ["press-1", "press-2", "press-3"],
+            "⇧↓ twice grows the span two rows from the open chat: \(held())")
+        live.extendMarks(by: -1)
+        try claim(
+            Set(held()) == ["press-1", "press-2"], "⇧↑ gives one back: \(held())")
+        stage.orderOut(nil)
+
         let bar = SidebarBulkBar()
         bar.translatesAutoresizingMaskIntoConstraints = false
         bar.widthAnchor.constraint(equalToConstant: 300).isActive = true
