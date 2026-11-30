@@ -83,11 +83,10 @@ enum MediaTile {
             gtk_overlay_set_child(op(stage), blank)
             if let poster = ready.poster { MediaDeck.shared.restorePoster(key, from: poster) }
         }
-        let mark = Gtk.label("▶", css: "media-play", selectable: false)
-        gtk_widget_set_halign(mark, GTK_ALIGN_CENTER)
-        gtk_widget_set_valign(mark, GTK_ALIGN_CENTER)
-        gtk_widget_set_can_target(mark, 0)
-        gtk_overlay_add_overlay(op(stage), mark)
+        let mark = MediaPlayMark()
+        gtk_widget_set_halign(mark.widget, GTK_ALIGN_CENTER)
+        gtk_widget_set_valign(mark.widget, GTK_ALIGN_CENTER)
+        gtk_overlay_add_overlay(op(stage), mark.widget)
         if let length = MediaTileReading.progress(at: nil, of: ready.duration) {
             let chip = Gtk.label(length, css: "media-length", selectable: false)
             gtk_widget_set_halign(chip, GTK_ALIGN_END)
@@ -103,6 +102,7 @@ enum MediaTile {
         gtk_button_set_child(ptr(opener), stage)
         Tip.set(opener, Localized.text("Play %@", name))
         tailscode_set_accessible_label(opener, Localized.text("Play %@", name))
+        watchPointer(on: opener, mark: mark)
         let play = context.playMedia
         Gtk.connect(UnsafeMutableRawPointer(opener), "clicked") { play?(reference, key) }
         gtk_box_append(ptr(column), opener)
@@ -112,6 +112,22 @@ enum MediaTile {
                 MediaTileReading.caption(name: name, kind: .video, duration: ready.duration),
                 css: "row-detail", selectable: false))
         return column
+    }
+
+    /// Lifts a tile's play mark while the pointer rests on the tile. The controller's
+    /// `contains-pointer` is read rather than its enter and leave signals, which a crossing
+    /// between a widget and something inside it answers with a leave straight after the enter.
+    private static func watchPointer(
+        on opener: UnsafeMutablePointer<GtkWidget>, mark: MediaPlayMark
+    ) {
+        let motion = gtk_event_controller_motion_new()!
+        gtk_widget_add_controller(opener, motion)
+        let address = Int(bitPattern: UnsafeMutableRawPointer(motion))
+        Gtk.onNotify(UnsafeMutableRawPointer(motion), property: "contains-pointer") {
+            guard let raw = UnsafeMutableRawPointer(bitPattern: address) else { return }
+            let inside = gtk_event_controller_motion_contains_pointer(op(raw)) != 0
+            Gtk.onMain { mark.setLit(inside) }
+        }
     }
 
     /// A song as one line: a play button, its name, where it is against its length, and a bar that

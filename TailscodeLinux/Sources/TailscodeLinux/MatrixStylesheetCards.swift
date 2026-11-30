@@ -169,10 +169,6 @@ extension MatrixStylesheet {
         .image-part { border: 1px solid \(rule); }
         .media-frame { background-color: alpha(currentColor, 0.06); }
         .media-opener { padding: 0; }
-        .media-play {
-            color: white; font-size: 22px; min-width: 52px; min-height: 52px;
-            border-radius: 26px; background-color: alpha(black, 0.55);
-        }
         .media-length {
             color: white; \(t(.chip)) padding: 1px 6px; border-radius: 4px;
             background-color: alpha(black, 0.6);
