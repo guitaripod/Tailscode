@@ -23,7 +23,6 @@ targetTemplates:
     sources:
       - path: TailscodeMac
         excludes:
-          - Resources/AppIcon.icns
           - AGENTS.md
       - path: Tailscode/Usage/UsageWidgetStore.swift
       - path: Tailscode/Usage/UsageWidgetWriter.swift
@@ -41,6 +40,8 @@ targetTemplates:
       - path: Resources/Localizable.xcstrings
         buildPhase: resources
       - path: Resources/InfoPlist.xcstrings
+        buildPhase: resources
+      - path: Resources/AppIcon.icon
         buildPhase: resources
     dependencies:
       - package: CodingAgentKit
@@ -152,6 +153,8 @@ targets:
       - path: Resources/AppShortcuts.xcstrings
         buildPhase: resources
       - path: Resources/Sounds/LiveActivityQuiet.caf
+        buildPhase: resources
+      - path: Resources/AppIcon.icon
         buildPhase: resources
     dependencies:
       - package: CodingAgentKit
