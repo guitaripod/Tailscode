@@ -91,7 +91,11 @@ final class NamedMediaStore {
             guard let self else { return }
             switch outcome {
             case .success(let ready): self.states[key] = .ready(ready)
-            case .failure(let failure): self.states[key] = .failed(failure)
+            case .failure(let failure):
+                self.states[key] = .failed(failure)
+                MidgarLog.info(
+                    "named \(kind.rawValue) unreadable (\(failure)): \(MediaTileReading.name(of: file))",
+                    category: .ui)
             }
             self.announce(key)
         }
