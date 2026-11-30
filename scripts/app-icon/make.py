@@ -13,7 +13,6 @@ import glob
 import io
 import json
 import os
-import re
 import shutil
 import subprocess
 import tempfile
@@ -26,7 +25,7 @@ ROOT = os.getcwd()
 DOCUMENT = os.path.join(ROOT, "Resources", "AppIcon.icon")
 LINUX = os.path.join(ROOT, "packaging", "linux")
 APP_ID = "io.github.guitaripod.Tailscode"
-DESKTOP_INTEGRATION = os.path.join(ROOT, "TailscodeLinux", "Sources", "TailscodeLinux", "DesktopIntegration.swift")
+LINUX_SOURCES = os.path.join(ROOT, "TailscodeLinux", "Sources", "TailscodeLinux")
 ICTOOL = sorted(glob.glob("/Applications/Xcode*.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool"))
 
 CHEVRON = ((300, 318), (528, 512), (300, 706))
@@ -341,23 +340,25 @@ def write_linux(mac_art):
 
 
 def embed_linux(tile, scalable):
+    """The icon `DesktopIntegration` writes for a self-built binary, generated into two Swift files
+    of its own so neither holds more than the architecture check's thousand lines."""
     raster = io.BytesIO()
     tile.resize((256, 256), Image.Resampling.LANCZOS).save(raster, format="PNG", optimize=True)
     encoded = base64.b64encode(raster.getvalue()).decode()
     lines = "\n".join("        " + encoded[i:i + 76] for i in range(0, len(encoded), 76))
     markup = "\n".join("        " + line for line in scalable.strip().replace("><", ">\n<").split("\n"))
-    with open(DESKTOP_INTEGRATION) as handle:
-        source = handle.read()
-    source, swapped_png = re.subn(
-        r'(    private static let iconPNGBase64 = """\n).*?(\n        """)',
-        lambda match: match.group(1) + lines + match.group(2), source, count=1, flags=re.S)
-    source, swapped_svg = re.subn(
-        r'(    private static let iconSVG = """\n).*?(\n        """)',
-        lambda match: match.group(1) + markup + match.group(2), source, count=1, flags=re.S)
-    if swapped_png != 1 or swapped_svg != 1:
-        raise SystemExit("DesktopIntegration.swift no longer holds iconPNGBase64 and iconSVG")
-    with open(DESKTOP_INTEGRATION, "w") as handle:
-        handle.write(source)
+    with open(os.path.join(LINUX_SOURCES, "DesktopIcon.swift"), "w") as handle:
+        handle.write(
+            "/// The app's icon as `DesktopIntegration` installs it for a binary the person built, written by\n"
+            "/// `scripts/app-icon/make.py` from the same source as every other client's icon.\n"
+            "enum DesktopIcon {\n"
+            "    static let svg = \"\"\"\n" + markup + "\n        \"\"\"\n}\n")
+    with open(os.path.join(LINUX_SOURCES, "DesktopIcon+Raster.swift"), "w") as handle:
+        handle.write(
+            "extension DesktopIcon {\n"
+            "    /// A 256px PNG of the same icon: KDE's launcher and taskbar resolve fixed-size PNGs reliably\n"
+            "    /// where an SVG depends on which gdk-pixbuf/Qt loaders the machine happens to have.\n"
+            "    static let pngBase64 = \"\"\"\n" + lines + "\n        \"\"\"\n}\n")
 
 
 def main():
