@@ -39,6 +39,7 @@ final class ServerSetupViewController: UIViewController {
     private var cards: [FirstRunPlan.Row.ID: SetupStepCard] = [:]
     private var scrollToFooter: NSLayoutConstraint?
     private var scrollToKeyboard: NSLayoutConstraint?
+    private var columnMaxWidth: NSLayoutConstraint!
 
     private var plan: FirstRunPlan?
     private var planTask: Task<Void, Never>?
@@ -74,6 +75,16 @@ final class ServerSetupViewController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         keepToPageBeforeFold(FoldReading.read(in: view))
+        widenOnWideCanvas()
+    }
+
+    /// The checklist is a phone's column on a phone; the inner display has room for a card's whole
+    /// sentence beside the step it belongs to, so the column grows to use the canvas instead of
+    /// floating in the middle of it.
+    private func widenOnWideCanvas() {
+        let room = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right
+        let width: CGFloat = room >= 700 ? 720 : 560
+        if columnMaxWidth.constant != width { columnMaxWidth.constant = width }
     }
 
     override func viewDidLoad() {
@@ -220,11 +231,12 @@ final class ServerSetupViewController: UIViewController {
             column.centerXAnchor.constraint(equalTo: box.centerXAnchor),
             column.widthAnchor.constraint(
                 lessThanOrEqualTo: box.widthAnchor, constant: -2 * Theme.Spacing.l),
-            column.widthAnchor.constraint(lessThanOrEqualToConstant: 560),
             column.widthAnchor.constraint(
                 equalTo: box.widthAnchor, constant: -2 * Theme.Spacing.l)
                 .withPriority(UILayoutPriority(999)),
         ])
+        columnMaxWidth = column.widthAnchor.constraint(lessThanOrEqualToConstant: 560)
+        columnMaxWidth.isActive = true
     }
 
     private func helpMenu() -> UIMenu {
