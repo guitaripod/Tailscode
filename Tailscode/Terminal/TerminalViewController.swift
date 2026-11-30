@@ -14,6 +14,10 @@ final class TerminalViewController: UIViewController {
     private let session: TerminalSession
     private let caption = UILabel()
     private let terminal = PhoneTerminalView(frame: .zero)
+    lazy var sideBar = TerminalSideBar(
+        actions: .init(
+            paste: { [weak self] in self?.terminal.paste(nil) },
+            hideKeyboard: { [weak self] in self?.view.endEditing(true) }))
 
     init(session: TerminalSession) {
         self.session = session
@@ -62,6 +66,12 @@ final class TerminalViewController: UIViewController {
         NotificationCenter.default.addObserver(
             self, selector: #selector(recolour), name: ThemeSelection.didChange, object: nil)
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.recolour() }
+        VerticalBar.observe(self) { terminal in terminal.applyTerminalSideBar() }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        applyTerminalSideBar()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -75,6 +85,9 @@ final class TerminalViewController: UIViewController {
         super.viewWillDisappear(animated)
         terminal.resignFirstResponder()
         logTimings()
+        if let navigationController, navigationController.topViewController !== self {
+            navigationController.setToolbarHidden(true, animated: animated)
+        }
     }
 
     /// What the shell kept this device waiting for, written each time the screen is left, so a
