@@ -7,15 +7,15 @@
 # the Mac that holds the simulator, from a tree of its own:
 #
 #   TAILSCODE_DUO_UDID=<iPhone Duo simulator on the iOS 27.1 runtime> \
-#   TAILSCODE_DUO_APP=<Tailscode.app, Debug, built with Xcode 27.1 for that simulator> \
+#   TAILSCODE_DUO_APP=<Tailscode.app, Debug, built with Xcode 27.1 or later for that simulator> \
 #   scripts/shots-duo.sh                       # en-US
 #   scripts/shots-duo.sh de-DE ja              # these locales
 #   scripts/shots-duo.sh --all                 # every caption locale
 #   TAILSCODE_DUO_SLUGS="02-the-wall" scripts/shots-duo.sh --all   # retake only these slugs
 #   TAILSCODE_SHOT_NEWCOMER=1 scripts/shots-duo.sh   # the first-launch screens in what a newcomer wears
 #
-# The app must be linked against the iOS 27.1 SDK or the Duo never adapts (a black rail); the script
-# refuses a binary that vtool does not stamp 27.1. TAILSCODE_DUO_CAPTURE is the iphone-duo skill's
+# The app must be linked against the iOS 27.1 SDK or later or the Duo never adapts (a black rail); the
+# script refuses a binary that vtool stamps below 27.1. TAILSCODE_DUO_CAPTURE is the iphone-duo skill's
 # capture.py, TAILSCODE_DUO_PYTHON a Python with Pillow, and `duoctl` and `frames` must be on PATH.
 # Three screens need a fresh install, because the demo world and a queued message both outlive a launch:
 # the welcome and the setup guide (they are what a first launch shows) and the steer (one queued message,
@@ -134,7 +134,8 @@ PY
 refuse_unstamped_app() {
   local stamp
   stamp=$(xcrun vtool -show-build "$APP/Tailscode.debug.dylib" | awk '$1 == "sdk" {print $2; exit}')
-  [ "$stamp" = "27.1" ] || { echo "the app is stamped sdk $stamp, not 27.1: it would never adapt" >&2; exit 1; }
+  [ -n "$stamp" ] && [ "$(printf '%s\n27.1\n' "$stamp" | sort -V | head -1)" = "27.1" ] \
+    || { echo "the app is stamped sdk $stamp, below 27.1: it would never adapt" >&2; exit 1; }
 }
 
 install_fresh() {
