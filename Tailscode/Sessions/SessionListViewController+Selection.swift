@@ -104,9 +104,7 @@ extension SessionListViewController {
             guard let self else { return }
             self.selectionBar.isHidden = !shown
             if shown { self.view.layoutIfNeeded() }
-            let inset = shown ? self.selectionBar.bounds.height : 0
-            self.collectionView.contentInset.bottom = inset
-            self.collectionView.verticalScrollIndicatorInsets.bottom = inset
+            self.refreshFootInsets()
         }
         guard selectionBar.isHidden == shown else {
             settled()

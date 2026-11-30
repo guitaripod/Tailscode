@@ -188,6 +188,7 @@ final class SessionListViewController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         fitSearchPlaceholder()
+        refreshFootInsets()
     }
 
     /// A list nobody can see is not drawn. On a phone this controller outlives its visit — Home
@@ -222,6 +223,7 @@ final class SessionListViewController: UIViewController {
         super.viewDidAppear(animated)
         MidgarSignals.noteScreen("sessions")
         becomeFirstResponder()
+        refreshFootInsets()
         #if DEBUG
             ScrollBench.startIfAsked(.list, on: collectionView)
         #endif

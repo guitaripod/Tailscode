@@ -29,6 +29,49 @@ extension SessionListViewController {
         navigationItem.hidesSearchBarWhenScrolling = false
     }
 
+    /// Keeps the last row clear of whatever floats at the foot of this screen: the search field
+    /// the system places over a column's last rows, and the verbs bar that takes its place while
+    /// rows are marked. The field floats above the safe area rather than growing it, so the list's
+    /// own inset has to make up the difference.
+    func refreshFootInsets() {
+        guard isViewLoaded else { return }
+        let search = footed ? searchFieldOverlap() : 0
+        let selection = isSelecting ? selectionBar.bounds.height : 0
+        let inset = max(search, selection)
+        guard abs(collectionView.contentInset.bottom - inset) > 0.5 else { return }
+        collectionView.contentInset.bottom = inset
+        collectionView.verticalScrollIndicatorInsets.bottom = inset
+    }
+
+    /// How far the foot of the screen reaches into the list, less the safe area the list already
+    /// keeps clear, plus one gap so the last row's marks never touch the glass. The search field
+    /// is hosted by the bar rather than by the controller, so it is found where the bar draws it.
+    private func searchFieldOverlap() -> CGFloat {
+        guard footed, let frame = searchFieldFrame() else { return 0 }
+        let covered = collectionView.bounds.maxY - frame.minY + Theme.Spacing.m
+        return max(0, covered - view.safeAreaInsets.bottom) + Theme.Spacing.s
+    }
+
+    private func searchFieldFrame() -> CGRect? {
+        if searchController.searchBar.window != nil {
+            return searchController.searchBar.convert(
+                searchController.searchBar.bounds, to: collectionView)
+        }
+        guard let window = view.window else { return nil }
+        return Self.searchField(in: window, over: collectionView)
+    }
+
+    private static func searchField(in view: UIView, over target: UIView) -> CGRect? {
+        if view is UISearchTextField || view is UISearchBar {
+            let frame = view.convert(view.bounds, to: target)
+            if frame.height > 0, frame.width > 0, frame.intersects(target.bounds) { return frame }
+        }
+        for child in view.subviews {
+            if let found = searchField(in: child, over: target) { return found }
+        }
+        return nil
+    }
+
     /// Rebuilds both bars wholesale on every change, which is why the Select button and the
     /// selecting-mode bars live here: anything hung on `navigationItem` from somewhere else is
     /// wiped the next time the listing moves. Never add a bar item outside this method.
@@ -154,7 +197,7 @@ extension SessionListViewController {
     /// buttons never jump between the top and the bottom. The column keeps horizontal bars of its
     /// own either way.
     var wantsFoot: Bool {
-        guard showsAsColumn else { return false }
+        if !showsAsColumn { return VerticalBar.isPresent(in: traitCollection) }
         return VerticalBar.isPresent(in: splitViewController?.traitCollection) || liesUnderLeadingThumb
     }
 
@@ -183,6 +226,7 @@ extension SessionListViewController {
         }
         if toolbarItems != items { toolbarItems = items }
         syncFootToolbar(animated: false)
+        DispatchQueue.main.async { [weak self] in self?.refreshFootInsets() }
         return items != nil && compose != nil
     }
 
