@@ -322,6 +322,9 @@ extension MatrixStylesheet {
         .dictation-facts { background-color: alpha(\(accent), 0.06); border-radius: 8px; padding: 8px 10px; }
         .pill-row arrow { -gtk-icon-size: 8px; opacity: 0.4; }
         popover contents { background-color: \(canvasRaised); border: 1px solid \(rule); }
+        popover.context-menu > contents { padding: 4px; }
+        popover.context-menu button.context-item { min-height: 0; padding: 4px 12px; border-radius: 6px; }
+        popover.context-menu separator { margin: 4px 8px; background-color: \(rule); }
 
         .pill-row menubutton.dial-pill > button { padding: 0 \(chipPadding)px; }
         .pill-row menubutton.dial-pill > button arrow { margin-left: 2px; }

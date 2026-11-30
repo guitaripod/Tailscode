@@ -307,42 +307,61 @@ extension Gtk {
     }
 
     /// A menu popped up at a point inside `widget` — the right-click cousin of ``menuButton``:
-    /// the same row shape, built once for this opening, unparented again when it closes. The
-    /// anchor must be a widget that outlives the menu, not a row a re-render may remove.
+    /// one line per row, its second line kept as hover help, built once for this opening and
+    /// unparented again when it closes. The anchor must be a widget that outlives the menu, not a
+    /// row a re-render may remove.
     static func contextMenu(
         on widget: UnsafeMutablePointer<GtkWidget>, x: Double, y: Double,
         rows: [(title: String, detail: String?, action: @Sendable () -> Void)],
         onClosed: (@Sendable () -> Void)? = nil
     ) {
-        guard !rows.isEmpty else { return }
+        contextMenu(on: widget, x: x, y: y, sections: [rows], onClosed: onClosed)
+    }
+
+    /// The sectioned form: a hairline between each non-empty run of rows. The menu never grows
+    /// past the window it opens in; a longer one scrolls rather than running off its edge.
+    static func contextMenu(
+        on widget: UnsafeMutablePointer<GtkWidget>, x: Double, y: Double,
+        sections: [[(title: String, detail: String?, action: @Sendable () -> Void)]],
+        onClosed: (@Sendable () -> Void)? = nil
+    ) {
+        let runs = sections.filter { !$0.isEmpty }
+        guard !runs.isEmpty else { return }
         let popover = gtk_popover_new()!
+        addClass(popover, "context-menu")
         gtk_widget_set_parent(popover, widget)
         gtk_popover_set_has_arrow(ptr(popover), 0)
         var rect = GdkRectangle(x: gint(x), y: gint(y), width: 1, height: 1)
         gtk_popover_set_pointing_to(ptr(popover), &rect)
         let popoverBits = UInt(bitPattern: popover)
         let popoverHold = WeakWidget(popover)
-        let column = box(GTK_ORIENTATION_VERTICAL, spacing: 2)
-        for row in rows {
-            let item = gtk_button_new()!
-            addClass(item, "flat")
-            let lines = box(GTK_ORIENTATION_VERTICAL, spacing: 0)
-            gtk_box_append(ptr(lines), label(row.title, css: "row-title", selectable: false))
-            if let detail = row.detail, !detail.isEmpty {
-                let subtitle = label(detail, css: "row-detail", selectable: false)
-                gtk_label_set_max_width_chars(op(subtitle), 56)
-                gtk_box_append(ptr(lines), subtitle)
+        let column = box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        for (index, run) in runs.enumerated() {
+            if index > 0 {
+                gtk_box_append(ptr(column), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL))
             }
-            gtk_button_set_child(ptr(item), lines)
-            let action = row.action
-            connect(UnsafeMutableRawPointer(item), "clicked") {
-                guard let raw = UnsafeMutableRawPointer(bitPattern: popoverBits) else { return }
-                gtk_popover_popdown(ptr(raw))
-                action()
+            for row in run {
+                let item = gtk_button_new()!
+                addClass(item, "flat")
+                addClass(item, "context-item")
+                gtk_button_set_child(ptr(item), label(row.title, selectable: false))
+                if let detail = row.detail, !detail.isEmpty { Tip.set(item, detail) }
+                let action = row.action
+                connect(UnsafeMutableRawPointer(item), "clicked") {
+                    guard let raw = UnsafeMutableRawPointer(bitPattern: popoverBits) else { return }
+                    gtk_popover_popdown(ptr(raw))
+                    action()
+                }
+                gtk_box_append(ptr(column), item)
             }
-            gtk_box_append(ptr(column), item)
         }
-        gtk_popover_set_child(ptr(popover), column)
+        let scroller = gtk_scrolled_window_new()!
+        gtk_scrolled_window_set_policy(op(scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC)
+        gtk_scrolled_window_set_max_content_height(op(scroller), contextMenuReach(widget))
+        gtk_scrolled_window_set_propagate_natural_height(op(scroller), 1)
+        gtk_scrolled_window_set_propagate_natural_width(op(scroller), 1)
+        gtk_scrolled_window_set_child(op(scroller), column)
+        gtk_popover_set_child(ptr(popover), scroller)
         connect(UnsafeMutableRawPointer(popover), "closed") {
             onMain {
                 onClosed?()
@@ -352,5 +371,13 @@ extension Gtk {
             }
         }
         gtk_popover_popup(ptr(popover))
+    }
+
+    /// The tallest a context menu may stand: the height of the window it opens in, less a margin
+    /// for the popover's own frame, so GTK can always slide it fully inside.
+    private static func contextMenuReach(_ widget: UnsafeMutablePointer<GtkWidget>) -> Int32 {
+        guard let native = gtk_widget_get_native(widget) else { return 480 }
+        let height = gtk_widget_get_height(UnsafeMutablePointer<GtkWidget>(native))
+        return max(160, height - 40)
     }
 }

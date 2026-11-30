@@ -174,7 +174,7 @@ extension MainWindow {
                 guard let self else { return }
                 Gtk.contextMenu(
                     on: self.sidebarList, x: anchorX, y: anchorY,
-                    rows: self.rowMenuRows(row, backend: resolved))
+                    sections: self.rowMenuSections(row, backend: resolved))
             }
         }
     }
@@ -209,12 +209,15 @@ extension MainWindow {
         return rows
     }
 
-    func rowMenuRows(
+    /// The row menu in runs: the marks' verbs, opening, keeping, naming, scope, copying, deleting.
+    func rowMenuSections(
         _ row: SessionRowModel, backend: (any CodingAgentBackend)?
-    ) -> [(title: String, detail: String?, action: @Sendable () -> Void)] {
+    ) -> [[(title: String, detail: String?, action: @Sendable () -> Void)]] {
         let entry = row.entry
+        var sections: [[(title: String, detail: String?, action: @Sendable () -> Void)]] = [
+            bulkMenuRows()
+        ]
         var rows: [(title: String, detail: String?, action: @Sendable () -> Void)] = []
-        rows += bulkMenuRows()
         if entry.session.id != activePane.sessionID {
             rows.append(
                 (Localized.text("Open"), nil,
@@ -239,6 +242,8 @@ extension MainWindow {
                      self.activePane.open(entry)
                  }
              }))
+        sections.append(rows)
+        rows = []
         let saved = SavedChatStore.contains(entry)
         rows.append(
             (saved ? Localized.text("Unsave") : Localized.text("Save"),
@@ -290,6 +295,8 @@ extension MainWindow {
                      self?.renderSidebar()
                  }
              }))
+        sections.append(rows)
+        rows = []
         if let backend {
             if backend.capabilities.supportsRenaming {
                 rows.append(
@@ -309,6 +316,8 @@ extension MainWindow {
                      }))
             }
         }
+        sections.append(rows)
+        rows = []
         if projectScope == nil {
             let scope = ProjectScope(of: entry)
             rows.append(
@@ -323,6 +332,8 @@ extension MainWindow {
                      Gtk.onMain { [weak self] in self?.setProjectScope(nil) }
                  }))
         }
+        sections.append(rows)
+        rows = []
         rows.append(
             (Localized.text("Copy session ID"), entry.session.id,
              { Gtk.onMain { Gtk.copyToClipboard(entry.session.id) } }))
@@ -331,6 +342,8 @@ extension MainWindow {
                 (Localized.text("Copy project path"), directory,
                  { Gtk.onMain { Gtk.copyToClipboard(directory) } }))
         }
+        sections.append(rows)
+        rows = []
         if let backend {
             rows.append(
                 (Localized.text("Delete…"), Localized.text("Remove the session from its server"),
@@ -340,6 +353,7 @@ extension MainWindow {
                      }
                  }))
         }
-        return rows
+        sections.append(rows)
+        return sections
     }
 }

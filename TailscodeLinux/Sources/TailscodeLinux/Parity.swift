@@ -36,7 +36,7 @@ enum ParityManifest {
         case .autoOpenLastSession: return .implemented("lastSession")
         case .chatTrail: return .implemented("stepTrail")
         case .liveListUpdates: return .implemented("SessionListStreaming")
-        case .rowContextActions: return .implemented("rowMenuRows")
+        case .rowContextActions: return .implemented("rowMenuSections")
         case .rowSnippet: return .implemented("ChatRowNews.reading")
         case .rowQuotedAnswer: return .implemented("ChatRowInk.newsLines(news.voice")
         case .rowFacets: return .implemented("row-age")
