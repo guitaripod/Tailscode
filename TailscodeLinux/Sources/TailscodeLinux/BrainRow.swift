@@ -154,9 +154,7 @@ final class BrainLedger: @unchecked Sendable {
             return nil
         }
         let list = cache.partitionList(messages: messages, running: running, awaiting: awaiting)
-        let slots = Self.droppingLeadingPartial(
-            (0..<list.count).map { list.slot(at: $0) }.filter { $0.outline.isBrain },
-            messages: messages)
+        let slots = (0..<list.count).map { list.slot(at: $0) }.filter { $0.outline.isBrain }
         let policy = NeuralOpenPolicy(
             turnIDs: slots.map { $0.outline.id }, isRunning: running, choices: settings.choices)
         self.policy = policy
@@ -188,20 +186,6 @@ final class BrainLedger: @unchecked Sendable {
                 prompt: isOpen ? Self.prompt(before: outline.id, in: messages) : nil)
         }
         return pass
-    }
-
-    /// A window of the conversation that starts in the middle of a turn gives that turn the id of
-    /// the first message it can see, and the id changes every time the window slides by a message,
-    /// which destroyed and rebuilt its row at the top on every arrival. The leading partial turn
-    /// keeps today's rows instead; every turn after it begins at a message the person wrote and
-    /// has an id that stays.
-    static func droppingLeadingPartial(
-        _ turns: [NeuralTurnSlot], messages: [ChatMessage]
-    ) -> [NeuralTurnSlot] {
-        guard let first = messages.first, first.role != .user, let lead = turns.first,
-            lead.outline.id == first.id
-        else { return turns }
-        return Array(turns.dropFirst())
     }
 
     private func remove(_ turnID: String) {

@@ -852,8 +852,12 @@ extension SelfTest {
             messages: Array(messages.dropFirst(2)), running: false, awaiting: NeuralAwaiting(approvals: [], answers: [], interrupted: []),
             settings: BrainBuildSettings(style: .brain, choices: [:], rowsShown: [], look: "x"))
         try expect(
-            pass?.turnIDs == ["b-m1"] && slid?.turnIDs == ["b-m1"],
-            "a window that starts inside a turn keeps that turn's rows and gives the later turns ids that stay as it slides (\(pass?.turnIDs ?? []))")
+            pass?.turnIDs == ["a-m1", "b-m1"] && slid?.turnIDs == ["a-m2", "b-m1"],
+            "a window that starts inside a turn still draws that turn's brain, and the later turn's id stays as it slides (\(pass?.turnIDs ?? []))")
+        try expect(
+            MessageWindow.tail(of: messages, limit: 4).first?.role == .user
+                && MessageWindow.tail(of: messages, limit: 4).first?.id == "b-u0",
+            "while the fold window itself begins at the message that opened its leading turn, so no window of a pane starts inside one")
         for turns in [40, 300, 1500] {
             let long = (0..<turns).flatMap {
                 NeuralDemo.buildFix(prefix: "h\($0)-", origin: 1_700_000_000 + Double($0) * 600)

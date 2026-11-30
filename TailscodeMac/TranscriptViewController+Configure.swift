@@ -216,8 +216,7 @@ extension TranscriptViewController {
     func rebuildRows() {
         guard let state = lastState, !placeholderShown else { return }
         let tail = rowTailMessages
-        let messages =
-            state.messages.count > tail ? Array(state.messages.suffix(tail)) : state.messages
+        let messages = MessageWindow.tail(of: state.messages, limit: tail)
         let built = buildRows(messages, state: state)
         showRows(state: state, rows: built)
     }

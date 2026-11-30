@@ -114,9 +114,7 @@ final class PaneFeed: @unchecked Sendable {
     {
         let state = input.state
         let context = input.context
-        let messages =
-            state.messages.count > context.tail
-            ? Array(state.messages.suffix(context.tail)) : state.messages
+        let messages = MessageWindow.tail(of: state.messages, limit: context.tail)
         let started = Date()
         let profileID = context.profileID
         let rows = builder.rows(

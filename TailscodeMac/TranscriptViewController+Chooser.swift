@@ -66,8 +66,7 @@ extension TranscriptViewController {
         tearDownAllRows()
         placeholderShown = true
         let tail = rowTailMessages
-        let messages =
-            state.messages.count > tail ? Array(state.messages.suffix(tail)) : state.messages
+        let messages = MessageWindow.tail(of: state.messages, limit: tail)
         apply(state: state, rows: buildRows(messages, state: state))
     }
 

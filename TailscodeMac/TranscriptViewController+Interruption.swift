@@ -162,8 +162,7 @@ extension TranscriptViewController {
     /// instead of on whatever runloop hop the subscription next happens to wake on.
     private func applyFreshState(_ fresh: ConversationState) {
         let tail = rowTailMessages
-        let messages =
-            fresh.messages.count > tail ? Array(fresh.messages.suffix(tail)) : fresh.messages
+        let messages = MessageWindow.tail(of: fresh.messages, limit: tail)
         apply(
             state: fresh, rows: buildRows(messages, state: fresh))
     }
