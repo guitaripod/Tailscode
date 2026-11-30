@@ -15,11 +15,9 @@ final class SidebarBulkBar: NSView {
     var onSplit: ((SplitArrangement) -> Void)?
 
     private let badge = NSTextField(labelWithString: "")
-    private let verbs = NSStackView()
-    private let asks = NSStackView()
-    private let secondary = NSStackView()
+    private let grid = FillingStack()
     private let splitHeader = NSTextField(labelWithString: "")
-    private let splitRow = NSStackView()
+    private let splitRow = FillingStack()
 
     init() {
         super.init(frame: .zero)
@@ -28,43 +26,35 @@ final class SidebarBulkBar: NSView {
         applyWash()
 
         badge.textColor = MacTheme.Color.accent
-        badge.setContentHuggingPriority(.required, for: .horizontal)
+        badge.lineBreakMode = .byTruncatingTail
+        badge.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        let clear = NSButton(title: "✕", target: self, action: #selector(clearMarks))
+        let clear = NSButton(title: "", target: self, action: #selector(clearMarks))
+        clear.image = NSImage(
+            systemSymbolName: "xmark.circle.fill",
+            accessibilityDescription: Localized.text("Clear the marks"))
         clear.isBordered = false
         clear.bezelStyle = .accessoryBar
-        clear.font = MacTheme.Ramp.font(.panelFootnote)
         clear.contentTintColor = MacTheme.Color.secondaryLabel
         clear.toolTip = Localized.text("Clear the marks")
         clear.setAccessibilityLabel(Localized.text("Clear the marks"))
         clear.setContentHuggingPriority(.required, for: .horizontal)
+        clear.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-        verbs.orientation = .horizontal
-        verbs.spacing = MacTheme.Spacing.xs
-        verbs.alignment = .centerY
-        asks.orientation = .horizontal
-        asks.spacing = MacTheme.Spacing.xs
-        asks.alignment = .centerY
-        asks.distribution = .fillProportionally
-        secondary.orientation = .horizontal
-        secondary.spacing = MacTheme.Spacing.xs
-        secondary.alignment = .centerY
-        secondary.distribution = .fillProportionally
+        grid.spacing = 2
         splitHeader.textColor = MacTheme.Color.secondaryLabel
-        splitRow.orientation = .horizontal
-        splitRow.spacing = MacTheme.Spacing.xs
-        splitRow.alignment = .centerY
-        splitRow.distribution = .fillProportionally
+        splitRow.spacing = 2
 
         let spacer = NSView()
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
-        let top = NSStackView(views: [badge, verbs, spacer, clear])
+        let top = NSStackView(views: [badge, spacer, clear])
         top.orientation = .horizontal
         top.spacing = MacTheme.Spacing.xs
         top.alignment = .centerY
 
-        let column = FillingStack(views: [top, asks, secondary, splitHeader, splitRow])
+        let column = FillingStack(views: [top, grid, splitHeader, splitRow])
         column.spacing = MacTheme.Spacing.xs
+        column.setCustomSpacing(MacTheme.Spacing.s, after: grid)
         addSubview(column)
         NSLayoutConstraint.activate([
             column.leadingAnchor.constraint(equalTo: leadingAnchor, constant: MacTheme.Spacing.s),
@@ -88,43 +78,49 @@ final class SidebarBulkBar: NSView {
         applyWash()
     }
 
-    /// - Parameter actions: the two that ask each chat's agent something on a line of their own,
-    ///   the destructive verb, then the three that flip with what is held, so a button never
-    ///   offers the opposite of what its own word says.
+    /// The verbs stand in two even columns, each one a glyph beside its word read from the left,
+    /// so a larger type size makes the rows taller instead of pushing a word away from its glyph.
+    /// The destructive verb goes last, where a hand reaching for the common ones never lands.
     func render(count: Int, actions: [BulkChatAction]) {
         applyWash()
-        badge.font = MacTheme.Ramp.font(.badge)
-        badge.stringValue = "\(count)"
-        badge.setAccessibilityLabel("\(count)")
+        badge.font = MacTheme.Ramp.font(.panelLabel)
+        badge.stringValue = "\(count) " + Localized.text("selected")
+        badge.setAccessibilityLabel(badge.stringValue)
         splitHeader.font = MacTheme.Ramp.font(.panelFootnote)
-        for stack in [verbs, asks, secondary, splitRow] {
+        for stack in [grid, splitRow] {
             for view in stack.arrangedSubviews {
                 stack.removeArrangedSubview(view)
                 view.removeFromSuperview()
             }
         }
-        for action in actions {
-            let button = self.button(action, count: count)
-            if action.isDestructive {
-                verbs.addArrangedSubview(button)
-            } else if action.nudge != nil {
-                asks.addArrangedSubview(button)
-            } else {
-                secondary.addArrangedSubview(button)
-            }
+        let ordered = actions.filter { !$0.isDestructive } + actions.filter(\.isDestructive)
+        let buttons = ordered.map { button($0, count: count) }
+        for start in stride(from: 0, to: buttons.count, by: 2) {
+            let pair = Array(buttons[start..<min(start + 2, buttons.count)])
+            let row = NSStackView(views: pair.count == 2 ? pair : pair + [NSView()])
+            row.orientation = .horizontal
+            row.distribution = .fillEqually
+            row.spacing = MacTheme.Spacing.xs
+            grid.addArrangedSubview(row)
         }
         let arrangements = SplitEven.offers(count: count)
         splitHeader.isHidden = arrangements.isEmpty
         splitRow.isHidden = arrangements.isEmpty
         splitHeader.stringValue = SplitEven.header(count: count)
-        for arrangement in arrangements {
-            splitRow.addArrangedSubview(splitButton(arrangement, count: count))
+        let splits = arrangements.map { splitButton($0, count: count) }
+        for start in stride(from: 0, to: splits.count, by: 2) {
+            let pair = Array(splits[start..<min(start + 2, splits.count)])
+            let row = NSStackView(views: pair.count == 2 ? pair : pair + [NSView()])
+            row.orientation = .horizontal
+            row.distribution = .fillEqually
+            row.spacing = MacTheme.Spacing.xs
+            splitRow.addArrangedSubview(row)
         }
     }
 
     private func splitButton(_ arrangement: SplitArrangement, count: Int) -> NSButton {
         let button = NSButton(
-            title: arrangement.title, target: self, action: #selector(splitPicked))
+            title: " " + arrangement.title, target: self, action: #selector(splitPicked))
         button.isBordered = false
         button.bezelStyle = .accessoryBar
         button.font = MacTheme.Ramp.font(.panelFootnote)
@@ -133,6 +129,7 @@ final class SidebarBulkBar: NSView {
             systemSymbolName: arrangement.symbolName,
             accessibilityDescription: arrangement.title)
         button.imagePosition = .imageLeading
+        button.alignment = .left
         button.lineBreakMode = .byTruncatingTail
         button.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         button.toolTip = arrangement.caption(count: count)
@@ -150,11 +147,12 @@ final class SidebarBulkBar: NSView {
 
     private func button(_ action: BulkChatAction, count: Int) -> NSButton {
         let title = BulkChatCopy.button(action, count: count)
-        let button = NSButton(title: title, target: self, action: #selector(verbPicked))
-        if let nudge = action.nudge {
-            button.image = NSImage(systemSymbolName: nudge.symbol, accessibilityDescription: nil)
-            button.imagePosition = .imageLeading
-        }
+        let button = NSButton(title: " " + title, target: self, action: #selector(verbPicked))
+        button.image = NSImage(
+            systemSymbolName: action.nudge?.symbol ?? Self.symbol(action),
+            accessibilityDescription: nil)
+        button.imagePosition = .imageLeading
+        button.alignment = .left
         button.isBordered = false
         button.bezelStyle = .accessoryBar
         button.font = MacTheme.Ramp.font(.panelFootnote)
@@ -162,9 +160,24 @@ final class SidebarBulkBar: NSView {
             action.isDestructive ? MacTheme.Color.danger : MacTheme.Color.accent
         button.lineBreakMode = .byTruncatingTail
         button.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        button.setContentHuggingPriority(.defaultLow, for: .horizontal)
         button.toolTip = action.nudge?.hint ?? title
         button.identifier = NSUserInterfaceItemIdentifier(action.rawValue)
         return button
+    }
+
+    private static func symbol(_ action: BulkChatAction) -> String {
+        switch action {
+        case .delete: return "trash"
+        case .archive: return "archivebox"
+        case .unarchive: return "tray.and.arrow.up"
+        case .save: return "bookmark"
+        case .unsave: return "bookmark.slash"
+        case .markRead: return "envelope.open"
+        case .markUnread: return "envelope.badge"
+        case .resume: return "play"
+        case .status: return "questionmark.bubble"
+        }
     }
 
     @objc private func verbPicked(_ sender: NSButton) {

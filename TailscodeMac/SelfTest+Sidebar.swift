@@ -199,6 +199,49 @@ extension SelfTest {
             list.listedIndex(ofRow: 0) == nil && list.listedIndex(ofRow: 2) == nil
                 && list.listedIndex(ofRow: 9) == nil,
             "a heading, a sentence and a row past the end stand for no chat")
+
+        let bar = SidebarBulkBar()
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        bar.widthAnchor.constraint(equalToConstant: 300).isActive = true
+        bar.render(
+            count: 3,
+            actions: [.resume, .status, .delete, .archive, .save, .markUnread])
+        bar.layoutSubtreeIfNeeded()
+        bar.frame.size = bar.fittingSize
+        bar.layoutSubtreeIfNeeded()
+        let verbs = Self.buttons(in: bar).filter { BulkChatAction(rawValue: $0.identifier?.rawValue ?? "") != nil }
+        let frames = verbs.map { $0.convert($0.bounds, to: bar) }
+        try claim(verbs.count == 6, "the bar offers every verb it was handed")
+        try claim(
+            verbs.last?.identifier?.rawValue == BulkChatAction.delete.rawValue,
+            "delete stands last, away from the verbs a hand reaches for")
+        try claim(
+            zip(frames, frames.dropFirst()).allSatisfy { !$0.0.intersects($0.1) }
+                && frames.allSatisfy { bar.bounds.contains($0) },
+            "no verb covers another or leaves the bar")
+        try claim(
+            Set(frames.map { Int($0.width.rounded()) }).count == 1,
+            "the verbs stand in even columns")
+        if let out = ProcessInfo.processInfo.environment["TAILSCODE_SIDEBAR_OUT"] {
+            let window = NSWindow(
+                contentRect: NSRect(origin: .zero, size: bar.frame.size), styleMask: .borderless,
+                backing: .buffered, defer: false)
+            window.appearance = NSAppearance(named: .darkAqua)
+            window.contentView = bar
+            bar.layoutSubtreeIfNeeded()
+            bar.display()
+            if let rep = bar.bitmapImageRepForCachingDisplay(in: bar.bounds) {
+                bar.cacheDisplay(in: bar.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?
+                    .write(to: URL(fileURLWithPath: out).appendingPathComponent("bulk-bar.png"))
+            }
+        }
         return checks
+    }
+
+    private static func buttons(in view: NSView) -> [NSButton] {
+        view.subviews.flatMap { sub -> [NSButton] in
+            (sub as? NSButton).map { [$0] } ?? buttons(in: sub)
+        }
     }
 }
