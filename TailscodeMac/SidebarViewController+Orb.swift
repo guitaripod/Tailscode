@@ -70,19 +70,7 @@ extension SidebarViewController {
     @objc func rowClicked() {
         let index = tableView.clickedRow >= 0 ? tableView.clickedRow : tableView.selectedRow
         guard index >= 0, index < rows.count else { return }
-        let modifiers = NSApp.currentEvent?.modifierFlags ?? []
-        if index < visible.count, modifiers.contains(.shift), rows[index].isChat {
-            selection.rangeSelect(visible[index], in: visible)
-            lastSidebar = nil
-            render()
-            return
-        }
-        if index < visible.count, modifiers.contains(.command), rows[index].isChat {
-            toggleMark(visible[index])
-            lastSidebar = nil
-            render()
-            return
-        }
+        if markClick(onRow: index, modifiers: NSApp.currentEvent?.modifierFlags ?? []) { return }
         switch rows[index] {
         case .session(let model, _, _):
             open(model.entry)

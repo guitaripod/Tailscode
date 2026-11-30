@@ -90,6 +90,13 @@ public struct ChatSelection: Sendable, Equatable {
         return keys.contains(target)
     }
 
+    /// Moves where the next range measures from without changing what is held: a keyboard
+    /// extension that starts on a set the person made some other way grows from the row the
+    /// keyboard is on, not from wherever the last press happened to be.
+    public mutating func anchor(on item: ChatListItem) {
+        anchorKey = Self.leadKey(item)
+    }
+
     private static func leadKey(_ item: ChatListItem) -> String? {
         item.lead.map { Self.key($0.entry) }
     }
@@ -315,6 +322,14 @@ public enum ChatSelectionCheck {
         expect(
             range.rangeSelect(items[0], in: items), "a range with a forgotten anchor degrades to a mark")
         expect(range.count == 3 && range.contains(a), "and that mark joins the pressed row to what held")
+
+        var anchored = ChatSelection([a, clash])
+        anchored.anchor(on: items[1])
+        expect(anchored.count == 2, "anchoring changes nothing that is held")
+        expect(
+            anchored.rangeSelect(items[2], in: items) && anchored.count == 2
+                && anchored.contains(b) && !anchored.contains(a),
+            "a span measures from the row it was anchored on")
 
         selection.insert(a)
         selection.insert(b)

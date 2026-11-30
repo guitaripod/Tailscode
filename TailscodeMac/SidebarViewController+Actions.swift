@@ -200,6 +200,7 @@ extension SidebarViewController {
     func toggleMarkUnderCursor() {
         guard cursor < visible.count else { return }
         toggleMark(visible[cursor])
+        markHead = visible[cursor].key
         lastSidebar = nil
         render()
     }

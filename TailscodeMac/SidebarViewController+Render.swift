@@ -565,13 +565,19 @@ extension SidebarViewController {
     /// The highlight follows the conversation that is open, never a position: the list re-sorts
     /// on every refresh — a chat going live jumps to the top — so a row index means something
     /// different a second later. The keyboard cursor is re-derived from the open chat here so J/K
-    /// continues from where the eye is, in the order the list is actually drawn.
+    /// continues from where the eye is, in the order the list is actually drawn — unless chats are
+    /// held, when it stays on the row the last mark landed on so the next ⇧↓ or Space goes on
+    /// from there.
     private func syncCursorToSelection() {
         guard !visible.isEmpty else {
             cursor = 0
             return
         }
-        if let selectedID,
+        if !selection.isEmpty, let markHead,
+            let index = visible.firstIndex(where: { $0.key == markHead })
+        {
+            cursor = index
+        } else if let selectedID,
             let index = visible.firstIndex(where: { item in
                 item.entries.contains { $0.session.id == selectedID }
             })

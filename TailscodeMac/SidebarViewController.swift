@@ -72,7 +72,7 @@ final class SidebarViewController: NSViewController {
     var showingArchive = false
 
     let searchField = NSSearchField()
-    let tableView = NSTableView()
+    let tableView = SidebarTableView()
     private let scrollView = NSScrollView()
     private let rowMenu = NSMenu()
     private let usageFooter = UsageFooterView()
@@ -116,6 +116,9 @@ final class SidebarViewController: NSViewController {
     /// The chats a verb is about to act on. Ephemeral by design: a gesture in progress, cleared
     /// by escape, by the verb that consumed it, and by any row that leaves the listing.
     var selection = ChatSelection()
+    /// The listed row the last mark landed on, by key, so the keyboard cursor stays on it while
+    /// chats are held even as the list re-sorts under them.
+    var markHead: String?
     var lastPresence: [String: SessionPresence] = [:]
     /// Sessions whose delete is confirmed but not yet acknowledged by the server. Every listing —
     /// the 10-second refresh, the session-list stream, a stale request already in flight — keeps
@@ -246,6 +249,7 @@ final class SidebarViewController: NSViewController {
         tableView.delegate = self
         tableView.target = self
         tableView.action = #selector(rowClicked)
+        tableView.onExtendMarks = { [weak self] step in self?.extendMarks(by: step) }
         hoverWatch.watch(tableView, scrolling: scrollView)
         watchPresses()
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("main"))
@@ -529,18 +533,8 @@ extension SidebarViewController: NSTableViewDelegate {
     /// Native arrow keys move the highlight without opening; the cursor follows so Enter opens
     /// what the highlight is actually on.
     func tableViewSelectionDidChange(_ notification: Notification) {
-        guard !suppressSelectionSync else { return }
-        let row = tableView.selectedRow
-        guard row >= 0, row < rows.count else { return }
-        let key: String
-        switch rows[row] {
-        case .session(let model, _, _):
-            key = ChatSelection.key(model.entry)
-        case .tab(let model, _):
-            key = "split:\(model.tab.identity)"
-        default: return
-        }
-        guard let index = visible.firstIndex(where: { $0.key == key }) else { return }
+        guard !suppressSelectionSync, let index = listedIndex(ofRow: tableView.selectedRow)
+        else { return }
         cursor = index
     }
 }

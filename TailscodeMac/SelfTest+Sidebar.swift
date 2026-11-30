@@ -181,6 +181,24 @@ extension SelfTest {
         try claim(
             heading.reading.count == "2" && heading.reading.fresh == nil,
             "the fleet's two headings keep their totals")
+
+        let first = row(entry("mark-1"))
+        let second = row(entry("mark-2"))
+        let list = SidebarViewController()
+        list.rows = [
+            .header(SectionHeading(section: .recent(.today), rows: 2, fresh: 0)),
+            .session(first, marked: false, dress: .plain),
+            .empty("between"),
+            .session(second, marked: false, dress: .plain),
+        ]
+        list.visible = [.chat(first), .chat(second)]
+        try claim(
+            list.listedIndex(ofRow: 1) == 0 && list.listedIndex(ofRow: 3) == 1,
+            "a press on a chat row marks that chat, not the one a heading's place away")
+        try claim(
+            list.listedIndex(ofRow: 0) == nil && list.listedIndex(ofRow: 2) == nil
+                && list.listedIndex(ofRow: 9) == nil,
+            "a heading, a sentence and a row past the end stand for no chat")
         return checks
     }
 }
