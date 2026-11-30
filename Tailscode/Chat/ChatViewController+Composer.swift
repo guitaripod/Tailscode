@@ -397,6 +397,7 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
     /// on the server for the agent to open. Only the sources the current model
     /// can actually accept are offered.
     func composerAttachOptions() -> [UIMenuElement] {
+        view.window?.endEditing(true)
         var actions: [UIMenuElement] = []
         if viewModel.canAttachImages {
             actions.append(
