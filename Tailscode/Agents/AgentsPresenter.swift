@@ -16,6 +16,7 @@ enum AgentsPresenter {
         guard board(in: chain) == nil, let top = chain.last, !top.isBeingDismissed else { return nil }
         let board = AgentsBoardViewController()
         let navigation = AgentsBoardNavigation(rootViewController: board)
+        navigation.configureBoardSheet()
         Theme.Haptics.tap()
         top.present(navigation, animated: animated)
         return board
@@ -59,6 +60,18 @@ enum AgentsPresenter {
 /// can rest the way it rests under Settings. A wall opened over the board leaves it covering.
 @MainActor
 final class AgentsBoardNavigation: UINavigationController {
+    /// A form sheet is centred in whatever window presents it and leaves every edge clear, so a
+    /// board opened on one display and unfolded onto another can never hang off the bottom of the
+    /// new one; on a compact iPhone the system draws the same form as its full-height sheet.
+    func configureBoardSheet() {
+        modalPresentationStyle = .formSheet
+        if let sheet = sheetPresentationController {
+            sheet.prefersGrabberVisible = true
+            sheet.prefersEdgeAttachedInCompactHeight = true
+            sheet.largestUndimmedDetentIdentifier = nil
+        }
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         post(covered: true)

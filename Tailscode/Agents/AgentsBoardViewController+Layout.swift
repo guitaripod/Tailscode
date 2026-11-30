@@ -143,11 +143,14 @@ extension AgentsBoardViewController: UICollectionViewDelegate {
         collectionView.deselectItem(at: indexPath, animated: true)
         guard let item = dataSource.itemIdentifier(for: indexPath) else { return }
         Theme.Haptics.tap()
+        let anchor = collectionView.cellForItem(at: indexPath).map { cell in
+            (view: cell as UIView, rect: cell.bounds)
+        }
         switch item {
         case .ask(let id):
-            if let card = board.ask(id) { presentPeek(AgentsPeekTarget(ask: card)) }
+            if let card = board.ask(id) { presentPeek(AgentsPeekTarget(ask: card), from: anchor) }
         case .row(let id):
-            if let row = board.row(id) { presentPeek(AgentsPeekTarget(row: row)) }
+            if let row = board.row(id) { presentPeek(AgentsPeekTarget(row: row), from: anchor) }
         case .finish(let id):
             if let finish = board.finish(id) {
                 openChat(profileID: finish.profileID, sessionID: finish.sessionID)
@@ -180,12 +183,15 @@ extension AgentsBoardViewController: UICollectionViewDelegate {
             return nil
         }
         guard let identity else { return nil }
+        let anchor = collectionView.cellForItem(at: indexPath).map { cell in
+            (view: cell as UIView, rect: cell.bounds)
+        }
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
             var actions: [UIMenuElement] = []
             if let target {
                 actions.append(
                     UIAction(title: String(localized: "Peek"), image: UIImage(systemName: "eye")) {
-                        _ in self?.presentPeek(target)
+                        _ in self?.presentPeek(target, from: anchor)
                     })
             }
             actions.append(

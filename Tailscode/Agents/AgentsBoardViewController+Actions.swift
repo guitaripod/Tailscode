@@ -107,9 +107,7 @@ extension AgentsBoardViewController {
         sheet.onOpenChat = { [weak self] profileID, sessionID in
             self?.openChat(profileID: profileID, sessionID: sessionID)
         }
-        if let anchor, traitCollection.userInterfaceIdiom == .pad,
-            traitCollection.horizontalSizeClass == .regular
-        {
+        if let anchor, traitCollection.horizontalSizeClass == .regular {
             sheet.modalPresentationStyle = .popover
             sheet.preferredContentSize = CGSize(width: 420, height: 640)
             sheet.popoverPresentationController?.sourceView = anchor.view
