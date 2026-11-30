@@ -12,7 +12,18 @@ final class WelcomeViewController: UIViewController {
     var onTryDemo: (() -> Void)?
 
     private let scroll = UIScrollView()
-    private let column = UIStackView()
+    private let boards = UIStackView()
+    private let pitch = UIStackView()
+    private let preview = WelcomeTurnView()
+    private var isWide = false
+    private var boardsWidth: NSLayoutConstraint!
+
+    private lazy var sideBar = WelcomeSideBar(
+        actions: .init(
+            demo: { [weak self] in self?.demoTapped() },
+            connect: { [weak self] in self?.pushSetup(.alreadySetUp) },
+            setUp: { [weak self] in self?.pushSetup(.question) }))
+
     #if DEBUG
         private var startedDemo = false
     #endif
@@ -20,18 +31,22 @@ final class WelcomeViewController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         keepToPageBeforeFold(FoldReading.read(in: view))
+        layWideCanvasOut()
+        refreshSideBar()
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Theme.Color.groupedBackground
         buildUI()
+        VerticalBar.observe(self) { welcome in welcome.refreshSideBar() }
         MidgarLog.info("welcome shown", category: .lifecycle)
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(true, animated: animated)
+        refreshSideBar()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -58,10 +73,10 @@ final class WelcomeViewController: UIViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         navigationController?.setNavigationBarHidden(false, animated: animated)
+        navigationController?.setToolbarHidden(true, animated: animated)
     }
 
     private func buildUI() {
-        let preview = WelcomeTurnView()
         preview.onTap = { [weak self] in self?.demoTapped() }
 
         let headline = UILabel()
@@ -102,27 +117,39 @@ final class WelcomeViewController: UIViewController {
         footnote.numberOfLines = 0
         Self.letWrap(footnote)
 
-        column.axis = .vertical
-        column.spacing = Theme.Spacing.l
-        [preview, headline, subtitle, demo, existing, setUp, look, footnote].forEach(
-            column.addArrangedSubview)
-        column.setCustomSpacing(Theme.Spacing.xl, after: preview)
-        column.setCustomSpacing(Theme.Spacing.s, after: headline)
-        column.setCustomSpacing(Theme.Spacing.xl, after: subtitle)
-        column.setCustomSpacing(Theme.Spacing.s, after: demo)
-        column.setCustomSpacing(0, after: existing)
-        column.setCustomSpacing(Theme.Spacing.xl, after: setUp)
-        column.setCustomSpacing(Theme.Spacing.m, after: look)
-        column.translatesAutoresizingMaskIntoConstraints = false
+        pitch.axis = .vertical
+        pitch.spacing = Theme.Spacing.l
+        [
+            headline, subtitle, demo, existing, setUp, look, footnote,
+        ].forEach(pitch.addArrangedSubview)
+        pitch.setCustomSpacing(Theme.Spacing.s, after: headline)
+        pitch.setCustomSpacing(Theme.Spacing.xl, after: subtitle)
+        pitch.setCustomSpacing(Theme.Spacing.s, after: demo)
+        pitch.setCustomSpacing(0, after: existing)
+        pitch.setCustomSpacing(Theme.Spacing.xl, after: setUp)
+        pitch.setCustomSpacing(Theme.Spacing.m, after: look)
+        pitch.translatesAutoresizingMaskIntoConstraints = false
+
+        boards.axis = .vertical
+        boards.alignment = .fill
+        boards.distribution = .fill
+        boards.spacing = Theme.Spacing.xl
+        [preview, pitch].forEach(boards.addArrangedSubview)
+        boards.translatesAutoresizingMaskIntoConstraints = false
 
         let box = UIView()
         box.translatesAutoresizingMaskIntoConstraints = false
-        box.addSubview(column)
+        box.addSubview(boards)
 
         scroll.translatesAutoresizingMaskIntoConstraints = false
         scroll.alwaysBounceVertical = true
         scroll.addSubview(box)
         view.addSubview(scroll)
+
+        boardsWidth = boards.widthAnchor.constraint(
+            equalTo: box.widthAnchor, constant: -2 * Theme.Spacing.l
+        )
+        boardsWidth.priority = UILayoutPriority(999)
 
         NSLayoutConstraint.activate([
             scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
@@ -137,18 +164,53 @@ final class WelcomeViewController: UIViewController {
             box.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
             box.heightAnchor.constraint(greaterThanOrEqualTo: scroll.frameLayoutGuide.heightAnchor),
 
-            column.topAnchor.constraint(
+            boards.topAnchor.constraint(
                 greaterThanOrEqualTo: box.topAnchor, constant: Theme.Spacing.xl),
-            column.bottomAnchor.constraint(lessThanOrEqualTo: box.bottomAnchor, constant: -Theme.Spacing.xl),
-            column.centerYAnchor.constraint(equalTo: box.centerYAnchor).withPriority(.defaultLow),
-            column.centerXAnchor.constraint(equalTo: box.centerXAnchor),
-            column.widthAnchor.constraint(
-                lessThanOrEqualTo: box.widthAnchor, constant: -2 * Theme.Spacing.l),
-            column.widthAnchor.constraint(lessThanOrEqualToConstant: 420),
-            column.widthAnchor.constraint(
-                equalTo: box.widthAnchor, constant: -2 * Theme.Spacing.l)
-                .withPriority(UILayoutPriority(999)),
+            boards.bottomAnchor.constraint(
+                lessThanOrEqualTo: box.bottomAnchor, constant: -Theme.Spacing.xl),
+            boards.centerYAnchor.constraint(equalTo: box.centerYAnchor).withPriority(.defaultLow),
+            boards.centerXAnchor.constraint(equalTo: box.centerXAnchor),
+            boards.leadingAnchor.constraint(
+                greaterThanOrEqualTo: box.leadingAnchor, constant: Theme.Spacing.l),
+            boards.trailingAnchor.constraint(
+                lessThanOrEqualTo: box.trailingAnchor, constant: -Theme.Spacing.l),
+            boards.widthAnchor.constraint(lessThanOrEqualToConstant: 960),
+            boardsWidth,
+            preview.widthAnchor.constraint(lessThanOrEqualToConstant: 460),
+            pitch.widthAnchor.constraint(lessThanOrEqualToConstant: 460),
         ])
+    }
+
+    /// A wide canvas puts the turn being worked beside the words rather than stacking them down a
+    /// phone's column: two columns, so the fold in book pose falls between them and the page keeps
+    /// both whole. Narrow stays one column. The room is read from the safe area, because a book
+    /// pose hands the screen a single page to fill.
+    private func layWideCanvasOut() {
+        let room = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right
+        let wide = room >= 700
+        guard wide != isWide else { return }
+        isWide = wide
+        boards.axis = wide ? .horizontal : .vertical
+        boards.alignment = wide ? .center : .fill
+        boards.distribution = wide ? .fillEqually : .fill
+        boards.spacing = wide ? Theme.Spacing.xxl : Theme.Spacing.xl
+    }
+
+    /// Hands the three ways in to the bar the system draws now: at the foot of a side bar, under
+    /// the thumb, while the page above keeps its own copy for every other arrangement.
+    private func refreshSideBar() {
+        guard isViewLoaded, let navigationController,
+            navigationController.topViewController === self
+        else { return }
+        sideBar.read(traitCollection)
+        let vertical = sideBar.isVertical
+        let items = sideBar.toolbarItems()
+        let wanted = items.isEmpty ? nil : items
+        if toolbarItems != wanted { toolbarItems = wanted }
+        let hidden = !vertical
+        if navigationController.isToolbarHidden != hidden {
+            navigationController.setToolbarHidden(hidden, animated: false)
+        }
     }
 
     private func makeDemoButton() -> UIButton {
