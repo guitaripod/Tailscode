@@ -72,8 +72,13 @@ final class PromptEnhancementController {
     /// Warms the model into memory the moment the composer gains focus, so the
     /// first real generation doesn't pay the cold-start cost.
     func prewarm() {
-        guard mode == .coding, isAvailable else { return }
+        guard mode == .coding, isEnabled else { return }
         enhancer.prewarm()
+    }
+
+    /// Reads availability again, off the main thread, before a hold opens the deck.
+    func refreshAvailability() async {
+        await enhancer.refresh()
     }
 
     /// Feeds live composer text. Never generates — it only tracks the draft

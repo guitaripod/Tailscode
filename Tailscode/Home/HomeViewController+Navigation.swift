@@ -416,7 +416,7 @@ extension HomeViewController {
         guard askLane != lane else { return }
         let previous = askLane
         askLane = lane
-        enhancement.mode = lane == .image ? .image : .coding
+        enhancement.mode = lane == .image ? .image : (lane == .video ? .video : .coding)
         enhanceOverlay?.requestDismiss()
         composerBar.setEnhanceHint(false)
         composerBar.setLane(lane, animated: animated)

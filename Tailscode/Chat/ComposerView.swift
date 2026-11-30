@@ -221,6 +221,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         sendButton.addTarget(self, action: #selector(sendTapped), for: .touchUpInside)
         let longPress = UILongPressGestureRecognizer(
             target: self, action: #selector(sendLongPressed))
+        longPress.minimumPressDuration = 0.35
         sendButton.addGestureRecognizer(longPress)
 
         enhanceBadge.image = UIImage(

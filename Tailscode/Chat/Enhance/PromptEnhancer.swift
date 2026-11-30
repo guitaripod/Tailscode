@@ -19,8 +19,9 @@ final class PromptEnhancer {
     /// The model's availability as last read, for the whole app. Reading it asks the system's
     /// model service, and every composer asked on each focus and each keystroke, on the main
     /// thread; the iPad logged 140–330 ms stalls right after a composer took focus. It is read once
-    /// when first needed and again off the main thread whenever the app comes forward, which is
-    /// when a person can have turned Apple Intelligence on or off.
+    /// when first needed and again off the main thread whenever the app comes forward or is
+    /// activated, which is when a person can have turned Apple Intelligence on or off; a hold also
+    /// reads it before the deck opens, so a stale "unavailable" never outlives one hold.
     private static var known: Availability?
     private static var refreshing = false
     private static var watchingForeground = false
@@ -37,15 +38,30 @@ final class PromptEnhancer {
         return read
     }
 
+    /// Reads the model's availability now, off the main thread, and keeps the answer. Called when a
+    /// hold is about to open the deck: the deck is the one place that can explain a refusal, so it
+    /// must never be handed yesterday's.
+    func refresh() async {
+        let read = await Task.detached(priority: .userInitiated) {
+            PromptEnhancer.readAvailability()
+        }.value
+        Self.known = read
+    }
+
     private static func watchForeground() {
         guard !watchingForeground else { return }
         watchingForeground = true
-        NotificationCenter.default.addObserver(
-            forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main
-        ) { _ in
-            MainActor.assumeIsolated {
-                PromptEnhancer.warmed = false
-                PromptEnhancer.refreshAvailability()
+        for name in [
+            UIApplication.willEnterForegroundNotification,
+            UIApplication.didBecomeActiveNotification,
+        ] {
+            NotificationCenter.default.addObserver(
+                forName: name, object: nil, queue: .main
+            ) { _ in
+                MainActor.assumeIsolated {
+                    PromptEnhancer.warmed = false
+                    PromptEnhancer.refreshAvailability()
+                }
             }
         }
     }
@@ -65,6 +81,10 @@ final class PromptEnhancer {
     nonisolated private static func readAvailability() -> Availability {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
+            guard SystemLanguageModel.default.supportsLocale(Locale.current) else {
+                return .unavailable(
+                    String(localized: "Apple Intelligence doesn't support this language yet."))
+            }
             switch SystemLanguageModel.default.availability {
             case .available:
                 return .available

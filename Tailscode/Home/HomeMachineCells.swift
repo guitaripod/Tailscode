@@ -165,8 +165,8 @@ extension HomeViewController {
     }
 
     /// Holding Send: ask this later on the aimed machine, or sharpen it first where the device can.
+    /// The deck is always offered, even when enhancement cannot run: it is the deck that says why.
     func presentSendHold(text: String, from view: UIView) {
-        guard enhancement.isAvailable else { return askLater(text: text) }
         let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
         sheet.addAction(
             UIAlertAction(title: ScheduleWords.askLaterMenu, style: .default) { [weak self] _ in

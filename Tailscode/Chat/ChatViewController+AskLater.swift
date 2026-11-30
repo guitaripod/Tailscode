@@ -19,9 +19,10 @@ extension ChatViewController {
     }
 
     /// Holding Send offers the two things a held Send means: ask this later, or sharpen it first
-    /// where the device can.
+    /// where the device can. The deck is always offered, even when enhancement cannot run: it is
+    /// the deck that says why, and a hold that silently did something else is worse than one that
+    /// explains itself.
     func presentSendHold(text: String, from view: UIView) {
-        guard enhancement.isAvailable else { return askLater(text: text, sessionID: nil) }
         let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
         sheet.addAction(
             UIAlertAction(title: ScheduleWords.askLaterMenu, style: .default) { [weak self] _ in

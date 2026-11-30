@@ -253,8 +253,10 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         sendButton.configuration = Theme.Glass.buttonConfiguration()
         sendButton.translatesAutoresizingMaskIntoConstraints = false
         sendButton.addTarget(self, action: #selector(sendTapped), for: .touchUpInside)
-        sendButton.addGestureRecognizer(
-            UILongPressGestureRecognizer(target: self, action: #selector(sendLongPressed)))
+        let longPress = UILongPressGestureRecognizer(
+            target: self, action: #selector(sendLongPressed))
+        longPress.minimumPressDuration = 0.35
+        sendButton.addGestureRecognizer(longPress)
 
         enhanceBadge.image = UIImage(
             systemName: "sparkles",

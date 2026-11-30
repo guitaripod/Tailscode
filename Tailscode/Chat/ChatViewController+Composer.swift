@@ -234,10 +234,14 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
     }
 
     func enhanceFromHold(_ text: String) {
-        MidgarLog.info(
-            "enhance: long-press chars=\(text.count) available=\(enhancement.isAvailable) enhanceable=\(PromptEnhancementController.isEnhanceable(text))", category: .ui)
-        enhancement.requestNow(for: text)
-        presentEnhanceOverlay(original: text)
+        Task { [weak self] in
+            guard let self else { return }
+            await enhancement.refreshAvailability()
+            MidgarLog.info(
+                "enhance: long-press chars=\(text.count) available=\(enhancement.isAvailable) enhanceable=\(PromptEnhancementController.isEnhanceable(text))", category: .ui)
+            enhancement.requestNow(for: text)
+            presentEnhanceOverlay(original: text)
+        }
     }
 
     func composerDidPasteThings(_ providers: [NSItemProvider]) {

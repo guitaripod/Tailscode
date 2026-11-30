@@ -186,8 +186,12 @@ extension HomeViewController: HomeComposerBarDelegate {
     }
 
     func enhanceFromHold(_ text: String) {
-        enhancement.requestNow(for: text)
-        presentEnhanceOverlay(original: text)
+        Task { [weak self] in
+            guard let self else { return }
+            await enhancement.refreshAvailability()
+            enhancement.requestNow(for: text)
+            presentEnhanceOverlay(original: text)
+        }
     }
 
     /// What the aimed machine can be told to do, read from memory first and corrected by the
