@@ -146,10 +146,14 @@ final class VideoTileCell: UICollectionViewCell {
             MainActor.assumeIsolated { self?.render() }
         }
         NamedMediaStore.shared.read(file, backend: backend)
-        render()
+        render(remeasuring: false)
     }
 
-    private func render() {
+    /// Draws what the store knows of the file. Only a change that arrives after the cell was handed
+    /// to the list asks for the row to be measured again (`remeasuring`): a cell being configured is
+    /// measured once it is returned, and asking from inside the cell provider applies a snapshot
+    /// while the list is still dequeuing, which UIKit aborts on.
+    private func render(remeasuring: Bool = true) {
         guard let file else { return }
         let name = MediaTileReading.name(of: file)
         let state = NamedMediaStore.shared.state(for: file)
@@ -160,14 +164,14 @@ final class VideoTileCell: UICollectionViewCell {
             line.isHidden = false
             frameView.isHidden = true
             caption.isHidden = true
-            if !wasFailed { onResized?() }
+            if !wasFailed, remeasuring { onResized?() }
             return
         }
         failed = nil
         line.isHidden = true
         frameView.isHidden = false
         caption.isHidden = false
-        if wasFailed { onResized?() }
+        if wasFailed, remeasuring { onResized?() }
         switch state {
         case .ready(let ready)?:
             spinner.stopAnimating()
@@ -321,10 +325,12 @@ final class AudioLineCell: UICollectionViewCell {
             MainActor.assumeIsolated { self?.render() }
         }
         NamedMediaStore.shared.read(file, backend: backend)
-        render()
+        render(remeasuring: false)
     }
 
-    private func render() {
+    /// Draws what the store knows of the file, asking for the row to be measured again only for a
+    /// change that arrives after the cell was handed to the list, as `VideoTileCell` does.
+    private func render(remeasuring: Bool = true) {
         guard let file else { return }
         let store = NamedMediaStore.shared
         let name = MediaTileReading.name(of: file)
@@ -335,13 +341,13 @@ final class AudioLineCell: UICollectionViewCell {
             line.text = MediaTileReading.words(failure, name: name)
             line.isHidden = false
             card.isHidden = true
-            if !wasFailed { onResized?() }
+            if !wasFailed, remeasuring { onResized?() }
             return
         }
         failed = nil
         line.isHidden = true
         card.isHidden = false
-        if wasFailed { onResized?() }
+        if wasFailed, remeasuring { onResized?() }
         title.text = name
         let playing = store.playingKey == NamedMediaStore.key(file)
         let running = playing && !store.isPaused
