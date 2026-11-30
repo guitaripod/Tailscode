@@ -355,6 +355,53 @@ final class StudioEnhanceControl: UIView {
     }
 }
 
+/// The studio's foot when the system draws its bar down a side edge, as an iPhone Duo does: the
+/// machine the picture is made on and the verbs a finished one can be made to do, under the thumb.
+/// The bar under the stage steps aside for it, so the stage keeps their room and one action lives
+/// in one place. Nothing here opens a menu — a menu opened from the foot closes itself on iOS
+/// 27.1 — so the machine's own sheet is the only door, and the settings stay in the dock where
+/// their values are read.
+@MainActor
+final class StudioSideBar {
+    private(set) var isVertical = false
+
+    private let rooms: [UIBarButtonItem]
+    private var verbs: [UIBarButtonItem] = []
+
+    init(rooms: [UIBarButtonItem]) {
+        self.rooms = rooms
+    }
+
+    /// Takes in the traits the screen now has and says whether its bar changed axis.
+    func read(_ traits: UITraitCollection) -> Bool {
+        let vertical = VerticalBar.isPresent(in: traits)
+        guard vertical != isVertical else { return false }
+        isVertical = vertical
+        return true
+    }
+
+    /// The verbs the foot holds now: what the thing on the stage can be made to do, or nothing
+    /// while there is nothing on it.
+    func apply(verbs offered: [StudioVerb]) {
+        verbs = offered.map { verb in
+            let run = verb.run
+            let item = UIBarButtonItem(
+                title: verb.title,
+                image: UIImage(systemName: verb.symbol),
+                primaryAction: UIAction { _ in run() })
+            item.isEnabled = verb.enabled
+            item.accessibilityHint = verb.hint
+            item.accessibilityValue = verb.value
+            return item
+        }
+    }
+
+    func toolbarItems() -> [UIBarButtonItem] {
+        guard isVertical else { return [] }
+        return rooms + verbs
+    }
+}
+
 /// One thing a finished picture or clip can be made to do: what it is called, what it promises
 /// before it is pressed, and what pressing it runs. Both studios describe their verbs in this one
 /// shape and one bar draws them.

@@ -8,6 +8,8 @@ extension VideoForgeViewController {
             verbs.apply(
                 verbs: [], more: [], holding: true,
                 waiting: ForgeSurface.dismissNote(rendering: rendering))
+            sideBar.apply(verbs: [])
+            refreshSideBar()
             return
         }
         var offered: [StudioVerb] = [
@@ -49,6 +51,8 @@ extension VideoForgeViewController {
             },
         ]
         verbs.apply(verbs: offered, more: more, holding: false, waiting: nil)
+        sideBar.apply(verbs: offered)
+        refreshSideBar()
     }
 
     func applyStrip(animated: Bool) {

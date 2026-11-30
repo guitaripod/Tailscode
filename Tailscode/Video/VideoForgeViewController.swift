@@ -36,6 +36,7 @@ final class VideoForgeViewController: UIViewController {
         image: UIImage(systemName: "ellipsis.circle"), menu: UIMenu())
 
     let dock = Theme.Glass.view()
+    var dockRail: ReadableRail?
     let chipFlow = StudioChipFlow()
     let promptView = StudioPromptView()
     let placeholder = UILabel()
@@ -45,6 +46,13 @@ final class VideoForgeViewController: UIViewController {
     let enhanceControl = StudioEnhanceControl()
     let renderButton = UIButton(type: .system)
     var promptHeight: NSLayoutConstraint!
+    var verbsHeight: NSLayoutConstraint!
+    var renderWidth: NSLayoutConstraint!
+    lazy var sideBar = StudioSideBar(rooms: [
+        UIBarButtonItem(
+            title: ForgeField.endpoint.label, image: UIImage(systemName: "desktopcomputer"),
+            primaryAction: UIAction { [weak self] _ in self?.openRenderer() })
+    ])
     var growing = false
     var appliedChips: String?
     var beforeEnhance: String?
@@ -96,6 +104,7 @@ final class VideoForgeViewController: UIViewController {
         configureStrip()
         configureDock()
         configureStripSource()
+        VerticalBar.observe(self) { [weak self] forge in self?.refreshSideBar() }
         NotificationCenter.default.addObserver(
             self, selector: #selector(boardDidChange), name: ForgeRunner.didChange, object: nil)
         NotificationCenter.default.addObserver(
@@ -109,10 +118,13 @@ final class VideoForgeViewController: UIViewController {
         super.viewDidLayoutSubviews()
         grow()
         layoutStartFrom()
+        layoutRenderButton()
+        refreshSideBar()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        refreshSideBar()
         guard !runner.isRendering else { return }
         runner.prepare()
         ImageStudio.shared.library.refresh()

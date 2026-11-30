@@ -8,6 +8,8 @@ extension ImageStudioViewController {
             verbs.apply(
                 verbs: [], more: [], holding: true,
                 waiting: ImageGenSurface.dismissNote(painting: painting))
+            sideBar.apply(verbs: [])
+            refreshSideBar()
             return
         }
         let held = studio.isReference(exhibit)
@@ -36,6 +38,8 @@ extension ImageStudioViewController {
                 ) { [weak self] _ in self?.perform(.discard, on: exhibit) })
         }
         verbs.apply(verbs: offered, more: more, holding: false, waiting: nil)
+        sideBar.apply(verbs: offered)
+        refreshSideBar()
     }
 
     func applyStrip(animated: Bool) {

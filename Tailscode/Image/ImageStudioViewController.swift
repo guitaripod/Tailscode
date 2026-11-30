@@ -32,6 +32,7 @@ final class ImageStudioViewController: UIViewController {
         image: UIImage(systemName: "ellipsis.circle"), menu: UIMenu())
 
     let dock = Theme.Glass.view()
+    var dockRail: ReadableRail?
     let chipFlow = StudioChipFlow()
     let promptView = StudioPromptView()
     let placeholder = UILabel()
@@ -41,6 +42,16 @@ final class ImageStudioViewController: UIViewController {
     let enhanceControl = StudioEnhanceControl()
     let renderButton = UIButton(type: .system)
     var promptHeight: NSLayoutConstraint!
+    var verbsHeight: NSLayoutConstraint!
+    var renderWidth: NSLayoutConstraint!
+    lazy var sideBar = StudioSideBar(rooms: [
+        UIBarButtonItem(
+            title: ImageGenMachineWords.title, image: UIImage(systemName: "desktopcomputer"),
+            primaryAction: UIAction { [weak self] _ in self?.presentMachine() }),
+        UIBarButtonItem(
+            title: ImageGenLibraryWords.title, image: UIImage(systemName: "photo.stack"),
+            primaryAction: UIAction { [weak self] _ in self?.presentLibraryPicker() }),
+    ])
     var growing = false
     var appliedChips: String?
     var beforeEnhance: String?
@@ -75,6 +86,7 @@ final class ImageStudioViewController: UIViewController {
         configureStrip()
         configureDock()
         configureStripSource()
+        VerticalBar.observe(self) { [weak self] studio in self?.refreshSideBar() }
         for name in [ImageStudio.didChange, ImageGenStore.didChange, ForgeStore.didChange] {
             NotificationCenter.default.addObserver(
                 self, selector: #selector(studioDidChange), name: name, object: nil)
@@ -96,10 +108,13 @@ final class ImageStudioViewController: UIViewController {
         super.viewDidLayoutSubviews()
         grow()
         layoutStartFrom()
+        layoutRenderButton()
+        refreshSideBar()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        refreshSideBar()
         studio.adoptDoor()
         studio.checkMachine()
         library.refresh()

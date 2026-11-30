@@ -85,10 +85,17 @@ extension ImageStudioViewController {
         stageFloor.priority = UILayoutPriority(750)
         let verbsWidth = verbs.widthAnchor.constraint(equalTo: stage.widthAnchor)
         verbsWidth.priority = UILayoutPriority(750)
-        let verbsFit = verbs.heightAnchor.constraint(equalToConstant: StudioVerbsBar.height)
-        verbsFit.priority = UILayoutPriority(760)
+        verbsHeight = verbs.heightAnchor.constraint(equalToConstant: StudioVerbsBar.height)
+        verbsHeight.priority = UILayoutPriority(760)
         let stripFit = strip.heightAnchor.constraint(equalToConstant: Self.tile + 2)
         stripFit.priority = UILayoutPriority(770)
+        renderWidth = renderButton.widthAnchor.constraint(equalToConstant: 64)
+        renderWidth.priority = UILayoutPriority(999)
+        let promptClear = promptView.bottomAnchor.constraint(
+            equalTo: dock.safeAreaLayoutGuide.bottomAnchor, constant: -Theme.Spacing.xs)
+        promptClear.priority = UILayoutPriority(999)
+        let promptAboveKeyboard = promptView.bottomAnchor.constraint(
+            lessThanOrEqualTo: view.keyboardLayoutGuide.topAnchor, constant: -Theme.Spacing.xs)
         NSLayoutConstraint.activate([
             stage.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 2),
             stage.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: margin),
@@ -100,14 +107,12 @@ extension ImageStudioViewController {
             verbs.trailingAnchor.constraint(lessThanOrEqualTo: stage.trailingAnchor),
             verbs.widthAnchor.constraint(lessThanOrEqualToConstant: 520),
             verbsWidth,
-            verbsFit,
+            verbsHeight,
             strip.topAnchor.constraint(equalTo: verbs.bottomAnchor),
             strip.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             strip.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             stripFit,
             dock.topAnchor.constraint(equalTo: strip.bottomAnchor),
-            dock.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-            dock.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             dock.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             chipFlow.topAnchor.constraint(equalTo: dock.contentView.topAnchor, constant: 4),
             chipFlow.leadingAnchor.constraint(equalTo: dock.contentView.leadingAnchor, constant: margin),
@@ -118,8 +123,8 @@ extension ImageStudioViewController {
             startFrom.bottomAnchor.constraint(equalTo: promptView.bottomAnchor),
             promptView.topAnchor.constraint(equalTo: chipFlow.bottomAnchor, constant: 6),
             promptView.leadingAnchor.constraint(equalTo: startFrom.trailingAnchor, constant: Theme.Spacing.s),
-            promptView.bottomAnchor.constraint(
-                equalTo: view.keyboardLayoutGuide.topAnchor, constant: -Theme.Spacing.xs),
+            promptClear,
+            promptAboveKeyboard,
             promptHeight,
             clearButton.topAnchor.constraint(equalTo: promptView.topAnchor, constant: 2),
             clearButton.trailingAnchor.constraint(equalTo: promptView.trailingAnchor, constant: -2),
@@ -132,12 +137,24 @@ extension ImageStudioViewController {
             renderButton.leadingAnchor.constraint(equalTo: promptView.trailingAnchor, constant: Theme.Spacing.s),
             renderButton.trailingAnchor.constraint(equalTo: dock.contentView.trailingAnchor, constant: -margin),
             renderButton.bottomAnchor.constraint(equalTo: promptView.bottomAnchor),
-            renderButton.widthAnchor.constraint(equalToConstant: 64),
+            renderWidth,
+            renderButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 64),
+            renderButton.widthAnchor.constraint(lessThanOrEqualToConstant: 220),
             renderButton.heightAnchor.constraint(equalToConstant: 56),
             placeholder.leadingAnchor.constraint(equalTo: promptView.leadingAnchor, constant: 13),
             placeholder.trailingAnchor.constraint(equalTo: promptView.trailingAnchor, constant: -40),
             placeholder.topAnchor.constraint(equalTo: promptView.topAnchor, constant: 12),
         ])
+        dockRail = ReadableRail(
+            host: view,
+            compact: [
+                dock.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+                dock.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            ],
+            regular: [
+                dock.leadingAnchor.constraint(equalTo: view.readableContentGuide.leadingAnchor),
+                dock.trailingAnchor.constraint(equalTo: view.readableContentGuide.trailingAnchor),
+            ])
         updateChips()
         updateRenderButton()
         updatePlaceholder()
