@@ -430,8 +430,7 @@ extension ChatViewController {
     /// to be touched — the composer, its chips and the dial — stays below it on the base. The
     /// transcript is not a control, so it scrolls in its own region instead of under the crease.
     private func adaptToLaptop(_ fold: FoldReading?) {
-        let wanted = fold.map { -(view.bounds.height - $0.frame.minY) } ?? 0
-        if abs(transcriptBottom.constant - wanted) > 0.5 { transcriptBottom.constant = wanted }
+        if transcriptBottom.constant != 0 { transcriptBottom.constant = 0 }
     }
 
     private func adaptToBook(_ fold: FoldReading?) {

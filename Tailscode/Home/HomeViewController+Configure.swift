@@ -88,6 +88,30 @@ extension HomeViewController {
         }
 
         configureAccessories()
+        view.addSubview(deck)
+        NSLayoutConstraint.activate([
+            deck.bottomAnchor.constraint(
+                equalTo: accessories.topAnchor, constant: -Theme.Spacing.s),
+            deck.leadingAnchor.constraint(
+                equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: Theme.Spacing.m),
+            deck.trailingAnchor.constraint(
+                equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -Theme.Spacing.m),
+            deck.heightAnchor.constraint(equalToConstant: LaptopDeck.height),
+        ])
+        deck.isHidden = true
+        let deckScrim = UIView()
+        deckScrim.translatesAutoresizingMaskIntoConstraints = false
+        deckScrim.isUserInteractionEnabled = false
+        deckScrim.backgroundColor = Theme.Color.groupedBackground
+        view.insertSubview(deckScrim, belowSubview: composerBar)
+        NSLayoutConstraint.activate([
+            deckScrim.topAnchor.constraint(equalTo: deck.topAnchor, constant: -Theme.Spacing.l),
+            deckScrim.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            deckScrim.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            deckScrim.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        ])
+        deckScrim.isHidden = true
+        deckScrimView = deckScrim
 
         commandPalette.isHidden = true
         commandPalette.translatesAutoresizingMaskIntoConstraints = false

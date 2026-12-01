@@ -23,6 +23,9 @@ struct FoldReading: Equatable {
     /// too small to be crossed by it. Inactive folds are included so a grid can choose its columns
     /// before the device is ever folded.
     static func read(in view: UIView) -> FoldReading? {
+        #if DEBUG
+            if let laid = laidInForVerification(view) { return laid }
+        #endif
         #if canImport(UIKit, _version: 9127.0.85)
             guard #available(iOS 27.1, *), view.window != nil else { return nil }
             let regions = view.reservedRegions(kind: .division, options: [.includeInactive])
@@ -45,6 +48,31 @@ struct FoldReading: Equatable {
             return nil
         #endif
     }
+
+    #if DEBUG
+        /// `TAILSCODE_FOLD=laptop|book` lays a division across the middle of the view, because the
+        /// 27.2 simulator never reports a hinge and neither pose can otherwise be photographed.
+        private static func laidInForVerification(_ view: UIView) -> FoldReading? {
+            let bounds = view.bounds
+            guard bounds.width > 0, bounds.height > 0 else { return nil }
+            switch ProcessInfo.processInfo.environment["TAILSCODE_FOLD"] {
+            case "laptop":
+                return FoldReading(
+                    axis: .horizontal,
+                    frame: CGRect(
+                        x: 0, y: bounds.midY - 20, width: bounds.width, height: 40),
+                    isActive: true)
+            case "book":
+                return FoldReading(
+                    axis: .vertical,
+                    frame: CGRect(
+                        x: bounds.midX - 20, y: 0, width: 40, height: bounds.height),
+                    isActive: true)
+            default:
+                return nil
+            }
+        }
+    #endif
 
     /// Whether a grid in `view` should round its column count up to an even one, so no column
     /// straddles a vertical fold now or when the device is folded.

@@ -20,6 +20,9 @@ final class HomeViewController: UIViewController {
     var dataSource: UICollectionViewDiffableDataSource<HomeSection, HomeItem>!
     let refreshControl = UIRefreshControl()
     let composerBar = HomeComposerBar()
+    let deck = LaptopDeck()
+    var deckScrimView: UIView?
+    private var deckFacts = ""
     let composerScrim = FadeScrimView(fade: Theme.Spacing.l, canvas: Theme.Color.groupedBackground)
     let commandPalette = SlashCommandPalette()
     let suggestions = HomeAskSuggestions()
@@ -529,7 +532,9 @@ final class HomeViewController: UIViewController {
         super.viewDidLayoutSubviews()
         refreshTodayLayout()
         keepBoardAboveFold()
-        let top = min(composerBar.frame.minY, accessories.frame.minY)
+        let top = deck.isHidden
+            ? min(composerBar.frame.minY, accessories.frame.minY)
+            : min(deck.frame.minY, min(composerBar.frame.minY, accessories.frame.minY))
         let overlap = max(0, collectionView.frame.maxY - top - collectionView.safeAreaInsets.bottom)
         let inset = composerBar.isHidden ? 0 : overlap + Theme.Spacing.s
         if collectionView.contentInset.bottom != inset {
@@ -538,12 +543,45 @@ final class HomeViewController: UIViewController {
         }
     }
 
-    /// Held like a laptop the board fills the top region and stops at the fold, and the box to type
-    /// in stays on the base below it, so nothing a person reads or taps sits on the crease.
+    /// Held like a laptop the board fills the top region and stops at the fold, and the base below
+    /// it becomes the deck: the box to type in, and under the crease the same rooms the side bar's
+    /// foot would carry, as pads a thumb finds without looking. Nothing a person reads or taps sits
+    /// on the crease, and the half of the screen under it is no longer a field of stars.
     private func keepBoardAboveFold() {
-        let fold = FoldReading.read(in: view)
-        let wanted = fold.flatMap { $0.isLaptop ? -(view.bounds.height - $0.frame.minY) : nil } ?? 0
-        if abs(collectionBottom.constant - wanted) > 0.5 { collectionBottom.constant = wanted }
+        let laptop = FoldReading.read(in: view)?.isLaptop == true
+        if collectionBottom.constant != 0 { collectionBottom.constant = 0 }
+        updateDeck(laptop: laptop)
+    }
+
+    private func updateDeck(laptop: Bool) {
+        deck.isHidden = !laptop
+        deckScrimView?.isHidden = !laptop
+        guard laptop else { return }
+        let facts = "\(hasAppeared)|\(savedChats.count)"
+        guard facts != deckFacts else { return }
+        deckFacts = facts
+        deck.set([
+            UIBarButtonItem(
+                title: String(localized: "New chat"),
+                image: UIImage(systemName: "square.and.pencil"),
+                primaryAction: UIAction { [weak self] _ in self?.composerBar.focus() }),
+            UIBarButtonItem(
+                title: String(localized: "Chats"),
+                image: UIImage(systemName: "bubble.left.and.bubble.right"),
+                primaryAction: UIAction { [weak self] _ in self?.pushChats() }),
+            UIBarButtonItem(
+                title: String(localized: "Agents"),
+                image: UIImage(systemName: AgentsPresenter.symbol),
+                primaryAction: UIAction { [weak self] _ in self?.presentAgents() }),
+            UIBarButtonItem(
+                title: String(localized: "Usage"),
+                image: UIImage(systemName: "chart.bar"),
+                primaryAction: UIAction { [weak self] _ in self?.pushUsage() }),
+            UIBarButtonItem(
+                title: String(localized: "Settings"),
+                image: UIImage(systemName: "gearshape"),
+                primaryAction: UIAction { [weak self] _ in self?.openSettings() }),
+        ])
     }
 
     /// One box answers every way in: the icon's menu, a Control Center tile, a spoken question, or a
