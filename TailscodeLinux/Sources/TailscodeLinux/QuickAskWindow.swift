@@ -55,6 +55,7 @@ final class QuickAskWindow: @unchecked Sendable {
     /// Where the card stands and how big it is, and the gestures that change either.
     var stage: QuickAskStage!
     let editor: PromptEditor
+    let ultracode = UltracodeCapsule()
     let target: UnsafeMutablePointer<GtkWidget>
     let dial: DialPill
     let attach: UnsafeMutablePointer<GtkWidget>
@@ -235,7 +236,17 @@ final class QuickAskWindow: @unchecked Sendable {
 
         let aim = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
         Gtk.addClass(aim, "qa-aim")
-        for chip in [target, dial.button, attach, screenChip] { gtk_box_append(ptr(aim), chip) }
+        ultracode.isOn = UltracodeSwitch.isOn(serverID: targetServer.id)
+        ultracode.onPress = { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self else { return }
+                UltracodeSwitch.toggle(serverID: targetServer.id)
+                ultracode.isOn = UltracodeSwitch.isOn(serverID: targetServer.id)
+            }
+        }
+        for chip in [target, dial.button, ultracode.widget, attach, screenChip] {
+            gtk_box_append(ptr(aim), chip)
+        }
         let slack = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         gtk_widget_set_hexpand(slack, 1)
         gtk_box_append(ptr(aim), slack)
