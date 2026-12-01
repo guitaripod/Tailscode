@@ -146,8 +146,9 @@ extension AppActivityController {
     }
 
     /// Serializes ActivityKit calls per session so a slow earlier update can
-    /// never land after a later one (or after end).
-    private func enqueue(
+    /// never land after a later one (or after end). Called from this file and from the
+    /// controller's own, so it cannot be file-private.
+    func enqueue(
         _ sessionID: String, _ act: sending Activity<ChatActivityAttributes>,
         _ op: @escaping @Sendable (Activity<ChatActivityAttributes>) async -> Void
     ) {

@@ -45,8 +45,11 @@ final class AppActivityController {
     private typealias Entry = AppActivityEntry
 
     private var entries: [String: Entry] = [:]
-    private var pendingWork: [String: Task<Void, Never>] = [:]
-    private var pendingTokens: [String: UUID] = [:]
+    /// Serialization state for the ActivityKit calls, written by `AppActivityController+Card` as
+    /// well as here: a `private` member is file-private, and the serializer lives in the card
+    /// extension so this file stays under the size the release preflight allows.
+    var pendingWork: [String: Task<Void, Never>] = [:]
+    var pendingTokens: [String: UUID] = [:]
     private var tokenHandoffs: [String: Task<Void, Never>] = [:]
     private var starting: [String: Deferred] = [:]
     /// Cards a server started that are being taken up, by activity: standing but not yet followed.

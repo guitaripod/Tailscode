@@ -163,7 +163,11 @@ enum Kit {
     /// 0.72.0 says when an agent's key is the other way in beside its own sign-in.
     /// 0.74.1 reads a terminal's pty on Linux as bytes rather than as text, so a replay that is
     /// not valid UTF-8 — or a frame cut in two mid-character — no longer traps the process.
-    static let version = Version(0, 74, 1)
+    /// 0.75.0 opens a chat on its last messages instead of on the whole conversation above them,
+    /// and retries a read that failed rather than waiting to be reopened.
+    /// 0.76.0 asks only for what is new after the newest message a chat holds, so a reopen of a
+    /// long conversation costs one small request instead of the whole transcript.
+    static let version = Version(0, 76, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""
