@@ -253,8 +253,8 @@ final class WorkflowCardCell: UICollectionViewCell {
         }
         if moreButton.isHidden != (window.folded == 0) { moreButton.isHidden = window.folded == 0 }
 
-        let answer = run.result?.trimmingCharacters(in: .whitespacesAndNewlines)
-        answerLabel.text = answer.map { $0.count > 600 ? String($0.prefix(600)) + "…" : $0 }
+        let answer = WorkflowAnswer.text(run.result)
+        answerLabel.text = answer
         answerLabel.isHidden = (answer ?? "").isEmpty
     }
 

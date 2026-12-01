@@ -58,7 +58,7 @@ extension ChatViewController {
         if !run.agents.isEmpty {
             lines.append(String(localized: "\(run.doneCount) of \(run.agents.count) agents"))
         }
-        if let result = run.result, !result.isEmpty { lines.append(result) }
+        if let result = WorkflowAnswer.text(run.result, limit: .max) { lines.append(result) }
         return lines.joined(separator: "\n\n")
     }
 
