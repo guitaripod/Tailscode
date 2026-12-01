@@ -1,3 +1,4 @@
+import MidgarUI
 import TailscodeCore
 import TailscodeMetal
 import UIKit
@@ -90,6 +91,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         _ windowScene: UIWindowScene, didUpdateEffectiveGeometry previousEffectiveGeometry: UIWindowScene.Geometry
     ) {
         guard !windowScene.effectiveGeometry.isInteractivelyResizing else { return }
+        MidgarDisplayMove.perform(in: window)
         NotificationCenter.default.post(name: HandReach.didChange, object: windowScene)
     }
 
