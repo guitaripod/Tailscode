@@ -396,6 +396,7 @@ enum ParityManifest {
         case .voiceCall: return .implemented("CallStripView")
         case .dictation: return .implemented("MacDictationController")
         case .dictationServer: return .implemented("DictationEarsSheet")
+        case .ultracodeSwitch: return .implemented("ultracodeRow")
         case .setupChecklist: return .implemented("SetupChecklistViewController")
         case .serverCapabilities: return .implemented("SetupCapabilitiesView")
         case .reviewPrompt: return .implemented("MacReviewPrompt")

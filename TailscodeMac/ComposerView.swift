@@ -43,6 +43,15 @@ final class ComposerView: NSView {
             commands, supportsDesign: supportsDesign, supportsDelegate: supportsDelegate)
     }
 
+    /// Whether this chat's machine keeps ultracode as a switch at all.
+    var supportsUltracode: Bool { backend.map { UltracodeSwitch.supports($0.agentType) } ?? false }
+
+    /// The machine's ultracode switch as this device last left it, or off when the chat has no
+    /// machine yet.
+    var ultracodeIsOn: Bool { serverID.map { UltracodeSwitch.isOn(serverID: $0) } ?? false }
+
+    var serverID: String? { entry?.profileID }
+
     /// Whether a design board could be read back at all. The brief is only worth spending a turn on
     /// where this server hands files over — otherwise the mocks would be written somewhere no
     /// client could ever open them.

@@ -36,6 +36,7 @@ extension ComposerView {
                     self?.onDelegateRequested?("")
                 })
         }
+        if supportsUltracode { rows.append(ultracodeRow()) }
         for command in commands
         where command.name != "compact" && command.name != "goal"
             && !(supportsDesign && command.name == SlashDispatch.designWord)
@@ -51,6 +52,25 @@ extension ComposerView {
                 })
         }
         return rows
+    }
+
+    /// The machine's ultracode switch, as a row that says which way it is set: one press turns it
+    /// on for every prompt on that machine and every chat opened there afterwards, one press turns
+    /// it off. The switch is the machine's, not the chat's, so the row never changes chat.
+    func ultracodeRow() -> PillsRow.MenuRow {
+        PillsRow.MenuRow(
+            "Ultracode", subtitle: UltracodeSwitch.details(on: ultracodeIsOn)
+        ) { [weak self] in
+            self?.toggleUltracode()
+        }
+    }
+
+    /// Flips this machine's switch. The word is this app's to put in front of what it sends, so
+    /// nothing goes to the server for it.
+    @discardableResult
+    func toggleUltracode() -> Bool {
+        guard let server = serverID else { return false }
+        return UltracodeSwitch.toggle(serverID: server)
     }
 
     /// A typed slash command goes where the completion list would send it. The decision is the

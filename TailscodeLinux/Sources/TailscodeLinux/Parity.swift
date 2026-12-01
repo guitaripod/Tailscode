@@ -266,6 +266,7 @@ enum ParityManifest {
         case .voiceCall: return .implemented("PaneCall")
         case .dictation: return .implemented("PaneDictation")
         case .dictationServer: return .implemented("SettingsDictationEars")
+        case .ultracodeSwitch: return .implemented("toggleUltracode")
         case .setupChecklist: return .implemented("SetupChecklistView")
         case .serverCapabilities: return .implemented("SetupCapabilitiesRows")
         case .reviewPrompt: return .notApplicable("there is no app store on Linux for a review to land in — no star-rating surface exists to open, and asking for one would be a dead button; the policy stays in Core only because the Apple clients share it")

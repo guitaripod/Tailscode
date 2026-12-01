@@ -55,6 +55,43 @@ extension ChatViewController {
             UIAction { [weak self] _ in self?.presentGit() }, for: .touchUpInside)
     }
 
+    /// The ultracode switch, where this chat's agent keeps one. It reads as on or off — the glyph
+    /// lit while every prompt on that machine is a fan-out — and a press flips both this chat and
+    /// every other one on the machine, because the switch is the machine's and not the chat's.
+    func configureUltracodeChip() {
+        ultracodeChip.setSymbol("sparkles")
+        ultracodeChip.text = UltracodeSwitch.label
+        ultracodeChip.accessibilityHint = String(
+            localized:
+                "Turns ultracode on or off for every prompt on this machine, until it is turned off again."
+        )
+        ultracodeChip.addAction(
+            UIAction { [weak self] _ in
+                guard let self else { return }
+                Theme.Haptics.tap()
+                UltracodeSwitch.toggle(serverID: viewModel.contextID)
+                refreshUltracodeChip()
+            }, for: .touchUpInside)
+        refreshUltracodeChip()
+    }
+
+    /// Draws what the machine was last asked for. The bit is the app's memory, not the machine's
+    /// answer, so it is redrawn on every state rather than assumed from the press.
+    @discardableResult
+    func refreshUltracodeChip() -> Bool {
+        let supported = viewModel.supportsUltracode
+        ultracodeChip.isHidden = !supported
+        guard supported else { return false }
+        let on = UltracodeSwitch.isOn(serverID: viewModel.contextID)
+        ultracodeChip.setSymbol("sparkles", tone: on ? .live : .quiet)
+        ultracodeChip.accessibilityLabel = on
+            ? String(localized: "Ultracode is on for this machine. Turns it off.")
+            : String(localized: "Ultracode is off for this machine. Turns it on.")
+        factsRow.refresh()
+        syncFactsScrim()
+        return on
+    }
+
     /// Opens the app this conversation is building, running on the Mac's simulator, full screen.
     func configurePreviewChip() {
         previewChip.setSymbol("iphone")

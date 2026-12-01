@@ -107,6 +107,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case vimComposer
     case slashCompletion
     case slashDispatch
+    case ultracodeSwitch
     case commandCatalog
     case attachments
     case handedFromOtherApps
