@@ -66,7 +66,13 @@ final class ComposerView: NSView {
     let pills = PillsRow()
     var vim: VimEngine { editor.vim }
 
-    var entry: SessionEntry?
+    var entry: SessionEntry? {
+        didSet {
+            guard entry?.profileID != oldValue?.profileID else { return }
+            ultracodeOn =
+                serverID.map { UltracodeSwitch.isOn(serverID: $0) } ?? false
+        }
+    }
     var backend: (any CodingAgentBackend)?
     var lastState: ConversationState?
     private(set) var running = false
@@ -157,7 +163,16 @@ final class ComposerView: NSView {
     /// the prompt box, the stream cascade leads with the same rainbow rather than the accent, so
     /// ultracode is legible in the writing and not only in the chrome.
     var auraActive: Bool {
-        editor.auraActive(effort: chosenEffort, inFlight: ultracodeInFlight)
+        ultracodeOn || editor.auraActive(effort: chosenEffort, inFlight: ultracodeInFlight)
+    }
+
+    /// The machine's ultracode switch: on, the box is an ultracode box whether or not this turn
+    /// was told to fan out, and the ring says so before a word is typed.
+    var ultracodeOn = false {
+        didSet {
+            guard ultracodeOn != oldValue else { return }
+            refreshAura()
+        }
     }
 
     /// The hub hears the flip so the presence orb wears the same rainbow the moment the word is

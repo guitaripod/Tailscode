@@ -70,7 +70,8 @@ extension ComposerView {
     @discardableResult
     func toggleUltracode() -> Bool {
         guard let server = serverID else { return false }
-        return UltracodeSwitch.toggle(serverID: server)
+        ultracodeOn = UltracodeSwitch.toggle(serverID: server)
+        return ultracodeOn
     }
 
     /// A typed slash command goes where the completion list would send it. The decision is the

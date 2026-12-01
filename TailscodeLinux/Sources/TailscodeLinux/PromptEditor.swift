@@ -392,9 +392,11 @@ final class PromptEditor: @unchecked Sendable {
 
     var auraActive: Bool { aura.isActive }
 
-    func setAura(effort: String?, inFlight: Bool) {
+    func setAura(effort: String?, inFlight: Bool, on: Bool = false) {
         aura.setActive(
-            Ultracode.auraActive(effort: effort, draft: text, inFlightInvoked: inFlight))
+            on
+                || Ultracode.auraActive(
+                    effort: effort, draft: text, inFlightInvoked: inFlight))
     }
 
     /// Puts the light out whatever the draft says — for a surface that is being let go of, where

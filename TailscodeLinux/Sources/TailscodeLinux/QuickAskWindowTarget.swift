@@ -243,6 +243,7 @@ extension QuickAskWindow {
             retarget(to: index)
         }
         refreshTarget()
+        refreshUltracode()
         if let notice { setHint(notice) }
         editor.focus()
     }

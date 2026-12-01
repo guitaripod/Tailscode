@@ -366,7 +366,7 @@ extension ChatPane {
 
     func refreshUltracodeAura() {
         let was = editor.auraActive
-        editor.setAura(effort: chosenEffort, inFlight: ultracodeInFlight)
+        editor.setAura(effort: chosenEffort, inFlight: ultracodeInFlight, on: ultracodeIsOn)
         if editor.auraActive != was { host?.refreshOrb() }
     }
 

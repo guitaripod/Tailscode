@@ -56,6 +56,20 @@ final class QuickAskWindow: @unchecked Sendable {
     var stage: QuickAskStage!
     let editor: PromptEditor
     let ultracode = UltracodeCapsule()
+    /// Whether the machine aimed at keeps the switch: Claude Code answers the word from its own
+    /// settings per turn, so a capsule here would be a control that changes nothing.
+    var supportsUltracode: Bool { UltracodeSwitch.supports(targetServer.backend) }
+
+    /// The capsule and the ring for whichever machine is aimed at now: a quick ask re-aimed at
+    /// Claude loses the control and the light, and one aimed back at a machine that keeps the
+    /// switch gets both back with the bit that machine was left in.
+    func refreshUltracode() {
+        gtk_widget_set_visible(ultracode.widget, supportsUltracode ? 1 : 0)
+        ultracode.isOn = supportsUltracode && UltracodeSwitch.isOn(serverID: targetServer.id)
+        editor.setAura(
+            effort: QuickAskDefaults.effort(forProfileID: targetServer.id), inFlight: false,
+            on: ultracode.isOn)
+    }
     let target: UnsafeMutablePointer<GtkWidget>
     let dial: DialPill
     let attach: UnsafeMutablePointer<GtkWidget>
@@ -236,12 +250,13 @@ final class QuickAskWindow: @unchecked Sendable {
 
         let aim = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
         Gtk.addClass(aim, "qa-aim")
+        gtk_widget_set_visible(ultracode.widget, supportsUltracode ? 1 : 0)
         ultracode.isOn = UltracodeSwitch.isOn(serverID: targetServer.id)
         ultracode.onPress = { [weak self] in
             Gtk.onMain { [weak self] in
                 guard let self else { return }
                 UltracodeSwitch.toggle(serverID: targetServer.id)
-                ultracode.isOn = UltracodeSwitch.isOn(serverID: targetServer.id)
+                refreshUltracode()
             }
         }
         for chip in [target, dial.button, ultracode.widget, attach, screenChip] {

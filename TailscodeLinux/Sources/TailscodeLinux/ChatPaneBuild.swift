@@ -374,6 +374,7 @@ extension ChatPane {
                 self.refreshUltracodeAura()
             }
         }
+        gtk_widget_set_visible(capsule.widget, supportsUltracode ? 1 : 0)
         ultracodeCapsule = capsule
         gtk_box_append(ptr(row), capsule.widget)
 
