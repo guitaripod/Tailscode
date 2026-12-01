@@ -31,7 +31,16 @@ final class ChatViewModel {
     /// that lit it has been sent.
     var ultracodeInFlight = false
 
-    var isBound = true
+    /// Whether this chat is the one on screen. A transcript read is whole conversations at a
+    /// time and only two of them run at once, so the chat being looked at says so and takes its
+    /// turn ahead of the ones kept alive in the background.
+    var isBound = true {
+        didSet {
+            guard isBound != oldValue else { return }
+            let priority: RefreshPriority = isBound ? .foreground : .background
+            Task { await conversation.setRefreshPriority(priority) }
+        }
+    }
     var onState: ((ConversationState) -> Void)?
     /// A change to what this device is holding — a message sent, taken, failed or queued — and
     /// nothing at all to the server's account of the conversation.

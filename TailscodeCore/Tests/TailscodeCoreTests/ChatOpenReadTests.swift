@@ -6,11 +6,14 @@ import Testing
 struct ChatOpenReadTests {
     private let now: TimeInterval = 1_800_000_000
 
-    @Test func aChatWithNothingLoadedHasNothingToAskAbout() {
-        #expect(!ChatOpenRead.needed(hasTranscript: false, changedAt: nil, lastAsked: nil, now: now))
+    @Test func aChatWithNothingLoadedAlwaysAsks() {
+        #expect(ChatOpenRead.needed(hasTranscript: false, changedAt: nil, lastAsked: nil, now: now))
         #expect(
-            !ChatOpenRead.needed(
+            ChatOpenRead.needed(
                 hasTranscript: false, changedAt: now - 60, lastAsked: nil, now: now))
+        #expect(
+            ChatOpenRead.needed(
+                hasTranscript: false, changedAt: now - 60, lastAsked: now - 1, now: now))
     }
 
     @Test func aHeldTranscriptThatNeverMovedIsAskedAgain() {

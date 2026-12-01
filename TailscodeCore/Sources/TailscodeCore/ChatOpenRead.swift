@@ -11,6 +11,10 @@ import Foundation
 /// (the warm conversation a press starts, a turn already streaming onto the page) is current, and
 /// a screen that has just asked is not asked again.
 ///
+/// A conversation holding nothing is the one case that is always asked: every stamp on an empty
+/// transcript is a stamp on a read that never landed, and treating it as current is what left a
+/// chat blank until it was left and opened again.
+///
 /// Only differences between the stamps are read, so a host's monotonic clock and a wall clock
 /// answer it alike.
 public enum ChatOpenRead {
@@ -20,7 +24,7 @@ public enum ChatOpenRead {
     public static func needed(
         hasTranscript: Bool, changedAt: TimeInterval?, lastAsked: TimeInterval?, now: TimeInterval
     ) -> Bool {
-        guard hasTranscript else { return false }
+        guard hasTranscript else { return true }
         if let lastAsked, now - lastAsked < freshness { return false }
         guard let changedAt else { return true }
         return now - changedAt >= freshness

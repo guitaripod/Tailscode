@@ -10,6 +10,8 @@ extension ChatViewModel {
     /// view controller paints immediately, including any queued messages.
     func start() {
         let vmTag = String(UInt(bitPattern: ObjectIdentifier(self).hashValue) & 0xffff, radix: 16)
+        let onScreen = isBound
+        Task { await conversation.setRefreshPriority(onScreen ? .foreground : .background) }
         guard streamTask == nil else {
             MidgarLog.info(
                 "start reuse vm=\(vmTag) session=\(session.id) queued=\(queue.count) echoes=\(pending.count)", category: .chat)
