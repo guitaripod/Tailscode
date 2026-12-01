@@ -314,7 +314,7 @@ final class ChatViewController: UIViewController {
         configureChaptersChip()
         configureGitChip()
         configurePreviewChip()
-        configureUltracodeChip()
+        configureUltracodeToggle()
         configureBackgroundChip()
         configureNavTitleView()
         bindMaster()
