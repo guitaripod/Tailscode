@@ -51,12 +51,11 @@ extension ChatPane {
         }
         if ultracodeInFlight, state.status != .running, state.hasLoadedTranscript {
             ultracodeInFlight = false
-            refreshUltracodeAura()
         }
         if Ultracode.turnInvoked(state), !ultracodeInFlight {
             ultracodeInFlight = true
-            refreshUltracodeAura()
         }
+        refreshUltracodeAura()
         // Everything this device docks at the end — the echo, the cut-off card, the queue — is
         // added on the way to the screen and then memoized in `lastFullRows`, and three callers
         // hand that memo straight back in. Taking them off first is what makes this idempotent:
