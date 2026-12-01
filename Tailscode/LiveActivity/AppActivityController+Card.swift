@@ -144,4 +144,24 @@ extension AppActivityController {
     nonisolated static func hex(_ token: Data) -> String {
         token.map { String(format: "%02x", $0) }.joined()
     }
+
+    /// Serializes ActivityKit calls per session so a slow earlier update can
+    /// never land after a later one (or after end).
+    private func enqueue(
+        _ sessionID: String, _ act: sending Activity<ChatActivityAttributes>,
+        _ op: @escaping @Sendable (Activity<ChatActivityAttributes>) async -> Void
+    ) {
+        let previous = pendingWork[sessionID]
+        let token = UUID()
+        pendingTokens[sessionID] = token
+        pendingWork[sessionID] = Task.detached {
+            await previous?.value
+            await op(act)
+            await MainActor.run { [weak self] in
+                guard let self, self.pendingTokens[sessionID] == token else { return }
+                self.pendingWork[sessionID] = nil
+                self.pendingTokens[sessionID] = nil
+            }
+        }
+    }
 }
