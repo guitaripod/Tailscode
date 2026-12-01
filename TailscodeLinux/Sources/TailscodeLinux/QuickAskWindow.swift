@@ -268,6 +268,8 @@ final class QuickAskWindow: @unchecked Sendable {
         gtk_widget_set_valign(vimBadge, GTK_ALIGN_CENTER)
         gtk_box_append(ptr(aim), vimBadge)
 
+        refreshUltracode()
+
         let head = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 10)
         Gtk.addClass(head, "qa-head")
         gtk_box_append(ptr(head), frame)

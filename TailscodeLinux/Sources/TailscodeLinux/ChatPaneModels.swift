@@ -365,6 +365,10 @@ extension ChatPane {
     }
 
     func refreshUltracodeAura() {
+        if let capsule = ultracodeCapsule {
+            gtk_widget_set_visible(capsule.widget, supportsUltracode ? 1 : 0)
+            capsule.isOn = supportsUltracode && ultracodeIsOn
+        }
         let was = editor.auraActive
         editor.setAura(effort: chosenEffort, inFlight: ultracodeInFlight, on: ultracodeIsOn)
         if editor.auraActive != was { host?.refreshOrb() }
