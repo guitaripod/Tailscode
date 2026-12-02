@@ -193,12 +193,9 @@ final class ChatViewController: UIViewController {
     /// host and the folder is known. It is a control, so it is outlined, and it leads the one
     /// chip row the chat has, so a row that scrolls sideways never hides it.
     let previewChip = ChatSpares.takeChip(.control)
-    /// The machine's ultracode switch, offered only where the agent answers the word: one press
-    /// makes every prompt this app sends a fan-out, and it stays that way until it is pressed back.
-    let ultracodeChip = ChatSpares.takeChip(.control)
     lazy var factsRow = ChatFactsRow(chips: [
-        previewChip, ultracodeChip, agentsChip, backgroundChip, goalChip, contextChip, wallChip,
-        cacheChip, spendChip, gitChip, chaptersChip,
+        previewChip, agentsChip, backgroundChip, goalChip, contextChip, wallChip, cacheChip,
+        spendChip, gitChip, chaptersChip,
     ])
     let factsScrim = FadeScrimView(fade: CGFloat(ChatChrome.transcriptToChrome))
     let findBar = UIView()
@@ -314,7 +311,6 @@ final class ChatViewController: UIViewController {
         configureChaptersChip()
         configureGitChip()
         configurePreviewChip()
-        configureUltracodeToggle()
         configureBackgroundChip()
         configureNavTitleView()
         bindMaster()

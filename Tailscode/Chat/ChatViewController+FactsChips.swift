@@ -55,20 +55,6 @@ extension ChatViewController {
             UIAction { [weak self] _ in self?.presentGit() }, for: .touchUpInside)
     }
 
-    /// The machine's ultracode switch on the composer itself: the capsule turns every prompt this
-    /// app sends to that machine into a fan-out, and the composer wears the ring while it is on, so
-    /// the switch and the light are one thing.
-    func configureUltracodeToggle() {
-        composer.offersUltracode = viewModel.supportsUltracode
-        composer.onUltracodeToggle = { [weak self] in
-            guard let self else { return }
-            UltracodeSwitch.toggle(serverID: viewModel.contextID)
-            composer.ultracodeOn = UltracodeSwitch.isOn(serverID: viewModel.contextID)
-        }
-        composer.ultracodeOn = viewModel.supportsUltracode
-            && UltracodeSwitch.isOn(serverID: viewModel.contextID)
-    }
-
     /// Opens the app this conversation is building, running on the Mac's simulator, full screen.
     func configurePreviewChip() {
         previewChip.setSymbol("iphone")

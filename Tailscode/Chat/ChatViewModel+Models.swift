@@ -86,6 +86,9 @@ extension ChatViewModel {
 
     func setEffort(_ level: String?) {
         currentEffort = level
+        if supportsUltracode {
+            UltracodeSwitch.set(level == Ultracode.effortLevel, serverID: contextID)
+        }
         EffortPreferenceStore.recordPick(level, sessionKey: persistKey, contextID: contextID)
         onModelChange?()
     }

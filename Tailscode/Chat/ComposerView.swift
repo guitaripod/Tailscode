@@ -147,29 +147,9 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         didSet { refreshAura() }
     }
 
-    /// The machine's switch, drawn as the capsule in the box's own row. On, the composer is an
-    /// ultracode composer: the ring is lit and the capsule wears the rainbow, whether or not this
-    /// turn was told to fan out.
-    var ultracodeOn = false {
-        didSet {
-            ultracodeToggle.isOn = ultracodeOn
-            refreshAura()
-        }
-    }
-
-    /// Whether this chat's machine keeps the switch at all, which is what draws the capsule.
-    var offersUltracode = false {
-        didSet { ultracodeToggle.isHidden = !offersUltracode }
-    }
-
-    var onUltracodeToggle: (() -> Void)?
-
-    let ultracodeToggle = UltracodeToggleView()
-
     private func refreshAura() {
         aura.setActive(
-            ultracodeOn
-                || Ultracode.auraActive(
+            Ultracode.auraActive(
                     effort: ultracodeEffort, draft: textView.text ?? "",
                     inFlightInvoked: ultracodeInFlight))
     }
@@ -257,11 +237,6 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         enhanceBadge.isUserInteractionEnabled = false
         enhanceBadge.translatesAutoresizingMaskIntoConstraints = false
 
-        ultracodeToggle.isHidden = true
-        ultracodeToggle.onToggle = { [weak self] in self?.onUltracodeToggle?() }
-        addSubview(ultracodeToggle)
-        bringSubviewToFront(ultracodeToggle)
-
         [attachButton, textView, placeholder, doors, sendButton, enhanceBadge, handle].forEach(addSubview)
         handle.addTarget(self, action: #selector(handleTapped), for: .touchUpInside)
         doors.onPress = { [weak self] letter in self?.openDoor(letter) }
@@ -280,7 +255,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
             equalTo: bar.leadingAnchor, constant: Theme.Spacing.m)
 
         let textBottom = textView.bottomAnchor.constraint(equalTo: bar.bottomAnchor, constant: -11)
-        let sendLeading = ultracodeToggle.leadingAnchor.constraint(
+        let sendLeading = mic.leadingAnchor.constraint(
             equalTo: textView.trailingAnchor, constant: Theme.Spacing.xs)
         let placeholderCenter = placeholder.centerYAnchor.constraint(equalTo: attachButton.centerYAnchor)
         lineConstraints = [textBottom, sendLeading, placeholderCenter]
@@ -312,9 +287,6 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
             heightConstraint,
 
             sendLeading,
-            ultracodeToggle.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
-            ultracodeToggle.trailingAnchor.constraint(equalTo: mic.leadingAnchor, constant: -Theme.Spacing.xs),
-            ultracodeToggle.heightAnchor.constraint(equalToConstant: 30),
             mic.trailingAnchor.constraint(equalTo: sendButton.leadingAnchor, constant: -Theme.Spacing.xs),
             mic.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
             dictation.edge.topAnchor.constraint(equalTo: bar.topAnchor),
@@ -395,7 +367,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         accessoryConstraints = [
             accessory.centerYAnchor.constraint(equalTo: attachButton.centerYAnchor),
             accessory.trailingAnchor.constraint(
-                lessThanOrEqualTo: ultracodeToggle.leadingAnchor, constant: -Theme.Spacing.s),
+                lessThanOrEqualTo: dictation.button.leadingAnchor, constant: -Theme.Spacing.s),
         ]
     }
 
