@@ -142,6 +142,7 @@ extension MainWindow {
         _ = Self.localAddresses
         Gtk.onMain { [weak self] in
             self?.knownProfiles = profiles
+            self?.seedPreviewHostFromProfiles()
             self?.refreshWelcome()
             self?.ensureListStreams(profiles)
             self?.warmCatalogs(profiles)

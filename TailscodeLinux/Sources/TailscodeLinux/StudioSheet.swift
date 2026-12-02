@@ -404,7 +404,10 @@ final class StudioSheet: @unchecked Sendable {
                 switch lane {
                 case .image: return drawKey(chord, keyval: keyval)
                 case .video: return forgeKey(chord, keyval: keyval)
-                case .device: return devicePane?.forwardKey(chord) ?? false
+                case .device:
+                    if let pane = devicePane, pane.keysOn { return pane.forwardKey(chord) }
+                    if keyval == Keymap.escape { return escape() }
+                    return devicePane?.forwardKey(chord) ?? false
                 }
             })
     }

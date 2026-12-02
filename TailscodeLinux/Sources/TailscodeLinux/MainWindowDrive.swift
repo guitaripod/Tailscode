@@ -599,6 +599,10 @@ extension MainWindow {
             let accepted = pane.preview?.driveLens(argument) ?? false
             FileHandle.standardOutput.write(
                 Data("LENS \(accepted) \(pane.previewLensSummary ?? "-")\n".utf8))
+        case "device":
+            let sheet = self.presentDeviceStudio(nil)
+            FileHandle.standardOutput.write(
+                Data("DEVICE \(sheet?.summary ?? "-")\n".utf8))
         case "previewdevice":
             let parts = argument.split(separator: ":", maxSplits: 1).map(String.init)
             if parts.count == 2, let port = Int(parts[1]) {

@@ -19,7 +19,31 @@ extension MainWindow {
     /// window's edge, the device lives inside it, and closing it never leaves a pane behind.
     @discardableResult
     func presentDeviceStudio(_ target: PreviewTarget? = nil) -> StudioSheet? {
-        return studioSheet?.showDevice(target)
+        studioSheet?.showDevice(target ?? deviceTargetFromProfiles())
+    }
+
+    private func deviceTargetFromProfiles() -> PreviewTarget? {
+        if let access = PreviewAccessStore.all().first {
+            return PreviewTarget(
+                host: access.host, port: access.port, project: "iPhone Duo", deviceOnly: true)
+        }
+        seedPreviewHostFromProfiles()
+        guard let access = PreviewAccessStore.all().first else { return nil }
+        return PreviewTarget(
+            host: access.host, port: access.port, project: "iPhone Duo", deviceOnly: true)
+    }
+
+    /// A Mac that already serves this app is a Mac that can serve its Duo. The first MacBook
+    /// profile becomes the preview host, so the welcome has an address and the phone button has
+    /// somewhere to go before anyone has ever opened a preview.
+    func seedPreviewHostFromProfiles() {
+        guard PreviewAccessStore.all().isEmpty else { return }
+        let mac = knownProfiles.first(where: { profile in
+            profile.name.localizedCaseInsensitiveContains("macbook")
+                || profile.baseURL.host?.localizedCaseInsensitiveContains("macbook") == true
+        }) ?? knownProfiles.first
+        guard let host = mac?.baseURL.host else { return }
+        PreviewAccessStore.remember(PreviewAccess(host: host, port: 4300, name: mac?.name))
     }
 
     /// The image studio, opened over the work the same way the forge is. Making a picture is a

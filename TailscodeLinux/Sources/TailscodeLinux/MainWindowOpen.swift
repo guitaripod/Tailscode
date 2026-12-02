@@ -270,6 +270,7 @@ extension MainWindow {
             Gtk.onMain { [weak self] in
                 guard let self else { return }
                 self.knownProfiles = profiles
+                self.seedPreviewHostFromProfiles()
                 self.restateChoosers()
             }
         }
