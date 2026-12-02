@@ -252,6 +252,10 @@ final class StudioSheet: @unchecked Sendable {
     }
 
     private func ensureDevice() {
+        if deviceTarget == nil, let access = PreviewAccessStore.all().first {
+            deviceTarget = PreviewTarget(
+                host: access.host, port: access.port, project: "iPhone Duo", deviceOnly: true)
+        }
         guard devicePane == nil else { return }
         let pane = PreviewPane(target: deviceTarget)
         pane.onChange = { [weak self] in
