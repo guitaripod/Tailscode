@@ -23,6 +23,7 @@ final class PreviewTouchLane: @unchecked Sendable {
     private var draining = false
     private var inFlight: [Int] = []
     private var delivered = 0
+    private var liveTail: Task<Void, Never>?
 
     var onSettled: (@Sendable ([Int], Error?) -> Void)?
 
@@ -43,6 +44,23 @@ final class PreviewTouchLane: @unchecked Sendable {
     func setSink(_ new: PreviewTouchSink?) {
         lock.lock()
         sink = new
+        lock.unlock()
+    }
+
+    /// Sends one phase of a finger at once, in order, without joining it to the tap queue: a
+    /// down, a move and an up must land as they happen, not when the hand has finished.
+    func live(_ request: TouchRequest) {
+        lock.lock()
+        let sink = self.sink
+        let previous = liveTail
+        lock.unlock()
+        guard let sink else { return }
+        let task = Task {
+            if let previous { await previous.value }
+            try? await sink(request)
+        }
+        lock.lock()
+        liveTail = task
         lock.unlock()
     }
 
@@ -71,6 +89,8 @@ final class PreviewTouchLane: @unchecked Sendable {
         draining = false
         lock.unlock()
         tasks.cancelAll()
+        liveTail?.cancel()
+        liveTail = nil
         return forgotten
     }
 
@@ -140,6 +160,8 @@ final class PreviewTouchLayer: @unchecked Sendable {
     private var pressID = 0
     private var nextID = 1
     private var pressPoint: (x: Double, y: Double)?
+    private var lastLivePoint: PreviewTouchPoint?
+    private var lastLiveMove = 0.0
     private var dragging = false
     private var scrollTicket = 0
     private var typingTicket = 0
@@ -218,20 +240,28 @@ final class PreviewTouchLayer: @unchecked Sendable {
         pressID = nextID
         nextID += 1
         pressPoint = (x, y)
+        lastLivePoint = point
+        lastLiveMove = 0
         dragging = false
+        lane.live(TouchRequest(action: .began, x: point.x, y: point.y))
         feedback.press(id: pressID, at: point, now: now)
         arm()
     }
 
     private func move(x: Double, y: Double, width: Double, height: Double) {
-        guard tracker != nil, let origin = pressPoint else { return }
+        guard tracker != nil, let origin = pressPoint, let picture = pictureSize() else { return }
         tracker?.move(x: x, y: y)
-        guard hypot(x - origin.x, y - origin.y) >= PreviewTouchReading.movementThreshold || dragging,
-            let picture = pictureSize()
-        else { return }
         let size = PreviewTouchSize(width: Double(picture.width), height: Double(picture.height))
         let area = PreviewTouchSize(width: width, height: height)
         guard let here = PreviewTouchReading.clampedFraction(x: x, y: y, container: area, picture: size) else { return }
+        lastLivePoint = here
+        if now - lastLiveMove >= 0.008 {
+            lastLiveMove = now
+            lane.live(TouchRequest(action: .moved, x: here.x, y: here.y))
+        }
+        guard hypot(x - origin.x, y - origin.y) >= PreviewTouchReading.movementThreshold || dragging else {
+            return
+        }
         if !dragging {
             dragging = true
             if let start = PreviewTouchReading.clampedFraction(x: origin.x, y: origin.y, container: area, picture: size) {
@@ -243,19 +273,17 @@ final class PreviewTouchLayer: @unchecked Sendable {
     }
 
     private func release(x: Double, y: Double) {
-        guard var finished = tracker else { return }
+        guard tracker != nil else { return }
         tracker = nil
         let id = pressID
         feedback.lift(id)
         if dragging { feedback.endDrag(now: now) }
         dragging = false
-        pressPoint = nil
-        guard let gesture = finished.release(x: x, y: y, at: now) else {
-            feedback.finish([id], now: now)
-            arm()
-            return
+        if let point = lastLivePoint {
+            lane.live(TouchRequest(action: .ended, x: point.x, y: point.y))
         }
-        send(PreviewTouchItem(ids: [id], kind: .pointer(gesture)))
+        lastLivePoint = nil
+        pressPoint = nil
         arm()
     }
 
@@ -265,6 +293,10 @@ final class PreviewTouchLayer: @unchecked Sendable {
         feedback.finish([pressID], now: now)
         if dragging { feedback.endDrag(now: now) }
         dragging = false
+        if let point = lastLivePoint {
+            lane.live(TouchRequest(action: .ended, x: point.x, y: point.y))
+        }
+        lastLivePoint = nil
         pressPoint = nil
         arm()
     }

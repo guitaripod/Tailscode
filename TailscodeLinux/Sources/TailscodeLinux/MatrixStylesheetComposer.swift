@@ -193,11 +193,14 @@ extension MatrixStylesheet {
             \(t(.chip))
         }
         .preview-glyph {
-            min-width: 32px;
-            min-height: 32px;
+            min-width: 36px;
+            min-height: 36px;
             padding: 0;
-            border-radius: 16px;
+            border-radius: 18px;
         }
+        .preview-glyph:active { background-color: alpha(\(accent), 0.28); border-color: \(accent); }
+        .preview-primary:active { background-color: \(accentDim); }
+        .preview-secondary:active { border-color: \(accent); color: \(accent); }
         .preview-welcome-title { \(t(.paneHeadline)) color: \(text); }
         .preview-welcome-sub { \(t(.rowTitle)) color: \(text); }
         .preview-welcome-note { \(t(.rowDetail)) color: \(textDim); }
@@ -257,11 +260,39 @@ extension MatrixStylesheet {
             border-radius: 16px;
         }
         .preview-crease { background-color: rgba(255, 255, 255, 0.10); }
+        .preview-portal {
+            background-image: radial-gradient(circle at 50% 36%, #383840 0%, #202026 52%, #0d0d10 100%);
+            border-radius: 20px;
+        }
+        .preview-portal .preview-chip {
+            color: #ececef;
+            background-color: rgba(255, 255, 255, 0.075);
+            border-color: rgba(255, 255, 255, 0.16);
+        }
+        .preview-portal .preview-chip:hover { color: #ffffff; border-color: rgba(255, 255, 255, 0.4); }
+        .preview-portal .preview-chip-on {
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.55);
+            background-color: rgba(255, 255, 255, 0.18);
+        }
+        .preview-portal .preview-chip:active {
+            color: #ffffff;
+            border-color: \(accent);
+            background-color: alpha(\(accent), 0.3);
+        }
+        .preview-portal .dim { color: #a5a5ad; }
+        .preview-portal .preview-lens { color: #b6b6bd; }
+        .preview-portal .preview-lens:hover { color: #ffffff; }
+        .preview-portal .preview-lens-on { color: #ffffff; background-color: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.2); }
         .preview-device {
-            background-color: #0a0a0c;
-            border: 10px solid #0a0a0c;
-            border-radius: 26px;
-            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 22px 50px rgba(0, 0, 0, 0.55);
+            background-color: #0b0b0e;
+            border: 14px solid #0b0b0e;
+            border-radius: 30px;
+            box-shadow:
+                0 0 0 1px rgba(255, 255, 255, 0.65),
+                0 0 0 6px #2a2a31,
+                0 0 0 7px rgba(255, 255, 255, 0.18),
+                0 34px 70px rgba(0, 0, 0, 0.8);
         }
         .preview-lens {
             background-color: transparent;

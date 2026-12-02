@@ -154,7 +154,7 @@ final class PreviewPane: @unchecked Sendable {
         Gtk.addClass(button, "preview-chip")
         Gtk.addClass(button, "preview-glyph")
         gtk_widget_set_valign(button, GTK_ALIGN_CENTER)
-        gtk_widget_set_size_request(button, 32, -1)
+        gtk_widget_set_size_request(button, 36, -1)
         tailscode_set_accessible_label(button, spoken)
         Tip.set(button, spoken)
         return button
@@ -368,6 +368,7 @@ final class PreviewPane: @unchecked Sendable {
 
     private func buildLive() -> UnsafeMutablePointer<GtkWidget> {
         let look = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+        Gtk.addClass(look, "preview-portal")
         gtk_widget_set_hexpand(look, 1)
         gtk_widget_set_vexpand(look, 1)
         let stage = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
