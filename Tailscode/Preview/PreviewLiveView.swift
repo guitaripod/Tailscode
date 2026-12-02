@@ -158,7 +158,7 @@ final class PreviewPictureView: UIView {
         super.init(frame: frame)
         layer.contentsGravity = .resize
         layer.magnificationFilter = .linear
-        layer.minificationFilter = .trilinear
+        layer.minificationFilter = .linear
         layer.cornerCurve = .continuous
         layer.masksToBounds = true
         isOpaque = true
@@ -172,7 +172,6 @@ final class PreviewPictureView: UIView {
         image = next
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        layer.contentsScale = traitCollection.displayScale
         layer.contents = next
         CATransaction.commit()
     }
@@ -189,6 +188,7 @@ final class PreviewPictureView: UIView {
         super.layoutSubviews()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        layer.contentsScale = traitCollection.displayScale
         layer.cornerRadius = Self.cornerRadius(for: bounds.size)
         CATransaction.commit()
     }
@@ -211,7 +211,14 @@ final class PreviewPictureView: UIView {
 final class PreviewLiveView: UIView {
     let banner = PreviewBannerView()
     let picture = PreviewPictureView()
-    private let host = UIView()
+    let touchSurface = PreviewTouchOverlay()
+    var onGesture: ((PreviewTouchGesture) -> Void)? {
+        didSet { touchSurface.onGesture = onGesture }
+    }
+
+    private let bezel = UIView()
+    private let fill = UIView()
+    private let rim = UIView()
     private let chipLabel = PreviewChipLabel()
     private let stale: CGFloat = 0.55
     private lazy var bannerBottom = banner.bottomAnchor.constraint(equalTo: bottomAnchor)
@@ -230,17 +237,35 @@ final class PreviewLiveView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        host.addSubview(picture)
+        bezel.backgroundColor = .clear
+        bezel.layer.shadowColor = UIColor.black.cgColor
+        bezel.layer.shadowOpacity = 0.55
+        bezel.layer.shadowRadius = 26
+        bezel.layer.shadowOffset = CGSize(width: 0, height: 16)
+        bezel.isAccessibilityElement = false
+
+        fill.backgroundColor = UIColor(white: 0.055, alpha: 1)
+        fill.layer.masksToBounds = true
+        fill.isUserInteractionEnabled = false
+        bezel.addSubview(fill)
+        bezel.addSubview(picture)
+        bezel.addSubview(touchSurface)
+        rim.backgroundColor = .clear
+        rim.layer.borderWidth = 0.5
+        rim.layer.borderColor = UIColor.white.withAlphaComponent(0.14).cgColor
+        rim.isUserInteractionEnabled = false
+        bezel.addSubview(rim)
+        addSubview(bezel)
+
         banner.translatesAutoresizingMaskIntoConstraints = false
         chipLabel.translatesAutoresizingMaskIntoConstraints = false
         chipLabel.isHidden = true
-        host.addSubview(chipLabel)
-        addSubview(host)
+        addSubview(chipLabel)
         addSubview(banner)
         NSLayoutConstraint.activate([
-            chipLabel.centerXAnchor.constraint(equalTo: host.centerXAnchor),
-            chipLabel.topAnchor.constraint(equalTo: host.topAnchor, constant: Theme.Spacing.m),
-            chipLabel.widthAnchor.constraint(lessThanOrEqualTo: host.widthAnchor, constant: -Theme.Spacing.l),
+            chipLabel.centerXAnchor.constraint(equalTo: bezel.centerXAnchor),
+            chipLabel.topAnchor.constraint(equalTo: bezel.topAnchor, constant: Theme.Spacing.m),
+            chipLabel.widthAnchor.constraint(lessThanOrEqualTo: bezel.widthAnchor, constant: -Theme.Spacing.l),
             banner.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Theme.Spacing.l),
             banner.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Theme.Spacing.l),
             bannerBottom,
@@ -252,6 +277,7 @@ final class PreviewLiveView: UIView {
     func show(_ image: CGImage) {
         let reshaped = picture.image.map { $0.width != image.width || $0.height != image.height } ?? true
         picture.show(image)
+        touchSurface.pictureSize = CGSize(width: image.width, height: image.height)
         if reshaped { setNeedsLayout() }
     }
 
@@ -281,18 +307,31 @@ final class PreviewLiveView: UIView {
         super.layoutSubviews()
         let room = bounds.inset(by: contentInsets)
         guard let image = picture.image, room.width > 0, room.height > 0 else {
-            host.frame = .zero
+            bezel.frame = .zero
             return
         }
         let ratio = CGFloat(image.width) / CGFloat(image.height)
         var fitted = CGSize(width: room.height * ratio, height: room.height)
         if fitted.width > room.width { fitted = CGSize(width: room.width, height: room.width / ratio) }
+        let inset = max(5, min(11, fitted.width * 0.022))
         let scale = traitCollection.displayScale
         func snapped(_ value: CGFloat) -> CGFloat { (value * scale).rounded() / scale }
-        host.frame = CGRect(
-            x: snapped(room.midX - fitted.width / 2), y: snapped(room.midY - fitted.height / 2),
-            width: snapped(fitted.width), height: snapped(fitted.height))
-        picture.frame = host.bounds
+        let outer = CGSize(width: fitted.width + inset * 2, height: fitted.height + inset * 2)
+        bezel.frame = CGRect(
+            x: snapped(room.midX - outer.width / 2), y: snapped(room.midY - outer.height / 2),
+            width: snapped(outer.width), height: snapped(outer.height))
+        picture.frame = bezel.bounds.insetBy(dx: inset, dy: inset)
+        touchSurface.frame = picture.frame
+        rim.frame = bezel.bounds
+        let radius = PreviewPictureView.cornerRadius(for: picture.bounds.size) + inset
+        fill.frame = bezel.bounds
+        fill.layer.cornerRadius = radius
+        fill.layer.cornerCurve = .continuous
+        bezel.layer.cornerRadius = radius
+        bezel.layer.cornerCurve = .continuous
+        bezel.layer.shadowPath = UIBezierPath(roundedRect: bezel.bounds, cornerRadius: radius).cgPath
+        rim.layer.cornerRadius = radius
+        rim.layer.cornerCurve = .continuous
     }
 }
 

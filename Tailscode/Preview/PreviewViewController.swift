@@ -36,12 +36,15 @@ final class PreviewViewController: UIViewController {
     private var runner: PreviewRunner?
     private var runsRunner = true
     private var probeTask: Task<Void, Never>?
-    private var lastDecodedAt: CFTimeInterval = 0
     private var isParked = false
     private var isShutDown = false
     private var announcedLight: PreviewLight?
     private var shownFace: Face = .ask
-    private var copiedReset: Task<Void, Never>?
+    private let decodeQueue = DispatchQueue(
+        label: "com.guitaripod.tailscode.preview.decode", qos: .userInteractive)
+    private var decoding = false
+    private var lastPictureAt: CFTimeInterval = 0
+    private var pictureGeneration = 0
 
     private(set) var lastPictureJPEG: Data?
     private(set) var pictureSize: (width: Int, height: Int)?
@@ -67,20 +70,25 @@ final class PreviewViewController: UIViewController {
     private let retryPassword = PreviewField()
     private let statusBanner = PreviewBannerView()
 
-    private let closeGlass = Theme.Glass.view(interactive: true)
-    private let stripGlass = Theme.Glass.view()
-    private let barGlass = Theme.Glass.view(interactive: true)
-    private let stripBadge = ActivityBadgeView(pointSize: 14)
-    private let stripTitle = UILabel()
-    private let stripSubtitle = UILabel()
-    private let lightButton = PreviewBarButton(title: Localized.text("Light"))
-    private let darkButton = PreviewBarButton(title: Localized.text("Dark"))
-    private let rebuildButton = PreviewBarButton(
-        symbol: "arrow.clockwise", spoken: Localized.text("Rebuild"))
-    private let copyButton = PreviewBarButton(
-        symbol: "doc.on.doc", spoken: Localized.text("Copy picture"))
-
-    private static let decodeInterval: CFTimeInterval = 0.015
+    private let topGlass = Theme.Glass.view(interactive: true)
+    private let topBadge = ActivityBadgeView(pointSize: 14)
+    private let topTitle = UILabel()
+    private let topSubtitle = UILabel()
+    private let closeButton = UIButton(type: .system)
+    private let moreButton = UIButton(type: .system)
+    private let pillGlass = Theme.Glass.view(interactive: true)
+    private let homeButton = UIButton(type: .system)
+    private let shotButton = UIButton(type: .system)
+    private let lockButton = UIButton(type: .system)
+    private let keysButton = UIButton(type: .system)
+    private let rotateButton = UIButton(type: .system)
+    private let keyField = UITextField()
+    private var keysOn = false
+    private var typing: Task<Void, Never>?
+    private var pendingText = ""
+    private var rotateStep = 0
+    private var pillSafe: NSLayoutConstraint?
+    private var pillKeyboard: NSLayoutConstraint?
 
     init(
         target: PreviewTarget?, fixedHost: String? = nil, runs: Bool = true,
@@ -151,12 +159,12 @@ final class PreviewViewController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         liveFace.contentInsets = UIEdgeInsets(
-            top: stripGlass.frame.maxY + Theme.Spacing.m, left: Theme.Spacing.l,
-            bottom: barGlass.isHidden
+            top: topGlass.frame.maxY + Theme.Spacing.m, left: Theme.Spacing.m,
+            bottom: pillGlass.isHidden
                 ? view.safeAreaInsets.bottom + Theme.Spacing.l
-                : view.bounds.height - barGlass.frame.minY + Theme.Spacing.m,
-            right: Theme.Spacing.l)
-        let top = stripGlass.frame.maxY + Theme.Spacing.m
+                : view.bounds.height - pillGlass.frame.minY + Theme.Spacing.m,
+            right: Theme.Spacing.m)
+        let top = topGlass.frame.maxY + Theme.Spacing.m
         for scroll in [askFace, setupFace] { clear(scroll, below: top) }
     }
 
@@ -304,89 +312,147 @@ final class PreviewViewController: UIViewController {
     }
 
     private func buildControls() {
-        let close = UIButton(type: .system)
-        close.setImage(
+        closeButton.setImage(
             UIImage(
                 systemName: "xmark",
                 withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold)),
             for: .normal)
-        close.tintColor = Theme.Color.onGlass
-        close.accessibilityLabel = Localized.text("Close")
-        close.addAction(UIAction { [weak self] _ in self?.closeTapped() }, for: .touchUpInside)
-        close.translatesAutoresizingMaskIntoConstraints = false
-        closeGlass.translatesAutoresizingMaskIntoConstraints = false
-        closeGlass.layer.cornerRadius = 22
-        closeGlass.layer.cornerCurve = .continuous
-        closeGlass.clipsToBounds = true
-        closeGlass.contentView.addSubview(close)
-        view.addSubview(closeGlass)
+        closeButton.tintColor = Theme.Color.onGlass
+        closeButton.accessibilityLabel = Localized.text("Close")
+        closeButton.addAction(UIAction { [weak self] _ in self?.closeTapped() }, for: .touchUpInside)
+        closeButton.translatesAutoresizingMaskIntoConstraints = false
+        closeButton.widthAnchor.constraint(equalToConstant: 44).isActive = true
+        closeButton.heightAnchor.constraint(equalToConstant: 44).isActive = true
 
-        style(stripTitle, role: .rowTitleStrong, color: Theme.Color.onGlass)
-        stripTitle.numberOfLines = 1
-        style(stripSubtitle, role: .rowDetail, color: Theme.Color.onGlassSecondary)
-        stripSubtitle.numberOfLines = 1
-        let words = UIStackView(arrangedSubviews: [stripTitle, stripSubtitle])
+        moreButton.setImage(
+            UIImage(
+                systemName: "ellipsis",
+                withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold)),
+            for: .normal)
+        moreButton.tintColor = Theme.Color.onGlass
+        moreButton.accessibilityLabel = Localized.text("More")
+        moreButton.showsMenuAsPrimaryAction = true
+        moreButton.translatesAutoresizingMaskIntoConstraints = false
+        moreButton.widthAnchor.constraint(equalToConstant: 44).isActive = true
+        moreButton.heightAnchor.constraint(equalToConstant: 44).isActive = true
+
+        style(topTitle, role: .rowTitleStrong, color: Theme.Color.onGlass)
+        topTitle.numberOfLines = 1
+        topTitle.lineBreakMode = .byTruncatingMiddle
+        style(topSubtitle, role: .rowDetail, color: Theme.Color.onGlassSecondary)
+        topSubtitle.numberOfLines = 1
+        topSubtitle.lineBreakMode = .byTruncatingTail
+        let words = UIStackView(arrangedSubviews: [topTitle, topSubtitle])
         words.axis = .vertical
-        let strip = UIStackView(arrangedSubviews: [stripBadge, words])
-        strip.alignment = .center
-        strip.spacing = Theme.Spacing.s
-        strip.translatesAutoresizingMaskIntoConstraints = false
-        stripGlass.translatesAutoresizingMaskIntoConstraints = false
-        stripGlass.layer.cornerRadius = 22
-        stripGlass.layer.cornerCurve = .continuous
-        stripGlass.clipsToBounds = true
-        stripGlass.contentView.addSubview(strip)
-        view.addSubview(stripGlass)
-        stripGlass.isAccessibilityElement = true
+        words.spacing = 1
+        let identity = UIStackView(arrangedSubviews: [topBadge, words])
+        identity.alignment = .center
+        identity.spacing = Theme.Spacing.s
+        identity.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        lightButton.onTap = { [weak self] in self?.choose(appearance: "light") }
-        darkButton.onTap = { [weak self] in self?.choose(appearance: "dark") }
-        rebuildButton.onTap = { [weak self] in self?.rebuild() }
-        copyButton.onTap = { [weak self] in self?.copyPicture() }
-        let appearance = UIStackView(arrangedSubviews: [lightButton, darkButton])
-        appearance.spacing = Theme.Spacing.xs
-        let bar = UIStackView(arrangedSubviews: [appearance, rebuildButton, copyButton])
-        bar.alignment = .center
-        bar.spacing = Theme.Spacing.s
-        bar.translatesAutoresizingMaskIntoConstraints = false
-        barGlass.translatesAutoresizingMaskIntoConstraints = false
-        barGlass.layer.cornerRadius = 26
-        barGlass.layer.cornerCurve = .continuous
-        barGlass.clipsToBounds = true
-        barGlass.contentView.addSubview(bar)
-        barGlass.isHidden = true
-        view.addSubview(barGlass)
+        let row = UIStackView(arrangedSubviews: [closeButton, identity, moreButton])
+        row.alignment = .center
+        row.spacing = Theme.Spacing.s
+        row.translatesAutoresizingMaskIntoConstraints = false
+        topGlass.translatesAutoresizingMaskIntoConstraints = false
+        topGlass.layer.cornerRadius = 24
+        topGlass.layer.cornerCurve = .continuous
+        topGlass.layer.borderWidth = 0.5
+        topGlass.layer.borderColor = UIColor.label.withAlphaComponent(0.08).cgColor
+        topGlass.clipsToBounds = true
+        topGlass.contentView.addSubview(row)
+        topGlass.isAccessibilityElement = true
+        view.addSubview(topGlass)
+
+        homeButton.setImage(symbol("house"), for: .normal)
+        shotButton.setImage(symbol("camera.viewfinder"), for: .normal)
+        lockButton.setImage(symbol("lock"), for: .normal)
+        keysButton.setImage(symbol("keyboard"), for: .normal)
+        rotateButton.setImage(symbol("rotate.left"), for: .normal)
+        let buttons = [
+            (homeButton, "Home"), (shotButton, "Screenshot"), (lockButton, "Lock"),
+            (keysButton, "Keyboard"), (rotateButton, "Rotate"),
+        ]
+        for (button, spoken) in buttons {
+            button.tintColor = Theme.Color.onGlass
+            button.accessibilityLabel = Localized.text(spoken)
+            button.translatesAutoresizingMaskIntoConstraints = false
+            button.widthAnchor.constraint(equalToConstant: 44).isActive = true
+            button.heightAnchor.constraint(equalToConstant: 44).isActive = true
+            button.layer.cornerRadius = 22
+            button.layer.cornerCurve = .continuous
+        }
+        homeButton.addAction(UIAction { [weak self] _ in self?.pressHome() }, for: .touchUpInside)
+        shotButton.addAction(UIAction { [weak self] _ in self?.sharePicture() }, for: .touchUpInside)
+        lockButton.addAction(UIAction { [weak self] _ in self?.pressLock() }, for: .touchUpInside)
+        keysButton.addAction(UIAction { [weak self] _ in self?.setKeys(!(self?.keysOn ?? false)) }, for: .touchUpInside)
+        rotateButton.addAction(UIAction { [weak self] _ in self?.rotate() }, for: .touchUpInside)
+
+        let pill = UIStackView(arrangedSubviews: [homeButton, shotButton, lockButton, keysButton, rotateButton])
+        pill.axis = .horizontal
+        pill.alignment = .center
+        pill.spacing = 2
+        pill.translatesAutoresizingMaskIntoConstraints = false
+        pillGlass.translatesAutoresizingMaskIntoConstraints = false
+        pillGlass.layer.cornerRadius = 28
+        pillGlass.layer.cornerCurve = .continuous
+        pillGlass.layer.borderWidth = 0.5
+        pillGlass.layer.borderColor = UIColor.label.withAlphaComponent(0.08).cgColor
+        pillGlass.clipsToBounds = true
+        pillGlass.contentView.addSubview(pill)
+        pillGlass.isHidden = true
+        view.addSubview(pillGlass)
+
+        keyField.delegate = self
+        keyField.alpha = 0.01
+        keyField.backgroundColor = .clear
+        keyField.textColor = .clear
+        keyField.tintColor = .clear
+        keyField.borderStyle = .none
+        keyField.keyboardType = .asciiCapable
+        keyField.autocorrectionType = .no
+        keyField.autocapitalizationType = .none
+        keyField.spellCheckingType = .no
+        keyField.smartQuotesType = .no
+        keyField.smartDashesType = .no
+        keyField.returnKeyType = .default
+        keyField.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(keyField)
 
         let guide = view.safeAreaLayoutGuide
+        pillSafe = pillGlass.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -Theme.Spacing.s)
+        pillKeyboard = pillGlass.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -Theme.Spacing.s)
+        pillSafe?.isActive = true
+
         NSLayoutConstraint.activate([
-            closeGlass.topAnchor.constraint(equalTo: guide.topAnchor, constant: Theme.Spacing.s),
-            closeGlass.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: Theme.Spacing.l),
-            closeGlass.widthAnchor.constraint(equalToConstant: 44),
-            closeGlass.heightAnchor.constraint(equalToConstant: 44),
-            close.topAnchor.constraint(equalTo: closeGlass.contentView.topAnchor),
-            close.bottomAnchor.constraint(equalTo: closeGlass.contentView.bottomAnchor),
-            close.leadingAnchor.constraint(equalTo: closeGlass.contentView.leadingAnchor),
-            close.trailingAnchor.constraint(equalTo: closeGlass.contentView.trailingAnchor),
+            topGlass.topAnchor.constraint(equalTo: guide.topAnchor, constant: Theme.Spacing.s),
+            topGlass.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: Theme.Spacing.l),
+            topGlass.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -Theme.Spacing.l),
+            topGlass.heightAnchor.constraint(equalToConstant: 48),
+            row.topAnchor.constraint(equalTo: topGlass.contentView.topAnchor, constant: 2),
+            row.bottomAnchor.constraint(equalTo: topGlass.contentView.bottomAnchor, constant: -2),
+            row.leadingAnchor.constraint(equalTo: topGlass.contentView.leadingAnchor, constant: 2),
+            row.trailingAnchor.constraint(equalTo: topGlass.contentView.trailingAnchor, constant: -2),
 
-            stripGlass.centerYAnchor.constraint(equalTo: closeGlass.centerYAnchor),
-            stripGlass.leadingAnchor.constraint(equalTo: closeGlass.trailingAnchor, constant: Theme.Spacing.s),
-            stripGlass.trailingAnchor.constraint(lessThanOrEqualTo: guide.trailingAnchor, constant: -Theme.Spacing.l),
-            stripGlass.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
-            strip.topAnchor.constraint(equalTo: stripGlass.contentView.topAnchor, constant: Theme.Spacing.xs),
-            strip.bottomAnchor.constraint(equalTo: stripGlass.contentView.bottomAnchor, constant: -Theme.Spacing.xs),
-            strip.leadingAnchor.constraint(equalTo: stripGlass.contentView.leadingAnchor, constant: Theme.Spacing.l),
-            strip.trailingAnchor.constraint(equalTo: stripGlass.contentView.trailingAnchor, constant: -Theme.Spacing.l),
+            pillGlass.centerXAnchor.constraint(equalTo: guide.centerXAnchor),
+            pillGlass.heightAnchor.constraint(equalToConstant: 56),
+            pillGlass.leadingAnchor.constraint(greaterThanOrEqualTo: guide.leadingAnchor, constant: Theme.Spacing.s),
+            pillGlass.trailingAnchor.constraint(lessThanOrEqualTo: guide.trailingAnchor, constant: -Theme.Spacing.s),
+            pill.topAnchor.constraint(equalTo: pillGlass.contentView.topAnchor, constant: 6),
+            pill.bottomAnchor.constraint(equalTo: pillGlass.contentView.bottomAnchor, constant: -6),
+            pill.leadingAnchor.constraint(equalTo: pillGlass.contentView.leadingAnchor, constant: 6),
+            pill.trailingAnchor.constraint(equalTo: pillGlass.contentView.trailingAnchor, constant: -6),
 
-            barGlass.centerXAnchor.constraint(equalTo: guide.centerXAnchor),
-            barGlass.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -Theme.Spacing.s),
-            barGlass.leadingAnchor.constraint(greaterThanOrEqualTo: guide.leadingAnchor, constant: Theme.Spacing.s),
-            barGlass.trailingAnchor.constraint(lessThanOrEqualTo: guide.trailingAnchor, constant: -Theme.Spacing.s),
-            barGlass.heightAnchor.constraint(equalToConstant: 52),
-            bar.topAnchor.constraint(equalTo: barGlass.contentView.topAnchor, constant: Theme.Spacing.xs),
-            bar.bottomAnchor.constraint(equalTo: barGlass.contentView.bottomAnchor, constant: -Theme.Spacing.xs),
-            bar.leadingAnchor.constraint(equalTo: barGlass.contentView.leadingAnchor, constant: Theme.Spacing.s),
-            bar.trailingAnchor.constraint(equalTo: barGlass.contentView.trailingAnchor, constant: -Theme.Spacing.s),
+            keyField.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            keyField.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            keyField.widthAnchor.constraint(equalToConstant: 1),
+            keyField.heightAnchor.constraint(equalToConstant: 1),
         ])
+        liveFace.onGesture = { [weak self] gesture in self?.send(gesture) }
+    }
+
+    private func symbol(_ name: String) -> UIImage? {
+        UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold))
     }
 
     private func closeTapped() {
@@ -441,7 +507,7 @@ final class PreviewViewController: UIViewController {
         setupFace.isHidden = showing != .setup
         statusFace.isHidden = showing != .status
         liveFace.isHidden = showing != .live
-        barGlass.isHidden = showing != .live
+        pillGlass.isHidden = showing != .live
         switch showing {
         case .ask: break
         case .setup: renderSetup()
@@ -454,12 +520,59 @@ final class PreviewViewController: UIViewController {
     }
 
     private func renderStrip() {
-        stripTitle.text = slot.title
-        stripSubtitle.text = slot.subtitle
-        stripBadge.activity = slot.light.activity
-        stripBadge.isHidden = slot.light.activity == nil
-        stripGlass.accessibilityLabel = [slot.title, slot.subtitle].joined(separator: ", ")
-        stripGlass.accessibilityValue = slot.light.spoken
+        topTitle.text = deviceName
+        topSubtitle.text = deviceSubtitle
+        topBadge.activity = slot.light.activity
+        topBadge.isHidden = slot.light.activity == nil
+        topGlass.accessibilityLabel = [topTitle.text ?? "", topSubtitle.text ?? ""].joined(separator: ", ")
+        topGlass.accessibilityValue = slot.light.spoken
+        moreButton.menu = makeMenu()
+    }
+
+    private var deviceName: String {
+        guard let raw = slot.state.session?.device.deviceType, !raw.isEmpty else { return slot.title }
+        let tail = raw.split(separator: ".").last.map(String.init) ?? raw
+        return tail.replacingOccurrences(of: "-", with: " ")
+    }
+
+    private var deviceSubtitle: String {
+        guard let session = slot.state.session else { return slot.subtitle }
+        let runtime = Self.runtimeName(session.device.runtime)
+        return runtime.isEmpty ? slot.state.line : "\(runtime) · \(slot.state.line)"
+    }
+
+    private static func runtimeName(_ raw: String) -> String {
+        guard raw.hasPrefix("com.apple.CoreSimulator.SimRuntime.") else { return raw }
+        let tail = raw.split(separator: ".").last.map(String.init) ?? raw
+        let parts = tail.split(separator: "-")
+        guard let first = parts.first else { return tail }
+        return first + " " + parts.dropFirst().joined(separator: ".")
+    }
+
+    private func makeMenu() -> UIMenu {
+        let dark = slot.appearance == "dark"
+        let appearance = UIMenu(
+            title: Localized.text("Appearance"), options: .displayInline,
+            children: [
+                UIAction(title: Localized.text("Light"), state: dark ? .off : .on) { [weak self] _ in
+                    self?.choose(appearance: "light")
+                },
+                UIAction(title: Localized.text("Dark"), state: dark ? .on : .off) { [weak self] _ in
+                    self?.choose(appearance: "dark")
+                },
+            ])
+        let rebuild = UIAction(
+            title: Localized.text("Rebuild"), image: UIImage(systemName: "arrow.clockwise")
+        ) { [weak self] _ in self?.rebuild() }
+        let copy = UIAction(
+            title: Localized.text("Copy picture"), image: UIImage(systemName: "doc.on.doc")
+        ) { [weak self] _ in self?.copyPicture() }
+        let watch = UIAction(
+            title: Localized.text("Watch only"), state: PreviewTouchPreference.isOn() ? .off : .on
+        ) { _ in
+            PreviewTouchPreference.set(!PreviewTouchPreference.isOn())
+        }
+        return UIMenu(children: [appearance, rebuild, copy, watch])
     }
 
     private func announceIfChanged() {
@@ -494,13 +607,9 @@ final class PreviewViewController: UIViewController {
         liveFace.banner.isHidden = !broken
         if broken { liveFace.banner.show(headline: headline(of: state), problem: state.firstProblem) }
         liveFace.setAccessibility(slot.light.spoken ?? slot.title)
-        renderAppearance()
-    }
-
-    private func renderAppearance() {
-        let dark = slot.appearance == "dark"
-        lightButton.isAccented = !dark
-        darkButton.isAccented = dark
+        rotateButton.isEnabled = state.phase == .live
+        rotateButton.alpha = rotateButton.isEnabled ? 1 : 0.4
+        updateKeys()
     }
 
     private func headline(of state: PreviewState) -> String {
@@ -512,7 +621,7 @@ final class PreviewViewController: UIViewController {
         Theme.Haptics.selection()
         slot.appearance = appearance
         runner?.setAppearance(appearance)
-        renderAppearance()
+        moreButton.menu = makeMenu()
     }
 
     func rebuild() {
@@ -525,13 +634,89 @@ final class PreviewViewController: UIViewController {
         guard let lastPictureJPEG, let image = UIImage(data: lastPictureJPEG) else { return }
         UIPasteboard.general.image = image
         Theme.Haptics.success()
-        copyButton.confirm(symbol: "checkmark", spoken: Localized.text("Copied"))
-        copiedReset?.cancel()
-        copiedReset = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1.5))
-            guard !Task.isCancelled else { return }
-            self?.copyButton.confirm(symbol: nil, spoken: nil)
+    }
+
+    private func pressHome() {
+        guard slot.state.phase == .live else { return }
+        Theme.Haptics.tap()
+        runner?.touch(.button("home"))
+    }
+
+    private func pressLock() {
+        guard slot.state.phase == .live else { return }
+        Theme.Haptics.tap()
+        runner?.touch(.button("lock"))
+    }
+
+    private func rotate() {
+        guard slot.state.phase == .live else { return }
+        Theme.Haptics.tap()
+        rotateStep = (rotateStep + 1) % 4
+        let values = ["portrait", "landscapeLeft", "portraitUpsideDown", "landscapeRight"]
+        runner?.setOrientation(values[rotateStep])
+    }
+
+    private func sharePicture() {
+        guard let lastPictureJPEG, let image = UIImage(data: lastPictureJPEG) else { return }
+        Theme.Haptics.success()
+        let share = UIActivityViewController(activityItems: [image], applicationActivities: nil)
+        share.popoverPresentationController?.sourceView = shotButton
+        present(share, animated: true)
+    }
+
+    private func send(_ gesture: PreviewTouchGesture) {
+        guard PreviewTouchPreference.isOn(), slot.state.phase == .live else { return }
+        Theme.Haptics.tap()
+        runner?.touch(gesture.request)
+    }
+
+    private func setKeys(_ on: Bool) {
+        guard on != keysOn else { return }
+        keysOn = on
+        updateKeys()
+        if on {
+            guard keyField.becomeFirstResponder() else {
+                keysOn = false
+                updateKeys()
+                return
+            }
+            pillSafe?.isActive = false
+            pillKeyboard?.isActive = true
+        } else {
+            flushTyping()
+            keyField.resignFirstResponder()
+            pillKeyboard?.isActive = false
+            pillSafe?.isActive = true
         }
+        view.setNeedsLayout()
+        UIView.animate(withDuration: 0.22) { self.view.layoutIfNeeded() }
+    }
+
+    private func updateKeys() {
+        keysButton.tintColor = keysOn ? Theme.Color.accent : Theme.Color.onGlass
+        keysButton.backgroundColor = keysOn ? Theme.Color.accent.withAlphaComponent(0.16) : .clear
+        keysButton.accessibilityValue = keysOn ? Localized.text("On") : Localized.text("Off")
+    }
+
+    private func type(_ text: String) {
+        let kept = String(
+            text.unicodeScalars.filter { $0.isASCII && $0.value >= 0x20 && $0.value != 0x7F }
+                .map(Character.init))
+        guard !kept.isEmpty else { return }
+        pendingText += kept
+        typing?.cancel()
+        typing = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(60))
+            guard !Task.isCancelled else { return }
+            self?.flushTyping()
+        }
+    }
+
+    private func flushTyping() {
+        guard !pendingText.isEmpty else { return }
+        let text = pendingText
+        pendingText = ""
+        runner?.touch(.text(text))
     }
 
     func askAgent() {
@@ -644,6 +829,7 @@ final class PreviewViewController: UIViewController {
     }
 
     private func endRun() {
+        pictureGeneration += 1
         lifetime.cancelAll()
         ticker.stop()
         runner = nil
@@ -652,6 +838,7 @@ final class PreviewViewController: UIViewController {
     func park() {
         guard !isParked else { return }
         isParked = true
+        pictureGeneration += 1
         lifetime.cancelAll()
         ticker.stop()
         probeTask?.cancel()
@@ -667,9 +854,9 @@ final class PreviewViewController: UIViewController {
     func shutdown() {
         guard !isShutDown else { return }
         isShutDown = true
+        pictureGeneration += 1
         probeTask?.cancel()
         probeTask = nil
-        copiedReset?.cancel()
         lifetime.cancelAll()
         ticker.stop()
         runner = nil
@@ -694,21 +881,32 @@ final class PreviewViewController: UIViewController {
         ticker.start()
     }
 
-    /// One frame of the viewer's whole work: the newest state, then the newest picture if the last
-    /// decode is old enough, then the clock off the display again once nothing is waiting.
+    /// One frame of the viewer's whole work: the newest state, then the newest picture decoded
+    /// off the main actor, then the clock off the display once the stream has gone quiet. A decode
+    /// in flight takes no second picture, so the newest frame always wins and nothing queues.
     private func step(_ link: CADisplayLink) {
         guard let runner, !isParked, !isShutDown else {
             ticker.stop()
             return
         }
         if let state = runner.states.take() { apply(state) }
-        if runner.pictures.isDirty, link.timestamp - lastDecodedAt >= Self.decodeInterval,
-            let newest = runner.pictures.take()
-        {
-            lastDecodedAt = link.timestamp
-            adopt(newest.jpeg)
+        if runner.pictures.isDirty, !decoding, let newest = runner.pictures.take() {
+            decoding = true
+            lastPictureAt = link.timestamp
+            let generation = pictureGeneration
+            decodeQueue.async { [weak self] in
+                let decoded = PreviewDecodedPicture(PreviewPictureView.decode(newest.jpeg))
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    self.decoding = false
+                    guard self.pictureGeneration == generation, let image = decoded.image else { return }
+                    self.adopt(image, jpeg: newest.jpeg)
+                }
+            }
         }
-        if !runner.states.isDirty, !runner.pictures.isDirty { ticker.stop() }
+        if !runner.states.isDirty, !runner.pictures.isDirty, link.timestamp - lastPictureAt > 0.5 {
+            ticker.stop()
+        }
     }
 
     private func apply(_ state: PreviewState) {
@@ -716,16 +914,20 @@ final class PreviewViewController: UIViewController {
         render()
     }
 
-    /// Decodes a JPEG into the picture the viewer shows. A bad frame keeps the last good one, which
-    /// is the whole point of a preview that outlives a broken build.
+    /// Takes a picture that is already decoded. A bad frame keeps the last good one, which is the
+    /// whole point of a preview that outlives a broken build.
+    private func adopt(_ image: CGImage, jpeg: Data) {
+        let reshaped = pictureSize.map { $0.width != image.width || $0.height != image.height } ?? true
+        liveFace.show(image)
+        lastPictureJPEG = jpeg
+        pictureSize = (image.width, image.height)
+        if reshaped { render() }
+    }
+
     @discardableResult
     private func adopt(_ bytes: Data) -> Bool {
         guard let image = PreviewPictureView.decode(bytes) else { return false }
-        let reshaped = pictureSize.map { $0.width != image.width || $0.height != image.height } ?? true
-        liveFace.show(image)
-        lastPictureJPEG = bytes
-        pictureSize = (image.width, image.height)
-        if reshaped { render() }
+        adopt(image, jpeg: bytes)
         return true
     }
 
@@ -744,7 +946,7 @@ final class PreviewViewController: UIViewController {
 
         var shownPictureAlpha: CGFloat { liveFace.pictureAlpha }
         var shownChipWords: String? { liveFace.chipWords }
-        var controlsVisible: Bool { !barGlass.isHidden }
+        var controlsVisible: Bool { !pillGlass.isHidden }
     #endif
 }
 
@@ -776,7 +978,7 @@ private final class PreviewTicker: NSObject {
     func start() {
         guard link == nil else { return }
         let fresh = CADisplayLink(target: self, selector: #selector(fire(_:)))
-        fresh.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        fresh.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
         fresh.add(to: .main, forMode: .common)
         link = fresh
     }
@@ -819,74 +1021,41 @@ private final class PreviewField: UITextField {
     override func placeholderRect(forBounds bounds: CGRect) -> CGRect { bounds.inset(by: inset) }
 }
 
-/// One control on the floating bar. Plain text on glass in the system's own ink; the one that is
-/// chosen wears a quiet capsule, so the state never lives in a tint alone.
-@MainActor
-private final class PreviewBarButton: UIButton {
-    var onTap: (() -> Void)?
-
-    var isAccented = false {
-        didSet {
-            guard isAccented != oldValue else { return }
-            setNeedsUpdateConfiguration()
-            accessibilityTraits = isAccented ? [.button, .selected] : .button
+extension PreviewViewController: UITextFieldDelegate {
+    func textField(
+        _ textField: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String
+    ) -> Bool {
+        if string.isEmpty {
+            flushTyping()
+            if range.length > 0 { runner?.touch(.key("delete")) }
+            return false
         }
-    }
-
-    private let title: String?
-    private let symbol: String?
-    private let spoken: String?
-    private var confirmation: (symbol: String, spoken: String)?
-
-    convenience init(title: String) {
-        self.init(title: title, symbol: nil, spoken: title)
-    }
-
-    convenience init(symbol: String, spoken: String) {
-        self.init(title: nil, symbol: symbol, spoken: spoken)
-    }
-
-    private init(title: String?, symbol: String?, spoken: String?) {
-        self.title = title
-        self.symbol = symbol
-        self.spoken = spoken
-        super.init(frame: .zero)
-        configurationUpdateHandler = { [unowned self] _ in self.refresh() }
-        addAction(UIAction { [weak self] _ in self?.onTap?() }, for: .touchUpInside)
-        heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-        widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-        setContentCompressionResistancePriority(.required, for: .horizontal)
-        refresh()
-    }
-
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
-
-    /// Shows a brief answer in place of the resting symbol, then goes back when told to with nil.
-    func confirm(symbol: String?, spoken: String?) {
-        confirmation = symbol.flatMap { symbol in spoken.map { (symbol, $0) } }
-        setNeedsUpdateConfiguration()
-    }
-
-    private func refresh() {
-        var config = UIButton.Configuration.plain()
-        config.title = title
-        if let shown = confirmation?.symbol ?? symbol {
-            config.image = UIImage(
-                systemName: shown,
-                withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold))
+        let parts = string.split(separator: "\n", omittingEmptySubsequences: false)
+        for (index, part) in parts.enumerated() {
+            if index > 0 {
+                flushTyping()
+                runner?.touch(.key("return"))
+            }
+            type(String(part))
         }
-        config.baseForegroundColor = Theme.Color.onGlass
-        config.cornerStyle = .capsule
-        config.titleLineBreakMode = .byClipping
-        config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
-        config.background.backgroundColor =
-            isAccented ? Theme.Color.onGlass.withAlphaComponent(0.16) : .clear
-        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
-            var outgoing = incoming
-            outgoing.font = Theme.Ramp.font(.control)
-            return outgoing
-        }
-        configuration = config
-        accessibilityLabel = confirmation?.spoken ?? spoken
+        return false
+    }
+
+    func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+        flushTyping()
+        runner?.touch(.key("return"))
+        return false
+    }
+
+    func textFieldDidEndEditing(_ textField: UITextField) {
+        if keysOn { setKeys(false) }
+    }
+}
+
+private final class PreviewDecodedPicture: @unchecked Sendable {
+    let image: CGImage?
+
+    init(_ image: CGImage?) {
+        self.image = image
     }
 }

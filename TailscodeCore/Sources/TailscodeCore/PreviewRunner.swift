@@ -87,6 +87,18 @@ public final class PreviewRunner: @unchecked Sendable {
         Task { try? await client.setContentSize(id, size) }
     }
 
+    public func setOrientation(_ value: String) {
+        guard let id = currentSession else { return }
+        let client = client
+        Task { try? await client.setOrientation(id, value) }
+    }
+
+    public func touch(_ request: TouchRequest) {
+        guard let id = currentSession else { return }
+        let client = client
+        Task { try? await client.touch(id, request) }
+    }
+
     public func relaunch(arguments: [String]?) {
         guard let id = currentSession else { return }
         let client = client
