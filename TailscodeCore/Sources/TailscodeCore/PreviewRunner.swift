@@ -190,6 +190,7 @@ public final class PreviewRunner: @unchecked Sendable {
     static func chooseDevice(_ status: PreviewStatus) -> String? {
         let runtimes = status.runtimes.filter { $0.available && $0.platform == "iOS" }
         let types = runtimes.flatMap(\.deviceTypes)
+        if let duo = types.first(where: { $0.name == "iPhone Duo" }) { return duo.identifier }
         if let favourite = types.first(where: { $0.name == "iPhone 17 Pro" }) { return favourite.identifier }
         return types.first(where: { $0.name.hasPrefix("iPhone") })?.identifier
     }
