@@ -43,12 +43,9 @@ final class ComposerView: NSView {
             commands, supportsDesign: supportsDesign, supportsDelegate: supportsDelegate)
     }
 
-    /// Whether this chat's machine keeps ultracode as a switch at all.
+    /// Whether this chat's machine answers the ultracode word itself, and so carries it as a
+    /// level of the dial.
     var supportsUltracode: Bool { backend.map { UltracodeSwitch.supports($0.agentType) } ?? false }
-
-    /// The machine's ultracode switch as this device last left it, or off when the chat has no
-    /// machine yet.
-    var ultracodeIsOn: Bool { serverID.map { UltracodeSwitch.isOn(serverID: $0) } ?? false }
 
     var serverID: String? { entry?.profileID }
 
@@ -66,13 +63,7 @@ final class ComposerView: NSView {
     let pills = PillsRow()
     var vim: VimEngine { editor.vim }
 
-    var entry: SessionEntry? {
-        didSet {
-            guard entry?.profileID != oldValue?.profileID else { return }
-            ultracodeOn =
-                serverID.map { UltracodeSwitch.isOn(serverID: $0) } ?? false
-        }
-    }
+    var entry: SessionEntry?
     var backend: (any CodingAgentBackend)?
     var lastState: ConversationState?
     private(set) var running = false
@@ -163,16 +154,7 @@ final class ComposerView: NSView {
     /// the prompt box, the stream cascade leads with the same rainbow rather than the accent, so
     /// ultracode is legible in the writing and not only in the chrome.
     var auraActive: Bool {
-        ultracodeOn || editor.auraActive(effort: chosenEffort, inFlight: ultracodeInFlight)
-    }
-
-    /// The machine's ultracode switch: on, the box is an ultracode box whether or not this turn
-    /// was told to fan out, and the ring says so before a word is typed.
-    var ultracodeOn = false {
-        didSet {
-            guard ultracodeOn != oldValue else { return }
-            refreshAura()
-        }
+        editor.auraActive(effort: chosenEffort, inFlight: ultracodeInFlight)
     }
 
     /// The hub hears the flip so the presence orb wears the same rainbow the moment the word is
@@ -317,6 +299,7 @@ final class ComposerView: NSView {
             sessionKey: key, contextID: entry.profileID,
             sessionEffort: entry.session.reasoningEffort)
         refreshPills()
+        refreshAura()
     }
 
     /// Every state the stream delivers, echoed here so the pills can tell the truth the

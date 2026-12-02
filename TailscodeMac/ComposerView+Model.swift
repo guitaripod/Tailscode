@@ -130,13 +130,19 @@ extension ComposerView {
     }
 
     /// The same levels for a model the caller has already read, so one refresh walks the
-    /// transcript once rather than once per question it asks the catalog.
+    /// transcript once rather than once per question it asks the catalog. Ultracode is the
+    /// machine's power rather than a level of the model's, so it is offered here, last, wherever
+    /// the agent answers the word.
     func effortOptions(activeModel: String?) -> [String] {
-        ModelEffort.options(
+        var levels = ModelEffort.options(
             models: models,
             selection: chosenModel
                 ?? activeModel.map { ModelSelection(providerID: "server", modelID: $0) },
             agentOptions: backend?.reasoningEffortOptions ?? [])
+        if supportsUltracode, !levels.contains(Ultracode.effortLevel) {
+            levels.append(Ultracode.effortLevel)
+        }
+        return levels
     }
 
     /// What the picked model can be handed. A capability is the model's far more often than the
@@ -499,6 +505,9 @@ extension ComposerView {
 
     private func setEffort(_ level: String?) {
         chosenEffort = level
+        if supportsUltracode, let server = serverID {
+            UltracodeSwitch.set(level == Ultracode.effortLevel, serverID: server)
+        }
         if let entry {
             EffortPreferenceStore.recordPick(
                 level, sessionKey: Self.preferenceKey(entry), contextID: entry.profileID)

@@ -55,21 +55,9 @@ final class QuickAskWindow: @unchecked Sendable {
     /// Where the card stands and how big it is, and the gestures that change either.
     var stage: QuickAskStage!
     let editor: PromptEditor
-    let ultracode = UltracodeCapsule()
-    /// Whether the machine aimed at keeps the switch: Claude Code answers the word from its own
-    /// settings per turn, so a capsule here would be a control that changes nothing.
+    /// Whether the machine aimed at takes ultracode: Claude Code answers the word from its own
+    /// settings per turn, so the rung would be a level that changes nothing.
     var supportsUltracode: Bool { UltracodeSwitch.supports(targetServer.backend) }
-
-    /// The capsule and the ring for whichever machine is aimed at now: a quick ask re-aimed at
-    /// Claude loses the control and the light, and one aimed back at a machine that keeps the
-    /// switch gets both back with the bit that machine was left in.
-    func refreshUltracode() {
-        gtk_widget_set_visible(ultracode.widget, supportsUltracode ? 1 : 0)
-        ultracode.isOn = supportsUltracode && UltracodeSwitch.isOn(serverID: targetServer.id)
-        editor.setAura(
-            effort: QuickAskDefaults.effort(forProfileID: targetServer.id), inFlight: false,
-            on: ultracode.isOn)
-    }
     let target: UnsafeMutablePointer<GtkWidget>
     let dial: DialPill
     let attach: UnsafeMutablePointer<GtkWidget>
@@ -250,16 +238,7 @@ final class QuickAskWindow: @unchecked Sendable {
 
         let aim = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
         Gtk.addClass(aim, "qa-aim")
-        gtk_widget_set_visible(ultracode.widget, supportsUltracode ? 1 : 0)
-        ultracode.isOn = UltracodeSwitch.isOn(serverID: targetServer.id)
-        ultracode.onPress = { [weak self] in
-            Gtk.onMain { [weak self] in
-                guard let self else { return }
-                UltracodeSwitch.toggle(serverID: targetServer.id)
-                refreshUltracode()
-            }
-        }
-        for chip in [target, dial.button, ultracode.widget, attach, screenChip] {
+        for chip in [target, dial.button, attach, screenChip] {
             gtk_box_append(ptr(aim), chip)
         }
         let slack = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
@@ -267,8 +246,6 @@ final class QuickAskWindow: @unchecked Sendable {
         gtk_box_append(ptr(aim), slack)
         gtk_widget_set_valign(vimBadge, GTK_ALIGN_CENTER)
         gtk_box_append(ptr(aim), vimBadge)
-
-        refreshUltracode()
 
         let head = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 10)
         Gtk.addClass(head, "qa-head")

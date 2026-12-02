@@ -14,23 +14,23 @@ extension ChatPane {
     /// A chat whose machine is known by name can hand a task to that machine's dispatcher.
     var supportsDelegate: Bool { entry.map { !$0.host.isEmpty } ?? false }
 
-    /// Whether this chat's machine keeps ultracode as a switch at all.
+    /// Whether this chat's machine takes ultracode at all — as the level the dial offers last.
     var supportsUltracode: Bool { backend.map { UltracodeSwitch.supports($0.agentType) } ?? false }
 
     /// The machine's ultracode switch as this device last left it.
     var ultracodeIsOn: Bool { entry.map { UltracodeSwitch.isOn(serverID: $0.profileID) } ?? false }
 
+    /// The level and the switch are one fact: the level is what a send reads before it puts the
+    /// word in front of a prompt, so choosing a level on a machine that answers the word writes
+    /// the bit this chat then sends with.
+    func rememberUltracode(_ level: String?) {
+        guard supportsUltracode, let entry else { return }
+        UltracodeSwitch.set(level == Ultracode.effortLevel, serverID: entry.profileID)
+    }
+
     /// The catalog a composer offers here: the server's own, plus the words this app answers.
     var composerCommands: [AgentCommand] {
         CommandCatalogStore.forComposer(commands, supportsDesign: supportsDesign, supportsDelegate: supportsDelegate)
-    }
-
-    /// Flips this machine's switch. The word is this app's to put in front of what it sends, so
-    /// nothing goes to the server for it.
-    @discardableResult
-    func toggleUltracode() -> Bool {
-        guard let entry else { return false }
-        return UltracodeSwitch.toggle(serverID: entry.profileID)
     }
 
     /// Opens the packet composer on this chat's machine, with the words as the goal and the chat's

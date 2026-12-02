@@ -364,20 +364,6 @@ extension ChatPane {
                     rows: [(title: ScheduleWords.askLaterMenu, detail: Localized.text("alt+⏎"), action: later)])
             }
         }
-        let capsule = UltracodeCapsule()
-        capsule.isOn = ultracodeIsOn
-        capsule.onPress = { [weak self] in
-            Gtk.onMain { [weak self] in
-                guard let self else { return }
-                self.toggleUltracode()
-                capsule.isOn = self.ultracodeIsOn
-                self.refreshUltracodeAura()
-            }
-        }
-        gtk_widget_set_visible(capsule.widget, supportsUltracode ? 1 : 0)
-        ultracodeCapsule = capsule
-        gtk_box_append(ptr(row), capsule.widget)
-
         gtk_box_append(ptr(row), sendButton)
 
         let stop = ChatChips.content(glyph: "■", word: Localized.text("Stop"), tone: .danger)

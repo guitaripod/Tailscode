@@ -98,7 +98,6 @@ final class ChatPane: @unchecked Sendable {
     var commandWidth: Int32 = 0
     var attachWidth: Int32 = 0
     var dial: DialPill?
-    var ultracodeCapsule: UltracodeCapsule?
     var stripRow: UnsafeMutablePointer<GtkWidget>?
     /// The mode badge and the machine and project, kept together so they move as one: beside the
     /// pill while the strip has room, on `placeLine` above it when it does not.

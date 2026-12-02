@@ -40,11 +40,6 @@ extension ChatPane {
                 ("/delegate", CommandCatalogStore.delegateCommand.details,
                  { [weak self] in Gtk.onMain { [weak self] in self?.handOff(goal: "") } }))
         }
-        if supportsUltracode {
-            rows.append(
-                (UltracodeSwitch.word, UltracodeSwitch.details(on: ultracodeIsOn),
-                 { [weak self] in Gtk.onMain { [weak self] in self?.toggleUltracode() } }))
-        }
         for command in commands
         where command.name != "compact" && command.name != "goal"
             && !(supportsDesign && command.name == SlashDispatch.designWord)

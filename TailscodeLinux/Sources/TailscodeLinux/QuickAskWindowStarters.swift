@@ -29,13 +29,18 @@ extension QuickAskWindow {
     /// How hard the machine is asked to think, which is half of what a question costs and the
     /// other half of the aim: the levels are the picked model's own where the catalog names them
     /// and the agent's otherwise, and a pick is the quick ask's own memory on that server rather
-    /// than the machine's — the same bargain the model chip strikes.
+    /// than the machine's — the same bargain the model chip strikes. Ultracode is the last rung on
+    /// a machine that answers the word, as it is in the chat's own dial.
     func effortOptions() -> [String] {
         let server = targetServer
-        return ModelEffort.options(
+        var levels = ModelEffort.options(
             models: ModelCatalogStore.cached(server.id),
             selection: QuickAskDefaults.model(forProfileID: server.id),
             agentOptions: agentEfforts[server.id] ?? [])
+        if supportsUltracode, !levels.contains(Ultracode.effortLevel) {
+            levels.append(Ultracode.effortLevel)
+        }
+        return levels
     }
 
     /// A model whose levels are its own can make the level already picked unrunnable. The aim
@@ -52,9 +57,20 @@ extension QuickAskWindow {
     /// next nudge — while a level set any other way hands the caret back to the question.
     func setEffort(_ level: String?, on profileID: String, refocus: Bool = true) {
         QuickAskDefaults.recordEffort(level, forProfileID: profileID)
+        rememberUltracode(level, on: profileID)
         refreshTarget()
         if refocus { editor.focus() }
         AppLog.write(.ui, "ASK effort=\(level ?? "server")")
+    }
+
+    /// The machine's switch and its level are one fact: the send path reads the bit before it
+    /// puts the word in front of a question, so the level chosen here is what later questions on
+    /// this machine carry.
+    func rememberUltracode(_ level: String?, on profileID: String) {
+        guard let server = servers.first(where: { $0.id == profileID }),
+            UltracodeSwitch.supports(server.backend)
+        else { return }
+        UltracodeSwitch.set(level == Ultracode.effortLevel, serverID: profileID)
     }
 
     /// Vim is the composer's, so it is the quick ask's: the same engine, the same badge, the same

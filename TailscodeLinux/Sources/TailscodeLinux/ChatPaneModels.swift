@@ -232,13 +232,19 @@ extension ChatPane {
 
     /// Effort is a property of the model on servers whose catalog says so; the backend-wide list
     /// is the fallback for agents where every model takes the same levels. The rule is Core's, so
-    /// what this offers and what the phone offers for the same model can never differ.
+    /// what this offers and what the phone offers for the same model can never differ. Ultracode
+    /// is the ladder's last rung on a machine whose agent answers the word, which is why it is a
+    /// level of this dial rather than a control of its own.
     func effortOptions() -> [String] {
-        ModelEffort.options(
+        var levels = ModelEffort.options(
             models: models,
             selection: chosenModel
                 ?? activeModelID.map { ModelSelection(providerID: "server", modelID: $0) },
             agentOptions: backend?.reasoningEffortOptions ?? [])
+        if supportsUltracode, !levels.contains(Ultracode.effortLevel) {
+            levels.append(Ultracode.effortLevel)
+        }
+        return levels
     }
 
     /// What the picked model can be handed. A capability is the model's far more often than the
@@ -350,6 +356,7 @@ extension ChatPane {
 
     func setChosenEffort(_ level: String?) {
         chosenEffort = level
+        rememberUltracode(level)
         if let entry {
             EffortPreferenceStore.recordPick(
                 level, sessionKey: Self.preferenceKey(entry), contextID: entry.profileID)
@@ -364,13 +371,12 @@ extension ChatPane {
         "\(entry.profileID)/\(entry.session.id)"
     }
 
+    /// The light the box wears: lit by the level the chat runs at, by the word in a draft, and by
+    /// a turn already sent with it — the aura is Core's, so every client agrees on what counts as
+    /// ultracode happening.
     func refreshUltracodeAura() {
-        if let capsule = ultracodeCapsule {
-            gtk_widget_set_visible(capsule.widget, supportsUltracode ? 1 : 0)
-            capsule.isOn = supportsUltracode && ultracodeIsOn
-        }
         let was = editor.auraActive
-        editor.setAura(effort: chosenEffort, inFlight: ultracodeInFlight, on: ultracodeIsOn)
+        editor.setAura(effort: chosenEffort, inFlight: ultracodeInFlight)
         if editor.auraActive != was { host?.refreshOrb() }
     }
 

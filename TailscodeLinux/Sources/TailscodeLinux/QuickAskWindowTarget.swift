@@ -236,6 +236,7 @@ extension QuickAskWindow {
         }
         if case .set(let level) = effort {
             QuickAskDefaults.recordEffort(level, forProfileID: profileID)
+            rememberUltracode(level, on: profileID)
         }
         if pick.selection != nil || pick.isElsewhere,
             let index = servers.firstIndex(where: { $0.id == pick.profileID })
@@ -243,7 +244,6 @@ extension QuickAskWindow {
             retarget(to: index)
         }
         refreshTarget()
-        refreshUltracode()
         if let notice { setHint(notice) }
         editor.focus()
     }
