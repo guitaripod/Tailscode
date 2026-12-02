@@ -33,7 +33,8 @@ struct BetaTests {
             #expect(!card.works.isEmpty)
             #expect(!card.rough.isEmpty)
             #expect(!card.reportName.isEmpty)
-            #expect(card.spoken.hasPrefix(BetaWords.label))
+            #expect(card.spoken.hasPrefix(feature.stage.label))
+            #expect(card.stage == feature.stage)
             #expect(card.spoken.contains(card.name))
             #expect(card.paragraphs.allSatisfy { !$0.isEmpty })
         }
@@ -41,10 +42,14 @@ struct BetaTests {
 
     @Test("The catalog holds delegate, the call and masters")
     func catalogCases() {
-        #expect(BetaFeature.allCases == [.delegate, .voiceCall, .masters])
+        #expect(BetaFeature.allCases == [.delegate, .voiceCall, .masters, .device])
         #expect(BetaFeature.voiceCall.card.title == "Calls are in beta")
         #expect(BetaFeature.voiceCall.card.paragraphs.count == 3)
         #expect(BetaFeature.voiceCall.card.rough.count == 5)
+        #expect(BetaFeature.device.stage == .alpha)
+        #expect(BetaFeature.device.card.title == "The iPhone Duo is in alpha")
+        #expect(BetaWords.badge == "BETA")
+        #expect(BetaFeature.device.card.stage.badge == "ALPHA")
     }
 
     @Test("The call's card says it listens and types, that it does not talk back, and takes its GPU figure from the requirement")

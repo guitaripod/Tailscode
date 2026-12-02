@@ -63,6 +63,7 @@ final class StudioSheet: @unchecked Sendable {
     private var forgePane: ForgePane?
     private var devicePane: PreviewPane?
     private var deviceTarget: PreviewTarget?
+    private var deviceAlpha: BetaBadge?
     private let devicePill = Gtk.label("iPhone Duo", css: "studio-device-pill", selectable: false)
     private var noticeEnds: Date?
     private var imageObserver: NSObjectProtocol?
@@ -166,6 +167,12 @@ final class StudioSheet: @unchecked Sendable {
 
         let trailing = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
         gtk_widget_set_valign(trailing, GTK_ALIGN_CENTER)
+        let alpha = BetaBadge(feature: .device) { [weak self] in
+            guard let self else { return [] }
+            return [self.deviceTarget?.address ?? "No Mac", self.devicePane?.summary ?? "not open"]
+        }
+        deviceAlpha = alpha
+        gtk_box_append(ptr(trailing), alpha.widget)
         gtk_box_append(ptr(trailing), queue)
         Gtk.connect(UnsafeMutableRawPointer(done), "clicked") { [weak self] in
             Gtk.onMain { [weak self] in self?.dismiss() }

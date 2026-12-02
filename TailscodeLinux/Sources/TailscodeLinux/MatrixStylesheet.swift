@@ -451,6 +451,16 @@ struct MatrixStylesheet {
         .beta-badge:hover { background-color: alpha(\(special), 0.26); }
         .beta-badge:focus-visible { outline: 2px solid \(special); outline-offset: 2px; }
         .beta-badge-static, .beta-badge-static:hover { background-color: alpha(\(special), 0.14); }
+        .beta-badge-alpha {
+            color: \(warn);
+            background-color: alpha(\(warn), 0.14);
+            border-color: alpha(\(warn), 0.55);
+        }
+        .beta-badge-alpha:hover { background-color: alpha(\(warn), 0.26); }
+        .beta-badge-alpha:focus-visible { outline: 2px solid \(warn); outline-offset: 2px; }
+        .beta-badge-alpha.beta-badge-static, .beta-badge-alpha.beta-badge-static:hover {
+            background-color: alpha(\(warn), 0.14);
+        }
         .beta-card-title { \(t(.panelTitle)) color: \(text); }
         .beta-card-lead { \(t(.panelDetail)) color: \(text); }
         .beta-card-body { \(t(.panelDetail)) color: \(textDim); }

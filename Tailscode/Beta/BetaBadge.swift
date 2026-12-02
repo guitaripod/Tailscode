@@ -37,7 +37,7 @@ final class BetaBadge: UIControl {
         layer.borderWidth = 1
         layer.masksToBounds = true
         label.attributedText = NSAttributedString(
-            string: BetaWords.badge, attributes: [.font: Self.font, .kern: 1.1])
+            string: feature.stage.badge, attributes: [.font: Self.font, .kern: 1.1])
         label.adjustsFontForContentSizeCategory = true
         symbol.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 9, weight: .bold)
         symbol.contentMode = .center
@@ -129,7 +129,9 @@ final class BetaBadge: UIControl {
     }
 
     private func paint() {
-        let tint = Theme.Color.special
+        symbol.image = UIImage(
+            systemName: feature.stage == .alpha ? "exclamationmark.triangle.fill" : "sparkles")
+        let tint = feature.stage == .alpha ? Theme.Color.warning : Theme.Color.special
         backgroundColor = tint.withAlphaComponent(0.14)
         layer.borderColor = tint.withAlphaComponent(0.45).cgColor
         label.textColor = tint

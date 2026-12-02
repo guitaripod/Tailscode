@@ -76,6 +76,10 @@ final class PreviewViewController: UIViewController {
     private let topSubtitle = UILabel()
     private let closeButton = UIButton(type: .system)
     private let moreButton = UIButton(type: .system)
+    private lazy var deviceBadge = BetaBadge(feature: .device) { [weak self] in
+        guard let self else { return [] }
+        return [self.slot.state.line, self.slot.target?.address ?? "No Mac"]
+    }
     private let pillGlass = Theme.Glass.view(interactive: true)
     private let homeButton = UIButton(type: .system)
     private let shotButton = UIButton(type: .system)
@@ -350,7 +354,7 @@ final class PreviewViewController: UIViewController {
         identity.spacing = Theme.Spacing.s
         identity.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        let row = UIStackView(arrangedSubviews: [closeButton, identity, moreButton])
+        let row = UIStackView(arrangedSubviews: [closeButton, identity, deviceBadge, moreButton])
         row.alignment = .center
         row.spacing = Theme.Spacing.s
         row.translatesAutoresizingMaskIntoConstraints = false

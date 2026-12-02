@@ -6,13 +6,59 @@ public enum BetaFeature: String, Sendable, CaseIterable {
     case delegate
     case voiceCall
     case masters
+    case device
+
+    /// Alpha is the stage before beta: the mark says the feature is here to be looked at, not
+    /// relied on. One catalog, two capsules.
+    public enum Stage: String, Sendable {
+        case beta
+        case alpha
+
+        public var badge: String { Localized.text(rawValue.uppercased()) }
+        public var label: String { Localized.text(rawValue.capitalized) }
+        public var spoken: String { Localized.text("%@.", label) }
+    }
+
+    public var stage: Stage {
+        self == .device ? .alpha : .beta
+    }
 
     public var card: BetaCard {
         switch self {
         case .delegate: return Self.delegateCard
         case .voiceCall: return Self.voiceCallCard
         case .masters: return Self.mastersCard
+        case .device: return Self.deviceCard
         }
+    }
+
+    private static var deviceCard: BetaCard {
+        BetaCard(
+            name: Localized.text("iPhone Duo"), symbol: "iphone", glyph: "▯",
+            title: Localized.text("The iPhone Duo is in alpha"),
+            lead: Localized.text("The Mac's own Duo, with your apps and data — early, and not yet a daily driver."),
+            paragraphs: [
+                Localized.text(
+                    "This is the Mac's real iPhone Duo simulator, not a picture of one. Opening the tool takes over that device and streams it to the Studio, so the apps already installed there — and their data — are the ones you use. The Mac has to be awake and reachable on the tailnet."),
+                Localized.text(
+                    "Alpha means the seams still show. The input path is live, but a 60 Hz simulator and a 60 fps picture set the ceiling; gestures, keys and hardware buttons are still being tuned; and a physical iPhone is a different lane."),
+                Localized.text(
+                    "Use it to try the device and its controls, not to trust it with work you cannot redo. When something is wrong, the Mac's previewd log has the whole story."),
+            ],
+            works: [
+                Localized.text("The Mac's default Duo, with its own apps and data"),
+                Localized.text("Live touch, Home, Switcher, Lock, volume, Siri and the side button"),
+                Localized.text("Turn, Pose and the 0–180° fold slider"),
+            ],
+            rough: [
+                Localized.text("60 fps at most; the simulator does not expose 120"),
+                Localized.text("Gestures, keys and hardware buttons are still being tuned"),
+                Localized.text("A physical iPhone is not this lane; this is the Duo simulator"),
+                Localized.text("The Mac must be awake and on the tailnet"),
+            ],
+            changes: [],
+            reportName: Localized.text("the Mac's previewd log"),
+            stage: .alpha)
     }
 
     private static var delegateCard: BetaCard {
@@ -128,11 +174,12 @@ public struct BetaCard: Sendable, Equatable {
     public let changes: [BetaChange]
     /// Where the feature's log lives, in words a person can act on.
     public let reportName: String
+    public let stage: BetaFeature.Stage
 
     public init(
         name: String, symbol: String, glyph: String, title: String, lead: String,
         paragraphs: [String], works: [String], rough: [String], changes: [BetaChange],
-        reportName: String
+        reportName: String, stage: BetaFeature.Stage = .beta
     ) {
         self.name = name
         self.symbol = symbol
@@ -144,10 +191,11 @@ public struct BetaCard: Sendable, Equatable {
         self.rough = rough
         self.changes = changes
         self.reportName = reportName
+        self.stage = stage
     }
 
     /// What a screen reader hears where a sighted person sees the capsule.
     public var spoken: String {
-        Localized.text("Beta. %@ is new; open this to read what that means.", name)
+        Localized.text("%@. %@ is new; open this to read what that means.", stage.label, name)
     }
 }

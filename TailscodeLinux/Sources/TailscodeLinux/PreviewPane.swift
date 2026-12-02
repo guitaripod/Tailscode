@@ -175,7 +175,15 @@ final class PreviewPane: @unchecked Sendable {
         gtk_box_append(ptr(hero), welcomeDevice())
         let copy = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
         gtk_widget_set_valign(copy, GTK_ALIGN_CENTER)
+        gtk_widget_set_hexpand(copy, 1)
         let heading = Gtk.label(Localized.text("Preview"), css: "preview-welcome-title", selectable: false)
+        let alpha = BetaBadge(feature: .device) { [weak self] in
+            guard let self else { return [] }
+            return [self.slot.state.line, self.slot.target?.address ?? "No Mac"]
+        }
+        let badgeRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+        gtk_widget_set_halign(badgeRow, GTK_ALIGN_START)
+        gtk_box_append(ptr(badgeRow), alpha.widget)
         let subtitle = Gtk.label(
             Localized.text("The Mac's apps, and its iPhone Duo, on this screen."),
             css: "preview-welcome-sub", wrap: true, selectable: false)
@@ -184,7 +192,7 @@ final class PreviewPane: @unchecked Sendable {
             Localized.text("Real touch, real buttons. Over Tailscale."),
             css: "preview-welcome-note", wrap: true, selectable: false)
         Self.capWidth(note, 32)
-        for child in [heading, subtitle, note] { gtk_box_append(ptr(copy), child) }
+        for child in [heading, badgeRow, subtitle, note] { gtk_box_append(ptr(copy), child) }
         gtk_box_append(ptr(hero), copy)
 
         let card = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)

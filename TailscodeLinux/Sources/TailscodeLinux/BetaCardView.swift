@@ -59,7 +59,7 @@ final class BetaCardView: @unchecked Sendable {
     ) {
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 12)
         for block in BetaCardLayout.blocks(for: card, freshness: freshness) {
-            gtk_box_append(ptr(column), Self.view(of: block))
+            gtk_box_append(ptr(column), Self.view(of: block, stage: card.stage))
         }
         let scroller = Gtk.boundedScroller(column, minimum: 0, maximum: 680)
         Gtk.margins(column, top: 14, bottom: 6, leading: 16, trailing: 16)
@@ -73,6 +73,7 @@ final class BetaCardView: @unchecked Sendable {
         gtk_box_append(ptr(actions), gotIt)
 
         widget = Gtk.groupBox(GTK_ORIENTATION_VERTICAL, spacing: 0, spoken: card.title)
+        Gtk.addClass(widget, card.stage == .alpha ? "beta-card-alpha" : "beta-card-beta")
         gtk_widget_set_size_request(widget, Self.width, -1)
         gtk_box_append(ptr(widget), scroller)
         gtk_box_append(ptr(widget), Gtk.hairline())
@@ -98,14 +99,16 @@ final class BetaCardView: @unchecked Sendable {
 
     var text: String { Gtk.spokenText(of: widget) }
 
-    private static func view(of block: BetaCardLayout.Block) -> UnsafeMutablePointer<GtkWidget> {
+    private static func view(
+        of block: BetaCardLayout.Block, stage: BetaFeature.Stage
+    ) -> UnsafeMutablePointer<GtkWidget> {
         switch block {
         case .title(let title):
             let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
             let label = Gtk.label(title, css: "beta-card-title", wrap: true, selectable: false)
             gtk_widget_set_hexpand(label, 1)
             gtk_box_append(ptr(row), label)
-            gtk_box_append(ptr(row), mark())
+            gtk_box_append(ptr(row), mark(stage))
             return row
         case .lead(let lead):
             return body(lead, css: "beta-card-lead")
@@ -120,12 +123,13 @@ final class BetaCardView: @unchecked Sendable {
 
     /// The same capsule the title wears elsewhere, still: the card is where it is read, not where it
     /// is announced.
-    private static func mark() -> UnsafeMutablePointer<GtkWidget> {
+    private static func mark(_ stage: BetaFeature.Stage) -> UnsafeMutablePointer<GtkWidget> {
         let capsule = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         Gtk.addClass(capsule, "beta-badge")
+        Gtk.addClass(capsule, stage == .alpha ? "beta-badge-alpha" : "beta-badge-static")
         Gtk.addClass(capsule, "beta-badge-static")
         gtk_widget_set_valign(capsule, GTK_ALIGN_CENTER)
-        let label = Gtk.label(BetaWords.badge, selectable: false)
+        let label = Gtk.label(stage.badge, selectable: false)
         gtk_label_set_ellipsize(op(label), PANGO_ELLIPSIZE_NONE)
         gtk_box_append(ptr(capsule), label)
         tailscode_set_accessible_hidden(capsule, 1)

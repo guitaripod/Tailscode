@@ -64,7 +64,7 @@ extension MainWindow {
             let delegate = presentDelegate(host: demo)
             delegate.openBetaCard()
             line = delegate.betaReading
-        case .voiceCall, .masters:
+        case .voiceCall, .masters, .device:
             let preview = BetaPreviewWindow.present(feature: feature, parent: parent)
             preview.badge.open()
             line = preview.badge.line

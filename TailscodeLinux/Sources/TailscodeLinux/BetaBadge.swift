@@ -32,12 +32,13 @@ final class BetaBadge: @unchecked Sendable {
         self.reportLines = reportLines
         capsule = tailscode_box_new_with_role(GTK_ORIENTATION_HORIZONTAL, 0, GTK_ACCESSIBLE_ROLE_BUTTON)!
         Gtk.addClass(capsule, "beta-badge")
+        if feature.stage == .alpha { Gtk.addClass(capsule, "beta-badge-alpha") }
         gtk_widget_set_valign(capsule, GTK_ALIGN_CENTER)
         gtk_widget_set_cursor_from_name(capsule, "pointer")
         gtk_widget_set_focusable(capsule, 1)
         gtk_widget_set_hexpand(capsule, 0)
         tailscode_set_accessible_label(capsule, feature.card.spoken)
-        let label = Gtk.label(BetaWords.badge, selectable: false)
+        let label = Gtk.label(feature.stage.badge, selectable: false)
         gtk_label_set_ellipsize(op(label), PANGO_ELLIPSIZE_NONE)
         gtk_box_append(ptr(capsule), label)
 
@@ -207,7 +208,9 @@ final class BetaBadge: @unchecked Sendable {
 
     private func paint(_ progress: Double) {
         lastPainted = progress
-        let ink = PresenceRGB(hex: MatrixTheme.palette.special) ?? PresenceRGB(red: 0.5, green: 0.4, blue: 0.8)
+        let ink = PresenceRGB(
+            hex: feature.stage == .alpha ? MatrixTheme.palette.warn : MatrixTheme.palette.special)
+            ?? PresenceRGB(red: 0.5, green: 0.4, blue: 0.8)
         let rgb = [ink.red, ink.green, ink.blue]
         rgb.withUnsafeBufferPointer { tailscode_sheen_set(sheen, progress, $0.baseAddress, 0.4) }
     }

@@ -118,7 +118,10 @@ extension SelfTest {
             let card = feature.card
             let view = BetaCardView(card: card, freshness: .unseen, onCopy: {}, onClose: {})
             let text = view.text
-            let required = [card.title, card.lead, BetaWords.badge, BetaWords.solid, BetaWords.rough, BetaWords.copyReport, BetaWords.gotIt]
+            let required = [
+                card.title, card.lead, feature.stage.badge, BetaWords.solid, BetaWords.rough,
+                BetaWords.copyReport, BetaWords.gotIt,
+            ]
                 + card.paragraphs + card.works + card.rough
             for word in required {
                 try expect(text.contains(word), "\(feature.rawValue): the card shows \"\(word.prefix(32))\"")
