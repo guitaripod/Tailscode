@@ -157,6 +157,14 @@ public enum SelfTest {
         }
 
         do {
+            let checks = try checkQuickAskTerminal()
+            report("quick ask terminal: \(checks) claims hold: the aim row offers a shell, the chip raises it from the foot at Core's share, the list and the foot stay where they were, and a second press puts it away")
+        } catch {
+            report("quick ask terminal: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkQuickAskActions()
             report("quick ask actions: \(checks) claims hold: written actions lead, an action's aim lasts one question, {session} lists the chats and names the pick, a question put off keeps its aim")
         } catch {

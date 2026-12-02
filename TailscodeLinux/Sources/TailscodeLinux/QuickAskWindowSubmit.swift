@@ -205,6 +205,8 @@ extension QuickAskWindow {
         catalogWatch?.cancel()
         catalogWatch = nil
         completion?.dismiss()
+        terminal.lowerNow()
+        gtk_widget_remove_css_class(terminalChip, "qa-terminal-on")
         gtk_menu_button_popdown(op(target))
         gtk_menu_button_popdown(op(dial.button))
         gtk_popover_popdown(ptr(dial.dial.popover))

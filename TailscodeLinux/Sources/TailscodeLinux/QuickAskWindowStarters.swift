@@ -434,11 +434,14 @@ extension QuickAskWindow {
     /// One line of keys for the box as it is, and on its far end the chord that opens the card
     /// from anywhere.
     func renderFooter() {
-        let keys = QuickAskFooter.keys(
-            platform: .linux, typing: isTyping,
-            party: QuickAskParty.targets(partyInputs().cards).count > 1,
-            screen: surface.screen && abilities.vision, verbs: picks.count)
-            + [QuickAskFooter.Key(keys: "esc", word: Localized.text("close"))]
+        let keys =
+            terminal.isUp
+            ? QuickAskFooter.shell(platform: .linux)
+            : QuickAskFooter.keys(
+                platform: .linux, typing: isTyping,
+                party: QuickAskParty.targets(partyInputs().cards).count > 1,
+                screen: surface.screen && abilities.vision, verbs: picks.count)
+                + [QuickAskFooter.Key(keys: "esc", word: Localized.text("close"))]
         gtk_label_set_text(op(chord), Self.chordNote())
         guard keys != footShown else { return }
         footShown = keys

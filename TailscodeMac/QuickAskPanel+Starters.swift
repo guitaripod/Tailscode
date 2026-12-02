@@ -181,11 +181,13 @@ extension QuickAskPanel {
     /// from anywhere.
     func renderFooter() {
         let keys =
-            QuickAskFooter.keys(
+            terminalUp
+            ? QuickAskFooter.shell(platform: .apple)
+            : QuickAskFooter.keys(
                 platform: .apple, typing: isTyping,
                 party: QuickAskParty.targets(partyCards()).count > 1,
                 screen: surface.screen && abilities.vision, verbs: picks.count)
-            + [QuickAskFooter.Key(keys: "esc", word: Localized.text("close"))]
+                + [QuickAskFooter.Key(keys: "esc", word: Localized.text("close"))]
         if keys != footShown {
             footShown = keys
             footKeys.arrangedSubviews.forEach { $0.removeFromSuperview() }

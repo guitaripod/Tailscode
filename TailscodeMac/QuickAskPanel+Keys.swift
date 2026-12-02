@@ -30,6 +30,11 @@ extension QuickAskPanel {
             guard let self, event.window === self, !self.asking, !self.editor.isComposing else {
                 return event
             }
+            if self.terminalDrawerActive {
+                if self.handleTerminalKey(event, context: .terminal) { return nil }
+                return event
+            }
+            if self.handleTerminalKey(event, context: .insert) { return nil }
             let flags = event.modifierFlags
             let control = flags.contains(.control)
             let shift = flags.contains(.shift)
@@ -73,6 +78,7 @@ extension QuickAskPanel {
         }
         releaseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyUp, .flagsChanged]) { [weak self] event in
             guard let self, event.window === self else { return event }
+            if self.terminalDrawerActive { return event }
             self.dictation.keyReleased(keyCode: event.type == .keyUp ? event.keyCode : nil, flags: event.modifierFlags)
             return event
         }

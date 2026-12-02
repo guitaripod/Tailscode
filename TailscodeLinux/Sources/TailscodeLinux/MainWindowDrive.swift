@@ -307,6 +307,11 @@ extension MainWindow {
             self.summonQuickAsk()
         case "asktype":
             QuickAskWindow.open?.driveType(argument)
+        case "askterminal":
+            QuickAskWindow.open?.toggleTerminal()
+        case "askterminalread":
+            let words = QuickAskWindow.open?.terminal.diagnostics ?? "-"
+            FileHandle.standardOutput.write(Data("ASKTERM \(words)\n".utf8))
         case "askgo":
             QuickAskWindow.open?.driveGo()
         case "askstarter":

@@ -265,6 +265,21 @@ public enum QuickAskFooter {
         if screen { keys.append(Key(keys: apple ? "⌘⇧S" : "alt+S", word: Localized.text("screen"))) }
         return keys
     }
+
+    /// What the foot says while the shell has the keyboard: the one chord that puts it away, and
+    /// on the Mac the escape that does the same. The list's own keys are the shell's here, so a
+    /// line about choosing and running a question would be a lie.
+    public static func shell(platform: SummonPlatform) -> [Key] {
+        var keys = [
+            Key(
+                keys: platform == .apple ? "⌃⇧T" : "ctrl+shift+t",
+                word: Localized.text("close the terminal"))
+        ]
+        if platform == .apple {
+            keys.append(Key(keys: "esc", word: Localized.text("the question")))
+        }
+        return keys
+    }
 }
 
 public enum QuickAskMenuWords {

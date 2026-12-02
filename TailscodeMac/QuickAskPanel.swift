@@ -63,6 +63,10 @@ final class QuickAskPanel: NSPanel {
     let status = NSTextField(wrappingLabelWithString: "")
     let starters = NSStackView()
     let listScroll = NSScrollView()
+    /// What the list and the terminal's drawer share: the drawer rises over the list rather than
+    /// moving it, so a question and its foot of keys stay exactly where they were.
+    let listWell = NSView()
+    let terminalChip = SymbolChip()
     let listRule = NSBox()
     let footKeys = NSStackView()
     let chordLabel = NSTextField(labelWithString: "")
@@ -122,6 +126,14 @@ final class QuickAskPanel: NSPanel {
     var partyPopover: PartyPopover?
     var makeRoomPopover: PartyPopover?
     var partyClosedAt: Date?
+    /// The shell, built the first time the aim's Terminal chip is pressed and put down with the
+    /// panel. While it is up its drawer covers the list from the foot rather than moving it.
+    var terminalDrawer: QuickAskTerminalDrawer?
+    var terminalUp = false
+    var terminalHeightConstraint: NSLayoutConstraint?
+    /// Which raise the slide-down belongs to, so a drawer opened again before the last one has
+    /// finished going does not let go of the shell it just picked up.
+    var terminalVisit = 0
     var shortcuts = ShortcutSet.load()
     var catalogWatch: Task<Void, Never>?
     var watchedServerID: String?
@@ -222,6 +234,7 @@ final class QuickAskPanel: NSPanel {
         shortcuts = ShortcutSet.load()
         editor.applyPreferences()
         alignHead()
+        terminalDrawer?.applyTypeScale()
         watch()
         restoreDraft()
         clipboard = Self.detectClipboard()
@@ -337,9 +350,20 @@ final class QuickAskPanel: NSPanel {
             starters.trailingAnchor.constraint(equalTo: listScroll.contentView.trailingAnchor),
             starters.topAnchor.constraint(equalTo: listScroll.contentView.topAnchor),
         ])
-        listScroll.setContentHuggingPriority(.init(1), for: .vertical)
-        listScroll.setContentCompressionResistancePriority(.init(1), for: .vertical)
-        listScroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 64).isActive = true
+        listWell.translatesAutoresizingMaskIntoConstraints = false
+        listWell.wantsLayer = true
+        listWell.layer?.masksToBounds = true
+        listWell.addSubview(listScroll)
+        listScroll.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            listScroll.leadingAnchor.constraint(equalTo: listWell.leadingAnchor),
+            listScroll.trailingAnchor.constraint(equalTo: listWell.trailingAnchor),
+            listScroll.topAnchor.constraint(equalTo: listWell.topAnchor),
+            listScroll.bottomAnchor.constraint(equalTo: listWell.bottomAnchor),
+        ])
+        listWell.setContentHuggingPriority(.init(1), for: .vertical)
+        listWell.setContentCompressionResistancePriority(.init(1), for: .vertical)
+        listWell.heightAnchor.constraint(greaterThanOrEqualToConstant: 64).isActive = true
 
         chips.onRemove = { [weak self] id in
             guard let self else { return }
@@ -365,10 +389,19 @@ final class QuickAskPanel: NSPanel {
         field.spacing = 10
         field.setCustomSpacing(6, after: sparkLane)
 
+        terminalChip.symbol = "terminal"
+        terminalChip.text = QuickAskTerminal.chip
+        terminalChip.setAccessibilityLabel(QuickAskTerminal.chip)
+        terminalChip.toolTip = QuickAskTerminal.usage
+        terminalChip.setContentCompressionResistancePriority(.required, for: .horizontal)
+        terminalChip.onTap = { [weak self] in self?.toggleTerminal() }
+
         let slack = NSView()
         slack.setContentHuggingPriority(.init(1), for: .horizontal)
         slack.setContentCompressionResistancePriority(.init(1), for: .horizontal)
-        let aim = NSStackView(views: [machinePill, dialPill, attachButton, screenButton, slack])
+        let aim = NSStackView(views: [
+            machinePill, dialPill, attachButton, screenButton, slack, terminalChip,
+        ])
         aim.orientation = .horizontal
         aim.spacing = 6
 
@@ -395,7 +428,7 @@ final class QuickAskPanel: NSPanel {
         holdMargins(of: foot, around: footKeys)
         chordLabel.centerYAnchor.constraint(equalTo: footKeys.centerYAnchor).isActive = true
 
-        let column = QuickAskDropView(views: [head, listRule, listScroll, footRule, foot])
+        let column = QuickAskDropView(views: [head, listRule, listWell, footRule, foot])
         column.orientation = .vertical
         column.alignment = .leading
         column.distribution = .fill
@@ -407,7 +440,7 @@ final class QuickAskPanel: NSPanel {
         column.onDrop = { [weak self] urls in self?.attach(paths: urls.map(\.path)) }
         column.onDropImage = { [weak self] data in self?.addPastedImage(data) }
         column.registerForDraggedTypes([.fileURL, .png, .tiff])
-        for view in [head, listRule, listScroll, footRule, foot] {
+        for view in [head, listRule, listWell, footRule, foot] {
             view.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
         }
         for view in [field, aim, status] {
@@ -541,6 +574,10 @@ final class QuickAskPanel: NSPanel {
     }
 
     override func cancelOperation(_ sender: Any?) {
+        if terminalUp, terminalDrawer?.ownsFocus(in: self) == true {
+            lowerTerminal()
+            return
+        }
         if menuCursor.index != nil {
             clearSelection()
             return
@@ -592,6 +629,11 @@ final class QuickAskPanel: NSPanel {
         dialPopover?.close()
         partyPopover?.close()
         makeRoomPopover?.close()
+        terminalUp = false
+        terminalVisit += 1
+        terminalChip.accented = false
+        terminalHeightConstraint?.constant = 0
+        terminalDrawer?.lowerNow()
         dismissCompletion()
         commandFetch?.cancel()
         catalogWatch?.cancel()
@@ -684,6 +726,7 @@ final class QuickAskPanel: NSPanel {
     /// belongs to the field, which is where the question is. A number past the lines on show is
     /// left alone rather than reaching for an action nobody can see.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard !terminalDrawerActive else { return super.performKeyEquivalent(with: event) }
         guard !asking, event.modifierFlags.contains(.command) else {
             return super.performKeyEquivalent(with: event)
         }

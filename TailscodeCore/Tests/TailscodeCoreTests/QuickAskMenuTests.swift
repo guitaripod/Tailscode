@@ -120,4 +120,10 @@ struct QuickAskMenuTests {
         let empty = QuickAskFooter.keys(platform: .apple, typing: false, party: false, screen: true, verbs: 0)
         #expect(empty.map(\.keys) == ["↑↓", "↩", "⌘1–9", "⇥", "⌘⇧S"])
     }
+
+    @Test("The shell's footer is the way out of the shell, not a list's keys")
+    func shellFooter() {
+        #expect(QuickAskFooter.shell(platform: .linux).map(\.keys) == ["ctrl+shift+t"])
+        #expect(QuickAskFooter.shell(platform: .apple).map(\.keys) == ["⌃⇧T", "esc"])
+    }
 }

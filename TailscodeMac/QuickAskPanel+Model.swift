@@ -315,6 +315,7 @@ extension QuickAskPanel {
         let able = abilities
         attachButton.isHidden = !(able.attachments || isLocalAim)
         screenButton.isHidden = !(MacScreenGrab.isAvailable && able.vision)
+        refreshTerminalAim()
         refreshAura()
         let kept = attachments.filter { able.accepts(mime: $0.mime) }
         let dropped = attachments.count - kept.count

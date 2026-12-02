@@ -294,6 +294,7 @@ extension QuickAskWindow {
         let able = abilities
         gtk_widget_set_visible(attach, able.attachments || isLocalAim ? 1 : 0)
         gtk_widget_set_visible(screenChip, ScreenGrab.shared.isAvailable && able.vision ? 1 : 0)
+        refreshTerminalAim()
         let kept = attachments.filter { able.accepts(mime: $0.mime) }
         let dropped = attachments.count - kept.count
         attachments = kept

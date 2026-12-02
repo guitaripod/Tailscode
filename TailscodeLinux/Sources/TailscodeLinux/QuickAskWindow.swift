@@ -62,9 +62,14 @@ final class QuickAskWindow: @unchecked Sendable {
     let dial: DialPill
     let attach: UnsafeMutablePointer<GtkWidget>
     let screenChip: UnsafeMutablePointer<GtkWidget>
+    let terminalChip: UnsafeMutablePointer<GtkWidget>
     let send: UnsafeMutablePointer<GtkWidget>
     let chips: UnsafeMutablePointer<GtkWidget>
     let body: UnsafeMutablePointer<GtkWidget>
+    /// What the list and the shell's drawer share: the drawer rises over the list rather than
+    /// moving it, so the question and its foot of keys stay exactly where they were.
+    let terminalWell: UnsafeMutablePointer<GtkWidget>
+    let terminal: QuickAskTerminalDrawer
     let starters: UnsafeMutablePointer<GtkWidget>
     let hint: UnsafeMutablePointer<GtkWidget>
     let footKeys: UnsafeMutablePointer<GtkWidget>
@@ -199,6 +204,10 @@ final class QuickAskWindow: @unchecked Sendable {
         screenChip = Gtk.button(Localized.text("⬚ Screen"), css: ["flat", "qa-chip"]) {
             Gtk.onMain { QuickAskWindow.open?.grabScreen() }
         }
+        terminalChip = Gtk.button("❯ " + QuickAskTerminal.chip, css: ["flat", "qa-chip"]) {
+            Gtk.onMain { QuickAskWindow.open?.toggleTerminal() }
+        }
+        Tip.set(terminalChip, QuickAskTerminal.usage)
         send = Gtk.button("↵", css: ["flat", "ask-send", "qa-send"]) {
             Gtk.onMain { QuickAskWindow.open?.submit() }
         }
@@ -212,6 +221,15 @@ final class QuickAskWindow: @unchecked Sendable {
         gtk_widget_set_vexpand(body, 1)
         gtk_scrolled_window_set_child(op(body), starters)
         Gtk.addClass(body, "qa-body")
+        terminalWell = gtk_overlay_new()!
+        gtk_overlay_set_child(op(terminalWell), body)
+        gtk_widget_set_vexpand(terminalWell, 1)
+        terminal = QuickAskTerminalDrawer()
+        terminal.onClose = { Gtk.onMain { QuickAskWindow.open?.lowerTerminal() } }
+        gtk_overlay_add_overlay(op(terminalWell), terminal.revealer)
+        Gtk.onNotify(UnsafeMutableRawPointer(terminalWell), property: "height") {
+            Gtk.onMain { QuickAskWindow.open?.fitTerminal() }
+        }
         footKeys = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 14)
         chord = Gtk.label("", css: "qa-foot-word", selectable: false)
 
@@ -244,6 +262,8 @@ final class QuickAskWindow: @unchecked Sendable {
         let slack = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         gtk_widget_set_hexpand(slack, 1)
         gtk_box_append(ptr(aim), slack)
+        gtk_widget_set_valign(terminalChip, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(aim), terminalChip)
         gtk_widget_set_valign(vimBadge, GTK_ALIGN_CENTER)
         gtk_box_append(ptr(aim), vimBadge)
 
@@ -262,7 +282,7 @@ final class QuickAskWindow: @unchecked Sendable {
         gtk_box_append(ptr(foot), chord)
 
         gtk_box_append(ptr(card), head)
-        gtk_box_append(ptr(card), body)
+        gtk_box_append(ptr(card), terminalWell)
         gtk_box_append(ptr(card), foot)
         editor.carryModeOn(field)
         stage = QuickAskStage(window: window, card: card, parent: parent)
@@ -298,10 +318,24 @@ final class QuickAskWindow: @unchecked Sendable {
             }
         }
         Gtk.onKeyRelease(window) { [weak self] keyval, _ in
-            Gtk.onMain { [weak self] in self?.dictation.keyReleased(keyval: keyval) }
+            Gtk.onMain { [weak self] in
+                guard let self, !self.terminal.ownsFocus(in: self.window) else { return }
+                self.dictation.keyReleased(keyval: keyval)
+            }
         }
         Gtk.onKey(window) { [weak self] keyval, state in
             guard let self else { return false }
+            if self.terminal.ownsFocus(in: self.window) {
+                if self.terminalChord(keyval: keyval, state: state, context: .terminal) {
+                    self.toggleTerminal()
+                    return true
+                }
+                return false
+            }
+            if self.terminalChord(keyval: keyval, state: state, context: .insert) {
+                self.toggleTerminal()
+                return true
+            }
             if self.handleDictationKey(keyval: keyval, state: state) { return true }
             let control = state & KeyChord.controlMask != 0
             let shift = state & Keymap.shift != 0

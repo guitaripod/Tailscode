@@ -157,6 +157,8 @@ extension SelfTest {
             case "sheet": report("studio sheet: \(try checkStudioSheet()) claims hold")
             case "notes": report("transcript notes: \(try checkTranscriptNotes()) claims hold")
             case "quickask": report("quick ask party: \(try checkQuickAskParty()) claims hold")
+            case "quickaskterminal":
+                report("quick ask terminal: \(try checkQuickAskTerminal()) claims hold")
             case "quickaskactions": report("quick ask actions: \(try checkQuickAskActions()) claims hold")
             case "keyboard": report("keyboard: \(try checkKeyboardRebind()) claims hold")
             case "agent": report("background agent: \(try checkBackgroundAgent()) claims hold")

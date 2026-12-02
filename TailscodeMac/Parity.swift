@@ -338,6 +338,7 @@ enum ParityManifest {
         case .quickAskActions: return .implemented("QuickAskActionSheet")
         case .quickAskParty: return .implemented("mintParty")
         case .quickAskLater: return .implemented("askDueLater")
+        case .quickAskTerminal: return .implemented("QuickAskTerminalDrawer")
         case .quickAskScreen:
             return .varies(
                 direct: .implemented("MacScreenGrab"),

@@ -236,6 +236,7 @@ enum ParityManifest {
         case .quickAskParty: return .implemented("submitToParty")
         case .quickAskScreen: return .implemented("ScreenGrab")
         case .quickAskLater: return .implemented("askDueLater")
+        case .quickAskTerminal: return .implemented("QuickAskTerminalDrawer")
         case .summonAnywhere: return .implemented("Summon")
         case .spokenAsk: return .notApplicable("a Linux desktop has no system voice assistant or automation layer an app can offer an action to; the question is reached from anywhere by the summon chord instead")
         case .designBoards: return .implemented("DesignBoardWindow")

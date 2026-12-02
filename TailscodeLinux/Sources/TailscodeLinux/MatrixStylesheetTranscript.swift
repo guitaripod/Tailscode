@@ -418,6 +418,22 @@ extension MatrixStylesheet {
         .qa-suggest-chip .ask-keycap { padding: 0 4px; }
         .qa-status { \(t(.hint)) color: \(accent); padding: 0 2px; }
         .qa-body { border-top: 1px solid alpha(\(rule), 0.9); }
+        .qa-terminal-on {
+            color: \(accent);
+            border-color: alpha(\(accent), 0.65);
+            background-color: alpha(\(accent), 0.08);
+        }
+        .qa-term { background-color: \(canvas); border-top: 1px solid alpha(\(rule), 0.9); }
+        .qa-term-close {
+            min-width: 22px;
+            min-height: 22px;
+            padding: 0;
+            border-radius: 999px;
+            color: \(textDim);
+            background-color: alpha(\(canvas), 0.62);
+            box-shadow: none;
+        }
+        .qa-term-close:hover { color: \(accent); }
         .qa-list { padding: 6px 10px 10px 10px; }
         .qa-copied {
             margin: 8px 2px 4px 2px;

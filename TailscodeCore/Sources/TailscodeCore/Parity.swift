@@ -247,6 +247,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case quickAskParty
     case quickAskScreen
     case quickAskLater
+    case quickAskTerminal
     case summonAnywhere
     case spokenAsk
     case updateCenter

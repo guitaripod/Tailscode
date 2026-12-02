@@ -19,11 +19,16 @@ final class TerminalPane: NSViewController {
     private let terminal = MacTerminalView(frame: .zero)
     private var sessions: [String: TerminalSession] = [:]
     private var shownServer: String?
-    private let desk = TerminalDeskName.current(client: "mac")
+    private let desk: String
+    private var captionTrailing: NSLayoutConstraint?
 
     private var session: TerminalSession? { shownServer.flatMap { sessions[$0] } }
 
-    init() {
+    /// - Parameter client: the kind of surface this pane is, which names its shell on the server.
+    ///   A quick ask's drawer keeps a desk of its own so it never shares a shell with the window's
+    ///   pane, which would fight it over the size the shell is told it has.
+    init(client: String = "mac") {
+        desk = TerminalDeskName.current(client: client)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -41,10 +46,13 @@ final class TerminalPane: NSViewController {
         terminal.inset = MacTheme.Spacing.m
         container.addSubview(caption)
         container.addSubview(terminal)
+        let trailing = caption.trailingAnchor.constraint(
+            equalTo: container.trailingAnchor, constant: -MacTheme.Spacing.m)
+        captionTrailing = trailing
         NSLayoutConstraint.activate([
             caption.topAnchor.constraint(equalTo: container.topAnchor, constant: MacTheme.Spacing.s),
             caption.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: MacTheme.Spacing.m),
-            caption.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -MacTheme.Spacing.m),
+            trailing,
             terminal.topAnchor.constraint(equalTo: caption.bottomAnchor, constant: MacTheme.Spacing.xs),
             terminal.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             terminal.trailingAnchor.constraint(equalTo: container.trailingAnchor),
@@ -137,6 +145,23 @@ final class TerminalPane: NSViewController {
     /// Lets go of every shell as the app goes. They stay running for this desk to find.
     func leaveAll() {
         for session in sessions.values { session.leave() }
+    }
+
+    /// Lets go of every shell and forgets it, for a surface being put away: the shells stay
+    /// running on their machines, and the next look adopts them again. Nothing keeps drawing or
+    /// keeping a connection warm while the drawer that showed it is down.
+    func suspend() {
+        leaveAll()
+        sessions.removeAll()
+        shownServer = nil
+        terminal.session = nil
+        restate()
+    }
+
+    /// Holds the caption off a control the surface puts at its top-right, so the line that names
+    /// the shell and its folder is never read under a button.
+    func setCaptionTrailing(_ inset: CGFloat) {
+        captionTrailing?.constant = -inset
     }
 
     private func restate() {

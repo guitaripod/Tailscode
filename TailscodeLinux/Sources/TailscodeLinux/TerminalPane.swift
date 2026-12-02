@@ -27,7 +27,7 @@ final class TerminalPane: @unchecked Sendable {
     private var grid = Grid()
     private var wheel = 0.0
     private var programHasPointer = false
-    private let desk = TerminalDeskName.current(client: "linux")
+    private let desk: String
 
     private struct Grid {
         var cols = 80
@@ -47,7 +47,11 @@ final class TerminalPane: @unchecked Sendable {
 
     private var session: TerminalSession? { shownServer.flatMap { sessions[$0] } }
 
-    init() {
+    /// - Parameter client: the kind of surface this pane is, which names its shell on the server.
+    ///   A quick ask's drawer keeps a desk of its own, so it never shares a shell with the
+    ///   window's pane — two views of one shell would fight over the size it is told it has.
+    init(client: String = "linux") {
+        desk = TerminalDeskName.current(client: client)
         Gtk.addClass(widget, "canvas")
         gtk_label_set_xalign(op(caption), 0)
         gtk_label_set_ellipsize(op(caption), PANGO_ELLIPSIZE_MIDDLE)
@@ -183,6 +187,22 @@ final class TerminalPane: @unchecked Sendable {
     /// Lets go of every shell as the window closes. They stay running for this desk to find.
     func leaveAll() {
         for session in sessions.values { session.leave() }
+    }
+
+    /// Lets go of every shell and forgets it, for a surface being put away: the shells stay
+    /// running on their machines, and the next look adopts them again. Nothing keeps drawing or
+    /// keeping a connection warm while the drawer that showed it is down.
+    func suspend() {
+        leaveAll()
+        sessions.removeAll()
+        shownServer = nil
+        restate()
+    }
+
+    /// Holds the caption off a control the surface puts at its top-right, so the line naming the
+    /// shell and its folder is never read under a button.
+    func setCaptionTrailing(_ inset: Int32) {
+        gtk_widget_set_margin_end(caption, inset)
     }
 
     private func restate() {

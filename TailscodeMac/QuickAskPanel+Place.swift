@@ -49,6 +49,7 @@ extension QuickAskPanel {
     /// it is remembered at, whatever it grew to for a while to hold the question.
     func sizeChosen() {
         chosenSize = frame.size
+        resizeTerminalForCard()
         makeRoom()
     }
 
