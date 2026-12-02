@@ -25,6 +25,19 @@ extension MainWindow {
         return ring.widget
     }
 
+    /// The way in to the Mac's own iPhone Duo: a phone beside the video button, because the device
+    /// is a tool a person opens, not a preference buried in the gear menu.
+    func makeDeviceButton() -> UnsafeMutablePointer<GtkWidget> {
+        let button = gtk_button_new_from_icon_name("phone-symbolic")!
+        Gtk.addClass(button, "flat")
+        Tip.set(button, Localized.text("Open the iPhone Duo"))
+        tailscode_set_accessible_label(button, Localized.text("Open the iPhone Duo"))
+        Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in _ = self?.presentDeviceStudio(nil) }
+        }
+        return button
+    }
+
     func refreshVideoButton() {
         guard let videoButton else { return }
         let light = ForgeRunner.shared.light
@@ -44,6 +57,7 @@ extension MainWindow {
         Tip.set(newChat, Localized.text("New chat"))
         adw_header_bar_pack_start(op(header), newChat)
         adw_header_bar_pack_start(op(header), makeVideoButton())
+        adw_header_bar_pack_start(op(header), makeDeviceButton())
         let gear = Gtk.menuButton("⚙", css: ["flat"]) { [weak self] in
             let settings: @Sendable () -> Void = { [weak self] in
                 Gtk.onMain { [weak self] in self?.presentSettings() }
@@ -80,7 +94,12 @@ extension MainWindow {
                 rows.append(
                     (ChatArchiveRule.door(count: filed), ChatArchiveRule.doorSubtitle, archive))
             }
+            let device: @Sendable () -> Void = { [weak self] in
+                Gtk.onMain { [weak self] in _ = self?.presentDeviceStudio(nil) }
+            }
             return rows + [
+                (Localized.text("iPhone Duo"),
+                 Localized.text("The Mac's own iPhone Duo, with its apps"), device),
                 (ForgeEntryPoint.menuTitle,
                  ForgeEntryPoint.tooltip(configured: ForgeRunner.shared.endpoint != nil), forge),
                 (DelegateEntryPoint.menuTitle, DelegateEntryPoint.subtitle, delegate),
