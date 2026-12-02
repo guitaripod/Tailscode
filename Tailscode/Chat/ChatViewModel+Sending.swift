@@ -128,8 +128,9 @@ extension ChatViewModel {
         if !retryingWait { openSendCard(for: text) }
         turnSawRunning = false
         let resolvedModel = model ?? selectedModel
-        let resolvedEffort = ModelEffort.surviving(
-            effort ?? currentEffort, options: reasoningEffortOptions)
+        let resolvedEffort = UltracodeSwitch.sending(
+            ModelEffort.surviving(effort ?? currentEffort, options: reasoningEffortOptions),
+            options: reasoningEffortOptions)
         if Ultracode.invokes(text) || resolvedEffort == Ultracode.effortLevel {
             ultracodeInFlight = true
             onModelChange?()

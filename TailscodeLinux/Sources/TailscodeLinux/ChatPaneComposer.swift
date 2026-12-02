@@ -516,7 +516,9 @@ extension ChatPane {
         renderAttachments()
         let send = QueuedSend(
             text: sentText, model: chosenModel,
-            effort: ModelEffort.surviving(chosenEffort, options: effortOptions()),
+            effort: UltracodeSwitch.sending(
+                    ModelEffort.surviving(chosenEffort, options: effortOptions()),
+                    options: effortOptions()),
             attachments: outgoing.map(\.prompt))
         enqueueOrRun(send, through: conversation)
         refreshUltracodeAura()
@@ -601,7 +603,9 @@ extension ChatPane {
             enqueueOrRun(
                 QueuedSend(
                     text: arguments ?? "", model: chosenModel,
-                    effort: ModelEffort.surviving(chosenEffort, options: effortOptions()),
+                    effort: UltracodeSwitch.sending(
+                    ModelEffort.surviving(chosenEffort, options: effortOptions()),
+                    options: effortOptions()),
                     kind: .command(name: command.name, arguments: arguments ?? "")),
                 through: conversation)
             return true

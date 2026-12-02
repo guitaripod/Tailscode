@@ -110,7 +110,10 @@ extension TranscriptViewController {
             if let state = lastState { apply(state: state, rows: lastFullRows) }
             return
         }
-        let send = QueuedSend(text: text, model: model, effort: effort, attachments: attachments)
+        let send = QueuedSend(
+            text: text, model: model,
+            effort: UltracodeSwitch.sending(effort, options: composer.effortOptions()),
+            attachments: attachments)
         if holdsWhatIsWritten || unsentAhead(of: reusing) || (reusing == nil && somethingWaitsAhead) {
             if let reusing { retireRow(reusing) }
             hold(send)

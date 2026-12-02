@@ -53,6 +53,15 @@ public enum UltracodeSwitch {
             : "Every prompt this app sends becomes a fan-out until it is turned off"
     }
 
+    /// The level to send for a level the dial shows: ultracode is this app's word for the top of
+    /// the machine's own scale, so a machine whose catalog has no such variant is asked for the
+    /// hottest one it does take — the level it would have carried to — and the word travels in the
+    /// prompt instead.
+    public static func sending(_ level: String?, options: [String]) -> String? {
+        guard level == Ultracode.effortLevel else { return level }
+        return ModelEffort.carry(Ultracode.effortLevel, options: options.filter { $0 != Ultracode.effortLevel }).level
+    }
+
     /// The prompt as it goes out. A command keeps its own grammar — a slash command is not a
     /// prompt and must never carry the word — and everything else that is typed, dictated or
     /// re-sent while the switch is on leads with it.
