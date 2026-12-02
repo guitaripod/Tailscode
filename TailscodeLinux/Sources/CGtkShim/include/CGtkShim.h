@@ -128,6 +128,13 @@ void tailscode_clipboard_read_text(void (*handler)(const char *text, void *data)
 /// bytes are not a decodable image. The caller owns the returned reference.
 GdkTexture *tailscode_texture_from_bytes(const void *data, gsize len);
 
+/// Decodes JPEG bytes on whatever thread calls it, so the expensive decode stays off the GTK
+/// main loop; the caller owns the returned pixbuf and turns it into a texture on the main loop.
+GdkPixbuf *tailscode_pixbuf_from_jpeg(const void *data, gsize len);
+
+/// The cheap half: wraps an already-decoded pixbuf in a texture. Call it on the main loop.
+GdkTexture *tailscode_texture_from_pixbuf(GdkPixbuf *pixbuf);
+
 /// Decodes image bytes into a texture at most `max_dim` pixels on its long side, so a transcript
 /// bubble — a thumbnail at 220×140 — does not pin a full-resolution screenshot in VRAM. The
 /// original pixel size is reported back for the caption and the gallery's 1:1 zoom, whose

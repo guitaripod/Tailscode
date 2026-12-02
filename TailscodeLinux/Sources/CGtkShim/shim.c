@@ -527,6 +527,15 @@ static GdkPixbuf *tailscode_pixbuf_from_bytes(const void *data, gsize len, GErro
     return pixbuf;
 }
 
+GdkPixbuf *tailscode_pixbuf_from_jpeg(const void *data, gsize len) {
+    return tailscode_pixbuf_from_bytes(data, len, NULL);
+}
+
+GdkTexture *tailscode_texture_from_pixbuf(GdkPixbuf *pixbuf) {
+    if (!pixbuf) return NULL;
+    return gdk_texture_new_for_pixbuf(pixbuf);
+}
+
 #define TAILSCODE_SURFACE_KEY "tailscode-preview-surface"
 
 /// The pixels of a texture as cairo's own surface. ARGB32 is premultiplied BGRA on little-endian,

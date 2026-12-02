@@ -31,7 +31,9 @@ final class PreviewPane: @unchecked Sendable {
     private var runner: PreviewRunner?
     private var probeTask: Task<Void, Never>?
     private var tick: UInt = 0
-    private var lastDecodedAt = 0
+    private let decodeQueue = DispatchQueue(label: "tailscode.preview.decode", qos: .userInteractive)
+    private var decoding = false
+    private var pictureGeneration = 0
     private var isParked = false
     private var isShutDown = false
     private var announced = ""
@@ -67,7 +69,10 @@ final class PreviewPane: @unchecked Sendable {
     private let touchChip: UnsafeMutablePointer<GtkWidget>
     private let homeChip: UnsafeMutablePointer<GtkWidget>
     private let keysChip: UnsafeMutablePointer<GtkWidget>
+    private let lockChip: UnsafeMutablePointer<GtkWidget>
+    private let rotateChip: UnsafeMutablePointer<GtkWidget>
     private let touchGroup = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
+    private var rotateStep = 0
     private let touchNote = Gtk.label("", css: "preview-chip", selectable: false)
     private let touchLayer = PreviewTouchLayer()
     private var touchOn = PreviewTouchPreference.isOn()
@@ -85,6 +90,8 @@ final class PreviewPane: @unchecked Sendable {
         touchChip = Gtk.button(Localized.text("Touch"), css: ["preview-chip"]) {}
         homeChip = Gtk.button(Localized.text("Home"), css: ["preview-chip"]) {}
         keysChip = Gtk.button(Localized.text("Keys"), css: ["preview-chip"]) {}
+        lockChip = Gtk.button(Localized.text("Lock"), css: ["preview-chip"]) {}
+        rotateChip = Gtk.button(Localized.text("Turn"), css: ["preview-chip"]) {}
         clock.pane = self
         buildRoot()
         wireControls()
@@ -269,7 +276,9 @@ final class PreviewPane: @unchecked Sendable {
         })
         gtk_box_append(ptr(actions), copyChip)
         gtk_box_append(ptr(chips), actions)
-        for chip in [touchChip, homeChip, keysChip] { gtk_box_append(ptr(touchGroup), chip) }
+        for chip in [touchChip, homeChip, keysChip, lockChip, rotateChip] {
+            gtk_box_append(ptr(touchGroup), chip)
+        }
         gtk_widget_set_visible(touchGroup, 0)
         gtk_box_append(ptr(chips), touchGroup)
         for group in [appearance, actions, touchGroup] { gtk_widget_set_halign(group, GTK_ALIGN_CENTER) }
@@ -299,7 +308,16 @@ final class PreviewPane: @unchecked Sendable {
         Gtk.connect(UnsafeMutableRawPointer(keysChip), "clicked") { [weak self] in
             Gtk.onMain { [weak self] in self?.setKeys(!(self?.keysOn ?? false)) }
         }
-        for (chip, name) in [(touchChip, "Touch"), (homeChip, "Home"), (keysChip, "Keys")] {
+        Gtk.connect(UnsafeMutableRawPointer(lockChip), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in self?.pressLock() }
+        }
+        Gtk.connect(UnsafeMutableRawPointer(rotateChip), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in self?.turn() }
+        }
+        for (chip, name) in [
+            (touchChip, "Touch"), (homeChip, "Home"), (keysChip, "Keys"), (lockChip, "Lock"),
+            (rotateChip, "Turn"),
+        ] {
             tailscode_set_accessible_label(chip, Localized.text(name))
         }
         paintTouchChips()
@@ -518,7 +536,9 @@ final class PreviewPane: @unchecked Sendable {
         shownSurface = surface
         gtk_widget_set_visible(touchGroup, surface.showsChips ? 1 : 0)
         lenses?.setTouchChips(shown: surface.showsChips)
-        gtk_widget_set_sensitive(homeChip, surface.homeEnabled ? 1 : 0)
+        for chip in [homeChip, lockChip, rotateChip] {
+            gtk_widget_set_sensitive(chip, surface.homeEnabled ? 1 : 0)
+        }
         touchLayer.setOperating(surface.pointerOperates)
         paintTouchChips()
     }
@@ -539,6 +559,18 @@ final class PreviewPane: @unchecked Sendable {
     private func pressHome() {
         guard touchSurface.homeEnabled else { return }
         touchLayer.pressHome()
+    }
+
+    private func pressLock() {
+        guard touchSurface.homeEnabled, let runner else { return }
+        Task { try? await runner.sendTouch(.button("lock")) }
+    }
+
+    private func turn() {
+        guard touchSurface.homeEnabled, let runner else { return }
+        let values = ["portrait", "landscapeLeft", "portraitUpsideDown", "landscapeRight"]
+        rotateStep = (rotateStep + 1) % values.count
+        runner.setOrientation(values[rotateStep])
     }
 
     func setKeys(_ on: Bool) {
@@ -572,6 +604,8 @@ final class PreviewPane: @unchecked Sendable {
                 ? Localized.text("The pointer operates the app. Press to only watch.")
                 : Localized.text("The pointer only watches. Press to operate the app."))
         Tip.set(homeChip, Localized.text("Send the Home button to the app"))
+        Tip.set(lockChip, Localized.text("Press the hardware Lock button"))
+        Tip.set(rotateChip, Localized.text("Turn the device to the next orientation"))
         Tip.set(
             keysChip,
             keysOn
@@ -771,6 +805,8 @@ final class PreviewPane: @unchecked Sendable {
     }
 
     private func endRun() {
+        pictureGeneration += 1
+        decoding = false
         lifetime.cancelAll()
         letGoOfTouch()
         touchLayer.setSink(nil)
@@ -800,6 +836,8 @@ final class PreviewPane: @unchecked Sendable {
     func shutdown() {
         guard !isShutDown else { return }
         isShutDown = true
+        pictureGeneration += 1
+        decoding = false
         probeTask?.cancel()
         probeTask = nil
         lifetime.cancelAll()
@@ -840,24 +878,50 @@ final class PreviewPane: @unchecked Sendable {
         g_object_unref(UnsafeMutableRawPointer(root))
     }
 
-    private static let decodeInterval = 33_000
-
-    /// One frame of the pane's whole work: the newest state, then the newest picture if the last
-    /// decode is old enough, then the clock off the display again once nothing is waiting.
+    /// One frame of the pane's whole work: the newest state, then the newest picture decoded on its
+    /// own queue, then the clock off the display once the stream has gone quiet. A decode already
+    /// in flight takes no second picture, so the newest frame wins and nothing queues.
     private func step() {
         guard let runner else {
             liftTick()
             return
         }
         if let state = runner.states.take() { apply(state) }
-        let now = g_get_monotonic_time()
-        if runner.pictures.isDirty, now - lastDecodedAt >= Self.decodeInterval,
-            let newest = runner.pictures.take()
-        {
-            lastDecodedAt = now
-            adopt(newest.jpeg)
+        if runner.pictures.isDirty, !decoding, let newest = runner.pictures.take() {
+            decoding = true
+            let generation = pictureGeneration
+            decodeQueue.async { [weak self] in
+                let pixbufBits: UInt = newest.jpeg.withUnsafeBytes { buffer in
+                    guard let base = buffer.baseAddress,
+                        let pixbuf = tailscode_pixbuf_from_jpeg(base, gsize(newest.jpeg.count))
+                    else { return 0 }
+                    return UInt(bitPattern: UnsafeMutableRawPointer(pixbuf))
+                }
+                Gtk.onMain { [weak self] in
+                    guard let self else {
+                        if pixbufBits != 0, let raw = UnsafeMutableRawPointer(bitPattern: pixbufBits) {
+                            g_object_unref(raw)
+                        }
+                        return
+                    }
+                    self.decoding = false
+                    guard pixbufBits != 0, let pixbuf = UnsafeMutableRawPointer(bitPattern: pixbufBits)
+                    else { return }
+                    guard let texture = tailscode_texture_from_pixbuf(OpaquePointer(pixbuf)) else {
+                        g_object_unref(pixbuf)
+                        return
+                    }
+                    g_object_unref(pixbuf)
+                    let bits = UInt(bitPattern: UnsafeMutableRawPointer(texture))
+                    guard let size = Gtk.textureSize(bits: bits), self.pictureGeneration == generation else {
+                        if let raw = UnsafeMutableRawPointer(bitPattern: bits) { g_object_unref(raw) }
+                        return
+                    }
+                    self.adopt(bits: bits, size: size, jpeg: newest.jpeg)
+                }
+            }
         }
-        if !runner.states.isDirty, !runner.pictures.isDirty { liftTick() }
+        if !runner.states.isDirty, !runner.pictures.isDirty, !decoding { liftTick() }
     }
 
     private func apply(_ state: PreviewState) {
@@ -869,14 +933,7 @@ final class PreviewPane: @unchecked Sendable {
     /// Decodes a JPEG into the picture the pane shows. A bad frame keeps the last good one, which
     /// is the whole point of a preview that outlives a broken build.
     @discardableResult
-    private func adopt(_ bytes: Data) -> Bool {
-        let bits: UInt = bytes.withUnsafeBytes { buffer in
-            guard let base = buffer.baseAddress,
-                let texture = tailscode_texture_from_bytes(base, gsize(bytes.count))
-            else { return 0 }
-            return UInt(bitPattern: UnsafeMutableRawPointer(texture))
-        }
-        guard bits != 0, let size = Gtk.textureSize(bits: bits) else { return false }
+    private func adopt(bits: UInt, size: (width: Int, height: Int), jpeg bytes: Data) -> Bool {
         Gtk.replacePicture(of: picture, bits: bits)
         if let raw = UnsafeMutableRawPointer(bitPattern: bits) { g_object_unref(raw) }
         jpeg = bytes
@@ -888,7 +945,21 @@ final class PreviewPane: @unchecked Sendable {
         return true
     }
 
+    @discardableResult
+    private func adopt(_ bytes: Data) -> Bool {
+        let bits: UInt = bytes.withUnsafeBytes { buffer in
+            guard let base = buffer.baseAddress,
+                let texture = tailscode_texture_from_bytes(base, gsize(bytes.count))
+            else { return 0 }
+            return UInt(bitPattern: UnsafeMutableRawPointer(texture))
+        }
+        guard bits != 0, let size = Gtk.textureSize(bits: bits) else { return false }
+        return adopt(bits: bits, size: size, jpeg: bytes)
+    }
+
     private func resetPicture() {
+        pictureGeneration += 1
+        decoding = false
         gtk_picture_set_paintable(op(picture), nil)
         jpeg = nil
         pictureSize = nil
