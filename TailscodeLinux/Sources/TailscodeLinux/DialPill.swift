@@ -43,7 +43,8 @@ final class DialPill: @unchecked Sendable {
         let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
         for widget in [dot, modelLabel, separator, effortLabel] {
             gtk_widget_set_valign(widget, GTK_ALIGN_CENTER)
-            gtk_label_set_ellipsize(op(widget), PANGO_ELLIPSIZE_NONE)
+            gtk_label_set_ellipsize(
+            op(widget), widget == modelLabel ? PANGO_ELLIPSIZE_END : PANGO_ELLIPSIZE_NONE)
             gtk_box_append(ptr(line), widget)
         }
         gtk_label_set_wrap(op(modelLabel), 1)
@@ -113,7 +114,7 @@ final class DialPill: @unchecked Sendable {
         tailscode_set_accessible_label(button, face.spoken)
         Self.swapClass(on: dot, among: Self.modelTintClasses, chosen: modelTint)
         gtk_label_set_text(op(modelLabel), face.modelWord)
-        Gtk.fitWrap(modelLabel, to: face.modelWord, ceiling: 40)
+        Gtk.fitWrap(modelLabel, to: face.modelWord, ceiling: 20)
         for widget in [separator, effortLabel, meterSlot] {
             gtk_widget_set_visible(widget, face.showsMeter ? 1 : 0)
         }
