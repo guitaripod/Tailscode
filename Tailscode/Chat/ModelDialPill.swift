@@ -188,6 +188,11 @@ final class ModelDialPill: UIView {
         row.spacing = 0
         row.translatesAutoresizingMaskIntoConstraints = false
         [modelButton, divider, effortZone].forEach(row.addArrangedSubview)
+        modelButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        effortZone.setContentCompressionResistancePriority(.required, for: .horizontal)
+        meter.setContentCompressionResistancePriority(.required, for: .horizontal)
+        modelButton.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.46)
+            .isActive = true
         addSubview(row)
         NSLayoutConstraint.activate([
             row.topAnchor.constraint(equalTo: topAnchor),
