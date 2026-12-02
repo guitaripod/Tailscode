@@ -77,6 +77,7 @@ final class PreviewPane: @unchecked Sendable {
     private let siriChip: UnsafeMutablePointer<GtkWidget>
     private let poseChip: UnsafeMutablePointer<GtkWidget>
     private let sideChip: UnsafeMutablePointer<GtkWidget>
+    private let crease = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
     private let poseScale = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 180, 15)!
     private let poseRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
     private let touchGroup = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
@@ -257,6 +258,12 @@ final class PreviewPane: @unchecked Sendable {
             }
         }
         gtk_overlay_add_overlay(op(overlay), touchLayer.widget)
+        gtk_widget_set_size_request(crease, 1, -1)
+        gtk_widget_set_halign(crease, GTK_ALIGN_CENTER)
+        gtk_widget_set_valign(crease, GTK_ALIGN_FILL)
+        Gtk.addClass(crease, "preview-crease")
+        gtk_widget_set_visible(crease, 0)
+        gtk_overlay_add_overlay(op(overlay), crease)
 
         gtk_widget_set_halign(touchNote, GTK_ALIGN_CENTER)
         gtk_widget_set_valign(touchNote, GTK_ALIGN_START)
@@ -601,6 +608,7 @@ final class PreviewPane: @unchecked Sendable {
         gtk_widget_set_visible(deviceGroup, surface.showsChips ? 1 : 0)
         let isDuo = slot.state.session?.device.deviceType.localizedCaseInsensitiveContains("duo") == true
         gtk_widget_set_visible(poseRow, surface.showsChips && isDuo ? 1 : 0)
+        gtk_widget_set_visible(crease, isDuo && slot.state.phase == .live ? 1 : 0)
         for chip in [
             homeChip, lockChip, rotateChip, switcherChip, volumeUpChip, volumeDownChip, siriChip, sideChip,
             poseChip,

@@ -194,12 +194,16 @@ extension MatrixStylesheet {
         }
         .preview-chip:hover { color: \(text); border-color: alpha(\(accent), 0.45); }
         .preview-chip-on { color: \(text); border-color: alpha(\(accent), 0.65); }
-        .preview-picture { border-radius: 16px; }
+        .preview-picture {
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 16px;
+        }
+        .preview-crease { background-color: rgba(255, 255, 255, 0.10); }
         .preview-device {
             background-color: #0a0a0c;
             border: 10px solid #0a0a0c;
             border-radius: 26px;
-            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 22px 50px rgba(0, 0, 0, 0.55);
         }
         .preview-lens {
             background-color: transparent;
