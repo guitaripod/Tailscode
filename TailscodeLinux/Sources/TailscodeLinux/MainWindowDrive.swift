@@ -599,6 +599,16 @@ extension MainWindow {
             let accepted = pane.preview?.driveLens(argument) ?? false
             FileHandle.standardOutput.write(
                 Data("LENS \(accepted) \(pane.previewLensSummary ?? "-")\n".utf8))
+        case "previewdevice":
+            let parts = argument.split(separator: ":", maxSplits: 1).map(String.init)
+            if parts.count == 2, let port = Int(parts[1]) {
+                let pane = self.activePane
+                let target = PreviewTarget(
+                    host: parts[0], port: port, project: "iPhone Duo", deviceOnly: true)
+                pane.showPreview(target)
+                FileHandle.standardOutput.write(
+                    Data("PREVIEWDEVICE \(pane.previewSummary ?? "-")\n".utf8))
+            }
         case "previewfixture":
             let pane = self.activePane
             pane.drivePreviewFixture(argument)

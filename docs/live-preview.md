@@ -70,6 +70,8 @@ The pointer operates the app. A press and release is a tap, a drag is a swipe se
 
 The phone's viewer is a device stage: the picture sits in a drawn bezel, the top glass names the simulator and its runtime, and the bottom pill carries Home, Screenshot, Lock, Keys and Rotate. The pill's Home, Lock and Rotate reach the host (the last through the orientation route); Keys turns the phone's keyboard into batches of `text` and named `key`s; a tap or drag on the picture reaches the host through `PreviewTouchReading`. The stage decodes the newest frame off the main actor, keeps one decode in flight, and drops frames rather than queueing them.
 
+A preview can also be a device rather than an app: a device target asks the Mac for its own iPhone Duo (`deviceOnly`), which boots the Duo that is already there, opens its hinge and streams its home screen and apps. That is the everyday device — the apps already installed on the simulator, not a build of one folder. The pane draws it inside a black bezel with the hardware controls around it: Home, Switcher, Lock, Side, Volume up and down, Siri, Keys, Turn, Pose and the 0–180° fold slider.
+
 The Linux pane decodes the newest picture on its own queue (the GTK main loop only wraps the decoded pixbuf in a texture and draws it), so it follows a 60 fps simulator instead of stopping at 30, and it offers Lock and Turn beside Touch, Home and Keys. A preview with no device named prefers the iPhone Duo when the Mac has one.
 
 ## Invariants

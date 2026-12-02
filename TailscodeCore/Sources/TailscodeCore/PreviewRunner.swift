@@ -87,6 +87,12 @@ public final class PreviewRunner: @unchecked Sendable {
         Task { try? await client.setContentSize(id, size) }
     }
 
+    public func setHinge(_ angle: Double) {
+        guard let id = currentSession else { return }
+        let client = client
+        Task { try? await client.setHinge(id, angle) }
+    }
+
     public func setOrientation(_ value: String) {
         guard let id = currentSession else { return }
         let client = client
@@ -203,6 +209,11 @@ public final class PreviewRunner: @unchecked Sendable {
                 && $0.state != .stopped && $0.state != .failed
         }
         if let existing { return existing }
+        if target.deviceOnly {
+            let request = SessionRequest(
+                project: ProjectRef(path: target.project), deviceType: deviceType, deviceOnly: true)
+            return try await client.createSession(request)
+        }
         let arguments = target.screen.map { ["--screen", $0] } ?? []
         let request = SessionRequest(
             project: ProjectRef(path: target.project), deviceType: deviceType, launchArguments: arguments)

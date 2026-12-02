@@ -9,15 +9,18 @@ public struct PreviewTarget: Sendable, Equatable, Hashable {
     public var project: String
     public var deviceType: String?
     public var screen: String?
+    public var deviceOnly: Bool
 
     public init(
-        host: String, port: Int = 4300, project: String, deviceType: String? = nil, screen: String? = nil
+        host: String, port: Int = 4300, project: String, deviceType: String? = nil, screen: String? = nil,
+        deviceOnly: Bool = false
     ) {
         self.host = host
         self.port = port
         self.project = project
         self.deviceType = deviceType
         self.screen = screen
+        self.deviceOnly = deviceOnly
     }
 
     public static let scheme = "preview"
@@ -32,6 +35,7 @@ public struct PreviewTarget: Sendable, Equatable, Hashable {
         var items = [URLQueryItem(name: "project", value: project)]
         if let deviceType { items.append(URLQueryItem(name: "device", value: deviceType)) }
         if let screen { items.append(URLQueryItem(name: "screen", value: screen)) }
+        if deviceOnly { items.append(URLQueryItem(name: "deviceOnly", value: "1")) }
         components.queryItems = items
         return components.string ?? "\(Self.scheme)://\(host):\(port)/"
     }
@@ -49,7 +53,7 @@ public struct PreviewTarget: Sendable, Equatable, Hashable {
         guard let project = value("project") else { return nil }
         return PreviewTarget(
             host: host, port: components.port ?? 4300, project: project, deviceType: value("device"),
-            screen: value("screen"))
+            screen: value("screen"), deviceOnly: value("deviceOnly") == "1")
     }
 
     /// The app's folder name, which is what a person calls it.

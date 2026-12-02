@@ -71,8 +71,18 @@ final class PreviewPane: @unchecked Sendable {
     private let keysChip: UnsafeMutablePointer<GtkWidget>
     private let lockChip: UnsafeMutablePointer<GtkWidget>
     private let rotateChip: UnsafeMutablePointer<GtkWidget>
+    private let switcherChip: UnsafeMutablePointer<GtkWidget>
+    private let volumeUpChip: UnsafeMutablePointer<GtkWidget>
+    private let volumeDownChip: UnsafeMutablePointer<GtkWidget>
+    private let siriChip: UnsafeMutablePointer<GtkWidget>
+    private let poseChip: UnsafeMutablePointer<GtkWidget>
+    private let sideChip: UnsafeMutablePointer<GtkWidget>
+    private let poseScale = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 180, 15)!
+    private let poseRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
     private let touchGroup = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
+    private let deviceGroup = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
     private var rotateStep = 0
+    private var poseAngle = 180.0
     private let touchNote = Gtk.label("", css: "preview-chip", selectable: false)
     private let touchLayer = PreviewTouchLayer()
     private var touchOn = PreviewTouchPreference.isOn()
@@ -92,6 +102,12 @@ final class PreviewPane: @unchecked Sendable {
         keysChip = Gtk.button(Localized.text("Keys"), css: ["preview-chip"]) {}
         lockChip = Gtk.button(Localized.text("Lock"), css: ["preview-chip"]) {}
         rotateChip = Gtk.button(Localized.text("Turn"), css: ["preview-chip"]) {}
+        switcherChip = Gtk.button(Localized.text("Switcher"), css: ["preview-chip"]) {}
+        volumeUpChip = Gtk.button(Localized.text("Vol+"), css: ["preview-chip"]) {}
+        volumeDownChip = Gtk.button(Localized.text("Vol−"), css: ["preview-chip"]) {}
+        siriChip = Gtk.button(Localized.text("Siri"), css: ["preview-chip"]) {}
+        poseChip = Gtk.button(Localized.text("Pose"), css: ["preview-chip"]) {}
+        sideChip = Gtk.button(Localized.text("Side"), css: ["preview-chip"]) {}
         clock.pane = self
         buildRoot()
         wireControls()
@@ -160,6 +176,10 @@ final class PreviewPane: @unchecked Sendable {
         for child in [heading, hostLabel, hostEntry, folderEntry, passwordEntry, reasonLabel, hint] {
             gtk_box_append(ptr(askBox), child)
         }
+        let duo = Gtk.button(Localized.text("Open the iPhone Duo"), css: ["preview-chip"]) { [weak self] in
+            Gtk.onMain { [weak self] in self?.useDevice() }
+        }
+        gtk_box_append(ptr(askBox), duo)
         return askBox
     }
 
@@ -222,6 +242,7 @@ final class PreviewPane: @unchecked Sendable {
 
         let overlay = gtk_overlay_new()!
         Gtk.addClass(overlay, "preview-picture")
+        Gtk.addClass(overlay, "preview-device")
         gtk_widget_set_overflow(overlay, GTK_OVERFLOW_HIDDEN)
         gtk_overlay_set_child(op(overlay), picture)
         gtk_overlay_add_overlay(op(overlay), inspecting.outline)
@@ -283,6 +304,24 @@ final class PreviewPane: @unchecked Sendable {
         gtk_box_append(ptr(chips), touchGroup)
         for group in [appearance, actions, touchGroup] { gtk_widget_set_halign(group, GTK_ALIGN_CENTER) }
         gtk_box_append(ptr(stage), chips)
+        for chip in [switcherChip, volumeUpChip, volumeDownChip, siriChip, sideChip, poseChip] {
+            gtk_box_append(ptr(deviceGroup), chip)
+        }
+        gtk_widget_set_halign(deviceGroup, GTK_ALIGN_CENTER)
+        Gtk.margins(deviceGroup, top: 0, bottom: 6, leading: 12, trailing: 12)
+        gtk_widget_set_visible(deviceGroup, 0)
+        gtk_box_append(ptr(stage), deviceGroup)
+
+        gtk_widget_set_size_request(poseScale, 180, -1)
+        gtk_range_set_value(UnsafeMutablePointer<GtkRange>(op(poseScale)), 180)
+        Gtk.addClass(poseScale, "preview-fold")
+        let foldLabel = Gtk.label(Localized.text("Fold"), css: "dim", selectable: false)
+        gtk_box_append(ptr(poseRow), foldLabel)
+        gtk_box_append(ptr(poseRow), poseScale)
+        gtk_widget_set_halign(poseRow, GTK_ALIGN_CENTER)
+        Gtk.margins(poseRow, top: 0, bottom: 10, leading: 12, trailing: 12)
+        gtk_widget_set_visible(poseRow, 0)
+        gtk_box_append(ptr(stage), poseRow)
         let lenses = PreviewLenses(look: look, stageChips: chips, context: context, inspect: inspecting)
         self.lenses = lenses
         lenses.onLensChanged = { [weak self] in self?.refreshTouch() }
@@ -314,9 +353,32 @@ final class PreviewPane: @unchecked Sendable {
         Gtk.connect(UnsafeMutableRawPointer(rotateChip), "clicked") { [weak self] in
             Gtk.onMain { [weak self] in self?.turn() }
         }
+        Gtk.connect(UnsafeMutableRawPointer(switcherChip), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in self?.pressButton("switcher") }
+        }
+        Gtk.connect(UnsafeMutableRawPointer(volumeUpChip), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in self?.pressButton("volumeUp") }
+        }
+        Gtk.connect(UnsafeMutableRawPointer(volumeDownChip), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in self?.pressButton("volumeDown") }
+        }
+        Gtk.connect(UnsafeMutableRawPointer(siriChip), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in self?.pressButton("siri") }
+        }
+        Gtk.connect(UnsafeMutableRawPointer(poseChip), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in self?.nextPose() }
+        }
+        Gtk.connect(UnsafeMutableRawPointer(sideChip), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in self?.pressButton("side") }
+        }
+        Gtk.connect(UnsafeMutableRawPointer(poseScale), "value-changed") { [weak self] in
+            Gtk.onMain { [weak self] in self?.poseChanged() }
+        }
         for (chip, name) in [
             (touchChip, "Touch"), (homeChip, "Home"), (keysChip, "Keys"), (lockChip, "Lock"),
-            (rotateChip, "Turn"),
+            (rotateChip, "Turn"), (switcherChip, "Switcher"), (volumeUpChip, "Volume up"),
+            (volumeDownChip, "Volume down"), (siriChip, "Siri"), (sideChip, "Side button"),
+            (poseChip, "Pose"),
         ] {
             tailscode_set_accessible_label(chip, Localized.text(name))
         }
@@ -536,7 +598,13 @@ final class PreviewPane: @unchecked Sendable {
         shownSurface = surface
         gtk_widget_set_visible(touchGroup, surface.showsChips ? 1 : 0)
         lenses?.setTouchChips(shown: surface.showsChips)
-        for chip in [homeChip, lockChip, rotateChip] {
+        gtk_widget_set_visible(deviceGroup, surface.showsChips ? 1 : 0)
+        let isDuo = slot.state.session?.device.deviceType.localizedCaseInsensitiveContains("duo") == true
+        gtk_widget_set_visible(poseRow, surface.showsChips && isDuo ? 1 : 0)
+        for chip in [
+            homeChip, lockChip, rotateChip, switcherChip, volumeUpChip, volumeDownChip, siriChip, sideChip,
+            poseChip,
+        ] {
             gtk_widget_set_sensitive(chip, surface.homeEnabled ? 1 : 0)
         }
         touchLayer.setOperating(surface.pointerOperates)
@@ -573,6 +641,26 @@ final class PreviewPane: @unchecked Sendable {
         runner.setOrientation(values[rotateStep])
     }
 
+    private func pressButton(_ button: String) {
+        guard touchSurface.homeEnabled, let runner else { return }
+        Task { try? await runner.sendTouch(.button(button)) }
+    }
+
+    private func nextPose() {
+        guard touchSurface.homeEnabled, let runner else { return }
+        poseAngle = poseAngle >= 180 ? 90 : (poseAngle > 0 ? 0 : 180)
+        gtk_range_set_value(UnsafeMutablePointer<GtkRange>(op(poseScale)), poseAngle)
+        runner.setHinge(poseAngle)
+    }
+
+    private func poseChanged() {
+        guard touchSurface.homeEnabled, let runner else { return }
+        let angle = gtk_range_get_value(UnsafeMutablePointer<GtkRange>(op(poseScale)))
+        guard abs(angle - poseAngle) >= 0.5 else { return }
+        poseAngle = angle
+        runner.setHinge(angle)
+    }
+
     func setKeys(_ on: Bool) {
         guard on != keysOn else { return }
         guard !on || touchSurface.keysSurvive else { return }
@@ -606,6 +694,12 @@ final class PreviewPane: @unchecked Sendable {
         Tip.set(homeChip, Localized.text("Send the Home button to the app"))
         Tip.set(lockChip, Localized.text("Press the hardware Lock button"))
         Tip.set(rotateChip, Localized.text("Turn the device to the next orientation"))
+        Tip.set(switcherChip, Localized.text("Show the app switcher"))
+        Tip.set(volumeUpChip, Localized.text("Press volume up"))
+        Tip.set(volumeDownChip, Localized.text("Press volume down"))
+        Tip.set(siriChip, Localized.text("Press and hold the side button for Siri"))
+        Tip.set(poseChip, Localized.text("Fold the iPhone Duo to the next pose"))
+        Tip.set(sideChip, Localized.text("Press the side button"))
         Tip.set(
             keysChip,
             keysOn
@@ -729,7 +823,36 @@ final class PreviewPane: @unchecked Sendable {
         return (parts[0], port)
     }
 
-    private func probed(_ reach: PreviewReach, access: PreviewAccess, folder: String, typedPassword: String) {
+    private func useDevice() {
+        let typedHost = fixedHost ?? text(of: hostEntry)
+        guard !typedHost.isEmpty else {
+            gtk_widget_grab_focus(hostEntry)
+            return
+        }
+        let (host, typedPort) = Self.split(typedHost)
+        let remembered = PreviewAccessStore.access(host: host)
+        let access = PreviewAccess(
+            host: host, port: typedPort ?? remembered?.port ?? PreviewAccess(host: host).port,
+            name: remembered?.name)
+        let typedPassword = gtk_editable_get_text(op(passwordEntry)).map(String.init(cString:)) ?? ""
+        let stored = (try? secrets.value(for: access.secretKey)) ?? nil
+        let password = typedPassword.isEmpty ? stored : typedPassword
+        show(reason: PreviewReach.checking.line)
+        probeTask?.cancel()
+        probeTask = Task { [weak self] in
+            let reach = await PreviewProbe.probe(access, password: password)
+            Gtk.onMain { [weak self] in
+                self?.probed(
+                    reach, access: access, folder: "iPhone Duo", typedPassword: typedPassword,
+                    deviceOnly: true)
+            }
+        }
+    }
+
+    private func probed(
+        _ reach: PreviewReach, access: PreviewAccess, folder: String, typedPassword: String,
+        deviceOnly: Bool = false
+    ) {
         guard !isShutDown, slot.isAsking else { return }
         guard reach.isAnswering else {
             show(reason: reach.line)
@@ -742,7 +865,7 @@ final class PreviewPane: @unchecked Sendable {
         PreviewAccessStore.remember(access)
         if !typedPassword.isEmpty { try? secrets.setValue(typedPassword, for: access.secretKey) }
         show(reason: nil)
-        point(at: PreviewTarget(host: access.host, port: access.port, project: folder))
+        point(at: PreviewTarget(host: access.host, port: access.port, project: folder, deviceOnly: deviceOnly))
     }
 
     private func show(reason: String?) {
