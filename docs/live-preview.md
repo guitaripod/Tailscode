@@ -19,13 +19,13 @@ client pane ◀── PreviewRunner (Core) ◀── PreviewKit (Kit): JSON + le
 | `previewd` | `~/Dev/swift/previewd` | doctor (checklist + fixes), sessions, builds, frame stream, events; instant updates, history, compare, variants, the inspector; one daemon per home (kernel lock); orphan cleanup; idle reaper; bounded shutdown |
 | `PreviewKit` | `CodingAgentKit` | `PreviewClient` (sessions, history, diff, replay, variants, inspect), the wire types, `FrameDecoder`, `HTTPClient.byteStream` (chunked bodies on both transports) |
 | Core | `TailscodeCore` | `PreviewTarget` (address in the layout snapshot), `PreviewAccessStore`, `PreviewRunner`, `PreviewState`, `PreviewSlot`, `PreviewLight`, `PreviewReading` (every word), `PreviewRunner+Lenses`, `PreviewCompare`, `PreviewInspect`, `PaneKind.preview` |
-| Panes | `PreviewPane` (Linux), `PreviewSlotView` (Mac), `PreviewViewController` (iOS) | draw the picture, the strip, the checklist; Linux also draws the lenses |
+| Panes | `PreviewPane` (Linux), `PreviewSlotView` (Mac), `PreviewViewController` (iOS) | draw the picture, the strip, the checklist; Linux draws the lenses; the phone draws a device stage and takes touch |
 
 ## Wire (proto 1)
 
-- JSON over HTTP: `GET /status`, `/doctor`, `POST /fixes/:id`, `GET /fixes/:id`, `/projects?path=`, `/sessions`, `POST /sessions`, `GET|DELETE /sessions/:id`, `POST /sessions/:id/{rebuild,launch,appearance,contentsize}`, `GET /sessions/:id/frame.jpg`.
+- JSON over HTTP: `GET /status`, `/doctor`, `POST /fixes/:id`, `GET /fixes/:id`, `/projects?path=`, `/sessions`, `POST /sessions`, `GET|DELETE /sessions/:id`, `POST /sessions/:id/{rebuild,launch,appearance,contentsize,orientation}`, `GET /sessions/:id/frame.jpg`.
 - Lenses: `GET /sessions/:id/history`, `/history/:n/picture.jpg`, `/diff?a=&b=`, `/replay?seconds=`; `POST /sessions/:id/variants`, `GET /variants/:job`, `/variants/:job/:n.jpg`; `POST /sessions/:id/inspect/:op` with `hello`, `tree`, `hit`, `audit`.
-- `POST /sessions/:id/touch`: `{"action":"tap","x":0.5,"y":0.4}`, `swipe` (x, y, toX, toY, seconds), `text`, `key` (return, delete, escape), `button` (home); positions are fractions of the picture, origin top-left. Real HID events through the idb companion; `docs/touch.md` in previewd has the proto facts.
+- `POST /sessions/:id/touch`: `{"action":"tap","x":0.5,"y":0.4}`, `swipe` (x, y, toX, toY, seconds), `text`, `key` (return, delete, escape), `button` (home, switcher, lock, side, siri); positions are fractions of the picture, origin top-left. Real HID events through the idb companion; `docs/touch.md` in previewd has the proto facts.
 - `GET /sessions/:id/frames`: records `kind(1) length(4, big endian) payload`; kind 1 = 8-byte microseconds + JPEG, 2 = event JSON (the first is the session's `SessionInfo`), 3 = heartbeat every 5 s. A still screen sends nothing but heartbeats, so silence past 15 s is a dead link.
 - `GET /sessions/:id/events`: SSE, `id:` is the event sequence, resumable with `?since=`.
 - The wire types exist twice (`previewd/Sources/PreviewWire`, `CodingAgentKit/Sources/PreviewKit`) and must stay byte-identical; fixtures and live tests keep them honest.
@@ -68,6 +68,8 @@ The doctor offers instant updates and the inspector as optional rows (`DoctorChe
 
 The pointer operates the app. A press and release is a tap, a drag is a swipe sent whole on release (the host draws it as steps, because the companion ignores a swipe's duration), the wheel is finger-direction swipes, the Keys chip forwards typing until Esc, and Home is the home button. `PreviewTouchReading` (letterbox math, tap versus swipe) and `PreviewTouchDriving` (scroll accumulation, batching, ordering) are Core and tested; the Linux pane draws the ripple, the busy ring while the host starts its input helper, and the drag trail. Touch is the person's to switch off, and is hidden when the host does not offer it. The coding agent has the same through MCP (`preview_tap`, `preview_swipe`, `preview_type`).
 
+The phone's viewer is a device stage: the picture sits in a drawn bezel, the top glass names the simulator and its runtime, and the bottom pill carries Home, Screenshot, Lock, Keys and Rotate. The pill's Home, Lock and Rotate reach the host (the last through the orientation route); Keys turns the phone's keyboard into batches of `text` and named `key`s; a tap or drag on the picture reaches the host through `PreviewTouchReading`. The stage decodes the newest frame off the main actor, keeps one decode in flight, and drops frames rather than queueing them.
+
 ## Invariants
 
 1. The host owns the simulator: it creates devices in a private set (`simctl --set`), names them `pv-<id>`, and deletes only those. Simulator.app shows only the default set and takes over the framebuffer of what it presents, so a private set is also what keeps the stream alive.
@@ -79,8 +81,8 @@ The pointer operates the app. A press and release is a tap, a drag is a swipe se
 
 ## Not done, said plainly
 
-- Touch: long press, pinch, rotation and the lock, side and Siri buttons are not offered; a drag is not live (sent on release); each Backspace is its own request (~190 ms); the first touch of a session pays for starting the companion.
+- Touch: long press and pinch are not offered; a drag is not live (sent on release); each Backspace is its own request (~190 ms); the first touch of a session pays for starting the companion. Rotation reaches apps that support the orientation; a portrait-only app still fills the picture in portrait.
 - Other platforms: tvOS and watchOS simulators stream the same way but are untried; visionOS has no runtime on the test Mac; a macOS app needs ScreenCaptureKit and a Screen Recording grant.
 - Remote sync when the agent runs on a different machine from the Mac.
-- The lenses and touch on the Mac and the phone (they draw the picture, the strip and the checklist; `previewLenses` and `previewTouch` are `.gap` there).
+- The lenses on the Mac and the phone, and touch on the Mac (they draw the picture, the strip and the checklist; `previewLenses` and the Mac's `previewTouch` are `.gap` there).
 - Hot reload carries Swift code only; assets, storyboards and SwiftUI previews' macros are a rebuild.
