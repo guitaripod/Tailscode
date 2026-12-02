@@ -15,6 +15,13 @@ extension MainWindow {
         studioSheet!.show(.video)
     }
 
+    /// The Mac's own iPhone Duo, opened over the work as a tool: the sheet rises from the
+    /// window's edge, the device lives inside it, and closing it never leaves a pane behind.
+    @discardableResult
+    func presentDeviceStudio(_ target: PreviewTarget? = nil) -> StudioSheet? {
+        return studioSheet?.showDevice(target)
+    }
+
     /// The image studio, opened over the work the same way the forge is. Making a picture is a
     /// task you start, watch and collect rather than a place you work, so it costs the
     /// conversation behind it nothing and never leaves a pane behind. One already open is raised

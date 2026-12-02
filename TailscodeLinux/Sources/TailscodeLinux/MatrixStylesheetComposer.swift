@@ -192,6 +192,64 @@ extension MatrixStylesheet {
             box-shadow: none;
             \(t(.chip))
         }
+        .preview-glyph {
+            min-width: 32px;
+            min-height: 32px;
+            padding: 0;
+            border-radius: 16px;
+        }
+        .preview-welcome-title { \(t(.paneHeadline)) color: \(text); }
+        .preview-welcome-sub { \(t(.rowTitle)) color: \(text); }
+        .preview-welcome-note { \(t(.rowDetail)) color: \(textDim); }
+        .preview-welcome-device {
+            background-color: #08080b;
+            border-radius: 24px;
+            padding: 7px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+        }
+        .preview-welcome-screen {
+            background-image: linear-gradient(135deg, #4a2a7a, #2b3f8a 55%, #19a7a0);
+            border-radius: 16px;
+        }
+        .preview-welcome-time { \(t(.chip)) color: rgba(255, 255, 255, 0.9); }
+        .preview-welcome-device-name { \(t(.cardTitle)) color: #ffffff; }
+        .preview-welcome-crease { background-color: rgba(255, 255, 255, 0.14); }
+        .preview-welcome-dot {
+            background-color: rgba(255, 255, 255, 0.55);
+            border-radius: 6px;
+        }
+        .preview-welcome-card {
+            background-color: alpha(\(text), 0.045);
+            border: 1px solid alpha(\(text), 0.08);
+            border-radius: 16px;
+            padding: 14px;
+        }
+        .preview-field-label { \(t(.rowDetail)) color: \(textDim); }
+        .preview-primary {
+            background-color: \(accent);
+            background-image: none;
+            color: \(palette.onAccent);
+            border: none;
+            border-radius: 10px;
+            padding: 8px 14px;
+            \(t(.rowTitle))
+        }
+        .preview-primary:hover { background-color: \(accentDim); }
+        .preview-primary .preview-action-label { color: \(palette.onAccent); }
+        .preview-primary .preview-action-icon { color: \(palette.onAccent); }
+        .preview-secondary {
+            background-color: transparent;
+            background-image: none;
+            color: \(text);
+            border: 1px solid \(rule);
+            border-radius: 10px;
+            padding: 8px 14px;
+            \(t(.rowTitle))
+        }
+        .preview-secondary:hover { border-color: \(accent); color: \(accent); }
+        .preview-action-label { \(t(.rowTitle)) }
+        .preview-feature-icon { color: \(accent); }
+        .preview-feature-word { \(t(.chip)) color: \(textDim); }
         .preview-chip:hover { color: \(text); border-color: alpha(\(accent), 0.45); }
         .preview-chip-on { color: \(text); border-color: alpha(\(accent), 0.65); }
         .preview-picture {

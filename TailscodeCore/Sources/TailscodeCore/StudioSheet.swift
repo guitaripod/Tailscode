@@ -5,6 +5,7 @@ import Foundation
 public enum StudioLaneKind: String, CaseIterable, Sendable {
     case image
     case video
+    case device
 }
 
 /// Every number the Studio sheet's frame is made from, in one place so no client types one.

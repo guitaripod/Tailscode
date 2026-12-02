@@ -271,6 +271,11 @@ extension ChatPane {
                     self.host?.previewAsksAgent(words, from: self)
                 }
             }
+            pane.onOpenDevice = { [weak self] target in
+                Gtk.onMain { [weak self] in
+                    self?.host?.presentDeviceStudio(target)
+                }
+            }
             if isParked { pane.park() }
         } else if let target {
             preview?.point(at: target)

@@ -36,6 +36,8 @@ final class StudioSheet: @unchecked Sendable {
         stack.retire()
         if let observer = imageObserver { NotificationCenter.default.removeObserver(observer) }
         imageObserver = nil
+        devicePane?.shutdown()
+        devicePane = nil
         tearDown()
     }
 
@@ -59,6 +61,9 @@ final class StudioSheet: @unchecked Sendable {
     private var wantedLane: StudioLaneKind = .image
     private var drawPane: DrawPane?
     private var forgePane: ForgePane?
+    private var devicePane: PreviewPane?
+    private var deviceTarget: PreviewTarget?
+    private let devicePill = Gtk.label("iPhone Duo", css: "studio-device-pill", selectable: false)
     private var noticeEnds: Date?
     private var imageObserver: NSObjectProtocol?
 
@@ -174,6 +179,7 @@ final class StudioSheet: @unchecked Sendable {
         switch lane {
         case .image: return Localized.text("Image")
         case .video: return Localized.text("Video")
+        case .device: return Localized.text("Device")
         }
     }
 
@@ -183,6 +189,16 @@ final class StudioSheet: @unchecked Sendable {
 
     /// Brings the Studio up on a lane. Opened while it is already up it only changes lane, with no
     /// motion, and the words box takes the keyboard. A viewer standing on it steps off first.
+    /// The device lane, pointed at a Mac and (optionally) its own iPhone Duo. A target opens the
+    /// live device; no target shows the welcome so the address can be typed.
+    @discardableResult
+    func showDevice(_ target: PreviewTarget?) -> StudioSheet {
+        deviceTarget = target
+        if let pane = devicePane, let target { pane.point(at: target) }
+        show(.device)
+        return self
+    }
+
     @discardableResult
     func show(_ lane: StudioLaneKind) -> StudioSheet {
         wantedLane = lane
@@ -203,7 +219,9 @@ final class StudioSheet: @unchecked Sendable {
         switch target {
         case .image: ensureImage()
         case .video: ensureForge()
+        case .device: ensureDevice()
         }
+        if target != .device { devicePane?.park() } else { devicePane?.unpark() }
         let name = target.rawValue
         gtk_stack_set_visible_child_name(op(lanes), name)
         gtk_stack_set_visible_child_name(op(pills), name)
@@ -231,6 +249,17 @@ final class StudioSheet: @unchecked Sendable {
         gtk_stack_add_named(op(lanes), pane.root, StudioLaneKind.image.rawValue)
         gtk_stack_add_named(op(pills), pane.machine.widget, StudioLaneKind.image.rawValue)
         drawPane = pane
+    }
+
+    private func ensureDevice() {
+        guard devicePane == nil else { return }
+        let pane = PreviewPane(target: deviceTarget)
+        pane.onChange = { [weak self] in
+            Gtk.onMain { [weak self] in self?.refreshChrome() }
+        }
+        gtk_stack_add_named(op(lanes), pane.root, StudioLaneKind.device.rawValue)
+        gtk_stack_add_named(op(pills), devicePill, StudioLaneKind.device.rawValue)
+        devicePane = pane
     }
 
     private func ensureForge() {
@@ -264,6 +293,7 @@ final class StudioSheet: @unchecked Sendable {
             gtk_stack_remove(op(pills), pane.machine.widget)
             Gtk.onMain { pane.shutdown() }
         }
+        devicePane?.park()
         noticeEnds = nil
         gtk_label_set_text(op(note), Self.reserved)
     }
@@ -272,6 +302,7 @@ final class StudioSheet: @unchecked Sendable {
         switch lane {
         case .image: drawPane?.focusPrompt()
         case .video: forgePane?.focusPrompt()
+        case .device: devicePane?.focusPrompt()
         }
     }
 
@@ -296,6 +327,7 @@ final class StudioSheet: @unchecked Sendable {
         switch lane {
         case .image: return ImageStudio.shared.isPainting
         case .video: return ForgeRunner.shared.isRendering
+        case .device: return false
         }
     }
 
@@ -306,6 +338,7 @@ final class StudioSheet: @unchecked Sendable {
             switch lane {
             case .image: line = ImageGenSurface.dismissNote(painting: ImageStudio.shared.isPainting)
             case .video: line = ForgeSurface.dismissNote(rendering: ForgeRunner.shared.isRendering)
+            case .device: line = "The Mac's own iPhone Duo"
             }
             gtk_label_set_text(op(note), line ?? Self.reserved)
         }
@@ -313,6 +346,7 @@ final class StudioSheet: @unchecked Sendable {
         switch lane {
         case .image: count = ImageStudio.shared.queueCount
         case .video: count = forgePane?.queueCount ?? 0
+        case .device: count = 0
         }
         gtk_label_set_text(op(queue), "\(ImageGenMachineWords.queueLabel) \(count)")
         let out = renderIsOut
@@ -366,6 +400,7 @@ final class StudioSheet: @unchecked Sendable {
                 switch lane {
                 case .image: return drawKey(chord, keyval: keyval)
                 case .video: return forgeKey(chord, keyval: keyval)
+                case .device: return devicePane?.forwardKey(chord) ?? false
                 }
             })
     }
@@ -376,6 +411,7 @@ final class StudioSheet: @unchecked Sendable {
         switch chord.keyval {
         case UInt32(UnicodeScalar("1").value): return .image
         case UInt32(UnicodeScalar("2").value): return .video
+        case UInt32(UnicodeScalar("3").value): return .device
         default: return nil
         }
     }
@@ -411,6 +447,7 @@ final class StudioSheet: @unchecked Sendable {
             switch lane {
             case .image: drawPane?.handle(.stop)
             case .video: forgePane?.stopRender()
+            case .device: break
             }
         case .closeSheet:
             dismiss()
@@ -419,7 +456,12 @@ final class StudioSheet: @unchecked Sendable {
     }
 
     var summary: String {
-        let kind = lane == .image ? (drawPane?.summary ?? "-") : (forgePane?.summary ?? "-")
+        let kind: String
+        switch lane {
+        case .image: kind = drawPane?.summary ?? "-"
+        case .video: kind = forgePane?.summary ?? "-"
+        case .device: kind = devicePane?.summary ?? "-"
+        }
         return
             "state=\(state) lane=\(lane.rawValue) frame=\(Int(frame.x)),\(Int(frame.y)) \(Int(frame.width))x\(Int(frame.height)) progress=\(String(format: "%.2f", progress)) scrim=\(String(format: "%.2f", layer.scrimOpacity)) chords=\(state.conversationChordsEnabled) out=\(renderIsOut) \(kind)"
     }
@@ -432,6 +474,7 @@ final class StudioSheet: @unchecked Sendable {
         switch lane {
         case .image: return drawPane?.studioSummary ?? "-"
         case .video: return forgePane?.chrome.summary ?? "-"
+        case .device: return devicePane?.summary ?? "-"
         }
     }
 

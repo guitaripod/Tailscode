@@ -28,7 +28,7 @@ public struct PreviewSlot: Sendable, Equatable {
     }
 
     public mutating func ask() {
-        draft = target?.project ?? draft
+        if let target, !target.deviceOnly { draft = target.project }
         target = nil
         state = PreviewState()
     }

@@ -20,6 +20,7 @@ final class PreviewPane: @unchecked Sendable {
 
     var onChange: (@Sendable () -> Void)?
     var onAskAgent: (@Sendable (String) -> Void)?
+    var onOpenDevice: (@Sendable (PreviewTarget) -> Void)?
 
     private enum Face: String {
         case ask, setup, status, live
@@ -96,20 +97,20 @@ final class PreviewPane: @unchecked Sendable {
     init(target: PreviewTarget?, fixedHost: String? = nil, runs: Bool = true) {
         slot = PreviewSlot(target: target)
         self.fixedHost = fixedHost
-        lightChip = Gtk.button(Localized.text("Light"), css: ["preview-chip"]) {}
-        darkChip = Gtk.button(Localized.text("Dark"), css: ["preview-chip"]) {}
-        copyChip = Gtk.button(Localized.text("Copy picture"), css: ["preview-chip"]) {}
-        touchChip = Gtk.button(Localized.text("Touch"), css: ["preview-chip"]) {}
-        homeChip = Gtk.button(Localized.text("Home"), css: ["preview-chip"]) {}
-        keysChip = Gtk.button(Localized.text("Keys"), css: ["preview-chip"]) {}
-        lockChip = Gtk.button(Localized.text("Lock"), css: ["preview-chip"]) {}
-        rotateChip = Gtk.button(Localized.text("Turn"), css: ["preview-chip"]) {}
-        switcherChip = Gtk.button(Localized.text("Switcher"), css: ["preview-chip"]) {}
-        volumeUpChip = Gtk.button(Localized.text("Vol+"), css: ["preview-chip"]) {}
-        volumeDownChip = Gtk.button(Localized.text("Vol−"), css: ["preview-chip"]) {}
-        siriChip = Gtk.button(Localized.text("Siri"), css: ["preview-chip"]) {}
-        poseChip = Gtk.button(Localized.text("Pose"), css: ["preview-chip"]) {}
-        sideChip = Gtk.button(Localized.text("Side"), css: ["preview-chip"]) {}
+        lightChip = Self.iconChip("weather-clear-symbolic", Localized.text("Light"))
+        darkChip = Self.iconChip("weather-clear-night-symbolic", Localized.text("Dark"))
+        copyChip = Self.iconChip("edit-copy-symbolic", Localized.text("Copy picture"))
+        touchChip = Self.iconChip("input-touchpad-symbolic", Localized.text("Touch"))
+        homeChip = Self.iconChip("go-home-symbolic", Localized.text("Home"))
+        keysChip = Self.iconChip("input-keyboard-symbolic", Localized.text("Keys"))
+        lockChip = Self.iconChip("system-lock-screen-symbolic", Localized.text("Lock"))
+        rotateChip = Self.iconChip("object-rotate-left-symbolic", Localized.text("Turn"))
+        switcherChip = Self.iconChip("view-grid-symbolic", Localized.text("Switcher"))
+        volumeUpChip = Self.iconChip("audio-volume-high-symbolic", Localized.text("Volume up"))
+        volumeDownChip = Self.iconChip("audio-volume-low-symbolic", Localized.text("Volume down"))
+        siriChip = Self.iconChip("audio-input-microphone-symbolic", Localized.text("Siri"))
+        poseChip = Self.iconChip("zoom-fit-best-symbolic", Localized.text("Pose"))
+        sideChip = Self.iconChip("system-shutdown-symbolic", Localized.text("Side button"))
         clock.pane = self
         buildRoot()
         wireControls()
@@ -146,26 +147,65 @@ final class PreviewPane: @unchecked Sendable {
         gtk_box_append(ptr(root), faces)
     }
 
+    private static func iconChip(
+        _ icon: String, _ spoken: String
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        let button = gtk_button_new_from_icon_name(icon)!
+        Gtk.addClass(button, "preview-chip")
+        Gtk.addClass(button, "preview-glyph")
+        gtk_widget_set_valign(button, GTK_ALIGN_CENTER)
+        gtk_widget_set_size_request(button, 32, -1)
+        tailscode_set_accessible_label(button, spoken)
+        Tip.set(button, spoken)
+        return button
+    }
+
     private func buildAsk() -> UnsafeMutablePointer<GtkWidget> {
+        let scroller = gtk_scrolled_window_new()!
+        gtk_scrolled_window_set_policy(op(scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC)
+        gtk_widget_set_hexpand(scroller, 1)
+        gtk_widget_set_vexpand(scroller, 1)
         gtk_widget_set_valign(askBox, GTK_ALIGN_CENTER)
         gtk_widget_set_halign(askBox, GTK_ALIGN_CENTER)
+        gtk_widget_set_size_request(askBox, 460, -1)
         Gtk.margins(askBox, 24)
-        let heading = Gtk.label(Localized.text("Preview"), css: "video-heading", selectable: false)
-        gtk_entry_set_placeholder_text(ptr(hostEntry), Localized.text("Address of the Mac"))
-        gtk_entry_set_placeholder_text(ptr(folderEntry), slot.prompt)
+
+        let hero = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 20)
+        gtk_widget_set_halign(hero, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(hero), welcomeDevice())
+        let copy = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
+        gtk_widget_set_valign(copy, GTK_ALIGN_CENTER)
+        let heading = Gtk.label(Localized.text("Preview"), css: "preview-welcome-title", selectable: false)
+        let subtitle = Gtk.label(
+            Localized.text("The Mac's apps, and its iPhone Duo, on this screen."),
+            css: "preview-welcome-sub", wrap: true, selectable: false)
+        Self.capWidth(subtitle, 30)
+        let note = Gtk.label(
+            Localized.text("Real touch, real buttons. Over Tailscale."),
+            css: "preview-welcome-note", wrap: true, selectable: false)
+        Self.capWidth(note, 32)
+        for child in [heading, subtitle, note] { gtk_box_append(ptr(copy), child) }
+        gtk_box_append(ptr(hero), copy)
+
+        let card = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
+        Gtk.addClass(card, "preview-welcome-card")
+        let macLabel = Gtk.label(Localized.text("The Mac"), css: "preview-field-label", selectable: false)
+        gtk_entry_set_placeholder_text(ptr(hostEntry), Localized.text("Mac address or Tailscale name"))
+        gtk_entry_set_placeholder_text(ptr(folderEntry), Localized.text("Folder of an app on the Mac"))
         gtk_entry_set_visibility(ptr(passwordEntry), 0)
         gtk_entry_set_placeholder_text(ptr(passwordEntry), Localized.text("Password"))
+        gtk_entry_set_icon_from_icon_name(ptr(hostEntry), GTK_ENTRY_ICON_PRIMARY, "network-wireless-symbolic")
+        gtk_entry_set_icon_from_icon_name(ptr(folderEntry), GTK_ENTRY_ICON_PRIMARY, "folder-symbolic")
+        gtk_entry_set_icon_from_icon_name(ptr(passwordEntry), GTK_ENTRY_ICON_PRIMARY, "changes-prevent-symbolic")
         for field in [hostEntry, folderEntry, passwordEntry] {
             Gtk.addClass(field, "preview-entry")
-            gtk_widget_set_size_request(field, 260, -1)
+            gtk_widget_set_hexpand(field, 1)
             Gtk.connect(UnsafeMutableRawPointer(field), "activate") { [weak self] in
                 self?.submit()
             }
         }
         gtk_widget_set_visible(passwordEntry, 0)
         gtk_widget_set_visible(reasonLabel, 0)
-        let hint = Gtk.label(slot.hint, css: "dim", wrap: true, selectable: false)
-        Self.capWidth(hint, 40)
         Self.capWidth(reasonLabel, 40)
         if let fixedHost {
             gtk_label_set_text(op(hostLabel), PreviewAccessStore.access(host: fixedHost)?.label ?? fixedHost)
@@ -175,14 +215,116 @@ final class PreviewPane: @unchecked Sendable {
             let known = PreviewAccessStore.all()
             if known.count == 1, let only = known.first { gtk_editable_set_text(op(hostEntry), only.host) }
         }
-        for child in [heading, hostLabel, hostEntry, folderEntry, passwordEntry, reasonLabel, hint] {
-            gtk_box_append(ptr(askBox), child)
+        let folderLabel = Gtk.label(
+            Localized.text("App folder (only for an app preview)"), css: "preview-field-label", selectable: false)
+        for child in [macLabel, hostLabel, hostEntry, folderLabel, folderEntry, passwordEntry, reasonLabel] {
+            gtk_box_append(ptr(card), child)
         }
-        let duo = Gtk.button(Localized.text("Open the iPhone Duo"), css: ["preview-chip"]) { [weak self] in
-            Gtk.onMain { [weak self] in self?.useDevice() }
+
+        let buttons = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+        gtk_box_append(
+            ptr(buttons),
+            actionButton(
+                Localized.text("Open the iPhone Duo"), icon: "phone-symbolic", primary: true
+            ) { [weak self] in self?.useDevice() })
+        gtk_box_append(
+            ptr(buttons),
+            actionButton(
+                Localized.text("Preview an app"), icon: "media-playback-start-symbolic", primary: false
+            ) { [weak self] in self?.submit() })
+
+        let features = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
+        gtk_widget_set_halign(features, GTK_ALIGN_CENTER)
+        for (icon, word) in [
+            ("go-home-symbolic", "Home"), ("view-grid-symbolic", "Switcher"),
+            ("audio-volume-high-symbolic", "Volume"), ("object-rotate-left-symbolic", "Turn"),
+            ("zoom-fit-best-symbolic", "Fold"),
+        ] {
+            gtk_box_append(ptr(features), welcomeFeature(icon, Localized.text(word)))
         }
-        gtk_box_append(ptr(askBox), duo)
-        return askBox
+
+        let hint = Gtk.label(
+            Localized.text("Enter opens the Duo. The folder is only for an app preview."),
+            css: "dim", wrap: true, selectable: false)
+        Self.capWidth(hint, 44)
+        for child in [hero, card, buttons, features, hint] { gtk_box_append(ptr(askBox), child) }
+        gtk_scrolled_window_set_child(op(scroller), askBox)
+        return scroller
+    }
+
+    /// The small Duo drawn beside the welcome words: a dark frame, a lit screen, a crease.
+    private func welcomeDevice() -> UnsafeMutablePointer<GtkWidget> {
+        let frame = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        Gtk.addClass(frame, "preview-welcome-device")
+        gtk_widget_set_size_request(frame, 176, 136)
+        let overlay = gtk_overlay_new()!
+        let screen = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        Gtk.addClass(screen, "preview-welcome-screen")
+        gtk_widget_set_hexpand(screen, 1)
+        gtk_widget_set_vexpand(screen, 1)
+        let time = Gtk.label("9:41", css: "preview-welcome-time", selectable: false)
+        gtk_widget_set_halign(time, GTK_ALIGN_END)
+        gtk_widget_set_valign(time, GTK_ALIGN_START)
+        Gtk.margins(time, top: 8, bottom: 0, leading: 0, trailing: 10)
+        gtk_box_append(ptr(screen), time)
+        let name = Gtk.label("iPhone Duo", css: "preview-welcome-device-name", selectable: false)
+        gtk_widget_set_valign(name, GTK_ALIGN_CENTER)
+        gtk_widget_set_halign(name, GTK_ALIGN_CENTER)
+        gtk_widget_set_vexpand(name, 1)
+        gtk_box_append(ptr(screen), name)
+        let dots = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+        gtk_widget_set_halign(dots, GTK_ALIGN_CENTER)
+        Gtk.margins(dots, top: 0, bottom: 10)
+        for _ in 0..<3 {
+            let dot = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+            Gtk.addClass(dot, "preview-welcome-dot")
+            gtk_widget_set_size_request(dot, 12, 12)
+            gtk_box_append(ptr(dots), dot)
+        }
+        gtk_box_append(ptr(screen), dots)
+        let crease = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        Gtk.addClass(crease, "preview-welcome-crease")
+        gtk_widget_set_size_request(crease, 1, -1)
+        gtk_widget_set_halign(crease, GTK_ALIGN_CENTER)
+        gtk_widget_set_valign(crease, GTK_ALIGN_FILL)
+        gtk_overlay_set_child(op(overlay), screen)
+        gtk_overlay_add_overlay(op(overlay), crease)
+        gtk_box_append(ptr(frame), overlay)
+        return frame
+    }
+
+    private func welcomeFeature(
+        _ icon: String, _ word: String
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
+        gtk_widget_set_valign(row, GTK_ALIGN_CENTER)
+        if let image = gtk_image_new_from_icon_name(icon) {
+            Gtk.addClass(image, "preview-feature-icon")
+            gtk_box_append(ptr(row), image)
+        }
+        let label = Gtk.label(word, css: "preview-feature-word", selectable: false)
+        gtk_box_append(ptr(row), label)
+        return row
+    }
+
+    private func actionButton(
+        _ title: String, icon: String, primary: Bool, action: @escaping @Sendable () -> Void
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        let button = gtk_button_new()!
+        Gtk.addClass(button, primary ? "preview-primary" : "preview-secondary")
+        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 7)
+        gtk_widget_set_halign(row, GTK_ALIGN_CENTER)
+        if let image = gtk_image_new_from_icon_name(icon) {
+            Gtk.addClass(image, "preview-action-icon")
+            gtk_box_append(ptr(row), image)
+        }
+        let label = Gtk.label(title, css: "preview-action-label", selectable: false)
+        gtk_box_append(ptr(row), label)
+        gtk_button_set_child(UnsafeMutableRawPointer(button).assumingMemoryBound(to: GtkButton.self), row)
+        tailscode_set_accessible_label(button, title)
+        Tip.set(button, title)
+        Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { Gtk.onMain(action) }
+        return button
     }
 
     private func buildSetup() -> UnsafeMutablePointer<GtkWidget> {
@@ -300,9 +442,11 @@ final class PreviewPane: @unchecked Sendable {
         gtk_box_append(ptr(appearance), darkChip)
         gtk_box_append(ptr(chips), appearance)
         let actions = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
-        gtk_box_append(ptr(actions), Gtk.button(Localized.text("Rebuild"), css: ["preview-chip"]) { [weak self] in
+        let rebuild = Self.iconChip("view-refresh-symbolic", Localized.text("Rebuild"))
+        Gtk.connect(UnsafeMutableRawPointer(rebuild), "clicked") { [weak self] in
             Gtk.onMain { [weak self] in self?.rebuild() }
-        })
+        }
+        gtk_box_append(ptr(actions), rebuild)
         gtk_box_append(ptr(actions), copyChip)
         gtk_box_append(ptr(chips), actions)
         for chip in [touchChip, keysChip] {
@@ -879,7 +1023,12 @@ final class PreviewPane: @unchecked Sendable {
         PreviewAccessStore.remember(access)
         if !typedPassword.isEmpty { try? secrets.setValue(typedPassword, for: access.secretKey) }
         show(reason: nil)
-        point(at: PreviewTarget(host: access.host, port: access.port, project: folder, deviceOnly: deviceOnly))
+        let target = PreviewTarget(host: access.host, port: access.port, project: folder, deviceOnly: deviceOnly)
+        if deviceOnly, let onOpenDevice {
+            onOpenDevice(target)
+            return
+        }
+        point(at: target)
     }
 
     private func show(reason: String?) {
