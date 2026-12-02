@@ -246,7 +246,9 @@ extension ChatPane {
                     continuation.resume(returning: (nil, nil))
                     return
                 }
-                let effort = ModelEffort.surviving(self.chosenEffort, options: self.effortOptions())
+                let effort = UltracodeSwitch.sending(
+                    ModelEffort.surviving(self.chosenEffort, options: self.effortOptions()),
+                    options: self.effortOptions())
                 if case .prompt = queued.send.kind {
                     self.deliver(
                         QueuedSend(
