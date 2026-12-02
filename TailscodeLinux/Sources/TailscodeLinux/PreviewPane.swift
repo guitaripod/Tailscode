@@ -82,6 +82,7 @@ final class PreviewPane: @unchecked Sendable {
     private let poseRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
     private let touchGroup = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
     private let deviceGroup = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
+    private let extraGroup = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
     private var rotateStep = 0
     private var poseAngle = 180.0
     private let touchNote = Gtk.label("", css: "preview-chip", selectable: false)
@@ -304,20 +305,25 @@ final class PreviewPane: @unchecked Sendable {
         })
         gtk_box_append(ptr(actions), copyChip)
         gtk_box_append(ptr(chips), actions)
-        for chip in [touchChip, homeChip, keysChip, lockChip, rotateChip] {
+        for chip in [touchChip, keysChip] {
             gtk_box_append(ptr(touchGroup), chip)
         }
         gtk_widget_set_visible(touchGroup, 0)
         gtk_box_append(ptr(chips), touchGroup)
         for group in [appearance, actions, touchGroup] { gtk_widget_set_halign(group, GTK_ALIGN_CENTER) }
         gtk_box_append(ptr(stage), chips)
-        for chip in [switcherChip, volumeUpChip, volumeDownChip, siriChip, sideChip, poseChip] {
+        for chip in [homeChip, switcherChip, lockChip, volumeUpChip, volumeDownChip] {
             gtk_box_append(ptr(deviceGroup), chip)
         }
-        gtk_widget_set_halign(deviceGroup, GTK_ALIGN_CENTER)
-        Gtk.margins(deviceGroup, top: 0, bottom: 6, leading: 12, trailing: 12)
-        gtk_widget_set_visible(deviceGroup, 0)
-        gtk_box_append(ptr(stage), deviceGroup)
+        for chip in [siriChip, sideChip, rotateChip, poseChip] {
+            gtk_box_append(ptr(extraGroup), chip)
+        }
+        for group in [deviceGroup, extraGroup] {
+            gtk_widget_set_halign(group, GTK_ALIGN_CENTER)
+            Gtk.margins(group, top: 0, bottom: 4, leading: 12, trailing: 12)
+            gtk_widget_set_visible(group, 0)
+            gtk_box_append(ptr(stage), group)
+        }
 
         gtk_widget_set_size_request(poseScale, 180, -1)
         gtk_range_set_value(UnsafeMutablePointer<GtkRange>(op(poseScale)), 180)
@@ -606,6 +612,7 @@ final class PreviewPane: @unchecked Sendable {
         gtk_widget_set_visible(touchGroup, surface.showsChips ? 1 : 0)
         lenses?.setTouchChips(shown: surface.showsChips)
         gtk_widget_set_visible(deviceGroup, surface.showsChips ? 1 : 0)
+        gtk_widget_set_visible(extraGroup, surface.showsChips ? 1 : 0)
         let isDuo = slot.state.session?.device.deviceType.localizedCaseInsensitiveContains("duo") == true
         gtk_widget_set_visible(poseRow, surface.showsChips && isDuo ? 1 : 0)
         gtk_widget_set_visible(crease, isDuo && slot.state.phase == .live ? 1 : 0)
@@ -633,8 +640,7 @@ final class PreviewPane: @unchecked Sendable {
     }
 
     private func pressHome() {
-        guard touchSurface.homeEnabled else { return }
-        touchLayer.pressHome()
+        pressButton("home")
     }
 
     private func pressLock() {
