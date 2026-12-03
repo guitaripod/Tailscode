@@ -191,8 +191,6 @@ final class ModelDialPill: UIView {
         modelButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         effortZone.setContentCompressionResistancePriority(.required, for: .horizontal)
         meter.setContentCompressionResistancePriority(.required, for: .horizontal)
-        modelButton.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.46)
-            .isActive = true
         addSubview(row)
         NSLayoutConstraint.activate([
             row.topAnchor.constraint(equalTo: topAnchor),
@@ -200,6 +198,7 @@ final class ModelDialPill: UIView {
             row.leadingAnchor.constraint(equalTo: leadingAnchor),
             row.trailingAnchor.constraint(equalTo: trailingAnchor),
             heightAnchor.constraint(greaterThanOrEqualToConstant: CGFloat(metrics.height)),
+            modelButton.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.46),
         ])
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
             (view: ModelDialPill, _) in
