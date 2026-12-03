@@ -4,6 +4,11 @@ import Foundation
 import TailscodeCore
 
 extension SelfTest {
+    /// The chip's own press, kept where the clock suite can see it.
+    private final class OpenProbe: @unchecked Sendable {
+        var opened = false
+    }
+
     /// What the world clock promises that does not need a person looking: the chip's words and the
     /// minute it wakes on, the glance's zones and machines, the sheet's lanes and the moment it is
     /// read at, a daylight bar for every lane, the alarm book round-tripping through its store and
@@ -276,7 +281,8 @@ extension SelfTest {
         WorldClockStore.save(WorldClockPreferences(pins: ["tokyo", "san-francisco"], style: .h24))
         ClockWatch.shared.clock = { now }
         ClockWatch.shared.start()
-        let chip = ClockChip {}
+        let probe = OpenProbe()
+        let chip = ClockChip { probe.opened = true }
         let host = gtk_window_new()!
         gtk_window_set_child(ptr(host), chip.widget)
         gtk_window_present(ptr(host))
@@ -286,6 +292,9 @@ extension SelfTest {
         pump(0.3)
         try expect(chip.isShown, "the glance opens")
         try expect(chip.glanceText?.isEmpty == false, "and has words")
+        chip.openFromGlance()
+        pump(0.3)
+        try expect(probe.opened && !chip.isShown, "its own row opens Meridian and takes the glance with it")
         chip.hideGlance()
         pump(0.2)
         try expect(!chip.isShown, "and closes")

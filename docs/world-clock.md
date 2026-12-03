@@ -1,8 +1,9 @@
 # World clock (Meridian)
 
 The time is always in view and the world is one touch away. Linux and the Mac carry a small chip at
-the foot of the sidebar, beside the Update chip; hovering it opens a glance, and clicking it opens
-Meridian, a sheet with one lane per place on the day laid out as a line. The phone has no
+the foot of the sidebar, beside the Update chip; clicking it opens the glance, and the glance's last
+row opens Meridian, a sheet with one lane per place on the day laid out as a line. Nothing opens on
+hover: a pointer crossing the foot of the list must never make a surface appear. The phone has no
 persistent foot and no pointer, so iOS answers `.gap` in `Parity.swift` and owes only a drawing: every
 reading is already Core's.
 
@@ -38,7 +39,8 @@ A client decides how a strip and a lane are painted and nothing else.
 - The chip ticks once a minute, aligned to the boundary (`WorldClockReading.nextTick`), and never
   faster. A glyph that is not changing is drawn once. Nothing else on the surface animates except the
   180 ms glide of the line when the track is clicked; reduced motion lands it at once.
-- The glance stays while the pointer is on the chip or on the glance.
+- The glance opens on a press, never on hover, and stays until it is clicked away from, escaped, or
+  its own last row opens Meridian.
 - A lane is placed by the instants it covers on the viewer's own axis, not by its own midnight, which
   is why Tokyo's morning starts in the middle of the viewer's previous evening.
 - Machine clocks come from the `Date` header of the answers the app already receives

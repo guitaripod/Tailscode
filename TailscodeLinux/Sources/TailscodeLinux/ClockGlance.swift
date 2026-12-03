@@ -3,17 +3,20 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// What the chip shows when the pointer rests on it: the date, the places the person watches with
-/// the sun drawn along each of their days, the machines and how far each clock is from this one,
-/// and the quota window about to reopen. Every word is `WorldClockReading`'s; this only arranges
-/// them. It is redrawn in place on the minute, so the pointer never loses the surface it is on.
+/// What the chip shows on a press: the date, the places the person watches with the sun drawn
+/// along each of their days, the machines and how far each clock is from this one, and the quota
+/// window about to reopen. Every word is `WorldClockReading`'s; this only arranges them, and its
+/// last row is the way to Meridian, the sheet with the whole day on it. It is redrawn in place on
+/// the minute, so a glance left open does not lose its words.
 final class ClockGlanceView: @unchecked Sendable {
     static let width: Int32 = 380
 
     let widget: UnsafeMutablePointer<GtkWidget>
     private let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+    private let onOpen: @Sendable () -> Void
 
-    init() {
+    init(onOpen: @escaping @Sendable () -> Void) {
+        self.onOpen = onOpen
         widget = Gtk.groupBox(GTK_ORIENTATION_VERTICAL, spacing: 0, spoken: Localized.text("World clock"))
         gtk_widget_set_size_request(widget, Self.width, -1)
         Gtk.margins(column, top: 14, bottom: 10, leading: 16, trailing: 16)
@@ -21,6 +24,9 @@ final class ClockGlanceView: @unchecked Sendable {
     }
 
     var text: String { Gtk.spokenText(of: widget) }
+
+    /// The card's last row, pressed: the sheet with the whole day on it.
+    func openMeridian() { onOpen() }
 
     func render(_ reading: WorldClockReading) {
         Gtk.removeChildren(of: column)
@@ -53,9 +59,14 @@ final class ClockGlanceView: @unchecked Sendable {
         }
 
         gtk_box_append(ptr(column), rule(top: 12))
-        let hint = ClockUI.label(reading.hint, "clock-dim")
-        gtk_widget_set_margin_top(hint, 10)
-        gtk_box_append(ptr(column), hint)
+        let open = Gtk.button(reading.hint, css: ["flat", "clock-open"]) { [onOpen] in
+            onOpen()
+        }
+        Tip.set(open, reading.hint)
+        tailscode_set_accessible_label(open, reading.hint)
+        gtk_widget_set_halign(open, GTK_ALIGN_START)
+        gtk_widget_set_margin_top(open, 8)
+        gtk_box_append(ptr(column), open)
     }
 
     private func section(_ title: String, top: Int32) -> UnsafeMutablePointer<GtkWidget> {

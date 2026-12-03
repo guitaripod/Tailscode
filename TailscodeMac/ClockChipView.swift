@@ -2,20 +2,18 @@ import AppKit
 import TailscodeCore
 
 /// The world clock's mark at the foot of the sidebar: the sky at this desk as a sixteen-point glyph
-/// and the time beside it. Resting the pointer on it opens the glance, which stays while the pointer is
-/// on the chip or on the card and goes a moment after it is on neither; a click, Space or Return
-/// opens Meridian, the sheet, instead. It is drawn once a minute from `MeridianFeed`'s one clock and
-/// runs no clock of its own, and it is always there: a clock with nothing to say is still a clock.
+/// and the time beside it. A click, Space or Return opens the glance — the date, the places and the
+/// machines — and the glance's own row opens Meridian, the sheet; nothing opens under a resting
+/// pointer, so passing over the foot of the list never makes a surface appear. It is drawn once a
+/// minute from `MeridianFeed`'s one clock and runs no clock of its own, and it is always there: a
+/// clock with nothing to say is still a clock.
 @MainActor
 final class ClockChipView: ChipButton, NSPopoverDelegate {
-    private static let lingerBeforeClosing: TimeInterval = 0.35
-
     private let sky = SkyGlyphView()
     private let timeLabel = NSTextField(labelWithString: "")
     private var reading: WorldClockReading
     private var popover: NSPopover?
     private var glance: ClockGlanceViewController?
-    private var closing: DispatchWorkItem?
     private var hovering = false {
         didSet {
             guard hovering != oldValue else { return }
@@ -56,7 +54,6 @@ final class ClockChipView: ChipButton, NSPopoverDelegate {
 
     isolated deinit {
         NotificationCenter.default.removeObserver(self)
-        closing?.cancel()
     }
 
     var currentReading: WorldClockReading { reading }
@@ -74,18 +71,25 @@ final class ClockChipView: ChipButton, NSPopoverDelegate {
 
     override func mouseEntered(with event: NSEvent) {
         hovering = true
-        closing?.cancel()
-        showGlance()
     }
 
     override func mouseExited(with event: NSEvent) {
         hovering = false
-        scheduleClose()
+    }
+
+    /// A click on the chip while its glance is up closes the glance. The press has to be taken here
+    /// rather than in the action: a semitransient popover closes on an outside press first, and an
+    /// action that always opened the glance would put it straight back under the hand that meant to
+    /// shut it.
+    override func mouseDown(with event: NSEvent) {
+        guard popover != nil else { return super.mouseDown(with: event) }
+        closeGlance()
     }
 
     override func keyDown(with event: NSEvent) {
         switch event.charactersIgnoringModifiers {
-        case "\r", "\u{3}": pressed()
+        case "\r", "\u{3}":
+            popover == nil ? showGlance() : closeGlance()
         case "\u{1b}" where popover != nil: closeGlance()
         default: super.keyDown(with: event)
         }
@@ -106,8 +110,8 @@ final class ClockChipView: ChipButton, NSPopoverDelegate {
         closeGlance()
     }
 
-    /// The glance, opened the way a resting pointer opens it — the road `--open clock-glance` takes
-    /// so the popover can be drawn and measured without a pointer.
+    /// The glance, opened without a pointer — the road `--open clock-glance` takes so the popover
+    /// can be drawn and measured the same way twice.
     func reveal() { showGlance() }
 
     @objc private func refresh() {
@@ -127,6 +131,10 @@ final class ClockChipView: ChipButton, NSPopoverDelegate {
     }
 
     @objc private func pressed() {
+        showGlance()
+    }
+
+    private func openMeridian() {
         closeGlance()
         guard let window else { return }
         MeridianSheetController.shared.present(in: window)
@@ -136,9 +144,7 @@ final class ClockChipView: ChipButton, NSPopoverDelegate {
         guard popover == nil, window != nil, !MeridianSheetController.shared.isUp else { return }
         reading = MeridianFeed.shared.reading()
         let controller = ClockGlanceViewController(reading: reading)
-        controller.onHover = { [weak self] inside in
-            if inside { self?.closing?.cancel() } else { self?.scheduleClose() }
-        }
+        controller.onOpen = { [weak self] in self?.openMeridian() }
         let popover = NSPopover()
         popover.behavior = .semitransient
         popover.delegate = self
@@ -149,18 +155,7 @@ final class ClockChipView: ChipButton, NSPopoverDelegate {
         needsDisplay = true
     }
 
-    private func scheduleClose() {
-        closing?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            MainThread.call { self?.closeGlance() }
-        }
-        closing = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.lingerBeforeClosing, execute: work)
-    }
-
     private func closeGlance() {
-        closing?.cancel()
-        closing = nil
         popover?.close()
         popover = nil
         glance = nil

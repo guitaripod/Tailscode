@@ -34,6 +34,15 @@ enum ClockCSS {
             background-color: \(raised);
             border: 1px solid alpha(\(accent), 0.28);
         }
+        popover.clock-glance { background: none; }
+        button.clock-open {
+            \(t(.panelLabel))
+            color: \(accent);
+            background: none;
+            box-shadow: none;
+            padding: 4px 0;
+            min-height: 0;
+        }
         .clock-date { \(t(.panelTitle)) color: \(text); }
         .clock-dim { \(t(.panelDetail)) color: \(dim); }
         .clock-name { \(t(.rowTitleStrong)) color: \(text); }
@@ -142,7 +151,6 @@ enum ClockCSS {
         .clock-seg-on, .clock-seg-on:hover { background-color: alpha(\(accent), 0.2); box-shadow: inset 0 0 0 1px alpha(\(accent), 0.7); }
         .clock-seg-title { \(t(.panelLabel)) font-weight: 600; color: \(text); }
         .clock-seg-example { \(t(.rowStamp)) color: \(dim); }
-        popover.clock-glance { background: none; }
         .meridian-sheet { background-color: \(canvas); }
         """
     }

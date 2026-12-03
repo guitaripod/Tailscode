@@ -1,15 +1,15 @@
 import AppKit
 import TailscodeCore
 
-/// What the chip shows when the pointer rests on it: the date, a strip of daylight for every place
-/// the person watches, the machines and how far their clocks are from this one, and the quota window
-/// that reopens next. Every word is Core's reading; this arranges them. A view at the root says when
-/// the pointer is on the card so the popover is not pulled away while it is read.
+/// What the chip shows on a press: the date, a strip of daylight for every place the person
+/// watches, the machines and how far their clocks are from this one, and the quota window that
+/// reopens next. Every word is Core's reading; this arranges them, and the last row is the way to
+/// Meridian, the sheet with the whole day on it.
 @MainActor
 final class ClockGlanceViewController: NSViewController {
     static let width: CGFloat = 380
 
-    var onHover: ((Bool) -> Void)?
+    var onOpen: (() -> Void)?
 
     private var reading: WorldClockReading
     private let column = NSStackView()
@@ -34,8 +34,7 @@ final class ClockGlanceViewController: NSViewController {
             top: inset, left: inset, bottom: MacTheme.Spacing.m, right: inset)
         column.translatesAutoresizingMaskIntoConstraints = false
         build()
-        let host = HoverHost()
-        host.onHover = { [weak self] inside in self?.onHover?(inside) }
+        let host = NSView()
         host.addSubview(column)
         NSLayoutConstraint.activate([
             column.topAnchor.constraint(equalTo: host.topAnchor),
@@ -89,11 +88,7 @@ final class ClockGlanceViewController: NSViewController {
             }
         }
         add(rule(), before: MacTheme.Spacing.m)
-        add(
-            Self.plain(
-                reading.hint, font: MacTheme.Ramp.font(.panelFootnote),
-                color: MacTheme.Color.secondaryLabel),
-            before: MacTheme.Spacing.s)
+        add(openRow(), before: MacTheme.Spacing.s)
         let flexible = NSView()
         flexible.translatesAutoresizingMaskIntoConstraints = false
         flexible.setContentHuggingPriority(.init(1), for: .vertical)
@@ -301,6 +296,30 @@ final class ClockGlanceViewController: NSViewController {
         return min(widest, rowWidth * 0.5)
     }
 
+    /// The glance's own row: Meridian, the sheet, with the whole day laid out as a line. It is a
+    /// button rather than a caption because a caption reading "Click to open Meridian" is a promise
+    /// the card cannot keep without the pointer guessing where to go.
+    private func openRow() -> NSView {
+        let button = NSButton(title: reading.hint, target: self, action: #selector(openPressed))
+        button.isBordered = false
+        button.font = MacTheme.Ramp.font(.panelLabel)
+        button.alignment = .left
+        button.setButtonType(.momentaryChange)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.attributedTitle = NSAttributedString(
+            string: reading.hint,
+            attributes: [
+                .font: MacTheme.Ramp.font(.panelLabel),
+                .foregroundColor: MacTheme.Color.accent,
+            ])
+        button.setAccessibilityLabel(reading.hint)
+        return button
+    }
+
+    @objc private func openPressed() {
+        onOpen?()
+    }
+
     static func color(_ tone: ClockTone) -> NSColor {
         switch tone {
         case .ok: return MacTheme.Color.accent
@@ -314,22 +333,5 @@ final class ClockGlanceViewController: NSViewController {
     static func ink(_ tone: ClockTone) -> NSColor {
         let base = color(tone)
         return base.blended(withFraction: 0.3, of: MacTheme.Color.label) ?? base
-    }
-
-    private final class HoverHost: NSView {
-        var onHover: ((Bool) -> Void)?
-
-        override func updateTrackingAreas() {
-            super.updateTrackingAreas()
-            for area in trackingAreas { removeTrackingArea(area) }
-            addTrackingArea(
-                NSTrackingArea(
-                    rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
-                    owner: self))
-        }
-
-        override func mouseEntered(with event: NSEvent) { onHover?(true) }
-
-        override func mouseExited(with event: NSEvent) { onHover?(false) }
     }
 }
