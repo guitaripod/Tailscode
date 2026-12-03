@@ -388,6 +388,9 @@ extension DeviceStores {
       #expect(
         MissedActivity.name(title: "New chat", latestPrompt: "Fix the parity gate")
           == "Fix the parity gate")
+      #expect(
+        MissedActivity.name(title: "New session", latestPrompt: "Run the shell command")
+          == "Run the shell command")
       #expect(MissedActivity.name(title: "", latestPrompt: "   ") == "New conversation")
       #expect(MissedActivity.name(title: "New chat", latestPrompt: nil) == "New conversation")
     }

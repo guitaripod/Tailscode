@@ -441,13 +441,13 @@ final class TurnWaitCenter {
         let toolCount = result.toolCount ?? 0
         let background = result.background ?? 0
         let body = detail.line(tool: nil, toolCount: toolCount, background: background)
-        let title = MissedActivity.name(title: result.title ?? "", latestPrompt: nil)
+        let title = MissedActivity.name(title: result.title ?? "", latestPrompt: result.prompt)
         await AppActivityController.shared.settleHeardAway(
             sessionID: info.sessionID,
             reading: LiveActivityReading(
                 detail: detail, toolCount: toolCount, background: background,
                 endedAt: result.endedAt),
-            title: result.title)
+            title: title)
 
         if detail == .cancelled {
             MidgarLog.info(
@@ -458,6 +458,8 @@ final class TurnWaitCenter {
         }
 
         let (kind, identifier, reason) = Self.notification(for: result, sessionID: info.sessionID)
+        let wire = Self.wire(
+            for: result, kind: kind, reason: reason, toolCount: toolCount, profile: profile)
 
         if kind == .turnComplete, Self.waitsForSettledWork, result.settled == nil,
             let carried = result.background, carried > 0
@@ -488,7 +490,7 @@ final class TurnWaitCenter {
             )
             recordMissedIfAway(
                 identifier: identifier, profileID: info.profileID,
-                sessionID: info.sessionID, title: title, body: body, reason: reason)
+                sessionID: info.sessionID, title: title, body: body, reason: reason, notice: wire)
             return
         }
 
@@ -511,22 +513,27 @@ final class TurnWaitCenter {
         NotificationManager.notify(
             kind: kind, title: title, body: body, identifier: identifier,
             sessionID: info.sessionID, profileID: info.profileID,
-            notice: Self.wire(for: kind, reason: reason, toolCount: toolCount, profile: profile),
+            notice: wire,
             activity: reason)
         MidgarLog.info(
             "turnwait posted for profile=\(info.profileID) session=\(info.sessionID) (\(result.state))", category: .lifecycle)
     }
 
     /// What this device knows of an ending it was told about over the wait: that it happened, how
-    /// many tools the turn ran, and where. A needs-you ending says nothing of what is being asked,
-    /// so it stays an open-only notice, as before.
+    /// many tools the turn ran, how long it took, the one line it last wrote, the words that began
+    /// it, and where. A needs-you ending says nothing of what is being asked, so it stays an
+    /// open-only notice, as before.
     private static func wire(
-        for kind: NotificationManager.Kind, reason: MissedActivity.Reason, toolCount: Int,
-        profile: ConnectionProfile
+        for result: TurnWaitResult, kind: NotificationManager.Kind, reason: MissedActivity.Reason,
+        toolCount: Int, profile: ConnectionProfile
     ) -> NoticeWire? {
         guard kind == .turnComplete else { return nil }
         return NoticeWire(
-            kind: reason == .turnFailed ? .failed : .done, tools: toolCount > 0 ? toolCount : nil
+            kind: reason == .turnFailed ? .failed : .done,
+            seconds: result.duration.map { Int($0.rounded()) },
+            tools: toolCount > 0 ? toolCount : nil,
+            text: result.text.map { String($0.prefix(NoticeWords.passageLimit)) },
+            prompt: result.prompt
         ).located(on: profile.name, agent: profile.backend.rawValue)
     }
 
@@ -561,14 +568,15 @@ final class TurnWaitCenter {
     /// covers: still worth remembering in the inbox, never worth a second banner.
     private func recordMissedIfAway(
         identifier: String, profileID: String, sessionID: String, title: String, body: String,
-        reason: MissedActivity.Reason
+        reason: MissedActivity.Reason, notice: NoticeWire?
     ) {
         guard AppPreferences.notifyTurnComplete, UIApplication.shared.applicationState != .active
         else { return }
+        let news = notice.map { NoticeContent.carriedBody($0, keeping: body) } ?? body
         ActivityInbox.record([
             MissedActivity(
                 identifier: identifier, profileID: profileID, sessionID: sessionID, title: title,
-                body: body, reason: reason)
+                body: news, reason: reason)
         ])
     }
 

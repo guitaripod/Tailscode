@@ -345,13 +345,6 @@ enum NotificationManager {
             return
         }
         guard UIApplication.shared.applicationState != .active else { return }
-        if let activity, let sessionID {
-            ActivityInbox.record([
-                MissedActivity(
-                    identifier: identifier, profileID: profileID ?? "", sessionID: sessionID,
-                    title: title, body: body, reason: activity)
-            ])
-        }
         let wire = notice ?? NoticeWire(kind: kind.wireKind(activity: activity))
         var category: String?
         if wire.kind != .usage && (sessionID == nil || (wire.kind == .approval && permission == nil)) {
@@ -365,12 +358,16 @@ enum NotificationManager {
         }
         let content = UNMutableNotificationContent()
         content.title = title
+        content.body = body
         NoticeContent.dress(
             content, as: wire, title: title, sessionID: sessionID, profileID: profileID,
             category: category, withFace: picture == nil)
-        if notice == nil {
-            content.subtitle = ""
-            content.body = body
+        if let activity, let sessionID {
+            ActivityInbox.record([
+                MissedActivity(
+                    identifier: identifier, profileID: profileID ?? "", sessionID: sessionID,
+                    title: content.title, body: content.body, reason: activity)
+            ])
         }
         var userInfo = content.userInfo
         if let route = kind.route { userInfo["route"] = route }

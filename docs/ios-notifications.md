@@ -64,6 +64,12 @@ The bridge keeps its English alert complete and adds the facts. `aps` gains `cat
 
 The notification service reads `notice`, writes the subtitle and body in the phone's language, sets the category and thread, claims a question slot, attaches the face and raises the badge. A push it never reaches, or one it cannot read, is still the bridge's own alert.
 
+### When there is no push
+
+A server that cannot push — opencode, omp-bridge, a bridge without a push key — is watched by the phone's own wait instead: one background request per running turn, answered when the turn ends (`TurnWaitCenter`). That answer is where such a turn's notice comes from, so it carries the same facts a push would: `TurnWaitResult` grew `text` and `prompt` beside the `title`, `toolCount` and `duration` it always had, read from the tail of the transcript the wait already fetches — the answer's first words, the words that began the turn, and the span between their stamps. An addition is optional on both sides, so a bridge that sends neither still reads.
+
+The banner a person sees is the chat's name, or its prompt where the server has not named it yet (opencode leaves `New session` until a turn closes), `Finished · 4m · 12 tools`, and the answer under it. Dressing never replaces a sentence it was handed with a bare headline: a wire with no words keeps the line the app or the bridge wrote, and a notice is only ever as empty as the facts behind it.
+
 ### The long look
 
 A notification content extension draws the card in the mock: the face, the chat's name and the server and agent it came from; a kind line in the tone's colour; for a finished turn four stat tiles (time, tools, added, removed) over up to nine lines of the answer; for a failure the error in a tinted block and what was asked; for an approval the command in a code block; for a question the question in large type over every option with the reason the agent gave for it. The default content is hidden because the card carries its own header. It reads only the notification, so it appears at once, offline, with no launch.

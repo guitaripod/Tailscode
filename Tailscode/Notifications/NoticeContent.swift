@@ -23,15 +23,8 @@ enum NoticeContent {
         let reading = NoticeWords.reading(wire)
         let presentation = NoticePresentation.of(wire.kind)
         if let title, !title.isEmpty { content.title = title }
-        let rest = (reading.rest.isEmpty && !reading.touched.isEmpty ? [reading.touched] : reading.rest)
-            .joined(separator: "\n")
-        if rest.isEmpty {
-            content.subtitle = ""
-            content.body = reading.lead.isEmpty ? presentation.hiddenBody : reading.lead
-        } else {
-            content.subtitle = reading.lead
-            content.body = rest
-        }
+        content.subtitle = reading.lead
+        content.body = carriedBody(wire, keeping: content.body)
         content.categoryIdentifier = category ?? presentation.category
         content.relevanceScore = presentation.relevance
         content.interruptionLevel = level(presentation.interruption)
@@ -49,6 +42,18 @@ enum NoticeContent {
         {
             content.attachments = [face]
         }
+    }
+
+    /// The line a notice wears under its lead: the wire's own words when it has them, and what the
+    /// app or the bridge already wrote when it does not — never nothing.
+    /// Shared with the Missed list so a row says what its banner said.
+    static func carriedBody(_ wire: NoticeWire, keeping carried: String) -> String {
+        let reading = NoticeWords.reading(wire)
+        let rest = (reading.rest.isEmpty && !reading.touched.isEmpty ? [reading.touched] : reading.rest)
+            .joined(separator: "\n")
+        if !rest.isEmpty { return rest }
+        if !carried.isEmpty { return carried }
+        return reading.lead.isEmpty ? NoticePresentation.of(wire.kind).hiddenBody : reading.lead
     }
 
     private static func level(_ interruption: NoticePresentation.Interruption)
