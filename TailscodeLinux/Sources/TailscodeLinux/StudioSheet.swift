@@ -380,9 +380,9 @@ final class StudioSheet: @unchecked Sendable {
 
     /// Draws the sheet at a presence between 0 (away) and 1 (at rest) with no clock running, for
     /// the headless driver that photographs the middle of the motion.
-    func hold(at presence: Double) {
+    func hold(at presence: Double, leaving: Bool = false) {
         if state == .closed { show(lane) }
-        layer.hold(at: presence)
+        layer.hold(at: presence, leaving: leaving)
     }
 
     /// Lets a held sheet carry on to rest.

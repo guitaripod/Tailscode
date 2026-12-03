@@ -170,6 +170,12 @@ extension SelfTest {
                 abs(gtk_widget_get_opacity(sheet.sheetWidget) - 1) < 0.005,
                 "the sheet is opaque from its first frame")
         }
+        sheet.hold(at: 0.2, leaving: true)
+        _ = pump(0.05)
+        try expect(
+            gtk_widget_get_opacity(sheet.sheetWidget) > 0.4
+                && gtk_widget_get_opacity(sheet.sheetWidget) < 0.7,
+            "a leaving sheet fades over its last travel (opacity \(gtk_widget_get_opacity(sheet.sheetWidget)))")
         sheet.hold(at: 1)
         sheet.release()
         _ = pump(1.0) { sheet.state == .open }

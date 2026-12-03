@@ -234,9 +234,16 @@ final class SheetLayer: @unchecked Sendable {
         case .changeLane:
             retarget?()
         case .animateOut:
-            returnKeyboard()
             willLeave?()
             run(to: 0, opening: false)
+            Trace.mark("\(name) dismiss")
+            let held = opener.map { UInt(bitPattern: $0) }
+            Gtk.betweenFrames(of: host) { [weak self] in
+                guard let self, self.opener.map({ UInt(bitPattern: $0) }) == held,
+                    self.state != .opening
+                else { return }
+                self.returnKeyboard()
+            }
         }
     }
 
@@ -317,16 +324,22 @@ final class SheetLayer: @unchecked Sendable {
         place()
     }
 
+    /// Puts the sheet where this presence says: below its rest, with the scrim as dark as it is.
+    /// A rising sheet is opaque from its first frame; a leaving one fades over its last share of
+    /// travel, so it is nothing by the time it is hidden rather than dipping and vanishing.
     private func place() {
         guard arrival == .rise else {
             placeInPlace()
             return
         }
+        let solid: Double =
+            motionReduced
+            ? StudioSheetMotion.sheetOpacity(progress: progress, reduced: true)
+            : (leaving ? min(1, max(0, progress / 0.35)) : 1)
         let rise = StudioSheetMotion.translation(
             progress: progress, sheetHeight: frame.height, reduced: motionReduced)
         tailscode_fixed_place(host, sheet, 0, rise.rounded())
-        gtk_widget_set_opacity(
-            sheet, StudioSheetMotion.sheetOpacity(progress: progress, reduced: motionReduced))
+        gtk_widget_set_opacity(sheet, solid)
         gtk_widget_set_opacity(
             scrim, StudioSheetMotion.scrimOpacity(progress: progress, appearance: appearance))
     }
@@ -450,6 +463,7 @@ final class SheetLayer: @unchecked Sendable {
     /// the end settles the state. Returns whether the clock keeps running.
     private func step(_ link: Link) -> Bool {
         let now = Self.now()
+        if link.started == nil { Trace.mark("\(name) first frame") }
         let started = link.started ?? now
         link.started = started
         let elapsed = now - started
@@ -477,6 +491,7 @@ final class SheetLayer: @unchecked Sendable {
     private func settle(_ target: Double) {
         progress = target
         place()
+        if target == 0 { Trace.mark("\(name) settled") }
         apply(.finished)
         if target >= 1, state == .open { onArrived?() }
     }

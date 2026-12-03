@@ -254,6 +254,33 @@ extension MainWindow {
                 name: (argument as NSString).lastPathComponent, source: argument, duration: nil,
                 playhead: "drive:" + argument, failed: {},
                 notice: { words in FileHandle.standardOutput.write(Data("CLIP \(words)\n".utf8)) })
+            FileHandle.standardOutput.write(
+                Data("CLIP \(argument) \((ClipSheet.current?.summary ?? "CLIPSHEET none"))\n".utf8))
+        case "inline":
+            let fields = argument.split(separator: ":", maxSplits: 1).map(String.init)
+            switch fields.first {
+            case "toggle": MediaDeck.shared.toggleInline()
+            case "mute": MediaDeck.shared.muteInline()
+            case "seek":
+                if let fraction = Double(fields.dropFirst().first ?? "") {
+                    MediaDeck.shared.seekInline(to: fraction)
+                }
+            case "stop": MediaDeck.shared.stopInline()
+            default: break
+            }
+            FileHandle.standardOutput.write(
+                Data("\(MediaDeck.shared.inlineSummary)\n".utf8))
+        case "clipclose":
+            ClipSheet.current?.dismiss()
+            FileHandle.standardOutput.write(
+                Data("CLIPSHEET dismiss \((ClipSheet.current?.summary ?? "none"))\n".utf8))
+        case "cliphold":
+            if let presence = Double(argument) { ClipSheet.current?.hold(at: presence) }
+            FileHandle.standardOutput.write(
+                Data("\((ClipSheet.current?.summary ?? "CLIPSHEET none"))\n".utf8))
+        case "clipsum":
+            FileHandle.standardOutput.write(
+                Data("\((ClipSheet.current?.summary ?? "CLIPSHEET none"))\n".utf8))
         case "newchat":
             Task { [weak self] in
                 let profiles = await ServerDirectory.shared.profiles()

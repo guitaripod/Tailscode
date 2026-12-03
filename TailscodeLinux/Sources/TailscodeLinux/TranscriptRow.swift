@@ -61,8 +61,11 @@ final class TranscriptContext: @unchecked Sendable {
     /// A video or a song an agent named: the row's reference, its key, and whether a failed read
     /// is to be tried again (`MediaDeck`).
     var requestMedia: (@Sendable (FileReference, String, Bool) -> Void)?
-    /// A press on a video's tile or a song's button.
+    /// A press on a video's tile or a song's button: the clip plays where it stands and a song
+    /// toggles, both in place.
     var playMedia: (@Sendable (FileReference, String) -> Void)?
+    /// A clip opened full size on the viewer's sheet, at the place the tile reached.
+    var openMedia: (@Sendable (FileReference, String) -> Void)?
     /// A hand on a song's bar: the row's reference, its key and the fraction of its length.
     var seekMedia: (@Sendable (FileReference, String, Double) -> Void)?
     var requestSubagent: (@Sendable (ToolCall) -> Void)?

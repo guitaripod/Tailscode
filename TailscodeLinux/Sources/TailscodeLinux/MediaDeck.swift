@@ -40,6 +40,60 @@ final class MediaDeck: @unchecked Sendable {
         let bar: UInt
     }
 
+    /// The widgets of a clip's transport and face that move while it plays, as bits: a tile is
+    /// GTK's, and GTK destroys it with its row. The deck owns the player; the row owns the widgets
+    /// it hands over here, so a rebuilt row can take the same player back.
+    struct LiveTransport {
+        let transport: UnsafeMutablePointer<GtkWidget>
+        let opener: UnsafeMutablePointer<GtkWidget>
+        let mark: UnsafeMutablePointer<GtkWidget>
+        let chip: UnsafeMutablePointer<GtkWidget>?
+        let button: UnsafeMutablePointer<GtkWidget>
+        let position: UnsafeMutablePointer<GtkWidget>
+        let bar: UnsafeMutablePointer<GtkWidget>
+        let mute: UnsafeMutablePointer<GtkWidget>
+    }
+
+    /// The one named video playing where its row stands: its player, the tile it was adopted into
+    /// and the transport that row built. It lives here rather than in the row because a row is
+    /// rebuilt on every state of the chat, and an mpv render context dies with the widget that was
+    /// its area.
+    final class Inline {
+        let key: String
+        let name: String
+        let source: String
+        let playhead: String
+        let owner: ObjectIdentifier
+        let looping: Bool
+        var player: OpaquePointer?
+        var box: UnsafeMutableRawPointer?
+        var area: UnsafeMutablePointer<GtkWidget>?
+        var stage: UnsafeMutablePointer<GtkWidget>?
+        var controls: LiveTransport?
+        var paused = false
+        var muted = false
+        var startAt: Double?
+        var started = false
+        var duration: Double?
+
+        init(
+            key: String, name: String, source: String, playhead: String,
+            owner: ObjectIdentifier, looping: Bool
+        ) {
+            self.key = key
+            self.name = name
+            self.source = source
+            self.playhead = playhead
+            self.owner = owner
+            self.looping = looping
+        }
+    }
+
+    private struct InlineRow {
+        let stage: UnsafeMutablePointer<GtkWidget>
+        let controls: LiveTransport
+    }
+
     /// The key a video's first frame is kept under in the picture store.
     static func posterKey(_ key: String) -> String { "poster|" + key }
 
@@ -64,6 +118,17 @@ final class MediaDeck: @unchecked Sendable {
     private(set) var audioPaused = false
     private var ticking = false
     private var settingBar = false
+
+    private var inline: Inline?
+    private var inlineRows: [String: InlineRow] = [:]
+    private var inlineTicking = false
+    private var settingInlineBar = false
+
+    /// The clip playing where it stands, when one is, and whether it is running.
+    var inlineKey: String? { inline?.key }
+    var inlineIsPlaying: Bool { inline.map { !$0.paused } ?? false }
+    var inlinePlayer: OpaquePointer? { inline?.player }
+    var isSettingInlineBar: Bool { settingInlineBar }
 
     func state(_ key: String, url: String?) -> State? {
         guard let entry = states[key], entry.url == (url ?? "") else { return nil }
@@ -96,6 +161,7 @@ final class MediaDeck: @unchecked Sendable {
         }
         guard let backend, let kind = MediaKind.of(reference), kind != .picture else { return }
         if playingKey == key { stopAudio() }
+        if inline?.key == key { stopInline() }
         states[key] = (url, .reading)
         if force { announce(key) }
         pruneOnce()
@@ -141,6 +207,7 @@ final class MediaDeck: @unchecked Sendable {
     /// A row whose source stopped answering (a ticket the bridge forgot when it restarted) is read
     /// again from the start.
     func forget(_ key: String) {
+        if inline?.key == key { stopInline() }
         states[key] = nil
         announce(key)
     }
@@ -278,6 +345,7 @@ final class MediaDeck: @unchecked Sendable {
             return
         }
         stopAudio()
+        stopInline()
         guard tailscode_mpv_available() != 0 else {
             states[key] = (entry.url, .failed(.unplayable))
             announce(key)
@@ -333,8 +401,9 @@ final class MediaDeck: @unchecked Sendable {
         return position >= 0 ? position : nil
     }
 
-    /// Stops the song a pane started, when that pane closes or turns to another chat.
+    /// Stops the song or the clip a pane started, when that pane closes or turns to another chat.
     func release(owner: ObjectIdentifier) {
+        if inline?.owner == owner { stopInline() }
         guard audioOwner == owner else { return }
         stopAudio()
     }
@@ -371,6 +440,341 @@ final class MediaDeck: @unchecked Sendable {
         if let was {
             refreshLine(was)
             announce(was)
+        }
+    }
+
+    /// The area of the clip playing for `key`, when that is the one: a tile re-adopts it on every
+    /// rebuild rather than opening a second player.
+    func inlineArea(_ key: String) -> UnsafeMutablePointer<GtkWidget>? {
+        guard inline?.key == key else { return nil }
+        return inline?.area
+    }
+
+    /// A tile's face and transport as they were just built. The live clip is put into this stage
+    /// and its transport is shown; every other tile keeps its poster and hides the transport.
+    func attachInline(
+        _ key: String, stage: UnsafeMutablePointer<GtkWidget>, transport: LiveTransport
+    ) {
+        inlineRows[key] = InlineRow(stage: stage, controls: transport)
+        let stageBits = UInt(bitPattern: stage)
+        Gtk.connect(UnsafeMutableRawPointer(stage), "destroy") { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self, let held = self.inlineRows[key]?.stage,
+                    UInt(bitPattern: held) == stageBits
+                else { return }
+                self.inlineRows[key] = nil
+                if let current = self.inline?.stage, UInt(bitPattern: current) == stageBits {
+                    self.inline?.stage = nil
+                    self.inline?.controls = nil
+                }
+            }
+        }
+        let transportBits = UInt(bitPattern: transport.transport)
+        Gtk.connect(UnsafeMutableRawPointer(transport.transport), "destroy") { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self, let held = self.inline?.controls?.transport,
+                    UInt(bitPattern: held) == transportBits
+                else { return }
+                self.inline?.controls = nil
+            }
+        }
+        guard let inline, inline.key == key else {
+            gtk_widget_set_visible(transport.transport, 0)
+            return
+        }
+        inline.stage = stage
+        inline.controls = transport
+        gtk_widget_set_visible(transport.transport, 1)
+        if let area = inline.area { adopt(area, in: stage, controls: transport) }
+        refreshInline()
+    }
+
+    /// Plays `source` where its tile stands, or pauses and resumes the clip already playing. One
+    /// clip plays at a time: the song before it and a sheet opened over it both stand down.
+    func startInline(
+        key: String, name: String, source: String, duration: Double?, playhead: String,
+        owner: ObjectIdentifier
+    ) {
+        if let inline, inline.key == key {
+            toggleInline()
+            return
+        }
+        stopInline()
+        stopAudio()
+        ClipSheet.closeNow()
+        guard tailscode_mpv_available() != 0 else {
+            if let entry = states[key] {
+                states[key] = (entry.url, .failed(.unplayable))
+                announce(key)
+            }
+            return
+        }
+        let looping = MediaLoop.loops(duration: duration)
+        let box = Unmanaged.passRetained(InlineBox(deck: self)).toOpaque()
+        guard
+            let created = tailscode_mpv_new(
+                { user, kind, text in
+                    guard let user, let kind else { return }
+                    let event = String(cString: kind)
+                    let payload = text.map { String(cString: $0) } ?? ""
+                    Unmanaged<InlineBox>.fromOpaque(user).takeUnretainedValue().deck?
+                        .heardInline(event, payload)
+                }, box)
+        else {
+            Unmanaged<InlineBox>.fromOpaque(box).release()
+            if let entry = states[key] {
+                states[key] = (entry.url, .failed(.unplayable))
+                announce(key)
+            }
+            return
+        }
+        let inline = Inline(
+            key: key, name: name, source: source, playhead: playhead, owner: owner, looping: looping)
+        inline.player = created
+        inline.box = box
+        inline.area = tailscode_mpv_area(created)
+        inline.duration = duration
+        inline.startAt = looping ? nil : MediaPlayhead.start(for: playhead)
+        self.inline = inline
+        if let area = inline.area { g_object_ref_sink(UnsafeMutableRawPointer(area)) }
+        Self.command(created, ["set", "keep-open", "yes"])
+        Self.command(created, ["set", "loop-file", looping ? "inf" : "no"])
+        Self.command(created, ["set", "vid", "auto"])
+        Self.dress(created, title: name)
+        if let row = inlineRows[key] {
+            inline.stage = row.stage
+            inline.controls = row.controls
+            gtk_widget_set_visible(row.controls.transport, 1)
+            if let area = inline.area { adopt(area, in: row.stage, controls: row.controls) }
+        }
+        if let area = inline.area, gtk_widget_get_realized(area) != 0 {
+            playInline()
+        } else if let area = inline.area {
+            Gtk.connect(UnsafeMutableRawPointer(area), "realize") { [weak self] in
+                Gtk.onMain { [weak self] in self?.playInline() }
+            }
+        }
+    }
+
+    /// The file is opened only once the tile's GL area exists: mpv makes its render context when
+    /// the area is realized, and a video opened before that has nothing to draw into.
+    private func playInline() {
+        guard let inline, let player = inline.player, !inline.started else { return }
+        inline.started = true
+        tailscode_mpv_play(player, inline.source)
+        refreshInline()
+        tickInline()
+    }
+
+    func toggleInline() {
+        guard let inline, let player = inline.player else { return }
+        if inline.paused {
+            let length = tailscode_mpv_number(player, "duration")
+            let position = tailscode_mpv_number(player, "time-pos")
+            if length > 0, position >= length - 0.25 {
+                Self.command(player, ["seek", "0", "absolute"])
+            }
+            Self.command(player, ["set", "pause", "no"])
+            inline.paused = false
+        } else {
+            Self.command(player, ["set", "pause", "yes"])
+            inline.paused = true
+        }
+        refreshInline()
+    }
+
+    /// Moves the clip to a fraction of its length: a hand on its bar.
+    func seekInline(to fraction: Double) {
+        guard let inline, let player = inline.player else { return }
+        let length = tailscode_mpv_number(player, "duration")
+        guard length > 0 else { return }
+        let target = max(0, min(length, fraction * length))
+        Self.command(player, ["seek", String(format: "%.3f", target), "absolute+exact"])
+        refreshInline()
+    }
+
+    func muteInline() {
+        guard let inline, let player = inline.player else { return }
+        Self.command(player, ["cycle", "mute"])
+        inline.muted.toggle()
+        refreshInline()
+    }
+
+    /// Stops the clip, keeping the place it reached for the next press, and lets go of its player
+    /// after the signal that asked has returned: freeing joins mpv's frame thread.
+    func stopInline() {
+        guard let inline else { return }
+        let player = inline.player
+        let box = inline.box
+        let area = inline.area
+        let controls = inline.controls
+        if !inline.looping, let player {
+            let position = tailscode_mpv_number(player, "time-pos")
+            let length = tailscode_mpv_number(player, "duration")
+            if position > 0 {
+                MediaPlayhead.keep(
+                    position, of: length > 0 ? length : inline.duration, for: inline.playhead)
+            }
+        }
+        if let area { gtk_widget_set_visible(area, 0) }
+        if let controls {
+            gtk_widget_set_visible(controls.transport, 0)
+            gtk_widget_set_visible(controls.mark, 1)
+            tailscode_set_accessible_label(controls.opener, Localized.text("Play %@", inline.name))
+        }
+        self.inline = nil
+        let playerBits = player.map { UInt(bitPattern: $0) }
+        let boxBits = box.map { UInt(bitPattern: $0) }
+        let areaBits = area.map { UInt(bitPattern: $0) }
+        if playerBits != nil || boxBits != nil || areaBits != nil {
+            Gtk.onMain {
+                if let playerBits, let player = OpaquePointer(bitPattern: playerBits) {
+                    tailscode_mpv_free(player)
+                    HeapReturn.soon()
+                }
+                if let boxBits, let box = UnsafeMutableRawPointer(bitPattern: boxBits) {
+                    Unmanaged<InlineBox>.fromOpaque(box).release()
+                }
+                if let areaBits, let area = UnsafeMutableRawPointer(bitPattern: areaBits) {
+                    g_object_unref(area)
+                }
+            }
+        }
+    }
+
+    /// Hands the clip to the sheet at the second it reached, and stops the tile: the sheet's own
+    /// playhead memory carries on from here.
+    func handSheet() -> Double? {
+        guard let inline, let player = inline.player else { return nil }
+        let position = tailscode_mpv_number(player, "time-pos")
+        stopInline()
+        return position > 0 ? position : nil
+    }
+
+    /// The one line a drive verb prints about the clip playing where it stands.
+    var inlineSummary: String {
+        guard let inline else { return "INLINE none" }
+        let position = inline.player.map { tailscode_mpv_number($0, "time-pos") } ?? -1
+        let length = inline.player.map { tailscode_mpv_number($0, "duration") } ?? -1
+        return String(
+            format: "INLINE key=%@ paused=%@ muted=%@ started=%@ pos=%.2f dur=%.2f player=%lu stage=%lu controls=%@",
+            inline.key, String(inline.paused), String(inline.muted), String(inline.started), position,
+            length, UInt(bitPattern: inline.player), inline.stage.map { UInt(bitPattern: $0) } ?? 0,
+            String(inline.controls != nil))
+    }
+
+    private func adopt(
+        _ area: UnsafeMutablePointer<GtkWidget>, in stage: UnsafeMutablePointer<GtkWidget>,
+        controls: LiveTransport
+    ) {
+        let width = ImagePreview.deskWidth
+        gtk_widget_set_size_request(area, Int32(width), Int32(width * 9 / 16))
+        gtk_widget_set_hexpand(area, 1)
+        gtk_widget_set_vexpand(area, 1)
+        gtk_widget_set_can_target(area, 0)
+        gtk_widget_set_visible(area, 1)
+        if gtk_widget_get_parent(area) != stage {
+            if gtk_widget_get_parent(area) != nil { gtk_widget_unparent(area) }
+            gtk_overlay_add_overlay(op(stage), area)
+        }
+        for child in [controls.chip, controls.mark].compactMap({ $0 }) {
+            let raw = UnsafeMutableRawPointer(child)
+            g_object_ref(raw)
+            gtk_overlay_remove_overlay(op(stage), child)
+            gtk_overlay_add_overlay(op(stage), child)
+            g_object_unref(raw)
+        }
+    }
+
+    /// Moves the transport where it stands, five times a second, and pauses a clip scrolled out of
+    /// the transcript rather than decoding frames nobody can see.
+    private func tickInline() {
+        guard !inlineTicking else { return }
+        inlineTicking = true
+        Gtk.after(200) { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self else { return }
+                self.inlineTicking = false
+                guard let inline = self.inline else { return }
+                self.refreshInline()
+                self.noteInlineSight(inline)
+                self.tickInline()
+            }
+        }
+    }
+
+    private func noteInlineSight(_ inline: Inline) {
+        guard !inline.paused, let area = inline.area, gtk_widget_get_parent(area) != nil,
+            let window = gtk_widget_get_ancestor(area, gtk_window_get_type())
+        else { return }
+        var out = [Double](repeating: 0, count: 5)
+        guard tailscode_widget_sight_in(area, window, &out) != 0, out[4] <= 0.001 else { return }
+        if let player = inline.player { Self.command(player, ["set", "pause", "yes"]) }
+        inline.paused = true
+        refreshInline()
+    }
+
+    private func refreshInline() {
+        guard let inline, let controls = inline.controls else { return }
+        gtk_widget_set_visible(controls.transport, 1)
+        gtk_button_set_label(ptr(controls.button), inline.paused ? "▶" : "⏸")
+        gtk_button_set_label(ptr(controls.mute), inline.muted ? "🔇" : "🔊")
+        gtk_widget_set_visible(controls.mark, inline.paused ? 1 : 0)
+        tailscode_set_accessible_label(
+            controls.button,
+            inline.paused
+                ? Localized.text("Play %@", inline.name) : Localized.text("Pause %@", inline.name))
+        tailscode_set_accessible_label(
+            controls.opener,
+            inline.paused
+                ? Localized.text("Play %@", inline.name) : Localized.text("Pause %@", inline.name))
+        tailscode_set_accessible_pressed(controls.opener, inline.paused ? 0 : 1)
+        guard let player = inline.player else { return }
+        let position = tailscode_mpv_number(player, "time-pos")
+        let length = tailscode_mpv_number(player, "duration")
+        if length > 0 { inline.duration = length }
+        guard position >= 0 else { return }
+        gtk_label_set_text(
+            op(controls.position),
+            MediaTileReading.progress(
+                at: position, of: length > 0 ? length : inline.duration) ?? "")
+        settingInlineBar = true
+        gtk_range_set_value(
+            ptr(controls.bar),
+            MediaTileReading.fraction(at: position, of: length > 0 ? length : inline.duration))
+        settingInlineBar = false
+    }
+
+    private func heardInline(_ event: String, _ payload: String) {
+        guard let inline else { return }
+        switch event {
+        case "loaded":
+            if let player = inline.player, let start = inline.startAt, start > 0 {
+                Self.command(player, ["seek", String(format: "%.2f", start), "absolute"])
+            }
+            inline.startAt = nil
+            inline.paused = false
+            if let length = inline.player.map({ tailscode_mpv_number($0, "duration") }), length > 0 {
+                inline.duration = length
+            }
+            refreshInline()
+        case "pause":
+            inline.paused = payload == "1"
+            refreshInline()
+        case "mute":
+            inline.muted = payload == "1"
+            refreshInline()
+        case "end":
+            inline.paused = true
+            refreshInline()
+        case "error":
+            AppLog.write(.ui, "inline clip could not play \(inline.name): \(payload)")
+            if let entry = states[inline.key] { states[inline.key] = (entry.url, .failed(.unreachable)) }
+            let key = inline.key
+            stopInline()
+            announce(key)
+        default:
+            break
         }
     }
 
@@ -463,6 +867,11 @@ final class MediaDeck: @unchecked Sendable {
     }
 
     private final class AudioBox {
+        weak var deck: MediaDeck?
+        init(deck: MediaDeck) { self.deck = deck }
+    }
+
+    private final class InlineBox {
         weak var deck: MediaDeck?
         init(deck: MediaDeck) { self.deck = deck }
     }

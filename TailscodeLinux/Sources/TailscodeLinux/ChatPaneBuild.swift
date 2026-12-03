@@ -588,6 +588,9 @@ extension ChatPane {
         context.playMedia = { [weak self] reference, key in
             Gtk.onMain { [weak self] in self?.playMedia(reference, key: key) }
         }
+        context.openMedia = { [weak self] reference, key in
+            Gtk.onMain { [weak self] in self?.openMedia(reference, key: key) }
+        }
         context.seekMedia = { [weak self] reference, key, fraction in
             Gtk.onMain { [weak self] in self?.playMedia(reference, key: key, at: fraction) }
         }

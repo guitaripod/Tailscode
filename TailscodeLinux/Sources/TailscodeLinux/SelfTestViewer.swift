@@ -267,10 +267,10 @@ extension SelfTest {
         gtk_window_set_focus(ptr(main.window), main.entry)
         alone.perform(.close)
         try expect(alone.sheetLayer.state == .closing, "Done starts the viewer leaving")
-        try expect(
-            holds(main.entry),
-            "the keyboard is back where it came from as the motion starts")
         try expect(stack.conversationChordsEnabled, "and the conversation's chords come back with it")
+        try expect(
+            pump(0.2) { holds(main.entry) },
+            "the keyboard is back where it came from by the motion's first frame")
         try expect(pump(2.0) { alone.sheetLayer.state == .closed }, "the viewer finishes leaving")
         try expect(
             MediaViewer.current == nil && stack.depth == 0 && released.value == releasedBefore + 5,

@@ -28,7 +28,7 @@ final class ClipSheet: @unchecked Sendable {
     /// under; `failed` is told when the player cannot open it, so the row can read the file again
     /// rather than offer a dead ticket twice.
     static func present(
-        name: String, source: String, duration: Double?, playhead: String,
+        name: String, source: String, duration: Double?, playhead: String, at: Double? = nil,
         failed: @escaping @Sendable () -> Void, notice: @escaping @Sendable (String) -> Void
     ) {
         guard let stack = SheetStack.shared, tailscode_mpv_available() != 0 else {
@@ -36,10 +36,11 @@ final class ClipSheet: @unchecked Sendable {
             return
         }
         if MediaViewer.current != nil { stack.closeViewer() }
+        MediaDeck.shared.stopInline()
         open?.layer.closeNow()
         let sheet = ClipSheet(
             layer: stack.viewerLayer, name: name, source: source, duration: duration,
-            playhead: playhead, failed: failed, notice: notice)
+            playhead: playhead, at: at, failed: failed, notice: notice)
         open = sheet
         sheet.layer.present()
     }
@@ -86,7 +87,8 @@ final class ClipSheet: @unchecked Sendable {
 
     private init(
         layer: SheetLayer, name: String, source: String, duration: Double?, playhead: String,
-        failed: @escaping @Sendable () -> Void, notice: @escaping @Sendable (String) -> Void
+        at: Double?, failed: @escaping @Sendable () -> Void,
+        notice: @escaping @Sendable (String) -> Void
     ) {
         self.layer = layer
         self.name = name
@@ -96,7 +98,7 @@ final class ClipSheet: @unchecked Sendable {
         self.failed = failed
         self.notice = notice
         looping = MediaLoop.loops(duration: duration)
-        startAt = looping ? nil : MediaPlayhead.start(for: playhead)
+        startAt = looping ? nil : (at ?? MediaPlayhead.start(for: playhead))
         saveButton = Gtk.button(Localized.text("Save to Downloads"), css: ["viewer-button"], onClick: {})
         doneButton = Gtk.button(Localized.text("Done"), css: ["studio-done", "viewer-done"], onClick: {})
         playButton = Gtk.button("⏸", css: ["flat", "clip-button"], onClick: {})
@@ -113,6 +115,7 @@ final class ClipSheet: @unchecked Sendable {
         layer.setDialogName(Localized.text("Video player, dialog"))
         layer.addSheetClass("viewer-sheet")
         layer.detail = { [weak self] in self?.name ?? "" }
+        layer.willLeave = { [weak self] in self?.standDown() }
         layer.onClosed = { [weak self] in self?.tearDown() }
         layer.keys = { [weak self] keyval, _ in self?.handleKey(keyval) ?? false }
         layer.focusInitial = { [weak self] in
@@ -222,6 +225,7 @@ final class ClipSheet: @unchecked Sendable {
         player = created
         self.box = box
         MediaDeck.shared.stopAudio()
+        MediaDeck.shared.stopInline()
         MediaDeck.command(created, ["set", "keep-open", "yes"])
         MediaDeck.command(created, ["set", "loop-file", looping ? "inf" : "no"])
         MediaDeck.dress(created, title: name)
@@ -249,6 +253,15 @@ final class ClipSheet: @unchecked Sendable {
         if ProcessInfo.processInfo.environment["TAILSCODE_CLIP_STATS"] == "1" { ClipStats(sheet: self).run() }
     }
 
+    /// The sheet is about to leave: the picture stops where it is, so the slide carries a still
+    /// frame and no decoder keeps presenting into a sheet nobody will see again.
+    private func standDown() {
+        guard let player else { return }
+        MediaDeck.command(player, ["set", "pause", "yes"])
+        paused = true
+        gtk_button_set_label(ptr(playButton), "▶")
+    }
+
     /// One line a second under `TAILSCODE_CLIP_STATS=1`: how often GTK painted, how long mpv held
     /// the main thread to draw, how late the main loop answered a 10 ms timer, and what mpv says
     /// of its own decoding and timing.
@@ -272,6 +285,24 @@ final class ClipSheet: @unchecked Sendable {
     }
 
     var isClosed: Bool { closed }
+
+    /// What a drive verb prints about the sheet while it is up or leaving.
+    var summary: String {
+        let position = player.map { tailscode_mpv_number($0, "time-pos") } ?? -1
+        return String(
+            format: "CLIPSHEET state=%@ progress=%.3f sheet=%.3f started=%@ paused=%@ playing=%@ pos=%.2f",
+            String(describing: layer.state), layer.progress, gtk_widget_get_opacity(layer.sheetWidget),
+            String(started), String(paused), String(ticking), position)
+    }
+
+    /// Holds the sheet at a presence of its leaving motion, for a photograph of the fade.
+    func hold(at presence: Double) {
+        layer.hold(at: presence, leaving: true)
+    }
+
+    func dismiss() {
+        layer.dismiss()
+    }
 
     var frameClock: OpaquePointer? {
         guard let player, let area = tailscode_mpv_area(player) else { return nil }
@@ -507,22 +538,39 @@ final class ClipSheet: @unchecked Sendable {
         return "\(stem) \(UUID().uuidString.prefix(8))\(ext)"
     }
 
+    /// The sheet has gone: the place is kept, and every cost that can wait — the join of mpv's
+    /// frame thread, its GL teardown — waits for the first frame nobody is watching rather than
+    /// landing in the last frame of the motion. The widgets stay in the hidden sheet until the next
+    /// clip installs over them, so nothing is torn out of the window on the settling frame.
     private func tearDown() {
         closed = true
+        layer.willLeave = nil
+        let player = self.player
+        let box = self.box
+        self.player = nil
+        self.box = nil
         if let player {
-            if !looping {
-                MediaPlayhead.keep(tailscode_mpv_number(player, "time-pos"), of: duration, for: playhead)
+            let seconds = tailscode_mpv_number(player, "time-pos")
+            let length = tailscode_mpv_number(player, "duration")
+            if !looping, seconds > 0 {
+                MediaPlayhead.keep(seconds, of: length > 0 ? length : duration, for: playhead)
             }
-            tailscode_mpv_free(player)
-            HeapReturn.soon()
-            self.player = nil
+            MediaDeck.command(player, ["set", "pause", "yes"])
         }
-        if let box {
-            Unmanaged<Box>.fromOpaque(box).release()
-            self.box = nil
-        }
-        layer.uninstall()
         if Self.open === self { Self.open = nil }
+        let host = layer.hostWidget
+        let playerBits = player.map { UInt(bitPattern: $0) }
+        let boxBits = box.map { UInt(bitPattern: $0) }
+        Gtk.betweenFrames(of: host) {
+            Trace.mark("clip teardown")
+            if let playerBits, let player = OpaquePointer(bitPattern: playerBits) {
+                tailscode_mpv_free(player)
+                HeapReturn.soon()
+            }
+            if let boxBits, let box = UnsafeMutableRawPointer(bitPattern: boxBits) {
+                Unmanaged<Box>.fromOpaque(box).release()
+            }
+        }
     }
 
     private final class Box {

@@ -495,6 +495,14 @@ public enum SelfTest {
         }
 
         do {
+            let checks = try checkInlineVideo()
+            report("inline video: \(checks) claims hold — a clip plays where its tile stands and hands to the sheet")
+        } catch {
+            report("inline video: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkVideoSlot()
             report("video slot: \(checks) answers, player \(SelfTest.playerState)")
         } catch {

@@ -5,9 +5,10 @@ import Foundation
 import TailscodeCore
 
 /// The rows a video or a song an agent named stands as (`MediaMentions`): a video is its first
-/// frame at a picture's size with a play mark, opened onto the clip sheet; a song is one slim line
-/// that plays where it is. Both draw from `MediaDeck`, never from state of their own, because a
-/// row is rebuilt whenever its transcript changes.
+/// frame at a picture's size, playing where it stands on a press and opened onto the clip sheet by
+/// its full-size control (`InlineVideoTile`); a song is one slim line that plays where it is. Both
+/// draw from `MediaDeck`, never from state of their own, because a row is rebuilt whenever its
+/// transcript changes.
 enum MediaTile {
     static func make(
         _ reference: FileReference, kind: MediaKind, key: String, context: TranscriptContext
@@ -59,75 +60,7 @@ enum MediaTile {
         _ ready: MediaDeck.Ready, name: String, reference: FileReference, key: String,
         context: TranscriptContext
     ) -> UnsafeMutablePointer<GtkWidget> {
-        let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
-        let stage = gtk_overlay_new()!
-        Gtk.addClass(stage, "image-part")
-        Gtk.addClass(stage, "media-frame")
-        gtk_widget_set_halign(stage, GTK_ALIGN_START)
-        let posterBits = context.texture(forKey: MediaDeck.posterKey(key))
-        if posterBits != 0, let texture = OpaquePointer(bitPattern: Int(bitPattern: posterBits)) {
-            let width = tailscode_texture_width(texture)
-            let height = tailscode_texture_height(texture)
-            let box = frameBox
-            let scale = min(
-                Double(box.0) / Double(max(1, width)),
-                Double(ImagePreview.deskHeight) / Double(max(1, height)), 1)
-            let fitted = (Int32(Double(width) * scale), Int32(Double(height) * scale))
-            let picture = tailscode_picture_for_texture_sized(texture, fitted.0, fitted.1)!
-            gtk_picture_set_content_fit(op(picture), GTK_CONTENT_FIT_CONTAIN)
-            gtk_widget_set_size_request(picture, fitted.0, fitted.1)
-            gtk_overlay_set_child(op(stage), picture)
-        } else {
-            let blank = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
-            gtk_widget_set_size_request(blank, frameBox.0, frameBox.1)
-            gtk_overlay_set_child(op(stage), blank)
-            if let poster = ready.poster { MediaDeck.shared.restorePoster(key, from: poster) }
-        }
-        let mark = MediaPlayMark()
-        gtk_widget_set_halign(mark.widget, GTK_ALIGN_CENTER)
-        gtk_widget_set_valign(mark.widget, GTK_ALIGN_CENTER)
-        gtk_overlay_add_overlay(op(stage), mark.widget)
-        if let length = MediaTileReading.progress(at: nil, of: ready.duration) {
-            let chip = Gtk.label(length, css: "media-length", selectable: false)
-            gtk_widget_set_halign(chip, GTK_ALIGN_END)
-            gtk_widget_set_valign(chip, GTK_ALIGN_END)
-            Gtk.margins(chip, 6)
-            gtk_widget_set_can_target(chip, 0)
-            gtk_overlay_add_overlay(op(stage), chip)
-        }
-        let opener = gtk_button_new()!
-        Gtk.addClass(opener, "flat")
-        Gtk.addClass(opener, "media-opener")
-        gtk_widget_set_halign(opener, GTK_ALIGN_START)
-        gtk_button_set_child(ptr(opener), stage)
-        Tip.set(opener, Localized.text("Play %@", name))
-        tailscode_set_accessible_label(opener, Localized.text("Play %@", name))
-        watchPointer(on: opener, mark: mark)
-        let play = context.playMedia
-        Gtk.connect(UnsafeMutableRawPointer(opener), "clicked") { play?(reference, key) }
-        gtk_box_append(ptr(column), opener)
-        gtk_box_append(
-            ptr(column),
-            Gtk.label(
-                MediaTileReading.caption(name: name, kind: .video, duration: ready.duration),
-                css: "row-detail", selectable: false))
-        return column
-    }
-
-    /// Lifts a tile's play mark while the pointer rests on the tile. The controller's
-    /// `contains-pointer` is read rather than its enter and leave signals, which a crossing
-    /// between a widget and something inside it answers with a leave straight after the enter.
-    private static func watchPointer(
-        on opener: UnsafeMutablePointer<GtkWidget>, mark: MediaPlayMark
-    ) {
-        let motion = gtk_event_controller_motion_new()!
-        gtk_widget_add_controller(opener, motion)
-        let address = Int(bitPattern: UnsafeMutableRawPointer(motion))
-        Gtk.onNotify(UnsafeMutableRawPointer(motion), property: "contains-pointer") {
-            guard let raw = UnsafeMutableRawPointer(bitPattern: address) else { return }
-            let inside = gtk_event_controller_motion_contains_pointer(op(raw)) != 0
-            Gtk.onMain { mark.setLit(inside) }
-        }
+        InlineVideoTile.make(ready, name: name, reference: reference, key: key, context: context)
     }
 
     /// A song as one line: a play button, its name, where it is against its length, and a bar that

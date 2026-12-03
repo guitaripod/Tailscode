@@ -153,6 +153,7 @@ extension SelfTest {
                 report("terminal: a shell held by a server draws what is typed and what it answers")
             case "compact": report("compact chat: \(try checkCompactChat()) claims hold")
             case "viewer": report("media viewer: \(try checkMediaViewer()) claims hold")
+            case "inline": report("inline video: \(try checkInlineVideo()) claims hold")
             case "plate": report("notification plate: \(try checkNotificationPlate()) claims hold")
             case "sheet": report("studio sheet: \(try checkStudioSheet()) claims hold")
             case "notes": report("transcript notes: \(try checkTranscriptNotes()) claims hold")

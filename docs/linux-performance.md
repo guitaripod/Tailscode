@@ -238,3 +238,16 @@ which passes over opencode events that cannot concern a listener before decoding
 workers take 1.4-4.6 % of a core with the same five servers, at rest and with five turns
 streaming; one 45-second window read 32 % while five new turns were starting at once and the next
 ten seconds read 1.4 %. What 0.68.0 removed — every streamed token of every session on an opencode machine decoded by each listener — is the likeliest cause; the core has not come back in these runs.
+
+## The clip tile and the sheet's exit
+
+`TAILSCODE_CLIP_STATS=1` is the media meter: one `CLIPSTATS` line a second with the frame clock's
+fps, how long mpv held the main thread to draw, the frame clock's before-paint → paint means, main
+loop lag and mpv's own drop counters. On the Xvfb harness every number is llvmpipe's; a real fps
+needs `gamescope --backend headless -W 1920 -H 2160 -r 120`.
+
+The inline tile and the clip sheet share that meter. `TAILSCODE_TRACE=1` adds `clip dismiss`,
+`clip first frame`, `clip settled` and `clip teardown`, so an exit reads as motion started, first
+frame painted, settled, player freed — the last mark comes after the settled one and never inside
+a moving frame. The tile starts a player only on a press, runs exactly one, and pauses a clip
+scrolled out of the transcript; a drive run's `inline` verb prints its state.
