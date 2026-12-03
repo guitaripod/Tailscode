@@ -119,7 +119,9 @@ extension StudioCheck {
             !controller.closesSheet(chord: closeChord, command: true, keyWindow: nil),
             "⌘W with the sheet already leaving is the window's")
         controller.motionFinished()
-        expect(controller.state == .closed && sheet.superview == nil, "finished takes the overlay out of the window")
+        expect(
+            controller.state == .closed && sheet.isParked && sheet.isHidden,
+            "finished puts the overlay out of sight rather than out of the window, so the last frame of the exit pays no removal")
         expect(window.makeFirstResponder(opener) && !opener.isAccessibilityHidden(), "and leaves the window as it found it")
 
         controller.show(lane: .image, in: window)

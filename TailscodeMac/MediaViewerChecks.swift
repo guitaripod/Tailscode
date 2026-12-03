@@ -191,7 +191,7 @@ enum MediaViewerCheck {
         lower.sheet.onScrimPress?()
         expect(lower.state == .closing && stack.conversationChordsEnabled, "a press on the last sheet's scrim closes it, and the chords are back as it leaves")
         lower.motionFinished()
-        expect(stack.presenters.isEmpty && lower.sheet.superview == nil, "and the stack is empty and the window is as it was")
+        expect(stack.presenters.isEmpty && lower.sheet.isParked, "and the stack is empty and the sheet is out of sight, kept for the next show")
         window.close()
     }
 

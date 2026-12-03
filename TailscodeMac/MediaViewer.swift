@@ -33,10 +33,18 @@ final class MediaViewer {
             closeLabel: MediaViewerWords.closeLabel, lightsDown: true)
         presenter = SheetPresenter(sheet: sheet, stack: stack)
         presenter.onDismissed = { [weak self] in
+            let leave = Pace.traceStart()
             self?.surface?.leave()
+            Pace.traceEnd("viewer.leave", leave)
+            let flight = Pace.traceStart()
             self?.flyHome()
+            Pace.traceEnd("viewer.flyHome", flight)
         }
-        presenter.onClosed = { [weak self] in self?.sheetClosed() }
+        presenter.onClosed = { [weak self] in
+            let trace = Pace.traceStart()
+            self?.sheetClosed()
+            Pace.traceEnd("viewer.closed", trace)
+        }
     }
 
     var sheet: SheetView { presenter.sheet }
@@ -220,6 +228,7 @@ final class MediaViewer {
     }
 
     private func sheetClosed() {
+        let keys = Pace.traceStart()
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
         if listening { ImageStore.shared.onStored = previousEar }
@@ -229,10 +238,15 @@ final class MediaViewer {
         stands = nil
         sheet.endFlight()
         sheet.arrival = .rise
+        Pace.traceEnd("close.keys", keys)
+        let finish = Pace.traceStart()
         surface?.finish()
+        Pace.traceEnd("close.finish", finish)
         surface = nil
         toast = nil
+        let content = Pace.traceStart()
         sheet.setContent(NSView(), toolbar: NSView())
+        Pace.traceEnd("close.content", content)
     }
 
     /// Reads a key event against the viewer's table when the viewer is what holds the keyboard. A key it

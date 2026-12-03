@@ -41,6 +41,7 @@ class SheetView: NSView {
     private var token = 0
     private var reduced = false
     private var leaving = false
+    private(set) var isParked = false
     private let flight = FlightPictureView()
     private var flightPlan: FlightPictureView.Plan?
 
@@ -228,9 +229,23 @@ class SheetView: NSView {
 
     /// Puts the overlay on top of a window's content and starts following the window: its size, its
     /// full-screen transitions and its title-bar clearance all re-frame the sheet. Already there is a
-    /// no-op, so opening again while it is up changes nothing about where it sits.
+    /// no-op, so opening again while it is up changes nothing about where it sits — and a sheet that
+    /// was parked there by a previous dismissal is taken out of hiding where it stands, so the next
+    /// show does not pay to put its whole layer tree back into the window.
     func install(in window: NSWindow) {
-        guard host !== window || superview == nil, let content = window.contentView else { return }
+        guard let content = window.contentView else { return }
+        if host === window, superview === content {
+            if isParked {
+                isParked = false
+                isHidden = false
+                setAccessibilityHidden(false)
+                frame = content.bounds
+                needsLayout = true
+                if content.subviews.last !== self { content.addSubview(self) }
+                layoutSubtreeIfNeeded()
+            }
+            return
+        }
         uninstall()
         host = window
         frame = content.bounds
@@ -253,15 +268,35 @@ class SheetView: NSView {
         layoutSubtreeIfNeeded()
     }
 
+    /// Keeps the overlay in its window but out of sight once it has left, instead of tearing its
+    /// layer tree out of the window on the last frame of the exit — which is close to twenty
+    /// milliseconds of main thread the person sees as a stumble after an otherwise smooth motion.
+    /// The next show unhides it where it stands; a different window, or a window closing, still
+    /// takes it out whole.
+    func park() {
+        release()
+        isParked = true
+        isHidden = true
+        setAccessibilityHidden(true)
+        cancelMotion(settingPresence: 0)
+        leaving = false
+        apply(presence: 0)
+    }
+
     /// Takes the overlay out of its window and gives back everything it held.
     func uninstall() {
+        let releasing = Pace.traceStart()
         release()
+        Pace.traceEnd("uninstall.release", releasing)
+        let removing = Pace.traceStart()
         removeFromSuperview()
+        Pace.traceEnd("uninstall.remove", removing)
         observers.forEach { NotificationCenter.default.removeObserver($0) }
         observers = []
         layoutObservation?.invalidate()
         layoutObservation = nil
         host = nil
+        isParked = false
         cancelMotion(settingPresence: 0)
     }
 
@@ -352,8 +387,17 @@ class SheetView: NSView {
         CATransaction.setDisableActions(true)
         scrim.dim.layer?.opacity = Float(StudioSheetMotion.scrimOpacity(progress: presence, appearance: appearanceFace))
         carrier.layer?.sublayerTransform = CATransform3DMakeTranslation(0, slide(at: presence), 0)
-        carrier.layer?.opacity = Float(StudioSheetMotion.sheetOpacity(progress: presence, reduced: reduced))
+        carrier.layer?.opacity = Float(carrierOpacity(at: presence))
         CATransaction.commit()
+    }
+
+    /// How solid the sheet's own canvas is at this presence. A rising sheet is opaque from its first
+    /// frame — a fade would show the conversation through the Studio — and a leaving one fades out
+    /// over its last travel, because a sheet that drops a quarter of its height and then vanishes is
+    /// a cut, not a motion. Reduced motion is the short cross-fade it always was.
+    private func carrierOpacity(at progress: Double) -> Double {
+        if reduced { return StudioSheetMotion.sheetOpacity(progress: progress, reduced: true) }
+        return leaving ? min(1, max(0, progress)) : 1
     }
 
     /// An in-place sheet stands where it rests and is as present as the dark behind a flight: in
@@ -401,7 +445,10 @@ class SheetView: NSView {
         }
         let from = currentPresence
         let to = opening ? 1.0 : 0.0
+        let wasMoving = isMoving
+        let shownOpacity = Double(carrier.layer?.presentation()?.opacity ?? carrier.layer?.opacity ?? 0)
         reduced = reducedMotion
+        leaving = !opening
         token += 1
         let mine = token
         let span = max(0.05, abs(to - from))
@@ -423,8 +470,8 @@ class SheetView: NSView {
         let scrimFrom = StudioSheetMotion.scrimOpacity(progress: from, appearance: face)
         let slideFrom = slide(at: from)
         let slideTo = slide(at: to)
-        let opacityFrom = StudioSheetMotion.sheetOpacity(progress: from, reduced: reducedMotion)
-        let opacityTo = StudioSheetMotion.sheetOpacity(progress: to, reduced: reducedMotion)
+        let opacityFrom = wasMoving ? shownOpacity : carrierOpacity(at: from)
+        let opacityTo = carrierOpacity(at: to)
         scrim.dim.layer?.opacity = Float(scrimTo)
         carrier.layer?.sublayerTransform = CATransform3DMakeTranslation(0, slideTo, 0)
         carrier.layer?.opacity = Float(opacityTo)
@@ -442,7 +489,7 @@ class SheetView: NSView {
         travel.toValue = slideTo
         shared(travel)
         carrier.layer?.add(travel, forKey: Self.motionKey)
-        if reducedMotion {
+        if abs(opacityTo - opacityFrom) > 0.001 {
             let fade = CABasicAnimation(keyPath: "opacity")
             fade.fromValue = opacityFrom
             fade.toValue = opacityTo
@@ -866,27 +913,44 @@ final class SheetPresenter {
         return effect
     }
 
-    /// Starts the sheet leaving. The conversation's chords, its accessibility tree and the opener's
-    /// focus are back at once — the motion is a courtesy, not a state anything waits on.
+    /// Starts the sheet leaving. The conversation's chords and its accessibility tree are back at
+    /// once — the motion is a courtesy, not a state anything waits on. The animation is handed to the
+    /// compositor before the opener's focus is restored (`CATransaction.flush`), because making the
+    /// composer first responder is tens of milliseconds of AppKit work and it used to sit between
+    /// the press and the first frame the sheet moved.
     func dismiss() {
         let (next, effect) = state.reduced(by: .dismiss)
         state = next
         guard effect == .animateOut else { return }
+        let trace = Pace.traceStart()
         sheet.release()
-        restoreOpenerFocus()
+        Pace.traceEnd("dismiss.release", trace)
         stack.keyOwner?.sheet.refreshKeyLoop()
+        let leaving = Pace.traceStart()
         onDismissed?()
+        Pace.traceEnd("dismiss.leaving", leaving)
+        let motion = Pace.traceStart()
         sheet.animate(opening: false, reduced: reducedMotion()) { [weak self] in self?.motionFinished() }
+        CATransaction.flush()
+        Pace.traceEnd("dismiss.animate", motion)
+        let focus = Pace.traceStart()
+        restoreOpenerFocus()
+        Pace.traceEnd("dismiss.focus", focus)
     }
 
-    /// The motion ended: a rising sheet is at rest, a leaving one is gone and its overlay with it.
+    /// The motion ended: a rising sheet is at rest, a leaving one is parked out of sight with its
+    /// overlay kept for the next show.
     func motionFinished() {
         let (next, _) = state.reduced(by: .finished)
         state = next
         guard next == .closed else { return }
-        sheet.uninstall()
+        let trace = Pace.traceStart()
+        sheet.park()
+        Pace.traceEnd("dismiss.park", trace)
         stack.remove(self)
+        let closed = Pace.traceStart()
         onClosed?()
+        Pace.traceEnd("dismiss.closed", closed)
     }
 
     /// Takes the sheet away at once, with no motion to wait for: its window is closing, or something
