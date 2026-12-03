@@ -99,7 +99,8 @@ final class BrainStepRowView: UIControl {
 
     private func spoken(_ row: NeuralStepList.Row) -> String {
         var parts = [Localized.text("%1$lld, %2$@", row.number, row.title)]
-        if !row.argument.isEmpty { parts.append(row.argument) }
+        let said = row.printed.isEmpty ? row.argument : row.printed
+        if !said.isEmpty { parts.append(said) }
         if let word = row.markWord { parts.append(word) }
         return parts.joined(separator: ", ")
     }
