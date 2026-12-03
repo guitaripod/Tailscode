@@ -29,14 +29,14 @@ final class PreviewPane: @unchecked Sendable {
     private let secrets: any SecretStore = FileSecretStore()
     private let lifetime = PaneLifetime()
     private let clock = PreviewClock()
-    private var runner: PreviewRunner?
+    var runner: PreviewRunner?
     private var probeTask: Task<Void, Never>?
     private var tick: UInt = 0
     private let decodeQueue = DispatchQueue(label: "tailscode.preview.decode", qos: .userInteractive)
     private var decoding = false
     private var pictureGeneration = 0
-    private var isParked = false
-    private var isShutDown = false
+    var isParked = false
+    var isShutDown = false
     private var announced = ""
 
     private var jpeg: Data?
@@ -45,12 +45,12 @@ final class PreviewPane: @unchecked Sendable {
     private let faces = gtk_stack_new()!
     private(set) var lenses: PreviewLenses!
 
-    private let askBox = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 10)
-    private let hostEntry = gtk_entry_new()!
-    private let folderEntry = gtk_entry_new()!
-    private let passwordEntry = gtk_entry_new()!
-    private let reasonLabel = Gtk.label("", css: "dim", wrap: true, selectable: false)
-    private let hostLabel = Gtk.label("", css: "dim", selectable: false)
+    let askBox = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 10)
+    let hostEntry = gtk_entry_new()!
+    let folderEntry = gtk_entry_new()!
+    let passwordEntry = gtk_entry_new()!
+    let reasonLabel = Gtk.label("", css: "dim", wrap: true, selectable: false)
+    let hostLabel = Gtk.label("", css: "dim", selectable: false)
 
     private let setupHeading = Gtk.label("", css: "video-heading", wrap: true, selectable: false)
     private let checklist = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
@@ -67,32 +67,32 @@ final class PreviewPane: @unchecked Sendable {
     private let lightChip: UnsafeMutablePointer<GtkWidget>
     private let darkChip: UnsafeMutablePointer<GtkWidget>
     private let copyChip: UnsafeMutablePointer<GtkWidget>
-    private let touchChip: UnsafeMutablePointer<GtkWidget>
-    private let homeChip: UnsafeMutablePointer<GtkWidget>
-    private let keysChip: UnsafeMutablePointer<GtkWidget>
-    private let lockChip: UnsafeMutablePointer<GtkWidget>
-    private let rotateChip: UnsafeMutablePointer<GtkWidget>
-    private let switcherChip: UnsafeMutablePointer<GtkWidget>
-    private let volumeUpChip: UnsafeMutablePointer<GtkWidget>
-    private let volumeDownChip: UnsafeMutablePointer<GtkWidget>
-    private let siriChip: UnsafeMutablePointer<GtkWidget>
-    private let poseChip: UnsafeMutablePointer<GtkWidget>
-    private let sideChip: UnsafeMutablePointer<GtkWidget>
-    private let crease = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
-    private let poseScale = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 180, 15)!
-    private let poseRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-    private let touchGroup = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
-    private let deviceGroup = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
-    private let extraGroup = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
-    private var rotateStep = 0
-    private var poseAngle = 180.0
-    private let touchNote = Gtk.label("", css: "preview-chip", selectable: false)
-    private let touchLayer = PreviewTouchLayer()
-    private var touchOn = PreviewTouchPreference.isOn()
-    private(set) var keysOn = false
+    let touchChip: UnsafeMutablePointer<GtkWidget>
+    let homeChip: UnsafeMutablePointer<GtkWidget>
+    let keysChip: UnsafeMutablePointer<GtkWidget>
+    let lockChip: UnsafeMutablePointer<GtkWidget>
+    let rotateChip: UnsafeMutablePointer<GtkWidget>
+    let switcherChip: UnsafeMutablePointer<GtkWidget>
+    let volumeUpChip: UnsafeMutablePointer<GtkWidget>
+    let volumeDownChip: UnsafeMutablePointer<GtkWidget>
+    let siriChip: UnsafeMutablePointer<GtkWidget>
+    let poseChip: UnsafeMutablePointer<GtkWidget>
+    let sideChip: UnsafeMutablePointer<GtkWidget>
+    let crease = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+    let poseScale = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 180, 15)!
+    let poseRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+    let touchGroup = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
+    let deviceGroup = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
+    let extraGroup = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
+    var rotateStep = 0
+    var poseAngle = 180.0
+    let touchNote = Gtk.label("", css: "preview-chip", selectable: false)
+    let touchLayer = PreviewTouchLayer()
+    var touchOn = PreviewTouchPreference.isOn()
+    var keysOn = false
     private var touchUnsupported = false
-    private var noteTicket = 0
-    private var shownSurface: PreviewTouchSurface?
+    var noteTicket = 0
+    var shownSurface: PreviewTouchSurface?
 
     init(target: PreviewTarget?, fixedHost: String? = nil, runs: Bool = true) {
         slot = PreviewSlot(target: target)
@@ -157,181 +157,6 @@ final class PreviewPane: @unchecked Sendable {
         gtk_widget_set_size_request(button, 36, -1)
         tailscode_set_accessible_label(button, spoken)
         Tip.set(button, spoken)
-        return button
-    }
-
-    private func buildAsk() -> UnsafeMutablePointer<GtkWidget> {
-        let scroller = gtk_scrolled_window_new()!
-        gtk_scrolled_window_set_policy(op(scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC)
-        gtk_widget_set_hexpand(scroller, 1)
-        gtk_widget_set_vexpand(scroller, 1)
-        gtk_widget_set_valign(askBox, GTK_ALIGN_CENTER)
-        gtk_widget_set_halign(askBox, GTK_ALIGN_CENTER)
-        gtk_widget_set_size_request(askBox, 460, -1)
-        Gtk.margins(askBox, 24)
-
-        let hero = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 20)
-        gtk_widget_set_halign(hero, GTK_ALIGN_CENTER)
-        gtk_box_append(ptr(hero), welcomeDevice())
-        let copy = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
-        gtk_widget_set_valign(copy, GTK_ALIGN_CENTER)
-        gtk_widget_set_hexpand(copy, 1)
-        let heading = Gtk.label(Localized.text("Preview"), css: "preview-welcome-title", selectable: false)
-        let alpha = BetaBadge(feature: .device) { [weak self] in
-            guard let self else { return [] }
-            return [self.slot.state.line, self.slot.target?.address ?? "No Mac"]
-        }
-        let badgeRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
-        gtk_widget_set_halign(badgeRow, GTK_ALIGN_START)
-        gtk_box_append(ptr(badgeRow), alpha.widget)
-        let subtitle = Gtk.label(
-            Localized.text("The Mac's apps, and its iPhone Duo, on this screen."),
-            css: "preview-welcome-sub", wrap: true, selectable: false)
-        Self.capWidth(subtitle, 30)
-        let note = Gtk.label(
-            Localized.text("Real touch, real buttons. Over Tailscale."),
-            css: "preview-welcome-note", wrap: true, selectable: false)
-        Self.capWidth(note, 32)
-        for child in [heading, badgeRow, subtitle, note] { gtk_box_append(ptr(copy), child) }
-        gtk_box_append(ptr(hero), copy)
-
-        let card = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
-        Gtk.addClass(card, "preview-welcome-card")
-        let macLabel = Gtk.label(Localized.text("The Mac"), css: "preview-field-label", selectable: false)
-        gtk_entry_set_placeholder_text(ptr(hostEntry), Localized.text("Mac address or Tailscale name"))
-        gtk_entry_set_placeholder_text(ptr(folderEntry), Localized.text("Folder of an app on the Mac"))
-        gtk_entry_set_visibility(ptr(passwordEntry), 0)
-        gtk_entry_set_placeholder_text(ptr(passwordEntry), Localized.text("Password"))
-        gtk_entry_set_icon_from_icon_name(ptr(hostEntry), GTK_ENTRY_ICON_PRIMARY, "network-wireless-symbolic")
-        gtk_entry_set_icon_from_icon_name(ptr(folderEntry), GTK_ENTRY_ICON_PRIMARY, "folder-symbolic")
-        gtk_entry_set_icon_from_icon_name(ptr(passwordEntry), GTK_ENTRY_ICON_PRIMARY, "changes-prevent-symbolic")
-        for field in [hostEntry, folderEntry, passwordEntry] {
-            Gtk.addClass(field, "preview-entry")
-            gtk_widget_set_hexpand(field, 1)
-            Gtk.connect(UnsafeMutableRawPointer(field), "activate") { [weak self] in
-                self?.submit()
-            }
-        }
-        gtk_widget_set_visible(passwordEntry, 0)
-        gtk_widget_set_visible(reasonLabel, 0)
-        Self.capWidth(reasonLabel, 40)
-        if let fixedHost {
-            gtk_label_set_text(op(hostLabel), PreviewAccessStore.access(host: fixedHost)?.label ?? fixedHost)
-            gtk_widget_set_visible(hostEntry, 0)
-        } else {
-            gtk_widget_set_visible(hostLabel, 0)
-            let known = PreviewAccessStore.all()
-            if known.count == 1, let only = known.first { gtk_editable_set_text(op(hostEntry), only.host) }
-        }
-        let folderLabel = Gtk.label(
-            Localized.text("App folder (only for an app preview)"), css: "preview-field-label", selectable: false)
-        for child in [macLabel, hostLabel, hostEntry, folderLabel, folderEntry, passwordEntry, reasonLabel] {
-            gtk_box_append(ptr(card), child)
-        }
-
-        let buttons = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-        gtk_box_append(
-            ptr(buttons),
-            actionButton(
-                Localized.text("Open the iPhone Duo"), icon: "phone-symbolic", primary: true
-            ) { [weak self] in self?.useDevice() })
-        gtk_box_append(
-            ptr(buttons),
-            actionButton(
-                Localized.text("Preview an app"), icon: "media-playback-start-symbolic", primary: false
-            ) { [weak self] in self?.submit() })
-
-        let features = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
-        gtk_widget_set_halign(features, GTK_ALIGN_CENTER)
-        for (icon, word) in [
-            ("go-home-symbolic", "Home"), ("view-grid-symbolic", "Switcher"),
-            ("audio-volume-high-symbolic", "Volume"), ("object-rotate-left-symbolic", "Turn"),
-            ("zoom-fit-best-symbolic", "Fold"),
-        ] {
-            gtk_box_append(ptr(features), welcomeFeature(icon, Localized.text(word)))
-        }
-
-        let hint = Gtk.label(
-            Localized.text("Enter opens the Duo. The folder is only for an app preview."),
-            css: "dim", wrap: true, selectable: false)
-        Self.capWidth(hint, 44)
-        for child in [hero, card, buttons, features, hint] { gtk_box_append(ptr(askBox), child) }
-        gtk_scrolled_window_set_child(op(scroller), askBox)
-        return scroller
-    }
-
-    /// The small Duo drawn beside the welcome words: a dark frame, a lit screen, a crease.
-    private func welcomeDevice() -> UnsafeMutablePointer<GtkWidget> {
-        let frame = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
-        Gtk.addClass(frame, "preview-welcome-device")
-        gtk_widget_set_size_request(frame, 176, 136)
-        let overlay = gtk_overlay_new()!
-        let screen = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
-        Gtk.addClass(screen, "preview-welcome-screen")
-        gtk_widget_set_hexpand(screen, 1)
-        gtk_widget_set_vexpand(screen, 1)
-        let time = Gtk.label("9:41", css: "preview-welcome-time", selectable: false)
-        gtk_widget_set_halign(time, GTK_ALIGN_END)
-        gtk_widget_set_valign(time, GTK_ALIGN_START)
-        Gtk.margins(time, top: 8, bottom: 0, leading: 0, trailing: 10)
-        gtk_box_append(ptr(screen), time)
-        let name = Gtk.label("iPhone Duo", css: "preview-welcome-device-name", selectable: false)
-        gtk_widget_set_valign(name, GTK_ALIGN_CENTER)
-        gtk_widget_set_halign(name, GTK_ALIGN_CENTER)
-        gtk_widget_set_vexpand(name, 1)
-        gtk_box_append(ptr(screen), name)
-        let dots = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
-        gtk_widget_set_halign(dots, GTK_ALIGN_CENTER)
-        Gtk.margins(dots, top: 0, bottom: 10)
-        for _ in 0..<3 {
-            let dot = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
-            Gtk.addClass(dot, "preview-welcome-dot")
-            gtk_widget_set_size_request(dot, 12, 12)
-            gtk_box_append(ptr(dots), dot)
-        }
-        gtk_box_append(ptr(screen), dots)
-        let crease = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
-        Gtk.addClass(crease, "preview-welcome-crease")
-        gtk_widget_set_size_request(crease, 1, -1)
-        gtk_widget_set_halign(crease, GTK_ALIGN_CENTER)
-        gtk_widget_set_valign(crease, GTK_ALIGN_FILL)
-        gtk_overlay_set_child(op(overlay), screen)
-        gtk_overlay_add_overlay(op(overlay), crease)
-        gtk_box_append(ptr(frame), overlay)
-        return frame
-    }
-
-    private func welcomeFeature(
-        _ icon: String, _ word: String
-    ) -> UnsafeMutablePointer<GtkWidget> {
-        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
-        gtk_widget_set_valign(row, GTK_ALIGN_CENTER)
-        if let image = gtk_image_new_from_icon_name(icon) {
-            Gtk.addClass(image, "preview-feature-icon")
-            gtk_box_append(ptr(row), image)
-        }
-        let label = Gtk.label(word, css: "preview-feature-word", selectable: false)
-        gtk_box_append(ptr(row), label)
-        return row
-    }
-
-    private func actionButton(
-        _ title: String, icon: String, primary: Bool, action: @escaping @Sendable () -> Void
-    ) -> UnsafeMutablePointer<GtkWidget> {
-        let button = gtk_button_new()!
-        Gtk.addClass(button, primary ? "preview-primary" : "preview-secondary")
-        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 7)
-        gtk_widget_set_halign(row, GTK_ALIGN_CENTER)
-        if let image = gtk_image_new_from_icon_name(icon) {
-            Gtk.addClass(image, "preview-action-icon")
-            gtk_box_append(ptr(row), image)
-        }
-        let label = Gtk.label(title, css: "preview-action-label", selectable: false)
-        gtk_box_append(ptr(row), label)
-        gtk_button_set_child(UnsafeMutableRawPointer(button).assumingMemoryBound(to: GtkButton.self), row)
-        tailscode_set_accessible_label(button, title)
-        Tip.set(button, title)
-        Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { Gtk.onMain(action) }
         return button
     }
 
@@ -756,166 +581,6 @@ final class PreviewPane: @unchecked Sendable {
             lens: lenses?.current ?? .look, touchOn: touchOn)
     }
 
-    private func refreshTouch() {
-        guard !isParked, !isShutDown else { return }
-        let surface = touchSurface
-        if keysOn && !surface.keysSurvive { setKeys(false) }
-        guard surface != shownSurface else { return }
-        shownSurface = surface
-        gtk_widget_set_visible(touchGroup, surface.showsChips ? 1 : 0)
-        lenses?.setTouchChips(shown: surface.showsChips)
-        gtk_widget_set_visible(deviceGroup, surface.showsChips ? 1 : 0)
-        gtk_widget_set_visible(extraGroup, surface.showsChips ? 1 : 0)
-        let isDuo = slot.state.session?.device.deviceType.localizedCaseInsensitiveContains("duo") == true
-        gtk_widget_set_visible(poseRow, surface.showsChips && isDuo ? 1 : 0)
-        gtk_widget_set_visible(crease, isDuo && slot.state.phase == .live ? 1 : 0)
-        for chip in [
-            homeChip, lockChip, rotateChip, switcherChip, volumeUpChip, volumeDownChip, siriChip, sideChip,
-            poseChip,
-        ] {
-            gtk_widget_set_sensitive(chip, surface.homeEnabled ? 1 : 0)
-        }
-        touchLayer.setOperating(surface.pointerOperates)
-        paintTouchChips()
-    }
-
-    private func letGoOfTouch() {
-        touchLayer.suspend()
-        shownSurface = nil
-        setKeys(false)
-    }
-
-    private func toggleTouch() {
-        touchOn.toggle()
-        PreviewTouchPreference.set(touchOn)
-        refreshTouch()
-        paintTouchChips()
-    }
-
-    private func pressHome() {
-        pressButton("home")
-    }
-
-    private func pressLock() {
-        guard touchSurface.homeEnabled, let runner else { return }
-        Task { try? await runner.sendTouch(.button("lock")) }
-    }
-
-    private func turn() {
-        guard touchSurface.homeEnabled, let runner else { return }
-        let values = ["portrait", "landscapeLeft", "portraitUpsideDown", "landscapeRight"]
-        rotateStep = (rotateStep + 1) % values.count
-        runner.setOrientation(values[rotateStep])
-    }
-
-    private func pressButton(_ button: String) {
-        guard touchSurface.homeEnabled, let runner else { return }
-        Task { try? await runner.sendTouch(.button(button)) }
-    }
-
-    private func nextPose() {
-        guard touchSurface.homeEnabled, let runner else { return }
-        poseAngle = poseAngle >= 180 ? 90 : (poseAngle > 0 ? 0 : 180)
-        gtk_range_set_value(UnsafeMutablePointer<GtkRange>(op(poseScale)), poseAngle)
-        runner.setHinge(poseAngle)
-    }
-
-    private func poseChanged() {
-        guard touchSurface.homeEnabled, let runner else { return }
-        let angle = gtk_range_get_value(UnsafeMutablePointer<GtkRange>(op(poseScale)))
-        guard abs(angle - poseAngle) >= 0.5 else { return }
-        poseAngle = angle
-        runner.setHinge(angle)
-    }
-
-    func setKeys(_ on: Bool) {
-        guard on != keysOn else { return }
-        guard !on || touchSurface.keysSurvive else { return }
-        keysOn = on
-        if !on { touchLayer.flushTypingNow() }
-        paintTouchChips()
-    }
-
-    /// Takes a key while Keys is on. False for a chord that belongs to the window.
-    func forwardKey(_ chord: KeyChord) -> Bool {
-        guard keysOn, let action = PreviewKeyReading.action(for: chord) else { return false }
-        switch action {
-        case .type(let character): touchLayer.type(character)
-        case .key(let name): touchLayer.press(key: name)
-        case .stopKeys: setKeys(false)
-        case .cannotType: showTouchNote(PreviewKeyReading.cannotTypeWords)
-        }
-        return true
-    }
-
-    private func paintTouchChips() {
-        Gtk.setTone(touchChip, touchOn ? "preview-chip-on" : nil, from: ["preview-chip-on"])
-        Gtk.setTone(keysChip, keysOn ? "preview-chip-on" : nil, from: ["preview-chip-on"])
-        tailscode_set_accessible_pressed(touchChip, touchOn ? 1 : 0)
-        tailscode_set_accessible_pressed(keysChip, keysOn ? 1 : 0)
-        Tip.set(
-            touchChip,
-            touchOn
-                ? Localized.text("The pointer operates the app. Press to only watch.")
-                : Localized.text("The pointer only watches. Press to operate the app."))
-        Tip.set(homeChip, Localized.text("Send the Home button to the app"))
-        Tip.set(lockChip, Localized.text("Press the hardware Lock button"))
-        Tip.set(rotateChip, Localized.text("Turn the device to the next orientation"))
-        Tip.set(switcherChip, Localized.text("Show the app switcher"))
-        Tip.set(volumeUpChip, Localized.text("Press volume up"))
-        Tip.set(volumeDownChip, Localized.text("Press volume down"))
-        Tip.set(siriChip, Localized.text("Press and hold the side button for Siri"))
-        Tip.set(poseChip, Localized.text("Fold the iPhone Duo to the next pose"))
-        Tip.set(sideChip, Localized.text("Press the side button"))
-        Tip.set(
-            keysChip,
-            keysOn
-                ? Localized.text("Keys are going to the app. Press Esc to stop.")
-                : Localized.text("Type into the app with the keyboard. Esc stops."))
-    }
-
-    private func showTouchNote(_ words: String) {
-        gtk_label_set_text(op(touchNote), words)
-        gtk_widget_set_visible(touchNote, 1)
-        noteTicket += 1
-        let ticket = noteTicket
-        Gtk.after(4000) { [weak self] in
-            guard let self, ticket == self.noteTicket else { return }
-            gtk_widget_set_visible(self.touchNote, 0)
-        }
-    }
-
-    var touchNoteText: String? {
-        gtk_widget_get_visible(touchNote) != 0 ? gtk_label_get_text(op(touchNote)).map(String.init(cString:)) : nil
-    }
-
-    var touchChipsShown: Bool { gtk_widget_get_visible(touchGroup) != 0 }
-    var touchTasks: Int { touchLayer.activeTasks }
-    var touchIsOn: Bool { touchOn }
-    var touchLayerView: PreviewTouchLayer { touchLayer }
-    var touchChipWidgets: (touch: UnsafeMutablePointer<GtkWidget>, home: UnsafeMutablePointer<GtkWidget>, keys: UnsafeMutablePointer<GtkWidget>) {
-        (touchChip, homeChip, keysChip)
-    }
-
-    func useTouchSink(_ sink: PreviewTouchSink?) {
-        touchLayer.setSink(sink)
-    }
-
-    func toggleTouchForTest() {
-        toggleTouch()
-    }
-
-    func pressHomeForTest() {
-        pressHome()
-    }
-
-    var lens: PreviewLens { lenses.current }
-    var lensSummary: String { lenses.summary }
-    var lensTasks: Int { lenses.activeTasks + touchLayer.activeTasks }
-
-    func driveLens(_ command: String) -> Bool {
-        lenses.drive(command)
-    }
 
     func handle(_ command: PreviewCommand) {
         guard !slot.isAsking else { return }
@@ -990,7 +655,7 @@ final class PreviewPane: @unchecked Sendable {
         return (parts[0], port)
     }
 
-    private func useDevice() {
+    func useDevice() {
         let typedHost = fixedHost ?? text(of: hostEntry)
         guard !typedHost.isEmpty else {
             gtk_widget_grab_focus(hostEntry)
@@ -1148,7 +813,7 @@ final class PreviewPane: @unchecked Sendable {
         setKeys(false)
     }
 
-    fileprivate func wake() {
+    func wake() {
         guard runner != nil else { return }
         arm()
     }
@@ -1272,55 +937,5 @@ final class PreviewPane: @unchecked Sendable {
     func applyForTest(_ state: PreviewState, jpeg bytes: Data? = nil) {
         if let bytes { adopt(bytes) }
         apply(state)
-    }
-}
-
-/// The wake-up the runner is given: a drain request from any thread becomes one frame tick on the
-/// main loop, and nothing else. It holds the pane weakly, so a runner outliving its pane for a
-/// moment wakes nothing.
-private final class PreviewClock: HostClock, @unchecked Sendable {
-    nonisolated(unsafe) weak var pane: PreviewPane?
-
-    func now() -> TimeInterval { Double(g_get_monotonic_time()) / 1_000_000 }
-
-    func requestDrain() {
-        Gtk.onMain { [weak self] in self?.pane?.wake() }
-    }
-}
-
-/// What a failed build looks like over a picture: the headline, the first problem in mono ink, and
-/// the one button that hands it to the agent.
-final class PreviewBanner: @unchecked Sendable {
-    let widget = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
-    var onAsk: (@Sendable () -> Void)?
-    private let headline = Gtk.label("", css: "preview-banner-title", wrap: true, selectable: false)
-    private let problemLabel = Gtk.label("", css: "preview-problem", wrap: true, selectable: true)
-    private(set) var problem = ""
-
-    init() {
-        Gtk.addClass(widget, "preview-banner")
-        gtk_widget_set_visible(widget, 0)
-        let ask = Gtk.button(Localized.text("Ask the agent to fix it"), css: ["preview-chip"]) { [weak self] in
-            Gtk.onMain { [weak self] in self?.onAsk?() }
-        }
-        gtk_widget_set_halign(ask, GTK_ALIGN_START)
-        if let child = gtk_button_get_child(ptr(ask)) {
-            gtk_label_set_wrap(op(child), 1)
-            gtk_label_set_wrap_mode(op(child), PANGO_WRAP_WORD_CHAR)
-            gtk_label_set_max_width_chars(op(child), 14)
-            gtk_label_set_justify(op(child), GTK_JUSTIFY_CENTER)
-        }
-        PreviewPane.capWidth(headline, 30)
-        PreviewPane.capWidth(problemLabel, 36)
-        gtk_box_append(ptr(widget), headline)
-        gtk_box_append(ptr(widget), problemLabel)
-        gtk_box_append(ptr(widget), ask)
-    }
-
-    func show(headline text: String, problem line: String?) {
-        gtk_label_set_text(op(headline), text)
-        problem = line ?? ""
-        gtk_label_set_text(op(problemLabel), problem)
-        gtk_widget_set_visible(problemLabel, problem.isEmpty ? 0 : 1)
     }
 }
