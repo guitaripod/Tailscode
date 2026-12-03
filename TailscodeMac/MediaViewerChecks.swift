@@ -23,6 +23,7 @@ enum MediaViewerCheck {
             flight(expect)
         #endif
         clip(expect)
+        inline(expect)
         return failures
     }
 
@@ -423,6 +424,36 @@ enum MediaViewerCheck {
         }
         viewer.presenter.teardown()
         window.close()
+    }
+
+    /// The tile a named video stands as: a player on a press, with a transport a hand and a
+    /// keyboard can both reach, starting still on its first frame. Playback itself needs a window
+    /// and a decoded clip, so this reads the face the row builds rather than the frames it draws.
+    private static func inline(_ expect: (Bool, String) -> Void) {
+        let source = URL(fileURLWithPath: "/nonexistent/inline.mp4")
+        let ready = NamedMediaStore.Ready(
+            source: source, duration: 12, poster: nil, aspect: 16.0 / 9.0)
+        let stage = InlineVideoStage(
+            ready: ready, reference: FileReference(path: source.path), name: "inline.mp4")
+        stage.frame = NSRect(origin: .zero, size: stage.intrinsicContentSize)
+        stage.layoutSubtreeIfNeeded()
+        expect(
+            stage.intrinsicContentSize.width == 360 && abs(stage.intrinsicContentSize.height - 203) < 1,
+            "a named video's tile is the size a picture is")
+        expect(
+            !stage.isPlaying && !stage.isReady && stage.position == 0,
+            "and it rests on its first frame, drawing nothing, until it is pressed")
+        expect(stage.accessibilityRole() == .group, "the tile is one group with a transport inside it")
+        var buttons = 0
+        var sliders = 0
+        func walk(_ view: NSView) {
+            if view is NSButton { buttons += 1 }
+            if view.accessibilityRole() == .slider { sliders += 1 }
+            view.subviews.forEach(walk)
+        }
+        walk(stage)
+        expect(buttons >= 2, "play and full size are buttons, not painted marks")
+        expect(sliders == 1, "the place in the clip is a slider with a value")
     }
 
     private static func clip(_ expect: (Bool, String) -> Void) {

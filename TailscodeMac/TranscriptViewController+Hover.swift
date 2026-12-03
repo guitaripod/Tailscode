@@ -126,6 +126,58 @@ extension TranscriptViewController {
             }
         }
 
+        /// The first named video on the page, for a drive verb: `press` hands its face a real click
+        /// the way a hand does and `open` a double one, and either way the answer is what the tile
+        /// now holds — whether it is playing, where it stands and whether a frame has been drawn.
+        func inlineVideo(_ verb: String) -> String {
+            view.layoutSubtreeIfNeeded()
+            var found: InlineVideoStage?
+            func collect(_ node: NSView) {
+                guard found == nil else { return }
+                if let stage = node as? InlineVideoStage {
+                    found = stage
+                } else {
+                    node.subviews.forEach(collect)
+                }
+            }
+            collect(canvas)
+            for row in rowViews { collect(row) }
+            guard let stage = found else { return "MEDIA none" }
+            if verb.hasPrefix("seek:"), let fraction = Double(verb.dropFirst("seek:".count)) {
+                var scrubber: InlineVideoStage.ClipScrubber?
+                func findScrubber(_ view: NSView) {
+                    guard scrubber == nil else { return }
+                    if let found = view as? InlineVideoStage.ClipScrubber {
+                        scrubber = found
+                    } else {
+                        view.subviews.forEach(findScrubber)
+                    }
+                }
+                findScrubber(stage)
+                scrubber?.onScrub?(min(1, max(0, fraction)), true)
+                scrubber?.onScrub?(min(1, max(0, fraction)), false)
+            }
+            if verb == "press" || verb == "open" {
+                guard let window = stage.window else { return "MEDIA no window" }
+                let point = stage.convert(NSPoint(x: stage.bounds.midX, y: stage.bounds.midY), to: nil)
+                for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                    guard
+                        let event = NSEvent.mouseEvent(
+                            with: type, location: point, modifierFlags: [],
+                            timestamp: ProcessInfo.processInfo.systemUptime,
+                            windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                            clickCount: verb == "open" ? 2 : 1, pressure: 1)
+                    else { return "MEDIA could not be made" }
+                    NSApp.sendEvent(event)
+                }
+            }
+            let frame = stage.convert(stage.bounds, to: canvas)
+            return String(
+                format: "MEDIA playing=%@ ready=%@ position=%.2f frame=(%.0f,%.0f %.0fx%.0f)",
+                String(stage.isPlaying), String(stage.isReady), stage.position, frame.minX, frame.minY,
+                frame.width, frame.height)
+        }
+
         private func stageScroll(_ to: String) {
             view.layoutSubtreeIfNeeded()
             let clip = scrollView.contentView

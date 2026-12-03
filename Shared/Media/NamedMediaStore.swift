@@ -133,7 +133,13 @@ final class NamedMediaStore {
                 servedMime = stream.mime
             } else {
                 guard MediaKind.playsOnApple(path: path) else { return .failure(.unplayable) }
-                source = try await cached(file, path: path, backend: backend)
+                if DemoMode.isActive, path.hasPrefix("/"),
+                    FileManager.default.fileExists(atPath: path)
+                {
+                    source = URL(fileURLWithPath: path)
+                } else {
+                    source = try await cached(file, path: path, backend: backend)
+                }
             }
         } catch {
             MidgarLog.info("named media unavailable: \(error)", category: .ui)

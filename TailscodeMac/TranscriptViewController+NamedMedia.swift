@@ -10,7 +10,9 @@ extension TranscriptViewController {
         context.requestMedia = { [weak self] reference, force in
             NamedMediaStore.shared.read(reference, backend: self?.backend, force: force)
         }
-        context.playMedia = { [weak self] reference in self?.playNamedMedia(reference) }
+        context.playMedia = { [weak self] reference, seconds in
+            self?.playNamedMedia(reference, at: seconds)
+        }
         context.shareMedia = { [weak self] reference, anchor in self?.shareNamedMedia(reference, from: anchor) }
         context.seekMedia = { [weak self] reference, fraction in
             NamedMediaStore.shared.toggle(reference, at: fraction)
@@ -50,7 +52,7 @@ extension TranscriptViewController {
         }
     }
 
-    private func playNamedMedia(_ reference: FileReference) {
+    private func playNamedMedia(_ reference: FileReference, at seconds: Double?) {
         let store = NamedMediaStore.shared
         guard let kind = MediaKind.of(reference), case .ready(let ready)? = store.state(for: reference)
         else {
@@ -66,15 +68,18 @@ extension TranscriptViewController {
         let name = MediaTileReading.name(of: reference)
         let key = NamedMediaStore.key(reference)
         let looping = MediaLoop.loops(duration: ready.duration)
+        let remembered = looping ? nil : (seconds ?? MediaPlayhead.start(for: key))
         MediaViewer.shared.play(
             clip: ready.source, title: name, host: view.window,
             save: { [weak self] report in self?.saveNamedMedia(reference, report: report) },
             share: { [weak self] anchor in self?.shareNamedMedia(reference, from: anchor) },
             toast: context.toast,
             playback: ClipPlayback(
-                loops: looping, startAt: looping ? nil : MediaPlayhead.start(for: key),
+                loops: looping, startAt: remembered,
                 left: { seconds in
-                    if !looping { MediaPlayhead.keep(seconds, of: ready.duration, for: key) }
+                    guard !looping else { return }
+                    MediaPlayhead.keep(seconds, of: ready.duration, for: key)
+                    InlineVideoStage.returned(seconds, for: key)
                 }))
     }
 

@@ -27,6 +27,8 @@
     ///   viewer's state, depth, frame against Core's, scrim and page, `viewerat=<0…1>[,closing]` holds it
     ///   at that point of its motion, `viewerclose` presses its Done and `viewerscrim` sends a real press
     ///   beside its sheet; `skey` also takes `home|end|plus|minus|zero|one|cmd-c` for the viewer's keys
+    ///   `media[=press|open]` presses the first named video's tile, or double-presses it, and prints
+    ///   whether it is playing, where it stands and whether a frame is drawn;
     ///   `sheetclose` presses Done; `sheetscrim` sends a real press at a point of the scrim;
     ///   `sheetmenu` prints which menu items are enabled; `sstate` prints what the Studio is holding; `sanimate` presses Animate this
     ///   on the picture on the Image lane's stage; `smachineshot=<path>` writes the Video lane's
@@ -198,6 +200,8 @@
                 say(StudioDrive.viewer())
             case "vstate":
                 say(StudioDrive.viewer())
+            case "media":
+                say(main?.transcript.inlineVideo(argument) ?? "MEDIA no window")
             case "viewerclose":
                 (MediaViewer.shared.surface?.toolbar.trailing.last as? NSButton)?.performClick(nil)
             case "viewerscrim":

@@ -53,8 +53,9 @@ final class TranscriptContext {
     /// A video or a song an agent named, to be read (`NamedMediaStore`); `true` reads a failed one
     /// again.
     var requestMedia: ((FileReference, Bool) -> Void)?
-    /// A press on a named video's frame or a song's button.
-    var playMedia: ((FileReference) -> Void)?
+    /// A press on a named video's frame or a song's button. The second reading is where a clip's
+    /// viewer opens: the tile hands over the place it reached, or nil to start where it was left.
+    var playMedia: ((FileReference, Double?) -> Void)?
     /// A named file handed to the share picker, anchored on the view that showed it.
     var shareMedia: ((FileReference, NSView) -> Void)?
     /// A hand on a song's bar: the fraction of its length to play from.

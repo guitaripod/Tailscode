@@ -3,9 +3,10 @@ import CodingAgentKit
 import TailscodeCore
 
 /// The rows a video or a song an agent named stands as (`MediaMentions`): a video is its first frame
-/// at a picture's size with a play mark, opened in the viewer's clip player; a song is one slim line
-/// that plays where it is. A row is built from `NamedMediaStore` and rebuilt by the transcript when
-/// what it is changes; a playing song's line moves in place.
+/// at a picture's size, playing where it stands on a press and handed to the viewer when it is
+/// opened full size; a song is one slim line that plays where it is. A row is built from
+/// `NamedMediaStore` and rebuilt by the transcript when what it is changes; a playing song's line
+/// moves in place.
 @MainActor
 enum NamedMediaRowView {
     static let frameWidth: CGFloat = 360
@@ -35,73 +36,32 @@ enum NamedMediaRowView {
         context: TranscriptContext
     ) -> NSView {
         let height = (frameWidth * 9 / 16).rounded()
-        let stage = ClipStage(cornerRadius: CGFloat(ChatChrome.Radius.control), fill: .black)
-        stage.setContentHuggingPriority(.required, for: .horizontal)
-        let poster = NSImageView()
-        poster.imageScaling = .scaleProportionallyUpOrDown
-        poster.translatesAutoresizingMaskIntoConstraints = false
-        stage.addSubview(poster)
-        NSLayoutConstraint.activate([
-            stage.widthAnchor.constraint(equalToConstant: frameWidth),
-            stage.heightAnchor.constraint(equalToConstant: height),
-            poster.leadingAnchor.constraint(equalTo: stage.leadingAnchor),
-            poster.trailingAnchor.constraint(equalTo: stage.trailingAnchor),
-            poster.topAnchor.constraint(equalTo: stage.topAnchor),
-            poster.bottomAnchor.constraint(equalTo: stage.bottomAnchor),
-        ])
+        let stage: NSView
         if let ready {
-            if let frame = ready.poster {
-                poster.image = NSImage(cgImage: frame, size: NSSize(width: frame.width, height: frame.height))
-            }
-            let mark = NSImageView(
-                image: NSImage(systemSymbolName: "play.circle.fill", accessibilityDescription: nil) ?? NSImage())
-            mark.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 44, weight: .regular)
-                .applying(.init(paletteColors: [.white, NSColor.black.withAlphaComponent(0.55)]))
-            mark.translatesAutoresizingMaskIntoConstraints = false
-            stage.addSubview(mark)
-            NSLayoutConstraint.activate([
-                mark.centerXAnchor.constraint(equalTo: stage.centerXAnchor),
-                mark.centerYAnchor.constraint(equalTo: stage.centerYAnchor),
-            ])
-            if let clock = MediaTileReading.progress(at: nil, of: ready.duration) {
-                let chip = RowKit.label(clock, font: MacTheme.Ramp.font(.rowStamp), color: .white)
-                chip.translatesAutoresizingMaskIntoConstraints = false
-                let plate = GroundView(cornerRadius: 4, fill: NSColor.black.withAlphaComponent(0.6))
-                plate.addSubview(chip)
-                stage.addSubview(plate)
-                NSLayoutConstraint.activate([
-                    chip.leadingAnchor.constraint(equalTo: plate.leadingAnchor, constant: 5),
-                    chip.trailingAnchor.constraint(equalTo: plate.trailingAnchor, constant: -5),
-                    chip.topAnchor.constraint(equalTo: plate.topAnchor, constant: 1),
-                    chip.bottomAnchor.constraint(equalTo: plate.bottomAnchor, constant: -1),
-                    plate.trailingAnchor.constraint(equalTo: stage.trailingAnchor, constant: -8),
-                    plate.bottomAnchor.constraint(equalTo: stage.bottomAnchor, constant: -8),
-                ])
-            }
-            let play = context.playMedia
-            stage.onPress = { play?(reference) }
-            let share = context.shareMedia
-            stage.menuItems = {
-                [
-                    ClosureMenuItem(title: Localized.text("Play")) { play?(reference) },
-                    ClosureMenuItem(title: Localized.text("Share…")) { share?(reference, stage) },
-                ]
-            }
-            stage.setAccessibilityRole(.button)
-            stage.setAccessibilityLabel(Localized.text("Play %@", name))
-            stage.toolTip = name
+            let inline = InlineVideoStage(ready: ready, reference: reference, name: name)
+            inline.onOpenFullSize = { [weak context] seconds in context?.playMedia?(reference, seconds) }
+            inline.onShare = { [weak context] anchor in context?.shareMedia?(reference, anchor) }
+            stage = inline
         } else {
+            let placeholder = ClipStage(cornerRadius: CGFloat(ChatChrome.Radius.control), fill: .black)
+            placeholder.setContentHuggingPriority(.required, for: .horizontal)
             let spinner = NSProgressIndicator()
             spinner.style = .spinning
             spinner.controlSize = .small
             spinner.translatesAutoresizingMaskIntoConstraints = false
             spinner.startAnimation(nil)
-            stage.addSubview(spinner)
+            placeholder.addSubview(spinner)
             NSLayoutConstraint.activate([
-                spinner.centerXAnchor.constraint(equalTo: stage.centerXAnchor),
-                spinner.centerYAnchor.constraint(equalTo: stage.centerYAnchor),
+                spinner.centerXAnchor.constraint(equalTo: placeholder.centerXAnchor),
+                spinner.centerYAnchor.constraint(equalTo: placeholder.centerYAnchor),
             ])
+            stage = placeholder
         }
+        stage.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            stage.widthAnchor.constraint(equalToConstant: frameWidth),
+            stage.heightAnchor.constraint(equalToConstant: height),
+        ])
         let caption = RowKit.label(
             MediaTileReading.caption(name: name, kind: .video, duration: ready?.duration),
             font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
@@ -145,11 +105,10 @@ enum NamedMediaRowView {
         return press
     }
 
-    /// A video's frame that opens on a click, on Space or Return under Full Keyboard Access, and on a
-    /// right click offers Play and Share.
+    /// A pressable frame a clip stands in while it is being read: the box the spinner sits in, and
+    /// the retry a failed row offers.
     final class ClipStage: NSView {
         var onPress: (() -> Void)?
-        var menuItems: (() -> [NSMenuItem])?
 
         init(cornerRadius: CGFloat, fill: NSColor) {
             super.init(frame: .zero)
@@ -183,13 +142,6 @@ enum NamedMediaRowView {
         override func accessibilityPerformPress() -> Bool {
             onPress?()
             return onPress != nil
-        }
-
-        override func menu(for event: NSEvent) -> NSMenu? {
-            guard let items = menuItems?(), !items.isEmpty else { return nil }
-            let menu = NSMenu()
-            items.forEach(menu.addItem)
-            return menu
         }
 
         override func resetCursorRects() {
