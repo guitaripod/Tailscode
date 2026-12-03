@@ -279,6 +279,7 @@ extension MainWindow {
         sidebarAsks = asks
         if !marks.isEmpty { marks.prune(to: visibleEntries) }
         syncCursorToSelection()
+        refreshReadAll()
         guard canDraw else { return }
 
 

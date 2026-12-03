@@ -48,6 +48,22 @@ extension MainWindow {
         videoRing?.apply(light)
     }
 
+    /// The one press that reads everything, wearing the letter-with-a-check that every desktop
+    /// already uses for "mark all as read". It lives in the sidebar's header with the other actions
+    /// and is shown only while there is something for it to read.
+    func makeReadAllButton() -> UnsafeMutablePointer<GtkWidget> {
+        let button = gtk_button_new_from_icon_name("mail-read-symbolic")!
+        Gtk.addClass(button, "flat")
+        Tip.set(button, Localized.text("Mark all as read"))
+        tailscode_set_accessible_label(button, Localized.text("Mark all as read"))
+        Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in self?.markEverythingRead() }
+        }
+        gtk_widget_set_visible(button, 0)
+        readAllButton = button
+        return button
+    }
+
     func makeSidebarPane() -> UnsafeMutablePointer<GtkWidget> {
         let toolbar = adw_toolbar_view_new()!
         let header = adw_header_bar_new()!
@@ -122,6 +138,7 @@ extension MainWindow {
         }
         Tip.set(gear, Localized.text("Settings and more"))
         adw_header_bar_pack_end(op(header), gear)
+        adw_header_bar_pack_end(op(header), makeReadAllButton())
         adw_toolbar_view_add_top_bar(op(toolbar), header)
 
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)

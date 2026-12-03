@@ -227,6 +227,12 @@ final class Notifier: @unchecked Sendable {
         takeDown(raised.values.filter { $0.sessionID == sessionID }.map(\.identifier))
     }
 
+    /// "Mark all as read" says nothing is left to look at, so every notice about a chat goes down
+    /// with the marks that made the press worth offering.
+    func clearAllNotices() {
+        takeDown(raised.values.map(\.identifier))
+    }
+
     private func takeDown(_ identifiers: [String]) {
         guard !identifiers.isEmpty else { return }
         for identifier in identifiers {

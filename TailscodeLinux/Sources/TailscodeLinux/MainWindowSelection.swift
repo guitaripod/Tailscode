@@ -219,6 +219,50 @@ extension MainWindow {
         renderSidebar()
     }
 
+    /// What one press of "Mark all as read" would read right now, decided by Core's `ReadSweep` so
+    /// this desk agrees with the phone on what reading everything means: every chat unread at rest
+    /// on every server, and every notice still filed.
+    func readAllSweep() -> ReadSweep {
+        let readings = sidebarStoreReadings()
+        let presence = observedPresence()
+        var bySession: [String: SessionPresence] = [:]
+        var unreachableIDs = Set<String>()
+        for entry in entries {
+            let key = SessionPinStore.key(entry.profileID, entry.session.id)
+            if let reading = presence[key] { bySession[entry.session.id] = reading }
+            let label = ServerLabel.display(name: entry.profileName, backend: entry.backendType)
+            if unreachable.contains(label) { unreachableIDs.insert(entry.profileID) }
+        }
+        return ReadSweep.reading(
+            entries: entries, saved: readings.savedChats, presence: bySession,
+            unreachable: unreachableIDs, notices: ActivityInbox.all().count,
+            isUnread: readings.unread)
+    }
+
+    /// The one press that reads everything: every unread chat in a single write, each told to its
+    /// server like a single press, and every notice still standing answered, so the list, the
+    /// desktop's notifications and every other device come to rest together.
+    func markEverythingRead() {
+        let sweep = readAllSweep()
+        guard !sweep.isEmpty else { return }
+        SessionSeenStore.markSeen(sweep.chats)
+        ActivityInbox.clearAll()
+        Notifier.shared.clearAllNotices()
+        lastSidebar = nil
+        renderSidebar()
+        toast(Localized.text("Everything read"))
+    }
+
+    /// The header's press is offered only while there is something for it to read: a button that is
+    /// always lit asks for a press that would do nothing.
+    func refreshReadAll() {
+        guard let readAllButton else { return }
+        let offers = !readAllSweep().isEmpty
+        guard offers != offersReadAll else { return }
+        offersReadAll = offers
+        gtk_widget_set_visible(readAllButton, offers ? 1 : 0)
+    }
+
     /// Answers whether there were marks to drop, so escape can spend itself on the selection and
     /// leave the rest of what it means — leaving insert, closing the finder — for the next press.
     @discardableResult

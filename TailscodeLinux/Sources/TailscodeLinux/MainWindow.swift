@@ -50,6 +50,10 @@ final class MainWindow: @unchecked Sendable {
     /// a renderer is chosen or a render starts.
     var videoButton: UnsafeMutablePointer<GtkWidget>?
     var videoRing: ForgeButtonRing?
+    /// The one press that reads everything, offered in the sidebar's header while there is a chat
+    /// or a notice for it to read.
+    var readAllButton: UnsafeMutablePointer<GtkWidget>?
+    var offersReadAll = false
     /// The standing mark. One line in the sidebar's foot, rendered from what this device already
     /// knew before any check of this launch has come back — and hidden outright when there is
     /// nothing standing, because a mark that is always lit stops being read.
