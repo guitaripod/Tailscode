@@ -505,9 +505,6 @@ extension ComposerView {
 
     private func setEffort(_ level: String?) {
         chosenEffort = level
-        if supportsUltracode, let server = serverID {
-            UltracodeSwitch.set(level == Ultracode.effortLevel, serverID: server)
-        }
         if let entry {
             EffortPreferenceStore.recordPick(
                 level, sessionKey: Self.preferenceKey(entry), contextID: entry.profileID)

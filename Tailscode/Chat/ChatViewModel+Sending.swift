@@ -30,7 +30,7 @@ extension ChatViewModel {
         _ text: String, model: ModelSelection? = nil, effort: String? = nil,
         attachments: [PromptAttachment] = []
     ) {
-        let text = ultracoded(text)
+        let text = ultracoded(text, effort: effort ?? currentEffort)
         guard
             SteerGate.steer({ [weak self] in
                 self?.send(text, model: model, effort: effort, attachments: attachments)

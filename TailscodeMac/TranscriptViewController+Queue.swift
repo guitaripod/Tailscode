@@ -84,7 +84,7 @@ extension TranscriptViewController {
         _ text: String, model: ModelSelection?, effort: String?,
         attachments: [PromptAttachment], reusing: UUID? = nil, spoken: Bool = false
     ) {
-        let text = entry.map { UltracodeSwitch.prompt(text, on: UltracodeSwitch.isOn(serverID: $0.profileID)) } ?? text
+        let text = UltracodeSwitch.prompt(text, effort: effort ?? composer.chosenEffort)
         guard let conversation,
             SteerGate.steer({ [weak self] in
                 self?.sendPrompt(

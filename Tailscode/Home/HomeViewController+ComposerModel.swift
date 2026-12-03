@@ -83,11 +83,6 @@ extension HomeViewController {
         case .video, .image:
             assertionFailure("a render lane has no ComposerAim")
         }
-        if let backend = viewModel.backend(forProfileID: aim.profile.id),
-            UltracodeSwitch.supports(backend.agentType)
-        {
-            UltracodeSwitch.set(level == Ultracode.effortLevel, serverID: aim.profile.id)
-        }
         var choice = modelChoices[aim.memoryKey] ?? ModelChoice()
         choice.effort = level
         modelChoices[aim.memoryKey] = choice

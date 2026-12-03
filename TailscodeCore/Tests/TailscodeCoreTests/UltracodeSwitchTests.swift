@@ -5,27 +5,13 @@ import Testing
 
 @Suite("The ultracode switch")
 struct UltracodeSwitchTests {
-    private func fresh() -> UserDefaults {
-        let name = "ultracode-tests-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
-        defaults.removePersistentDomain(forName: name)
-        return defaults
-    }
-
-    @Test("a machine nobody has pressed reads as off")
-    func offByDefault() {
-        let defaults = fresh()
-        #expect(UltracodeSwitch.isOn(serverID: "macbook", defaults: defaults) == false)
-    }
-
-    @Test("a press is remembered per machine, so the phone follows the Mac")
-    func perServer() {
-        let defaults = fresh()
-        #expect(UltracodeSwitch.toggle(serverID: "macbook", defaults: defaults))
-        #expect(UltracodeSwitch.isOn(serverID: "macbook", defaults: defaults))
-        #expect(UltracodeSwitch.isOn(serverID: "arch", defaults: defaults) == false)
-        #expect(UltracodeSwitch.toggle(serverID: "macbook", defaults: defaults) == false)
-        #expect(UltracodeSwitch.isOn(serverID: "macbook", defaults: defaults) == false)
+    @Test("the level is the chat's, so one chat at ultracode never words another chat's prompt")
+    func perChat() {
+        let high = "high"
+        let ultracode = Ultracode.effortLevel
+        #expect(UltracodeSwitch.prompt("count the files", effort: ultracode) == "ultracode: count the files")
+        #expect(UltracodeSwitch.prompt("count the files", effort: high) == "count the files")
+        #expect(UltracodeSwitch.prompt("count the files", effort: nil) == "count the files")
     }
 
     @Test("the switch is offered only where the agent answers the word")
@@ -35,19 +21,18 @@ struct UltracodeSwitchTests {
         #expect(UltracodeSwitch.supports(.claudeCode) == false)
     }
 
-    @Test("the word leads every prompt while it is on, and only prompts")
+    @Test("the word leads every prompt sent at ultracode, and only prompts")
     func prompting() {
-        #expect(UltracodeSwitch.prompt("count the files", on: false) == "count the files")
-        #expect(UltracodeSwitch.prompt("count the files", on: true) == "ultracode: count the files")
-        #expect(UltracodeSwitch.prompt("/compact", on: true) == "/compact")
+        #expect(UltracodeSwitch.prompt("/compact", effort: Ultracode.effortLevel) == "/compact")
         #expect(
-            UltracodeSwitch.prompt("ultracode: already worded", on: true)
+            UltracodeSwitch.prompt("ultracode: already worded", effort: Ultracode.effortLevel)
                 == "ultracode: already worded")
     }
 
-    @Test("the picker says which way the switch is set")
-    func details() {
-        #expect(UltracodeSwitch.details(on: false).hasPrefix("Every prompt"))
-        #expect(UltracodeSwitch.details(on: true).hasPrefix("On:"))
+    @Test("a machine with no ultracode level is asked for its hottest one while the word travels")
+    func sending() {
+        #expect(UltracodeSwitch.sending("ultracode", options: ["low", "high", "max"]) == "max")
+        #expect(UltracodeSwitch.sending("high", options: ["low", "high", "max"]) == "high")
+        #expect(UltracodeSwitch.sending(nil, options: ["low", "high"]) == nil)
     }
 }

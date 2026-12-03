@@ -57,20 +57,9 @@ extension QuickAskWindow {
     /// next nudge — while a level set any other way hands the caret back to the question.
     func setEffort(_ level: String?, on profileID: String, refocus: Bool = true) {
         QuickAskDefaults.recordEffort(level, forProfileID: profileID)
-        rememberUltracode(level, on: profileID)
         refreshTarget()
         if refocus { editor.focus() }
         AppLog.write(.ui, "ASK effort=\(level ?? "server")")
-    }
-
-    /// The machine's switch and its level are one fact: the send path reads the bit before it
-    /// puts the word in front of a question, so the level chosen here is what later questions on
-    /// this machine carry.
-    func rememberUltracode(_ level: String?, on profileID: String) {
-        guard let server = servers.first(where: { $0.id == profileID }),
-            UltracodeSwitch.supports(server.backend)
-        else { return }
-        UltracodeSwitch.set(level == Ultracode.effortLevel, serverID: profileID)
     }
 
     /// Vim is the composer's, so it is the quick ask's: the same engine, the same badge, the same

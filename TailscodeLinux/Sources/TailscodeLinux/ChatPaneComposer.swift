@@ -511,7 +511,7 @@ extension ChatPane {
         if handleSlashCommand(commandText) { return }
         attachments = []
         let sentText = UltracodeSwitch.prompt(
-            carry?.wrapped(with: text) ?? text, on: ultracodeIsOn)
+            carry?.wrapped(with: text) ?? text, effort: chosenEffort)
         carry = nil
         renderAttachments()
         let send = QueuedSend(

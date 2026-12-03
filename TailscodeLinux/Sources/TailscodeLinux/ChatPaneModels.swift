@@ -356,7 +356,6 @@ extension ChatPane {
 
     func setChosenEffort(_ level: String?) {
         chosenEffort = level
-        rememberUltracode(level)
         if let entry {
             EffortPreferenceStore.recordPick(
                 level, sessionKey: Self.preferenceKey(entry), contextID: entry.profileID)

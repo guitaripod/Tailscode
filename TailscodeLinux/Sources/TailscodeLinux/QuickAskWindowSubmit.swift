@@ -97,7 +97,7 @@ extension QuickAskWindow {
         if dictation.stopAndSend() { return }
         let words = editor.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let text = UltracodeSwitch.prompt(
-            words, on: UltracodeSwitch.isOn(serverID: targetServer.id))
+            words, effort: QuickAskDefaults.effort(forProfileID: targetServer.id))
         guard QuickAskComposition.canSend(text: text, attachments: attachments.count) else { return }
         asking = true
         completion?.dismiss()

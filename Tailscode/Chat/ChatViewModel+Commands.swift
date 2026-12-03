@@ -39,9 +39,11 @@ extension ChatViewModel {
         CommandCatalogStore.forComposer(serverCommands, supportsDesign: supportsDesign, supportsDelegate: supportsDelegate)
     }
 
-    /// The prompt as this chat sends it, carrying the word while this machine's switch is on.
-    func ultracoded(_ text: String) -> String {
-        UltracodeSwitch.prompt(text, on: UltracodeSwitch.isOn(serverID: contextID))
+    /// The prompt as this chat sends it, carrying the word when the level this send asks for is
+    /// ultracode. The level belongs to the chat, so another chat on the same machine can never
+    /// word this one's prompt.
+    func ultracoded(_ text: String, effort: String?) -> String {
+        UltracodeSwitch.prompt(text, effort: effort)
     }
 
     /// A packet started from this chat: its machine, the words as the goal, and the directory the
