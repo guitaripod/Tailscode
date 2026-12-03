@@ -84,7 +84,13 @@ struct BrainRowPainter {
             showCopy: pointerHere || touch.copiedID == row.id, touch: touch)
         let textLimit = statusLeft - 12
         if row.kind == .tool {
-            let titleRoom = row.argument.isEmpty ? max(0, textLimit - 83) : Self.titleMax
+            let printed = !row.printed.isEmpty
+            let titleRoom: CGFloat
+            if printed {
+                titleRoom = min(108, max(60, (textLimit - 83) * 0.42))
+            } else {
+                titleRoom = row.argument.isEmpty ? max(0, textLimit - 83) : Self.titleMax
+            }
             let titleWidth = min(BrainDraw.measure(row.title, fonts.title), titleRoom)
             BrainDraw.line(
                 cr, row.title, font: fonts.title, lineHeight: fonts.lineHeight, x: 83, top: y, height: rowH,
@@ -92,13 +98,20 @@ struct BrainRowPainter {
             let argumentX = 83 + titleWidth + 10
             let room = max(0, textLimit - argumentX)
             let chars = max(0, Int(room / fonts.monoWidth))
-            let shown = row.argument(fittingChars: chars)
+            let shown: String
+            if printed {
+                shown =
+                    row.printed.count > chars && chars > 1
+                    ? String(row.printed.prefix(chars - 1)) + "\u{2026}" : row.printed
+            } else {
+                shown = row.argument(fittingChars: chars)
+            }
             if !query.isEmpty {
                 highlight(cr, text: shown, x: argumentX, y: y, query: query, inks: inks, alpha: alpha)
             }
             BrainDraw.line(
                 cr, shown, font: fonts.argument, lineHeight: fonts.lineHeight, x: argumentX, top: y,
-                height: rowH, width: room, color: inks.dim, alpha: alpha)
+                height: rowH, width: room, color: printed ? inks.ink : inks.dim, alpha: alpha)
         } else if said {
             let room = max(0, textLimit - 83)
             let top = y + max(2, (rowH - 2 * fonts.saidLineHeight) / 2)

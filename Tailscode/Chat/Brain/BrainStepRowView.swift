@@ -271,8 +271,13 @@ final class BrainStepRowView: UIControl {
                 attributes: [
                     .font: titleFont, .foregroundColor: ink, .paragraphStyle: Self.truncating,
                 ])
-            let titleRoom = row.argument.isEmpty
-                ? max(0, limit - Self.titleX) : min(168, max(60, (limit - Self.titleX) * 0.62))
+            let titleRoom = {
+                let rest = max(0, limit - Self.titleX)
+                if !row.printed.isEmpty {
+                    return min(108, max(60, rest * 0.42))
+                }
+                return row.argument.isEmpty ? rest : min(168, max(60, rest * 0.62))
+            }()
             let titleWidth = min(ceil(title.size().width), titleRoom)
             let titleSize = title.size()
             title.draw(
@@ -282,8 +287,18 @@ final class BrainStepRowView: UIControl {
             let argumentX = Self.titleX + titleWidth + 8
             let room = max(0, limit - argumentX)
             let characters = max(0, Int(room / BrainFonts.argumentCharacterWidth))
-            let shown = row.argument(fittingChars: characters)
-            let argument = highlighted(shown, font: BrainFonts.rowArgument(scale: context.scale), ink: dim)
+            let printed = !row.printed.isEmpty
+            let shown: String
+            if printed {
+                shown =
+                    row.printed.count > characters && characters > 1
+                    ? String(row.printed.prefix(characters - 1)) + "\u{2026}" : row.printed
+            } else {
+                shown = row.argument(fittingChars: characters)
+            }
+            let argument = highlighted(
+                shown, font: BrainFonts.rowArgument(scale: context.scale),
+                ink: printed ? ink.withAlphaComponent(0.86) : dim)
             let argumentSize = argument.size()
             argument.draw(
                 in: CGRect(

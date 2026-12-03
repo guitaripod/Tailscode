@@ -93,15 +93,20 @@ public struct NeuralStepList: Sendable, Equatable {
         /// The first two lines of a note's words, which its two-line row draws; one line for a
         /// thought; none for a call.
         public let lines: [String]
+        /// The first line of what a call printed, cut to one line, in the words the tool wrote:
+        /// what the row says in the argument's place, because a person reading a turn wants what a
+        /// command came to more than the command they can have in full on the step's own card.
+        /// Empty for a thought, for a note, and for a call that printed nothing.
+        public let printed: String
 
         public var isFailure: Bool { status == .failed }
 
-        func replacing(argument: String, lines: [String]) -> Row {
+        func replacing(argument: String, lines: [String], printed: String) -> Row {
             Row(
                 id: id, index: index, number: number, kind: kind, zone: zone, title: title,
                 rawTitle: rawTitle, verdict: verdict, argument: argument,
                 argumentKind: argumentKind, status: status, mark: mark, related: related,
-                bracket: bracket, group: group, isCard: isCard, lines: lines)
+                bracket: bracket, group: group, isCard: isCard, lines: lines, printed: printed)
         }
 
         /// The words the row's mark says on the right: "Fixed on retry", "Failed", "Hit an
@@ -562,6 +567,7 @@ public struct NeuralStepList: Sendable, Equatable {
         hasher.combine(step.tieIsCommand)
         hasher.combine(step.detail.utf8.count)
         hasher.combine(step.isCard)
+        hasher.combine(step.outputLines.count)
         return hasher.finalize()
     }
 
@@ -570,7 +576,8 @@ public struct NeuralStepList: Sendable, Equatable {
     private static func refreshed(_ row: Row, from step: NeuralStep) -> Row {
         row.replacing(
             argument: argument(of: step, kind: row.kind, title: row.title),
-            lines: lines(of: step, kind: row.kind))
+            lines: lines(of: step, kind: row.kind),
+            printed: printed(of: step, kind: row.kind))
     }
 
     private mutating func rebuild() {
@@ -666,8 +673,19 @@ public struct NeuralStepList: Sendable, Equatable {
                 argumentKind: tool ? NeuralReadoutBuilder.subjectKind(of: step).argumentKind : .words,
                 status: step.status, mark: mark(of: reading.verdict, related: related), related: related,
                 bracket: tool ? bracket(of: index, group: toolsInGroup[step.group] ?? []) : .none,
-                group: step.group, isCard: step.isCard, lines: lines(of: step, kind: kind))
+                group: step.group, isCard: step.isCard, lines: lines(of: step, kind: kind),
+                printed: printed(of: step, kind: kind))
         }
+    }
+
+    /// A call's first printed line in one line of its own; nothing for a thought, a note, or a call
+    /// that printed nothing, which keeps its argument in the row.
+    private static func printed(of step: NeuralStep, kind: Kind) -> String {
+        guard kind == .tool else { return "" }
+        guard let line = step.outputLines.first(where: {
+            !$0.trimmingCharacters(in: .whitespaces).isEmpty
+        }) else { return "" }
+        return NeuralReadoutText.oneLine(line, limit: 240)
     }
 
     /// A note's first two lines, a thought's first; a call has none.

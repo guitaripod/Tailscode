@@ -208,7 +208,8 @@ final class BrainRowPainter {
         let key = Key(
             id: row.id, width: Int(width), wide: state.wide, copyShown: copyShown,
             copied: state.copied, query: state.query,
-            stamp: row.title.utf8.count &* 31 &+ row.argument.utf8.count &+ row.lines.count,
+            stamp: row.title.utf8.count &* 31 &+ row.argument.utf8.count &+ row.lines.count
+                &+ row.printed.utf8.count,
             verdict: row.verdict.word)
         if let held = cache[key] { return held }
         var made = Prepared()
@@ -249,7 +250,13 @@ final class BrainRowPainter {
         _ row: NeuralStepList.Row, limit: CGFloat, query: String, into made: inout Prepared
     ) {
         let measured = fonts.width(row.title, fonts.title)
-        let titleRoom = row.argument.isEmpty ? max(0, limit - Self.titleX) : Self.titleMax
+        let printed = !row.printed.isEmpty
+        let titleRoom: CGFloat
+        if printed {
+            titleRoom = min(108, max(60, (limit - Self.titleX) * 0.42))
+        } else {
+            titleRoom = row.argument.isEmpty ? max(0, limit - Self.titleX) : Self.titleMax
+        }
         let titleWidth = min(measured, titleRoom)
         made.titleWidth = titleWidth
         made.title = NSAttributedString(
@@ -266,12 +273,22 @@ final class BrainRowPainter {
         let room = max(0, limit - argumentX)
         made.argumentX = argumentX
         made.argumentRoom = room
-        guard !row.argument.isEmpty else { return }
         let chars = max(0, Int(room / fonts.monoWidth))
-        let shown = row.argument(fittingChars: chars)
+        let shown: String
+        if printed {
+            shown =
+                row.printed.count > chars && chars > 1
+                ? String(row.printed.prefix(chars - 1)) + "\u{2026}" : row.printed
+        } else {
+            guard !row.argument.isEmpty else { return }
+            shown = row.argument(fittingChars: chars)
+        }
         made.argument = NSAttributedString(
             string: shown,
-            attributes: [.font: fonts.argument, .foregroundColor: colors.dim, .paragraphStyle: tail])
+            attributes: [
+                .font: fonts.argument, .foregroundColor: printed ? colors.ink : colors.dim,
+                .paragraphStyle: tail,
+            ])
         if !query.isEmpty, let range = shown.range(of: query, options: .caseInsensitive) {
             let start = shown.distance(from: shown.startIndex, to: range.lowerBound)
             let length = shown.distance(from: range.lowerBound, to: range.upperBound)

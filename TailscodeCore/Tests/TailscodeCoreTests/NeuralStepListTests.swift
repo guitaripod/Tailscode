@@ -67,6 +67,24 @@ struct NeuralStepListRowTests {
         #expect(list.rows[3].argumentKind == .path)
     }
 
+    @Test("a call's row carries the first line it printed, in place of the command it ran")
+    func printed() {
+        let messages = [
+            NeuralTurnFixtures.user(0),
+            NeuralTurnFixtures.message(1, [
+                NeuralTurnFixtures.bash("journalctl -u x | tail -3", out: ["", "26 GB freed"]),
+                NeuralTurnFixtures.read("a.txt", out: ["x"]),
+                NeuralTurnFixtures.bash("true", out: []),
+            ]),
+        ]
+        let list = F.list(NeuralTurns.partition(messages: messages, running: false)[0])
+        #expect(list.rows[0].printed == "26 GB freed")
+        #expect(list.rows[0].argument == "journalctl -u x | tail -3")
+        #expect(list.rows[1].printed == "x")
+        #expect(list.rows[2].printed.isEmpty)
+        #expect(list.rows[2].argument == "true")
+    }
+
     @Test("a path keeps its file name and gives up the middle, a command gives up its end")
     func ellipsis() {
         let list = F.list()
