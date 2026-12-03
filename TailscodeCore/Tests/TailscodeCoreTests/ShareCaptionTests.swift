@@ -66,6 +66,44 @@ struct ShareCaptionTests {
         #expect(free.hasPrefix(local.headline))
     }
 
+    @Test("The intimate modules speak in the caption and in the picture's description")
+    func intimateLines() throws {
+        let analytics = try #require(ShareFixtures.analytics(named: "rich"))
+        let package = share(analytics)
+        let top = try #require(analytics.models.first)
+        for money in ShareMoney.allCases {
+            let selection = ShareSelection(
+                format: .long, money: money, chosen: [.long: [.signature, .hours]])
+            let caption = package.caption(selection)
+            #expect(caption.contains(top.label), "\(money) \(caption)")
+            #expect(caption.contains("Busiest at "), "\(money) \(caption)")
+            #expect(AnalyticsShare.xLength(caption) <= AnalyticsShare.captionLimit)
+            let alt = package.altText(selection)
+            #expect(alt.contains("Main character"), "\(money) \(alt)")
+            #expect(alt.contains("Your hours"), "\(money) \(alt)")
+            #expect(alt.contains("Busiest at "), "\(money) \(alt)")
+        }
+    }
+
+    @Test("With prices hidden the caption and description lead with the work")
+    func hiddenLeadsWithWork() {
+        for fixture in ShareFixtures.all() {
+            let package = share(fixture.analytics)
+            for format in ShareFormat.allCases {
+                let selection = ShareSelection(format: format, money: .hidden)
+                let caption = package.caption(selection)
+                let alt = package.altText(selection)
+                #expect(caption.hasPrefix(fixture.analytics.workHeadline))
+                #expect(AnalyticsShare.xLength(caption) <= AnalyticsShare.captionLimit)
+                #expect(alt.hasPrefix("Tailscode usage card"))
+                #expect(alt.contains(fixture.analytics.workHeadline))
+                #expect(alt.count <= AnalyticsShare.altTextLimit)
+                #expect(!alt.lowercased().contains("estimate"))
+                #expect(!alt.lowercased().contains("bill"))
+            }
+        }
+    }
+
     @Test("The picture's description names the headline, the window and every module it shows")
     func altText() throws {
         for fixture in ShareFixtures.all() {

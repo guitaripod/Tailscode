@@ -145,6 +145,7 @@ struct AnalyticsShareTests {
             case .trend: return "trend"
             case .daily: return "daily"
             case .weekday: return "weekday"
+            case .hours: return "hours"
             case .section: return "section"
             case .meter: return "meter"
             case .record: return "record"

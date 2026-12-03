@@ -98,6 +98,40 @@ public enum ShareFormat: String, CaseIterable, Sendable, Codable {
     }
 }
 
+/// Whether a share says what the window cost or what it did. A price is an API-equivalent
+/// estimate, and somebody who would rather not put their bill in a timeline can share the same
+/// month measured in the work itself; every word and number of both lives in Core.
+public enum ShareMoney: String, CaseIterable, Sendable, Codable {
+    case shown
+    case hidden
+
+    public static let storageKey = "tailscode.shareMoney"
+    public static let fallback = ShareMoney.shown
+
+    public var title: String {
+        switch self {
+        case .shown: return Localized.text("Prices")
+        case .hidden: return Localized.text("No prices")
+        }
+    }
+
+    public var symbolName: String {
+        switch self {
+        case .shown: return "dollarsign.circle"
+        case .hidden: return "eye.slash"
+        }
+    }
+
+    /// Whether a line carries a price or a verdict on one: a currency, or a word the cards use
+    /// about money. A line this answers true for is never drawn with prices hidden.
+    public static func carriesMoney(_ line: String) -> Bool {
+        if Money.appears(in: line) { return true }
+        return moneyWords.contains { line.range(of: $0, options: .caseInsensitive) != nil }
+    }
+
+    private static let moneyWords = ["estimate", "bill", "spent", "free", "unpriced", "no price"]
+}
+
 /// One section of the picture a person can switch on or off. The headline number, the window and
 /// the trend are not a module: every picture opens with them (``hero``), so there is nothing to
 /// choose and nothing to leave out.
@@ -106,9 +140,11 @@ public enum ShareModule: String, CaseIterable, Sendable, Codable {
     case activity
     case daily
     case week
+    case hours
     case local
     case providers
     case models
+    case signature
     case projects
     case tools
     case tokens
@@ -122,8 +158,8 @@ public enum ShareModule: String, CaseIterable, Sendable, Codable {
     /// are kept. The order is what a stranger scrolling a timeline stops for — the shape of the
     /// month, the models, the records — before the detail that explains it.
     public static let priority: [ShareModule] = [
-        .daily, .models, .records, .tokens, .activity, .week, .providers, .projects, .tools,
-        .insights, .local,
+        .daily, .models, .signature, .records, .tokens, .activity, .week, .hours, .providers,
+        .projects, .tools, .insights, .local,
     ]
 
     /// ``priority`` for an account: where most of the work ran on the person's own machine, that
@@ -155,8 +191,10 @@ public enum ShareModule: String, CaseIterable, Sendable, Codable {
         case .activity: return Localized.text("Activity")
         case .daily: return Localized.text("Over time")
         case .week: return Localized.text("Week")
+        case .hours: return Localized.text("Your hours")
         case .local: return Localized.text("On your own machine")
         case .models: return Localized.text("Models")
+        case .signature: return Localized.text("Main character")
         case .providers: return Localized.text("Providers")
         case .projects: return Localized.text("Projects")
         case .tools: return Localized.text("Tools")
@@ -173,8 +211,10 @@ public enum ShareModule: String, CaseIterable, Sendable, Codable {
         case .activity: return "bolt.fill"
         case .daily: return "chart.bar.fill"
         case .week: return "calendar"
+        case .hours: return "clock"
         case .local: return "desktopcomputer"
         case .models: return "cpu"
+        case .signature: return "person.crop.circle"
         case .providers: return "server.rack"
         case .projects: return "folder"
         case .tools: return "wrench.and.screwdriver"
@@ -191,8 +231,10 @@ public enum ShareModule: String, CaseIterable, Sendable, Codable {
         case .hero, .activity: return true
         case .daily: return analytics.days.contains { $0.share > 0 }
         case .week: return analytics.weekdays.contains { $0.share > 0 }
+        case .hours: return analytics.hours.contains { $0.share > 0 }
         case .local: return analytics.localWork != nil
         case .models: return !analytics.models.isEmpty
+        case .signature: return !analytics.models.isEmpty
         case .providers: return !analytics.providers.isEmpty
         case .projects: return !analytics.projects.isEmpty
         case .tools: return !analytics.tools.isEmpty
@@ -208,8 +250,9 @@ public enum ShareModule: String, CaseIterable, Sendable, Codable {
         switch self {
         case .hero, .activity: return nil
         case .daily, .week: return Localized.text("No activity in this window")
+        case .hours: return Localized.text("No turn times in this window")
         case .local: return Localized.text("Nothing ran on your own machine")
-        case .models: return Localized.text("No model usage in this window")
+        case .models, .signature: return Localized.text("No model usage in this window")
         case .providers: return Localized.text("All the work went through one provider")
         case .projects: return Localized.text("No project in this window")
         case .tools: return Localized.text("No server counted tool calls")
@@ -231,8 +274,8 @@ public enum ShareModule: String, CaseIterable, Sendable, Codable {
         switch self {
         case .hero: return Footprint(width: 480, height: 300)
         case .activity: rows = 2
-        case .daily, .week: rows = 2.4
-        case .local: rows = 3
+        case .daily, .week, .hours: rows = 2.4
+        case .local, .signature: rows = 3
         case .models, .providers, .projects, .tools, .tokens, .records: rows = 2
         case .insights: rows = 2
         }
@@ -285,20 +328,25 @@ public struct ShareFit: Sendable, Equatable {
     }
 }
 
-/// The whole of a share choice: which picture, which modules in it, which look. Each format keeps
-/// its own modules, because a column and a poster want different things and changing one must not
-/// rearrange the other; a format nobody has touched wears its curated set.
+/// The whole of a share choice: which picture, which modules in it, which look, and whether the
+/// picture says what the window cost. Each format keeps its own modules, because a column and a
+/// poster want different things and changing one must not rearrange the other; a format nobody
+/// has touched wears its curated set.
 public struct ShareSelection: Sendable, Equatable {
     public var format: ShareFormat
     public var style: CardStyle
+    /// Prices are written when they are the unit the account is measured in; hiding them leaves
+    /// the same month counted in tokens and turns.
+    public var money: ShareMoney
     public private(set) var chosen: [ShareFormat: [ShareModule]]
 
     public init(
-        format: ShareFormat = .fallback, style: CardStyle? = nil,
+        format: ShareFormat = .fallback, style: CardStyle? = nil, money: ShareMoney = .shown,
         chosen: [ShareFormat: [ShareModule]] = [:]
     ) {
         self.format = format
         self.style = style ?? CardStyleSelection.defaultStyle(for: format)
+        self.money = money
         self.chosen = chosen.mapValues(Self.canonical)
     }
 
@@ -376,6 +424,33 @@ public struct ShareSelection: Sendable, Equatable {
         chosen[format] = nil
     }
 
+    /// Puts a preset on the picture for the current format: its modules, cut to what the format
+    /// holds and ordered canonically, and its price choice. The format and the look are left
+    /// exactly as they were, because a preset is a picture's content, not its shape.
+    public mutating func apply(_ preset: SharePreset, in analytics: UsageAnalytics) {
+        apply(preset.modules(for: format, in: analytics), money: preset.money, in: analytics)
+    }
+
+    /// Puts a set of modules on the current format and sets the price choice with them.
+    public mutating func apply(
+        _ modules: [ShareModule], money: ShareMoney, in analytics: UsageAnalytics
+    ) {
+        self.money = money
+        chosen[format] = Self.trimmed(Self.canonical(modules), for: format, in: analytics)
+    }
+
+    /// A set cut to what a format holds: canonical order kept, and, where there are more modules
+    /// than the format has room for, what ranks last by ``ShareModule/priority(for:)`` left out.
+    static func trimmed(
+        _ modules: [ShareModule], for format: ShareFormat, in analytics: UsageAnalytics
+    ) -> [ShareModule] {
+        let ordered = canonical(modules)
+        guard let capacity = format.capacity, ordered.count > capacity else { return ordered }
+        let ranking = ShareModule.priority(for: analytics)
+        let keep = Set(ranking.filter(ordered.contains).prefix(capacity))
+        return ordered.filter(keep.contains)
+    }
+
     private static let formatSeparator = ";"
     private static let moduleSeparator = ","
     private static let assign = "="
@@ -406,8 +481,8 @@ public struct ShareSelection: Sendable, Equatable {
     }
 }
 
-/// Where the share choice is remembered on this device: the format, and each format's modules.
-/// The look is `CardStyleSelection`'s, as it has always been.
+/// Where the share choice is remembered on this device: the format, each format's modules, and
+/// whether prices are written. The look is `CardStyleSelection`'s, as it has always been.
 public enum ShareSelectionStore {
     public static let modulesKey = "tailscode.shareModules"
 
@@ -415,13 +490,17 @@ public enum ShareSelectionStore {
         let format =
             ShareFormat(rawValue: defaults.string(forKey: ShareFormat.storageKey) ?? "")
             ?? .fallback
+        let money =
+            ShareMoney(rawValue: defaults.string(forKey: ShareMoney.storageKey) ?? "")
+            ?? .fallback
         return ShareSelection(
             format: format, style: CardStyleSelection.current(for: format, defaults: defaults),
-            chosen: ShareSelection.decodeChoices(defaults.string(forKey: modulesKey)))
+            money: money, chosen: ShareSelection.decodeChoices(defaults.string(forKey: modulesKey)))
     }
 
     public static func save(_ selection: ShareSelection, defaults: UserDefaults = .standard) {
         defaults.set(selection.format.rawValue, forKey: ShareFormat.storageKey)
+        defaults.set(selection.money.rawValue, forKey: ShareMoney.storageKey)
         let encoded = selection.encodedChoices
         if encoded.isEmpty {
             defaults.removeObject(forKey: modulesKey)

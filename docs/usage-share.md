@@ -1,32 +1,60 @@
 # The usage share: modules, formats, and the painter contract
 
 The month-in-numbers share is a picture the person composes: a **format** (the canvas), a set of
-**modules** (the sections), a **look** (the palette). Core decides every word, every rectangle and
-every line count; a client paints. The Linux client is the reference painter
-(`TailscodeLinux/.../AnalyticsCardRenderer.swift`, `ShareCardDialog.swift`); the Mac client has
-translated it and the iOS follow-up remains.
+**modules** (the sections), a **look** (the palette), and whether it writes **prices**. Core
+decides every word, every rectangle and every line count; a client paints. The Linux client is the
+reference painter (`TailscodeLinux/.../AnalyticsCardRenderer.swift`, `ShareCardDialog.swift`); the
+Mac and iOS painters walk the same panels.
 
 ## Core types (`TailscodeCore`)
 
 | Type | File | What it is |
 | --- | --- | --- |
 | `ShareFormat` | `ShareModule.swift` | `post` 1600x900 (X's in-feed image, the default), `square` 1080x1080, `portrait` 1080x1350 (4:5), `long` (1080 wide, as tall as its content). Capacity 4 / 4 / 6 / unlimited. Logical points, rasterise at 2x. |
-| `ShareModule` | `ShareModule.swift` | `hero` (always drawn, not selectable) and the selectable `activity daily week local providers models projects tools tokens records insights`, in the one order they are drawn. `isAvailable(in:)`, `unavailableReason(in:)`, `title`, `symbolName` (an SF Symbol name; map it to your icon set), `footprint(in:)`. `local` ("On your own machine", `desktopcomputer`) is available when `analytics.localWork` exists; `priority(for:)` ranks it second for a local-led account and last otherwise, and `ShareFormat.curated(for:)` opens a local-led account's posters on it in place of the token tiers. |
+| `ShareMoney` | `ShareModule.swift` | `shown` or `hidden`: whether the picture writes API-equivalent prices. `tailscode.shareMoney`, fallback `.shown`, title "Prices" / "No prices", symbol `dollarsign.circle` / `eye.slash`. |
+| `ShareModule` | `ShareModule.swift` | `hero` (always drawn, not selectable) and the selectable `activity daily week hours local providers models signature projects tools tokens records insights`, in the one order they are drawn. `isAvailable(in:)`, `unavailableReason(in:)`, `title`, `symbolName` (an SF Symbol name; map it to your icon set), `footprint(in:)`. `local` ("On your own machine", `desktopcomputer`) is available when `analytics.localWork` exists; `priority(for:)` ranks it second for a local-led account and last otherwise, and `ShareFormat.curated(for:)` opens a local-led account's posters on it in place of the token tiers. |
 | `ShareFit` | `ShareModule.swift` | What a choice becomes for an account: `shown`, `dropped` (left out for room), `unavailable` (module to reason), `note` (the sentence for the dropped ones), and `state(of:)` for a chip: `.on`, `.off`, `.blocked(reason)`. |
-| `ShareSelection` | `ShareModule.swift` | `format`, `style: CardStyle`, and each format's own modules (`chosen`; a format nobody has touched wears `ShareFormat.curated`). `fit(_:)`, `toggle(_:in:)` (returns `.added`, `.removed` or `.refused(reason)`), `forgetChoices(for:)`. |
-| `ShareSelectionStore` | `ShareModule.swift` | `load()` / `save(_:)` over `UserDefaults`: `tailscode.shareFormat` and `tailscode.shareModules` (`post=daily,models;long=...`). The look stays `CardStyleSelection` (`tailscode.shareCardStyle`). Linux captures both new keys in `SettingsFile`. |
-| `AnalyticsShare` | `AnalyticsShare.swift` | `card(_ selection:, dark:)` the picture; `caption(_:)` the post's words; `altText(_:)` the picture's description; `plainText`, `markdown`, `filename` as before. `share.card` is still the full-length card with every classic module, which the unchanged iOS painter draws. |
+| `ShareSelection` | `ShareModule.swift` | `format`, `style: CardStyle`, `money` (default `.shown`), and each format's own modules (`chosen`; a format nobody has touched wears `ShareFormat.curated`). `fit(_:)`, `toggle(_:in:)` (returns `.added`, `.removed` or `.refused(reason)`), `apply(_:in:)` (a preset), `apply(_:money:in:)`, `forgetChoices(for:)`. |
+| `ShareSelectionStore` | `ShareModule.swift` | `load()` / `save(_:)` over `UserDefaults`: `tailscode.shareFormat`, `tailscode.shareModules` (`post=daily,models;long=...`) and `tailscode.shareMoney`. The look stays `CardStyleSelection` (`tailscode.shareCardStyle`). Linux captures all four keys in `SettingsFile`. |
+| `SharePreset` | `SharePresets.swift` | A whole picture in one press: `id`, `title`, `tagline`, `symbolName`, `modules`, `money`. `all`, `named(_:)`, `isAvailable(in:)`, `modules(for:in:)`. |
+| `ShareSurprise` | `SharePresets.swift` | `roll(for:format:seed:current:)` -> `(modules, money)`, deterministic from the seed. |
+| `AnalyticsShare` | `AnalyticsShare.swift` | `card(_ selection:, dark:)` the picture; `caption(_:)` the post's words; `altText(_:)` the picture's description; `plainText(_:)`, `markdown(_:)` and `subject(_:)` in the choice's unit; `filename`; `chipFacts`. `share.card` is still the full-length card with every classic module, which a client that has not learned formats paints. |
 | `AnalyticsShare.Card` | `AnalyticsShare.swift` | `palette`, `format`, `canvasWidth`, `height`, `panels`, `footer`, `fit`. `with(palette:)` re-skins. |
 | `Card.Panel` | `AnalyticsShare.swift` | `module`, `rect`, `surface` (`.bare` or `.raised`), `corner`, `inset`, `metrics`, `blocks`; `content` is the rect less the inset. |
-| `Card.Metrics` | `AnalyticsShare.swift` | `contentWidth`, `scale`, `heroSize`, `dailyHeight`, `weekdayHeight`: the type and spacing a panel's blocks are measured in. `Metrics.long` is the old card's. |
-| `Card.Footer` | `AnalyticsShare.swift` | `rect`, `left` (where the numbers came from, plus coverage and not-counted notes), `right` ("API-equivalent estimate · not a bill"), `size` (20), `leftLines` (1 or 2). Poster formats only. |
+| `Card.Metrics` | `AnalyticsShare.swift` | `contentWidth`, `scale`, `heroSize`, `dailyHeight`, `weekdayHeight`: the type and spacing a panel's blocks are measured in. The hour strip is measured in `weekdayHeight`. `Metrics.long` is the old card's. |
+| `Card.Footer` | `AnalyticsShare.swift` | `rect`, `left` (where the numbers came from, plus coverage and not-counted notes), `right` ("API-equivalent estimate · not a bill", or empty when prices are hidden), `size` (20), `leftLines` (1 or 2). Poster formats only. |
 | `ShareFixtures` | `ShareFixtures.swift` | Deterministic accounts for tests and dumps (below). |
 
-`Block` gained `.stats([Stat])` (two-across big numbers); `DayBar` gained `isPeak` (the one accented
-bar in a tile) and `label` (the weekday chart's one-letter caption, from `UsageAnalytics.weekdayInitials`: the
-calendar's own letters, Monday first; a painter draws `label` and keeps no list of letters). The full-length
-column never emits `.stats`: its local section is a `.dim` line of the same numbers, so the unchanged Mac and
-iOS painters draw all of it.
+`Block` gained `.stats([Stat])` (two-across big numbers) and `.hours([DayBar])` (the day's
+twenty-four columns; see below). `DayBar` gained `isPeak` (the one accented bar in a tile) and
+`label` (the weekday chart's one-letter caption, from `UsageAnalytics.weekdayInitials`, and the hour
+strip's two-digit marks: the calendar's own letters or Core's own hours; a painter draws `label`
+and keeps no list). The full-length column emits `.stats` only for the signature section — its local
+section is a `.dim` line of the same numbers — so every painter draws all of it.
+
+## The two intimate modules
+
+**Main character** (`signature`) spotlights the model that did the most of the window,
+`analytics.models.first`, already ranked by work. It is built only from the block kinds the card
+already had: the tile's own `.section`, the model's name as `.body`, one `.dim` sentence of its
+share ("68% of your work across 14 active days"), `.stats` of two or three real facts (tokens,
+turns, and the days the window ran in where the chart counts days), and one more `.dim` naming the
+door it ran through — your own machine, a plan you already pay for, an API key, a gateway, or a
+tier the provider gives away — with the measured speed the ledger has where there is one. It is
+available whenever the account has a model row (reason "No model usage in this window"), ranks
+immediately after `models` in `ShareModule.priority`, and takes three rows of footprint. The tile keeps its title and the
+name; the share sentence, the numbers (three, or two where three rows do not fit) and the door
+sentence join one at a time while they still fit, so a short tile gives up its last sentence and
+never clips one. It invents no number and writes no money: its share is the model's tokens against
+the window's, or its turns where no server counted tokens.
+
+**Your hours** (`hours`) is the one new block, `.hours([DayBar])`: twenty-four bars, midnight first,
+each carrying `UsageAnalytics.HourBar.share`, `isEmpty` where the hour had no turns, `isPeak` on the
+busiest hour, and a `label` only at 00, 06, 12 and 18 ("00", "06", "12", "18"). The tile is its
+title, the strip, and — while the tile has room for it — one `.dim` sentence naming the busiest
+hour ("Busiest at 23:00, 12% of your turns"). It is available when any hour has a share (reason "No
+turn times in this window"), ranks after `week`, and takes 2.4 rows of footprint. In the
+full-length column it is a `.section`, the `.hours` strip and the same `.dim` sentence.
 
 ## How a painter walks a card
 
@@ -63,7 +91,13 @@ Block drawing, in the reference painter's terms (sizes are the constants in `Car
   semibold right (tabular), a rounded track in `rule` with the fill in `accent` for the `hot` row and
   `info` for the rest.
 - `daily`: bars at `barGeometry`, `isPeak`/`isToday` in `accent`, empty in `rule`, others `info` at
-  0.85; the axis labels 6 pt under the chart. `weekday`: seven columns, the tallest in `accent`, each captioned with its bar's `label`.
+  0.85; the axis labels 6 pt under the chart.
+- `weekday` and `hours`: the one strip. A mark per bar at `barGeometry`'s width, the bar Core marked
+  `isPeak` in `accent` (a chart that marks none accents the bar that reaches 0.999, which the old
+  column does), empty bars in `rule`, others `info` at 0.85, captioned with `label` in `axisSize` at
+  6 pt under the chart. A twenty-four-column strip draws its four marks in a box wider than the
+  column and holds the first and last inside the tile's edges, so "00" and "18" are never cut; a bar
+  with no label is not captioned at all.
 - `record`: glyph in `special`, caption (dim, medium) over the value (semibold, tabular).
 - `stats`: `Card.statColumns` columns, value bold tabular (44 pt x scale) over its label (textDim).
 - Accent is used for exactly one thing per tile: the lead meter, the peak bar, the tallest weekday.
@@ -83,14 +117,85 @@ Grid for n tiles: 1 fills the area; 2 stack; odd counts open with one wide tile 
 even counts are rows of two (`PosterPlan.grid`). Tiles are raised rounded cards (corner 28 / 24,
 inset 28 / 24). The footer is the last line at the bottom margin, 20 pt, so it reads at timeline
 size. With no module selected the hero takes the whole area.
-A local-led account's hero counts tokens (its unit sits beside the window) and carries `hostedLine` (the dim
-"$3.20 of hosted spend, an estimate") under them; the hero shrinks to make the room.
+A local-led account's hero counts tokens (its unit sits beside the window) and, while prices are
+shown, carries `hostedLine` (the dim "$3.20 of hosted spend, an estimate") under them; with prices
+hidden the line is left out and the hero leads with the work. The hero shrinks to make the room for
+the line when it is there.
 
 Text never overflows a panel by construction and by test (`ShareLayoutTests`): a tile builder adds a
 row, a caption or an insight only while the next one still fits the tile's content height, so a meter
 section gives up its last rows before any text is clipped; a caption that would have to be cut
 mid-sentence is left off; a chart takes the height the text leaves; a meter's detail is whatever
-whole phrases still fit; labels and record captions are ellipsised in Core.
+whole phrases still fit; labels and record captions are ellipsised in Core. The signature tile adds
+its pieces from the top too: the title, the name, the share sentence, the numbers, the door.
+
+## Prices, on or off
+
+`ShareMoney` is remembered per device with the rest of the share, and every word and number of
+either picture lives in Core. `UsageAnalytics` already carries the work beside the money:
+`workHeadline` is the window in the unit of the work — tokens, or turns where no server counted
+tokens — and `workPerDayLine` is the same rate per active day; `workSource` and `workCoverageNote`
+say where the numbers came from and what is missing without naming a price; `Record.isMoney` and
+`Insight.isMoney` mark every row whose value or detail is a price, set where Core builds it.
+
+With prices hidden the card changes unit rather than losing its subject:
+
+- The hero is `workHeadline` with `workPerDayLine`; there is no `hostedLine` and no money trend.
+- The poster footer's left is `workSource` and `workCoverageNote`; its right ("API-equivalent
+  estimate · not a bill") is empty. "Not counted: …" stays, because a missing machine is not money.
+- Meters lose their trailing price and every phrase in their detail that states one; a local
+  model's measured speed stays, because a speed is not a price. Token tiers show their tokens and
+  the cache line goes; providers, projects, tools and records show counts, tokens and turns, and a
+  tool's share of calls goes with the other trailing values.
+- Records and insights typed `isMoney` are dropped whole rather than reworded, and a busiest-day
+  record on a priced account goes with them because its value is a price. The daily caption counts
+  its peak in tokens or turns; the week's caption names its busiest day alone, since a weekday row
+  carries no token count to put beside it.
+- `signature` and `hours` never write money in either mode.
+
+The caption and the description lead with `workHeadline` and `workPerDayLine`, and their per-module
+lines use the same work clauses; `plainText` and `markdown` follow the same choice, so a paste never
+carries a figure the picture left out. No card block, caption, description or filename says a
+currency or the words estimate, bill, spent, free or unpriced. Records and insights are dropped by
+their typed `isMoney`; a meter's detail and a footer line are Core's own composed phrases, so a
+hidden card keeps the phrases that state no price and drops the rest, by `ShareMoney.carriesMoney`.
+The filename is built from the work headline in both modes, so a file never carries a price.
+
+With prices shown the picture is the one it always was — the hero, the hosted line, the trend, the
+meters, the tiers, the footer and the caption — and only the filename changed, being built from the
+work headline.
+
+## Presets and the dice
+
+A preset is content, not shape: applying one sets the current format's modules and the price
+choice, and leaves the format and the look exactly where the person put them.
+
+| id | Title | Modules | Prices |
+| --- | --- | --- | --- |
+| `wrapped` | Wrapped | `signature hours records insights` | hidden |
+| `models` | Models | `signature models hours tokens` | hidden |
+| `local` | Local | `local signature records insights` | hidden |
+| `spend` | What it cost | `activity daily providers tokens` | shown |
+| `everything` | Everything | every selectable module | shown |
+
+`SharePreset.all` offers them in that order — the story first, the accountant last. `local` is on
+offer only when `analytics.localWork` exists; every other preset is available on any account and
+draws whatever of its modules the account has. `modules(for:in:)` keeps canonical order and, where
+the format holds fewer than the preset names, leaves out what ranks last by
+`ShareModule.priority(for:)`; a module the account cannot fill is never chosen.
+
+The dice beside them (`ShareSurprise.roll`) draw a set from the account's own available modules:
+the same seed words the same picture on every desk and every build (SplitMix64, no platform hash),
+the set is trimmed to the format's capacity, a long column gets four to seven modules, and a roll
+never returns the set already on screen while another combination exists. It decides prices too,
+one roll in three showing them. `current` is what the picture holds now; without it the format's
+curated set is taken as current.
+
+`AnalyticsShare.chipFacts` is built once with the package and holds one short, money-free value per
+module for its chip: the models count, the busiest hour ("23:00"), the tokens ("8.4M"), the local
+share or the signature's share ("68%"), the records count, the peak day, the busiest weekday, the
+projects, providers and tools counts, the insight count and the turns (or tokens where turns were
+not counted) for activity. A module the account cannot fill has no fact, and the hero has none.
 
 ## The look
 
@@ -109,26 +214,51 @@ a tile is as readable as on the canvas.
 
 `AnalyticsShare.caption(_:)`: at most 280 characters, counted by `AnalyticsShare.xLength` (a link is
 23, an emoji or a wide-script character 2, everything else 1, as X's own counter weighs them). It
-leads with the headline and window, the trend, then one line per shown module in priority order for as
-long as they fit; the "API-equivalent estimate · not a bill" line is held back first and goes last
-whenever the headline is money. No hashtags, no links, only phrases the usage screen already writes.
-`altText(_:)`: at most 1000 characters; the headline and window, the estimate and coverage notes, then
-each shown module in words and numbers. Clients offer Copy caption and put `altText` on the picture
-(Linux: the preview's accessible description). It is never baked into the PNG.
+leads with the headline and window — the work's headline and rate where prices are hidden — the
+trend, then one line per shown module in priority order for as long as they fit; `signature` adds
+"<model> did 68% of my work" and `hours` adds its busiest-hour sentence. The "API-equivalent
+estimate · not a bill" line is held back first and goes last whenever the headline is money. No
+hashtags, no links, only phrases the usage screen already writes.
+`altText(_:)`: at most 1000 characters; the headline and window, the estimate line where prices are
+shown, the coverage notes, then each shown module in words and numbers, with the signature's name,
+share, numbers and door and the hours' peak hour. Clients offer Copy caption and put `altText` on the picture (Linux: the
+preview's accessible description). It is never baked into the PNG.
+
+## Speed
+
+Building the picture stays O(modules) after one O(analytics) pass: `AnalyticsShare(_:)` reads the
+account once to make `chipFacts`, and `card(_:dark:)` arranges what it was given. No control press
+rebuilds `UsageAnalytics` or `AnalyticsShare` — every client holds the analytics and one package for
+the life of its sheet — and a chip reads its fact from `chipFacts` rather than the account.
+
+Every client coalesces redraws and paints off the main thread. iOS (`ShareCardViewController`)
+waits 120 ms with a generation counter, rasterises in a detached task, and skips the redraw when a
+`RenderKey` of the whole selection, the dark or light palette, the magnification and the theme
+matches what is on the glass; its exported PNG is keyed and cached the same way, so Save, Copy and
+Share after one another draw once. The Mac (`ShareCardPanel`) waits 150 ms with the same counter,
+skips a preview whose `RedrawKey` of selection, appearance and density is already drawn, and renders
+the preview and the 2x file in detached tasks. Linux (`ShareCardDialog`) waits 120 ms with the same
+counter, draws on a global queue, keeps the old picture until the new one lands, skips a key already
+installed or pending, and caches its 2x export. In all three, the picture a press would not change
+costs no raster at all.
 
 ## Dumping pictures to look at
 
 `TAILSCODE_SHARE_CARD_OUT=<dir>` makes the Linux selftest write `<fixture>-<format>-<style>.png` for
 every fixture and format (`TAILSCODE_SHARE_CARD_SCALE`, `_FIXTURES`, `_FORMATS`, `_STYLES` narrow it;
-the default look per format otherwise):
+`_PRESETS` adds `<fixture>-<format>-<preset>.png` for each named preset, and `_MODULES` with
+`_MONEY` adds `<fixture>-<format>-modules-<shown|hidden>.png` holding that set of tiles, trimmed to
+the format's capacity, so one tile can be looked at with prices on and off; the default look per
+format otherwise):
 
 ```
 TAILSCODE_DEV_DISPLAY_NUM=75 TAILSCODE_SELFTEST_ONLY=share \
 TAILSCODE_SHARE_CARD_OUT=/path/to/dir scripts/dev-linuxapp.sh selftest
 ```
 
-`TAILSCODE_DRIVE=...:share=<fixture>` opens the share window on a fixture in the harness app. The Mac
-and iOS selftests should dump the same names so the three can be compared side by side.
+`TAILSCODE_DRIVE=...:share=<fixture>` opens the share window on a fixture in the harness app. The
+Mac and iOS selftests write the same `<fixture>-<format>-<style>.png` names; the narrowing,
+preset, module and price options above belong to the Linux dump.
 
 Fixtures (`ShareFixtures.names`): `rich`, `oneModel`, `twelveModels`, `longNames`, `noDaily`,
 `localOnly` (every model free, local, so local-led), `localSessions` (a session-totals ledger: no tools, no clock),
@@ -137,26 +267,41 @@ counted), `quarter`, `year`.
 
 ## Tests that guard it
 
-`ShareLayoutTests` (the full-length card unchanged block for block and point for point over eleven
-accounts, canvases, no panel overflow, geometry, footprints, hero fit, accents), `ShareSelectionTests`
-(availability and reasons, capacity, dropping by priority, toggling, per-format memory,
-persistence), `ShareCaptionTests` (X length, 280, honesty, the description), `AnalyticsShareTests`
-(the original Helsinki fixture). Linux: the selftest's `analytics share` check paints every fixture
-in every format and drives the share window.
+`ShareLayoutTests` (the full-length card unchanged block for block and point for point over every
+fixture, canvases, no panel overflow, geometry, footprints, hero fit, accents; the hour strip as
+twenty-four columns with four marks and one peak; the signature tile's real numbers), `ShareMoneyTests`
+(a hidden card, caption, description and filename carry no currency and none of the money words;
+prices shown keep the estimate everywhere it was; the choice is remembered and an unknown value
+falls back to prices; the typed money rows are dropped whole; the clipboard and subject follow the
+choice), `SharePresetTests` (the intimate modules' titles, symbols, footprint and priority; every
+preset fits every format and fills only what the account has; `local`'s availability; Everything;
+storage; the dice are deterministic, differ across seeds and never repeat the screen; the chip facts
+are real and money-free), `ShareSelectionTests` (availability and reasons, capacity, dropping by
+priority, toggling, per-format memory, persistence), `ShareCaptionTests` (X length, 280, honesty,
+the description, the intimate lines, the work-led caption), `AnalyticsShareTests` (the original
+Helsinki fixture). Linux: the selftest's `analytics share` check paints every fixture in every
+format, walks the two intimate tiles, paints the same month with prices on and off, and drives the
+share window's presets, chips, price switch and dice; the Mac's and iOS's selftests drive their own
+screens the same way.
 
-## What the follow-ups owe
+## Where the three clients stand
 
-The Mac is done: `TailscodeMac/AnalyticsCardRenderer.swift` walks the panels in AppKit and CoreText
-(tabular digits from the system's monospaced-digit face, leading and ellipsis by Core's rules), and
-`ShareCardPanel.swift` / `ShareSheetContent.swift` are the sheet on the shared `SheetView` host. The
-Mac selftest (`ShareChecks.swift`) paints every fixture on every format at 2x, asserts the size,
-ink in every panel and nothing outside the panels and footer, drives the sheet's state machine and
-dumps the same `<fixture>-<format>-<style>.png` names with the same `TAILSCODE_SHARE_CARD_*`
-variables; `--open share[:fixture[+format]]` stages the sheet for a screenshot.
+Linux is the reference painter: `AnalyticsCardRenderer.swift` walks the panels through Cairo and
+Pango (tabular digits through `font_features="tnum"`) and `ShareCardDialog.swift` is the window —
+format, presets, a chip per module with its fact, the price switch, the look, the picture drawn off
+the GTK thread, Copy card and Save at 2x.
 
-iOS (`Tailscode/Usage/AnalyticsCardRenderer.swift`, `ShareCardViewController.swift`) still owes:
-replace the block loop with the panel walk above, move the meter track to `Card.meterTrackOffset`,
-add the format picker, the module chips (disabled with `ShareFit.state(of:)`'s reason), Copy
-caption, the picture's description, a debounced redraw, and the remembered selection through
-`ShareSelectionStore`; then flip its manifest's `usageAnalytics` answer from `.partial` to
-`.implemented`.
+The Mac (`TailscodeMac/AnalyticsCardRenderer.swift`, `ShareCardPanel.swift`,
+`ShareSheetContent.swift`) walks the same panels in AppKit and CoreText, with tabular digits from the
+system's monospaced-digit face and Core's leading and ellipsis; the sheet on the shared `SheetView`
+host carries the presets, the chips with their facts, the price switch and the dice, and `n share`
+stages it. `ShareChecks.swift` paints every fixture on every format at 2x, asserts the size, ink in
+every panel and nothing outside the panels and footer, paints the two strips, and drives the
+sheet's state machine, its presets and its dice.
+
+iOS (`Tailscode/Usage/AnalyticsCardRenderer.swift`, `ShareCardViewController.swift`) is the same
+panel walk through CoreGraphics and UIKit, and the sheet carries the format picker, the presets, the
+chips with their facts and reasons, the price switch, the look, Copy caption and the picture's
+description on its accessibility label; `Tailscode/Usage/ShareCardChecks.swift` paints every fixture
+and drives the screen behind `TAILSCODE_SHARE_CHECK=1`, and the app's manifest answers
+`usageAnalytics` as implemented.

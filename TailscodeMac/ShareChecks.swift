@@ -35,6 +35,7 @@ enum ShareChecks {
             sample.map { [UInt8]($0.prefix(8)) == pngSignature && $0.count > 800 } ?? false,
             "the full-length card is a PNG")
         checks += try paintEveryFormat()
+        checks += try paintStrips()
         checks += try await driveSheet()
         try dump()
         return checks
@@ -140,6 +141,73 @@ enum ShareChecks {
         return count
     }
 
+    /// The two strips the picture gained, painted from the account that has both: the day's
+    /// twenty-four columns through the week's own geometry — four marks, one accented hour, ink
+    /// where the bars are — and the signing tile that names the model the month was made of.
+    private static func paintStrips() throws -> Int {
+        var checks = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            guard condition else { throw SelfTestFailure("share strip failed: \(label)") }
+            checks += 1
+        }
+        guard let rich = ShareFixtures.analytics(named: "rich") else {
+            throw SelfTestFailure("the rich fixture is missing")
+        }
+        let package = AnalyticsShare(rich)
+        let hourSelection = ShareSelection(format: .square, chosen: [.square: [.hours]])
+        let hourCard = package.card(hourSelection, dark: true)
+        guard let hourPanel = hourCard.panels.first(where: { $0.module == .hours }) else {
+            throw SelfTestFailure("the hour tile is missing")
+        }
+        guard
+            case .hours(let bars)? = hourPanel.blocks.first(where: {
+                if case .hours = $0 { return true }
+                return false
+            })
+        else { throw SelfTestFailure("the hour tile carries no hours block") }
+        try expect(bars.count == 24, "the hour strip is a whole day")
+        try expect(bars.filter(\.isPeak).count == 1, "one hour is the peak")
+        try expect(
+            bars.filter { !$0.label.isEmpty }.map(\.label) == ["00", "06", "12", "18"],
+            "the strip is marked every six hours")
+        try expect(bars.allSatisfy { (0...1).contains($0.share) }, "every hour is a share")
+        try expect(hourPanel.fits, "the hour tile fits its panel")
+        guard let hourPoster = AnalyticsCardRenderer.paint(hourCard, scale: 2) else {
+            throw SelfTestFailure("the hour card cannot be painted")
+        }
+        let hourInk = hourPoster.pixels(
+            in: hourPanel.content, notNear: channels(hourCard.palette.raised))
+        try expect(hourInk > 400, "the hour strip paints (\(hourInk) pixels)")
+
+        let signatureSelection = ShareSelection(format: .post, chosen: [.post: [.signature]])
+        let signatureCard = package.card(signatureSelection, dark: true)
+        guard let signaturePanel = signatureCard.panels.first(where: { $0.module == .signature })
+        else { throw SelfTestFailure("the signature tile is missing") }
+        try expect(signaturePanel.fits, "the signature tile fits its panel")
+        let signatureText = signaturePanel.blocks.flatMap(texts)
+        guard let top = rich.models.first?.label else {
+            throw SelfTestFailure("the rich account has no model")
+        }
+        try expect(
+            signatureText.contains { $0.contains(top) }, "the signature names the top model")
+        try expect(
+            signaturePanel.blocks.contains {
+                if case .stats = $0 { return true }
+                return false
+            }, "the signature counts its numbers")
+        try expect(
+            signaturePanel.blocks.contains {
+                if case .dim = $0 { return true }
+                return false
+            }, "the signature says the share and the door")
+        guard let signaturePoster = AnalyticsCardRenderer.paint(signatureCard, scale: 2)
+        else { throw SelfTestFailure("the signature card cannot be painted") }
+        let signatureInk = signaturePoster.pixels(
+            in: signaturePanel.content, notNear: channels(signatureCard.palette.raised))
+        try expect(signatureInk > 400, "the signature tile paints (\(signatureInk) pixels)")
+        return checks
+    }
+
     /// The sheet as a person drives it, on the account that has nothing for the tools chip: the
     /// chips, the reasons, the capacity sentence and which module it names, what is remembered, and
     /// a picture that follows the format and the modules. Laid out narrow and wide, nothing the sheet
@@ -182,6 +250,13 @@ enum ShareChecks {
                 Localized.text("Copy caption"), Localized.text("Copy image"),
                 Localized.text("Save as…"), Localized.text("Share"),
             ], "the sheet offers its four ways out")
+        try expect(
+            panel.content.chipFact(.models) == panel.chipFacts[.models]
+                && panel.chipFacts[.models] != nil,
+            "a chip wears Core's value for it")
+        try expect(
+            panel.chipFacts.values.allSatisfy { !carriesMoney($0) },
+            "no chip value names a price")
 
         let before = panel.altText
         panel.press(.local)
@@ -231,6 +306,116 @@ enum ShareChecks {
         full.press(shown[0])
         try expect(full.content.isChipEnabled(spare) && full.note == nil, "making room reopens the chips")
 
+        try expect(
+            full.content.showsMoney && full.selection.money == .shown,
+            "the sheet opens writing prices")
+        try expect(full.caption.hasPrefix(rich.headline), "a priced caption leads with the total")
+        let pricedPoster = full.drawn
+        full.setMoney(.hidden)
+        await full.settle()
+        try expect(
+            !full.content.showsMoney && full.selection.money == .hidden,
+            "the switch hides prices")
+        try expect(full.drawn !== pricedPoster, "hiding prices redraws the picture")
+        try expect(
+            ShareSelectionStore.load(defaults: suite).money == .hidden,
+            "the price choice is remembered")
+        try expect(
+            rich.headline != rich.workHeadline,
+            "the priced fixture counts its money and its work apart")
+        try expect(
+            full.caption.hasPrefix(rich.workHeadline),
+            "a hidden-price caption leads with the work")
+        try expect(!carriesMoney(full.caption), "the caption names no price")
+        try expect(!carriesMoney(full.altText), "the description names no price")
+        try expect(
+            full.content.previewDescription == full.altText,
+            "the preview wears the work description")
+        try expect(!carriesMoney(full.filename), "the filename names no price")
+        let hiddenCard = full.card()
+        let hiddenLines =
+            hiddenCard.blocks.flatMap(texts)
+            + [hiddenCard.footer?.left ?? "", hiddenCard.footer?.right ?? ""]
+        try expect(hiddenLines.allSatisfy { !carriesMoney($0) }, "no block names a price")
+        try expect(hiddenCard.footer?.right.isEmpty == true, "the footer drops the estimate line")
+
+        let formatBefore = full.selection.format
+        let styleBefore = full.selection.style.id
+        guard let wrapped = SharePreset.named("wrapped"), let spend = SharePreset.named("spend")
+        else { throw SelfTestFailure("the presets are missing") }
+        full.apply(wrapped)
+        try expect(
+            full.selection.format == formatBefore && full.selection.style.id == styleBefore,
+            "a preset leaves the format and the look")
+        try expect(full.selection.money == .hidden, "Wrapped writes no prices")
+        try expect(
+            full.selection.chosen[formatBefore] == wrapped.modules(for: formatBefore, in: rich),
+            "Wrapped puts its modules on the picture")
+        try expect(full.content.isPresetActive(wrapped.id), "the picture wears the preset it is")
+        try expect(
+            full.caption.hasPrefix(rich.workHeadline) && !carriesMoney(full.caption),
+            "a preset's caption follows its price choice")
+        full.apply(spend)
+        try expect(full.selection.money == .shown, "What it cost writes prices")
+        try expect(
+            full.selection.chosen[formatBefore] == spend.modules(for: formatBefore, in: rich),
+            "What it cost puts its modules on the picture")
+        try expect(full.content.isPresetActive(spend.id), "the new preset takes the mark")
+        full.apply(SharePreset.everything)
+        try expect(
+            full.selection.chosen[formatBefore]
+                == SharePreset.everything.modules(for: formatBefore, in: rich)
+                && (full.selection.chosen[formatBefore]?.count ?? 0)
+                    == (ShareFormat.post.capacity ?? 0),
+            "Everything is cut to what the format holds")
+        guard let hosted = ShareFixtures.analytics(named: "oneModel") else {
+            throw SelfTestFailure("the hosted fixture is missing")
+        }
+        let hostedPicture = ShareCardPanel(
+            analytics: hosted, selection: ShareSelection(format: .post), defaults: suite)
+        try expect(
+            !hostedPicture.content.isPresetEnabled(SharePreset.local.id)
+                && hostedPicture.content.presetHelp(SharePreset.local.id)
+                    == ShareModule.local.unavailableReason(in: hosted),
+            "Local is dimmed where nothing ran on the machine, and says why")
+
+        guard let localOnly = ShareFixtures.analytics(named: "localOnly") else {
+            throw SelfTestFailure("the local fixture is missing")
+        }
+        let localPicture = ShareCardPanel(
+            analytics: localOnly, selection: ShareSelection(format: .post), defaults: suite)
+        try expect(
+            localPicture.content.isPresetEnabled(SharePreset.local.id),
+            "Local is on offer where the machine ran")
+        localPicture.apply(SharePreset.local)
+        try expect(
+            localPicture.selection.money == .hidden
+                && localPicture.selection.chosen[.post]
+                    == SharePreset.local.modules(for: .post, in: localOnly),
+            "Local puts the machine's month on the picture")
+
+        let beforeRoll = Set(full.fit.shown)
+        let moneyBefore = full.selection.money
+        full.surprise()
+        try expect(
+            Set(full.fit.shown) != beforeRoll || full.selection.money != moneyBefore,
+            "a roll changes the picture")
+        try expect(
+            full.content.showsMoney == (full.selection.money == .shown),
+            "the switch follows a roll")
+        try expect(
+            ShareSelectionStore.load(defaults: suite).chosen[.post] == full.selection.chosen[.post],
+            "a roll is remembered")
+        let rolled = ShareSurprise.roll(for: rich, format: .post, seed: 42, current: full.fit.shown)
+        let again = ShareSurprise.roll(for: rich, format: .post, seed: 42, current: full.fit.shown)
+        try expect(
+            rolled.modules == again.modules && rolled.money == again.money,
+            "one seed words one picture")
+        try expect(
+            rolled.modules.allSatisfy { $0.isAvailable(in: rich) }
+                && rolled.modules.count <= (ShareFormat.post.capacity ?? 0),
+            "a roll holds only what the account has and the format fits")
+
         let many = ShareSelection(
             format: .post, chosen: [.post: [.activity, .daily, .week, .models, .tokens, .records]])
         let crowded = ShareCardPanel(analytics: rich, selection: many, defaults: suite)
@@ -249,12 +434,52 @@ enum ShareChecks {
                 crowded.content.chipFrames.allSatisfy { bounds.contains($0) },
                 "every chip is inside the sheet at \(Int(width)) wide")
             try expect(
+                crowded.content.presetFrames.allSatisfy { bounds.contains($0) }
+                    && bounds.contains(crowded.content.surpriseFrame)
+                    && bounds.contains(crowded.content.moneyFrame),
+                "the presets and the switch are inside the sheet at \(Int(width)) wide")
+            try expect(
+                (crowded.content.presetFrames.map(\.maxY).max() ?? 0)
+                    <= (crowded.content.chipFrames.map(\.minY).min() ?? 0),
+                "the presets sit above the modules at \(Int(width)) wide")
+            try expect(
                 bounds.contains(crowded.content.previewFrame)
                     && crowded.content.previewFrame.height > 40,
                 "the picture is inside the sheet at \(Int(width)) wide")
         }
         return checks
     }
+
+    /// Every line a block carries, so a check can read a picture the way a person does.
+    private static func texts(_ block: AnalyticsShare.Block) -> [String] {
+        switch block {
+        case .brand(let text), .kicker(let text), .hero(let text), .body(let text), .dim(let text),
+            .section(let text), .insight(let text), .foot(let text):
+            return [text]
+        case .trend(let text, _):
+            return [text]
+        case .daily(let chart):
+            return [chart.leading, chart.trailing]
+        case .weekday(let bars), .hours(let bars):
+            return bars.map(\.label)
+        case .meter(let meter):
+            return [meter.label, meter.detail, meter.money].compactMap { $0 }
+        case .record(let record):
+            return [record.title, record.value, record.detail].compactMap { $0 }
+        case .rule, .spacer:
+            return []
+        case .stats(let stats):
+            return stats.flatMap { [$0.value, $0.label] }
+        }
+    }
+
+    /// Whether a line states a price or a verdict on one, by the same rule Core applies to a
+    /// hidden-price share: a currency, or one of the words a price is written with.
+    private static func carriesMoney(_ text: String) -> Bool {
+        Money.appears(in: text) || moneyWords.contains { text.range(of: $0, options: .caseInsensitive) != nil }
+    }
+
+    private static let moneyWords = ["estimate", "bill", "spent", "free", "unpriced", "no price"]
 
     private static func dump() throws {
         let environment = ProcessInfo.processInfo.environment

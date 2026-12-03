@@ -214,6 +214,8 @@ private struct Painter {
             daily(chart, x: x, y: y, metrics: metrics)
         case .weekday(let bars):
             weekday(bars, x: x, y: y, metrics: metrics)
+        case .hours(let bars):
+            weekday(bars, x: x, y: y, metrics: metrics)
         case .section(let string):
             text(
                 string.uppercased(), x: x, y: y, width: width, size: size, weight: .bold,
@@ -282,16 +284,20 @@ private struct Painter {
             size: axisSize, weight: .medium, ink: palette.textDim, alignment: .right)
     }
 
+    /// Seven weekday columns or the day's twenty-four hours: one bar per entry, the tallest
+    /// drawn in the accent — the bar Core marked as the peak, or, in a chart that marks none, the
+    /// one that reaches the top of the scale — each captioned with the label Core gave it.
     private func weekday(_ bars: [AnalyticsShare.DayBar], x: Double, y: Double, metrics: Card.Metrics) {
         let s = metrics.scale
         guard !bars.isEmpty else { return }
         let column = metrics.contentWidth / Double(bars.count)
         let barWidth = min(column * 0.45, 28 * s)
         let chartHeight = metrics.weekdayHeight
+        let marked = bars.contains { $0.isPeak }
         for (index, bar) in bars.enumerated() {
             let middle = x + column * (Double(index) + 0.5)
             let height = bar.isEmpty ? 3 : max(4 * s, chartHeight * bar.share)
-            let peak = !bar.isEmpty && bar.share >= 0.999
+            let peak = !bar.isEmpty && (marked ? bar.isPeak : bar.share >= 0.999)
             fillRounded(
                 CGRect(x: middle - barWidth / 2, y: y + chartHeight - height, width: barWidth, height: height),
                 radius: 3 * s,
@@ -299,7 +305,8 @@ private struct Painter {
                     ? color(palette.rule)
                     : (peak ? color(palette.accent) : color(palette.info, alpha: 0.85)))
             text(
-                bar.label, x: middle - column / 2, y: y + chartHeight + 6 * s, width: column,
+                bar.label, x: middle - max(column, Card.axisSize * s * 1.4) / 2,
+                y: y + chartHeight + 6 * s, width: max(column, Card.axisSize * s * 1.4),
                 size: Card.axisSize * s, weight: .medium, ink: palette.textDim, alignment: .center)
         }
     }

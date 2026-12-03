@@ -10,21 +10,24 @@ struct ShareLayoutTests {
         AnalyticsShare(analytics, now: ShareFixtures.now, calendar: ShareFixtures.calendar)
     }
 
-    private func cards(for format: ShareFormat) -> [(String, Card)] {
+    private func cards(
+        for format: ShareFormat, styles: [CardStyle] = [.midnight]
+    ) -> [(String, Card)] {
         var out: [(String, Card)] = []
         for fixture in ShareFixtures.all() {
             let package = share(fixture.analytics)
-            for (name, modules) in ShareTestSupport.allSelections {
-                var selection = ShareSelection(format: format, style: .midnight)
-                selection = ShareSelection(
-                    format: format, style: .midnight, chosen: [format: modules])
-                out.append(("\(fixture.name)/\(name)", package.card(selection)))
+            for style in styles {
+                for (name, modules) in ShareTestSupport.allSelections {
+                    let selection = ShareSelection(
+                        format: format, style: style, chosen: [format: modules])
+                    out.append(("\(fixture.name)/\(style.id)/\(name)", package.card(selection)))
+                }
+                out.append(
+                    (
+                        "\(fixture.name)/\(style.id)/curated",
+                        package.card(ShareSelection(format: format, style: style))
+                    ))
             }
-            out.append(
-                (
-                    "\(fixture.name)/curated",
-                    package.card(ShareSelection(format: format, style: .midnight))
-                ))
         }
         return out
     }
@@ -97,14 +100,22 @@ struct ShareLayoutTests {
         #expect(long.height > 1500)
     }
 
-    @Test("No panel of any account in any format holds more than it can show")
+    @Test("No panel of any account in any format holds more than it can show, and none is blank")
     func nothingOverflowsAPanel() {
         for format in ShareFormat.allCases {
-            for (name, card) in cards(for: format) {
+            for (name, card) in cards(for: format, styles: CardStyle.all) {
                 for panel in card.panels {
                     #expect(
                         panel.fits,
                         "\(format) \(name) \(panel.module): \(panel.contentHeight) > \(panel.content.height)")
+                    #expect(!panel.blocks.isEmpty, "\(format) \(name) \(panel.module) is blank")
+                    if panel.module != .hero {
+                        #expect(
+                            panel.blocks.contains {
+                                if case .section = $0 { return true }
+                                return false
+                            }, "\(format) \(name) \(panel.module) has no title")
+                    }
                 }
                 if format == .long {
                     #expect(abs(card.height - Card.measure(card.blocks)) < 0.01)
@@ -256,6 +267,76 @@ struct ShareLayoutTests {
         #expect(five.count == 5 && five[0].width == 1000)
         let six = PosterPlan.grid(count: 6, in: area, gap: 20)
         #expect(six.count == 6 && Set(six.map(\.y)).count == 3)
+    }
+
+    @Test("The hours tile is a whole day: twenty-four columns, four marks and one peak")
+    func hoursStrip() throws {
+        let analytics = try #require(ShareFixtures.analytics(named: "rich"))
+        let package = share(analytics)
+        for format in [ShareFormat.post, .square, .portrait] {
+            let selection = ShareSelection(
+                format: format, style: .midnight, money: .hidden, chosen: [format: [.hours]])
+            let card = package.card(selection)
+            let tile = try #require(card.panels.first { $0.module == .hours })
+            let bars = try #require(
+                tile.blocks.compactMap { block -> [AnalyticsShare.DayBar]? in
+                    if case .hours(let bars) = block { return bars }
+                    return nil
+                }.first)
+            #expect(bars.count == 24)
+            #expect(
+                bars.map(\.label)
+                    == (0..<24).map { $0 % 6 == 0 ? String(format: "%02d", $0) : "" })
+            #expect(bars.filter(\.isPeak).count == 1)
+            let busiest = try #require(analytics.hours.max { $0.turns < $1.turns })
+            let peakIndex = bars.indices.first { index in bars[index].isPeak }
+            let peak = try #require(peakIndex)
+            #expect(analytics.hours[peak].label == busiest.label)
+            #expect(!bars[peak].isEmpty)
+            #expect(tile.fits)
+        }
+        let quiet = try #require(ShareFixtures.analytics(named: "localSessions"))
+        #expect(ShareModule.hours.unavailableReason(in: quiet) == "No turn times in this window")
+        #expect(!quiet.hours.contains { $0.share > 0 })
+    }
+
+    @Test("The signature tile names the model that did the most, with the account's own numbers")
+    func signatureTile() throws {
+        let analytics = try #require(ShareFixtures.analytics(named: "localSpeeds"))
+        let package = share(analytics)
+        let top = try #require(analytics.models.first)
+        for format in [ShareFormat.post, .square, .portrait] {
+            let selection = ShareSelection(
+                format: format, style: .midnight, money: .hidden, chosen: [format: [.signature]])
+            let card = package.card(selection)
+            let tile = try #require(card.panels.first { $0.module == .signature })
+            let texts = tile.blocks.compactMap { block -> String? in
+                switch block {
+                case .body(let text), .dim(let text), .section(let text): return text
+                default: return nil
+                }
+            }
+            #expect(texts.contains("Main character"))
+            #expect(texts.contains(top.label))
+            #expect(texts.contains { $0.contains("of your work") })
+            let stats = tile.blocks.flatMap { block -> [AnalyticsShare.Stat] in
+                if case .stats(let stats) = block { return stats }
+                return []
+            }
+            #expect(stats.allSatisfy { !$0.value.isEmpty && !$0.label.isEmpty })
+            #expect(tile.fits)
+        }
+        let long = ShareSelection(
+            format: .long, style: .midnight, money: .hidden, chosen: [.long: [.signature]])
+        let blocks = package.card(long).blocks
+        #expect(blocks.contains(.body(top.label)))
+        #expect(
+            blocks.contains {
+                if case .dim(let text) = $0 {
+                    return text.contains("Ran on your own machine") && text.contains("tok/s")
+                }
+                return false
+            })
     }
 
     @Test("A poster says where its numbers came from, honestly, in its footer")

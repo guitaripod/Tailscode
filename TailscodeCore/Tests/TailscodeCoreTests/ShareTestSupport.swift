@@ -18,6 +18,11 @@ enum ShareTestSupport {
                 .joined(separator: ",") + "|\(c.leading)|\(c.trailing)"
         case .weekday(let b):
             return "weekday|" + b.map { "\($0.share):\($0.isEmpty ? 1 : 0)" }.joined(separator: ",")
+        case .hours(let b):
+            return "hours|"
+                + b.map {
+                    "\($0.share):\($0.isEmpty ? 1 : 0):\($0.isPeak ? 1 : 0):\($0.label)"
+                }.joined(separator: ",")
         case .section(let t): return "section|\(t)"
         case .meter(let m):
             return "meter|\(m.label)|\(m.detail)|\(m.money ?? "-")|\(m.share)|\(m.hot ? 1 : 0)"

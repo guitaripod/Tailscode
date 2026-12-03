@@ -37,6 +37,7 @@ import MidgarCore
                 paintEverything()
                 scalesAndFiles()
                 selectionStateMachine()
+                moneyAndPresets()
                 await drivenScreen()
             }
             if let directory = environment["TAILSCODE_SHARE_CARD_OUT"], !directory.isEmpty {
@@ -209,17 +210,146 @@ import MidgarCore
                 "\(fit.shown) \(fit.dropped) \(fit.note ?? "nil")")
         }
 
+        /// Prices off, presets on and the dice: every claim the modular share makes about content
+        /// rather than geometry, read from Core and from the picture the painter makes of it.
+        private static func moneyAndPresets() {
+            guard let rich = ShareFixtures.analytics(named: "rich") else {
+                check("the rich fixture for money and presets", false, "missing")
+                return
+            }
+            let share = package(rich)
+            let hidden = ShareSelection(format: .long, style: .midnight, money: .hidden)
+            let hiddenCard = share.card(hidden, dark: true)
+            check(
+                "prices off leaves no price anywhere on the picture",
+                !namesMoney(text(of: hiddenCard)))
+            check(
+                "prices off leaves no price in the caption", !namesMoney(share.caption(hidden)))
+            check(
+                "prices off leaves no price in the description", !namesMoney(share.altText(hidden)))
+            check("prices off leaves no price in the file's name", !namesMoney(share.filename))
+            let priced = share.card(ShareSelection(format: .long, style: .midnight), dark: true)
+            check(
+                "prices on still says what the window came to", namesMoney(text(of: priced)))
+
+            var choice = ShareSelection(format: .post, style: .midnight)
+            choice.apply(.wrapped, in: rich)
+            check(
+                "a preset sets its modules",
+                choice.fit(rich).shown == SharePreset.wrapped.modules(for: .post, in: rich),
+                "\(choice.fit(rich).shown)")
+            check("a preset sets the price choice with them", choice.money == .hidden)
+            choice.apply(.spend, in: rich)
+            check(
+                "what it cost sets the prices back on", choice.money == .shown,
+                "\(choice.money)")
+            let current = choice.fit(rich).shown
+            let roll = ShareSurprise.roll(for: rich, format: .post, seed: 9, current: current)
+            check(
+                "the dice roll a different set of modules the account can fill",
+                !roll.modules.isEmpty && roll.modules != current
+                    && roll.modules.allSatisfy { $0.isAvailable(in: rich) }
+                    && roll.modules.count <= (ShareFormat.post.capacity ?? 0),
+                "\(roll.modules) vs \(current)")
+
+            let hoursCard = share.card(
+                ShareSelection(format: .long, style: .midnight, chosen: [.long: [.hours]]),
+                dark: true)
+            let hours = hoursCard.blocks.compactMap { block -> [AnalyticsShare.DayBar]? in
+                guard case .hours(let bars) = block else { return nil }
+                return bars
+            }.first
+            let captions = hours?.filter { !$0.label.isEmpty }.map(\.label)
+            let peaks = hours?.filter(\.isPeak).count
+            check(
+                "the hours block draws the day's twenty-four columns",
+                hours?.count == 24 && hours?.contains { $0.share > 0 } == true,
+                "\(String(describing: hours?.count))")
+            check(
+                "the hour strip is captioned only at the quarters",
+                captions == ["00", "06", "12", "18"], "\(String(describing: captions))")
+            check("the peak hour is the one marked bar", peaks == 1, "\(String(describing: peaks))")
+            let hoursStrip = share.card(
+                ShareSelection(format: .portrait, style: .midnight, chosen: [.portrait: [.hours]]),
+                dark: true)
+            if let panel = hoursStrip.panels.first(where: { $0.module == .hours }),
+                let pixels = Pixels(AnalyticsCardRenderer.image(hoursStrip, scale: 1))
+            {
+                check(
+                    "the hours strip paints its bars",
+                    pixels.ink(in: panel.content, against: panel) > 40)
+            } else {
+                check("the hours strip is on the portrait", false, "no hours panel")
+            }
+            check(
+                "a chip carries one value for its module",
+                share.chipFacts[.models] != nil && share.chipFacts[.hours] != nil
+                    && share.chipFacts[.signature] != nil,
+                "\(share.chipFacts)")
+            if let hosted = ShareFixtures.analytics(named: "oneModel") {
+                let hostedScreen = ShareCardViewController(
+                    analytics: hosted, selection: ShareSelection(format: .post))
+                hostedScreen.loadViewIfNeeded()
+                check(
+                    "a preset whose machine the account has not got is disabled",
+                    !hostedScreen.isPresetEnabled(.local) && hostedScreen.isPresetEnabled(.wrapped))
+            }
+        }
+
+        /// Every word a card would say, in painting order, including its footer: what a money
+        /// claim is asked against.
+        private static func text(of card: AnalyticsShare.Card) -> String {
+            let blocks = card.blocks.map { plain($0) }.joined(separator: "\n")
+            guard let footer = card.footer else { return blocks }
+            return [blocks, footer.left, footer.right].joined(separator: "\n")
+        }
+
+        private static func plain(_ block: AnalyticsShare.Block) -> String {
+            switch block {
+            case .brand(let text), .kicker(let text), .hero(let text), .body(let text),
+                .dim(let text), .section(let text), .insight(let text), .foot(let text):
+                return text
+            case .trend(let text, _):
+                return text
+            case .daily(let chart):
+                return "\(chart.leading) \(chart.trailing)"
+            case .weekday(let bars), .hours(let bars):
+                return bars.map(\.label).joined(separator: " ")
+            case .meter(let meter):
+                return "\(meter.label) \(meter.detail) \(meter.money ?? "")"
+            case .record(let record):
+                return "\(record.caption) \(record.value) \(record.detail ?? "")"
+            case .rule, .spacer:
+                return ""
+            case .stats(let stats):
+                return stats.map { "\($0.value) \($0.label)" }.joined(separator: " ")
+            }
+        }
+
+        /// Whether a line names a price: a currency, or one of the words the cards use about
+        /// money. The same list Core filters by, asked of finished text.
+        private static func namesMoney(_ text: String) -> Bool {
+            if Money.appears(in: text) { return true }
+            return ["estimate", "bill", "spent", "free", "unpriced", "no price"].contains {
+                text.range(of: $0, options: .caseInsensitive) != nil
+            }
+        }
+
         private static func drivenScreen() async {
             guard let rich = ShareFixtures.analytics(named: "rich"),
                 let noDaily = ShareFixtures.analytics(named: "noDaily")
             else { return }
             let defaults = UserDefaults.standard
-            let keys = [ShareFormat.storageKey, ShareSelectionStore.modulesKey, CardStyleSelection.storageKey]
+            let keys = [
+                ShareFormat.storageKey, ShareSelectionStore.modulesKey,
+                CardStyleSelection.storageKey, ShareMoney.storageKey,
+            ]
             let kept = keys.map { defaults.object(forKey: $0) }
             defer {
                 for (key, value) in zip(keys, kept) { defaults.set(value, forKey: key) }
             }
             let screen = ShareCardViewController(analytics: rich, selection: ShareSelection(format: .post))
+            let share = package(rich)
             guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene else {
                 check("a window scene to host the screen", false, "none")
                 return
@@ -256,6 +386,53 @@ import MidgarCore
             check("the format is remembered", ShareSelectionStore.load().format == .long)
             check("the format's look follows it", screen.selection.style.id == CardStyleSelection.current(for: .long).id)
             check("the caption is a post's length", screen.caption.count <= AnalyticsShare.captionLimit && !screen.caption.isEmpty)
+            check(
+                "a chip shows the one value Core gives it",
+                screen.fact(.models) == share.chipFacts[.models]
+                    && screen.fact(.hours) == share.chipFacts[.hours])
+            check(
+                "a preset's chip follows Core's availability",
+                screen.isPresetEnabled(.local) == SharePreset.local.isAvailable(in: rich)
+                    && screen.isPresetEnabled(.everything))
+
+            let priced = screen.previewImage
+            screen.setMoney(.hidden)
+            check(
+                "the preview keeps its picture while the priced one is redrawn",
+                screen.previewImage === priced)
+            let repainted = await until { screen.previewImage !== priced }
+            check("the picture without prices lands", repainted)
+            check("prices off turns the switch off", screen.selection.money == .hidden)
+            check(
+                "prices off leaves no price in the caption", !namesMoney(screen.caption),
+                screen.caption)
+            check(
+                "prices off leaves no price in the description", !namesMoney(screen.altText),
+                screen.altText)
+            check(
+                "the redrawn picture's description is the preview's label",
+                screen.altText == screen.view.descendantLabelled(screen.altText))
+            let hiddenCard = share.card(screen.selection, dark: true)
+            check(
+                "prices off leaves no price on the preview's picture",
+                !namesMoney(text(of: hiddenCard)))
+
+            screen.apply(.wrapped)
+            check(
+                "a preset sets the screen's modules and prices",
+                screen.selection.money == .hidden
+                    && screen.fit.shown
+                        == SharePreset.wrapped.modules(for: screen.selection.format, in: rich),
+                "\(screen.fit.shown)")
+            let before = screen.fit.shown
+            screen.surprise(seed: 11)
+            check(
+                "the dice roll a different picture the account can fill",
+                screen.fit.shown != before
+                    && screen.fit.shown.allSatisfy { $0.isAvailable(in: rich) },
+                "\(screen.fit.shown) vs \(before)")
+            screen.setMoney(.shown)
+            check("prices on come back", namesMoney(screen.caption), screen.caption)
 
             let thin = ShareCardViewController(analytics: noDaily, selection: ShareSelection(format: .post))
             thin.loadViewIfNeeded()

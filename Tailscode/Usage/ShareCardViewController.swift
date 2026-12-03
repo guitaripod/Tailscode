@@ -28,7 +28,11 @@ final class ShareCardViewController: UIViewController {
     private let tagline = UILabel()
     private let note = UILabel()
     private let stylePicker = UIButton(configuration: .tinted())
-    private var chips: [ShareModule: ShareChipButton] = [:]
+    private let moneyLabel = UILabel()
+    private let moneySwitch = UISwitch()
+    private let surpriseButton = UIButton(configuration: .bordered())
+    private var presetButtons: [String: UIButton] = [:]
+    private var chips: [ShareModule: ModuleChip] = [:]
     private var actionButtons: [UIButton] = []
     private let actionBar = UIStackView()
     private let actionRule = UIView()
@@ -36,16 +40,30 @@ final class ShareCardViewController: UIViewController {
     private var redrawTask: Task<Void, Never>?
     private var generation = 0
     private var renderedWidth: CGFloat = 0
+    private var renderedKey: RenderKey?
     private var exported: (key: ExportKey, data: Data, filename: String)?
     private var isExporting = false
 
     private(set) var selection: ShareSelection
     private(set) var previewImage: UIImage?
 
-    private struct ExportKey: Equatable {
+    /// What a staged file was drawn from. The selection is in the key whole, so flipping prices
+    /// alone — same modules, same look — makes the bytes already drawn stale.
+    private struct ExportKey: Equatable, Sendable {
         let selection: ShareSelection
         let dark: Bool
         let scale: CGFloat
+        let theme: String
+    }
+
+    /// What one rasterisation was made from: the whole choice (prices included), the look's dark
+    /// or light palette, the theme behind the app-coloured look, and the magnification. A redraw
+    /// asked for a key already on the glass is no redraw at all.
+    private struct RenderKey: Equatable {
+        let selection: ShareSelection
+        let dark: Bool
+        let scale: CGFloat
+        let theme: String
     }
 
     init(analytics: UsageAnalytics, selection: ShareSelection = ShareSelectionStore.load()) {
@@ -78,9 +96,14 @@ final class ShareCardViewController: UIViewController {
 
     var altText: String { package.altText(selection) }
 
-    func isEnabled(_ module: ShareModule) -> Bool { chips[module]?.isEnabled ?? false }
+    func isEnabled(_ module: ShareModule) -> Bool { chips[module]?.button.isEnabled ?? false }
 
-    func isOn(_ module: ShareModule) -> Bool { chips[module]?.isOn ?? false }
+    func isOn(_ module: ShareModule) -> Bool { chips[module]?.button.isOn ?? false }
+
+    /// The one value the chip shows for the module, or nil where the account has none to show.
+    func fact(_ module: ShareModule) -> String? { chips[module]?.factText }
+
+    func isPresetEnabled(_ preset: SharePreset) -> Bool { presetButtons[preset.id]?.isEnabled ?? false }
 
     var noteText: String? { note.isHidden ? nil : note.text }
 
@@ -174,6 +197,7 @@ final class ShareCardViewController: UIViewController {
                 equalTo: controls.frameLayoutGuide.widthAnchor, constant: -2 * Self.inset),
         ])
         column.addArrangedSubview(formatSection())
+        column.addArrangedSubview(presetSection())
         column.addArrangedSubview(moduleSection())
         column.addArrangedSubview(lookSection())
     }
@@ -214,10 +238,69 @@ final class ShareCardViewController: UIViewController {
         return section(Localized.text("Format"), [formatSegments, formatMenu, tagline])
     }
 
+    private func presetSection() -> UIView {
+        var items: [UIView] = SharePreset.all.map { preset in
+            let button = presetChip(preset)
+            presetButtons[preset.id] = button
+            return button
+        }
+        items.append(surpriseChip())
+        return section(Localized.text("Presets"), [ShareFlowView(items: items)])
+    }
+
+    private func presetChip(_ preset: SharePreset) -> UIButton {
+        var config = UIButton.Configuration.tinted()
+        config.cornerStyle = .capsule
+        config.title = preset.title
+        config.subtitle = preset.tagline
+        config.image = UIImage(systemName: preset.symbolName)
+        config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(scale: .small)
+        config.imagePadding = Theme.Spacing.s
+        config.titleAlignment = .leading
+        config.contentInsets = NSDirectionalEdgeInsets(
+            top: Theme.Spacing.m, leading: Theme.Spacing.l, bottom: Theme.Spacing.m,
+            trailing: Theme.Spacing.l)
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
+            var attributes = $0
+            attributes.font = Theme.Ramp.font(.control)
+            return attributes
+        }
+        config.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
+            var attributes = $0
+            attributes.font = Theme.Ramp.font(.panelFootnote)
+            return attributes
+        }
+        let button = UIButton(configuration: config)
+        button.addAction(UIAction { [weak self] _ in self?.apply(preset) }, for: .touchUpInside)
+        return button
+    }
+
+    private func surpriseChip() -> UIButton {
+        var config = UIButton.Configuration.bordered()
+        config.cornerStyle = .capsule
+        config.title = ShareSurprise.title
+        config.image = UIImage(systemName: "die.face.5")
+        config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(scale: .small)
+        config.imagePadding = Theme.Spacing.s
+        config.contentInsets = NSDirectionalEdgeInsets(
+            top: Theme.Spacing.m, leading: Theme.Spacing.l, bottom: Theme.Spacing.m,
+            trailing: Theme.Spacing.l)
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
+            var attributes = $0
+            attributes.font = Theme.Ramp.font(.control)
+            return attributes
+        }
+        surpriseButton.configuration = config
+        surpriseButton.accessibilityHint = Localized.text("A different picture every roll")
+        surpriseButton.addAction(UIAction { [weak self] _ in self?.surprise() }, for: .touchUpInside)
+        return surpriseButton
+    }
+
     private func moduleSection() -> UIView {
-        let buttons = ShareModule.selectable.map { module -> ShareChipButton in
-            let chip = ShareChipButton(module: module)
-            chip.addAction(UIAction { [weak self] _ in self?.press(module) }, for: .touchUpInside)
+        let views = ShareModule.selectable.map { module -> ModuleChip in
+            let chip = ModuleChip(module: module)
+            chip.button.addAction(
+                UIAction { [weak self] _ in self?.press(module) }, for: .touchUpInside)
             chips[module] = chip
             return chip
         }
@@ -225,7 +308,7 @@ final class ShareCardViewController: UIViewController {
         note.textColor = Theme.Color.secondaryLabel
         note.numberOfLines = 0
         note.isHidden = true
-        return section(Localized.text("Modules"), [ShareFlowView(items: buttons), note])
+        return section(Localized.text("Modules"), [ShareFlowView(items: views), note])
     }
 
     private func lookSection() -> UIView {
@@ -239,7 +322,28 @@ final class ShareCardViewController: UIViewController {
         ).isActive = true
         stylePicker.menu = styleMenu()
         dressPicker()
-        return section(Localized.text("Card style"), [stylePicker])
+        return section(Localized.text("Card style"), [lookRow()])
+    }
+
+    /// The look on the left and whether the picture writes prices on the right: a person who
+    /// shares their month usually decides both before they decide anything else.
+    private func lookRow() -> UIView {
+        moneyLabel.text = ShareMoney.shown.title
+        moneyLabel.font = Theme.Ramp.font(.control)
+        moneyLabel.textColor = Theme.Color.label
+        moneySwitch.isOn = selection.money == .shown
+        moneySwitch.accessibilityLabel = ShareMoney.shown.title
+        moneySwitch.addAction(
+            UIAction { [weak self] _ in self?.moneyToggled() }, for: .valueChanged)
+        let money = UIStackView(arrangedSubviews: [moneyLabel, moneySwitch])
+        money.axis = .horizontal
+        money.alignment = .center
+        money.spacing = Theme.Spacing.s
+        let row = UIStackView(arrangedSubviews: [stylePicker, UIView(), money])
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = Theme.Spacing.m
+        return row
     }
 
     private func buildActionBar() {
@@ -377,6 +481,63 @@ final class ShareCardViewController: UIViewController {
         scheduleRedraw()
     }
 
+    /// Puts a preset on the picture: its modules, cut to what this format holds, and whether that
+    /// picture writes prices. The format and the look stay exactly where the person put them.
+    func apply(_ preset: SharePreset) {
+        guard preset.isAvailable(in: analytics) else { return }
+        selection.apply(preset, in: analytics)
+        Theme.Haptics.selection()
+        remember()
+        refreshControls()
+        scheduleRedraw()
+    }
+
+    /// Rolls a picture from the account's own modules: the same seed draws the same set on every
+    /// desk, a new press draws a new one, and a roll never leaves the picture it was rolled from
+    /// while there is another set to be had. The dice turn as they are pressed unless the person
+    /// has asked the system for less motion.
+    func surprise(seed: UInt64 = .random(in: UInt64.min ... UInt64.max)) {
+        rollDice()
+        let rolled = ShareSurprise.roll(
+            for: analytics, format: selection.format, seed: seed, current: fit.shown)
+        guard !rolled.modules.isEmpty else { return }
+        selection.apply(rolled.modules, money: rolled.money, in: analytics)
+        Theme.Haptics.tap()
+        remember()
+        refreshControls()
+        scheduleRedraw()
+    }
+
+    private func rollDice() {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        UIView.animate(
+            withDuration: 0.16, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]
+        ) {
+            self.surpriseButton.transform = CGAffineTransform(rotationAngle: .pi / 12)
+        } completion: { _ in
+            UIView.animate(
+                withDuration: 0.22, delay: 0, options: [.curveEaseInOut, .beginFromCurrentState]
+            ) {
+                self.surpriseButton.transform = .identity
+            }
+        }
+    }
+
+    private func moneyToggled() {
+        setMoney(moneySwitch.isOn ? .shown : .hidden)
+    }
+
+    /// Whether the picture writes what the window cost, or counts the same window in the work it
+    /// did. The choice is remembered with the rest of the share and redraws like any other.
+    func setMoney(_ money: ShareMoney) {
+        guard money != selection.money else { return }
+        selection.money = money
+        Theme.Haptics.selection()
+        remember()
+        refreshControls()
+        scheduleRedraw()
+    }
+
     private func remember() {
         ShareSelectionStore.save(selection)
     }
@@ -393,17 +554,41 @@ final class ShareCardViewController: UIViewController {
 
     private func refreshControls() {
         let current = fit
+        let facts = chipFacts
         formatSegments.selectedSegmentIndex =
             ShareFormat.allCases.firstIndex(of: selection.format) ?? 0
         tagline.text = selection.format.tagline
         dressFormatControl()
         for module in ShareModule.selectable {
             chips[module]?.apply(
-                current.state(of: module), unavailable: current.unavailable[module] != nil)
+                current.state(of: module), unavailable: current.unavailable[module] != nil,
+                fact: facts[module])
         }
         dressPicker()
+        dressPresets()
+        moneyLabel.text = selection.money.title
+        moneySwitch.isOn = selection.money == .shown
         show(note: current.note)
         preview.accessibilityLabel = altText
+    }
+
+    private var chipFacts: [ShareModule: String] { package.chipFacts }
+
+    private func dressPresets() {
+        for preset in SharePreset.all {
+            guard let button = presetButtons[preset.id] else { continue }
+            let reason = presetReason(preset)
+            button.isEnabled = reason == nil
+            button.configuration?.subtitle = reason ?? preset.tagline
+            button.accessibilityHint = reason
+        }
+    }
+
+    /// Why a preset is not on offer, in Core's own words: the one preset it can happen to is the
+    /// one that names the person's own machine, and its missing module is what says so.
+    private func presetReason(_ preset: SharePreset) -> String? {
+        guard !preset.isAvailable(in: analytics) else { return nil }
+        return preset.modules.compactMap { $0.unavailableReason(in: analytics) }.first
     }
 
     private var isDark: Bool { traitCollection.userInterfaceStyle == .dark }
@@ -451,6 +636,12 @@ final class ShareCardViewController: UIViewController {
         let selection = selection
         let share = package
         let dark = isDark
+        let key = RenderKey(
+            selection: selection, dark: dark, scale: scale, theme: ThemeSelection.themeID)
+        if key == renderedKey, previewImage != nil {
+            spinner.stopAnimating()
+            return
+        }
         spinner.startAnimating()
         let image = await Task.detached(priority: .userInitiated) {
             AnalyticsCardRenderer.image(share.card(selection, dark: dark), scale: scale)
@@ -458,6 +649,7 @@ final class ShareCardViewController: UIViewController {
         guard mine == generation, !Task.isCancelled else { return }
         spinner.stopAnimating()
         renderedWidth = target
+        renderedKey = key
         setPreview(image)
     }
 
@@ -541,25 +733,32 @@ final class ShareCardViewController: UIViewController {
         previewScroll.alwaysBounceVertical = scrolls
     }
 
-    private func exportScale(for card: AnalyticsShare.Card) -> CGFloat {
-        AnalyticsCardRenderer.exportScale(for: card, displayScale: traitCollection.displayScale)
-    }
-
     /// The file's bytes, drawn off the main thread and kept for as long as the choice stays the
-    /// same, so Save, Copy and Share after one another draw once.
+    /// same, so Save, Copy and Share after one another draw once. The card — whose height the
+    /// export scale is taken from — is built off the main thread too; the main thread only looks
+    /// the answer up in the cache.
     private func exportedPNG() async -> (data: Data, filename: String)? {
-        let card = package.card(selection, dark: isDark)
-        let scale = exportScale(for: card)
-        let key = ExportKey(selection: selection, dark: isDark, scale: scale)
-        if let exported, exported.key == key { return (exported.data, exported.filename) }
         let share = package
+        let choice = selection
+        let dark = isDark
+        let displayScale = traitCollection.displayScale
+        let theme = ThemeSelection.themeID
+        let prepared = await Task.detached(priority: .userInitiated) {
+            let card = share.card(choice, dark: dark)
+            let scale = AnalyticsCardRenderer.exportScale(for: card, displayScale: displayScale)
+            return (
+                card: card, scale: scale,
+                key: ExportKey(selection: choice, dark: dark, scale: scale, theme: theme))
+        }.value
+        if let exported, exported.key == prepared.key { return (exported.data, exported.filename) }
+        let card = prepared.card
+        let scale = prepared.scale
         let filename = package.filename
         let data = await Task.detached(priority: .userInitiated) {
-            AnalyticsCardRenderer.image(share.card(key.selection, dark: key.dark), scale: key.scale)
-                .pngData()
+            AnalyticsCardRenderer.image(card, scale: scale).pngData()
         }.value
         guard let data else { return nil }
-        exported = (key, data, filename)
+        exported = (prepared.key, data, filename)
         return (data, filename)
     }
 
@@ -659,5 +858,42 @@ final class ShareCardViewController: UIViewController {
     private func toast(_ message: String) {
         ToastView(message: message).flash(in: view, above: view.safeAreaLayoutGuide.bottomAnchor)
         UIAccessibility.post(notification: .announcement, argument: message)
+    }
+}
+
+/// One module's switch and the one value that module would put in the picture, drawn beside it:
+/// the count of models, the busiest hour, the share of the work. Core decides the value, so the
+/// chip only shows it — dim, in tabular digits — or leaves it out entirely when there is none.
+private final class ModuleChip: UIStackView {
+    let button: ShareChipButton
+    private let fact = UILabel()
+
+    init(module: ShareModule) {
+        button = ShareChipButton(module: module)
+        super.init(frame: .zero)
+        axis = .horizontal
+        alignment = .center
+        spacing = Theme.Spacing.xs
+        fact.textColor = Theme.Color.secondaryLabel
+        fact.numberOfLines = 1
+        fact.lineBreakMode = .byTruncatingTail
+        fact.setContentHuggingPriority(.required, for: .horizontal)
+        fact.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        fact.isAccessibilityElement = false
+        fact.isHidden = true
+        addArrangedSubview(button)
+        addArrangedSubview(fact)
+    }
+
+    @available(*, unavailable) required init(coder: NSCoder) { fatalError() }
+
+    var factText: String? { fact.isHidden ? nil : fact.text }
+
+    func apply(_ state: ShareFit.ChipState, unavailable: Bool, fact text: String?) {
+        button.apply(state, unavailable: unavailable)
+        fact.font = Theme.Ramp.font(.panelFootnote).monospacedDigits()
+        fact.text = text
+        fact.isHidden = text?.isEmpty ?? true
+        button.accessibilityValue = text
     }
 }

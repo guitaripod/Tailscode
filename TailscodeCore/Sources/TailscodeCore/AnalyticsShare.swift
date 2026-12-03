@@ -13,15 +13,20 @@ public struct AnalyticsShare: Sendable, Equatable {
     /// not learned formats yet paints. ``card(_:palette:)`` makes the picture for a choice.
     public let card: Card
     public let analytics: UsageAnalytics
+    /// One short, money-free value per module for its chip in the picker — the models count,
+    /// the busiest hour, the work in tokens, the local share. Built once with the package so a
+    /// press on a chip never has to read the account again.
+    public let chipFacts: [ShareModule: String]
 
     public init(_ analytics: UsageAnalytics, now: Date = Date(), calendar: Calendar = .current) {
         self.analytics = analytics
         self.subject = "\(analytics.window.surfaceTitle) · \(analytics.headline)"
         self.filename = Self.filename(
-            window: analytics.window, money: analytics.headline, now: now, calendar: calendar)
-        self.plainText = Self.plainText(analytics)
-        self.markdown = Self.markdown(analytics)
+            window: analytics.window, work: analytics.workHeadline, now: now, calendar: calendar)
+        self.plainText = Self.plainText(analytics, money: .shown)
+        self.markdown = Self.markdown(analytics, money: .shown)
         self.card = Card(analytics: analytics)
+        self.chipFacts = Self.chips(analytics)
     }
 
     public struct Palette: Sendable, Equatable {
@@ -103,12 +108,33 @@ public struct AnalyticsShare: Sendable, Equatable {
     /// carries it itself.
     static func standouts(
         _ analytics: UsageAnalytics, drawn: Set<UsageAnalytics.Insight.Topic> = [.cache],
-        includesCache: Bool = true
+        includesCache: Bool = true, money: ShareMoney = .shown
     ) -> [String] {
         var lines: [String] = []
-        if includesCache, let cache = analytics.cacheLine { lines.append(cache) }
-        lines.append(contentsOf: analytics.findings.filter { !drawn.contains($0.topic) }.map(\.text))
+        if includesCache, money == .shown, let cache = analytics.cacheLine { lines.append(cache) }
+        lines.append(
+            contentsOf: analytics.findings
+                .filter { !drawn.contains($0.topic) && (money == .shown || !$0.isMoney) }
+                .map(\.text))
         return lines
+    }
+
+    /// The subject a mail or a post is given for a choice: the window and the month's number,
+    /// counted in the work where prices are hidden.
+    public func subject(_ selection: ShareSelection) -> String {
+        let number = selection.money == .hidden ? analytics.workHeadline : analytics.headline
+        return "\(analytics.window.surfaceTitle) · \(number)"
+    }
+
+    /// The month as plain text for the clipboard, in the choice's own unit: the work where
+    /// prices are hidden, so a paste never carries a figure the picture left out.
+    public func plainText(_ selection: ShareSelection) -> String {
+        Self.plainText(analytics, money: selection.money)
+    }
+
+    /// The month as markdown for the clipboard, in the choice's own unit.
+    public func markdown(_ selection: ShareSelection) -> String {
+        Self.markdown(analytics, money: selection.money)
     }
 
     public enum TrendTone: Sendable, Equatable {
@@ -174,6 +200,7 @@ public struct AnalyticsShare: Sendable, Equatable {
         case trend(String, TrendTone)
         case daily(DailyChart)
         case weekday([DayBar])
+        case hours([DayBar])
         case section(String)
         case meter(MeterBar)
         case record(RecordLine)
@@ -315,22 +342,22 @@ public struct AnalyticsShare: Sendable, Equatable {
         }
 
         static func longBlocks(
-            for analytics: UsageAnalytics, modules: Set<ShareModule>
+            for analytics: UsageAnalytics, modules: Set<ShareModule>, money: ShareMoney = .shown
         ) -> [Block] {
             var out: [Block] = [
                 .brand("TAILSCODE"),
                 .spacer(6),
                 .kicker(analytics.window.surfaceTitle),
                 .spacer(18),
-                .hero(analytics.headline),
+                .hero(money == .hidden ? analytics.workHeadline : analytics.headline),
                 .spacer(10),
                 .dim(analytics.windowLabel),
             ]
-            if let hosted = analytics.hostedLine {
+            if money == .shown, let hosted = analytics.hostedLine {
                 out.append(.spacer(6))
                 out.append(.dim(hosted))
             }
-            if let perDay = analytics.perDayLine {
+            if let perDay = money == .hidden ? analytics.workPerDayLine : analytics.perDayLine {
                 out.append(.spacer(6))
                 out.append(.body(perDay))
             }
@@ -338,11 +365,12 @@ public struct AnalyticsShare: Sendable, Equatable {
                 out.append(.spacer(4))
                 out.append(.dim(analytics.activityLine))
             }
-            if let delta = analytics.deltaLine {
+            if money == .shown, let delta = analytics.deltaLine {
                 out.append(.spacer(10))
                 out.append(.trend(delta, tone(analytics.trend)))
             }
-            var drawnRecords = analytics.records
+            var drawnRecords =
+                money == .hidden ? analytics.records.filter { !$0.isMoney } : analytics.records
             if modules.contains(.daily), analytics.days.contains(where: { $0.share > 0 }),
                 let first = analytics.days.first, let last = analytics.days.last
             {
@@ -358,7 +386,8 @@ public struct AnalyticsShare: Sendable, Equatable {
                             leading: first.title,
                             trailing: last.isToday ? Localized.text("Today") : last.title)))
                 if let peak = analytics.peakDay, peak.share > 0 {
-                    var caption = Localized.text("Peak %@ · %@", peak.title, peak.value)
+                    var caption = Localized.text(
+                        "Peak %@ · %@", peak.title, dayValue(peak, money: money))
                     if let busiest = drawnRecords.first(where: { $0.id == "busiestDay" }) {
                         if let detail = busiest.detail, !detail.isEmpty {
                             caption += " · \(detail)"
@@ -374,11 +403,19 @@ public struct AnalyticsShare: Sendable, Equatable {
                 out.append(.section(Localized.text("The week")))
                 out.append(.spacer(14))
                 out.append(.weekday(weekdayBars(analytics)))
-                if let busiest = analytics.weekdays.max(by: { $0.share < $1.share }),
-                    busiest.share > 0, let money = busiest.money
-                {
+                if let caption = weekCaption(analytics, money: money) {
                     out.append(.spacer(6))
-                    out.append(.dim(Localized.text("Busiest on %@ · %@", busiest.label, money)))
+                    out.append(.dim(caption))
+                }
+            }
+            if modules.contains(.hours), analytics.hours.contains(where: { $0.share > 0 }) {
+                out.append(.spacer(28))
+                out.append(.section(ShareModule.hours.title))
+                out.append(.spacer(14))
+                out.append(.hours(hourBars(analytics)))
+                if let caption = hoursLine(analytics) {
+                    out.append(.spacer(6))
+                    out.append(.dim(caption))
                 }
             }
             var drawnTopics: Set<UsageAnalytics.Insight.Topic> = [.cache]
@@ -404,31 +441,50 @@ public struct AnalyticsShare: Sendable, Equatable {
             if modules.contains(.providers), !analytics.providers.isEmpty {
                 out.append(
                     contentsOf: meterSection(
-                        Localized.text("Providers"), analytics.providers.prefix(meterLimit)))
+                        Localized.text("Providers"), analytics.providers.prefix(meterLimit),
+                        money: money))
             }
             if modules.contains(.models), !analytics.models.isEmpty {
                 out.append(contentsOf: meterSection(
-                    Localized.text("Models"), analytics.models.prefix(meterLimit)))
+                    Localized.text("Models"), analytics.models.prefix(meterLimit), money: money))
+                drawnTopics.insert(.model)
+            }
+            if modules.contains(.signature), let spotlight = spotlight(analytics) {
+                out.append(.spacer(28))
+                out.append(.section(ShareModule.signature.title))
+                out.append(.spacer(10))
+                out.append(.body(spotlight.name))
+                out.append(.spacer(6))
+                out.append(.dim(spotlight.shareLine))
+                if !spotlight.stats.isEmpty {
+                    out.append(.spacer(10))
+                    out.append(.stats(spotlight.stats))
+                }
+                if let door = spotlight.doorLine {
+                    out.append(.spacer(10))
+                    out.append(.dim(door))
+                }
                 drawnTopics.insert(.model)
             }
             if modules.contains(.projects), !analytics.projects.isEmpty {
                 out.append(contentsOf: meterSection(
-                    Localized.text("Projects"), analytics.projects.prefix(meterLimit)))
+                    Localized.text("Projects"), analytics.projects.prefix(meterLimit),
+                    money: money))
             }
             if modules.contains(.tools), !analytics.tools.isEmpty {
                 out.append(contentsOf: meterSection(
-                    Localized.text("Tools"), analytics.tools.prefix(meterLimit)))
+                    Localized.text("Tools"), analytics.tools.prefix(meterLimit), money: money))
                 drawnTopics.insert(.tool)
             }
             let tokensDrawn = modules.contains(.tokens) && analytics.tiers.contains { $0.tokens > 0 }
             if tokensDrawn {
                 out.append(.spacer(28))
                 out.append(.section(Localized.text("Tokens")))
-                for tier in tierMeters(analytics) {
+                for tier in tierMeters(analytics, money: money) {
                     out.append(.spacer(12))
                     out.append(.meter(tier))
                 }
-                if let cache = analytics.cacheLine {
+                if money == .shown, let cache = analytics.cacheLine {
                     out.append(.spacer(10))
                     out.append(.dim(cache))
                 }
@@ -448,7 +504,8 @@ public struct AnalyticsShare: Sendable, Equatable {
             }
             if modules.contains(.insights) {
                 let lines = AnalyticsShare.standouts(
-                    analytics, drawn: drawnTopics, includesCache: !tokensDrawn)
+                    analytics, drawn: drawnTopics,
+                    includesCache: money == .shown && !tokensDrawn, money: money)
                 if !lines.isEmpty {
                     out.append(.spacer(28))
                     out.append(.section(Localized.text("What stands out")))
@@ -461,17 +518,23 @@ public struct AnalyticsShare: Sendable, Equatable {
             out.append(.spacer(28))
             out.append(.rule)
             out.append(.spacer(16))
-            if modules.contains(.models), let modelsLine = analytics.modelsLine(shown: meterLimit) {
+            if modules.contains(.models),
+                let modelsLine = footLine(analytics.modelsLine(shown: meterLimit), money: money)
+            {
                 out.append(.foot(modelsLine))
                 out.append(.spacer(8))
             }
-            if let coverageNote = analytics.coverageNote {
+            if let coverageNote = money == .hidden
+                ? analytics.workCoverageNote : analytics.coverageNote
+            {
                 out.append(.foot(coverageNote))
                 out.append(.spacer(8))
             }
-            out.append(.foot(analytics.source))
-            out.append(.spacer(8))
-            out.append(.foot(Localized.text("API-equivalent estimate · not a bill")))
+            out.append(.foot(money == .hidden ? analytics.workSource : analytics.source))
+            if money == .shown {
+                out.append(.spacer(8))
+                out.append(.foot(Localized.text("API-equivalent estimate · not a bill")))
+            }
             if !analytics.missingServers.isEmpty {
                 out.append(.spacer(8))
                 out.append(
@@ -491,6 +554,80 @@ public struct AnalyticsShare: Sendable, Equatable {
                     label: analytics.weekdayInitials.indices.contains(index)
                         ? analytics.weekdayInitials[index] : "")
             }
+        }
+
+        /// The day's twenty-four columns, midnight first. A column is captioned only where its
+        /// hour is divisible by six — a strip of a whole day wants four marks, not twenty-four —
+        /// and the single busiest hour is the one accent in the tile.
+        static func hourBars(_ analytics: UsageAnalytics) -> [DayBar] {
+            let busiest = peakHour(analytics)?.label
+            return analytics.hours.enumerated().map { hour, entry in
+                DayBar(
+                    share: entry.share, isToday: false, isEmpty: entry.share <= 0,
+                    isPeak: entry.label == busiest && entry.share > 0,
+                    label: hour % 6 == 0 ? String(format: "%02d", hour) : "")
+            }
+        }
+
+        /// The hour the most turns started in, or nil where no server counted the clock: a
+        /// strip with no turn behind it has no peak.
+        static func peakHour(_ analytics: UsageAnalytics) -> UsageAnalytics.HourBar? {
+            guard let peak = analytics.hours.max(by: { $0.turns < $1.turns }), peak.turns > 0
+            else { return nil }
+            return peak
+        }
+
+        /// The sentence under the hour strip: when the busiest hour is and how much of the
+        /// window's turns it holds.
+        static func hoursLine(_ analytics: UsageAnalytics) -> String? {
+            guard let peak = peakHour(analytics) else { return nil }
+            let total = analytics.hours.reduce(0) { $0 + $1.turns }
+            guard total > 0 else { return nil }
+            let percent = Int((Double(peak.turns) / Double(total) * 100).rounded())
+            return Localized.text("Busiest at %@, %d%% of your turns", "\(peak.label):00", percent)
+        }
+
+        /// The busiest weekday said in the format's own unit: its money where prices are shown,
+        /// and the day alone where they are hidden, because a weekday row carries no token count
+        /// to put beside it and a percentage of the busiest day is not a fact about the week.
+        static func weekCaption(_ analytics: UsageAnalytics, money: ShareMoney) -> String? {
+            guard let busiest = analytics.weekdays.max(by: { $0.share < $1.share }),
+                busiest.share > 0
+            else { return nil }
+            guard money == .shown else { return Localized.text("Busiest on %@", busiest.label) }
+            guard let value = busiest.money else { return nil }
+            return Localized.text("Busiest on %@ · %@", busiest.label, value)
+        }
+
+        /// What one bar is worth in the unit the selection has: its own value where prices are
+        /// shown, and its tokens — or its turns where no server counted tokens — where they are
+        /// hidden.
+        static func dayValue(_ day: UsageAnalytics.DayBar, money: ShareMoney) -> String {
+            guard money == .hidden else { return day.value }
+            if day.tokens > 0 { return StatusFacts.tokens(day.tokens) }
+            if day.turns > 0 {
+                return Localized.text("%@ turns", UsageAnalytics.count(day.turns))
+            }
+            return StatusFacts.tokens(0)
+        }
+
+        /// A line of Core's phrases without the ones that state a price: a models caption with
+        /// what the list left out keeps that clause and loses the money behind it.
+        static func footLine(_ text: String?, money: ShareMoney) -> String? {
+            guard let text else { return nil }
+            guard money == .hidden else { return text }
+            return workPhrases(text)
+        }
+
+        /// A meter's detail with every price phrase removed. A row that spent money says what it
+        /// did rather than what it cost, and the separator is Core's own so no word is cut.
+        static func workDetail(_ detail: String) -> String {
+            workPhrases(detail) ?? ""
+        }
+
+        private static func workPhrases(_ text: String) -> String? {
+            let kept = text.components(separatedBy: " · ").filter { !ShareMoney.carriesMoney($0) }
+            return kept.isEmpty ? nil : kept.joined(separator: " · ")
         }
 
         /// The numbers a local-work section leads with. The amount of work is the headline's, so
@@ -531,8 +668,19 @@ public struct AnalyticsShare: Sendable, Equatable {
         /// The four token tiers as meter rows: the bar is each tier's share of what the window
         /// cost (of its tokens in an account that cost nothing), the trailing value is the money
         /// it came to or, with no money, the tokens themselves.
-        static func tierMeters(_ analytics: UsageAnalytics) -> [MeterBar] {
+        static func tierMeters(
+            _ analytics: UsageAnalytics, money: ShareMoney = .shown
+        ) -> [MeterBar] {
             let tiers = analytics.tiers.filter { $0.tokens > 0 }
+            guard money == .shown else {
+                let peak = tiers.map { Double($0.tokens) }.max() ?? 0
+                return tiers.enumerated().map { index, tier in
+                    MeterBar(
+                        label: tier.label, detail: "",
+                        money: StatusFacts.tokens(tier.tokens),
+                        share: peak > 0 ? Double(tier.tokens) / peak : 0, hot: index == 0)
+                }
+            }
             let priced = tiers.contains { $0.costUSD > 0 }
             let weights = tiers.map { priced ? $0.costUSD : Double($0.tokens) }
             let peak = weights.max() ?? 0
@@ -552,7 +700,7 @@ public struct AnalyticsShare: Sendable, Equatable {
         public static let recordLimit = 6
 
         private static func meterSection<S: Sequence>(
-            _ title: String, _ meters: S
+            _ title: String, _ meters: S, money: ShareMoney = .shown
         ) -> [Block] where S.Element == UsageAnalytics.Meter {
             var out: [Block] = [.spacer(28), .section(title)]
             for (index, meter) in meters.enumerated() {
@@ -560,8 +708,10 @@ public struct AnalyticsShare: Sendable, Equatable {
                 out.append(
                     .meter(
                         MeterBar(
-                            label: meter.label, detail: meter.detail, money: meter.money,
-                            share: meter.share, hot: index == 0)))
+                            label: meter.label,
+                            detail: money == .hidden ? workDetail(meter.detail) : meter.detail,
+                            money: money == .hidden ? nil : meter.money, share: meter.share,
+                            hot: index == 0)))
             }
             return out
         }
@@ -591,7 +741,7 @@ public struct AnalyticsShare: Sendable, Equatable {
             case .body, .dim, .trend, .insight, .foot:
                 return lineHeight(fontSize(block, in: metrics), lines: lines(block, in: metrics))
             case .daily: return metrics.dailyHeight + axisHeight * scale
-            case .weekday: return metrics.weekdayHeight + axisHeight * scale
+            case .weekday, .hours: return metrics.weekdayHeight + axisHeight * scale
             case .section: return 26 * scale
             case .meter: return 44 * scale
             case .record: return 48 * scale
@@ -636,7 +786,9 @@ public struct AnalyticsShare: Sendable, Equatable {
             case .body, .dim: return 2
             case .insight: return 3
             case .foot: return 4
-            default: return 1
+            case .brand, .kicker, .hero, .trend, .daily, .weekday, .hours, .section, .meter,
+                .record, .rule, .spacer, .stats:
+                return 1
             }
         }
 
@@ -657,7 +809,7 @@ public struct AnalyticsShare: Sendable, Equatable {
             case .record: return recordSize * scale
             case .foot: return footSize * scale
             case .stats: return statValueSize * scale
-            case .daily, .weekday, .rule, .spacer: return 0
+            case .daily, .weekday, .hours, .rule, .spacer: return 0
             }
         }
 
@@ -708,67 +860,289 @@ public struct AnalyticsShare: Sendable, Equatable {
         }
     }
 
+    /// One short value per module, in the module's own unit, for the chip that switches it: a
+    /// count for the lists, the peak for the charts, the share for the two single-model stories.
+    /// Nothing here names a price, so a chip reads the same whether prices are written or not.
+    static func chips(_ analytics: UsageAnalytics) -> [ShareModule: String] {
+        var out: [ShareModule: String] = [:]
+        out[.activity] = activityChip(analytics)
+        if let peak = analytics.peakDay, peak.share > 0 { out[.daily] = peak.title }
+        if let busiest = analytics.weekdays.max(by: { $0.share < $1.share }), busiest.share > 0 {
+            out[.week] = busiest.label
+        }
+        if let peak = Card.peakHour(analytics) { out[.hours] = "\(peak.label):00" }
+        if let work = analytics.localWork { out[.local] = StatusFacts.share(work.share) }
+        if !analytics.models.isEmpty {
+            out[.models] = UsageAnalytics.count(analytics.models.count)
+        }
+        if let spotlight = spotlight(analytics) {
+            out[.signature] = spotlight.share ?? spotlight.tokens ?? spotlight.name
+        }
+        if !analytics.providers.isEmpty {
+            out[.providers] = UsageAnalytics.count(analytics.providers.count)
+        }
+        if !analytics.projects.isEmpty {
+            out[.projects] = UsageAnalytics.count(analytics.projects.count)
+        }
+        if !analytics.tools.isEmpty { out[.tools] = UsageAnalytics.count(analytics.tools.count) }
+        let tokens = analytics.tiers.reduce(0) { $0 + $1.tokens }
+        if tokens > 0 { out[.tokens] = StatusFacts.tokens(tokens) }
+        if !analytics.records.isEmpty {
+            out[.records] = UsageAnalytics.count(analytics.records.count)
+        }
+        let standouts = standouts(analytics, money: .hidden).count
+        if standouts > 0 { out[.insights] = UsageAnalytics.count(standouts) }
+        return out
+    }
+
+    /// The activity chip in turns where the servers counted them and in tokens where they did
+    /// not; a ledger that kept only conversations still says its tokens rather than an empty chip.
+    private static func activityChip(_ analytics: UsageAnalytics) -> String {
+        let turns = analytics.days.reduce(0) { $0 + $1.turns }
+        if turns > 0 { return UsageAnalytics.count(turns) }
+        let tokens = analytics.days.reduce(0) { $0 + $1.tokens }
+        return StatusFacts.tokens(tokens)
+    }
+
+    /// The model that did the most of the window, with everything the signature tile says about
+    /// it, read from the account's own rows. Nil where no model has a row.
+    static func spotlight(_ analytics: UsageAnalytics) -> ModelSpotlight? {
+        guard let model = analytics.models.first else { return nil }
+        let tokens = measured(model.detail, format: "%@ tokens")
+        let turns = measured(model.detail, format: "%@ turns")
+        return ModelSpotlight(
+            name: model.label,
+            share: workShare(analytics, tokens: tokens, turns: turns),
+            tokens: tokens, turns: turns, days: activeDays(analytics), door: model.door,
+            speed: speed(of: model, in: analytics))
+    }
+
+    /// One measured phrase out of a row's detail, wherever the translated clause puts the
+    /// number. The detail is Core's own words, so reading a count back out of it is not a guess.
+    private static func measured(_ detail: String, format: String) -> String? {
+        for clause in detail.components(separatedBy: " · ") {
+            if let part = Card.split(clause, format: format) { return part.value }
+        }
+        return nil
+    }
+
+    /// The model's part of the window, in the same unit the headline counts in: its tokens
+    /// against the window's tokens, or its turns where no server counted tokens. Both numbers
+    /// are the ones already printed, so the percentage can never disagree with them.
+    private static func workShare(
+        _ analytics: UsageAnalytics, tokens: String?, turns: String?
+    ) -> String? {
+        if let whole = Card.split(analytics.workHeadline, format: "%@ tokens"),
+            let total = number(whole.value), total > 0,
+            let part = tokens.flatMap(number)
+        {
+            return StatusFacts.share(min(1, part / total))
+        }
+        if let whole = Card.split(analytics.workHeadline, format: "%@ turns"),
+            let total = number(whole.value), total > 0,
+            let part = turns.flatMap(number)
+        {
+            return StatusFacts.share(min(1, part / total))
+        }
+        return nil
+    }
+
+    /// A count the way the cards print it, "8.4M" and "12,400", back as a number. Only the
+    /// suffixes ``StatusFacts/tokens(_:)`` writes are read.
+    private static func number(_ text: String) -> Double? {
+        let cleaned = text.replacingOccurrences(of: ",", with: "")
+            .trimmingCharacters(in: .whitespaces)
+        guard let last = cleaned.last else { return nil }
+        let scale: Double
+        let body: String
+        switch last {
+        case "k", "K": scale = 1_000; body = String(cleaned.dropLast())
+        case "M": scale = 1_000_000; body = String(cleaned.dropLast())
+        case "B": scale = 1_000_000_000; body = String(cleaned.dropLast())
+        default: scale = 1; body = cleaned
+        }
+        guard let value = Double(body) else { return nil }
+        return value * scale
+    }
+
+    /// The days of the window that had any work in them, where the chart is drawn one bar per
+    /// day: on a quarter or a year the bars are weeks and months, so the count is not a day
+    /// count and is left out rather than misnamed.
+    private static func activeDays(_ analytics: UsageAnalytics) -> Int? {
+        guard analytics.window.grain == .day else { return nil }
+        let count = analytics.days.filter { $0.share > 0 }.count
+        return count > 0 ? count : nil
+    }
+
+    /// The speed the ledger has measured for this model. The models list carries the hosted
+    /// rate a provider published; a speed is a reading of the person's own hardware, so it is
+    /// taken from the local work's rows, where the ledger's reading is written.
+    private static func speed(
+        of model: UsageAnalytics.Meter, in analytics: UsageAnalytics
+    ) -> String? {
+        guard model.door == .local else { return model.speed }
+        return analytics.localWork?.models.first { $0.label == model.label }?.speed ?? model.speed
+    }
+
+    /// The one-model line a caption carries, in the first person so a post reads as the person's
+    /// own sentence rather than a report about them.
+    static func signatureCaption(_ analytics: UsageAnalytics) -> String? {
+        guard let spotlight = spotlight(analytics) else { return nil }
+        guard let share = spotlight.share else {
+            return Localized.text("%@ did the most work of any model", spotlight.name)
+        }
+        return Localized.text("%@ did %@ of my work", spotlight.name, share)
+    }
+
+    /// The one-model sentence for people who cannot see the picture: the name, its share, the
+    /// numbers under it and the door it ran through.
+    static func signatureAlt(_ analytics: UsageAnalytics) -> String? {
+        guard let spotlight = spotlight(analytics) else { return nil }
+        var out = "\(ShareModule.signature.title): \(spotlight.name). \(spotlight.shareLine)."
+        let facts = spotlight.stats.map { "\($0.value) \($0.label)" }
+        if !facts.isEmpty { out += " " + facts.joined(separator: ", ") + "." }
+        if let door = spotlight.doorLine { out += " " + door + "." }
+        return out
+    }
+
+    /// What the signature tile says about one model, and what the caption and description say
+    /// about it: the same words in both, so a picture and its post never disagree.
+    struct ModelSpotlight: Sendable, Equatable {
+        let name: String
+        /// Its share of the window's work, "68%", where both numbers were printed.
+        let share: String?
+        let tokens: String?
+        let turns: String?
+        /// Days of the window with work in them, where the chart counts days.
+        let days: Int?
+        let door: ModelDoorKind?
+        let speed: String?
+
+        /// The numbers under the name: the work, the turns, and the days it had to run in.
+        var stats: [Stat] {
+            var out: [Stat] = []
+            if let tokens { out.append(Stat(value: tokens, label: Localized.text("tokens"))) }
+            if let turns { out.append(Stat(value: turns, label: Localized.text("turns"))) }
+            if let days, days > 1 {
+                out.append(
+                    Stat(value: UsageAnalytics.count(days), label: Localized.text("days")))
+            }
+            return out
+        }
+
+        /// How much of the month this one model was, and how many days the month ran in. A month
+        /// with one active day has no spread to name, so the sentence stops at the share.
+        var shareLine: String {
+            guard let share else {
+                return Localized.text("Did the most work of any model")
+            }
+            guard let days, days > 1 else { return Localized.text("%@ of your work", share) }
+            return Localized.text("%@ of your work across %d active days", share, days)
+        }
+
+        /// The door the tokens went through and the speed the ledger measured, in one line. The
+        /// free tier is worded without the word a price would use, so a hidden-price card can
+        /// carry it like any other door.
+        var doorLine: String? {
+            guard let door else { return speed }
+            let phrase: String
+            switch door {
+            case .local: phrase = Localized.text("Ran on your own machine")
+            case .subscription: phrase = Localized.text("Through a plan you already pay for")
+            case .key: phrase = Localized.text("Through an API key")
+            case .gateway: phrase = Localized.text("Through a gateway")
+            case .free: phrase = Localized.text("On a tier the provider gives away")
+            }
+            guard let speed else { return phrase }
+            return Localized.text("%@ · %@", phrase, speed)
+        }
+    }
+
     private static func filename(
-        window: UsageWindow, money: String, now: Date, calendar: Calendar
+        window: UsageWindow, work: String, now: Date, calendar: Calendar
     ) -> String {
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
         let day = formatter.string(from: now)
-        let safeMoney = money
+        let safeWork = work
             .replacingOccurrences(of: "~", with: "")
             .replacingOccurrences(of: "$", with: "")
+            .replacingOccurrences(of: "€", with: "")
             .replacingOccurrences(of: ",", with: "")
-            .replacingOccurrences(of: " ", with: "")
-        return "tailscode-\(window.rawValue)-\(day)-\(safeMoney).png"
+            .replacingOccurrences(of: " ", with: "-")
+        return "tailscode-\(window.rawValue)-\(day)-\(safeWork).png"
     }
 
-    private static func plainText(_ analytics: UsageAnalytics) -> String {
+    private static func plainText(_ analytics: UsageAnalytics, money: ShareMoney) -> String {
         var lines: [String] = [
             analytics.window.surfaceTitle,
-            analytics.headline,
+            money == .hidden ? analytics.workHeadline : analytics.headline,
             analytics.windowLabel,
         ]
-        if let perDay = analytics.perDayLine { lines.append(perDay) }
+        if let perDay = money == .hidden ? analytics.workPerDayLine : analytics.perDayLine {
+            lines.append(perDay)
+        }
         lines.append(analytics.activityLine)
-        if let hosted = analytics.hostedLine { lines.append(hosted) }
-        if let delta = analytics.deltaLine { lines.append(delta) }
+        if money == .shown, let hosted = analytics.hostedLine { lines.append(hosted) }
+        if money == .shown, let delta = analytics.deltaLine { lines.append(delta) }
         if let peak = analytics.peakDay, peak.share > 0 {
             lines.append(
-                Localized.text("Peak %@ · %@", peak.title, peak.value))
+                Localized.text("Peak %@ · %@", peak.title, Card.dayValue(peak, money: money)))
         }
         if let clock = analytics.clockLine { lines.append(clock) }
-        if analytics.isLocalLed { appendLocalLines(&lines, analytics.localWork) }
+        if analytics.isLocalLed {
+            appendLocalLines(&lines, analytics.localWork, money: money)
+        }
         appendMeterLines(
-            &lines, title: Localized.text("Providers"), meters: analytics.providers, limit: 5)
-        appendMeterLines(&lines, title: Localized.text("Models"), meters: analytics.models, limit: 5)
-        if !analytics.isLocalLed { appendLocalLines(&lines, analytics.localWork) }
+            &lines, title: Localized.text("Providers"), meters: analytics.providers, limit: 5,
+            money: money)
         appendMeterLines(
-            &lines, title: Localized.text("Projects"), meters: analytics.projects, limit: 5)
-        appendMeterLines(&lines, title: Localized.text("Tools"), meters: analytics.tools, limit: 5)
-        if !analytics.records.isEmpty {
+            &lines, title: Localized.text("Models"), meters: analytics.models, limit: 5,
+            money: money)
+        if !analytics.isLocalLed {
+            appendLocalLines(&lines, analytics.localWork, money: money)
+        }
+        appendMeterLines(
+            &lines, title: Localized.text("Projects"), meters: analytics.projects, limit: 5,
+            money: money)
+        appendMeterLines(
+            &lines, title: Localized.text("Tools"), meters: analytics.tools, limit: 5, money: money)
+        let records = money == .hidden ? analytics.records.filter { !$0.isMoney } : analytics.records
+        if !records.isEmpty {
             lines.append("")
             lines.append(Localized.text("Records"))
-            for record in analytics.records {
+            for record in records {
                 var row = "\(record.title): \(record.value)"
                 if let detail = record.detail, !detail.isEmpty { row += " — \(detail)" }
                 lines.append(row)
             }
         }
-        if !analytics.insights.isEmpty {
+        let insights =
+            money == .hidden
+            ? analytics.findings.filter { !$0.isMoney }.prefix(3).map(\.text)
+            : analytics.insights
+        if !insights.isEmpty {
             lines.append("")
             lines.append(Localized.text("What stands out"))
-            for insight in analytics.insights { lines.append("• \(insight)") }
+            for insight in insights { lines.append("• \(insight)") }
         }
         lines.append("")
-        if let modelsLine = analytics.modelsLine { lines.append(""); lines.append(modelsLine) }
-        if let coverageNote = analytics.coverageNote {
+        if let modelsLine = Card.footLine(analytics.modelsLine, money: money) {
+            lines.append("")
+            lines.append(modelsLine)
+        }
+        if let coverageNote = money == .hidden
+            ? analytics.workCoverageNote : analytics.coverageNote
+        {
             lines.append("")
             lines.append(coverageNote)
         }
-        lines.append(analytics.source)
-        lines.append(Localized.text("API-equivalent estimate · not a bill"))
+        lines.append(money == .hidden ? analytics.workSource : analytics.source)
+        if money == .shown {
+            lines.append(Localized.text("API-equivalent estimate · not a bill"))
+        }
         if !analytics.missingServers.isEmpty {
             lines.append(
                 Localized.text(
@@ -779,61 +1153,80 @@ public struct AnalyticsShare: Sendable, Equatable {
         return lines.joined(separator: "\n")
     }
 
-    private static func markdown(_ analytics: UsageAnalytics) -> String {
+    private static func markdown(_ analytics: UsageAnalytics, money: ShareMoney) -> String {
         var lines: [String] = [
             "# \(analytics.window.surfaceTitle)",
             "",
-            "**\(analytics.headline)** · \(analytics.windowLabel)",
+            "**\(money == .hidden ? analytics.workHeadline : analytics.headline)** · \(analytics.windowLabel)",
         ]
-        if let perDay = analytics.perDayLine {
+        if let perDay = money == .hidden ? analytics.workPerDayLine : analytics.perDayLine {
             lines.append("")
             lines.append(perDay)
         }
         lines.append("")
         lines.append(analytics.activityLine)
-        if let hosted = analytics.hostedLine {
+        if money == .shown, let hosted = analytics.hostedLine {
             lines.append("")
             lines.append("_\(hosted)_")
         }
-        if let delta = analytics.deltaLine {
+        if money == .shown, let delta = analytics.deltaLine {
             lines.append("")
             lines.append(delta)
         }
         if let peak = analytics.peakDay, peak.share > 0 {
             lines.append("")
             lines.append(
-                Localized.text("Peak %@ · %@", peak.title, peak.value))
+                Localized.text("Peak %@ · %@", peak.title, Card.dayValue(peak, money: money)))
         }
-        if analytics.isLocalLed { appendMarkdownLocal(&lines, analytics.localWork) }
+        if analytics.isLocalLed {
+            appendMarkdownLocal(&lines, analytics.localWork, money: money)
+        }
         appendMarkdownMeters(
-            &lines, title: Localized.text("Providers"), meters: analytics.providers)
-        appendMarkdownMeters(&lines, title: Localized.text("Models"), meters: analytics.models)
-        if !analytics.isLocalLed { appendMarkdownLocal(&lines, analytics.localWork) }
-        appendMarkdownMeters(&lines, title: Localized.text("Projects"), meters: analytics.projects)
-        appendMarkdownMeters(&lines, title: Localized.text("Tools"), meters: analytics.tools)
-        if !analytics.records.isEmpty {
+            &lines, title: Localized.text("Providers"), meters: analytics.providers, money: money)
+        appendMarkdownMeters(
+            &lines, title: Localized.text("Models"), meters: analytics.models, money: money)
+        if !analytics.isLocalLed {
+            appendMarkdownLocal(&lines, analytics.localWork, money: money)
+        }
+        appendMarkdownMeters(
+            &lines, title: Localized.text("Projects"), meters: analytics.projects, money: money)
+        appendMarkdownMeters(
+            &lines, title: Localized.text("Tools"), meters: analytics.tools, money: money)
+        let records = money == .hidden ? analytics.records.filter { !$0.isMoney } : analytics.records
+        if !records.isEmpty {
             lines.append("")
             lines.append("## \(Localized.text("Records"))")
-            for record in analytics.records {
+            for record in records {
                 var row = "- **\(record.title):** \(record.value)"
                 if let detail = record.detail, !detail.isEmpty { row += " — \(detail)" }
                 lines.append(row)
             }
         }
-        if !analytics.insights.isEmpty {
+        let insights =
+            money == .hidden
+            ? analytics.findings.filter { !$0.isMoney }.prefix(3).map(\.text)
+            : analytics.insights
+        if !insights.isEmpty {
             lines.append("")
             lines.append("## \(Localized.text("What stands out"))")
-            for insight in analytics.insights { lines.append("- \(insight)") }
+            for insight in insights { lines.append("- \(insight)") }
         }
         lines.append("")
-        if let modelsLine = analytics.modelsLine { lines.append(""); lines.append(modelsLine) }
-        if let coverageNote = analytics.coverageNote {
+        if let modelsLine = Card.footLine(analytics.modelsLine, money: money) {
+            lines.append("")
+            lines.append(modelsLine)
+        }
+        if let coverageNote = money == .hidden
+            ? analytics.workCoverageNote : analytics.coverageNote
+        {
             lines.append("")
             lines.append("_\(coverageNote)_")
         }
-        lines.append("_\(analytics.source)_")
-        lines.append("")
-        lines.append("_\(Localized.text("API-equivalent estimate · not a bill"))_")
+        lines.append("_\(money == .hidden ? analytics.workSource : analytics.source)_")
+        if money == .shown {
+            lines.append("")
+            lines.append("_\(Localized.text("API-equivalent estimate · not a bill"))_")
+        }
         if !analytics.missingServers.isEmpty {
             lines.append("")
             lines.append(
@@ -846,36 +1239,44 @@ public struct AnalyticsShare: Sendable, Equatable {
     }
 
     private static func appendMeterLines(
-        _ lines: inout [String], title: String, meters: [UsageAnalytics.Meter], limit: Int
+        _ lines: inout [String], title: String, meters: [UsageAnalytics.Meter], limit: Int,
+        money: ShareMoney
     ) {
         guard !meters.isEmpty else { return }
         lines.append("")
         lines.append(title)
-        for meter in meters.prefix(limit) {
-            let money = meter.trailing.map { " · \($0)" } ?? ""
-            let detail = meter.detail.isEmpty ? "" : " · \(meter.detail)"
-            lines.append("\(meter.label)\(money)\(detail)")
-        }
+        for meter in meters.prefix(limit) { lines.append(meterRow(meter, money: money)) }
     }
 
-    /// What ran on the person's own machine, as the same stats and rows the screen draws: a
-    /// pasted summary of a month spent mostly on a local GPU is about that GPU.
-    private static func appendLocalLines(_ lines: inout [String], _ work: UsageAnalytics.LocalWork?) {
+    /// One meter as a line of pasted text, its name and its facts.
+    private static func meterRow(_ meter: UsageAnalytics.Meter, money: ShareMoney) -> String {
+        "\(meter.label)\(meterSuffix(meter, money: money))"
+    }
+
+    /// What follows a meter's name in pasted text: its speed and, where prices are written, its
+    /// price; with prices hidden the detail loses the phrases that state one and keeps the rest.
+    private static func meterSuffix(_ meter: UsageAnalytics.Meter, money: ShareMoney) -> String {
+        let trailing = money == .hidden ? meter.speed : meter.trailing
+        let detail = money == .hidden ? Card.workDetail(meter.detail) : meter.detail
+        let value = trailing.map { " · \($0)" } ?? ""
+        let words = detail.isEmpty ? "" : " · \(detail)"
+        return value + words
+    }
+
+    private static func appendLocalLines(
+        _ lines: inout [String], _ work: UsageAnalytics.LocalWork?, money: ShareMoney
+    ) {
         guard let work else { return }
         lines.append("")
         lines.append(work.title)
         lines.append(work.headline)
         lines.append(statLine(work))
-        for meter in work.models {
-            let money = meter.trailing.map { " · \($0)" } ?? ""
-            let detail = meter.detail.isEmpty ? "" : " · \(meter.detail)"
-            lines.append("\(meter.label)\(money)\(detail)")
-        }
+        for meter in work.models { lines.append(meterRow(meter, money: money)) }
         if let caption = work.caption { lines.append(caption) }
     }
 
     private static func appendMarkdownLocal(
-        _ lines: inout [String], _ work: UsageAnalytics.LocalWork?
+        _ lines: inout [String], _ work: UsageAnalytics.LocalWork?, money: ShareMoney
     ) {
         guard let work else { return }
         lines.append("")
@@ -885,9 +1286,7 @@ public struct AnalyticsShare: Sendable, Equatable {
         lines.append("")
         lines.append(statLine(work))
         for meter in work.models {
-            let money = meter.trailing.map { " · \($0)" } ?? ""
-            let detail = meter.detail.isEmpty ? "" : " · \(meter.detail)"
-            lines.append("- **\(meter.label)**\(money)\(detail)")
+            lines.append("- **\(meter.label)**\(meterSuffix(meter, money: money))")
         }
         if let caption = work.caption {
             lines.append("")
@@ -902,15 +1301,13 @@ public struct AnalyticsShare: Sendable, Equatable {
     }
 
     private static func appendMarkdownMeters(
-        _ lines: inout [String], title: String, meters: [UsageAnalytics.Meter]
+        _ lines: inout [String], title: String, meters: [UsageAnalytics.Meter], money: ShareMoney
     ) {
         guard !meters.isEmpty else { return }
         lines.append("")
         lines.append("## \(title)")
         for meter in meters.prefix(5) {
-            let money = meter.trailing.map { " · \($0)" } ?? ""
-            let detail = meter.detail.isEmpty ? "" : " · \(meter.detail)"
-            lines.append("- **\(meter.label)**\(money)\(detail)")
+            lines.append("- **\(meter.label)**\(meterSuffix(meter, money: money))")
         }
     }
 }

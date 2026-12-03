@@ -123,6 +123,15 @@ extension UsageAnalytics {
 
         public let topic: Topic
         public let text: String
+        /// True when the sentence states a price or a verdict on one, so a share with prices
+        /// hidden can drop it whole instead of reading the words back.
+        public let isMoney: Bool
+
+        public init(topic: Topic, text: String, isMoney: Bool = false) {
+            self.topic = topic
+            self.text = text
+            self.isMoney = isMoney
+        }
     }
 
     public struct HourBar: Sendable, Equatable {
@@ -140,5 +149,21 @@ extension UsageAnalytics {
         public let title: String
         public let value: String
         public let detail: String?
+        /// True when the value or the detail is a price, so a share with prices hidden can drop
+        /// the row whole instead of reading the words back.
+        public let isMoney: Bool
+
+        public init(
+            id: String, symbolName: String, glyph: String, title: String, value: String,
+            detail: String?, isMoney: Bool = false
+        ) {
+            self.id = id
+            self.symbolName = symbolName
+            self.glyph = glyph
+            self.title = title
+            self.value = value
+            self.detail = detail
+            self.isMoney = isMoney
+        }
     }
 }

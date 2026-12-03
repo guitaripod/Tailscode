@@ -12,14 +12,16 @@ enum AnalyticsCardRenderer {
 
     static let family = "Inter, Cantarell, sans-serif"
 
-    static func png(_ share: AnalyticsShare, selection: ShareSelection, scale: Double = 2) -> Data? {
-        render(share, selection: selection, scale: scale)?.png
+    static func png(
+        _ share: AnalyticsShare, selection: ShareSelection, scale: Double = 2, dark: Bool? = nil
+    ) -> Data? {
+        render(share, selection: selection, scale: scale, dark: dark)?.png
     }
 
     static func render(
-        _ share: AnalyticsShare, selection: ShareSelection, scale: Double = 2
+        _ share: AnalyticsShare, selection: ShareSelection, scale: Double = 2, dark: Bool? = nil
     ) -> PosterSurface? {
-        paint(share.card(selection, dark: MatrixTheme.palette.isDark), scale: scale)
+        paint(share.card(selection, dark: dark ?? MatrixTheme.palette.isDark), scale: scale)
     }
 
     static func paint(_ card: Card, scale: Double) -> PosterSurface? {
@@ -29,7 +31,7 @@ enum AnalyticsCardRenderer {
         guard poster.isUsable, let cr = cairo_create(poster.surface) else { return nil }
         defer { cairo_destroy(cr) }
         cairo_scale(cr, scale, scale)
-        var painter = Painter(cr: cr, card: card)
+        let painter = Painter(cr: cr, card: card)
         painter.canvas()
         for panel in card.panels { painter.panel(panel) }
         painter.footer()
@@ -102,15 +104,13 @@ private struct Painter {
         guard let footer = card.footer else { return }
         let rect = footer.rect
         let face = font(footer.size, weight: .regular)
-        var rightWidth = 0.0
-        var rightHeight = 0.0
-        tailscode_text_measure(footer.right, face, 0, 1, &rightWidth, &rightHeight)
+        let rightWidth = estimatedWidth(footer.right, size: footer.size)
         let dim = rgb(palette.textDim)
         let leftWidth = max(40, rect.width - rightWidth - 32)
         _ = tailscode_poster_text_leaded(
             cr, footer.left, face, rect.x, rect.y, leftWidth, 0, Int32(footer.leftLines),
             footer.size * 1.28, 0, dim.red, dim.green, dim.blue, 1)
-        _ = tailscode_poster_text(
+        _ = tailscode_poster_text_leaded(
             cr, footer.right, face, rect.x + rect.width - rightWidth, rect.y, 0, 0, 1, 0, 0,
             dim.red, dim.green, dim.blue, 1)
     }
@@ -132,30 +132,60 @@ private struct Painter {
         weight: Weight = .regular, ink: String, alignment: Int32 = 0, lines: Int = 1,
         tracking: Double = 0, tabular: Bool = false
     ) -> Double {
-        let face = font(size, weight: weight)
         let color = rgb(ink)
         if tabular {
-            let markup = "<span font_features=\"tnum\">\(Self.escape(string))</span>"
-            return tailscode_markup_draw(
-                cr, markup, face, x, y, width, alignment, Int32(lines), color.red, color.green,
-                color.blue, 1)
+            return tabularText(
+                string, x: x, y: y, width: width, size: size, weight: weight, ink: color,
+                alignment: alignment)
         }
         return tailscode_poster_text_leaded(
-            cr, string, face, x, y, width, alignment, Int32(lines), size * 1.28, tracking,
-            color.red, color.green, color.blue, 1)
+            cr, string, font(size, weight: weight), x, y, width, alignment, Int32(lines),
+            size * 1.28, tracking, color.red, color.green, color.blue, 1)
     }
 
-    private func measured(_ string: String, size: Double, weight: Weight) -> Double {
-        var width = 0.0
-        var height = 0.0
-        tailscode_text_measure(string, font(size, weight: weight), 0, 1, &width, &height)
-        return width
+    /// A number set in tabular figures, its layout made for this call: the card's preview is
+    /// drawn off the GTK thread, and the shim's instrumented measurement path keeps one layout
+    /// cache for the whole process, which two threads may not share.
+    @discardableResult
+    private func tabularText(
+        _ string: String, x: Double, y: Double, width: Double, size: Double, weight: Weight,
+        ink: (red: Double, green: Double, blue: Double), alignment: Int32
+    ) -> Double {
+        guard let layout = pango_cairo_create_layout(cr),
+            let description = pango_font_description_from_string(font(size, weight: weight))
+        else { return 0 }
+        defer { g_object_unref(UnsafeMutableRawPointer(layout)) }
+        pango_layout_set_font_description(layout, description)
+        pango_font_description_free(description)
+        if width >= 1 {
+            pango_layout_set_width(layout, Int32(width * Double(PANGO_SCALE)))
+            pango_layout_set_wrap(layout, PANGO_WRAP_WORD_CHAR)
+            pango_layout_set_ellipsize(layout, PANGO_ELLIPSIZE_END)
+            pango_layout_set_height(layout, -1)
+        }
+        pango_layout_set_alignment(
+            layout,
+            alignment == 1 ? PANGO_ALIGN_CENTER : (alignment == 2 ? PANGO_ALIGN_RIGHT : PANGO_ALIGN_LEFT))
+        pango_layout_set_text(layout, string, -1)
+        if let attributes = pango_attr_list_new(),
+            let features = pango_attr_font_features_new("tnum")
+        {
+            pango_attr_list_insert(attributes, features)
+            pango_layout_set_attributes(layout, attributes)
+            pango_attr_list_unref(attributes)
+        }
+        var measuredHeight: Int32 = 0
+        pango_layout_get_pixel_size(layout, nil, &measuredHeight)
+        cairo_set_source_rgba(cr, ink.red, ink.green, ink.blue, 1)
+        cairo_move_to(cr, x, y)
+        pango_cairo_show_layout(cr, layout)
+        return Double(measuredHeight)
     }
 
-    private static func escape(_ string: String) -> String {
-        string.replacingOccurrences(of: "&", with: "&amp;")
-            .replacingOccurrences(of: "<", with: "&lt;")
-            .replacingOccurrences(of: ">", with: "&gt;")
+    /// How wide a run of text is drawn, at the estimate Core lays it out with: the same glyph
+    /// width on every desk, and no toolkit call from the thread the picture is painted on.
+    private func estimatedWidth(_ string: String, size: Double) -> Double {
+        Double(string.count) * size * Card.glyphWidth
     }
 
     private func block(_ block: Block, x: Double, y: Double, metrics: Card.Metrics) {
@@ -187,7 +217,9 @@ private struct Painter {
         case .daily(let chart):
             daily(chart, x: x, y: y, metrics: metrics)
         case .weekday(let bars):
-            weekday(bars, x: x, y: y, metrics: metrics)
+            self.bars(bars, x: x, y: y, metrics: metrics)
+        case .hours(let bars):
+            self.bars(bars, x: x, y: y, metrics: metrics)
         case .section(let string):
             text(
                 string.uppercased(), x: x, y: y, width: width, size: size, weight: .bold,
@@ -235,22 +267,39 @@ private struct Painter {
             size: axisSize, weight: .medium, ink: palette.textDim, alignment: 2)
     }
 
-    private func weekday(_ bars: [AnalyticsShare.DayBar], x: Double, y: Double, metrics: Card.Metrics) {
+    /// The week's seven columns and the day's twenty-four, drawn the one way: a mark per bar from
+    /// the chart's own height, the peak in the accent, and the caption under it. A strip of a
+    /// whole day gives its four hour marks room to be read, held inside the tile's own edges.
+    private func bars(_ bars: [AnalyticsShare.DayBar], x: Double, y: Double, metrics: Card.Metrics) {
         let s = metrics.scale
         guard !bars.isEmpty else { return }
         let column = metrics.contentWidth / Double(bars.count)
         let barWidth = min(column * 0.45, 28 * s)
         let chartHeight = metrics.weekdayHeight
+        let labelRoom = bars.count > 7 ? max(column, 38 * s) : column
         for (index, bar) in bars.enumerated() {
             let middle = x + column * (Double(index) + 0.5)
             let height = bar.isEmpty ? 3 : max(4 * s, chartHeight * bar.share)
-            let peak = !bar.isEmpty && bar.share >= 0.999
+            let peak = !bar.isEmpty && (bar.isPeak || bar.share >= 0.999)
             BrainPainter.round(cr, middle - barWidth / 2, y + chartHeight - height, barWidth, height, 3 * s)
             setColor(bar.isEmpty ? palette.rule : (peak ? palette.accent : palette.info), alpha: !bar.isEmpty && !peak ? 0.85 : 1)
             cairo_fill(cr)
+            let labelX: Double
+            let alignment: Int32
+            if index == 0 {
+                labelX = middle - column / 2
+                alignment = 0
+            } else if index == bars.count - 1 {
+                labelX = middle + column / 2 - labelRoom
+                alignment = 2
+            } else {
+                labelX = middle - labelRoom / 2
+                alignment = 1
+            }
             text(
-                bar.label, x: middle - column / 2, y: y + chartHeight + 6 * s, width: column,
-                size: Card.axisSize * s, weight: .medium, ink: palette.textDim, alignment: 1)
+                bar.label, x: labelX, y: y + chartHeight + 6 * s, width: labelRoom,
+                size: Card.axisSize * s, weight: .medium, ink: palette.textDim,
+                alignment: alignment)
         }
     }
 
@@ -258,11 +307,11 @@ private struct Painter {
         let s = metrics.scale
         let width = metrics.contentWidth
         let labelSize = Card.meterSize * s
-        let moneyWidth = meter.money.map { measured($0, size: labelSize, weight: .semibold) } ?? 0
+        let moneyWidth = meter.money.map { estimatedWidth($0, size: labelSize) } ?? 0
         let labelRoom = max(width * 0.3, width - moneyWidth - 20 * s)
         text(meter.label, x: x, y: y, width: labelRoom, size: labelSize, weight: .semibold, ink: palette.text)
         if !meter.detail.isEmpty {
-            let ink = min(measured(meter.label, size: labelSize, weight: .semibold), labelRoom)
+            let ink = min(estimatedWidth(meter.label, size: labelSize), labelRoom)
             let detailX = x + ink + 14 * s
             let detailRoom = x + width - moneyWidth - 16 * s - detailX
             if detailRoom > 60 * s {

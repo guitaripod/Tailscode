@@ -17,6 +17,9 @@ public struct UsageAnalytics: Sendable, Equatable {
     /// What the window comes to in the unit the account has: the money, or the work itself when
     /// every model in it ran for free. This is the number the surface leads with.
     public let headline: String
+    /// The same window measured only in the work it contains — tokens, or turns where no server
+    /// counted tokens — so a share with prices hidden still leads with the month's real number.
+    public let workHeadline: String
     /// What the account spent on hosted models, said once under a headline that is tokens: an
     /// account whose work mostly ran on its own machine leads with the work, and the bill it did
     /// run up is a dim line beneath rather than the number. Nil when the headline is the money
@@ -32,6 +35,8 @@ public struct UsageAnalytics: Sendable, Equatable {
     /// The rate over the days that had work in them, or nil when no day did: a rate over zero
     /// days is not a sentence, and one over a single day reads in the singular.
     public let perDayLine: String?
+    /// ``perDayLine`` in the unit of ``workHeadline``.
+    public let workPerDayLine: String?
     public let activityLine: String
     public let deltaLine: String?
     public let trend: Trend
@@ -65,6 +70,8 @@ public struct UsageAnalytics: Sendable, Equatable {
     public let findings: [Insight]
     public var insights: [String] { findings.prefix(3).map(\.text) }
     public let source: String
+    /// Where the numbers came from, in words that name no price.
+    public let workSource: String
     /// Servers that answered but are too old for the route, named so their absence from the
     /// numbers is a stated fact rather than a silent hole.
     public let missingServers: [String]
@@ -72,6 +79,9 @@ public struct UsageAnalytics: Sendable, Equatable {
     /// counted it must never read as one absent because it was zero, and a turn count drawn from
     /// two machines out of three has to say which.
     public let coverageNote: String?
+    /// ``coverageNote`` in words that name the work rather than the money, for a share with
+    /// prices hidden that still has to say whose counts are missing.
+    public let workCoverageNote: String?
     /// The facts every contributing server measured. A section outside it is not rendered at all.
     public let coverage: UsageAnalyticsReport.Coverage
     /// How much time this reading covers, so a surface can show which window is being read
@@ -208,6 +218,12 @@ public struct UsageAnalytics: Sendable, Equatable {
         let tokenYardstickWithBill = totals.costUSD > 0 && localLed
         let dayTokens = localLed ? dayFresh : dayTotals
         let work: (SessionSpendReport.Tokens) -> Int = { localLed ? $0.fresh : $0.total }
+        let workTokens = work(tokens)
+        let workIsTokens = workTokens > 0 || totals.turns == 0
+        let workUnit =
+            workIsTokens
+            ? Localized.text("%@ tokens", StatusFacts.tokens(workTokens))
+            : Localized.text("%@ turns", Self.count(totals.turns))
         let dayKeys = Self.windowKeys(window: window.days, now: now, calendar: calendar)
         let groups = Self.group(days: dayKeys, grain: window.grain, now: now, calendar: calendar)
         let weight = { (keys: [String]) -> Double in
@@ -235,25 +251,38 @@ public struct UsageAnalytics: Sendable, Equatable {
         self.days = bars
 
         self.totalMoney = prefix + SessionSpend.money(totals.costUSD)
+        self.workHeadline = workUnit
         self.headline =
-            priced
-            ? prefix + SessionSpend.money(totals.costUSD)
-            : Localized.text("%@ tokens", StatusFacts.tokens(work(tokens)))
+            priced ? prefix + SessionSpend.money(totals.costUSD) : workUnit
         self.hostedLine =
             tokenYardstickWithBill
             ? Self.hostedLine(costUSD: totals.costUSD, prefix: prefix, estimated: estimated)
             : nil
         self.windowLabel = window.label
         let active = Double(max(1, totals.activeDays))
-        let perDay = Self.perDay(
-            rate: priced
-                ? prefix + SessionSpend.money(totals.costUSD / active)
-                : StatusFacts.tokens(Int(Double(work(tokens)) / active)),
+        let workToday = bars.last.flatMap { today -> String? in
+            guard today.isToday else { return nil }
+            if workIsTokens {
+                return today.tokens > 0 ? StatusFacts.tokens(today.tokens) : nil
+            }
+            return today.turns > 0
+                ? Localized.text("%@ turns", Self.count(today.turns)) : nil
+        }
+        self.workPerDayLine = Self.perDay(
+            rate: workIsTokens
+                ? StatusFacts.tokens(Int(Double(workTokens) / active))
+                : Localized.text("%@ turns", Self.count(Int((Double(totals.turns) / active).rounded()))),
             activeDays: totals.activeDays,
-            today: bars.last.flatMap { today in
-                today.isToday && (priced ? today.costUSD > 0 : today.tokens > 0) ? today.value : nil
-            })
-        self.perDayLine = perDay
+            today: workToday)
+        self.perDayLine =
+            priced
+            ? Self.perDay(
+                rate: prefix + SessionSpend.money(totals.costUSD / active),
+                activeDays: totals.activeDays,
+                today: bars.last.flatMap { today in
+                    today.isToday && today.costUSD > 0 ? today.value : nil
+                })
+            : self.workPerDayLine
         // Only the counts somebody actually measured. A server that keeps a running total per
         // conversation and no record of the turns inside reports zero turns, and a zero drawn as
         // a fact is the one lie this surface can tell.
@@ -480,9 +509,33 @@ public struct UsageAnalytics: Sendable, Equatable {
                 "Estimated from every transcript at API list prices, across %d machines",
                 reports.count)
             : Localized.text("Estimated from every transcript at API list prices")
+        self.workSource = reports.count > 1
+            ? Localized.text("Counted from every transcript, across %d machines", reports.count)
+            : Localized.text("Counted from every transcript")
         self.missingServers = missingServers
-        self.coverageNote = Self.coverageNote(
+        let coverageNote = Self.coverageNote(
             coarse: coarse, servers: reports.count, coverage: coverage)
+        self.coverageNote = coverageNote
+        self.workCoverageNote = Self.workCoverageNote(
+            coarse: coarse, servers: reports.count, note: coverageNote)
+    }
+
+    /// The coverage note for a card with prices hidden. The note that names a conversation's
+    /// spend is replaced by one that names its tokens; a note that already counts turns, tools
+    /// and hours says the same thing in either card.
+    private static func workCoverageNote(
+        coarse: [String], servers: Int, note: String?
+    ) -> String? {
+        guard let note, !coarse.isEmpty else { return nil }
+        guard coarse.count == servers else { return note }
+        let names = coarse.joined(separator: ", ")
+        return coarse.count == 1
+            ? Localized.text(
+                "Counted per conversation: %@ reports each chat's tokens, not the turns inside it, the tools they called or the hour they ran.",
+                names)
+            : Localized.text(
+                "Counted per conversation: %@ report each chat's tokens, not the turns inside it, the tools they called or the hour they ran.",
+                names)
     }
 
     /// The caption under a models list that shows only its first `shown` rows: what it left out,

@@ -31,7 +31,7 @@ extension UsageAnalytics {
                     value: priced
                         ? "\(label) · \(prefix)\(SessionSpend.money(busiest.costUSD))"
                         : "\(label) · \(StatusFacts.tokens(busiestTokens))",
-                    detail: detail))
+                    detail: detail, isMoney: priced))
         }
         if let session = records.priciestSession, session.costUSD > 0 {
             rows.append(
@@ -39,7 +39,7 @@ extension UsageAnalytics {
                     id: "priciestSession", symbolName: "crown.fill", glyph: "♛",
                     title: Localized.text("Priciest conversation"),
                     value: prefix + SessionSpend.money(session.costUSD),
-                    detail: session.title))
+                    detail: session.title, isMoney: true))
         }
         if let turn = records.priciestTurn, turn.costUSD > 0 {
             rows.append(
@@ -47,7 +47,7 @@ extension UsageAnalytics {
                     id: "priciestTurn", symbolName: "bolt.fill", glyph: "⚡",
                     title: Localized.text("Priciest turn"),
                     value: prefix + SessionSpend.money(turn.costUSD),
-                    detail: turn.prompt))
+                    detail: turn.prompt, isMoney: true))
         }
         if let turn = records.longestTurn, let seconds = turn.seconds {
             rows.append(
@@ -83,7 +83,8 @@ extension UsageAnalytics {
                     id: "subagents", symbolName: "person.2.gobackward", glyph: "⑂",
                     title: Localized.text("Subagent runs"),
                     value: Self.count(subagents.runs),
-                    detail: detail))
+                    detail: detail,
+                    isMoney: subagents.costUSD > 0 || (!billed && priced)))
         }
         if compactions.count > 0 {
             rows.append(
@@ -122,7 +123,8 @@ extension UsageAnalytics {
                     topic: .cache,
                     text: Localized.text(
                         "Caching kept %@ off the ledger — more than the window itself cost",
-                        "~" + SessionSpend.money(cacheSaved))))
+                        "~" + SessionSpend.money(cacheSaved)),
+                    isMoney: true))
         }
         if let top = tools.max(by: { $0.value < $1.value }) {
             let total = tools.values.reduce(0, +)
@@ -141,7 +143,8 @@ extension UsageAnalytics {
                     topic: .subagents,
                     text: Localized.text(
                         "%@ subagent runs did part of the work — %@ of it",
-                        Self.count(subagents.runs), prefix + SessionSpend.money(subagents.costUSD))))
+                        Self.count(subagents.runs), prefix + SessionSpend.money(subagents.costUSD)),
+                    isMoney: true))
         }
         if streak >= 5 {
             lines.append(

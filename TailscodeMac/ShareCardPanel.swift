@@ -3,10 +3,12 @@ import TailscodeCore
 
 /// The picture as it will leave, before it leaves. Sharing a picture nobody has seen is a guess, so
 /// every road out of the analytics window — the share picker, the clipboard, a file — goes through
-/// this sheet: the format (a post X shows whole, a square, a portrait, the full-length column), a
-/// chip for every module the account can fill and the reason beside every one it cannot, the look,
-/// and the picture itself, redrawn a moment after anything changes. The choice is remembered per
-/// device; nothing in the window behind changes, because the share dresses the picture only.
+/// this sheet: the format (a post X shows whole, a square, a portrait, the full-length column), the
+/// presets that word a whole picture in one press, a chip for every module the account can fill and
+/// the reason beside every one it cannot, the look with the switch that decides whether prices are
+/// written, and the picture itself, redrawn a moment after anything changes. The choice is
+/// remembered per device; nothing in the window behind changes, because the share dresses the
+/// picture only.
 @MainActor
 final class ShareCardPanel {
     private static var active: [ShareCardPanel] = []
@@ -23,9 +25,22 @@ final class ShareCardPanel {
     private var isDirty = false
     private var outgoing: Task<Data?, Never>?
     private var refusal: String?
+    private var surpriseSeed: UInt64 = 0
+    private var fadesNextPreview = false
+    private var drawnKey: RedrawKey?
 
     private(set) var selection: ShareSelection
     private(set) var drawn: AnalyticsCardRenderer.Poster?
+
+    /// What a redraw is for: everything that changes a pixel of the preview. A press that resolves
+    /// to the same picture costs no render at all, and prices are part of the key because the same
+    /// modules cost a different picture.
+    private struct RedrawKey: Equatable {
+        let selection: ShareSelection
+        let dark: Bool
+        let density: CGFloat
+        let theme: String
+    }
 
     static func present(
         _ analytics: UsageAnalytics, on host: NSWindow, selection: ShareSelection? = nil
@@ -76,6 +91,15 @@ final class ShareCardPanel {
 
     var note: String? { refusal ?? fit.note }
 
+    var filename: String { package.filename }
+
+    var chipFacts: [ShareModule: String] { package.chipFacts }
+
+    /// The picture the sheet is showing, for a check that asks what the pixels were made of.
+    func card(dark: Bool = true) -> AnalyticsShare.Card {
+        package.card(selection, dark: dark)
+    }
+
     func close() {
         presenter.dismiss()
     }
@@ -84,6 +108,9 @@ final class ShareCardPanel {
         content.onFormat = { [weak self] in self?.choose($0) }
         content.onModule = { [weak self] in self?.press($0) }
         content.onStyle = { [weak self] in self?.pick($0) }
+        content.onMoney = { [weak self] in self?.setMoney($0) }
+        content.onPreset = { [weak self] in self?.apply($0) }
+        content.onSurprise = { [weak self] in self?.surprise() }
         content.onCopyCaption = { [weak self] in self?.copyCaption() }
         content.onCopyImage = { [weak self] in self?.copyCard() }
         content.onSave = { [weak self] in self?.saveCard() }
@@ -121,12 +148,78 @@ final class ShareCardPanel {
         scheduleRedraw()
     }
 
+    func setMoney(_ money: ShareMoney) {
+        guard money != selection.money else { return }
+        selection.money = money
+        refusal = nil
+        remember()
+        refreshControls()
+        scheduleRedraw()
+    }
+
+    /// Puts a preset on the picture: its modules cut to this format and its price choice, with the
+    /// format and the look left exactly where the person put them. Presets are content, not shape.
+    func apply(_ preset: SharePreset) {
+        guard preset.isAvailable(in: analytics) else {
+            refusal = sharePresetReason(preset)
+            refreshControls()
+            return
+        }
+        selection.apply(preset, in: analytics)
+        refusal = nil
+        remember()
+        refreshControls()
+        scheduleRedraw()
+    }
+
+    /// A fresh roll of the account's own modules and price choice. The seed moves on every press so
+    /// two presses are two pictures, and Core hands back the same set for the same seed on any desk.
+    func surprise() {
+        surpriseSeed &+= 1
+        let roll = ShareSurprise.roll(
+            for: analytics, format: selection.format, seed: surpriseSeed, current: fit.shown)
+        guard !roll.modules.isEmpty else { return }
+        selection.apply(roll.modules, money: roll.money, in: analytics)
+        refusal = nil
+        fadesNextPreview = true
+        remember()
+        refreshControls()
+        scheduleRedraw()
+    }
+
+    private func activePresetID(in fit: ShareFit) -> String? {
+        guard selection.isCustomised else { return nil }
+        let shown = fit.shown
+        return SharePreset.all.first { preset in
+            preset.isAvailable(in: analytics) && preset.money == selection.money
+                && preset.modules(for: selection.format, in: analytics) == shown
+        }?.id
+    }
+
+    private var presetReasons: [String: String] {
+        var out: [String: String] = [:]
+        for preset in SharePreset.all where !preset.isAvailable(in: analytics) {
+            if let reason = sharePresetReason(preset) { out[preset.id] = reason }
+        }
+        return out
+    }
+
+    private func sharePresetReason(_ preset: SharePreset) -> String? {
+        guard !preset.isAvailable(in: analytics) else { return nil }
+        guard preset.id == SharePreset.local.id else { return preset.tagline }
+        return ShareModule.local.unavailableReason(in: analytics)
+    }
+
     private func remember() {
         ShareSelectionStore.save(selection, defaults: defaults)
     }
 
     private func refreshControls() {
-        content.apply(selection: selection, fit: fit, note: note)
+        let fit = selection.fit(analytics)
+        content.apply(
+            selection: selection, fit: fit, facts: package.chipFacts,
+            activePreset: activePresetID(in: fit), presetReasons: presetReasons,
+            note: refusal ?? fit.note)
     }
 
     /// A change redraws a moment later, so dragging through the looks or switching three chips in
@@ -144,13 +237,23 @@ final class ShareCardPanel {
     }
 
     /// Draws the picture for what is chosen now and waits until it is on the sheet. The raster is
-    /// made off the main thread; only handing the finished picture to the view happens here.
+    /// made off the main thread; only handing the finished picture to the view happens here. A
+    /// choice that resolves to the picture already on the sheet is skipped, so a press that
+    /// changes nothing visible costs no render.
     func settle() async {
-        if isDirty || drawn == nil {
+        if isDirty || drawn == nil || currentKey != drawnKey {
             redraw?.cancel()
             await render(generation: generation)
         }
         _ = await outgoing?.value
+    }
+
+    /// The key of what the sheet would draw now, asked at the size and appearance it has now.
+    private var currentKey: RedrawKey {
+        RedrawKey(
+            selection: selection, dark: content.isDark,
+            density: content.previewScale(canvasWidth: selection.format.canvasWidth),
+            theme: ThemeSelection.themeID)
     }
 
     private func render(generation mine: Int) async {
@@ -159,12 +262,22 @@ final class ShareCardPanel {
         let choice = selection
         let dark = content.isDark
         let density = content.previewScale(canvasWidth: choice.format.canvasWidth)
+        let key = RedrawKey(
+            selection: choice, dark: dark, density: density, theme: ThemeSelection.themeID)
+        guard key != drawnKey || drawn == nil else {
+            fadesNextPreview = false
+            return
+        }
+        let fade = fadesNextPreview
+        fadesNextPreview = false
         let preview = await Task.detached(priority: .userInitiated) {
             AnalyticsCardRenderer.render(share, selection: choice, scale: density, dark: dark)
         }.value
         guard mine == generation, let preview else { return }
+        drawnKey = key
         drawn = preview
-        content.show(preview: preview.nsImage, description: package.altText(choice))
+        content.show(
+            preview: preview.nsImage, description: share.altText(choice), animated: fade)
         outgoing = Task.detached(priority: .userInitiated) {
             AnalyticsCardRenderer.png(share, selection: choice, scale: 2, dark: dark)
         }
@@ -189,12 +302,12 @@ final class ShareCardPanel {
     }
 
     private func copyCard() {
-        withCard { [package] data in
-            guard let image = NSImage(data: data) else { return }
+        withCard { [weak self] data in
+            guard let self, let image = NSImage(data: data) else { return }
             let pasteboard = NSPasteboard.general
             pasteboard.clearContents()
             pasteboard.writeObjects([image])
-            pasteboard.setString(package.plainText, forType: .string)
+            pasteboard.setString(package.plainText(selection), forType: .string)
         }
     }
 
