@@ -166,6 +166,25 @@ final class MoveWorld: @unchecked Sendable {
     }
 }
 
+/// An agent's own server on a machine that is asleep or out of reach: every question hangs
+/// until whoever asked gives up.
+struct SilentFormerServer: FormerServer {
+    func answers() async -> Bool {
+        try? await Task.sleep(for: .seconds(60))
+        return false
+    }
+
+    func newestChats(_ limit: Int) async throws -> [String] {
+        try await Task.sleep(for: .seconds(60))
+        return []
+    }
+
+    func terminals() async -> (any TerminalHost)? {
+        try? await Task.sleep(for: .seconds(60))
+        return nil
+    }
+}
+
 /// Every road from a server per agent to one bridge, one test for each kind of setup a person
 /// may have saved (docs/one-bridge.md §4), and what must never happen on any of them: a chat
 /// listed twice, an entry given up before the bridge shows its chats, a pin or a draft left
@@ -588,6 +607,109 @@ extension DeviceStores {
             #expect(world.profile("oc")?.backend == .openCode)
         }
 
+        @Test("A machine that answers nothing is given a moment, not a request's whole timeout, and is offered the command")
+        func silentMachineIsNotWaitedOn() async {
+            let world = world()
+            world.save("oc", .openCode, host: MoveWorld.studio, port: 4096)
+            world.serve(MockBackend(agentType: .claudeCode, healthDelay: .seconds(60)), at: MoveWorld.studio, 4098)
+            var environment = world.environment()
+            environment.patience = .milliseconds(60)
+            environment.former = { _, _ in SilentFormerServer() }
+            let move = BridgeMove(environment: environment, memory: world.store)
+
+            let started = ContinuousClock.now
+            await move.run()
+            let took = ContinuousClock.now - started
+
+            #expect(took < .seconds(5), "the look took \(took)")
+            let offers = await move.board.offers
+            #expect(offers.map(\.id) == ["oc"])
+            #expect(offers.first?.way == .command)
+            #expect(offers.first?.canWait == false)
+            #expect(world.profile("oc")?.backend == .openCode)
+        }
+
+        @Test("A bridge beside the old server that is too old says so with nothing to run, and another try moves the entry once it has updated")
+        func bridgeBesideTooOld() async throws {
+            let world = world()
+            world.save("oc", .openCode, host: MoveWorld.studio, port: 4096)
+            world.serve(MoveWorld.ownServer(chats: ["ses_a"]), at: MoveWorld.studio, 4096)
+            world.serve(MoveWorld.bridge(chats: ["ses_a"], version: "1.44.0"), at: MoveWorld.studio, 4098)
+            let move = world.engine()
+            await move.run()
+
+            let stalled = try #require(await move.board.offers.first)
+            #expect(stalled.way == .wait)
+            #expect(stalled.phase == .failed(reason: BridgeMoveReading.waiting(.tooOld, agent: .openCode), lines: []))
+            #expect(!stalled.canWait)
+            let card = try #require(MachineNews.first(board: await move.board))
+            #expect(card.title == "Studio was not moved")
+            #expect(card.primary == "Try again")
+            #expect(card.secondary == nil)
+            #expect(card.command == nil)
+            #expect(world.profile("oc")?.backend == .openCode)
+
+            await move.take("oc")
+            #expect(await move.board.offers.first?.phase == stalled.phase)
+
+            world.serve(MoveWorld.bridge(chats: ["ses_a"]), at: MoveWorld.studio, 4098)
+            await move.take("oc")
+            #expect(world.profile("oc")?.backend == .claudeCode)
+            #expect(await move.board.offers.isEmpty)
+            #expect(await move.board.notices.map(\.id) == ["oc"])
+        }
+
+        @Test("A resting bridge that cannot take the chats yet: the entry in use says why, and follows once it can")
+        func restingBridgeNotReady() async throws {
+            let world = world()
+            world.save("bridge", .claudeCode, host: MoveWorld.studio, port: 4098, password: "bridge-key", resting: true)
+            world.save("oc", .openCode, host: MoveWorld.studio, port: 4096)
+            world.serve(MoveWorld.ownServer(chats: ["ses_a"]), at: MoveWorld.studio, 4096)
+            world.serve(MoveWorld.bridge(chats: ["ses_a"], version: "1.44.0"), at: MoveWorld.studio, 4098)
+            let move = world.engine()
+            await move.run()
+
+            let stalled = try #require(await move.board.offers.first)
+            #expect(stalled.id == "oc")
+            #expect(stalled.way == .wait)
+            #expect(!stalled.canWait)
+            #expect(world.profiles.map(\.id) == ["bridge", "oc"])
+
+            world.serve(MoveWorld.bridge(chats: ["ses_a"]), at: MoveWorld.studio, 4098)
+            await move.take("oc")
+            #expect(world.profiles.map(\.id) == ["oc"])
+            #expect(world.profile("oc")?.backend == .claudeCode)
+            #expect(world.password("oc") == "bridge-key")
+            #expect(await move.board.offers.isEmpty)
+        }
+
+        @Test("A bridge that shows chats and cannot take the old server's yet is waited for in silence")
+        func connectedBridgeNotReadySaysNothing() async {
+            let world = world()
+            world.save("bridge", .claudeCode, host: MoveWorld.studio, port: 4098)
+            world.save("oc", .openCode, host: MoveWorld.studio, port: 4096)
+            world.serve(MoveWorld.ownServer(chats: ["ses_a"]), at: MoveWorld.studio, 4096)
+            world.serve(MoveWorld.bridge(chats: ["ses_a"], version: "1.44.0"), at: MoveWorld.studio, 4098)
+            let move = world.engine()
+            await move.run()
+            #expect(await move.board.isEmpty)
+        }
+
+        @Test("Where only a resting bridge might share the machine and the old server is silent, the entry in use is still offered its move")
+        func machineUnknownAndNothingElseToShow() async {
+            let world = world()
+            world.save("bridge", .claudeCode, host: MoveWorld.attic, port: 4098, resting: true)
+            world.save("oc", .openCode, host: "studio", port: 4096)
+            let move = world.engine()
+            await move.run()
+
+            let offer = await move.board.offers.first
+            #expect(offer?.id == "oc")
+            #expect(offer?.way == .command)
+            #expect(offer?.canWait == false)
+            #expect(world.profiles.map(\.id) == ["bridge", "oc"])
+        }
+
         @Test("Where the machine is all there is, the offer cannot be put off")
         func onlyMachineCannotWait() async throws {
             let world = world()
@@ -655,8 +777,10 @@ extension DeviceStores {
                 at: MoveWorld.studio, 4096)
             world.serve(MoveWorld.bridge(chats: ["ses_a"]), at: MoveWorld.studio, 4198)
             let desk = BridgeMoveDesk()
+            #expect(!desk.hasLooked)
             desk.start(world.environment(), profiles: world.profiles, memory: world.store)
             let offered = await MoveWorld.wait { desk.board.offers.first }
+            #expect(desk.hasLooked)
             let offer = try #require(offered)
             let card = try #require(MachineNews.first(board: desk.board))
             #expect(card.subject == .offer(offer))
@@ -685,6 +809,7 @@ extension DeviceStores {
             let board = BridgeMoveFixtures.board(named: "offer")
             desk.stand(on: board ?? .empty)
             #expect(desk.board == board)
+            #expect(desk.hasLooked)
             if let card = MachineNews.first(board: desk.board) { desk.primary(card) }
             #expect(desk.board == board)
         }

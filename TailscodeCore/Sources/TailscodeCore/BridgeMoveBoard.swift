@@ -34,6 +34,10 @@ public struct BridgeMoveOffer: Sendable, Equatable, Identifiable {
         /// A bridge already answers on the machine and wants a password this device does not
         /// hold: the person runs `pair` there and opens the link.
         case link
+        /// A bridge is there and cannot take the chats yet (it is updating itself, it has not
+        /// found the agent): nothing is run on the machine, the app only looks again. Never
+        /// offered, always said as a move that did not happen with its reason.
+        case wait
     }
 
     public enum Phase: Sendable, Equatable {
@@ -183,6 +187,8 @@ public enum BridgeMoveReading {
             return Localized.text(
                 "%@ already runs the one server for Claude Code, opencode and Oh My Pi. Run this there and open the link it prints.",
                 offer.machine)
+        case .wait:
+            return formerLine
         }
     }
 
@@ -192,13 +198,14 @@ public enum BridgeMoveReading {
         case .terminal: return nil
         case .command: return BridgeInstall.installCommand
         case .link: return BridgeMoveCommands.pair
+        case .wait: return nil
         }
     }
 
     public static func primary(_ offer: BridgeMoveOffer) -> String? {
         switch (offer.phase, offer.way) {
         case (.running, _): return nil
-        case (.failed, _): return Localized.text("Try again")
+        case (.failed, _), (.offered, .wait): return Localized.text("Try again")
         case (.offered, .terminal): return Localized.text("Move")
         case (.offered, .command): return Localized.text("I ran it")
         case (.offered, .link): return nil

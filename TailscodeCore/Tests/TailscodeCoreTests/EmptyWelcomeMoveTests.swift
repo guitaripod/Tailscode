@@ -79,6 +79,19 @@ struct EmptyWelcomeMoveTests {
         #expect(failed.secondary.map(\.intent) == [.pasteLink])
     }
 
+    @Test("a bridge that cannot take the chats yet says why, with another try and nothing to run or paste")
+    func bridgeNotReady() {
+        let reason = BridgeMoveReading.waiting(.tooOld, agent: .openCode)
+        let welcome = EmptyWelcome.make(moving: offer(.wait, phase: .failed(reason: reason, lines: [])))
+        #expect(welcome.title == "Studio was not moved")
+        #expect(welcome.detail == reason)
+        #expect(welcome.primary?.intent == .move)
+        #expect(welcome.primary?.title == "Try again")
+        #expect(welcome.secondary.isEmpty)
+        #expect(welcome.step.command == nil)
+        #expect(welcome.agents.isEmpty)
+    }
+
     @Test("the board's move under way stands before one only offered, and the chat list names it")
     func whichOfferStands() {
         var board = BridgeMoveBoard()

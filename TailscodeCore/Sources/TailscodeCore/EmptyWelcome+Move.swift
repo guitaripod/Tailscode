@@ -26,11 +26,13 @@ extension EmptyWelcome {
 
     /// The move's own words in the welcome's shape: its title and sentence, the three agents the
     /// one server runs, the machine with the line to run there where the person has to run one,
-    /// and the move's answer. A machine that prints a link is also offered the paste.
+    /// and the move's answer. A machine the person runs a line on is also offered the paste of
+    /// the link it prints.
     public static func make(moving offer: BridgeMoveOffer) -> EmptyWelcome {
         let news = MachineNews(offer)
         let move = news.primary.map { Action(intent: .move, title: $0, help: news.detail) }
-        let paste = offer.way == .terminal || offer.isRunning ? nil : pasteLink
+        let runsOnTheMachine = offer.way == .command || offer.way == .link
+        let paste = runsOnTheMachine && !offer.isRunning ? pasteLink : nil
         let copy = news.command.map {
             Action(intent: .copyCommand, title: Localized.text("Copy command"), help: $0)
         }

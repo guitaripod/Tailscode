@@ -32,6 +32,10 @@ public struct BridgeMoveEnvironment: Sendable {
     /// Whether two hosts are one machine, nil when that cannot be told now.
     public var sameMachine: @Sendable (String, String) async -> Bool?
     public var pause: @Sendable (Duration) async -> Void
+    /// How long a machine is given to answer when the move looks at it. One on the tailnet
+    /// answers in well under a second; one that is asleep or out of reach answers nothing until
+    /// a request gives up, and a window that has only this machine to show waits on the look.
+    public var patience: Duration
     public var now: @Sendable () -> Date
     /// The board changed. Called off the main thread.
     public var changed: @Sendable (BridgeMoveBoard) -> Void
@@ -54,6 +58,7 @@ public struct BridgeMoveEnvironment: Sendable {
             await MachineAddresses.relation($0, $1)
         },
         pause: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) },
+        patience: Duration = .seconds(6),
         now: @escaping @Sendable () -> Date = { Date() },
         changed: @escaping @Sendable (BridgeMoveBoard) -> Void = { _ in },
         moved: @escaping @Sendable (ChatRehoming) -> Void = { _ in },
@@ -67,6 +72,7 @@ public struct BridgeMoveEnvironment: Sendable {
         self.former = former
         self.sameMachine = sameMachine
         self.pause = pause
+        self.patience = patience
         self.now = now
         self.changed = changed
         self.moved = moved
@@ -89,6 +95,10 @@ public struct BridgeMoveEnvironment: Sendable {
 ///   former server lends and reads the pairing link the installer prints, or shows the one
 ///   command where the former server lends no terminal or no longer answers.
 ///
+/// A look never waits on a machine longer than ``BridgeMoveEnvironment/patience``, and where
+/// the machine is all a person's window has to show it ends with the move or with something to
+/// press: an offer, or the reason a bridge that is there could not take the chats yet.
+///
 /// A former server is asked only what the move needs (``FormerServer``) and is never stopped:
 /// another device may still be on an app that talks to it. While it answers, its entry is given
 /// up only once the bridge is seen to list the chats it lists. Until an entry is moved it shows
@@ -109,7 +119,7 @@ public actor BridgeMove {
         case waiting(Wait)
     }
 
-    private enum Probe {
+    private enum Probe: Sendable {
         case open
         case locked
         case absent
@@ -178,9 +188,17 @@ public actor BridgeMove {
         switch offer.way {
         case .terminal: outcome = await install(server)
         case .command, .link: outcome = await lookAgain(server)
+        case .wait: return await passAgain(for: offerID)
         }
         guard let outcome else { return }
         settle(outcome, for: server)
+    }
+
+    /// Another try at a move only a look can make: the reason held is let go, so what the next
+    /// pass finds stands, whether that is the move, another reason or an offer.
+    private func passAgain(for offerID: String) async {
+        if let index = offers.firstIndex(where: { $0.id == offerID }) { offers[index].phase = .offered }
+        await run()
     }
 
     public func decline(_ offerID: String) {
@@ -225,6 +243,7 @@ public actor BridgeMove {
     private func pass() async {
         let servers = await environment.servers().filter { !AgentChatsGate.isScripted($0.profile) }
         let bridges = servers.filter { !$0.profile.isFormer }
+        let showsOtherChats = bridges.contains { !$0.resting }
         var open: [BridgeMoveOffer] = []
         for server in servers where AgentChatsGate.isAgentsOwn(server.profile) {
             var partner: BridgeMoveEnvironment.Server?
@@ -237,21 +256,26 @@ public actor BridgeMove {
                 }
             }
             if let partner {
-                if await fold(server, into: partner) == .moved {
+                let outcome = await fold(server, into: partner)
+                if outcome == .moved {
                     again = true
                     break
                 }
-            } else if !server.resting, var found = await look(server, undecided: undecided) {
-                found.canWait = bridges.contains { !$0.resting }
+                if case .waiting(let reason) = outcome, !server.resting, !showsOtherChats {
+                    open.append(stalled(server, reason, canWait: false))
+                }
+            } else if !server.resting {
+                guard var found = await look(server, undecided: undecided && showsOtherChats) else { continue }
+                found.canWait = showsOtherChats
                 open.append(found)
             }
         }
         let live = Set(servers.map(\.profile.id))
         memory.declined = memory.declined.filter { live.contains($0.key) }
         offers = open.map { fresh in
-            guard let held = offers.first(where: { $0.id == fresh.id }), held.phase != .offered else {
-                return fresh
-            }
+            guard fresh.phase == .offered, let held = offers.first(where: { $0.id == fresh.id }),
+                held.phase != .offered
+            else { return fresh }
             var kept = fresh
             kept.phase = held.phase
             return kept
@@ -279,23 +303,28 @@ public actor BridgeMove {
     /// A saved server of an agent's own with no saved bridge on its machine: a bridge that
     /// answers there without a password is taken, and anything else is an offer. The offer is
     /// one press where the former server still answers and lends a terminal, and the command to
-    /// run on the machine otherwise. While a saved bridge may yet turn out to be on this machine
-    /// (`undecided`: the two addresses cannot be compared now) and the former server is silent,
-    /// nothing is offered: the next pass folds it or offers it.
+    /// run on the machine otherwise. A bridge that answers and cannot take the chats yet (one
+    /// still updating itself, an agent it has not found) is said as a move that did not happen,
+    /// with its reason and another try. While a saved bridge that shows chats may yet turn out
+    /// to be on this machine (`undecided`: the two addresses cannot be compared now) and the
+    /// former server is silent, nothing is offered: the next pass folds it or offers it.
     private func look(_ server: BridgeMoveEnvironment.Server, undecided: Bool) async -> BridgeMoveOffer? {
         let former = environment.former(server.profile, await environment.password(server.profile.id))
-        if undecided, await former?.answers() != true { return nil }
-        let lendsTerminal = await former?.terminals() != nil
+        if undecided, await inTime({ await former?.answers() }) != true { return nil }
+        async let lends = inTime { await former?.terminals() != nil }
         let candidate = Self.bridgeProfile(replacing: server.profile, port: Self.bridgePort)
-        switch await probe(candidate, password: nil) {
+        let beside = await probe(candidate, password: nil)
+        let lendsTerminal = await lends ?? false
+        switch beside {
         case .open:
             let outcome = await adopt(server, bridge: candidate, password: nil, saved: nil)
             environment.log("bridge move: \(server.profile.name) onto the bridge beside it: \(outcome)")
-            if outcome == .moved {
+            guard case .waiting(let reason) = outcome else {
                 note(server, on: server.profile)
                 again = true
+                return nil
             }
-            return nil
+            return stalled(server, reason)
         case .locked:
             return offer(server, way: lendsTerminal ? .terminal : .link)
         case .absent:
@@ -307,6 +336,34 @@ public actor BridgeMove {
         BridgeMoveOffer(
             id: server.profile.id, machine: server.profile.name, agent: server.profile.backend,
             way: way, phase: .offered)
+    }
+
+    /// A move a look could not make on a bridge that is there, said with its reason: the person
+    /// has nothing to run, and the window may have nothing else to show.
+    private func stalled(
+        _ server: BridgeMoveEnvironment.Server, _ reason: Wait, canWait: Bool = true
+    ) -> BridgeMoveOffer {
+        BridgeMoveOffer(
+            id: server.profile.id, machine: server.profile.name, agent: server.profile.backend,
+            way: .wait,
+            phase: .failed(reason: BridgeMoveReading.waiting(reason, agent: server.profile.backend), lines: []),
+            canWait: canWait)
+    }
+
+    /// The answer of a machine that gives one in time, nil for one that does not. The question
+    /// is dropped at the deadline, so nothing goes on waiting behind the look.
+    private func inTime<Answer: Sendable>(_ ask: @escaping @Sendable () async -> Answer?) async -> Answer? {
+        let patience = environment.patience
+        return await withTaskGroup(of: Answer?.self) { group in
+            group.addTask { await ask() }
+            group.addTask {
+                try? await Task.sleep(for: patience)
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
     }
 
     /// Runs the installer on the machine through the terminal its server lends, reads the
@@ -379,7 +436,7 @@ public actor BridgeMove {
         guard let agentID = server.profile.backend.hostedID else { return .waiting(.agentNotFound) }
         let features = Array(Set(ClientFeatures.declared + [ClientFeatures.agentSessions])).sorted()
         guard let bridge = environment.backend(profile, password, features),
-            let health = try? await bridge.health(), health.healthy
+            let health = await inTime({ try? await bridge.health() }), health.healthy
         else { return .waiting(.unreachable) }
         guard Self.isCurrent(health.version), bridge.capabilities.listsAgentSessions,
             let hosting = bridge as? any MachineAgentHosting
@@ -462,13 +519,16 @@ public actor BridgeMove {
 
     private func probe(_ profile: ConnectionProfile, password: String?) async -> Probe {
         guard let bridge = environment.backend(profile, password, nil) else { return .absent }
-        do {
-            return try await bridge.health().healthy ? .open : .absent
-        } catch AgentError.http(let status, _) where status == 401 || status == 403 {
-            return .locked
-        } catch {
-            return .absent
+        let answer: Probe? = await inTime {
+            do {
+                return try await bridge.health().healthy ? .open : .absent
+            } catch AgentError.http(let status, _) where status == 401 || status == 403 {
+                return .locked
+            } catch {
+                return .absent
+            }
         }
+        return answer ?? .absent
     }
 
     /// A service just installed takes a moment to listen.

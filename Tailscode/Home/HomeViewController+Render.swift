@@ -493,13 +493,20 @@ extension HomeViewController {
     }
 
     private func updateEmptyState(itemCount: Int) {
-        let waitsForTheMove = viewModel.isEmptyOfServers && ConnectionController.shared.waitsForTheMove
+        let waiting =
+            viewModel.isEmptyOfServers
+            ? ConnectionController.shared.savedProfiles.first(where: \.isFormer) : nil
         let working =
             itemCount == 0
-            && (waitsForTheMove ? machineNews == nil : !viewModel.isEmptyOfServers && !hasLoadedOnce)
+            && (waiting != nil
+                ? !BridgeMoveDesk.shared.hasLooked : !viewModel.isEmptyOfServers && !hasLoadedOnce)
         collectionView.backgroundView = nil
         collectionView.showsWork(working)
-        if viewModel.isEmptyOfServers, !waitsForTheMove {
+        if let waiting {
+            let saysNothing = itemCount == 0 && !working && machineNews == nil
+            contentUnavailableConfiguration =
+                saysNothing ? SessionListViewController.waitingForTheMove(waiting) : nil
+        } else if viewModel.isEmptyOfServers {
             var config = UIContentUnavailableConfiguration.empty()
             config.image = UIImage(systemName: "server.rack")
             config.text = String(localized: "No servers connected")

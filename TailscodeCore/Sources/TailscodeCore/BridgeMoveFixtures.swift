@@ -4,7 +4,7 @@ import Foundation
 /// States of the move's board for a picture or a check, so every face of the one card each
 /// client draws can be looked at with no machine to move.
 public enum BridgeMoveFixtures {
-    public static let names = ["offer", "offer-command", "offer-link", "running", "failed", "moved"]
+    public static let names = ["offer", "offer-command", "offer-link", "running", "failed", "waiting", "moved"]
 
     public static func board(named name: String) -> BridgeMoveBoard? {
         var board = BridgeMoveBoard()
@@ -19,6 +19,11 @@ public enum BridgeMoveFixtures {
             board.offers = [offer(.terminal, phase: .running(lines: ["Installing claude-bridge 1.48.0"]))]
         case "failed":
             board.offers = [offer(.terminal, phase: .failed(reason: BridgeMoveReading.timedOut, lines: []))]
+        case "waiting":
+            var stalled = offer(
+                .wait, phase: .failed(reason: BridgeMoveReading.waiting(.tooOld, agent: .openCode), lines: []))
+            stalled.canWait = false
+            board.offers = [stalled]
         case "moved":
             board.notices = [BridgeMoveNotice(id: profileID, machine: machine, agent: .openCode)]
         default:

@@ -1,3 +1,4 @@
+import CodingAgentKitApple
 import TailscodeCore
 import UIKit
 
@@ -640,12 +641,10 @@ extension SessionListViewController {
             config.secondaryText = String(
                 localized: "Live sessions show up here the moment an agent starts working.")
             contentUnavailableConfiguration = config
-        } else if viewModel.isEmptyOfServers, let waiting = ConnectionController.shared.savedProfiles.first(where: \.isFormer) {
-            var config = UIContentUnavailableConfiguration.empty()
-            config.image = UIImage(systemName: "arrow.triangle.merge")
-            config.text = waiting.name
-            config.secondaryText = BridgeMoveReading.formerLine
-            contentUnavailableConfiguration = config
+        } else if viewModel.isEmptyOfServers,
+            let waiting = ConnectionController.shared.savedProfiles.first(where: \.isFormer)
+        {
+            contentUnavailableConfiguration = Self.waitingForTheMove(waiting)
         } else if viewModel.isEmptyOfServers {
             var config = UIContentUnavailableConfiguration.empty()
             config.image = UIImage(systemName: "server.rack")
@@ -670,6 +669,16 @@ extension SessionListViewController {
 }
 
 extension SessionListViewController {
+    /// What a list with nothing but a former server says in place of "no servers": the machine
+    /// by name, and that its chats show once it has moved to one server.
+    static func waitingForTheMove(_ profile: ConnectionProfile) -> UIContentUnavailableConfiguration {
+        var config = UIContentUnavailableConfiguration.empty()
+        config.image = UIImage(systemName: "arrow.triangle.merge")
+        config.text = profile.name
+        config.secondaryText = BridgeMoveReading.formerLine
+        return config
+    }
+
     /// What the side of an iPad's window shows beside this list: each server with how many of its
     /// conversations are running and whether it answered, the pinned chats in pin order wearing
     /// their own faces, and how many chats are archived. Built from the listing already held and

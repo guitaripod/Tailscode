@@ -10,11 +10,16 @@ public final class BridgeMoveDesk: @unchecked Sendable {
 
     private let lock = NSLock()
     private var held = BridgeMoveBoard.empty
+    private var looked = false
     private var engine: BridgeMove?
 
     public init() {}
 
     public var board: BridgeMoveBoard { lock.withLock { held } }
+
+    /// Whether the board is what a look found, and not only what a launch starts with. A window
+    /// that has nothing but the move to show waits for this before it says there is nothing.
+    public var hasLooked: Bool { lock.withLock { looked } }
 
     /// Called once, before the first listing of a launch: what each saved bridge is asked for
     /// is settled from what the last launch learned, and the first look starts.
@@ -40,6 +45,7 @@ public final class BridgeMoveDesk: @unchecked Sendable {
         lock.withLock {
             engine = nil
             held = board
+            looked = true
         }
     }
 
@@ -90,7 +96,10 @@ public final class BridgeMoveDesk: @unchecked Sendable {
     }
 
     private func hold(_ board: BridgeMoveBoard) {
-        lock.withLock { held = board }
+        lock.withLock {
+            held = board
+            looked = true
+        }
     }
 
     private func send(_ work: @escaping @Sendable (BridgeMove) async -> Void) {
