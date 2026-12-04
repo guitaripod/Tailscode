@@ -102,6 +102,10 @@ public struct ModelChooserRow: Sendable, Hashable, Identifiable {
     /// machine that is not the one the chooser opened from, nothing otherwise.
     public var place: String? = nil
 
+    /// Whether a server published this model lately on a line the person uses (`ModelNews`), for
+    /// the small New mark a row wears wherever it is listed.
+    public var isNew: Bool = false
+
     /// The pinned pair a row of the Pinned section stands for, resolved to this machine's door.
     var pair: ModelPreset? = nil
 

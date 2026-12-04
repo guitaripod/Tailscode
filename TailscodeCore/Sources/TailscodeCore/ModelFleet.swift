@@ -36,6 +36,7 @@ public enum ModelCatalogStore {
     /// Writes a catalog without announcing it, for a client that announces catalogs its own way.
     public static func record(_ models: [ModelInfo], for profileID: String) {
         guard !models.isEmpty, let data = try? JSONEncoder().encode(models) else { return }
+        ModelNews.absorb(old: cached(profileID), new: models, profileID: profileID)
         UserDefaults.standard.set(data, forKey: prefix + profileID)
         decoded.keep(models, for: profileID)
     }

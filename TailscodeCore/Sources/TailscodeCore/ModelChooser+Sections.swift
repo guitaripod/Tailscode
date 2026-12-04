@@ -57,6 +57,29 @@ extension ModelChooser {
         }
     }
 
+    /// The models this machine published lately on a line the person uses, ahead of everything:
+    /// the one time a list should lead with something the person has not chosen is when it is
+    /// the newer version of what they did choose.
+    func newSection(in mine: [ModelCandidate]) -> [ModelChooserSection] {
+        let fresh = arrivals[machine] ?? []
+        guard !fresh.isEmpty else { return [] }
+        var seen = Set<String>()
+        let picked = fresh.compactMap { raw -> ModelCandidate? in
+            guard let selection = ModelSelection(string: raw),
+                let candidate = mine.first(where: { $0.carries(selection) }),
+                seen.insert(candidate.id).inserted
+            else { return nil }
+            return candidate
+        }
+        guard !picked.isEmpty else { return [] }
+        return [
+            ModelChooserSection(
+                id: "·new", title: Localized.text("New"),
+                detail: Localized.text("Newer than models you use"),
+                rows: picked.flatMap { rows(for: $0, section: "·new", highlight: []) })
+        ]
+    }
+
     /// The pinned pairs the shown machine can run, one row each at the pair's own level, ahead of
     /// everything else: a pair is a decision already made, and the list should open on it. A pair
     /// that lives on another machine is not listed here — this list is one machine's catalog.

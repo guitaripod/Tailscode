@@ -44,6 +44,9 @@ public struct ModelChooser: Sendable, Equatable {
     private let showsPairs: Bool
     /// The level the chooser was opened with, which every row reads its own level from.
     public private(set) var aim: ChooserAim?
+    /// The models each server published lately on a line the person uses, by profile id, read
+    /// once when the list opens (`ModelNews`).
+    let arrivals: [String: [String]]
 
     /// Past this many hosted models a family heading opens rather than scrolls, and the list
     /// arrives shut except for what you are on and what you reach for. Under it, a closed heading
@@ -118,6 +121,8 @@ public struct ModelChooser: Sendable, Equatable {
         self.showsProviders = Set(candidates.flatMap { $0.offers.map(\.providerID) }).count > 1
         self.machines = Self.machines(for: ordered, candidates: candidates)
         self.machine = machines.first?.profileID ?? ""
+        self.arrivals = Dictionary(grouping: ModelNews.items().filter { $0.kind == .arrived }, by: \.profileID)
+            .mapValues { $0.map(\.selection.rawValue) }
         self.collapsed = Self.shutOnArrival(
             candidates: candidates.filter { $0.profileID == machine }, selected: selected)
         rebuild()
@@ -444,6 +449,7 @@ public struct ModelChooser: Sendable, Equatable {
                 return nil
             })
             let runningCovered = paired.flatMap(\.rows).contains(where: \.isSelected)
+            sections += newSection(in: mine)
             sections += paired
             sections += yoursSection(in: mine, covered: covered, runningCovered: runningCovered)
         }
@@ -477,11 +483,16 @@ public struct ModelChooser: Sendable, Equatable {
         sections += elsewhere
         sections += literalSections()
         let keys = pinnedKeys
+        let fresh = Set(arrivals.flatMap { profileID, raws in raws.map { profileID + "·" + $0 } })
         let catalog = sources.flatMap(\.models)
         self.sections = sections.map { section in
             ModelChooserSection(
                 id: section.id, title: section.title, detail: section.detail,
-                rows: section.rows.map { decorated($0, pinned: keys, catalog: catalog) },
+                rows: section.rows.map { row in
+                    var row = decorated(row, pinned: keys, catalog: catalog)
+                    row.isNew = row.selection.map { fresh.contains(row.profileID + "·" + $0.rawValue) } ?? false
+                    return row
+                },
                 canCollapse: section.canCollapse,
                 isCollapsed: section.isCollapsed, count: section.count)
         }
