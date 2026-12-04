@@ -1,5 +1,5 @@
 {
-  "originHash" : "1dfad2d2e6469d95c1a6ae5e3c496728192ffed01a27fb6d9bf9c0da3d5019f4",
+  "originHash" : "d4b436a624e3897794394e30c311316c3d76b5469444eb3260c52a2cd8a653de",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/guitaripod/CodingAgentKit.git",
       "state" : {
-        "revision" : "cc77e8fd4c7fbc2321608b71d5920c9b6e245d09",
-        "version" : "0.84.0"
+        "revision" : "22b628ecae3064bf5082f7698092843ece88c0cf",
+        "version" : "0.85.0"
       }
     },
     {

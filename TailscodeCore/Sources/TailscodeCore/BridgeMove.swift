@@ -24,8 +24,11 @@ public struct BridgeMoveEnvironment: Sendable {
     public var replace: @Sendable (ConnectionProfile, _ password: String?) async throws -> Void
     /// Forgets a saved server whose chats are now reached through `survivor`.
     public var remove: @Sendable (_ profileID: String, _ survivor: String) async throws -> Void
+    /// The connection to a bridge, nil for an entry that names none.
     public var backend:
-        @Sendable (ConnectionProfile, _ password: String?, _ features: [String]?) -> any CodingAgentBackend
+        @Sendable (ConnectionProfile, _ password: String?, _ features: [String]?) -> (any CodingAgentBackend)?
+    /// A saved server of an agent's own as the move reads it, nil for an entry that names a bridge.
+    public var former: @Sendable (ConnectionProfile, _ password: String?) -> (any FormerServer)?
     /// Whether two hosts are one machine, nil when that cannot be told now.
     public var sameMachine: @Sendable (String, String) async -> Bool?
     public var pause: @Sendable (Duration) async -> Void
@@ -41,8 +44,11 @@ public struct BridgeMoveEnvironment: Sendable {
         password: @escaping @Sendable (String) async -> String?,
         replace: @escaping @Sendable (ConnectionProfile, String?) async throws -> Void,
         remove: @escaping @Sendable (String, String) async throws -> Void,
-        backend: @escaping @Sendable (ConnectionProfile, String?, [String]?) -> any CodingAgentBackend = {
+        backend: @escaping @Sendable (ConnectionProfile, String?, [String]?) -> (any CodingAgentBackend)? = {
             $0.makeBackend(password: $1, features: $2)
+        },
+        former: @escaping @Sendable (ConnectionProfile, String?) -> (any FormerServer)? = {
+            $0.formerServer(password: $1)
         },
         sameMachine: @escaping @Sendable (String, String) async -> Bool? = {
             await MachineAddresses.relation($0, $1)
@@ -58,6 +64,7 @@ public struct BridgeMoveEnvironment: Sendable {
         self.replace = replace
         self.remove = remove
         self.backend = backend
+        self.former = former
         self.sameMachine = sameMachine
         self.pause = pause
         self.now = now
@@ -70,21 +77,22 @@ public struct BridgeMoveEnvironment: Sendable {
 /// The move to one server on a machine.
 ///
 /// A machine used to run one server for each agent (`opencode serve`, omp-bridge, claude-bridge)
-/// and the app saved one entry for each. The bridge hosts all three agents now, so each saved
-/// server of an agent's own is folded into the bridge on its machine, and nobody is asked to set
-/// anything up again:
+/// and the app saved one entry for each. The bridge hosts all three agents now and is the only
+/// server the app talks to, so each saved server of an agent's own (a former server) is folded
+/// into the bridge on its machine, and nobody is asked to set anything up again:
 ///
 /// - **A bridge is saved for the same machine.** The agent is added to it, the device's pins,
 ///   drafts and marks follow the chats, and the agent's own entry goes. Nothing is asked.
 /// - **A bridge answers on the machine and nobody saved it.** The agent's entry becomes the
 ///   bridge's, in place. Nothing is asked.
-/// - **The machine has no bridge.** One offer: the app installs it through the terminal the old
-///   server lends and reads the pairing link the installer prints, or shows the one command
-///   where the old server lends no terminal.
+/// - **The machine has no bridge.** One offer: the app installs it through the terminal the
+///   former server lends and reads the pairing link the installer prints, or shows the one
+///   command where the former server lends no terminal or no longer answers.
 ///
-/// An entry is given up only once the bridge is seen to list the chats that entry lists. Until
-/// then the old server is used exactly as before, and it is never stopped: another device may
-/// still be on an app that talks to it.
+/// A former server is asked only what the move needs (``FormerServer``) and is never stopped:
+/// another device may still be on an app that talks to it. While it answers, its entry is given
+/// up only once the bridge is seen to list the chats it lists. Until an entry is moved it shows
+/// no chats, because no app reads a former server's any more.
 public actor BridgeMove {
     /// Why a machine was left as it is for now.
     public enum Wait: Sendable, Equatable {
@@ -200,7 +208,7 @@ public actor BridgeMove {
     public func accept(_ link: PairingLink) async -> String? {
         guard link.agent.agentType == .claudeCode else { return nil }
         let servers = await environment.servers().filter { !AgentChatsGate.isScripted($0.profile) }
-        for bridge in servers where bridge.profile.backend == .claudeCode {
+        for bridge in servers where !bridge.profile.isFormer {
             if await environment.sameMachine(link.host, Self.host(bridge.profile)) == true { return nil }
         }
         for server in servers where AgentChatsGate.isAgentsOwn(server.profile) && !server.resting {
@@ -215,16 +223,13 @@ public actor BridgeMove {
 
     private func pass() async {
         let servers = await environment.servers().filter { !AgentChatsGate.isScripted($0.profile) }
-        let bridges = servers.filter { $0.profile.backend == .claudeCode }
-        var elsewhere: [String: Set<String>] = [:]
+        let bridges = servers.filter { !$0.profile.isFormer }
         var open: [BridgeMoveOffer] = []
         for server in servers where AgentChatsGate.isAgentsOwn(server.profile) {
             var partner: BridgeMoveEnvironment.Server?
-            for bridge in bridges {
-                switch await environment.sameMachine(Self.host(bridge.profile), Self.host(server.profile)) {
-                case true?: partner = partner ?? bridge
-                case false?: elsewhere[bridge.profile.id, default: []].insert(server.profile.id)
-                case nil: break
+            for bridge in bridges where partner == nil {
+                if await environment.sameMachine(Self.host(bridge.profile), Self.host(server.profile)) == true {
+                    partner = bridge
                 }
             }
             if let partner {
@@ -236,7 +241,6 @@ public actor BridgeMove {
                 open.append(found)
             }
         }
-        memory.elsewhere = elsewhere
         let live = Set(servers.map(\.profile.id))
         memory.declined = memory.declined.filter { live.contains($0.key) }
         offers = open.map { fresh in
@@ -268,12 +272,12 @@ public actor BridgeMove {
     }
 
     /// A saved server of an agent's own with no saved bridge on its machine: a bridge that
-    /// answers there without a password is taken, and anything else is an offer.
+    /// answers there without a password is taken, and anything else is an offer. The offer is
+    /// one press where the former server still answers and lends a terminal, and the command to
+    /// run on the machine otherwise.
     private func look(_ server: BridgeMoveEnvironment.Server) async -> BridgeMoveOffer? {
-        let direct = environment.backend(
-            server.profile, await environment.password(server.profile.id), nil)
-        guard (try? await direct.health())?.healthy == true else { return nil }
-        let lendsTerminal = direct is any TerminalHostingBackend && direct.capabilities.supportsTerminals
+        let former = environment.former(server.profile, await environment.password(server.profile.id))
+        let lendsTerminal = await former?.terminals() != nil
         let candidate = Self.bridgeProfile(replacing: server.profile, port: Self.bridgePort)
         switch await probe(candidate, password: nil) {
         case .open:
@@ -301,10 +305,8 @@ public actor BridgeMove {
     /// pairing link, waits for the bridge to answer and moves onto it.
     private func install(_ server: BridgeMoveEnvironment.Server) async -> Outcome? {
         let id = server.profile.id
-        let direct = environment.backend(server.profile, await environment.password(id), nil)
-        guard let terminal = direct as? any TerminalHostingBackend else {
-            return .waiting(.unreachable)
-        }
+        let former = environment.former(server.profile, await environment.password(id))
+        guard let terminal = await former?.terminals() else { return .waiting(.unreachable) }
         let ending: BridgeMoveCommands.Ending
         do {
             ending = try await TerminalCommand.run(
@@ -360,7 +362,7 @@ public actor BridgeMove {
     }
 
     /// Moves one saved server's chats onto a bridge, which is the heart of every road: the agent
-    /// is added to the bridge, the bridge is seen to list the chats the old server lists, what
+    /// is added to the bridge, the bridge is seen to list the chats the former server lists, what
     /// this device kept about them follows, and the saved servers are changed last.
     private func adopt(
         _ server: BridgeMoveEnvironment.Server, bridge profile: ConnectionProfile, password: String?,
@@ -368,16 +370,16 @@ public actor BridgeMove {
     ) async -> Outcome {
         guard let agentID = server.profile.backend.hostedID else { return .waiting(.agentNotFound) }
         let features = Array(Set(ClientFeatures.declared + [ClientFeatures.agentSessions])).sorted()
-        let bridge = environment.backend(profile, password, features)
-        guard let health = try? await bridge.health(), health.healthy else { return .waiting(.unreachable) }
+        guard let bridge = environment.backend(profile, password, features),
+            let health = try? await bridge.health(), health.healthy
+        else { return .waiting(.unreachable) }
         guard Self.isCurrent(health.version), bridge.capabilities.listsAgentSessions,
             let hosting = bridge as? any MachineAgentHosting
         else { return .waiting(.tooOld) }
         if let wait = await ready(agentID, on: hosting) { return .waiting(wait) }
         let former = (try? await hosting.formerIDs(of: agentID)) ?? [:]
-        let direct = environment.backend(
-            server.profile, await environment.password(server.profile.id), nil)
-        guard await lists(bridge, agentID: agentID, theChatsOf: direct, former: former) else {
+        let old = environment.former(server.profile, await environment.password(server.profile.id))
+        guard await lists(bridge, agentID: agentID, theChatsOf: old, former: former) else {
             return .waiting(.otherChats)
         }
         let models = (try? await bridge.availableModels()) ?? []
@@ -428,15 +430,17 @@ public actor BridgeMove {
         return agent.added && agent.state == .ready ? nil : .agentNotReady
     }
 
-    /// Whether the bridge lists, as this agent's, the chats the old server lists. The bridge
-    /// reads an agent's list when first asked, so the first answers may be short.
+    /// Whether the bridge lists, as this agent's, the chats the former server lists. The bridge
+    /// reads an agent's list when first asked, so the first answers may be short. A former
+    /// server that no longer answers has nothing to compare: its entry shows no chats as it is,
+    /// so it is moved onto what the bridge holds.
     private func lists(
-        _ bridge: any CodingAgentBackend, agentID: String, theChatsOf direct: any CodingAgentBackend,
+        _ bridge: any CodingAgentBackend, agentID: String, theChatsOf old: (any FormerServer)?,
         former: [String: String]
     ) async -> Bool {
-        guard let theirs = try? await direct.listSessions() else { return false }
-        let wanted = theirs.filter { !$0.isSubagent }.sorted { $0.updatedAt > $1.updatedAt }
-            .prefix(Self.sample).map { former[$0.id] ?? $0.id }
+        guard let old, await old.answers() else { return true }
+        guard let theirs = try? await old.newestChats(Self.sample) else { return false }
+        let wanted = theirs.map { former[$0] ?? $0 }
         guard !wanted.isEmpty else { return true }
         for attempt in 0..<Self.listingTries {
             if attempt > 0 { await environment.pause(.seconds(1)) }
@@ -449,8 +453,9 @@ public actor BridgeMove {
     }
 
     private func probe(_ profile: ConnectionProfile, password: String?) async -> Probe {
+        guard let bridge = environment.backend(profile, password, nil) else { return .absent }
         do {
-            return try await environment.backend(profile, password, nil).health().healthy ? .open : .absent
+            return try await bridge.health().healthy ? .open : .absent
         } catch AgentError.http(let status, _) where status == 401 || status == 403 {
             return .locked
         } catch {
@@ -512,7 +517,7 @@ public actor BridgeMove {
     private func publish() { environment.changed(board) }
 
     private func declare() async {
-        AgentChatsGate.declare(for: await environment.servers().map(\.profile), memory: store)
+        AgentChatsGate.declare(for: await environment.servers().map(\.profile))
     }
 
     static func host(_ profile: ConnectionProfile) -> String { profile.baseURL.host ?? "" }

@@ -22,7 +22,7 @@ public final class BridgeMoveDesk: @unchecked Sendable {
         _ environment: BridgeMoveEnvironment, profiles: [ConnectionProfile],
         memory: BridgeMoveMemoryStore = .device
     ) {
-        AgentChatsGate.declare(for: profiles, memory: memory)
+        AgentChatsGate.declare(for: profiles)
         var environment = environment
         let changed = environment.changed
         environment.changed = { [weak self] board in

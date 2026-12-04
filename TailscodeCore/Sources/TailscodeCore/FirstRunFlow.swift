@@ -116,7 +116,7 @@ public struct FirstRunEnvironment: Sendable {
 
     public static let liveMachine: @Sendable (ConnectionProfile, String?) async -> FirstRunMachine? = {
         profile, password in
-        let backend = profile.makeBackend(password: password)
+        guard let backend = profile.makeBackend(password: password) else { return nil }
         return await answer(within: .seconds(8)) {
             guard let health = try? await backend.health() else { return nil }
             let report = try? await (backend as? any MachineAgentHosting)?.machineAgents(refreshBrains: false)

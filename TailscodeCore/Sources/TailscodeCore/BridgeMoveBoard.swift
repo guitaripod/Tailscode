@@ -80,10 +80,6 @@ public struct BridgeMoveNotice: Sendable, Equatable, Identifiable, Codable {
 
 /// What the move remembers between launches.
 public struct BridgeMoveMemory: Sendable, Equatable, Codable {
-    /// For each saved bridge, the saved servers of agents' own that are known to be on other
-    /// machines. A bridge is asked for its hosted agents' chats only once every such server is
-    /// known to be elsewhere, so no chat is ever listed twice.
-    public var elsewhere: [String: Set<String>] = [:]
     /// When "Not now" was said to each offer.
     public var declined: [String: Date] = [:]
     public var notices: [BridgeMoveNotice] = []
@@ -125,37 +121,23 @@ public struct BridgeMoveMemoryStore: Sendable {
         })
 }
 
-/// Which bridges are asked for the chats their hosted agents hold themselves.
+/// Every saved bridge is asked for the chats its hosted agents hold themselves.
 ///
 /// A bridge lists opencode's and Oh My Pi's own chats to an app that says it shows them
-/// (``ClientFeatures/agentSessions``). While a device still reaches one of those agents through
-/// its own server on the same machine, both would list the same chats, so the bridge there is
-/// not asked. Said to each server apart, and again whenever the saved servers change.
+/// (``ClientFeatures/agentSessions``), which every copy of this app does: no app lists a former
+/// server's chats any more, so none is listed twice.
 public enum AgentChatsGate {
-    /// The saved bridges that may be asked: those with no saved server of an agent's own that
-    /// could be on their machine.
-    static func asked(
-        _ profiles: [ConnectionProfile], elsewhere: [String: Set<String>]
-    ) -> [ConnectionProfile] {
-        let own = Set(profiles.filter { isAgentsOwn($0) }.map(\.id))
-        return profiles.filter { profile in
-            profile.backend == .claudeCode && own.isSubset(of: elsewhere[profile.id] ?? [])
-        }
-    }
-
-    /// Tells each saved server what this app shows of it. Called before the first listing of a
+    /// Tells each saved bridge what this app shows of it. Called before the first listing of a
     /// launch and after every change to the saved servers, and by the move itself.
-    public static func declare(
-        for profiles: [ConnectionProfile], memory: BridgeMoveMemoryStore = .device
-    ) {
-        let bridges = asked(profiles, elsewhere: memory.load().elsewhere)
+    public static func declare(for profiles: [ConnectionProfile]) {
+        let bridges = profiles.filter { !$0.isFormer }
         ClientFeatures.declare([ClientFeatures.agentSessions], to: bridges.map(\.baseURL))
     }
 
     /// A saved server that is an agent's own (`opencode serve`, omp-bridge) and a real one: the
     /// demo's and a test seed's machines are scripted and never moved.
     static func isAgentsOwn(_ profile: ConnectionProfile) -> Bool {
-        profile.backend.hostedID != nil && !isScripted(profile)
+        profile.isFormer && !isScripted(profile)
     }
 
     static func isScripted(_ profile: ConnectionProfile) -> Bool {

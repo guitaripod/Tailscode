@@ -172,7 +172,9 @@ enum Kit {
     /// a permission card, one command runs through a terminal a server lends, a bridge says
     /// which chat each id of an older server was, and a conversation says for itself whether it
     /// can be wound back.
-    static let version = Version(0, 84, 0)
+    /// 0.85.0 speaks to the bridge alone: the clients for an agent's own server are gone, and a
+    /// saved entry for one is read only to be moved (`FormerServer`).
+    static let version = Version(0, 85, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""
