@@ -300,8 +300,20 @@ every panel and nothing outside the panels and footer, paints the two strips, an
 sheet's state machine, its presets and its dice.
 
 iOS (`Tailscode/Usage/AnalyticsCardRenderer.swift`, `ShareCardViewController.swift`) is the same
-panel walk through CoreGraphics and UIKit, and the sheet carries the format picker, the presets, the
-chips with their facts and reasons, the price switch, the look, Copy caption and the picture's
-description on its accessibility label; `Tailscode/Usage/ShareCardChecks.swift` paints every fixture
-and drives the screen behind `TAILSCODE_SHARE_CHECK=1`, and the app's manifest answers
-`usageAnalytics` as implemented.
+panel walk through CoreGraphics and UIKit, and the sheet carries the format picker, the presets,
+the chips with their facts and reasons, the price switch, the look, Copy caption and the picture's
+description on its accessibility label. A preset is a tile — symbol, name and what it puts on the
+picture — laid in a grid whose columns decide the width, so a tagline wraps inside its tile and the
+row never comes out ragged (one column at an accessibility size, three on a wide sheet); the picture
+the modules already are wears the accent ring. A module is a capsule holding its symbol, its name
+and the one value Core has for it, in tabular digits after the name rather than a label floating
+beside the button, and the modules the account cannot fill are a bare outline under the row of a
+footnote in Core's own words — a sentence inside a capsule is what used to wrap the capsule into the
+next row. The chips are laid out by `StudioChipFlow`, which measures every cell with
+`systemLayoutSizeFitting` and wraps it, and `ShareChipControls.swift` holds the two cells and the
+grid; Save to Photos is the one accent-filled action pinned on glass, with Copy image and Copy
+caption as quiet symbols beside it. `Tailscode/Usage/ShareCardChecks.swift` paints every fixture,
+drives the screen behind `TAILSCODE_SHARE_CHECK=1`, measures every chip and tile against its own
+content and asserts the bar never sits on the list, and `TAILSCODE_SHARE_SCREEN_OUT=<dir>` writes
+the sheet and its whole controls column as pictures; the app's manifest answers `usageAnalytics` as
+implemented.

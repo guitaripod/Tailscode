@@ -7,9 +7,12 @@ import MidgarCore
     /// against the real painter and the real share screen in the real process, one line a claim in
     /// the log (`share-check PASS|FAIL name detail`) and a total at the end. Every fixture account
     /// is painted in every format and looked at pixel by pixel, then the screen is driven the way a
-    /// hand drives it. `TAILSCODE_SHARE_CARD_OUT=<dir>` also writes `<fixture>-<format>-<look>.png`
+    /// hand drives it, every cell on it measured against its own content. `TAILSCODE_SHARE_CARD_OUT=<dir>`
+    /// also writes `<fixture>-<format>-<look>.png`
     /// for every fixture and format (`_FIXTURES`, `_FORMATS`, `_STYLES` narrow it, `_SCALE` sets the
-    /// magnification), the names the Linux selftest dumps, so the desks can be compared side by side.
+    /// magnification), the names the Linux selftest dumps, so the desks can be compared side by side;
+    /// `TAILSCODE_SHARE_SCREEN_OUT=<dir>` writes the sheet itself and its whole controls column,
+    /// which is the only way to see what a phone scrolls below the fold.
     @MainActor
     enum ShareCardChecks {
         private static var passed = 0
@@ -395,6 +398,8 @@ import MidgarCore
                 screen.isPresetEnabled(.local) == SharePreset.local.isAvailable(in: rich)
                     && screen.isPresetEnabled(.everything))
 
+            checkLayout(of: screen)
+
             let priced = screen.previewImage
             screen.setMoney(.hidden)
             check(
@@ -439,15 +444,103 @@ import MidgarCore
             check(
                 "a chip the account cannot fill is disabled",
                 !thin.isEnabled(.daily) && !thin.isOn(.daily) && thin.isEnabled(.models))
+            let thinHost = UIWindow(windowScene: scene)
+            thinHost.frame = host.frame
+            thinHost.rootViewController = UINavigationController(rootViewController: thin)
+            thinHost.makeKeyAndVisible()
+            thinHost.layoutIfNeeded()
+            checkLayout(of: thin)
+            if let folder = ProcessInfo.processInfo.environment["TAILSCODE_SHARE_SCREEN_OUT"],
+                !folder.isEmpty
+            {
+                dumpScreen(screen, to: folder)
+                dumpScreen(thin, to: folder, named: "thin")
+            }
+            thinHost.isHidden = true
+            host.makeKeyAndVisible()
             host.isHidden = true
         }
 
-        private static func until(_ condition: @MainActor () -> Bool) async -> Bool {
-            for _ in 0..<60 {
+        /// The sheet as a person sees it and the list of controls as it would be if the pane were
+        /// tall enough to hold it, so a layout that only breaks below the fold can still be looked
+        /// at: `TAILSCODE_SHARE_SCREEN_OUT=<dir>` writes both, at the phone's own width.
+        private static func dumpScreen(
+            _ screen: ShareCardViewController, to folder: String, named name: String = "sheet"
+        ) {
+            let directory = URL(fileURLWithPath: folder, isDirectory: true)
+            try? FileManager.default.createDirectory(
+                at: directory, withIntermediateDirectories: true)
+            func write(_ view: UIView, _ name: String) {
+                let size = view.bounds.size
+                guard size.width > 1, size.height > 1, size.height < 12_000 else {
+                    check("screen dump \(name)", false, "\(size)")
+                    return
+                }
+                let format = UIGraphicsImageRendererFormat.default()
+                format.scale = 2
+                let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+                    view.layer.render(in: context.cgContext)
+                }
+                guard let data = image.pngData() else {
+                    check("screen dump \(name)", false, "no png")
+                    return
+                }
+                do {
+                    try data.write(to: directory.appendingPathComponent("\(name).png"))
+                } catch {
+                    check("screen dump \(name)", false, "\(error)")
+                }
+            }
+            write(screen.view, "\(name)")
+            write(screen.checkControlsColumn, "\(name)-controls")
+        }
+
+        private static func until(_ condition: @MainActor () -> Bool) async -> Bool {            for _ in 0..<60 {
                 if condition() { return true }
                 try? await Task.sleep(for: .milliseconds(100))
             }
             return condition()
+        }
+
+        /// Every cell on the sheet is at least as big as the words inside it, and nothing the
+        /// sheet lays out lands on anything else. This is the claim the chips broke when a stack
+        /// answered `sizeThatFits` with its own squeezed width: the words were never truncated,
+        /// they were covered by the next capsule, so only the geometry can tell.
+        private static func checkLayout(of screen: ShareCardViewController) {
+            let chips = screen.checkChips
+            let tiles = screen.checkTiles
+            check(
+                "the sheet offers a chip for every module", chips.count == ShareModule.selectable.count, "\(chips.count)")
+            check("the sheet offers a tile for every preset", tiles.count == SharePreset.all.count, "\(tiles.count)")
+            for chip in chips {
+                let wanted = chip.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+                check(
+                    "no chip is cut",
+                    chip.bounds.width + 0.5 >= wanted.width && chip.bounds.height + 0.5 >= wanted.height,
+                    "\(chip.accessibilityLabel ?? "?"): \(chip.bounds.size) holds \(wanted)")
+            }
+            for chip in chips {
+                let overlaps = chips.contains { other in
+                    other !== chip && other.frame.intersects(chip.frame.insetBy(dx: 0.5, dy: 0.5))
+                }
+                check("no chip covers another", !overlaps, chip.accessibilityLabel ?? "?")
+            }
+            for tile in tiles {
+                let wanted = tile.systemLayoutSizeFitting(
+                    CGSize(width: tile.bounds.width, height: UIView.layoutFittingCompressedSize.height),
+                    withHorizontalFittingPriority: .required,
+                    verticalFittingPriority: .fittingSizeLevel)
+                check(
+                    "no preset tile is cut",
+                    tile.bounds.height + 0.5 >= wanted.height,
+                    "\(tile.accessibilityLabel ?? "?"): \(tile.bounds.height) holds \(wanted.height)")
+            }
+            let panes = screen.checkPanes
+            check(
+                "the action bar never sits on the list",
+                panes.bar.isEmpty || panes.controls.isNull
+                    || panes.controls.maxY <= panes.bar.minY + 0.5,
+                "\(panes.controls) vs \(panes.bar)")
         }
 
         private static func dump(to directory: String, environment: [String: String]) {

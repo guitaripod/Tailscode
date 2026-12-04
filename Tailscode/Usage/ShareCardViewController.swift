@@ -30,12 +30,16 @@ final class ShareCardViewController: UIViewController {
     private let stylePicker = UIButton(configuration: .tinted())
     private let moneyLabel = UILabel()
     private let moneySwitch = UISwitch()
-    private let surpriseButton = UIButton(configuration: .bordered())
-    private var presetButtons: [String: UIButton] = [:]
-    private var chips: [ShareModule: ModuleChip] = [:]
+    private let presetGrid = ShareTileGrid()
+    private let moduleFlow = StudioChipFlow()
+    private let moduleReasons = UILabel()
+    private var surpriseTile: ShareTile?
+    private var presetTiles: [String: ShareTile] = [:]
+    private var chips: [ShareModule: ShareModuleChip] = [:]
     private var actionButtons: [UIButton] = []
     private let actionBar = UIStackView()
     private let actionRule = UIView()
+    private lazy var actionGround = Theme.Glass.view()
 
     private var redrawTask: Task<Void, Never>?
     private var generation = 0
@@ -96,16 +100,31 @@ final class ShareCardViewController: UIViewController {
 
     var altText: String { package.altText(selection) }
 
-    func isEnabled(_ module: ShareModule) -> Bool { chips[module]?.button.isEnabled ?? false }
+    func isEnabled(_ module: ShareModule) -> Bool { chips[module]?.isEnabled ?? false }
 
-    func isOn(_ module: ShareModule) -> Bool { chips[module]?.button.isOn ?? false }
+    func isOn(_ module: ShareModule) -> Bool { chips[module]?.isOn ?? false }
 
     /// The one value the chip shows for the module, or nil where the account has none to show.
     func fact(_ module: ShareModule) -> String? { chips[module]?.factText }
 
-    func isPresetEnabled(_ preset: SharePreset) -> Bool { presetButtons[preset.id]?.isEnabled ?? false }
+    func isPresetEnabled(_ preset: SharePreset) -> Bool { presetTiles[preset.id]?.isEnabled ?? false }
 
     var noteText: String? { note.isHidden ? nil : note.text }
+
+    #if DEBUG
+        /// What the share check measures: the cells themselves, and the two panes the sheet
+        /// divides into, so a chip that overflows its own capsule or a bar that sits on the list
+        /// is caught as a number rather than by eye.
+        var checkChips: [UIView] { ShareModule.selectable.compactMap { chips[$0] } }
+
+        var checkTiles: [UIView] { SharePreset.all.compactMap { presetTiles[$0.id] } }
+
+        var checkControlsColumn: UIView { column }
+
+        var checkPanes: (controls: CGRect, bar: CGRect) {
+            (controls.frame, actionBar.superview === view ? actionBar.frame : .zero)
+        }
+    #endif
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -239,76 +258,41 @@ final class ShareCardViewController: UIViewController {
     }
 
     private func presetSection() -> UIView {
-        var items: [UIView] = SharePreset.all.map { preset in
-            let button = presetChip(preset)
-            presetButtons[preset.id] = button
-            return button
+        var tiles: [UIView] = SharePreset.all.map { preset in
+            let tile = ShareTile(kind: .preset(preset))
+            tile.addAction(
+                UIAction { [weak self] _ in self?.apply(preset) }, for: .touchUpInside)
+            presetTiles[preset.id] = tile
+            return tile
         }
-        items.append(surpriseChip())
-        return section(Localized.text("Presets"), [ShareFlowView(items: items)])
-    }
-
-    private func presetChip(_ preset: SharePreset) -> UIButton {
-        var config = UIButton.Configuration.tinted()
-        config.cornerStyle = .capsule
-        config.title = preset.title
-        config.subtitle = preset.tagline
-        config.image = UIImage(systemName: preset.symbolName)
-        config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(scale: .small)
-        config.imagePadding = Theme.Spacing.s
-        config.titleAlignment = .leading
-        config.contentInsets = NSDirectionalEdgeInsets(
-            top: Theme.Spacing.m, leading: Theme.Spacing.l, bottom: Theme.Spacing.m,
-            trailing: Theme.Spacing.l)
-        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
-            var attributes = $0
-            attributes.font = Theme.Ramp.font(.control)
-            return attributes
-        }
-        config.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
-            var attributes = $0
-            attributes.font = Theme.Ramp.font(.panelFootnote)
-            return attributes
-        }
-        let button = UIButton(configuration: config)
-        button.addAction(UIAction { [weak self] _ in self?.apply(preset) }, for: .touchUpInside)
-        return button
-    }
-
-    private func surpriseChip() -> UIButton {
-        var config = UIButton.Configuration.bordered()
-        config.cornerStyle = .capsule
-        config.title = ShareSurprise.title
-        config.image = UIImage(systemName: "die.face.5")
-        config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(scale: .small)
-        config.imagePadding = Theme.Spacing.s
-        config.contentInsets = NSDirectionalEdgeInsets(
-            top: Theme.Spacing.m, leading: Theme.Spacing.l, bottom: Theme.Spacing.m,
-            trailing: Theme.Spacing.l)
-        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
-            var attributes = $0
-            attributes.font = Theme.Ramp.font(.control)
-            return attributes
-        }
-        surpriseButton.configuration = config
-        surpriseButton.accessibilityHint = Localized.text("A different picture every roll")
-        surpriseButton.addAction(UIAction { [weak self] _ in self?.surprise() }, for: .touchUpInside)
-        return surpriseButton
+        let surprise = ShareTile(kind: .surprise)
+        surprise.accessibilityHint = Localized.text("A different picture every roll")
+        surprise.addAction(UIAction { [weak self] _ in self?.surprise() }, for: .touchUpInside)
+        surpriseTile = surprise
+        tiles.append(surprise)
+        presetGrid.set(tiles)
+        return section(Localized.text("Presets"), [presetGrid])
     }
 
     private func moduleSection() -> UIView {
-        let views = ShareModule.selectable.map { module -> ModuleChip in
-            let chip = ModuleChip(module: module)
-            chip.button.addAction(
-                UIAction { [weak self] _ in self?.press(module) }, for: .touchUpInside)
+        let views = ShareModule.selectable.map { module -> ShareModuleChip in
+            let chip = ShareModuleChip(module: module)
+            chip.addAction(UIAction { [weak self] _ in self?.press(module) }, for: .touchUpInside)
             chips[module] = chip
             return chip
         }
+        moduleFlow.set(views)
+        moduleReasons.font = Theme.Ramp.font(.panelFootnote)
+        moduleReasons.adjustsFontForContentSizeCategory = true
+        moduleReasons.textColor = Theme.Color.secondaryLabel
+        moduleReasons.numberOfLines = 0
+        moduleReasons.isHidden = true
         note.font = Theme.Ramp.font(.panelFootnote)
+        note.adjustsFontForContentSizeCategory = true
         note.textColor = Theme.Color.secondaryLabel
         note.numberOfLines = 0
         note.isHidden = true
-        return section(Localized.text("Modules"), [ShareFlowView(items: views), note])
+        return section(Localized.text("Modules"), [moduleFlow, moduleReasons, note])
     }
 
     private func lookSection() -> UIView {
@@ -318,7 +302,7 @@ final class ShareCardViewController: UIViewController {
         stylePicker.changesSelectionAsPrimaryAction = true
         stylePicker.contentHorizontalAlignment = .leading
         stylePicker.heightAnchor.constraint(
-            greaterThanOrEqualToConstant: ShareFlowView.minimumHit
+            greaterThanOrEqualToConstant: ShareModuleChip.minimumHeight
         ).isActive = true
         stylePicker.menu = styleMenu()
         dressPicker()
@@ -332,6 +316,7 @@ final class ShareCardViewController: UIViewController {
         moneyLabel.font = Theme.Ramp.font(.control)
         moneyLabel.textColor = Theme.Color.label
         moneySwitch.isOn = selection.money == .shown
+        moneySwitch.onTintColor = Theme.Color.accent
         moneySwitch.accessibilityLabel = ShareMoney.shown.title
         moneySwitch.addAction(
             UIAction { [weak self] _ in self?.moneyToggled() }, for: .valueChanged)
@@ -346,63 +331,84 @@ final class ShareCardViewController: UIViewController {
         return row
     }
 
+    /// One action leaves with the file — Save to Photos, wearing the accent — and the two that
+    /// only copy are quiet glass marks beside it, so a thumb finds one thing to press and the
+    /// other two without the three competing. A sheet too narrow for all three to sit in a row
+    /// at an accessibility size stacks them, each with its word back.
     private func buildActionBar() {
-        actionButtons = [
-            actionButton(Localized.text("Save to Photos"), "photo.badge.arrow.down") {
-                [weak self] in self?.saveToPhotos()
-            },
-            actionButton(Localized.text("Copy image"), "doc.on.doc") { [weak self] in
-                self?.copyImage()
-            },
-            actionButton(Localized.text("Copy caption"), "text.quote") { [weak self] in
-                self?.copyCaption()
-            },
-        ]
+        let save = actionButton(
+            Localized.text("Save to Photos"), "photo.badge.arrow.down", prominent: true
+        ) { [weak self] in self?.saveToPhotos() }
+        let image = actionButton(
+            Localized.text("Copy image"), "doc.on.doc", prominent: false
+        ) { [weak self] in self?.copyImage() }
+        let caption = actionButton(
+            Localized.text("Copy caption"), "text.quote", prominent: false
+        ) { [weak self] in self?.copyCaption() }
+        actionButtons = [save, image, caption]
         actionBar.axis = .horizontal
-        actionBar.distribution = .fillEqually
+        actionBar.distribution = .fill
         actionBar.alignment = .fill
         actionBar.spacing = Theme.Spacing.s
         for button in actionButtons { actionBar.addArrangedSubview(button) }
+        save.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        image.setContentHuggingPriority(.required, for: .horizontal)
+        caption.setContentHuggingPriority(.required, for: .horizontal)
         actionRule.backgroundColor = Theme.Color.separator
+        actionGround.isUserInteractionEnabled = false
     }
 
-    /// At ordinary sizes Save and Copy are pinned under the controls; at an accessibility size
-    /// three of them side by side would eat the screen, so they become the last rows of the list.
     private func dressActionBar() {
         let inline = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
         actionBar.removeFromSuperview()
+        actionGround.removeFromSuperview()
+        actionRule.removeFromSuperview()
         actionRule.isHidden = inline
+        actionGround.isHidden = inline
         actionBar.axis = inline ? .vertical : .horizontal
-        actionBar.distribution = inline ? .fill : .fillEqually
-        for button in actionButtons {
-            button.configuration?.imagePlacement = inline ? .leading : .top
-        }
+        actionBar.distribution = .fill
         if inline {
             column.addArrangedSubview(actionBar)
+            for button in actionButtons { button.configuration?.title = button.accessibilityLabel }
         } else {
-            view.insertSubview(actionBar, belowSubview: spinner)
+            for (index, button) in actionButtons.enumerated() {
+                button.configuration?.title = index == 0 ? button.accessibilityLabel : nil
+            }
+            view.insertSubview(actionGround, belowSubview: spinner)
+            view.insertSubview(actionRule, aboveSubview: actionGround)
+            view.insertSubview(actionBar, aboveSubview: actionRule)
         }
         view.setNeedsLayout()
     }
 
+    /// Save carries its word at every size; Copy wears its symbol alone where there is no room
+    /// for three words, and keeps the word as its accessibility label either way.
     private func actionButton(
-        _ title: String, _ symbol: String, _ handler: @escaping () -> Void
+        _ title: String, _ symbol: String, prominent: Bool, _ handler: @escaping () -> Void
     ) -> UIButton {
-        var config = UIButton.Configuration.tinted()
-        config.cornerStyle = .large
-        config.title = title
-        config.image = UIImage(systemName: symbol)
-        config.imagePlacement = .top
-        config.imagePadding = Theme.Spacing.xs
+        var config = Theme.Glass.buttonConfiguration(prominent: prominent)
+        config.cornerStyle = .capsule
+        config.image = UIImage(
+            systemName: symbol,
+            withConfiguration: UIImage.SymbolConfiguration(scale: .small))
+        config.imagePlacement = .leading
+        config.imagePadding = Theme.Spacing.s
         config.contentInsets = NSDirectionalEdgeInsets(
-            top: Theme.Spacing.s, leading: Theme.Spacing.xs, bottom: Theme.Spacing.s,
-            trailing: Theme.Spacing.xs)
-        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
-            var attributes = $0
-            attributes.font = Theme.Ramp.font(.control)
-            return attributes
+            top: Theme.Spacing.m, leading: Theme.Spacing.l, bottom: Theme.Spacing.m,
+            trailing: Theme.Spacing.l)
+        if !prominent {
+            config.title = nil
+            config.baseForegroundColor = Theme.Color.accent
+            config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
+                var attributes = $0
+                attributes.font = Theme.Ramp.font(.control)
+                return attributes
+            }
+        } else {
+            config.title = title
         }
         let button = UIButton(configuration: config)
+        button.accessibilityLabel = title
         button.addAction(UIAction { _ in handler() }, for: .touchUpInside)
         return button
     }
@@ -425,6 +431,8 @@ final class ShareCardViewController: UIViewController {
             })
         formatMenu.configuration?.title = selection.format.title
         formatMenu.configuration?.image = UIImage(systemName: selection.format.symbolName)
+        formatMenu.configuration?.preferredSymbolConfigurationForImage =
+            UIImage.SymbolConfiguration(pointSize: 17, weight: .medium)
         formatMenu.configuration?.imagePadding = Theme.Spacing.s
     }
 
@@ -509,18 +517,7 @@ final class ShareCardViewController: UIViewController {
     }
 
     private func rollDice() {
-        guard !UIAccessibility.isReduceMotionEnabled else { return }
-        UIView.animate(
-            withDuration: 0.16, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]
-        ) {
-            self.surpriseButton.transform = CGAffineTransform(rotationAngle: .pi / 12)
-        } completion: { _ in
-            UIView.animate(
-                withDuration: 0.22, delay: 0, options: [.curveEaseInOut, .beginFromCurrentState]
-            ) {
-                self.surpriseButton.transform = .identity
-            }
-        }
+        surpriseTile?.turn()
     }
 
     private func moneyToggled() {
@@ -566,22 +563,38 @@ final class ShareCardViewController: UIViewController {
         }
         dressPicker()
         dressPresets()
+        dressReasons(current)
         moneyLabel.text = selection.money.title
         moneySwitch.isOn = selection.money == .shown
         show(note: current.note)
         preview.accessibilityLabel = altText
     }
 
+    /// The modules the account has nothing for are named under the row in Core's own words, one a
+    /// line, because a sentence inside a capsule wraps the capsule into another row and a reason
+    /// read in a footnote is a reason read.
+    private func dressReasons(_ current: ShareFit) {
+        let lines = ShareModule.selectable.compactMap { module -> String? in
+            guard let reason = current.unavailable[module] else { return nil }
+            return "\(module.title): \(reason)"
+        }
+        let text = lines.joined(separator: "\n")
+        moduleReasons.text = text
+        moduleReasons.isHidden = text.isEmpty
+        moduleReasons.accessibilityLabel = text.isEmpty ? nil : text
+    }
+
     private var chipFacts: [ShareModule: String] { package.chipFacts }
 
     private func dressPresets() {
+        let shown = fit.shown
         for preset in SharePreset.all {
-            guard let button = presetButtons[preset.id] else { continue }
+            guard let tile = presetTiles[preset.id] else { continue }
             let reason = presetReason(preset)
-            button.isEnabled = reason == nil
-            button.configuration?.subtitle = reason ?? preset.tagline
-            button.accessibilityHint = reason
+            let isCurrent = reason == nil && preset.modules(for: selection.format, in: analytics) == shown
+            tile.apply(tagline: preset.tagline, reason: reason, current: isCurrent)
         }
+        surpriseTile?.apply(tagline: ShareSurprise.hint, reason: nil, current: false)
     }
 
     /// Why a preset is not on offer, in Core's own words: the one preset it can happen to is the
@@ -697,7 +710,9 @@ final class ShareCardViewController: UIViewController {
     }
 
     /// Save and Copy stay where the thumb is whatever the controls above them are doing: the bar
-    /// takes its height from its buttons, so a larger type size grows it instead of cutting it.
+    /// takes its height from its buttons, so a larger type size grows it instead of cutting it,
+    /// and it stands on glass with a hairline over it so the list scrolling behind ends at a
+    /// surface rather than under loose buttons.
     private func layoutActionBar() {
         let pane = controls.frame
         let width = pane.width - 2 * Self.inset
@@ -705,13 +720,19 @@ final class ShareCardViewController: UIViewController {
         let fitted = actionBar.systemLayoutSizeFitting(
             CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
             withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
-        let height = max(ShareFlowView.minimumHit, fitted.height.rounded(.up))
+        let height = max(ShareModuleChip.minimumHeight, fitted.height.rounded(.up))
         let barHeight = height + 2 * Theme.Spacing.s
-        actionRule.frame = CGRect(x: pane.minX, y: pane.maxY - barHeight, width: pane.width, height: 1 / max(1, traitCollection.displayScale))
+        let hairline = 1 / max(1, traitCollection.displayScale)
+        actionGround.frame = CGRect(
+            x: pane.minX, y: pane.maxY - barHeight, width: pane.width,
+            height: view.bounds.maxY - (pane.maxY - barHeight))
+        actionRule.frame = CGRect(
+            x: pane.minX, y: pane.maxY - barHeight, width: pane.width, height: hairline)
         actionBar.frame = CGRect(
             x: pane.minX + Self.inset, y: pane.maxY - barHeight + Theme.Spacing.s, width: width,
             height: height)
-        controls.frame = CGRect(x: pane.minX, y: pane.minY, width: pane.width, height: pane.height - barHeight)
+        controls.frame = CGRect(
+            x: pane.minX, y: pane.minY, width: pane.width, height: pane.height - barHeight)
     }
 
     private func layoutPreview() {
@@ -725,7 +746,7 @@ final class ShareCardViewController: UIViewController {
         let width = scrolls ? box.width : min(box.width, box.height / aspect)
         let height = width * aspect
         let x = Self.inset + (box.width - width) / 2
-        let y = Self.inset
+        let y = scrolls ? Self.inset : Self.inset + max(0, (box.height - height) / 2)
         preview.frame = CGRect(x: x, y: y, width: width.rounded(), height: height.rounded())
         previewScroll.contentSize = CGSize(
             width: previewScroll.bounds.width,
@@ -861,39 +882,3 @@ final class ShareCardViewController: UIViewController {
     }
 }
 
-/// One module's switch and the one value that module would put in the picture, drawn beside it:
-/// the count of models, the busiest hour, the share of the work. Core decides the value, so the
-/// chip only shows it — dim, in tabular digits — or leaves it out entirely when there is none.
-private final class ModuleChip: UIStackView {
-    let button: ShareChipButton
-    private let fact = UILabel()
-
-    init(module: ShareModule) {
-        button = ShareChipButton(module: module)
-        super.init(frame: .zero)
-        axis = .horizontal
-        alignment = .center
-        spacing = Theme.Spacing.xs
-        fact.textColor = Theme.Color.secondaryLabel
-        fact.numberOfLines = 1
-        fact.lineBreakMode = .byTruncatingTail
-        fact.setContentHuggingPriority(.required, for: .horizontal)
-        fact.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        fact.isAccessibilityElement = false
-        fact.isHidden = true
-        addArrangedSubview(button)
-        addArrangedSubview(fact)
-    }
-
-    @available(*, unavailable) required init(coder: NSCoder) { fatalError() }
-
-    var factText: String? { fact.isHidden ? nil : fact.text }
-
-    func apply(_ state: ShareFit.ChipState, unavailable: Bool, fact text: String?) {
-        button.apply(state, unavailable: unavailable)
-        fact.font = Theme.Ramp.font(.panelFootnote).monospacedDigits()
-        fact.text = text
-        fact.isHidden = text?.isEmpty ?? true
-        button.accessibilityValue = text
-    }
-}
