@@ -26,7 +26,8 @@ final class BrainGistView: UIView {
     static let rowHeight: CGFloat = 34
     static let sideInset: CGFloat = 14
     private static let titleHeight: CGFloat = 20
-    private static let inviteHeight: CGFloat = 52
+    private static let inviteHeight: CGFloat = 96
+    private static let inviteLineHeight: CGFloat = 48
     private static let inviteGap: CGFloat = 12
 
     override init(frame: CGRect) {
@@ -151,19 +152,22 @@ final class BrainGistView: UIView {
         rebuildElements()
     }
 
-    /// The offer under the stages: its words on the left, its two presses at the right end.
+    /// The offer under the stages: its words on a line of their own, whole, and its two presses
+    /// under them at the right end, because a phone's width beside both presses cut the sentence
+    /// to its first three words.
     private func layoutInvite(y: CGFloat, inset: CGFloat, inner: CGFloat) {
         guard invites else {
             inviteRect = .zero
             return
         }
         inviteRect = CGRect(x: inset, y: y, width: inner, height: Self.inviteHeight)
+        let presses = inviteRect.maxY - (Self.inviteHeight - Self.inviteLineHeight) / 2
         let later = inviteLater.sizeThatFits(CGSize(width: inner, height: 44))
         let go = inviteGo.sizeThatFits(CGSize(width: inner, height: 44))
         inviteLater.frame = CGRect(
-            x: inviteRect.maxX - 4 - later.width, y: inviteRect.midY - 22, width: later.width, height: 44)
+            x: inviteRect.maxX - 4 - later.width, y: presses - 22, width: later.width, height: 44)
         inviteGo.frame = CGRect(
-            x: inviteLater.frame.minX - 2 - go.width, y: inviteRect.midY - go.height / 2, width: go.width, height: go.height)
+            x: inviteLater.frame.minX - 2 - go.width, y: presses - go.height / 2, width: go.width, height: go.height)
     }
 
     private func drawInvite() {
@@ -174,12 +178,12 @@ final class BrainGistView: UIView {
         Theme.Color.special.withAlphaComponent(0.28).setStroke()
         shape.lineWidth = 1
         shape.stroke()
-        let mid = inviteRect.midY
+        let mid = inviteRect.minY + Self.inviteLineHeight / 2 + 2
         let x = inviteRect.minX + 12
         let markWidth = drawLine(NeuralGistWords.mark, .rowTitleStrong, Theme.Color.special, x: x, midY: mid, maxWidth: 30)
         _ = drawLine(
             YourModelSetupWords.inviteTitle, .rowTitle, Theme.Color.label, x: x + markWidth + 8, midY: mid,
-            maxWidth: max(inviteGo.frame.minX - x - markWidth - 16, 40))
+            maxWidth: max(inviteRect.maxX - x - markWidth - 20, 40))
     }
 
     private func rebuildElements() {
