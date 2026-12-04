@@ -103,6 +103,7 @@ extension DeviceStores {
             #expect(YourModelSetup.base("http://127.0.0.1:8081/v1/chat/completions") == "http://127.0.0.1:8081")
             #expect(YourModelSetup.base("localhost") == "http://localhost:11434")
             #expect(YourModelSetup.base("arch.tail1234.ts.net:8081") == "http://arch.tail1234.ts.net:8081")
+            #expect(YourModelSetup.base("arch:8081") == "http://arch:8081")
             #expect(YourModelSetup.base("https://api.openai.com/v1") == nil)
             #expect(YourModelSetup.base("") == nil)
             #expect(YourModelSetup.base("http://user:pw@10.0.0.2:8080") == nil)

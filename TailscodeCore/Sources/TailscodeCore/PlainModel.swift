@@ -33,7 +33,7 @@ public enum PlainModel {
     static func isPrivate(host: String) -> Bool {
         let bare = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
         if bare == "localhost" || bare.hasSuffix(".localhost") || bare.hasSuffix(".local")
-            || bare.hasSuffix(".ts.net")
+            || bare.hasSuffix(".ts.net") || isMachineName(bare)
         {
             return true
         }
@@ -48,6 +48,14 @@ public enum PlainModel {
         case (100, 64...127): return true
         default: return false
         }
+    }
+
+    /// A machine called by its bare name (`arch`, `macbook`), the way servers are often saved: a
+    /// name without a dot is only ever answered on the person's own network, by the hosts file,
+    /// mDNS, the tailnet's MagicDNS or the network's own search domain, never by the internet.
+    private static func isMachineName(_ host: String) -> Bool {
+        !host.isEmpty && !host.contains(".") && !host.contains(":") && Int(host) == nil
+            && host.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" }
     }
 
     private static func isPrivate(v6 host: String) -> Bool {

@@ -8,7 +8,7 @@ import Testing
         "http://127.0.0.1:8080/v1", "http://localhost:11434/v1", "https://studio.local/v1",
         "http://192.168.1.197:8080/v1/", "http://10.0.0.5/v1", "http://172.16.4.2/v1",
         "http://100.101.102.103:8080/v1", "http://arch.tail1234.ts.net:8080/v1", "http://[::1]:8080/v1",
-        "http://[fd7a:115c:a1e0::1]:8080/v1",
+        "http://[fd7a:115c:a1e0::1]:8080/v1", "http://arch:8081/v1", "http://macbook-pro:11434/v1",
     ])
     func aMachineOrNetworkThePersonOwnsIsAllowed(address: String) {
         #expect(PlainModel.endpoint(address) != nil)
