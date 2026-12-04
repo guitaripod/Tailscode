@@ -399,6 +399,7 @@ public struct ImageGenEnhancer: Sendable {
             "max_tokens": 1600,
             "stream": true,
             "chat_template_kwargs": ["enable_thinking": false],
+            "reasoning_effort": "none",
         ]
         var request = URLRequest(url: url)
         request.httpMethod = "POST"

@@ -223,6 +223,8 @@ struct ShippedRankingTests {
         #expect(ShippedAsk.make(query: "x", rows: Array(rows.prefix(1))) == nil)
         let body = try #require(try JSONSerialization.jsonObject(with: ask.body(model: "pennyroyal")) as? [String: Any])
         #expect(body["model"] as? String == "pennyroyal")
+        #expect(body["reasoning_effort"] as? String == "none")
+        #expect((body["chat_template_kwargs"] as? [String: Bool])?["enable_thinking"] == false)
     }
 
     @Test("its numbers are checked: a number that names no commit is dropped, and no pick changes nothing")

@@ -153,6 +153,14 @@ struct NeuralGistTests {
         #expect(!ask.system.contains("Write the title"))
     }
 
+    @Test func theAskTurnsThinkingOffForEveryServer() throws {
+        let ask = try #require(G.ask(G.model(), answer: "All shipped."))
+        let body = try #require(try JSONSerialization.jsonObject(with: ask.body(model: "qwen3.5:4b")) as? [String: Any])
+        #expect(body["reasoning_effort"] as? String == "none")
+        #expect((body["chat_template_kwargs"] as? [String: Bool])?["enable_thinking"] == false)
+        #expect((body["response_format"] as? [String: String])?["type"] == "json_object")
+    }
+
     @Test func aRunningTurnSaysSoAndSendsNoAnswer() throws {
         let ask = try #require(G.ask(G.model(running: true), answer: "ignored"))
         #expect(ask.running)
@@ -422,6 +430,7 @@ struct NeuralGistTests {
             #"{"error":{"code":400,"message":"the request exceeds the available context size, try increasing it","type":"exceed_context_size_error"}}"#,
             #"{"object":"error","message":"This model's maximum context length is 8192 tokens. However, you requested 9000 tokens."}"#,
             #"{"object":"error","message":"The input (9000 tokens) is longer than the model's context length (8192 tokens)."}"#,
+            #"{"error":{"message":"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in settings, or use a model with a longer context length","type":"invalid_request_error","param":null,"code":null}}"#,
         ]
         for body in full { #expect(NeuralGistTooLong.says(Data(body.utf8)), "\(body)") }
         #expect(!NeuralGistTooLong.says(Data(#"{"error":{"message":"Loading model"}}"#.utf8)))

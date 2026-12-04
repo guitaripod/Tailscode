@@ -10,7 +10,8 @@ public struct NeuralGistTooLong: Error, Equatable {
 
     /// Whether an error body is a server's way of saying the context is full: llama.cpp's "Context
     /// size has been exceeded" or "exceeds the available context size", vLLM's "maximum context
-    /// length", SGLang's "longer than the model's context length".
+    /// length", SGLang's "longer than the model's context length", Ollama's "longer than the context
+    /// length currently available" (its 4096 tokens on a GPU under 24 GB).
     public static func says(_ body: Data) -> Bool {
         let text = String(decoding: body.prefix(2_000), as: UTF8.self).lowercased()
         guard text.contains("context") else { return false }

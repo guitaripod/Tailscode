@@ -414,6 +414,7 @@ public enum YourModelProving {
         let written = ImageGenBrief.stripThinking(text).trimmingCharacters(in: .whitespacesAndNewlines)
         guard let firstAt, !written.isEmpty else { throw ImageGenEnhancer.Failure.unreadable }
         return YourModelProof(
+            "reasoning_effort": "none",
             firstWord: firstAt.timeIntervalSince(started),
             perSecond: rate(pieces: counted.tokens ?? pieces, from: firstAt, to: finished), text: written)
     }
