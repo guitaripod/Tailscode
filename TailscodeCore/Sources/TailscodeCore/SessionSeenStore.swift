@@ -80,12 +80,14 @@ public enum SessionSeenStore {
         let now = Date().timeIntervalSince1970
         for sessionID in sessionIDs { seen[sessionID] = now }
         defaults.set(trimmed(seen), forKey: seenKey)
-        for sessionID in sessionIDs {
-            MarkIntentStore.note(
-                sessionID: sessionID, profileID: SessionOwners.profile(of: sessionID), mark: .read,
-                on: true)
-            DeskLooks.note(sessionID)
-        }
+        let at = Date(timeIntervalSince1970: now)
+        MarkIntentStore.note(
+            sessionIDs.map {
+                MarkIntent(
+                    sessionID: $0, profileID: SessionOwners.profile(of: $0), mark: .read, on: true,
+                    at: at)
+            })
+        for sessionID in sessionIDs { DeskLooks.note(sessionID) }
         StoreNotice.post(didMark)
     }
 
@@ -97,8 +99,13 @@ public enum SessionSeenStore {
         defaults.set(seen, forKey: seenKey)
         MarkIntentStore.note(
             sessionID: sessionID, profileID: SessionOwners.profile(of: sessionID), mark: .read,
-            on: false)
+            on: false, updatedAt: updatedAt)
         StoreNotice.post(didMark)
+    }
+
+    /// The time every chat without a mark of its own is judged against.
+    static func baseline() -> Double {
+        defaults.double(forKey: baselineKey)
     }
 
     /// Every mark this device holds, by the clock it was made on.

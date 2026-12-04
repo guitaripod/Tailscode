@@ -26,10 +26,13 @@ public struct MarkIntent: Codable, Hashable, Sendable {
     /// decided, and an old decision offered to a server that never heard of it would otherwise be
     /// past its lifetime the moment it was written. Nil on an intent written before this existed.
     public let noted: Date?
+    /// When the conversation last changed, for a read mark kept by a server that does not hold
+    /// the conversation and so cannot see it move. Nil when the press did not know.
+    public let updatedAt: Date?
 
     public init(
         sessionID: String, profileID: String?, mark: SessionMark, on: Bool, at: Date = Date(),
-        noted: Date? = Date()
+        noted: Date? = Date(), updatedAt: Date? = nil
     ) {
         self.sessionID = sessionID
         self.profileID = profileID
@@ -37,6 +40,7 @@ public struct MarkIntent: Codable, Hashable, Sendable {
         self.on = on
         self.at = at
         self.noted = noted
+        self.updatedAt = updatedAt
     }
 
     var key: String { "\(sessionID)\u{1}\(mark.rawValue)" }
@@ -46,7 +50,8 @@ public struct MarkIntent: Codable, Hashable, Sendable {
         switch mark {
         case .pinned: return SessionMarkChange(pinned: on, at: at)
         case .archived: return SessionMarkChange(archived: on, at: at)
-        case .read: return SessionMarkChange(read: on ? .seen : .unread, at: at)
+        case .read:
+            return SessionMarkChange(read: on ? .seen : .unread, at: at, updatedAt: updatedAt)
         }
     }
 }
@@ -73,13 +78,27 @@ public enum MarkIntentStore {
     /// same mark of the same conversation — the last press is the one the server has to hear.
     public static func note(
         sessionID: String, profileID: String? = nil, mark: SessionMark, on: Bool,
-        at: Date = Date()
+        at: Date = Date(), updatedAt: Date? = nil
     ) {
-        let intent = MarkIntent(
-            sessionID: sessionID, profileID: profileID, mark: mark, on: on, at: at)
+        note([
+            MarkIntent(
+                sessionID: sessionID, profileID: profileID, mark: mark, on: on, at: at,
+                updatedAt: updatedAt)
+        ])
+    }
+
+    /// Records many decisions in one write. Marking a few hundred chats read one note at a time
+    /// re-encoded and rewrote the whole list for each, which held the main thread for seconds.
+    public static func note(_ intents: [MarkIntent]) {
+        guard !intents.isEmpty else { return }
+        var newest: [String: MarkIntent] = [:]
+        var order: [String] = []
+        for intent in intents {
+            if newest.updateValue(intent, forKey: intent.key) == nil { order.append(intent.key) }
+        }
         lock.lock()
-        var list = load().filter { $0.key != intent.key }
-        list.append(intent)
+        var list = load().filter { newest[$0.key] == nil }
+        list.append(contentsOf: order.compactMap { newest[$0] })
         if list.count > capacity { list.removeFirst(list.count - capacity) }
         store(list)
         lock.unlock()

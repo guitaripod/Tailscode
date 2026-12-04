@@ -13,12 +13,14 @@ public enum SessionMarks {
     public static func reconcile(with entries: [SessionEntry]) {
         guard !entries.isEmpty else { return }
         SessionOwners.remember(entries)
+        MarkKeepers.learn(entries)
         SavedChatStore.reconcile(with: entries)
         let reporting = entries.filter { $0.session.reportsMarks }
         offerLocalDecisions(toProfiles: Set(reporting.map(\.profileID)))
         reconcilePins(reporting)
         reconcileArchive(reporting)
         reconcileReads(entries)
+        SessionMarkSync.shared.lookUpReads(entries)
     }
 
     /// A decision older than any a person could have made, which a server applies only to a mark
@@ -106,13 +108,20 @@ public enum SessionMarks {
     }
 
     private static func reconcileReads(_ entries: [SessionEntry]) {
+        let local = SessionSeenStore.values()
+        let baseline = SessionSeenStore.baseline()
         let reports = entries.compactMap { entry -> (sessionID: String, readAt: Double)? in
-            entry.session.readAt.map { (entry.session.id, $0.timeIntervalSince1970) }
+            guard let readAt = entry.session.readAt?.timeIntervalSince1970 else { return nil }
+            guard
+                !MarkReconcile.alreadyRead(
+                    local: local[entry.session.id], readAt: readAt,
+                    updatedAt: entry.session.updatedAt.timeIntervalSince1970, baseline: baseline)
+            else { return nil }
+            return (entry.session.id, readAt)
         }
         guard !reports.isEmpty else { return }
         let changes = MarkReconcile.reads(
-            local: SessionSeenStore.values(), reports: reports,
-            held: MarkIntentStore.holding(.read))
+            local: local, reports: reports, held: MarkIntentStore.holding(.read))
         SessionSeenStore.adopt(changes)
     }
 }
@@ -191,6 +200,16 @@ enum MarkReconcile {
     /// The read marks to take from the server: those it holds that differ from this device's, for
     /// conversations nobody here has an undelivered decision about. The server's clock is the
     /// one a chat's last change is read on, so its time is taken over this device's own.
+    /// Whether a server's read mark would only tell the device what its baseline already says.
+    /// The device keeps its newest marks and judges every other chat by the baseline; a server
+    /// keeps them all, and taking each old one back every listing grew the record past its bound
+    /// and trimmed the same marks off again, hundreds of writes each time a listing landed.
+    static func alreadyRead(local: Double?, readAt: Double, updatedAt: Double, baseline: Double)
+        -> Bool
+    {
+        local == nil && baseline > 0 && readAt <= baseline && updatedAt <= readAt + 1
+    }
+
     static func reads(
         local: [String: Double], reports: [(sessionID: String, readAt: Double)], held: Set<String>
     ) -> [String: Double] {

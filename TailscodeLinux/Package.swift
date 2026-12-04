@@ -221,7 +221,7 @@ enum Kit {
     /// 0.72.0 says when an agent's key is the other way in beside its own sign-in.
     /// 0.74.1 reads a terminal's pty on Linux as bytes rather than as text, so a replay that is
     /// not valid UTF-8 — or a frame cut in two mid-character — no longer traps the process.
-    static let version = Version(0, 74, 1)
+    static let version = Version(0, 78, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

@@ -167,7 +167,7 @@ enum Kit {
     /// and retries a read that failed rather than waiting to be reopened.
     /// 0.76.0 asks only for what is new after the newest message a chat holds, so a reopen of a
     /// long conversation costs one small request instead of the whole transcript.
-    static let version = Version(0, 76, 1)
+    static let version = Version(0, 78, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""
