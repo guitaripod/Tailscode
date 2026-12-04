@@ -278,7 +278,7 @@ extension SelfTest {
             throw SelfTestFailure("quiet agent line")
         }
         let aWeekOn = read.addingTimeInterval(604_800)
-        guard StatusFacts.liveDetail(todoAgent, at: aWeekOn, under: .going).hasSuffix("10081m 35s")
+        guard StatusFacts.liveDetail(todoAgent, at: aWeekOn, under: .going).hasSuffix("168h 01m")
         else { throw SelfTestFailure("a line under work still open stopped counting") }
         let held = StatusFacts.liveDetail(todoAgent, at: aWeekOn, under: .over(at: nil))
         guard held.hasSuffix("1m 35s") else {
@@ -400,7 +400,7 @@ extension SelfTest {
             throw SelfTestFailure("a live card's line: \(drawn(call, at: now, in: context))")
         }
         let counting = drawn(call, at: aWeekOn, in: context)
-        guard counting.hasSuffix("10084m 12s") else {
+        guard counting.hasSuffix("168h 04m") else {
             throw SelfTestFailure("a card under a running call stopped counting: \(counting)")
         }
 
