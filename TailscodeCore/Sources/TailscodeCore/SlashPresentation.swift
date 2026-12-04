@@ -62,7 +62,7 @@ public enum CommandCatalogGrouping {
 
     public static func sourceTitle(_ source: AgentCommand.Source) -> String {
         switch source {
-        case .builtin: return Localized.text("Built in")
+        case .builtin, .agent: return Localized.text("Built in")
         case .user: return Localized.text("Yours")
         case .project: return Localized.text("This project")
         case .plugin: return Localized.text("Plugins")

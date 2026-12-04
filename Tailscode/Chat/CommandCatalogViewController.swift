@@ -125,21 +125,17 @@ final class CommandCatalogViewController: UIViewController {
             snapshot.appendSections([group])
             snapshot.appendItems(recents, toSection: group)
         }
-        for source in sourceOrder {
+        for source in CommandCatalogGrouping.sourceOrder {
             let members = commands
                 .filter { $0.source == source && !recents.contains($0) }
                 .sorted { $0.name < $1.name }
             guard !members.isEmpty else { continue }
-            let group = Group(id: source.rawValue, name: Self.sourceName(source))
+            let group = Group(id: source.rawValue, name: CommandCatalogGrouping.sourceTitle(source))
             snapshot.appendSections([group])
             snapshot.appendItems(members, toSection: group)
         }
         dataSource.apply(snapshot, animatingDifferences: false)
         contentUnavailableConfiguration = commands.isEmpty ? emptyCatalog : nil
-    }
-
-    private var sourceOrder: [AgentCommand.Source] {
-        [.builtin, .project, .user, .plugin, .skill, .mcp, .custom]
     }
 
     private var emptyCatalog: UIContentUnavailableConfiguration {
@@ -183,18 +179,6 @@ final class CommandCatalogViewController: UIViewController {
         let parts = [command.details, command.scope]
             .compactMap { $0?.isEmpty == false ? $0 : nil }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
-
-    private static func sourceName(_ source: AgentCommand.Source) -> String {
-        switch source {
-        case .builtin: return String(localized: "Built in")
-        case .user: return String(localized: "Yours")
-        case .project: return String(localized: "This project")
-        case .plugin: return String(localized: "Plugins")
-        case .mcp: return String(localized: "MCP servers")
-        case .skill: return String(localized: "Skills")
-        case .custom: return String(localized: "Other")
-        }
     }
 
     @objc private func close() { dismiss(animated: true) }
