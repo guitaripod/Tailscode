@@ -274,6 +274,10 @@ extension ChatViewController {
             case "party", "partyedit":
                 DialTour.fillParty()
                 presentParty(editing: parts[0] == "partyedit")
+            case "partynews":
+                DialTour.fillParty()
+                ModelNewsDemo.plant(on: contextID)
+                presentParty()
             case "fleetparty", "fleetpartykeep":
                 DialTour.fillFleetParty(localLevel: parts[0] == "fleetpartykeep" ? .keep : .server)
                 presentParty()

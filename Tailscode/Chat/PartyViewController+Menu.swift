@@ -239,3 +239,43 @@ extension PartyViewController: UIDropInteractionDelegate {
         session.localDragSession?.items.lazy.compactMap { $0.localObject as? PartyRecent }.first
     }
 }
+
+extension PartyViewController {
+    /// The news changed under the sheet: a line went or came, so the sheet's height goes with it.
+    func newsChanged() {
+        let before = newsCard.lines.count
+        reload()
+        guard newsCard.lines.count != before, let sheet = sheetPresentationController else { return }
+        sheet.animateChanges { sheet.invalidateDetents() }
+    }
+
+    /// What a press on a news line does. A swap and a refill are dealt with once pressed, so the
+    /// line goes; a take leaves it to the model being used, which retires it, so a move to another
+    /// server that is cancelled keeps the news.
+    func pressNews(_ line: ModelNewsLine, _ action: ModelNewsLine.Action) {
+        switch action {
+        case .take(let pick):
+            guard let selection = pick.selection else { return }
+            Theme.Haptics.success()
+            guard pick.isElsewhere else {
+                actions.takeModel(selection)
+                dismiss(animated: true)
+                return
+            }
+            dismiss(animated: true) { [actions] in actions.takeElsewhere(pick) }
+        case .swap(let slot, _, _):
+            action.applyToParty()
+            ModelNews.dismiss(line.id)
+            Theme.Haptics.success()
+            toast(Localized.text("%@ is in slot %lld", line.title, slot + 1))
+        case .place(let preset, let home):
+            ModelNews.dismiss(line.id)
+            PartyAdding.add(
+                preset, home: home, cards: { [weak self] in self?.cards ?? [] }, from: self,
+                say: { [weak self] in self?.toast($0) })
+        case .refill(let slot):
+            ModelNews.dismiss(line.id)
+            fill(slot: slot)
+        }
+    }
+}

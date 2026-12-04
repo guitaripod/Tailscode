@@ -38,7 +38,7 @@ final class PartyViewController: UIViewController {
 
     private let sources: () -> [ModelSource]
     let aim: () -> PartyAim
-    private let actions: Actions
+    let actions: Actions
     private(set) var isArranging: Bool
     private(set) var cards: [PartyCard] = []
     private(set) var currentSources: [ModelSource] = []
@@ -52,6 +52,7 @@ final class PartyViewController: UIViewController {
     private let grid = UIStackView()
     private var cardViews: [PartyCardView] = []
     private let browseFooter = UIStackView()
+    let newsCard = PartyNewsCard()
     private let recentBox = UIStackView()
     private let recentLabel = UILabel()
     private let editFooter = UILabel()
@@ -117,6 +118,11 @@ final class PartyViewController: UIViewController {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.reload() }
         }
+        NotificationCenter.default.addObserver(
+            forName: ModelNews.didChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.newsChanged() }
+        }
         reload()
         syncMode()
     }
@@ -126,6 +132,7 @@ final class PartyViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         MidgarSignals.noteScreen("party")
+        ModelNews.markSeen()
         becomeFirstResponder()
     }
 
@@ -149,7 +156,8 @@ final class PartyViewController: UIViewController {
         column.alignment = .fill
         column.spacing = Theme.Spacing.m
         column.translatesAutoresizingMaskIntoConstraints = false
-        [headerRow(), grid, browseFooter, editFooter].forEach(column.addArrangedSubview)
+        newsCard.onPress = { [weak self] line, action in self?.pressNews(line, action) }
+        [headerRow(), newsCard, grid, browseFooter, editFooter].forEach(column.addArrangedSubview)
         scroll.addSubview(column)
         NSLayoutConstraint.activate([
             scroll.topAnchor.constraint(equalTo: view.topAnchor),
@@ -308,6 +316,12 @@ final class PartyViewController: UIViewController {
         countLabel.accessibilityLabel = countLabel.text
         recents = PartyReading.recents(slots: slots, sources: currentSources)
         rebuildRecents()
+        newsCard.show(
+            PartyInputs(
+                sources: currentSources, model: reading.model, effort: reading.effort,
+                agentOptions: reading.agentOptions
+            ).news())
+        newsCard.isHidden = isArranging || newsCard.lines.isEmpty
     }
 
     private func rebuildRecents() {
@@ -339,6 +353,7 @@ final class PartyViewController: UIViewController {
         editButton.configuration = config
         browseFooter.isHidden = isArranging
         editFooter.isHidden = !isArranging
+        newsCard.isHidden = isArranging || newsCard.lines.isEmpty
         for (view, card) in zip(cardViews, cards) {
             view.render(card, editing: isArranging, busy: aim().isBusy)
         }

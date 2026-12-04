@@ -124,6 +124,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         coordinator?.collectWaitingHandoff()
         PushRegistrar.reregisterIfNeeded()
         UpdateMonitor.checkIfDue()
+        ModelNewsSweep.cameForward()
         HapticEngine.shared.prepare()
         CommitSpotlight.cameForward(sources: GitPanelSources.sources)
         #if DEBUG

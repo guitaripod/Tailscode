@@ -60,6 +60,9 @@ final class ModelDialPill: UIView {
     private let effortLabel = UILabel()
     private let meter = EffortMeterView()
     private let row = UIStackView()
+    /// A spark on the model's half while a server has news about a model no surface has shown yet
+    /// (`ModelNews.hasUnseen`); opening the party shows it and puts the spark out.
+    private let spark = UIView()
     private var slotWidth: NSLayoutConstraint!
     private var presenter: EffortRailPresenter?
     private var scrub: EffortScrub?
@@ -208,7 +211,38 @@ final class ModelDialPill: UIView {
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
             (view: ModelDialPill, _) in view.render()
         }
+        buildSpark()
         render()
+    }
+
+    private func buildSpark() {
+        spark.isUserInteractionEnabled = false
+        spark.layer.cornerRadius = 3.5
+        spark.layer.shadowOpacity = 0.8
+        spark.layer.shadowRadius = 3
+        spark.layer.shadowOffset = .zero
+        spark.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(spark)
+        NSLayoutConstraint.activate([
+            spark.widthAnchor.constraint(equalToConstant: 7),
+            spark.heightAnchor.constraint(equalToConstant: 7),
+            spark.topAnchor.constraint(equalTo: topAnchor, constant: 3),
+            spark.trailingAnchor.constraint(equalTo: modelButton.trailingAnchor, constant: -1),
+        ])
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(newsChanged), name: ModelNews.didChange, object: nil)
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: ModelDialPill, _) in
+            view.newsChanged()
+        }
+        newsChanged()
+    }
+
+    @objc private func newsChanged() {
+        let waiting = ModelNews.hasUnseen()
+        spark.isHidden = !waiting
+        spark.backgroundColor = Theme.Color.accent
+        spark.layer.shadowColor = Theme.Color.accent.resolvedColor(with: traitCollection).cgColor
+        modelButton.accessibilityHint = waiting ? Localized.text("A server has news about your models") : nil
     }
 
     private func render() {

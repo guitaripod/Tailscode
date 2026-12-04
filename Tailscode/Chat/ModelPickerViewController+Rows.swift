@@ -232,6 +232,15 @@ extension ModelPickerViewController {
             }
             text.append(NSAttributedString(string: part, attributes: [.font: font, .foregroundColor: color]))
         }
+        if row.isNew {
+            text.append(
+                NSAttributedString(
+                    string: Localized.text("New").uppercased(),
+                    attributes: [
+                        .font: UIFont.systemFont(ofSize: font.pointSize * 0.85, weight: .heavy),
+                        .foregroundColor: Theme.Color.accent, .kern: 0.6,
+                    ]))
+        }
         if let wall = row.wall { add(QuotaSurface.rowNote(wall), Theme.Color.danger) }
         if !row.detail.isEmpty {
             add(row.detail, row.isAuto ? Theme.Color.secondaryLabel : Theme.Color.tertiaryLabel)
@@ -258,6 +267,7 @@ extension ModelPickerViewController {
     /// so everything the row knows is spoken whether or not it fitted.
     private static func spoken(_ row: ModelChooserRow) -> String {
         var parts = [row.title]
+        if row.isNew { parts.append(Localized.text("Newer than models you use")) }
         if !row.detail.isEmpty { parts.append(row.detail) }
         if let wall = row.wall { parts.append(QuotaSurface.bannerBody(wall)) }
         parts += row.facts.map(\.label)
