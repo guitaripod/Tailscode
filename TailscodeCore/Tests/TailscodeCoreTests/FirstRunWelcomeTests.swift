@@ -49,6 +49,7 @@ struct EmptyWelcomeTests {
         #expect(welcome.secondary.map(\.title) == ["Paste a link", "Try the demo"])
         #expect(welcome.actions.count == 3)
         #expect(welcome.actions.allSatisfy { !$0.help.isEmpty })
+        #expect(welcome.agents.map(\.agent) == [.claudeCode, .openCode, .omp])
     }
 
     @Test("the demo is not offered again while the demo is what the app holds")
@@ -68,6 +69,7 @@ struct EmptyWelcomeTests {
             #expect(fix.intent == .openTailscale)
             #expect(fix.title == reading.actionTitle)
             #expect(welcome.primary.intent == .setUpMachine)
+            #expect(welcome.agents.isEmpty)
         }
     }
 
@@ -89,6 +91,7 @@ struct EmptyWelcomeTests {
         #expect(welcome.secondary.isEmpty)
         #expect(welcome.step.fix == nil)
         #expect(welcome.step.title == "Claude is signed out on Studio")
+        #expect(welcome.agents.isEmpty)
     }
 
     @Test("the sidebar says the same thing about an empty list on every desk")
@@ -139,7 +142,7 @@ struct FirstRunOfferTests {
         #expect(await recorder.probes.isEmpty)
         #expect(await recorder.saves.isEmpty)
         let held = await flow.snapshot
-        #expect(held.way == .choosing)
+        #expect(held.way == .install)
         #expect(held.link == nil)
         #expect(held.clipboard?.host == "studio.tail1234.ts.net")
         #expect(FirstRunPlan.make(held).offer?.detail == "Studio · studio.tail1234.ts.net:4098")
@@ -251,7 +254,7 @@ struct FirstRunFixtureTests {
 
     @Test("the add-another mode never says Tailscale is missing and offers no demo and no Later")
     func addingIsNotFirstRun() throws {
-        let fixture = try #require(FirstRunFixtures.state(named: "machine-asking+add", platform: .mac))
+        let fixture = try #require(FirstRunFixtures.state(named: "machine-known+add", platform: .mac))
         let plan = FirstRunPlan.make(fixture)
         #expect(plan.rows.map(\.id) == [.machine, .connected])
         #expect(plan.demo == nil)

@@ -77,6 +77,13 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
 
     var drawnTexts: [String] { Self.texts(in: window.contentView) }
 
+    /// The window as it stands, as PNG bytes, whether or not it is on a screen.
+    var png: Data? {
+        guard let content = window.contentView else { return nil }
+        content.layoutSubtreeIfNeeded()
+        return MacShot.png(of: content, over: window.backgroundColor)
+    }
+
     var windowTitle: String { window.title }
 
     /// The button Return presses, when there is one on screen, and whether it can be pressed.
@@ -143,6 +150,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
             offersDemo: !ServerDirectory.shared.isDemoMode,
             profiles: { await MainActor.run { realProfiles } },
             save: { profile, password in await MainActor.run { save(profile, password: password) } },
+            move: { await BridgeMoveDesk.shared.accept($0) },
             log: { MidgarLog.info($0, category: .connection) })
     }
 
@@ -188,18 +196,6 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         useClipboard: { [weak self] in
             guard let flow = self?.flow else { return }
             Task { await flow.useClipboardLink() }
-        },
-        answer: { [weak self] agent in
-            guard let flow = self?.flow else { return }
-            Task { await flow.answer(agent) }
-        },
-        selectAgent: { [weak self] agent in
-            guard let flow = self?.flow else { return }
-            Task { await flow.selectAgent(agent) }
-        },
-        copied: { [weak self] in
-            guard let flow = self?.flow else { return }
-            Task { await flow.handedOver() }
         },
         setPassword: { [weak self] text in
             guard let flow = self?.flow else { return }
@@ -393,6 +389,8 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
             signIn()
         case .scan:
             return
+        case .recheck:
+            Task { await flow.recheck() }
         }
     }
 
@@ -498,6 +496,8 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         switch outcome {
         case .openExisting(let id):
             Self.hooks.openServer(id)
+        case .moved:
+            Self.hooks.saved()
         }
     }
 

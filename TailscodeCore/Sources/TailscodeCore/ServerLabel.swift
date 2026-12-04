@@ -16,6 +16,16 @@ public enum ServerLabel {
         }
     }
 
+    /// The program that answers at a server's address, whose version a probe reads: the bridge
+    /// on a machine set up the one way, and an agent's own server on any other.
+    public static func server(_ backend: AgentType) -> String {
+        switch backend {
+        case .openCode: return "opencode"
+        case .claudeCode: return "claude-bridge"
+        case .omp: return "omp-bridge"
+        }
+    }
+
     /// The agent a conversation is with: the one its server hosts for it, or the server's own.
     /// An agent this app knows is spelled this app's way whatever the server calls it.
     public static func agent(of session: AgentSession, on backend: AgentType) -> String {

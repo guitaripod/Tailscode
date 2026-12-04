@@ -39,7 +39,7 @@ extension HomeViewController: UICollectionViewDelegate {
             onOpenSettings?()
         case .schedule:
             pushSchedules()
-        case .status, .demoNudge, .proInvitation, .placeholder, .agentNews, .shelfBar, .masters:
+        case .status, .demoNudge, .proInvitation, .placeholder, .machineNews, .shelfBar, .masters:
             break
         case .glance:
             pushUsage()
@@ -71,7 +71,7 @@ extension HomeViewController: UICollectionViewDelegate {
             return sessionMenu(for: card.entry, allowDelete: !card.row.state.isInFlight)
         case .ask(let card):
             return sessionMenu(for: card.entry, allowDelete: false)
-        case .status, .schedule, .agentNews, .shelfBar, .masters, .glance, .quota, .alert, .demoNudge, .proInvitation,
+        case .status, .schedule, .machineNews, .shelfBar, .masters, .glance, .quota, .alert, .demoNudge, .proInvitation,
             .more, .placeholder:
             return nil
         }

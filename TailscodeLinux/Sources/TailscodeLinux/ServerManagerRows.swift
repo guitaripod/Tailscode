@@ -362,6 +362,25 @@ extension ServerManager {
             previews.add(to: row)
         }
 
+        if let offer = BridgeMoveDesk.shared.board.offer(for: profile.id) {
+            let move = adw_action_row_new()!
+            adw_preferences_row_set_use_markup(ptr(move), 0)
+            adw_preferences_row_set_title(ptr(move), BridgeMoveReading.title(offer))
+            adw_action_row_set_subtitle(ptr(move), BridgeMoveReading.detail(offer))
+            adw_action_row_set_subtitle_lines(ptr(move), 0)
+            let id = profile.id
+            adw_action_row_add_suffix(
+                ptr(move),
+                Self.inlineButton(Localized.text("Show"), css: ["suggested-action"]) { [weak self] in
+                    BridgeMoveDesk.shared.reoffer(id)
+                    Gtk.onMain { [weak self] in
+                        guard let window = self?.window else { return }
+                        gtk_window_close(ptr(window))
+                    }
+                })
+            adw_expander_row_add_row(ptr(row), move)
+        }
+
         if !isEnvironment {
             let remove = adw_action_row_new()!
             adw_preferences_row_set_use_markup(ptr(remove), 0)

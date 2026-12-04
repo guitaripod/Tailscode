@@ -11,13 +11,25 @@ struct ScheduleLineCard: Hashable {
     func hash(into hasher: inout Hasher) {}
 }
 
-/// Agents a machine has that nobody has been told about, said once.
-struct AgentNewsCard: Hashable {
-    let title: String
-    let detail: String
+/// The one thing Home says about a machine without being asked (`MachineNews`): a move to one
+/// server, a move just made, or agents nobody has been told about. Its identity is nothing; what
+/// it says arrives through reconfigure.
+struct MachineNewsCard: Hashable {
+    let news: MachineNews
 
-    static func == (lhs: AgentNewsCard, rhs: AgentNewsCard) -> Bool { true }
+    static func == (lhs: MachineNewsCard, rhs: MachineNewsCard) -> Bool { true }
     func hash(into hasher: inout Hasher) {}
+
+    /// Everything the cell draws, so a change to any of it redraws the card.
+    func sign(into hasher: inout Hasher) {
+        hasher.combine(news.title)
+        hasher.combine(news.detail)
+        hasher.combine(news.command)
+        hasher.combine(news.primary)
+        hasher.combine(news.secondary)
+        hasher.combine(news.isBusy)
+        hasher.combine(news.symbol)
+    }
 }
 
 final class ScheduleLineCell: UICollectionViewCell {
@@ -86,44 +98,52 @@ final class ScheduleLineCell: UICollectionViewCell {
     }
 }
 
-final class AgentNewsCell: ContentCardCell {
-    var onAdd: (() -> Void)?
-    var onNotNow: (() -> Void)?
+final class MachineNewsCell: ContentCardCell {
+    var onPrimary: (() -> Void)?
+    var onSecondary: (() -> Void)?
+    var onShare: ((String, UIView) -> Void)?
 
+    private let icon = UIImageView()
+    private let spinner = UIActivityIndicatorView(style: .medium)
     private let titleLabel = UILabel()
     private let bodyLabel = UILabel()
-    private let addButton = PrimaryButton(title: Localized.text("Add"))
-    private let notNowButton = UIButton(type: .system)
+    private let commandSlot = UIStackView()
+    private let primaryButton = PrimaryButton(title: "")
+    private let secondaryButton = UIButton(type: .system)
+    private let buttons = UIStackView()
+    private var shownCommand: String?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        let icon = UIImageView(
-            image: UIImage(
-                systemName: "person.2.badge.plus",
-                withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold)))
         icon.tintColor = Theme.Color.accent
         icon.setContentHuggingPriority(.required, for: .horizontal)
+        icon.setContentCompressionResistancePriority(.required, for: .horizontal)
+        spinner.color = Theme.Color.accent
+        spinner.hidesWhenStopped = true
+        spinner.setContentHuggingPriority(.required, for: .horizontal)
         titleLabel.font = Theme.Ramp.font(.cardTitle)
         titleLabel.textColor = Theme.Color.label
         titleLabel.numberOfLines = 0
+        titleLabel.adjustsFontForContentSizeCategory = true
         bodyLabel.font = Theme.Ramp.font(.panelFootnote)
         bodyLabel.textColor = Theme.Color.secondaryLabel
-        bodyLabel.numberOfLines = 0
-        var notNow = UIButton.Configuration.gray()
-        notNow.title = Localized.text("Not now")
-        notNow.baseForegroundColor = Theme.Color.secondaryLabel
-        notNow.cornerStyle = .large
-        notNow.buttonSize = .large
-        notNowButton.configuration = notNow
-        addButton.addAction(UIAction { [weak self] _ in self?.onAdd?() }, for: .touchUpInside)
-        notNowButton.addAction(UIAction { [weak self] _ in self?.onNotNow?() }, for: .touchUpInside)
-        let header = UIStackView(arrangedSubviews: [icon, titleLabel])
+        bodyLabel.adjustsFontForContentSizeCategory = true
+        commandSlot.axis = .vertical
+        var later = UIButton.Configuration.gray()
+        later.baseForegroundColor = Theme.Color.secondaryLabel
+        later.cornerStyle = .large
+        later.buttonSize = .large
+        secondaryButton.configuration = later
+        primaryButton.addAction(UIAction { [weak self] _ in self?.onPrimary?() }, for: .touchUpInside)
+        secondaryButton.addAction(UIAction { [weak self] _ in self?.onSecondary?() }, for: .touchUpInside)
+        let header = UIStackView(arrangedSubviews: [icon, spinner, titleLabel])
         header.alignment = .center
         header.spacing = Theme.Spacing.s
-        let buttons = UIStackView(arrangedSubviews: [addButton, notNowButton])
+        buttons.addArrangedSubview(primaryButton)
+        buttons.addArrangedSubview(secondaryButton)
         buttons.spacing = Theme.Spacing.s
         buttons.distribution = .fillEqually
-        let column = UIStackView(arrangedSubviews: [header, bodyLabel, buttons])
+        let column = UIStackView(arrangedSubviews: [header, bodyLabel, commandSlot, buttons])
         column.axis = .vertical
         column.spacing = Theme.Spacing.s
         column.translatesAutoresizingMaskIntoConstraints = false
@@ -135,14 +155,49 @@ final class AgentNewsCell: ContentCardCell {
             column.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -Theme.Spacing.m),
         ])
         isAccessibilityElement = false
-        accessibilityElements = [titleLabel, bodyLabel, addButton, notNowButton]
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    func configure(_ card: AgentNewsCard) {
-        titleLabel.text = card.title
-        bodyLabel.text = card.detail
+    func configure(_ card: MachineNewsCard) {
+        let news = card.news
+        icon.image = UIImage(
+            systemName: news.symbol,
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold))
+        icon.tintColor = Self.tint(of: news)
+        icon.isHidden = news.isBusy
+        if news.isBusy { spinner.startAnimating() } else { spinner.stopAnimating() }
+        titleLabel.text = news.title
+        bodyLabel.text = news.detail
+        bodyLabel.numberOfLines = news.isBusy ? 2 : 0
+        bodyLabel.lineBreakMode = news.isBusy ? .byTruncatingMiddle : .byWordWrapping
+        show(command: news.command)
+        primaryButton.configuration?.title = news.primary
+        primaryButton.isHidden = news.primary == nil
+        secondaryButton.configuration?.title = news.secondary
+        secondaryButton.isHidden = news.secondary == nil
+        buttons.isHidden = news.primary == nil && news.secondary == nil
+        accessibilityElements =
+            [titleLabel, bodyLabel] + commandSlot.arrangedSubviews
+            + [primaryButton, secondaryButton].filter { !$0.isHidden }
+    }
+
+    private static func tint(of news: MachineNews) -> UIColor {
+        if case .moved = news.subject { return Theme.Color.success }
+        return Theme.Color.accent
+    }
+
+    /// The line to run on the machine, drawn to be copied or handed to another device. Built
+    /// again only when the line itself changes, so its copied mark survives a redraw.
+    private func show(command: String?) {
+        guard command != shownCommand else { return }
+        shownCommand = command
+        commandSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        commandSlot.isHidden = command == nil
+        guard let command else { return }
+        let block = CommandBlockView(command: command)
+        block.onShare = { [weak self] text, source in self?.onShare?(text, source) }
+        commandSlot.addArrangedSubview(block)
     }
 }
 
@@ -193,8 +248,30 @@ extension HomeViewController {
                 effort: choice?.effort, directory: aim.directory, sessionID: nil))
     }
 
-    var agentNews: AgentNewsCard? {
-        MachineDesk.shared.headline.map { AgentNewsCard(title: $0.title, detail: $0.detail) }
+    var machineNews: MachineNewsCard? {
+        MachineDesk.shared.newsCard.map(MachineNewsCard.init(news:))
+    }
+
+    /// A chat that is open while its server moves to the machine's one server would go on
+    /// talking to the server it was opened on. It is opened again from where it is now, under
+    /// the id it goes by there.
+    func reopen(after move: ChatRehoming) {
+        guard let stack = navigationController,
+            let chat = stack.viewControllers.compactMap({ $0 as? ChatViewController }).last,
+            chat.viewModel.contextID == move.from
+        else { return }
+        let id = move.session(chat.sessionID)
+        stack.popToRootViewController(animated: false)
+        pendingDeepLink = (id, Date())
+        Task { await load(.user) }
+    }
+
+    /// Hands a command to anything that takes text: AirDrop, Messages, a note.
+    func shareCommand(_ text: String, from source: UIView) {
+        let sheet = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = source
+        sheet.popoverPresentationController?.sourceRect = source.bounds
+        present(sheet, animated: true)
     }
 }
 

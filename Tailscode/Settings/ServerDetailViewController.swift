@@ -30,6 +30,7 @@ final class ServerDetailViewController: UIViewController {
         case agent(String)
         case moreAgents
         case scheduled
+        case move
     }
 
     var collectionView: UICollectionView!
@@ -92,6 +93,8 @@ final class ServerDetailViewController: UIViewController {
             self, selector: #selector(deskChanged), name: ProAccess.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(previewHostsChanged), name: PreviewAccessStore.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(moveChanged), name: MachineDesk.didChange, object: nil)
         Task { await refresh() }
         checkPreviewHost()
     }
@@ -129,6 +132,11 @@ final class ServerDetailViewController: UIViewController {
     }
 
     @objc private func deskChanged() { reconfigure([.delegate]) }
+
+    @objc private func moveChanged() {
+        applySnapshot()
+        reconfigure([.move])
+    }
 
     private func capabilitiesChanged() {
         applySnapshot()

@@ -246,6 +246,40 @@ enum MacShot {
         return rep
     }
 
+    /// A view as PNG bytes, drawn from its own tree whether or not it ever reached a screen.
+    /// - Parameter ground: what the view stands on, for a view that draws no ground of its own.
+    static func png(of view: NSView, scale: CGFloat = 2, over ground: NSColor? = nil) -> Data? {
+        guard let bitmap = bitmap(for: view, scale: scale) else { return nil }
+        if let ground, let context = NSGraphicsContext(bitmapImageRep: bitmap) {
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = context
+            view.effectiveAppearance.performAsCurrentDrawingAppearance {
+                ground.setFill()
+                NSRect(origin: .zero, size: view.bounds.size).fill()
+            }
+            NSGraphicsContext.restoreGraphicsState()
+        }
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        return bitmap.representation(using: .png, properties: [:])
+    }
+
+    /// A view that stands in no window, laid out at a width and as tall as it then needs.
+    static func png(of view: NSView, laidOutAt width: CGFloat, over ground: NSColor) -> Data? {
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 2000))
+        view.translatesAutoresizingMaskIntoConstraints = false
+        host.addSubview(view)
+        defer { view.removeFromSuperview() }
+        NSLayoutConstraint.activate([
+            view.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            view.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+            view.topAnchor.constraint(equalTo: host.topAnchor),
+        ])
+        host.layoutSubtreeIfNeeded()
+        host.setFrameSize(NSSize(width: width, height: max(1, view.frame.height)))
+        host.layoutSubtreeIfNeeded()
+        return png(of: host, over: ground)
+    }
+
     private static func capture(to path: String) {
         let ordered = NSApp.orderedWindows.filter { $0.isVisible && $0.contentView != nil }
         let front =

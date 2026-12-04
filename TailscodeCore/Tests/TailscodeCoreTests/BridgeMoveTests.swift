@@ -102,6 +102,14 @@ final class MoveWorld: @unchecked Sendable {
             moved: { [self] move in lock.withLock { movesMade.append(move) } })
     }
 
+    static func wait<Value: Sendable>(_ read: @Sendable () -> Value?) async -> Value? {
+        for _ in 0..<600 {
+            if let value = read() { return value }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        return nil
+    }
+
     static func chat(_ id: String, _ type: AgentType = .openCode, agent: String? = nil, minutes: Double = 0) -> AgentSession {
         AgentSession(
             id: id, agentType: type, title: "Chat \(id)",
@@ -323,6 +331,31 @@ extension DeviceStores {
             #expect(await move.board.offers.isEmpty)
         }
 
+        @Test("The installer gives the bridge a password: I ran it turns the offer into the link to open, and the link moves the entry")
+        func commandThenItsLink() async throws {
+            let world = world()
+            world.save("oc", .openCode, host: MoveWorld.studio, port: 4096)
+            world.serve(MoveWorld.ownServer(chats: ["ses_a"], terminal: false), at: MoveWorld.studio, 4096)
+
+            let move = world.engine()
+            await move.run()
+            world.serve(
+                MoveWorld.bridge(chats: ["ses_a"], failure: .http(status: 401, body: "")),
+                at: MoveWorld.studio, 4098)
+            await move.take("oc")
+            let offer = try #require(await move.board.offers.first)
+            #expect(offer.way == .link)
+            #expect(offer.phase == .offered)
+            #expect(BridgeMoveReading.command(offer) == BridgeMoveCommands.pair)
+            #expect(world.profile("oc")?.backend == .openCode)
+
+            world.serve(MoveWorld.bridge(chats: ["ses_a"]), at: MoveWorld.studio, 4098)
+            #expect(await move.accept(MoveWorld.link(port: 4098, key: "paired-key")) == "oc")
+            #expect(world.profile("oc")?.backend == .claudeCode)
+            #expect(world.password("oc") == "paired-key")
+            #expect(await move.board.offers.isEmpty)
+        }
+
         @Test("A bridge that wants a password this device does not hold, and no terminal: its pairing link moves the entry")
         func lockedBridgeTakesItsLink() async throws {
             let world = world()
@@ -342,7 +375,7 @@ extension DeviceStores {
             world.serve(MoveWorld.bridge(chats: ["ses_a"]), at: MoveWorld.studioAddress, 4098)
             let taken = await move.accept(MoveWorld.link(port: 4098, key: "paired-key"))
 
-            #expect(taken)
+            #expect(taken == "oc")
             #expect(world.profile("oc")?.backend == .claudeCode)
             #expect(world.profile("oc")?.baseURL.host == MoveWorld.studioAddress)
             #expect(world.password("oc") == "paired-key")
@@ -354,7 +387,7 @@ extension DeviceStores {
             world.save("bridge", .claudeCode, host: MoveWorld.studio, port: 4098)
             world.save("oc", .openCode, host: MoveWorld.attic, port: 4096)
             let move = world.engine()
-            #expect(await move.accept(MoveWorld.link()) == false)
+            #expect(await move.accept(MoveWorld.link()) == nil)
             #expect(world.profiles.map(\.backend) == [.claudeCode, .openCode])
         }
 
@@ -546,6 +579,71 @@ extension DeviceStores {
             let later = world.engine()
             await later.run()
             #expect(await later.board.offers.map(\.id) == ["oc"])
+        }
+
+        @Test("An offer that was put off stays in the server's own settings and comes back when asked for there")
+        func putOffStaysReachable() async {
+            let world = world()
+            world.save("oc", .openCode, host: MoveWorld.studio, port: 4096)
+            world.serve(MoveWorld.ownServer(chats: ["ses_a"]), at: MoveWorld.studio, 4096)
+            let move = world.engine()
+            await move.run()
+            await move.decline("oc")
+            var board = await move.board
+            #expect(board.offers.isEmpty)
+            #expect(board.putOff.map(\.id) == ["oc"])
+            #expect(board.offer(for: "oc")?.way == .terminal)
+            #expect(MachineNews.first(board: board) == nil)
+
+            await move.reoffer("oc")
+            board = await move.board
+            #expect(board.offers.map(\.id) == ["oc"])
+            #expect(board.putOff.isEmpty)
+            #expect(MachineNews.first(board: board)?.subject == .offer(board.offers[0]))
+        }
+
+        @Test("The desk a client holds: the card's answers reach the engine and the board it holds follows")
+        func deskForwardsTheCard() async throws {
+            let world = world()
+            world.save("oc", .openCode, host: MoveWorld.studio, port: 4096)
+            world.serve(
+                MoveWorld.ownServer(
+                    chats: ["ses_a"], installer: "TAILSCODE-PAIR \(MoveWorld.link().url.absoluteString)"),
+                at: MoveWorld.studio, 4096)
+            world.serve(MoveWorld.bridge(chats: ["ses_a"]), at: MoveWorld.studio, 4198)
+            let desk = BridgeMoveDesk()
+            desk.start(world.environment(), profiles: world.profiles, memory: world.store)
+            let offered = await MoveWorld.wait { desk.board.offers.first }
+            let offer = try #require(offered)
+            let card = try #require(MachineNews.first(board: desk.board))
+            #expect(card.subject == .offer(offer))
+            #expect(card.primary == "Move")
+
+            #expect(desk.primary(card))
+            let notice = await MoveWorld.wait { desk.board.notices.first }
+            #expect(notice?.id == "oc")
+            #expect(world.profile("oc")?.backend == .claudeCode)
+
+            let said = try #require(MachineNews.first(board: desk.board))
+            #expect(desk.primary(said))
+            let cleared = await MoveWorld.wait { desk.board.isEmpty ? true : nil }
+            #expect(cleared == true)
+        }
+
+        @Test("Every fixture of the board is a card, and a desk stood on one changes nothing")
+        func fixtures() {
+            for name in BridgeMoveFixtures.names {
+                let news = BridgeMoveFixtures.board(named: name).flatMap { MachineNews.first(board: $0) }
+                #expect(news?.title.isEmpty == false, "\(name)")
+                #expect(news?.detail.isEmpty == false, "\(name)")
+            }
+            #expect(BridgeMoveFixtures.board(named: "elsewhere") == nil)
+            let desk = BridgeMoveDesk()
+            let board = BridgeMoveFixtures.board(named: "offer")
+            desk.stand(on: board ?? .empty)
+            #expect(desk.board == board)
+            if let card = MachineNews.first(board: desk.board) { desk.primary(card) }
+            #expect(desk.board == board)
         }
 
         @Test("A notice is said until it is acknowledged, across launches")

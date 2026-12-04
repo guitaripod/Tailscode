@@ -15,6 +15,7 @@ final class MachineDesk {
     private(set) var board = ScheduleBoard.empty
     private(set) var news: [(profile: ConnectionProfile, agents: [MachineAgent])] = []
     private var loadedAt: Date?
+    private var saidMoves: [String] = []
     private var loading: Task<Void, Never>?
 
     private init() {}
@@ -58,9 +59,31 @@ final class MachineDesk {
         }
     }
 
-    /// The news Home says once: the first machine with agents nobody has been told about.
-    var headline: (title: String, detail: String)? {
-        MachineAgentReading.news(news.map { (machine: $0.profile.name, agents: $0.agents) })
+    /// The one thing Home says about a machine without being asked: a move to one server, then
+    /// the first machine with agents nobody has been told about.
+    var newsCard: MachineNews? {
+        MachineNews.first(
+            board: BridgeMoveDesk.shared.board,
+            agents: news.map { (profileID: $0.profile.id, machine: $0.profile.name, agents: $0.agents) })
+    }
+
+    /// The card's answers. The move takes its own; found agents are added or passed over here.
+    func answer(_ card: MachineNews, primary: Bool) {
+        Theme.Haptics.tap()
+        let taken = primary ? BridgeMoveDesk.shared.primary(card) : BridgeMoveDesk.shared.secondary(card)
+        guard !taken else { return }
+        if primary { addNews() } else { dismissNews() }
+    }
+
+    /// The move's board changed. A machine that just moved hosts another agent now, so what the
+    /// desk read of its agents is read again.
+    func moveBoardChanged() {
+        let moved = BridgeMoveDesk.shared.board.notices.map(\.id)
+        if moved != saidMoves {
+            saidMoves = moved
+            refresh(force: true)
+        }
+        NotificationCenter.default.post(name: Self.didChange, object: nil)
     }
 
     /// Adds every agent the news names and says nothing about them again.
@@ -120,6 +143,23 @@ enum MachineRouter {
             }
         }
         return nil
+    }
+
+    /// Closes whatever this screen sits in and shows Home, where a machine's news is drawn.
+    static func showHome(from presenter: UIViewController) {
+        let show = {
+            guard let home else { return }
+            if let workspace = home.workspace {
+                workspace.showHome()
+            } else {
+                home.navigationController?.popToRootViewController(animated: true)
+            }
+        }
+        if let root = presenter.presentingViewController {
+            root.dismiss(animated: true, completion: show)
+        } else {
+            show()
+        }
     }
 
     /// Closes whatever this screen sits in and opens the conversation.
@@ -192,8 +232,30 @@ enum AgentMark {
         }.withRenderingMode(.alwaysOriginal)
     }
 
+    /// An agent Tailscode has a mark for wears it in its own colour, as its chats and its server
+    /// rows do. Every other agent wears its initial.
     static func image(for row: AgentRowReading) -> UIImage {
-        image(initial: row.initial, color: color(for: row.id, isBuiltIn: row.isBuiltIn))
+        guard let kind = row.kind else {
+            return image(initial: row.initial, color: color(for: row.id, isBuiltIn: row.isBuiltIn))
+        }
+        return image(symbol: kind.symbolName, color: kind.brandColor)
+    }
+
+    static func image(symbol: String, color: UIColor, side: CGFloat = 30) -> UIImage {
+        let format = UIGraphicsImageRendererFormat.preferred()
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format)
+        let glyph = UIImage(
+            systemName: symbol,
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: side * 0.44, weight: .bold))?
+            .withTintColor(.white, renderingMode: .alwaysOriginal)
+        return renderer.image { _ in
+            let rect = CGRect(x: 0, y: 0, width: side, height: side)
+            color.setFill()
+            UIBezierPath(roundedRect: rect, cornerRadius: side * 0.26).fill()
+            guard let glyph else { return }
+            glyph.draw(
+                at: CGPoint(x: (side - glyph.size.width) / 2, y: (side - glyph.size.height) / 2))
+        }.withRenderingMode(.alwaysOriginal)
     }
 
     static func tone(_ tone: AgentTone) -> UIColor {

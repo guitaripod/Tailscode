@@ -234,6 +234,7 @@ final class MainWindow: @unchecked Sendable {
     var freshlyCreated: SessionEntry?
     var refreshTask: Task<Void, Never>?
     var toastOverlay: UnsafeMutablePointer<GtkWidget>?
+    var moveNews = MoveNewsLine()
     var lastFlash: OpaquePointer?
     var demoDial: ModelDialPopover?
     var demoParty: PartyPopover?

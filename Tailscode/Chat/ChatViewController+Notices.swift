@@ -211,7 +211,7 @@ extension ChatViewController {
         Theme.Haptics.tap()
         MidgarLog.info("demo handoff: setup opened from the chat", category: .lifecycle)
         let setup = ServerSetupViewController(mode: .firstRun)
-        setup.entry = .question
+        setup.entry = .command
         let nav = UINavigationController(rootViewController: setup)
         nav.modalPresentationStyle = .pageSheet
         nav.navigationBar.prefersLargeTitles = true

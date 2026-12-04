@@ -123,6 +123,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         coordinator?.handleControlRouteIfNeeded()
         coordinator?.collectWaitingHandoff()
         PushRegistrar.reregisterIfNeeded()
+        BridgeMoveDesk.shared.look()
         UpdateMonitor.checkIfDue()
         ModelNewsSweep.cameForward()
         HapticEngine.shared.prepare()

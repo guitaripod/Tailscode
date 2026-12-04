@@ -245,6 +245,7 @@ final class FirstRunDialog: @unchecked Sendable {
                         return .failed(String(describing: error))
                     }
                 },
+                move: { await BridgeMoveDesk.shared.accept($0) },
                 log: { AppLog.write(.connection, $0) }))
     }
 
@@ -360,6 +361,7 @@ final class FirstRunDialog: @unchecked Sendable {
         case .openTailscale: performRemedy()
         case .signIn: presentSignIn()
         case .scan: break
+        case .recheck: send { await $0.recheck() }
         }
     }
 

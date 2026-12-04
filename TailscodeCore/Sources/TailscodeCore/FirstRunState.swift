@@ -73,10 +73,34 @@ public struct FirstRunState: Sendable, Equatable {
         case signedIn(account: String?)
         case signedOut
         case cannotSay
+        /// The machine's server said Claude Code is not on it: it works through the other
+        /// agents it runs, and nobody is asked to sign in to Claude there.
+        case absent
+    }
+
+    /// An agent the machine's server runs beside Claude Code, or one it found on the machine
+    /// and is adding now.
+    public struct Hosted: Sendable, Equatable {
+        public var agent: MachineAgent
+        public var isBeingAdded: Bool
+
+        public init(agent: MachineAgent, isBeingAdded: Bool = false) {
+            self.agent = agent
+            self.isBeingAdded = isBeingAdded
+        }
     }
 
     public enum Outcome: Sendable, Equatable {
         case openExisting(profileID: String)
+        /// The link was the bridge of a machine this device reached through an agent's own
+        /// server, and that saved server is the bridge now.
+        case moved(profileID: String)
+
+        public var profileID: String {
+            switch self {
+            case .openExisting(let id), .moved(let id): return id
+            }
+        }
     }
 
     public var mode: Mode = .firstRun
@@ -88,8 +112,8 @@ public struct FirstRunState: Sendable, Equatable {
     public var tailscale: TailscaleReading?
     public var agent: AgentType = .claudeCode
     public var way: Way = .choosing
-    /// The person said their machine is already set up, so the ways in lead and the question of
-    /// which agent to install is not put to them again.
+    /// The person said their machine is already set up, so the ways in lead instead of the
+    /// command that sets one up.
     public var alreadySetUp = false
     public var link: ConnectLinkPlan?
     public var typed = ""
@@ -99,7 +123,7 @@ public struct FirstRunState: Sendable, Equatable {
     public var machine: Machine = .idle
     public var connection: Connection = .notYet
     public var claude: Claude = .notAsked
-    public var install: BridgeInstall.Install?
+    public var hosted: [Hosted] = []
     public var clipboard: PairingLink?
     public var notice: ConnectLinkReading.Message?
     public var offTailnetConfirmed = false
@@ -109,7 +133,20 @@ public struct FirstRunState: Sendable, Equatable {
     public init(platform: FirstRunPlatform, mode: Mode = .firstRun) {
         self.platform = platform
         self.mode = mode
+        way = home
     }
+
+    /// Where the machine row rests, and where Back leads. A stranger has no machine, so theirs
+    /// rests on the one command that sets one up; a person adding another machine, or one who
+    /// said theirs is set up, rests on the ways in.
+    public var home: Way {
+        mode == .firstRun && !alreadySetUp ? .install : .choosing
+    }
+
+    /// Whether the machine's server runs an agent a chat can start on besides Claude Code.
+    public var hostsAnAgent: Bool { hosted.contains { $0.agent.added } }
+
+    public var isAddingAgents: Bool { hosted.contains(where: \.isBeingAdded) }
 
     public var hasLiveConnection: Bool {
         switch connection {

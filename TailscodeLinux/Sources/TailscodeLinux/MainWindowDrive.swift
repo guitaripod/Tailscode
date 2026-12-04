@@ -45,11 +45,13 @@ extension MainWindow {
             self.driveTrail(verb, argument)
         case "openlink":
             self.openConnectLink(argument)
-        case "frpaste", "frchoose", "frback", "frconfirm", "frconnect", "fragent", "franswer", "frhanded",
-            "frpassword", "frretry", "frstate", "frlater":
+        case "frpaste", "frchoose", "frback", "frconfirm", "frconnect", "frpassword", "frretry",
+            "frstate", "frlater":
             FirstRunDialog.drive(verb, argument)
         case "frwelcome":
             self.stageWelcome(argument)
+        case "movenews", "movedialog":
+            self.driveMove(verb, argument)
         case "notice":
             if argument == "test" || argument.isEmpty {
                 Notifier.shared.sendTest()

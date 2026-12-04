@@ -229,6 +229,7 @@ final class MainWindowController: NSWindowController {
     }
 
     func handleDidBecomeActive() {
+        BridgeMoveDesk.shared.look()
         splitPanes.eachPane { $0.reconnect() }
         Task { [weak self] in
             await self?.sidebar.refresh()

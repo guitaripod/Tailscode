@@ -14,9 +14,8 @@ public enum FirstRunFixtures {
     ]
 
     public static let names = [
-        "checking", "tailscale-down", "machine-asking", "machine-known", "installing",
-        "installing-opencode", "installing-omp", "link-offered", "link-pasted", "probing",
-        "signed-out", "connected",
+        "checking", "tailscale-down", "installing", "machine-known", "link-offered", "link-pasted",
+        "probing", "signed-out", "connected", "connected-agents", "adding-agents", "no-agent",
     ] + causes.map { "failed:\($0)" }
 
     public static let host = "studio.tail1234.ts.net"
@@ -31,16 +30,11 @@ public enum FirstRunFixtures {
             state.tailscale = nil
         case "tailscale-down":
             state.tailscale = .daemonDown
-        case "machine-asking":
-            break
+        case "installing":
+            state.way = .install
         case "machine-known":
             state.alreadySetUp = true
-        case "installing":
-            install(.claudeCode, &state)
-        case "installing-opencode":
-            install(.openCode, &state)
-        case "installing-omp":
-            install(.omp, &state)
+            state.way = state.home
         case "link-offered":
             state.clipboard = link()
         case "link-pasted":
@@ -60,6 +54,17 @@ public enum FirstRunFixtures {
             state.connection = .saved(name: "Studio")
             state.claude = .signedIn(account: "you@example.com")
             state.finished = true
+        case "connected-agents":
+            save(&state)
+            state.claude = .signedIn(account: "you@example.com")
+            state.hosted = [hosted("opencode", "opencode"), hosted("omp", "Oh My Pi")]
+        case "adding-agents":
+            save(&state)
+            state.claude = .absent
+            state.hosted = [hosted("opencode", "opencode", isBeingAdded: true)]
+        case "no-agent":
+            save(&state)
+            state.claude = .absent
         default:
             let cause = String(name.dropFirst("failed:".count))
             guard name.hasPrefix("failed:"), let diagnosis = failure(cause, platform) else { return nil }
@@ -70,10 +75,20 @@ public enum FirstRunFixtures {
         return state
     }
 
-    private static func install(_ agent: AgentType, _ state: inout FirstRunState) {
-        state.agent = agent
-        state.way = .install
-        state.install = BridgeInstall.install(for: agent, password: "k7Qm2xVb9TnRw4Lp")
+    private static func save(_ state: inout FirstRunState) {
+        useLink(&state)
+        state.machine = .found(found())
+        state.connection = .saved(name: "Studio")
+    }
+
+    private static func hosted(_ id: String, _ name: String, isBeingAdded: Bool = false)
+        -> FirstRunState.Hosted
+    {
+        FirstRunState.Hosted(
+            agent: MachineAgent(
+                id: id, name: name, source: "found", added: !isBeingAdded,
+                state: isBeingAdded ? .notAdded : .ready),
+            isBeingAdded: isBeingAdded)
     }
 
     private static func link() -> PairingLink {

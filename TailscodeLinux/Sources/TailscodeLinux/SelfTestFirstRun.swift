@@ -44,51 +44,31 @@ extension SelfTest {
 
         dialog.applyForTesting(FirstRunPlan.make(state))
         var texts = dialog.renderedTexts()
-        try expect(texts.contains("Which agent runs on your computer?"), "a stranger is asked the one question")
+        try expect(texts.contains("Run this on your machine"), "a stranger opens on the one command")
+        try expect(
+            texts.contains { $0.hasPrefix("curl -fsSL") && !$0.contains("PASSWORD") },
+            "which is the one server's and carries no password: \(texts)")
         try expect(
             ["Claude Code", "opencode", "Oh My Pi"].allSatisfy { texts.contains($0) },
-            "each agent is a press that answers it: \(texts)")
-        try expect(texts.contains("Already set up?"), "the ways in for a machine already set up sit under it")
-        try expect(texts.contains("Open or paste a link"), "the way to paste a link is drawn")
+            "the agents it serves are named beside it: \(texts)")
+        try expect(!texts.contains { $0.hasSuffix("?") }, "and nobody is asked which they run: \(texts)")
+        try expect(texts.contains("Open or paste a link"), "the way to paste a link is drawn under it")
         try expect(
             !texts.contains("I don't have a machine set up yet"),
-            "the install is the question itself, not a way beside it")
+            "the install is the row itself, not a way beside it")
         try expect(!texts.contains { $0.hasPrefix("Scan the code") }, "a desktop draws no scanner")
         try expect(texts.contains("100.101.102.103"), "Tailscale is proven by its address")
+        try expect(texts.contains("Waiting"), "the install waits for the machine")
         try expect(!dialog.isShowingPassword(), "no password field before one is asked for")
 
         state.alreadySetUp = true
+        state.way = state.home
         dialog.applyForTesting(FirstRunPlan.make(state))
         texts = dialog.renderedTexts()
         try expect(
-            !texts.contains("Which agent runs on your computer?"),
-            "a person whose machine is set up is not asked")
+            !texts.contains("Run this on your machine"),
+            "a person whose machine is set up is shown the ways in, not the command")
         try expect(texts.contains("I don't have a machine set up yet"), "and still has the install as a way")
-        state.alreadySetUp = false
-
-        state.way = .install
-        state.install = BridgeInstall.install(for: .claudeCode)
-        dialog.applyForTesting(FirstRunPlan.make(state))
-        texts = dialog.renderedTexts()
-        try expect(
-            !texts.contains("Which agent runs on your computer?"),
-            "an answered question is not asked again above its command")
-        try expect(
-            texts.contains { $0.hasPrefix("curl -fsSL") && !$0.contains("PASSWORD") },
-            "the claude-bridge install command carries no password")
-        try expect(texts.contains("Waiting"), "the install waits for the machine")
-        try expect(!dialog.isShowingPassword(), "no password field beside a command without one")
-
-        state.agent = .openCode
-        state.install = BridgeInstall.install(for: .openCode, password: "pw")
-        state.password = "pw"
-        state.passwordShown = true
-        dialog.applyForTesting(FirstRunPlan.make(state))
-        texts = dialog.renderedTexts()
-        try expect(
-            texts.contains { $0.contains("OPENCODE_SERVER_PASSWORD=pw") },
-            "an agent that needs a password carries it in the command")
-        try expect(dialog.isShowingPassword(), "and the password field is there once it is in play")
 
         state = FirstRunState(platform: .linux)
         state.tailscale = .up(address: "100.101.102.103")
@@ -102,7 +82,7 @@ extension SelfTest {
                 url: URL(string: "http://studio.tail1.ts.net:4098")!, label: "Studio"))
         dialog.applyForTesting(FirstRunPlan.make(state))
         texts = dialog.renderedTexts()
-        try expect(texts.contains("Claude Code 1.14.0"), "the machine that answered is named")
+        try expect(texts.contains("claude-bridge 1.14.0"), "the machine that answered is named")
         try expect(texts.contains("Connect to Studio"), "the one press is Connect to the machine")
         try expect(texts.contains("Add Studio"), "the link says what it would add")
         try expect(!dialog.isShowingPassword(), "no password field for a machine that wants none")
@@ -118,7 +98,30 @@ extension SelfTest {
         try expect(
             texts.filter { $0 == "Sign in to Claude" }.count == 1,
             "and the sign-in is pressed in one place")
+        try checkAgentsOfAMachine(dialog, expect)
         try checkFirstRunStates(expect)
+    }
+
+    private static func checkAgentsOfAMachine(
+        _ dialog: FirstRunDialog, _ expect: (Bool, String) throws -> Void
+    ) throws {
+        func drawn(_ name: String) throws -> [String] {
+            guard let state = FirstRunFixtures.state(named: name, platform: .linux) else {
+                throw SelfTestFailure("first run: no state \(name)")
+            }
+            dialog.applyForTesting(FirstRunPlan.make(state))
+            return dialog.renderedTexts()
+        }
+        var texts = try drawn("connected-agents")
+        try expect(
+            ["opencode", "Oh My Pi"].allSatisfy { texts.contains($0) },
+            "a connected machine lists the agents it runs beside Claude Code: \(texts)")
+        texts = try drawn("adding-agents")
+        try expect(texts.contains("Adding…"), "an agent being added says so: \(texts)")
+        try expect(!texts.contains("Sign in to Claude"), "a machine without Claude Code is not asked to sign in")
+        texts = try drawn("no-agent")
+        try expect(texts.contains("Check again"), "a machine with no agent is asked again: \(texts)")
+        try expect(texts.contains("No agent yet"), "and the row says so")
     }
 
     private static func checkFirstRunStates(_ expect: (Bool, String) throws -> Void) throws {
@@ -158,7 +161,7 @@ extension SelfTest {
         try expect(drawn.contains("Open Tailscale"), "a machine off the tailnet opens Tailscale")
 
         let adding = FirstRunDialog.forTesting(mode: .addition)
-        drawn = try texts(adding, "machine-asking+add")
+        drawn = try texts(adding, "machine-known+add")
         try expect(!drawn.contains("Try the demo"), "adding offers no demo")
         try expect(!drawn.contains { $0.hasPrefix("Tailscale on this") }, "adding never claims Tailscale is missing")
         try expect(drawn.contains("Not now"), "adding is dismissed with Not now")
@@ -176,7 +179,7 @@ extension SelfTest {
             FirstRunDialog.collect(from: view, into: &texts)
             return texts
         }
-        var drawn = try shown("machine-asking")
+        var drawn = try shown("installing")
         try expect(drawn.contains("Welcome to Tailscode"), "an empty pane draws the welcome")
         try expect(
             drawn.filter { ["Set up a machine", "Paste a link", "Try the demo"].contains($0) }

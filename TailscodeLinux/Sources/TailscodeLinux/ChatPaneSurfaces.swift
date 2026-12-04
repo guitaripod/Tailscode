@@ -170,6 +170,11 @@ extension ChatPane {
             gtk_widget_set_halign(part, GTK_ALIGN_CENTER)
             gtk_box_append(ptr(column), part)
         }
+        if !welcome.agents.isEmpty {
+            let marks = FirstRunDialog.agentMarks(welcome.agents)
+            gtk_widget_set_halign(marks, GTK_ALIGN_CENTER)
+            gtk_box_append(ptr(column), marks)
+        }
         gtk_box_append(ptr(column), welcomeStep(welcome.step, onAction: onAction))
         let buttons = welcomeButtons(welcome, onAction: onAction)
         gtk_widget_set_halign(buttons, GTK_ALIGN_CENTER)

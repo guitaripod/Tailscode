@@ -235,6 +235,10 @@ extension ServerDetailViewController: UICollectionViewDelegate {
             Theme.Haptics.tap()
             navigationController?.pushViewController(
                 SchedulesViewController(profileID: profile.id), animated: true)
+        case .move:
+            Theme.Haptics.tap()
+            BridgeMoveDesk.shared.reoffer(profile.id)
+            MachineRouter.showHome(from: self)
         default:
             break
         }

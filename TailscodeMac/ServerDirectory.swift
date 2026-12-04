@@ -185,6 +185,33 @@ final class ServerDirectory {
         if isDemoMode { leaveDemoMode() } else { reload() }
     }
 
+    /// Changes a saved server in place into the bridge on its machine (`BridgeMove`). The id is
+    /// one this Mac already holds, so it is never a new connection and never Pro-gated, and the
+    /// password is set exactly as given: the old server's must not outlive the change.
+    func replace(_ profile: ConnectionProfile, password: String?) throws {
+        guard let store else { throw AgentError.unsupported("no profile store") }
+        try store.replace(profile, password: password)
+        backends[profile.id] = nil
+        reload()
+        NotificationCenter.default.post(name: Self.didChange, object: nil)
+    }
+
+    /// Forgets a saved server whose chats are now reached through `survivor` (`BridgeMove`).
+    /// What this Mac kept about those chats has already followed them.
+    func retire(_ id: String, survivor: String) throws {
+        guard let store else { throw AgentError.unsupported("no profile store") }
+        try store.delete(id: id)
+        ProAccess.shared.forgetServer(id)
+        backends[id] = nil
+        reload()
+        MidgarLog.info("retired profile \(id) into \(survivor)", category: .connection)
+        NotificationCenter.default.post(name: Self.didChange, object: nil)
+    }
+
+    /// Whether the servers are the one an environment named for a build loop, which is never
+    /// written anywhere and so never moved.
+    var isFromEnvironment: Bool { Self.environmentProfile() != nil }
+
     func delete(id: String) throws {
         if id.hasPrefix(DemoWorld.profilePrefix) {
             leaveDemoMode()

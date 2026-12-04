@@ -24,6 +24,14 @@ private func flow(
     return flow
 }
 
+private func foundAgent(_ id: String, added: Bool = false) -> MachineAgent {
+    MachineAgent(id: id, name: id, source: "found", added: added, state: added ? .ready : .notAdded)
+}
+
+private func registryAgent(_ id: String) -> MachineAgent {
+    MachineAgent(id: id, name: id, source: "registry", added: false, state: .notAdded)
+}
+
 private func isFound(_ state: FirstRunState) -> Bool {
     if case .found = state.machine { return true }
     return false
@@ -148,6 +156,24 @@ struct FirstRunFlowTests {
         #expect(state.link == nil)
     }
 
+    @Test("a link for the bridge of a machine saved as an agent's own server moves that server and adds nothing")
+    func bridgeLinkMovesTheSavedServer() async {
+        let recorder = FirstRunRecorder()
+        let own = ConnectionProfile(
+            id: "oc", name: "Studio", backend: .openCode,
+            baseURL: URL(string: "http://studio.example.ts.net:4096")!)
+        await recorder.setProfiles([own])
+        await recorder.setMovedOnto("oc")
+        let flow = await flow(recorder: recorder, mode: .addition)
+        await flow.paste(link())
+        let state = await flow.snapshot
+        #expect(state.outcome == .moved(profileID: "oc"))
+        #expect(state.outcome?.profileID == "oc")
+        #expect(await recorder.probes.isEmpty)
+        #expect(await recorder.saves.isEmpty)
+        #expect(state.link == nil)
+    }
+
     @Test("a link for another machine, with servers already added, is probed for the confirmation")
     func additionIsProbed() async {
         let recorder = FirstRunRecorder()
@@ -219,8 +245,7 @@ struct FirstRunFlowTests {
         let recorder = FirstRunRecorder()
         await recorder.answer("http://studio:4096", with: .authFailed(.password))
         let flow = await flow(recorder: recorder)
-        await flow.selectAgent(.openCode)
-        await flow.paste("studio")
+        await flow.paste("studio:4096")
         let state = await settle(flow) { $0.passwordShown }
         #expect(state.passwordShown)
         #expect(state.passwordNote == ServerPasswordRule.summary)
@@ -305,6 +330,113 @@ struct FirstRunFlowTests {
         #expect(await recorder.accountCalls == 1)
     }
 
+    @Test("a machine without Claude Code is never asked for Claude's sign-in: its found agents are added and first run ends on them")
+    func machineWithoutClaudeCode() async {
+        let recorder = FirstRunRecorder()
+        await recorder.answer(studio, with: .ok(agentType: .claudeCode, version: "1.48.0"))
+        await recorder.setAuth(ServerAuth(loggedIn: false))
+        await recorder.setMachine(
+            FirstRunMachine(hasClaudeCode: false, agents: [foundAgent("opencode"), registryAgent("goose")]))
+        let flow = await flow(recorder: recorder)
+        await flow.paste(link())
+        _ = await settle(flow) { isFound($0) }
+        await flow.connect()
+        let state = await flow.snapshot
+        #expect(state.claude == .absent)
+        #expect(state.finished)
+        #expect(state.hosted.map(\.agent.id) == ["opencode"])
+        #expect(state.hosted.allSatisfy { $0.agent.added && !$0.isBeingAdded })
+        #expect(await recorder.added == [["opencode"]])
+        #expect(await recorder.accountCalls == 0)
+        let plan = await flow.plan
+        #expect(plan.primary == nil)
+        #expect(plan.row(.connected)?.glyph == .proven)
+        guard case .agents(let rows) = plan.row(.connected)?.blocks.first else {
+            Issue.record("expected the agents the machine runs")
+            return
+        }
+        #expect(rows.map(\.title) == ["opencode"])
+    }
+
+    @Test("a machine with Claude Code reads the sign-in and adds what it found without anyone waiting for it")
+    func machineWithClaudeCodeAndMore() async {
+        let recorder = FirstRunRecorder()
+        await recorder.answer(studio, with: .ok(agentType: .claudeCode, version: "1.48.0"))
+        await recorder.setAuth(ServerAuth(loggedIn: true, email: "me@example.com"))
+        await recorder.setMachine(
+            FirstRunMachine(agents: [foundAgent("opencode"), foundAgent("omp", added: true)]))
+        let flow = await flow(recorder: recorder)
+        await flow.paste(link())
+        _ = await settle(flow) { isFound($0) }
+        await flow.connect()
+        let state = await settle(flow) { !$0.isAddingAgents }
+        #expect(state.claude == .signedIn(account: "me@example.com"))
+        #expect(state.finished)
+        #expect(state.hosted.map(\.agent.id) == ["opencode", "omp"])
+        #expect(state.hostsAnAgent)
+        #expect(await recorder.added == [["opencode"]])
+    }
+
+    @Test("a machine with no agent at all holds on Connected, and checking again after one is installed finishes")
+    func machineWithNoAgent() async {
+        let recorder = FirstRunRecorder()
+        await recorder.answer(studio, with: .ok(agentType: .claudeCode, version: "1.48.0"))
+        await recorder.setMachine(FirstRunMachine(hasClaudeCode: false))
+        let flow = await flow(recorder: recorder)
+        await flow.paste(link())
+        _ = await settle(flow) { isFound($0) }
+        await flow.connect()
+        var state = await flow.snapshot
+        #expect(state.claude == .absent)
+        #expect(!state.finished)
+        var plan = await flow.plan
+        #expect(plan.primary?.intent == .recheck)
+        #expect(plan.primary?.title == "Check again")
+        #expect(plan.later == "Later")
+        #expect(plan.row(.connected)?.glyph == .attention)
+        #expect(plan.row(.connected)?.pill == "No agent yet")
+        await recorder.setMachine(FirstRunMachine(hasClaudeCode: false, agents: [foundAgent("omp")]))
+        await flow.recheck()
+        state = await flow.snapshot
+        #expect(state.finished)
+        #expect(state.hosted.map(\.agent.id) == ["omp"])
+        plan = await flow.plan
+        #expect(plan.primary == nil)
+        #expect(plan.later == nil)
+        #expect(await recorder.saves.count == 1)
+    }
+
+    @Test("an agent the server could not add leaves a machine without Claude Code asking for one")
+    func addThatFails() async {
+        let recorder = FirstRunRecorder()
+        await recorder.answer(studio, with: .ok(agentType: .claudeCode, version: "1.48.0"))
+        await recorder.setMachine(FirstRunMachine(hasClaudeCode: false, agents: [foundAgent("opencode")]))
+        await recorder.setAddsSucceed(false)
+        let flow = await flow(recorder: recorder)
+        await flow.paste(link())
+        _ = await settle(flow) { isFound($0) }
+        await flow.connect()
+        let state = await flow.snapshot
+        #expect(!state.finished)
+        #expect(state.hosted.isEmpty)
+        #expect(await flow.plan.primary?.intent == .recheck)
+    }
+
+    @Test("a server that does not say what it runs in time is read as it always was")
+    func machineUnread() async {
+        let recorder = FirstRunRecorder()
+        await recorder.answer(studio, with: .ok(agentType: .claudeCode, version: "1.14.0"))
+        await recorder.setAuth(ServerAuth(loggedIn: true, email: "me@example.com"))
+        let flow = await flow(recorder: recorder)
+        await flow.paste(link())
+        _ = await settle(flow) { isFound($0) }
+        await flow.connect()
+        let state = await flow.snapshot
+        #expect(state.claude == .signedIn(account: "me@example.com"))
+        #expect(state.hosted.isEmpty)
+        #expect(await recorder.added.isEmpty)
+    }
+
     @Test("opencode is never asked who it is signed in as")
     func opencodeIsNotAsked() async {
         let recorder = FirstRunRecorder()
@@ -354,73 +486,36 @@ struct FirstRunFlowTests {
         #expect(isFound(state))
     }
 
-    @Test("choosing the install mints a password only for the agents that need one")
-    func installPassword() async {
+    @Test("a first run opens on the one command with nothing probed, and a phone's one press is the scan")
+    func opensOnTheCommand() async {
         let recorder = FirstRunRecorder()
         let flow = await flow(.iPhone, recorder: recorder)
-        await flow.choose(.install)
-        var state = await flow.snapshot
+        let state = await flow.snapshot
         #expect(state.way == .install)
-        #expect(state.install?.password == nil)
-        await flow.handedOver()
-        #expect(await flow.snapshot.passwordShown == false)
-        await flow.selectAgent(.openCode)
-        state = await flow.snapshot
-        #expect(state.install?.password == "MINTED-PASSWORD")
-        #expect(state.install?.command.contains("OPENCODE_SERVER_PASSWORD=MINTED-PASSWORD") == true)
-        #expect(state.password.isEmpty)
-        await flow.handedOver()
-        state = await flow.snapshot
-        #expect(state.password == "MINTED-PASSWORD")
-        #expect(state.passwordShown)
-        await flow.selectAgent(.omp)
-        #expect(await flow.snapshot.install?.password == "MINTED-PASSWORD")
-        await flow.selectAgent(.claudeCode)
-        #expect(await flow.snapshot.install?.password == nil)
-    }
-
-    @Test("answering the question opens the install on that agent's own command")
-    func answeringTheQuestion() async {
-        let recorder = FirstRunRecorder()
-        let flow = await flow(.iPhone, recorder: recorder)
-        await flow.answer(.openCode)
-        var state = await flow.snapshot
-        #expect(state.way == .install)
-        #expect(state.agent == .openCode)
-        #expect(state.install?.agent == .openCode)
-        #expect(state.install?.command.contains("OPENCODE_SERVER_PASSWORD=MINTED-PASSWORD") == true)
         let plan = await flow.plan
         #expect(plan.primary?.intent == .scan)
-        #expect(plan.back == "Back")
-        guard case .agents(let choices) = plan.row(.machine)?.blocks.first else {
-            Issue.record("expected the agent named above its command")
+        #expect(plan.back == nil)
+        guard case .command(let card) = plan.row(.machine)?.blocks.first else {
+            Issue.record("expected the command")
             return
         }
-        #expect(choices.filter(\.isSelected).map(\.agent) == [.openCode])
-        await flow.answer(.claudeCode)
-        state = await flow.snapshot
-        #expect(state.install?.agent == .claudeCode)
-        #expect(state.install?.password == nil)
+        #expect(card.command == BridgeInstall.installCommand)
         #expect(await recorder.probes.isEmpty)
     }
 
-    @Test("an answer changed after going back keeps the one password the command already carried")
-    func answerAgainKeepsThePassword() async {
+    @Test("a way taken from the command leads back to the command")
+    func backToTheCommand() async {
         let recorder = FirstRunRecorder()
         let flow = await flow(.iPhone, recorder: recorder)
-        await flow.answer(.omp)
-        let first = await flow.snapshot.install?.password
+        await flow.choose(.link)
+        #expect(await flow.snapshot.way == .paste)
+        #expect(await flow.plan.back == "Back")
         await flow.back()
-        #expect(await flow.snapshot.way == .choosing)
-        guard case .question = await flow.plan.row(.machine)?.blocks.first else {
-            Issue.record("expected the question again")
-            return
-        }
-        await flow.answer(.openCode)
-        #expect(await flow.snapshot.install?.password == first)
+        #expect(await flow.snapshot.way == .install)
+        #expect(await flow.plan.back == nil)
     }
 
-    @Test("saying the machine is set up leads with the ways in, and going back does not ask again")
+    @Test("saying the machine is set up leads with the ways in, and going back returns to them")
     func sayingItIsSetUp() async {
         let recorder = FirstRunRecorder()
         let flow = await flow(.iPhone, recorder: recorder)
@@ -536,7 +631,7 @@ struct FirstRunFlowTests {
         await flow.back()
         let state = await flow.snapshot
         #expect(!state.passwordShown && state.password.isEmpty)
-        #expect(state.way == .choosing)
+        #expect(state.way == .install)
         #expect(state.typed.isEmpty)
         #expect(state.machine == .idle)
     }
@@ -548,15 +643,16 @@ struct FirstRunFlowTests {
         var plans = await flow.plans().makeAsyncIterator()
         let first = await plans.next()
         #expect(first?.row(.machine)?.glyph == .current)
-        await flow.choose(.install)
-        var sawWaiting = false
+        #expect(first?.row(.machine)?.pill == "Waiting")
+        await flow.choose(.link)
+        var sawPaste = false
         for _ in 0..<5 {
             guard let plan = await plans.next() else { break }
-            if plan.row(.machine)?.pill == "Waiting" {
-                sawWaiting = true
+            if plan.row(.machine)?.blocks.contains(where: { if case .paste = $0 { true } else { false } }) == true {
+                sawPaste = true
                 break
             }
         }
-        #expect(sawWaiting)
+        #expect(sawPaste)
     }
 }

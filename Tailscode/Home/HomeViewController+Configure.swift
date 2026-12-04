@@ -11,7 +11,7 @@ extension HomeViewController {
                 case .status: section = Self.plainSection(top: 0, bottom: Theme.Spacing.xs)
                 case .glance:
                     section = Self.plainSection(top: Theme.Spacing.s, bottom: Theme.Spacing.m)
-                case .alerts, .demoNudge, .proInvitation, .agentNews:
+                case .alerts, .demoNudge, .proInvitation, .machineNews:
                     section = Self.plainSection(top: 0, bottom: Theme.Spacing.m)
                 case .shelfBar:
                     section = Self.plainSection(top: Theme.Spacing.s, bottom: Theme.Spacing.s)
@@ -390,11 +390,12 @@ extension HomeViewController {
         let scheduleCell = UICollectionView.CellRegistration<ScheduleLineCell, ScheduleLineCard> {
             cell, _, card in cell.configure(card)
         }
-        let newsCell = UICollectionView.CellRegistration<AgentNewsCell, AgentNewsCard> {
-            cell, _, card in
+        let newsCell = UICollectionView.CellRegistration<MachineNewsCell, MachineNewsCard> {
+            [weak self] cell, _, card in
             cell.configure(card)
-            cell.onAdd = { MachineDesk.shared.addNews() }
-            cell.onNotNow = { MachineDesk.shared.dismissNews() }
+            cell.onPrimary = { MachineDesk.shared.answer(card.news, primary: true) }
+            cell.onSecondary = { MachineDesk.shared.answer(card.news, primary: false) }
+            cell.onShare = { [weak self] text, source in self?.shareCommand(text, from: source) }
         }
         let mastersCell = UICollectionView.CellRegistration<MasterShelfCell, MasterShelfCard> {
             [weak self] cell, _, card in
@@ -477,7 +478,7 @@ extension HomeViewController {
             case .schedule(let card):
                 return collectionView.dequeueConfiguredReusableCell(
                     using: scheduleCell, for: indexPath, item: card)
-            case .agentNews(let card):
+            case .machineNews(let card):
                 return collectionView.dequeueConfiguredReusableCell(
                     using: newsCell, for: indexPath, item: card)
             case .shelfBar(let card):
@@ -569,7 +570,7 @@ extension HomeViewController {
             ) { [weak self] in
                 self?.pushUsage()
             }
-        case .status, .schedule, .agentNews, .shelfBar, .masters, .glance, .alerts, .demoNudge, .proInvitation:
+        case .status, .schedule, .machineNews, .shelfBar, .masters, .glance, .alerts, .demoNudge, .proInvitation:
             break
         }
     }

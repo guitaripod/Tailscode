@@ -137,6 +137,8 @@ extension MainWindow {
         let reach = Self.reach(silent: unreachable, of: profiles.count)
         if !entries.isEmpty { SessionListCache.enqueueSave(entries) }
         await SessionMarkSync.drain { await ServerDirectory.shared.backend(forProfileID: $0) }
+        let saved = await ServerDirectory.shared.savedProfiles()
+        Gtk.onMain { [weak self] in self?.lookAtBridgeMove(saved) }
         Gtk.onMain { SessionMarks.reconcile(with: entries) }
         UpdateWatch.keep(profiles)
         _ = Self.localAddresses

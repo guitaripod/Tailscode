@@ -93,7 +93,7 @@ final class SidebarViewController: NSViewController {
     let mastersEntry = MastersSidebarEntry()
     var onOpenMasters: ((MasterRow?) -> Void)?
     var onNewMasterTask: ((MasterRow) -> Void)?
-    let agentNews = AgentNewsView()
+    let machineNews = MachineNewsView()
     /// Whether any open pane's composer is burning the ultracode aura, answered by the hub — the
     /// orb wears the same rainbow the moment the word is typed anywhere.
     var ultracodeSource: (() -> Bool)?
@@ -293,21 +293,24 @@ final class SidebarViewController: NSViewController {
         scheduledEntry.onOpen = { [weak self] in self?.onOpenScheduled?() }
         mastersEntry.onOpen = { [weak self] row in self?.onOpenMasters?(row) }
         mastersEntry.onNewTask = { [weak self] row in self?.onNewMasterTask?(row) }
-        agentNews.onAdded = { [weak self] _ in
+        machineNews.onAdded = { [weak self] _ in
             self?.announce?(Localized.text("Adding to the model pill…"))
+        }
+        machineNews.onCopied = { [weak self] in
+            self?.announce?(Localized.text("Command copied"))
         }
         let tiles = NSStackView(views: [agentsEntry, scheduledEntry, mastersEntry])
         tiles.orientation = .horizontal
         tiles.distribution = .fillEqually
         tiles.spacing = MacTheme.Spacing.xs
         tiles.detachesHiddenViews = true
-        let places = NSStackView(views: [tiles, agentNews])
+        let places = NSStackView(views: [tiles, machineNews])
         places.orientation = .vertical
         places.alignment = .leading
         places.spacing = MacTheme.Spacing.xs
         places.detachesHiddenViews = true
         places.translatesAutoresizingMaskIntoConstraints = false
-        for place in [tiles, agentNews] {
+        for place in [tiles, machineNews] {
             place.widthAnchor.constraint(equalTo: places.widthAnchor).isActive = true
         }
 

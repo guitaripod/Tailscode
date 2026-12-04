@@ -33,6 +33,7 @@ extension ServerDetailViewController {
         snapshot.appendItems(info, toSection: .info)
 
         var statusItems: [Item] = [.status(statusText)]
+        if BridgeMoveDesk.shared.board.offer(for: profile.id) != nil { statusItems.append(.move) }
         if !isDemo { statusItems.append(.turnWaitAvailability) }
         if profile.backend == .claudeCode, !isDemo {
             statusItems.append(.pushState)

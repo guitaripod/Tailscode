@@ -241,6 +241,15 @@ extension ServerDetailViewController {
         case .scheduled:
             configureScheduled(&content)
             cell.accessories = [.disclosureIndicator()]
+        case .move:
+            let offer = BridgeMoveDesk.shared.board.offer(for: profile.id)
+            content.text = offer.map(BridgeMoveReading.title)
+            content.textProperties.color = Theme.Color.accent
+            content.secondaryText = offer.map(BridgeMoveReading.detail)
+            content.secondaryTextProperties.color = Theme.Color.secondaryLabel
+            content.image = UIImage(systemName: "arrow.triangle.merge")
+            content.imageProperties.tintColor = Theme.Color.accent
+            cell.accessories = [.disclosureIndicator()]
         case .remove:
             content.text =
                 isDemo

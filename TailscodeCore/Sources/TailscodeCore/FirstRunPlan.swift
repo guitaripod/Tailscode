@@ -26,11 +26,12 @@ public struct FirstRunPlan: Sendable, Equatable {
 
     public enum Block: Sendable, Equatable {
         case note(String)
-        case heading(String)
-        case question(Question)
         case ways([Way])
         case paste(Paste)
-        case agents([AgentChoice])
+        /// The agents the connected machine's server runs beside Claude Code, each with where
+        /// it stands. Read, never pressed: an agent that wants a key or a sign-in is set up
+        /// from the machine's own Agents section.
+        case agents([AgentRowReading])
         case command(CommandCard)
         case waiting(String)
         case diagnosis(ConnectDiagnosis)
@@ -51,14 +52,6 @@ public struct FirstRunPlan: Sendable, Equatable {
         public var id: String { kind.rawValue }
     }
 
-    /// The one question first run asks, because its answer is the only thing that changes what the
-    /// person does next: which install command they are handed. A client draws each choice as a
-    /// press that answers it (`FirstRunFlow.answer`), never as a selection waiting for a second one.
-    public struct Question: Sendable, Equatable {
-        public let title: String
-        public let choices: [AgentChoice]
-    }
-
     public struct Paste: Sendable, Equatable {
         public let text: String
         public let placeholder: String
@@ -67,11 +60,10 @@ public struct FirstRunPlan: Sendable, Equatable {
         public let message: ConnectLinkReading.Message?
     }
 
-    public struct AgentChoice: Sendable, Equatable, Identifiable {
+    /// An agent named beside its own mark, which each client draws in the agent's colour.
+    public struct AgentMark: Sendable, Equatable, Identifiable {
         public let agent: AgentType
-        public let title: String
-        public let detail: String
-        public let isSelected: Bool
+        public let name: String
         public var id: AgentType { agent }
     }
 
@@ -79,6 +71,8 @@ public struct FirstRunPlan: Sendable, Equatable {
         public let title: String
         public let detail: String
         public let command: String
+        /// The agents the one command serves, drawn as a row of marks under it.
+        public let agents: [AgentMark]
         public let note: String?
         public let copyTitle: String
         public let sendTitle: String?
@@ -105,6 +99,8 @@ public struct FirstRunPlan: Sendable, Equatable {
     public struct Primary: Sendable, Equatable {
         public enum Intent: Sendable, Equatable {
             case connect, openTailscale, signIn, scan
+            /// Ask the saved machine again which agents it has (`FirstRunFlow.recheck`).
+            case recheck
         }
 
         public let title: String
@@ -139,8 +135,8 @@ public struct FirstRunPlan: Sendable, Equatable {
 
     public func row(_ id: Row.ID) -> Row? { rows.first { $0.id == id } }
 
-    /// The question as a welcome screen asks it before the checklist is open, in the same words.
-    public static var question: Question { FirstRunReading.question }
+    /// The agents one machine's server runs, for a welcome that names them before any setup.
+    public static var agentMarks: [AgentMark] { FirstRunReading.agentMarks }
 
     /// What a scanner says it is looking for.
     public static var scanPrompt: String { FirstRunReading.scanPrompt }
@@ -159,7 +155,7 @@ extension FirstRunPlan {
             primary: primary(state),
             later: later(state),
             dismiss: later(state) ?? (state.mode == .addition ? ConnectLinkReading.notNow : FirstRunReading.later),
-            back: state.way != .choosing && !state.hasLiveConnection ? FirstRunReading.back : nil,
+            back: state.way != state.home && !state.hasLiveConnection ? FirstRunReading.back : nil,
             demo: state.mode == .firstRun && state.offersDemo && !state.hasLiveConnection
                 ? FirstRunReading.demo : nil,
             offer: offer(state),
@@ -207,7 +203,7 @@ extension FirstRunPlan {
     private static func machineRow(_ state: FirstRunState, number: Int) -> Row {
         var pill: String?
         var glyph = Row.Glyph.current
-        var detail: String? = state.way == .choosing ? FirstRunReading.whatAMachineIs : nil
+        var detail: String? = state.way == state.home ? FirstRunReading.whatAMachineIs : nil
         switch state.machine {
         case .found(let found):
             glyph = .proven
@@ -241,26 +237,20 @@ extension FirstRunPlan {
         var blocks: [Block] = []
         switch state.way {
         case .choosing:
-            if asksQuestion(state) {
-                blocks.append(.question(FirstRunReading.question))
-                blocks.append(.heading(FirstRunReading.alreadySetUp))
-                blocks.append(.ways(FirstRunReading.ways(state, for: .underQuestion)))
-            } else {
-                blocks.append(.ways(FirstRunReading.ways(state, for: .everyWay)))
-            }
+            blocks.append(.ways(FirstRunReading.ways(state, for: .everyWay)))
             if state.platform.watchesTailnet, !state.offersTailnetScan {
                 blocks.append(.note(FirstRunReading.tailnetScanUnavailable))
             }
         case .paste:
             blocks.append(.paste(FirstRunReading.paste(state)))
         case .install:
-            blocks.append(.agents(FirstRunReading.agentChoices(state)))
-            if let install = state.install {
-                blocks.append(.command(FirstRunReading.commandCard(install, state: state)))
-            }
-            blocks.append(.waiting(FirstRunReading.waitingForMachine(state.platform)))
+            blocks.append(.command(FirstRunReading.commandCard(state)))
+            blocks.append(.waiting(FirstRunReading.waitingForMachine(state)))
             let scanIsPrimary = primary(state)?.intent == .scan
             blocks.append(.ways(FirstRunReading.ways(state, for: .installing(scanIsPrimary: scanIsPrimary))))
+            if state.platform.watchesTailnet, !state.offersTailnetScan {
+                blocks.append(.note(FirstRunReading.tailnetScanUnavailable))
+            }
         case .link:
             if let link = state.link {
                 blocks.append(.link(FirstRunReading.linkCard(link, confirmed: state.offTailnetConfirmed)))
@@ -271,12 +261,6 @@ extension FirstRunPlan {
             blocks.append(.password(FirstRunPlan.PasswordField(text: state.password, note: state.passwordNote)))
         }
         return blocks
-    }
-
-    /// Whether the machine row opens on the question. A stranger is asked; a person adding another
-    /// machine, or one who said theirs is set up, already knows the ways in and is shown those.
-    private static func asksQuestion(_ state: FirstRunState) -> Bool {
-        state.mode == .firstRun && !state.alreadySetUp
     }
 
     private static func statusBlocks(_ state: FirstRunState) -> [Block] {
@@ -325,27 +309,53 @@ extension FirstRunPlan {
     private static func savedRow(
         _ state: FirstRunState, name: String, title: String, number: Int
     ) -> Row {
+        let agents = FirstRunReading.hostedRows(state.hosted, machine: name)
+        let hosted: [Block] = agents.isEmpty ? [] : [.agents(agents)]
         switch state.claude {
         case .checking, .notAsked:
             return Row(
                 id: .connected, number: number, title: title, glyph: .working, pill: nil,
-                detail: FirstRunReading.readingClaude(name), blocks: [])
+                detail: FirstRunReading.readingMachine(name), blocks: [])
         case .signedOut:
             let card = FirstRunReading.signInCard(name)
             return Row(
                 id: .connected, number: number, title: title, glyph: .attention,
-                pill: FirstRunReading.signedOutPill, detail: card.detail, blocks: [.signIn(card)])
+                pill: FirstRunReading.signedOutPill, detail: card.detail,
+                blocks: [.signIn(card)] + hosted)
         case .signedIn(let account):
             return Row(
                 id: .connected, number: number, title: title, glyph: .proven,
                 pill: FirstRunReading.connectedPill,
-                detail: FirstRunReading.signedInDetail(name, account: account), blocks: [])
+                detail: FirstRunReading.signedInDetail(name, account: account), blocks: hosted)
         case .cannotSay:
             return Row(
                 id: .connected, number: number, title: title, glyph: .proven,
                 pill: FirstRunReading.connectedPill, detail: FirstRunReading.connectedDetail(name),
-                blocks: [])
+                blocks: hosted)
+        case .absent:
+            return agentsOnlyRow(state, name: name, title: title, number: number, hosted: hosted)
         }
+    }
+
+    /// A machine without Claude Code: it is being given the agents it has, it works through
+    /// them, or it has none and says which to install.
+    private static func agentsOnlyRow(
+        _ state: FirstRunState, name: String, title: String, number: Int, hosted: [Block]
+    ) -> Row {
+        if state.isAddingAgents {
+            return Row(
+                id: .connected, number: number, title: title, glyph: .working, pill: nil,
+                detail: FirstRunReading.addingAgents(state.hosted, to: name), blocks: hosted)
+        }
+        guard state.hostsAnAgent else {
+            return Row(
+                id: .connected, number: number, title: title, glyph: .attention,
+                pill: FirstRunReading.noAgentPill, detail: FirstRunReading.noAgent(name), blocks: [])
+        }
+        return Row(
+            id: .connected, number: number, title: title, glyph: .proven,
+            pill: FirstRunReading.connectedPill, detail: FirstRunReading.connectedDetail(name),
+            blocks: hosted)
     }
 
     private static func primary(_ state: FirstRunState) -> Primary? {
@@ -365,10 +375,22 @@ extension FirstRunPlan {
                     isLoading: true)
             case .signedIn, .cannotSay:
                 return nil
+            case .absent:
+                return agentsOnlyPrimary(state)
             }
         case .notYet, .failed:
             return machinePrimary(state)
         }
+    }
+
+    private static func agentsOnlyPrimary(_ state: FirstRunState) -> Primary? {
+        if state.isAddingAgents {
+            return Primary(
+                title: FirstRunReading.checking, intent: .recheck, isEnabled: false, isLoading: true)
+        }
+        guard !state.hostsAnAgent else { return nil }
+        return Primary(
+            title: FirstRunReading.checkAgain, intent: .recheck, isEnabled: true, isLoading: false)
     }
 
     private static func machinePrimary(_ state: FirstRunState) -> Primary? {
@@ -414,7 +436,11 @@ extension FirstRunPlan {
     }
 
     private static func later(_ state: FirstRunState) -> String? {
-        if case .saved = state.connection, state.claude == .signedOut { return FirstRunReading.later }
-        return nil
+        guard case .saved = state.connection else { return nil }
+        switch state.claude {
+        case .signedOut: return FirstRunReading.later
+        case .absent: return state.hostsAnAgent || state.isAddingAgents ? nil : FirstRunReading.later
+        case .notAsked, .checking, .signedIn, .cannotSay: return nil
+        }
     }
 }

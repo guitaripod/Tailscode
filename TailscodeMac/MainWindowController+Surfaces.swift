@@ -21,8 +21,8 @@ extension MainWindowController {
         case "servers":
             presentServers()
             if parts.count > 1 { stageServersFailure(parts[1]) }
-        case "first-run": presentFirstRunFixture(parts.count > 1 ? parts[1] : "machine-asking")
-        case "welcome": presentWelcomeFixture(parts.count > 1 ? parts[1] : "machine-asking")
+        case "first-run": presentFirstRunFixture(parts.count > 1 ? parts[1] : "installing")
+        case "welcome": presentWelcomeFixture(parts.count > 1 ? parts[1] : "installing")
         case "chat-list":
             sidebar.fixture = ChatListFixture.sections(tail: parts.count > 1 && parts[1] == "tail")
         case "shipped":

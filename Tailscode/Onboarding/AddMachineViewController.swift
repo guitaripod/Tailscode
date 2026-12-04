@@ -81,9 +81,6 @@ final class AddMachineViewController: UIViewController {
                 paste: { _ in },
                 type: { _ in },
                 useClipboard: {},
-                answer: { _ in },
-                selectAgent: { _ in },
-                copied: {},
                 share: { _, _ in },
                 password: { [weak self] text in
                     guard let self else { return }
@@ -189,9 +186,11 @@ final class AddMachineViewController: UIViewController {
             let frame = target.convert(target.bounds, to: scroll)
             scroll.scrollRectToVisible(frame.insetBy(dx: 0, dy: -Theme.Spacing.m), animated: true)
         }
-        if case .openExisting(let id) = plan.outcome, !didFinish {
+        if let outcome = plan.outcome, !didFinish {
             didFinish = true
-            dismiss(animated: true) { [onOpenExisting] in onOpenExisting?(id) }
+            dismiss(animated: true) { [onOpenExisting] in
+                if case .openExisting(let id) = outcome { onOpenExisting?(id) }
+            }
             return
         }
         finishIfDone(plan)
@@ -199,9 +198,8 @@ final class AddMachineViewController: UIViewController {
 
     private func isShownHere(_ block: FirstRunPlan.Block) -> Bool {
         switch block {
-        case .waiting, .diagnosis, .password, .signIn: return true
-        case .note, .heading, .question, .ways, .paste, .agents, .command, .link, .remedy:
-            return false
+        case .waiting, .diagnosis, .password, .signIn, .agents: return true
+        case .note, .ways, .paste, .command, .link, .remedy: return false
         }
     }
 
@@ -292,6 +290,7 @@ final class AddMachineViewController: UIViewController {
         case .openTailscale: TailnetStatus.openTailscaleApp()
         case .signIn: presentSignIn()
         case .scan: break
+        case .recheck: Task { await flow.recheck() }
         }
     }
 

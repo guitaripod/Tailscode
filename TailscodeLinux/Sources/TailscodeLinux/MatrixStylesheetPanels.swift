@@ -259,6 +259,14 @@ extension MatrixStylesheet {
             border-radius: \(Int(ChatChrome.Radius.card))px;
             padding: 4px 4px 4px 12px;
         }
+        .fr-agent-chip {
+            background-color: \(canvasRaised);
+            border: 1px solid \(rule);
+            border-radius: 13px;
+            padding: 2px 11px 2px 9px;
+        }
+        .fr-agent-mark { \(t(.panelDetail)) font-weight: 700; }
+        .fr-agent-name { \(t(.panelDetail)) color: \(text); }
         .fr-diagnosis { border-left: 2px solid \(warn); }
         .welcome-step { margin: 6px 0; }
         .welcome-emblem { font-size: 2.2rem; color: \(accent); }

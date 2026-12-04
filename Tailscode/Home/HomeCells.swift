@@ -3,7 +3,7 @@ import TailscodeCore
 import UIKit
 
 enum HomeSection: Hashable {
-    case status, schedule, agentNews, shelfBar, masters, glance, alerts, demoNudge, proInvitation, asks, usage
+    case status, schedule, machineNews, shelfBar, masters, glance, alerts, demoNudge, proInvitation, asks, usage
     case needsYou, working, pinned, saved, recent
 
     var band: SessionSection? {
@@ -13,7 +13,7 @@ enum HomeSection: Hashable {
         case .pinned: return .pinned
         case .saved: return .saved
         case .recent: return .recent
-        case .status, .schedule, .agentNews, .shelfBar, .masters, .glance, .alerts, .demoNudge, .proInvitation,
+        case .status, .schedule, .machineNews, .shelfBar, .masters, .glance, .alerts, .demoNudge, .proInvitation,
             .asks, .usage:
             return nil
         }
@@ -33,7 +33,7 @@ enum HomeSection: Hashable {
 enum HomeItem: Hashable {
     case status(HomeStatusCard)
     case schedule(ScheduleLineCard)
-    case agentNews(AgentNewsCard)
+    case machineNews(MachineNewsCard)
     case shelfBar(HomeShelfBarCard)
     case masters(MasterShelfCard)
     case glance(QuotaGlanceCard)
@@ -56,7 +56,7 @@ extension HomeItem {
     var redrawsInPlace: Bool {
         switch self {
         case .chat, .saved, .status, .glance, .shelfBar, .quota: return true
-        case .schedule, .agentNews, .masters, .alert, .demoNudge, .proInvitation, .ask, .more, .placeholder:
+        case .schedule, .machineNews, .masters, .alert, .demoNudge, .proInvitation, .ask, .more, .placeholder:
             return false
         }
     }
@@ -92,9 +92,8 @@ extension HomeItem {
             break
         case .schedule(let card):
             hasher.combine(card.line)
-        case .agentNews(let card):
-            hasher.combine(card.title)
-            hasher.combine(card.detail)
+        case .machineNews(let card):
+            card.sign(into: &hasher)
         case .shelfBar(let card):
             hasher.combine(card.peek)
             hasher.combine(card.masters.map { MasterShelf.signature($0) })

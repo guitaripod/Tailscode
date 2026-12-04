@@ -214,6 +214,8 @@ extension FirstRunDialog {
                 appendSignIn(card, to: widgets.body)
             case .note(let text):
                 gtk_box_append(ptr(widgets.body), FirstRunDialog.wrapped(text, css: "fr-prose"))
+            case .agents(let rows):
+                appendAgents(rows, to: widgets.body)
             default:
                 break
             }
@@ -250,8 +252,6 @@ extension FirstRunDialog {
         var sawInstallWays = false
         for block in blocks {
             switch block {
-            case .question, .heading:
-                ways.append(block)
             case .ways:
                 if installContext {
                     install.append(block)
@@ -260,7 +260,7 @@ extension FirstRunDialog {
                     ways.append(block)
                 }
             case .paste(let value): paste = value
-            case .agents, .command:
+            case .command:
                 installContext = true
                 install.append(block)
             case .waiting:
@@ -268,7 +268,7 @@ extension FirstRunDialog {
             case .link: link.append(block)
             case .diagnosis: status.append(block)
             case .password(let value): password = value
-            case .note, .signIn, .remedy: break
+            case .note, .agents, .signIn, .remedy: break
             }
         }
         refill(waysBox, with: ways)

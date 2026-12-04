@@ -168,7 +168,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case reachHelp
     case serverAccess
     case firstRunPlan
-    case firstRunQuestion
+    case firstRunOneCommand
     case pairingLink
     case pairingScan
     case serverSignIn
@@ -178,6 +178,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case serverRestart
     case serverRestartAll
     case machineAgents
+    case oneServerMove
     case machineSchedules
     case masters
     case newChat

@@ -108,7 +108,9 @@ final class MachineAgentsWindow: MachineWindow, @unchecked Sendable {
         let subtitle = working ? Localized.text("Checking…") : reading.subtitle
         let row = MachineRows.row(reading.title, subtitle: subtitle)
         if let css = MachineRows.tone(working ? .working : reading.tone) { Gtk.addClass(row, css) }
-        MachineRows.prefix(reading.initial, css: reading.isBuiltIn ? "accent" : "heading", on: row)
+        MachineRows.prefix(
+            reading.kind.map { FirstRunDialog.mark(for: $0) } ?? reading.initial,
+            css: reading.kind.map { FirstRunDialog.brandClass(for: $0) } ?? "heading", on: row)
         guard !reading.isBuiltIn else { return row }
         if reading.press == .add, let title = reading.pressTitle {
             let id = reading.id

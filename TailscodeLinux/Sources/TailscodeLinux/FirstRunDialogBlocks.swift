@@ -24,15 +24,10 @@ extension FirstRunDialog {
 
     func append(_ block: FirstRunPlan.Block, to box: UnsafeMutablePointer<GtkWidget>) {
         switch block {
-        case .heading(let text):
-            gtk_box_append(ptr(box), groupHeading(text))
-        case .question(let question):
-            gtk_box_append(ptr(box), groupHeading(question.title))
-            for choice in question.choices { gtk_box_append(ptr(box), answerButton(choice)) }
         case .ways(let ways):
             for way in ways { gtk_box_append(ptr(box), wayButton(way)) }
-        case .agents(let choices):
-            gtk_box_append(ptr(box), agentRow(choices))
+        case .agents(let rows):
+            appendAgents(rows, to: box)
         case .command(let card):
             appendCommand(card, to: box)
         case .waiting(let text):
@@ -48,13 +43,6 @@ extension FirstRunDialog {
         }
     }
 
-    /// The line that names a group of presses, set off from the group above it.
-    func groupHeading(_ text: String) -> UnsafeMutablePointer<GtkWidget> {
-        let label = Gtk.label(text, css: "row-title", selectable: false)
-        Gtk.margins(label, top: 8)
-        return label
-    }
-
     func wayButton(_ way: FirstRunPlan.Way) -> UnsafeMutablePointer<GtkWidget> {
         let kind = way.kind
         return choiceButton(mark: Self.mark(for: kind), tone: nil, title: way.title, detail: way.detail) {
@@ -62,15 +50,53 @@ extension FirstRunDialog {
         }
     }
 
-    /// An answer to first run's question: a press, in the agent's own name, that opens its install.
-    func answerButton(_ choice: FirstRunPlan.AgentChoice) -> UnsafeMutablePointer<GtkWidget> {
-        let agent = choice.agent
-        return choiceButton(
-            mark: Self.mark(for: agent), tone: Self.brandClass(for: agent), title: choice.title,
-            detail: choice.detail
-        ) { [self] in
-            send { await $0.answer(agent) }
+    /// The agents one server runs, side by side as marks in their own colours, so a person sees
+    /// theirs named beside the one command and is never asked which.
+    static func agentMarks(_ marks: [FirstRunPlan.AgentMark]) -> UnsafeMutablePointer<GtkWidget> {
+        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+        for mark in marks {
+            let chip = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+            Gtk.addClass(chip, "fr-agent-chip")
+            let glyph = Gtk.label(Self.mark(for: mark.agent), css: "fr-agent-mark", selectable: false)
+            Gtk.addClass(glyph, Self.brandClass(for: mark.agent))
+            gtk_label_set_ellipsize(op(glyph), PANGO_ELLIPSIZE_NONE)
+            tailscode_set_accessible_hidden(glyph, 1)
+            gtk_box_append(ptr(chip), glyph)
+            gtk_box_append(ptr(chip), Gtk.label(mark.name, css: "fr-agent-name", selectable: false))
+            gtk_box_append(ptr(row), chip)
         }
+        return row
+    }
+
+    /// The agents a connected machine runs beside Claude Code, each as its own Agents section
+    /// words it, with nothing to press.
+    func appendAgents(_ rows: [AgentRowReading], to box: UnsafeMutablePointer<GtkWidget>) {
+        let frame = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
+        Gtk.addClass(frame, "card")
+        for row in rows {
+            let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
+            let initial = Gtk.label(
+                row.kind.map { Self.mark(for: $0) } ?? row.initial, css: "fr-choice-mark", selectable: false)
+            if let kind = row.kind { Gtk.addClass(initial, Self.brandClass(for: kind)) }
+            gtk_label_set_xalign(op(initial), 0.5)
+            gtk_widget_set_valign(initial, GTK_ALIGN_CENTER)
+            tailscode_set_accessible_hidden(initial, 1)
+            let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
+            gtk_box_append(ptr(column), Gtk.label(row.title, css: "row-title", selectable: false))
+            let state = FirstRunDialog.wrapped(row.subtitle, css: "fr-prose")
+            if let tone = MachineRows.tone(row.tone) { Gtk.addClass(state, tone) }
+            gtk_box_append(ptr(column), state)
+            gtk_widget_set_hexpand(column, 1)
+            gtk_box_append(ptr(line), initial)
+            gtk_box_append(ptr(line), column)
+            if row.tone == .working, let spinner = gtk_spinner_new() {
+                gtk_spinner_start(op(spinner))
+                gtk_widget_set_valign(spinner, GTK_ALIGN_CENTER)
+                gtk_box_append(ptr(line), spinner)
+            }
+            gtk_box_append(ptr(frame), line)
+        }
+        gtk_box_append(ptr(box), frame)
     }
 
     /// The marks the other clients draw as symbols, in glyphs every desktop font carries: the
@@ -100,7 +126,7 @@ extension FirstRunDialog {
         }
     }
 
-    /// One answer or one way in, as a row the whole of which is the press: a mark, the name, the
+    /// One way in, as a row the whole of which is the press: a mark, the name, the
     /// sentence that says what it means and a chevron that says it goes somewhere. Flat text on
     /// the window's own ground read as a paragraph, and nothing about it said it could be pressed.
     func choiceButton(
@@ -149,38 +175,25 @@ extension FirstRunDialog {
         }
     }
 
-    func agentRow(_ choices: [FirstRunPlan.AgentChoice]) -> UnsafeMutablePointer<GtkWidget> {
-        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-        for choice in choices {
-            let button = Gtk.button(
-                choice.title, css: choice.isSelected ? ["suggested-action"] : ["flat"]
-            ) { [self] in
-                send { await $0.selectAgent(choice.agent) }
-            }
-            Tip.set(button, choice.detail)
-            gtk_box_append(ptr(row), button)
-        }
-        return row
-    }
-
     func appendCommand(
         _ card: FirstRunPlan.CommandCard, to box: UnsafeMutablePointer<GtkWidget>
     ) {
         gtk_box_append(ptr(box), Gtk.label(card.title, css: "row-title", selectable: false))
         gtk_box_append(ptr(box), FirstRunDialog.wrapped(card.detail, css: "fr-prose"))
+        gtk_box_append(ptr(box), Self.agentMarks(card.agents))
         let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
         Gtk.addClass(line, "fr-command")
         let text = Gtk.label(card.command, css: "tool-line", selectable: true)
-        gtk_label_set_ellipsize(op(text), PANGO_ELLIPSIZE_END)
+        gtk_label_set_ellipsize(op(text), PANGO_ELLIPSIZE_NONE)
+        gtk_label_set_wrap(op(text), 1)
+        gtk_label_set_wrap_mode(op(text), PANGO_WRAP_WORD_CHAR)
+        gtk_label_set_xalign(op(text), 0)
         gtk_widget_set_hexpand(text, 1)
         gtk_box_append(ptr(line), text)
         let command = card.command
         gtk_box_append(
             ptr(line),
-            Gtk.button(card.copyTitle, css: ["flat"]) { [self] in
-                Gtk.copyToClipboard(command)
-                send { await $0.handedOver() }
-            })
+            Gtk.button(card.copyTitle, css: ["flat"]) { Gtk.copyToClipboard(command) })
         gtk_box_append(ptr(box), line)
         if let note = card.note {
             gtk_box_append(ptr(box), FirstRunDialog.wrapped(note, css: "fr-prose"))

@@ -15,18 +15,17 @@ final class ServerSetupViewController: UIViewController {
         case addServer
     }
 
-    /// Where the checklist opens. The welcome screen has already asked which agent the person
-    /// runs, so an answer given there arrives here and the machine row opens on its command.
+    /// Where the checklist opens: on the one command that sets a machine up, on the ways in for
+    /// a person who holds a code or a link, or on the field a link is pasted into.
     enum Entry: Equatable {
-        case question
-        case answered(AgentType)
+        case command
         case alreadySetUp
         case link
     }
 
     var onConnected: (() -> Void)?
     var onTryDemo: (() -> Void)?
-    var entry: Entry = .question
+    var entry: Entry = .command
 
     let flow: FirstRunFlow
     private let mode: Mode
@@ -55,6 +54,9 @@ final class ServerSetupViewController: UIViewController {
     private var didFinish = false
     private var didSeed = false
     private var didAutoConnect = false
+    /// Set where the screen draws one state from `FirstRunFixtures` rather than a machine's. The
+    /// state is a picture, so nothing in it finishes, connects or leaves the screen.
+    private var drawsFixture = false
 
     init(mode: Mode) {
         let isStranger =
@@ -110,7 +112,7 @@ final class ServerSetupViewController: UIViewController {
         super.viewDidAppear(animated)
         startTailnetTicker()
         if entry == .link {
-            entry = .question
+            entry = .command
             focusFieldWhenShown = true
             Task { await flow.choose(.link) }
         }
@@ -147,18 +149,6 @@ final class ServerSetupViewController: UIViewController {
                 useClipboard: { [weak self] in
                     guard let self else { return }
                     Task { await self.flow.useClipboardLink() }
-                },
-                answer: { [weak self] agent in
-                    guard let self else { return }
-                    Task { await self.flow.answer(agent) }
-                },
-                selectAgent: { [weak self] agent in
-                    guard let self else { return }
-                    Task { await self.flow.selectAgent(agent) }
-                },
-                copied: { [weak self] in
-                    guard let self else { return }
-                    Task { await self.flow.handedOver() }
                 },
                 share: { [weak self] text, source in self?.share(text, from: source) },
                 password: { [weak self] text in
@@ -266,13 +256,16 @@ final class ServerSetupViewController: UIViewController {
     }
 
     private func startPlanTask() {
+        #if DEBUG
+            if let fixture = Self.fixture {
+                drawsFixture = true
+                render(FirstRunPlan.make(fixture))
+                return
+            }
+        #endif
         planTask = Task { [weak self] in
             guard let flow = self?.flow, let entry = self?.entry else { return }
-            switch entry {
-            case .answered(let agent): await flow.answer(agent)
-            case .alreadySetUp: await flow.alreadySetUp()
-            case .question, .link: break
-            }
+            if entry == .alreadySetUp { await flow.alreadySetUp() }
             let plans = await flow.plans()
             for await plan in plans {
                 guard let self, !Task.isCancelled else { return }
@@ -280,6 +273,16 @@ final class ServerSetupViewController: UIViewController {
             }
         }
     }
+
+    #if DEBUG
+        /// `TAILSCODE_SETUP_FIXTURE=<name>`: one state of the checklist, drawn through the ordinary
+        /// plan as the desktops' `frstate` and `--open first-run:<state>` draw theirs, so a
+        /// picture of a state needs no machine in that state.
+        private static var fixture: FirstRunState? {
+            ProcessInfo.processInfo.environment["TAILSCODE_SETUP_FIXTURE"]
+                .flatMap { FirstRunFixtures.state(named: $0, platform: .current) }
+        }
+    #endif
 
     private func render(_ plan: FirstRunPlan) {
         self.plan = plan
@@ -295,6 +298,7 @@ final class ServerSetupViewController: UIViewController {
         applyFooter(plan)
         focusIfAsked()
         revealIfAsked()
+        guard !drawsFixture else { return }
         handleOutcome(plan)
         finishIfDone(plan)
         connectForVerification(plan)
@@ -408,6 +412,7 @@ final class ServerSetupViewController: UIViewController {
         case .openTailscale: TailnetStatus.openTailscaleApp()
         case .signIn: presentSignIn()
         case .scan: presentScanner()
+        case .recheck: Task { await flow.recheck() }
         }
     }
 
@@ -445,7 +450,6 @@ final class ServerSetupViewController: UIViewController {
     }
 
     private func share(_ text: String, from source: UIView) {
-        Task { await flow.handedOver() }
         MidgarLog.info("setup steps shared for another computer", category: .lifecycle)
         let activity = UIActivityViewController(activityItems: [text], applicationActivities: nil)
         activity.popoverPresentationController?.sourceView = source
@@ -491,12 +495,14 @@ final class ServerSetupViewController: UIViewController {
     }
 
     private func handleOutcome(_ plan: FirstRunPlan) {
-        guard case .openExisting(let id) = plan.outcome, !handlingOutcome else { return }
+        guard let outcome = plan.outcome, !handlingOutcome else { return }
         handlingOutcome = true
-        let name = ConnectionController.shared.profiles.first { $0.id == id }?.name ?? ""
         Theme.Haptics.success()
-        ToastView(message: ConnectLinkReading.alreadyAdded(name)).flash(
-            in: view, above: toastAnchor, duration: 3)
+        if case .openExisting(let id) = outcome {
+            let name = ConnectionController.shared.profiles.first { $0.id == id }?.name ?? ""
+            ToastView(message: ConnectLinkReading.alreadyAdded(name)).flash(
+                in: view, above: toastAnchor, duration: 3)
+        }
         Task { [weak self] in
             guard let self else { return }
             await self.flow.acknowledgeOutcome()
@@ -582,12 +588,6 @@ final class ServerSetupViewController: UIViewController {
             didSeed = true
             let environment = ProcessInfo.processInfo.environment
             Task {
-                switch environment["TAILSCODE_SETUP_AGENT"] {
-                case "claude": await flow.selectAgent(.claudeCode)
-                case "omp": await flow.selectAgent(.omp)
-                case "opencode": await flow.selectAgent(.openCode)
-                default: break
-                }
                 switch environment["TAILSCODE_SETUP_WAY"] {
                 case "install": await flow.choose(.install)
                 case "known": await flow.alreadySetUp()

@@ -85,14 +85,6 @@ final class SetupWayRow: UIControl {
             detail: way.detail)
     }
 
-    /// An answer to first run's question, drawn as the same row a way in is: its mark in the
-    /// agent's own colour, and a chevron, because the press goes somewhere.
-    convenience init(choice: FirstRunPlan.AgentChoice) {
-        self.init(
-            symbol: choice.agent.symbolName, tint: choice.agent.brandColor, title: choice.title,
-            detail: choice.detail)
-    }
-
     init(symbol: String, tint: UIColor, title: String, detail: String) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false

@@ -6,40 +6,15 @@ import Testing
 
 @Suite("First run install command")
 struct FirstRunInstallTests {
-    @Test("claude-bridge from 1.7.2 admits a node on the same Tailscale account, so its command has no password")
-    func claudeBridgeTrustsTheTailnetFrom1_7_2() {
-        #expect(!BridgeInstall.needsPassword(.claudeCode))
-        let install = BridgeInstall.install(for: .claudeCode)
-        #expect(install.password == nil)
-        #expect(install.command == BridgeInstall.installCommand)
-        #expect(!install.command.contains("PASSWORD"))
-        #expect(install.command.contains("guitaripod/claude-bridge"))
-    }
-
-    @Test("omp-bridge 0.8 has no tailnet gate and refuses to start without OMP_PASSWORD")
-    func ompBridge0_8WantsAPassword() {
-        #expect(BridgeInstall.needsPassword(.omp))
-        let install = BridgeInstall.install(for: .omp, password: "abc123")
-        #expect(install.password == "abc123")
-        #expect(install.command.contains("OMP_PASSWORD=abc123"))
-    }
-
-    @Test("opencode has no tailnet gate and opencode 2 always wants OPENCODE_SERVER_PASSWORD")
-    func opencodeWantsAPassword() {
-        #expect(BridgeInstall.needsPassword(.openCode))
-        let install = BridgeInstall.install(for: .openCode, password: "abc123")
-        #expect(install.command.contains("OPENCODE_SERVER_PASSWORD=abc123"))
-    }
-
-    @Test("a password is minted only for the agents that need one")
-    func mintsOnlyWhereNeeded() {
-        for agent in AgentType.allCases {
-            let install = BridgeInstall.install(for: agent)
-            #expect((install.password != nil) == BridgeInstall.needsPassword(agent))
-            if let password = install.password {
-                #expect(password.count == 16)
-                #expect(install.command.contains(password))
-            }
+    @Test("one command sets up a machine whichever agent it runs, and it carries no password")
+    func oneCommandForEveryAgent() {
+        #expect(BridgeInstall.installCommand.contains("guitaripod/claude-bridge"))
+        #expect(!BridgeInstall.installCommand.contains("PASSWORD"))
+        for platform in FirstRunPlatform.allCases {
+            let card = FirstRunReading.commandCard(FirstRunState(platform: platform))
+            #expect(card.command == BridgeInstall.installCommand)
+            #expect(card.agents.map(\.name) == ["Claude Code", "opencode", "Oh My Pi"])
+            #expect(card.sharedMessage.contains(BridgeInstall.installCommand))
         }
     }
 

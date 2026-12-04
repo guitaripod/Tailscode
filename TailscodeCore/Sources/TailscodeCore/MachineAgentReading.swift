@@ -34,6 +34,15 @@ public struct AgentRowReading: Sendable, Hashable, Identifiable {
     public let isBuiltIn: Bool
 }
 
+extension AgentRowReading {
+    /// The agent this row is, where it is one Tailscode draws a mark of its own for: the server's
+    /// own Claude Code, or an opencode or an Oh My Pi it hosts. Nil for every other agent, which
+    /// wears its initial.
+    public var kind: AgentType? {
+        isBuiltIn ? .claudeCode : AgentType.allCases.first { $0.hostedID == id }
+    }
+}
+
 /// One row of the card's checklist.
 public struct AgentSetupStep: Sendable, Hashable, Identifiable {
     public enum State: String, Sendable, Hashable { case done, next, waiting, failed, working }
@@ -360,12 +369,15 @@ public enum AgentNewsStore {
         Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
     }
 
-    /// Agents worth telling about on one machine: found or runnable, not added, never told.
+    /// The agents a machine's server found on it and does not run yet.
+    public static func found(_ agents: [MachineAgent]) -> [MachineAgent] {
+        agents.filter { !$0.added && $0.state == .notAdded && $0.source == "found" }
+    }
+
+    /// Agents worth telling about on one machine: found, not added, never told.
     public static func unseen(_ report: MachineAgentsReport?, profileID: String) -> [MachineAgent] {
         let told = seen()
-        return (report?.agents ?? []).filter {
-            !$0.added && $0.state == .notAdded && $0.source == "found" && !told.contains("\(profileID)·\($0.id)")
-        }
+        return found(report?.agents ?? []).filter { !told.contains("\(profileID)·\($0.id)") }
     }
 
     public static func markSeen(_ agents: [MachineAgent], profileID: String) {

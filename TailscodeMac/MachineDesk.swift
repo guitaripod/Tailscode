@@ -22,6 +22,7 @@ final class MachineDesk {
     private var beat: Timer?
     private var loading = false
     private var stagedDemo = false
+    private var saidMoves: [String] = []
 
     /// The machines this app talks to with the backend each is reached through. A staged demo
     /// answers with the demo world's machine alone, so a picture is never of somebody's fleet.
@@ -179,6 +180,23 @@ final class MachineDesk {
             if !unseen.isEmpty { return (server.profile.id, server.profile.name, unseen) }
         }
         return nil
+    }
+
+    /// The one thing the sidebar says about a machine without being asked: a move to one server,
+    /// then the first machine with agents nobody has been told about.
+    var newsCard: MachineNews? {
+        MachineNews.first(board: BridgeMoveDesk.shared.board, agents: news().map { [$0] } ?? [])
+    }
+
+    /// The move's board changed. A machine that just moved hosts another agent now, so what the
+    /// desk read of its agents is read again.
+    func moveBoardChanged() {
+        let moved = BridgeMoveDesk.shared.board.notices.map(\.id)
+        if moved != saidMoves {
+            saidMoves = moved
+            refreshSoon()
+        }
+        announce()
     }
 
     func schedule(profileID: String, id: String) -> ScheduleRow? {

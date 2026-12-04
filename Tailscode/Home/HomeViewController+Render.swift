@@ -158,9 +158,9 @@ extension HomeViewController {
                 snapshot.appendSections([.schedule])
                 snapshot.appendItems([.schedule(line)], toSection: .schedule)
             }
-            if let news = agentNews {
-                snapshot.appendSections([.agentNews])
-                snapshot.appendItems([.agentNews(news)], toSection: .agentNews)
+            if let news = machineNews {
+                snapshot.appendSections([.machineNews])
+                snapshot.appendItems([.machineNews(news)], toSection: .machineNews)
             }
         }
         mark("status")
@@ -285,7 +285,7 @@ extension HomeViewController {
         let rowItems = snapshot.itemIdentifiers.filter {
             switch $0 {
             case .chat, .ask, .saved, .placeholder: return true
-            case .status, .schedule, .agentNews, .shelfBar, .masters, .glance, .quota, .alert, .demoNudge, .proInvitation,
+            case .status, .schedule, .machineNews, .shelfBar, .masters, .glance, .quota, .alert, .demoNudge, .proInvitation,
                 .more:
                 return false
             }
@@ -441,7 +441,7 @@ extension HomeViewController {
             (cell as? HomeShelfBarCell)?.configure(card)
         case .quota(let card):
             (cell as? QuotaCardCell)?.configure(card)
-        case .schedule, .agentNews, .masters, .alert, .demoNudge, .proInvitation, .ask, .more, .placeholder:
+        case .schedule, .machineNews, .masters, .alert, .demoNudge, .proInvitation, .ask, .more, .placeholder:
             return
         }
     }

@@ -81,6 +81,7 @@ final class AppCoordinator: NSObject {
             if ConnectionController.shared.isDemoMode { warmDemoCatalogs() }
             if DemoWorld.rangeDemoEnabled { seedDemoQuotasForRange() }
         #endif
+        BridgeMoveDesk.shared.startForApp()
         route(animated: false)
         window.makeKeyAndVisible()
         #if DEBUG
@@ -517,6 +518,7 @@ final class AppCoordinator: NSObject {
     /// for the change themselves and this only steps in when onboarding has to
     /// appear or disappear.
     @objc private func connectionsDidChange() {
+        BridgeMoveDesk.shared.look(at: ConnectionController.shared.savedProfiles)
         guard !isEnteringDemo else { return }
         guard ConnectionController.shared.hasConnection != showingMain else { return }
         guard !isSettingUp, window.rootViewController?.presentedViewController == nil else {
@@ -691,9 +693,13 @@ final class AppCoordinator: NSObject {
             guard let self else { return }
             let flow = FirstRunFlow(platform: .current, mode: .addition, environment: .app())
             await flow.paste(url.absoluteString)
-            if case .openExisting(let id) = await flow.plan.outcome {
-                self.openExisting(profileID: id)
-                return
+            switch await flow.plan.outcome {
+            case .openExisting(let id):
+                return self.openExisting(profileID: id)
+            case .moved:
+                return self.dismissAdditionSheet()
+            case nil:
+                break
             }
             self.dismissAdditionSheet()
             guard let presenter = self.topPresenter else { return }

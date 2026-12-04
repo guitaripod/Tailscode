@@ -33,6 +33,9 @@ public struct EmptyWelcome: Sendable, Equatable {
 
     public let title: String
     public let detail: String
+    /// The agents a machine's one server runs, named under the sentence while the step ahead is
+    /// the machine itself. None while something else stands in the way and has the floor.
+    public let agents: [FirstRunPlan.AgentMark]
     public let step: Step
     public let primary: Action
     public let secondary: [Action]
@@ -57,7 +60,7 @@ public struct EmptyWelcome: Sendable, Equatable {
         let plan = FirstRunPlan.make(state)
         let setUp = Action(
             intent: .setUpMachine, title: setUpTitle,
-            help: Localized.text("Checks Tailscale, then finds or installs the agent on your computer."))
+            help: Localized.text("Checks Tailscale, then connects your computer's agents with one command."))
         let paste = Action(
             intent: .pasteLink, title: Localized.text("Paste a link"),
             help: Localized.text("Paste the link your machine printed when its install finished."))
@@ -68,11 +71,11 @@ public struct EmptyWelcome: Sendable, Equatable {
         if let fix = step.fix, fix.intent == .signIn {
             let alone = Step(title: step.title, detail: step.detail, fix: nil)
             return EmptyWelcome(
-                title: welcomeTitle, detail: intro, step: alone, primary: fix, secondary: [])
+                title: welcomeTitle, detail: intro, agents: [], step: alone, primary: fix, secondary: [])
         }
         return EmptyWelcome(
-            title: welcomeTitle, detail: intro, step: step, primary: setUp,
-            secondary: [paste] + (demo.map { [$0] } ?? []))
+            title: welcomeTitle, detail: intro, agents: step.fix == nil ? FirstRunPlan.agentMarks : [],
+            step: step, primary: setUp, secondary: [paste] + (demo.map { [$0] } ?? []))
     }
 
     private static var welcomeTitle: String { Localized.text("Welcome to Tailscode") }

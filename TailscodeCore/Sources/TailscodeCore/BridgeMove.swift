@@ -135,8 +135,11 @@ public actor BridgeMove {
 
     public var board: BridgeMoveBoard {
         let now = environment.now()
-        let shown = offers.filter { $0.phase != .offered || !memory.isDeclined($0.id, now: now) }
-        return BridgeMoveBoard(offers: shown, notices: memory.notices)
+        let isShown = { (offer: BridgeMoveOffer) in
+            offer.phase != .offered || !self.memory.isDeclined(offer.id, now: now)
+        }
+        return BridgeMoveBoard(
+            offers: offers.filter(isShown), putOff: offers.filter { !isShown($0) }, notices: memory.notices)
     }
 
     /// Looks at every saved server and does what needs nobody. Called at launch, when the saved
@@ -178,6 +181,13 @@ public actor BridgeMove {
         publish()
     }
 
+    /// Brings back an offer "Not now" was said to, from the server's own settings.
+    public func reoffer(_ offerID: String) {
+        memory.declined[offerID] = nil
+        persist()
+        publish()
+    }
+
     public func acknowledge(_ noticeID: String) {
         memory.notices.removeAll { $0.id == noticeID }
         persist()
@@ -185,22 +195,22 @@ public actor BridgeMove {
     }
 
     /// A pairing link was opened. When it is the bridge of a machine this device still reaches
-    /// through an agent's own server, that entry becomes the bridge's and the answer is true:
+    /// through an agent's own server, that entry becomes the bridge's and its id is the answer:
     /// the link is not a new server to add.
-    public func accept(_ link: PairingLink) async -> Bool {
-        guard link.agent.agentType == .claudeCode else { return false }
+    public func accept(_ link: PairingLink) async -> String? {
+        guard link.agent.agentType == .claudeCode else { return nil }
         let servers = await environment.servers().filter { !AgentChatsGate.isScripted($0.profile) }
         for bridge in servers where bridge.profile.backend == .claudeCode {
-            if await environment.sameMachine(link.host, Self.host(bridge.profile)) == true { return false }
+            if await environment.sameMachine(link.host, Self.host(bridge.profile)) == true { return nil }
         }
         for server in servers where AgentChatsGate.isAgentsOwn(server.profile) && !server.resting {
             guard await environment.sameMachine(link.host, Self.host(server.profile)) == true else { continue }
             let candidate = Self.bridgeProfile(replacing: server.profile, port: link.port)
             let outcome = await adopt(server, bridge: candidate, password: link.key, saved: nil)
             settle(outcome, for: server)
-            return outcome == .moved
+            return outcome == .moved ? server.profile.id : nil
         }
-        return false
+        return nil
     }
 
     private func pass() async {
@@ -320,11 +330,20 @@ public actor BridgeMove {
         return await adopt(server, bridge: candidate, password: link.key, saved: nil)
     }
 
-    /// The person says they ran the command on the machine themselves.
+    /// The person says they ran the command on the machine themselves. The installer gives the
+    /// bridge a password, so what is left to do is open the link it printed: the offer becomes
+    /// that one, with the line that prints the link again.
     private func lookAgain(_ server: BridgeMoveEnvironment.Server) async -> Outcome? {
         let candidate = Self.bridgeProfile(replacing: server.profile, port: Self.bridgePort)
-        guard await probe(candidate, password: nil) == .open else { return .waiting(.unreachable) }
-        return await adopt(server, bridge: candidate, password: nil, saved: nil)
+        switch await probe(candidate, password: nil) {
+        case .open:
+            return await adopt(server, bridge: candidate, password: nil, saved: nil)
+        case .locked:
+            turn(server.profile.id, to: .link)
+            return nil
+        case .absent:
+            return .waiting(.unreachable)
+        }
     }
 
     private func settle(_ outcome: Outcome, for server: BridgeMoveEnvironment.Server) {
@@ -473,6 +492,13 @@ public actor BridgeMove {
     private func set(_ phase: BridgeMoveOffer.Phase, for id: String) {
         guard let index = offers.firstIndex(where: { $0.id == id }) else { return }
         offers[index].phase = phase
+        publish()
+    }
+
+    private func turn(_ id: String, to way: BridgeMoveOffer.Way) {
+        guard let index = offers.firstIndex(where: { $0.id == id }) else { return }
+        offers[index].way = way
+        offers[index].phase = .offered
         publish()
     }
 

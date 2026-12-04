@@ -83,31 +83,22 @@ struct FirstRunPlanTests {
         #expect(TailscaleReading.sandboxed.blocksReaching == false)
     }
 
-    @Test("a stranger is asked one question, which agent runs on their computer, before any way in")
-    func asksTheQuestionFirst() throws {
-        let phone = try #require(FirstRunPlan.make(state(.iPhone)).row(.machine))
-        #expect(phone.detail == "A machine is the computer that runs your coding agent, on your Tailscale network.")
-        guard case .question(let question) = phone.blocks.first else {
-            Issue.record("expected the question")
-            return
-        }
-        #expect(question.title == "Which agent runs on your computer?")
-        #expect(question.choices.map(\.agent) == [.claudeCode, .openCode, .omp])
-        #expect(question.choices.map(\.title) == ["Claude Code", "opencode", "Oh My Pi"])
-        #expect(question.choices.allSatisfy { !$0.isSelected && !$0.detail.isEmpty })
-        #expect(question == FirstRunPlan.question)
-    }
-
-    @Test("under the question the ways in are the ones for a machine already set up, and the install is the question itself")
-    func waysUnderTheQuestion() throws {
-        let phone = try #require(FirstRunPlan.make(state(.iPhone)).row(.machine))
-        #expect(phone.blocks.count == 3)
-        #expect(phone.blocks[1] == .heading("Already set up?"))
-        #expect(ways(in: phone).map(\.kind) == [.scan, .link, .tailnet])
-        #expect(ways(in: phone).first?.title == "Scan the code your computer printed")
-        for platform in [FirstRunPlatform.linux, .mac] {
-            let row = try #require(FirstRunPlan.make(state(platform)).row(.machine))
-            #expect(ways(in: row).map(\.kind) == [.link, .tailnet])
+    @Test("a stranger is asked nothing: the machine row opens on the one command for every agent")
+    func opensOnTheCommand() throws {
+        for platform in FirstRunPlatform.allCases {
+            let store = state(platform)
+            #expect(store.way == .install)
+            let plan = FirstRunPlan.make(store)
+            let row = try #require(plan.row(.machine))
+            #expect(row.detail == "A machine is the computer that runs your coding agent, on your Tailscale network.")
+            guard case .command(let card) = row.blocks.first else {
+                Issue.record("expected the command first on \(platform)")
+                return
+            }
+            #expect(card.command == BridgeInstall.installCommand)
+            #expect(card.agents.map(\.name) == ["Claude Code", "opencode", "Oh My Pi"])
+            #expect(card.detail.contains("every agent"))
+            #expect(plan.back == nil)
         }
     }
 
@@ -115,22 +106,25 @@ struct FirstRunPlanTests {
     func alreadySetUp() throws {
         var store = state(.iPhone)
         store.alreadySetUp = true
+        store.way = store.home
         let row = try #require(FirstRunPlan.make(store).row(.machine))
         #expect(row.blocks.count == 1)
         #expect(ways(in: row).map(\.kind) == [.scan, .link, .install, .tailnet])
         #expect(ways(in: row)[2].title == "I don't have a machine set up yet")
         var desktop = state(.linux)
         desktop.alreadySetUp = true
+        desktop.way = desktop.home
         let desktopRow = try #require(FirstRunPlan.make(desktop).row(.machine))
         #expect(ways(in: desktopRow).map(\.kind) == [.link, .install, .tailnet])
     }
 
-    @Test("adding another machine is not a stranger's first run, so it is not asked either")
-    func additionIsNotAsked() throws {
+    @Test("adding another machine is not a stranger's first run: it rests on the ways in, the install among them")
+    func additionRestsOnTheWays() throws {
         for platform in FirstRunPlatform.allCases {
-            let row = try #require(
-                FirstRunPlan.make(FirstRunState(platform: platform, mode: .addition)).row(.machine))
-            #expect(!row.blocks.contains { if case .question = $0 { true } else { false } })
+            let store = FirstRunState(platform: platform, mode: .addition)
+            #expect(store.way == .choosing)
+            let row = try #require(FirstRunPlan.make(store).row(.machine))
+            #expect(!row.blocks.contains { if case .command = $0 { true } else { false } })
             #expect(ways(in: row).contains { $0.kind == .install })
         }
     }
@@ -142,16 +136,16 @@ struct FirstRunPlanTests {
         let row = try #require(FirstRunPlan.make(store).row(.machine))
         #expect(ways(in: row).map(\.kind) == [.link])
         #expect(row.blocks.contains { if case .note = $0 { true } else { false } })
+        #expect(row.blocks.contains(.waiting("Waiting for your machine. When the install finishes, paste the link it prints.")))
         store.alreadySetUp = true
+        store.way = store.home
         let known = try #require(FirstRunPlan.make(store).row(.machine))
         #expect(ways(in: known).map(\.kind) == [.link, .install])
     }
 
-    @Test("choosing to install shows one command, no password for claude-bridge, and waits")
-    func installClaude() throws {
-        var store = state(.iPhone)
-        store.way = .install
-        store.install = BridgeInstall.install(for: .claudeCode)
+    @Test("the install shows one command with no password in it, and waits")
+    func installCommand() throws {
+        let store = state(.iPhone)
         let row = try #require(FirstRunPlan.make(store).row(.machine))
         #expect(row.pill == "Waiting")
         let command = try #require(row.blocks.compactMap { block -> FirstRunPlan.CommandCard? in
@@ -166,43 +160,11 @@ struct FirstRunPlanTests {
         #expect(!row.blocks.contains { if case .password = $0 { return true } else { return false } })
     }
 
-    @Test("an agent that needs a password says so in the note and carries it in the command")
-    func installOpencode() throws {
-        var store = state(.linux)
-        store.agent = .openCode
-        store.way = .install
-        store.install = BridgeInstall.install(for: .openCode, password: "pw")
-        let row = try #require(FirstRunPlan.make(store).row(.machine))
-        let command = try #require(row.blocks.compactMap { block -> FirstRunPlan.CommandCard? in
-            if case .command(let card) = block { return card }
-            return nil
-        }.first)
-        #expect(command.command.contains("OPENCODE_SERVER_PASSWORD=pw"))
-        #expect(command.note?.contains("password") == true)
-        #expect(command.sendTitle == nil)
-    }
-
-    @Test("the install offers claude first and marks the one chosen")
-    func agentChoices() throws {
-        var store = state()
-        store.way = .install
-        store.agent = .omp
-        store.install = BridgeInstall.install(for: .omp)
-        let row = try #require(FirstRunPlan.make(store).row(.machine))
-        guard case .agents(let choices) = row.blocks.first else {
-            Issue.record("expected agents")
-            return
-        }
-        #expect(choices.map(\.agent) == [.claudeCode, .openCode, .omp])
-        #expect(choices.filter(\.isSelected).map(\.agent) == [.omp])
-    }
-
     @Test("a client that watches its own tailnet while it waits does not also offer to look")
     func installWaysOnDesktop() throws {
         for platform in [FirstRunPlatform.linux, .mac] {
             var store = state(platform)
             store.way = .install
-            store.install = BridgeInstall.install(for: .claudeCode)
             let plan = FirstRunPlan.make(store)
             #expect(ways(in: try #require(plan.row(.machine))).map(\.kind) == [.link])
             #expect(plan.primary == nil)
@@ -214,7 +176,6 @@ struct FirstRunPlanTests {
         for platform in [FirstRunPlatform.iPhone, .iPad] {
             var phone = state(platform)
             phone.way = .install
-            phone.install = BridgeInstall.install(for: .claudeCode)
             let plan = FirstRunPlan.make(phone)
             #expect(plan.primary?.intent == .scan)
             #expect(plan.primary?.title == "Scan the code")
@@ -228,7 +189,6 @@ struct FirstRunPlanTests {
     func phoneInstallWithTailscaleDown() throws {
         var phone = state(.iPhone, tailscale: .daemonDown)
         phone.way = .install
-        phone.install = BridgeInstall.install(for: .claudeCode)
         let plan = FirstRunPlan.make(phone)
         #expect(plan.primary?.intent == .openTailscale)
         #expect(ways(in: try #require(plan.row(.machine))).map(\.kind) == [.scan, .link, .tailnet])
@@ -238,14 +198,16 @@ struct FirstRunPlanTests {
     func phoneAdditionScans() {
         var phone = FirstRunState(platform: .iPhone, mode: .addition)
         phone.way = .install
-        phone.install = BridgeInstall.install(for: .claudeCode)
         #expect(FirstRunPlan.make(phone).primary?.intent == .scan)
     }
 
     @Test("waiting words differ by what the client can watch")
     func waitingWords() {
-        #expect(FirstRunReading.waitingForMachine(.iPhone).contains("scan the code"))
-        #expect(FirstRunReading.waitingForMachine(.linux).contains("shows up here"))
+        #expect(FirstRunReading.waitingForMachine(state(.iPhone)).contains("scan the code"))
+        #expect(FirstRunReading.waitingForMachine(state(.linux)).contains("shows up here"))
+        var blind = state(.mac)
+        blind.offersTailnetScan = false
+        #expect(!FirstRunReading.waitingForMachine(blind).contains("shows up here"))
     }
 
     @Test("a found machine proves its row, names the agent and version, and offers Connect")
@@ -255,7 +217,7 @@ struct FirstRunPlanTests {
         let plan = FirstRunPlan.make(store)
         let machine = try #require(plan.row(.machine))
         #expect(machine.glyph == .proven)
-        #expect(machine.pill == "Claude Code 1.14.0")
+        #expect(machine.pill == "claude-bridge 1.14.0")
         let connected = try #require(plan.row(.connected))
         #expect(connected.glyph == .current)
         #expect(connected.detail == "Saved nothing yet. Press Connect to add Studio.")
@@ -314,14 +276,77 @@ struct FirstRunPlanTests {
         #expect(desktop.primary == nil)
     }
 
-    @Test("a way that was chosen can be left, and the choosing screen has nothing to go back to")
+    @Test("a connected machine lists the agents its server runs beside Claude Code, and one being added says so")
+    func hostedAgents() throws {
+        var store = state()
+        store.connection = .saved(name: "Studio")
+        store.claude = .signedIn(account: "me@example.com")
+        store.hosted = [
+            FirstRunState.Hosted(
+                agent: MachineAgent(id: "opencode", name: "opencode", source: "found", added: true, state: .ready)),
+            FirstRunState.Hosted(
+                agent: MachineAgent(id: "omp", name: "Oh My Pi", source: "found", added: false, state: .notAdded),
+                isBeingAdded: true),
+        ]
+        let row = try #require(FirstRunPlan.make(store).row(.connected))
+        #expect(row.glyph == .proven)
+        guard case .agents(let rows) = row.blocks.first else {
+            Issue.record("expected the agents")
+            return
+        }
+        #expect(rows.map(\.title) == ["opencode", "Oh My Pi"])
+        #expect(rows.map(\.tone) == [.ready, .working])
+        #expect(rows[1].subtitle == "Adding…")
+        #expect(rows.allSatisfy { $0.press == nil })
+        #expect(rows.map(\.kind) == [.openCode, .omp])
+    }
+
+    @Test("an agent Tailscode has a mark for is known by it, and any other wears its initial")
+    func rowKinds() {
+        let goose = MachineAgent(id: "goose", name: "goose", source: "found", added: true, state: .ready)
+        #expect(MachineAgentReading.row(goose, machine: "Studio").kind == nil)
+        #expect(ServerLabel.server(.claudeCode) == "claude-bridge")
+        #expect(ServerLabel.server(.omp) == "omp-bridge")
+        #expect(ServerLabel.server(.openCode) == "opencode")
+    }
+
+    @Test("a machine without Claude Code says what it is adding, then what it runs, and never offers Claude's sign-in")
+    func withoutClaudeCode() throws {
+        var store = state()
+        store.connection = .saved(name: "Studio")
+        store.claude = .absent
+        store.hosted = [
+            FirstRunState.Hosted(
+                agent: MachineAgent(id: "opencode", name: "opencode", source: "found", added: false, state: .notAdded),
+                isBeingAdded: true)
+        ]
+        var plan = FirstRunPlan.make(store)
+        #expect(plan.row(.connected)?.glyph == .working)
+        #expect(plan.row(.connected)?.detail == "Connected to Studio. Adding opencode…")
+        #expect(plan.primary?.isLoading == true)
+        #expect(plan.later == nil)
+        store.hosted = [
+            FirstRunState.Hosted(
+                agent: MachineAgent(id: "opencode", name: "opencode", source: "found", added: true, state: .ready))
+        ]
+        plan = FirstRunPlan.make(store)
+        #expect(plan.row(.connected)?.glyph == .proven)
+        #expect(plan.primary == nil)
+        #expect(!plan.rows.flatMap(\.blocks).contains { if case .signIn = $0 { true } else { false } })
+    }
+
+    @Test("a way that was chosen can be left, and where the row rests has nothing to go back to")
     func back() {
         #expect(FirstRunPlan.make(state()).back == nil)
         var store = state()
-        for way in [FirstRunState.Way.paste, .install, .link] {
+        for way in [FirstRunState.Way.paste, .choosing, .link] {
             store.way = way
             #expect(FirstRunPlan.make(store).back == "Back")
         }
+        var adding = FirstRunState(platform: .iPhone, mode: .addition)
+        #expect(FirstRunPlan.make(adding).back == nil)
+        adding.way = .install
+        #expect(FirstRunPlan.make(adding).back == "Back")
         store.connection = .saving
         #expect(FirstRunPlan.make(store).back == nil)
     }

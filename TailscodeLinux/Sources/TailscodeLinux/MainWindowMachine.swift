@@ -26,6 +26,7 @@ extension MainWindow {
     }
 
     func startMachineWatch() {
+        startBridgeMove()
         refreshScheduleLine()
         startMasterWatch()
         Gtk.after(8_000) { [weak self] in self?.nudgeAgents() }

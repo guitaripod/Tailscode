@@ -103,7 +103,10 @@ public enum DeviceShelves {
         FolderShelf.rehome(move)
         ModelShelf.rehome(move)
         forgetAnswers(of: move.from)
-        if move.from != move.to { forgetAnswers(of: move.to) }
+        if move.from != move.to {
+            forgetAnswers(of: move.to)
+            ActivityInbox.forget(profileID: move.from)
+        }
         if !move.models.isEmpty { ModelCatalogStore.record(move.models, for: move.to) }
     }
 

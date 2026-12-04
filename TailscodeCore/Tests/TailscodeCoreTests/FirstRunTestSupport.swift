@@ -21,7 +21,11 @@ actor FirstRunRecorder {
     var saveResult: FirstRunSave = .saved
     var auth: ServerAuth?
     var profiles: [ConnectionProfile] = []
+    var movedOnto: String?
     var accountCalls = 0
+    var machine: FirstRunMachine?
+    var added: [[String]] = []
+    var addsSucceed = true
 
     func answer(_ url: String, with outcome: ConnectionProbe.Outcome) {
         answers[url] = outcome
@@ -31,7 +35,22 @@ actor FirstRunRecorder {
     func setSaveResult(_ result: FirstRunSave) { saveResult = result }
     func setAuth(_ value: ServerAuth?) { auth = value }
     func setProfiles(_ value: [ConnectionProfile]) { profiles = value }
+    func setMovedOnto(_ value: String?) { movedOnto = value }
     func setReachability(_ value: PortReachability.Verdict?) { reachability = value }
+    func setMachine(_ value: FirstRunMachine?) { machine = value }
+    func setAddsSucceed(_ value: Bool) { addsSucceed = value }
+
+    /// The server's answer to an add: each agent run and proved, or left as it was found.
+    func add(_ agents: [MachineAgent]) -> [MachineAgent] {
+        added.append(agents.map(\.id))
+        guard addsSucceed else { return agents }
+        return agents.map { found in
+            var agent = found
+            agent.added = true
+            agent.state = .ready
+            return agent
+        }
+    }
 
     func record(_ probe: Probe) -> FirstRunProbe {
         probes.append(probe)
@@ -60,7 +79,9 @@ actor FirstRunRecorder {
                     Probe(url: address.url, password: password, agent: agent, interactive: interactive))
             },
             account: { _, _ in await self.currentAuth() },
-            mintPassword: { "MINTED-PASSWORD" },
+            machine: { _, _ in await self.machine },
+            addAgents: { _, _, agents in await self.add(agents) },
+            move: { _ in await self.movedOnto },
             log: { line in Task { await self.note(line) } },
             typingDelay: .zero)
     }

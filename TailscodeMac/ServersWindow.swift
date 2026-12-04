@@ -341,6 +341,13 @@ final class ServersWindow: NSWindowController {
         machine.onOpenScheduled = { [weak self] id in self?.onOpenScheduled?(id) }
         machine.onToast = { [weak self] text in self?.onToast?(text) }
         lines.addArrangedSubview(machine)
+        if let offer = BridgeMoveDesk.shared.board.offer(for: profile.id) {
+            lines.addArrangedSubview(
+                makeInlineButton(BridgeMoveReading.title(offer)) {
+                    BridgeMoveDesk.shared.reoffer(profile.id)
+                    (NSApp.delegate as? AppDelegate)?.main?.window?.makeKeyAndOrderFront(nil)
+                })
+        }
 
         if profile.backend == .claudeCode {
             let card = UpdateCardView(style: .embedded)

@@ -4,8 +4,9 @@ import TailscodeCore
 import UIKit
 
 /// The first screen of the app. It opens on a turn already being worked, because the first seconds
-/// should show the product running rather than explain it; the agent question it used to ask is
-/// asked by the setup screen it already leads to, and every press here is a way into working.
+/// should show the product running rather than explain it. It names the agents it drives and asks
+/// nothing about them: one command sets a machine up whichever it runs, and every press here is
+/// a way into working.
 @MainActor
 final class WelcomeViewController: UIViewController {
     var onConnected: (() -> Void)?
@@ -22,7 +23,7 @@ final class WelcomeViewController: UIViewController {
         actions: .init(
             demo: { [weak self] in self?.demoTapped() },
             connect: { [weak self] in self?.pushSetup(.alreadySetUp) },
-            setUp: { [weak self] in self?.pushSetup(.question) }))
+            setUp: { [weak self] in self?.pushSetup(.command) }))
 
     #if DEBUG
         private var startedDemo = false
@@ -60,12 +61,10 @@ final class WelcomeViewController: UIViewController {
                 demoTapped()
                 return
             }
-            if let answer = Self.seededAnswer(environment["TAILSCODE_WELCOME_ANSWER"]) {
-                pushSetup(.answered(answer))
-            } else if environment["TAILSCODE_WELCOME_ANSWER"] == "known" {
+            if environment["TAILSCODE_WELCOME_ANSWER"] == "known" {
                 pushSetup(.alreadySetUp)
             } else if environment["TAILSCODE_OPEN_GUIDE"] != nil {
-                pushSetup(environment["TAILSCODE_OPEN_CONNECT"] != nil ? .link : .question)
+                pushSetup(environment["TAILSCODE_OPEN_CONNECT"] != nil ? .link : .command)
             }
         #endif
     }
@@ -103,8 +102,9 @@ final class WelcomeViewController: UIViewController {
             self?.pushSetup(.alreadySetUp)
         }
         let setUp = makePlainLink(String(localized: "Set up a machine")) { [weak self] in
-            self?.pushSetup(.question)
+            self?.pushSetup(.command)
         }
+        let marks = AgentMarksRow(marks: FirstRunPlan.agentMarks)
         let look = WelcomeLookRow()
 
         let footnote = UILabel()
@@ -120,10 +120,11 @@ final class WelcomeViewController: UIViewController {
         pitch.axis = .vertical
         pitch.spacing = Theme.Spacing.l
         [
-            headline, subtitle, demo, existing, setUp, look, footnote,
+            headline, subtitle, marks, demo, existing, setUp, look, footnote,
         ].forEach(pitch.addArrangedSubview)
         pitch.setCustomSpacing(Theme.Spacing.s, after: headline)
-        pitch.setCustomSpacing(Theme.Spacing.xl, after: subtitle)
+        pitch.setCustomSpacing(Theme.Spacing.m, after: subtitle)
+        pitch.setCustomSpacing(Theme.Spacing.xl, after: marks)
         pitch.setCustomSpacing(Theme.Spacing.s, after: demo)
         pitch.setCustomSpacing(0, after: existing)
         pitch.setCustomSpacing(Theme.Spacing.xl, after: setUp)
@@ -263,17 +264,6 @@ final class WelcomeViewController: UIViewController {
         setup.entry = entry
         navigationController?.pushViewController(setup, animated: true)
     }
-
-    #if DEBUG
-        private static func seededAnswer(_ name: String?) -> AgentType? {
-            switch name {
-            case "claude": return .claudeCode
-            case "opencode": return .openCode
-            case "omp": return .omp
-            default: return nil
-            }
-        }
-    #endif
 
     /// `tailscode://connect?...`, a link the machine prints, texted or AirDropped to the phone, or
     /// scanned from its code. The setup screen reads it; nothing is saved until the person

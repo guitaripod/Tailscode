@@ -2,10 +2,9 @@ import AppKit
 import CodingAgentKit
 import TailscodeCore
 
-/// One answer to first run's question, or one way in for a machine that is already set up, as a
-/// row the whole of which is the press: a mark in the agent's own colour, the name, the sentence
-/// that says what it means and a chevron that says it goes somewhere. A bezelled button with its
-/// sentence loose underneath read as a form to fill in; an answer is a press that moves on.
+/// One way in to a machine, as a row the whole of which is the press: a mark, the name, the
+/// sentence that says what it means and a chevron that says it goes somewhere. A bezelled button
+/// with its sentence loose underneath read as a form to fill in; a way is a press that moves on.
 ///
 /// It is a press for the keyboard and for VoiceOver too: it takes its place in the key loop,
 /// answers Space and Return, and wears the system's focus ring in its own shape.
@@ -41,12 +40,6 @@ final class FirstRunChoiceRow: NSView {
         self.init(
             symbol: Self.symbol(for: way.kind), tint: MacTheme.Color.accent, title: way.title,
             detail: way.detail, action: action)
-    }
-
-    convenience init(choice: FirstRunPlan.AgentChoice, action: @escaping () -> Void) {
-        self.init(
-            symbol: MacTheme.brandSymbol(choice.agent), tint: MacTheme.Color.brand(choice.agent),
-            title: choice.title, detail: choice.detail, action: action)
     }
 
     /// The same four marks the phone's ways wear, so a way looks like itself on every client.

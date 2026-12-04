@@ -150,23 +150,13 @@ final class AgentLineView: NSView {
     var titleText: String { title.stringValue }
     var subtitleText: String { subtitle.stringValue }
 
-    init(row: AgentRowReading, onPress: @escaping (AgentPress?) -> Void) {
+    /// - Parameter showsPress: false where the row is only read, as under first run's Connected.
+    init(row: AgentRowReading, showsPress: Bool = true, onPress: @escaping (AgentPress?) -> Void) {
         self.onPress = onPress
         press = row.press
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        let mark = NSTextField(labelWithString: row.initial)
-        mark.font = .systemFont(ofSize: 12 * MacTheme.UIScale.factor, weight: .bold)
-        mark.alignment = .center
-        mark.textColor = MacTheme.Color.onAccent
-        mark.wantsLayer = true
-        mark.drawsBackground = true
-        mark.backgroundColor = Self.markColor(row)
-        mark.layer?.cornerRadius = 5
-        mark.translatesAutoresizingMaskIntoConstraints = false
-        let side = (22 * MacTheme.UIScale.factor).rounded()
-        mark.widthAnchor.constraint(equalToConstant: side).isActive = true
-        mark.heightAnchor.constraint(equalToConstant: side).isActive = true
+        let mark = Self.mark(for: row)
         title.stringValue = row.title
         title.font = MacTheme.Ramp.font(.rowTitle)
         subtitle.stringValue = row.subtitle
@@ -182,7 +172,7 @@ final class AgentLineView: NSView {
         let spacer = NSView()
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
         var views: [NSView] = [mark, lines, spacer]
-        if !row.isBuiltIn {
+        if !row.isBuiltIn, showsPress {
             let button = RowKit.ActionButton(title: row.pressTitle ?? Localized.text("Open…")) {
                 [weak self] in self?.onPress(self?.press)
             }
@@ -223,8 +213,49 @@ final class AgentLineView: NSView {
 
     /// The initial's ground: the brand of the machine's own agent, the tone for the others, so a
     /// row that needs something reads as such before its words are.
+    /// The square a row opens with, in the agent's colour.
+    private static func mark(for row: AgentRowReading) -> NSView {
+        let side = (22 * MacTheme.UIScale.factor).rounded()
+        let box = NSBox()
+        box.boxType = .custom
+        box.borderWidth = 0
+        box.cornerRadius = 5
+        box.contentViewMargins = .zero
+        box.fillColor = markColor(row)
+        box.translatesAutoresizingMaskIntoConstraints = false
+        let face = face(for: row)
+        face.translatesAutoresizingMaskIntoConstraints = false
+        box.addSubview(face)
+        NSLayoutConstraint.activate([
+            box.widthAnchor.constraint(equalToConstant: side),
+            box.heightAnchor.constraint(equalToConstant: side),
+            face.centerXAnchor.constraint(equalTo: box.centerXAnchor),
+            face.centerYAnchor.constraint(equalTo: box.centerYAnchor),
+        ])
+        return box
+    }
+
+    /// What the square holds: the mark of an agent Tailscode has one for, the same glyph its chats
+    /// and its server rows wear, and the initial of every other agent.
+    private static func face(for row: AgentRowReading) -> NSView {
+        let size = 12 * MacTheme.UIScale.factor
+        if let kind = row.kind,
+            let symbol = NSImage(
+                systemSymbolName: MacTheme.brandSymbol(kind), accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: size - 1, weight: .bold))
+        {
+            let glyph = NSImageView(image: symbol)
+            glyph.contentTintColor = MacTheme.Color.onAccent
+            return glyph
+        }
+        let letter = NSTextField(labelWithString: row.initial)
+        letter.font = .systemFont(ofSize: size, weight: .bold)
+        letter.textColor = MacTheme.Color.onAccent
+        return letter
+    }
+
     static func markColor(_ row: AgentRowReading) -> NSColor {
-        if row.isBuiltIn { return MacTheme.Color.claude }
+        if let kind = row.kind { return MacTheme.Color.brand(kind) }
         switch row.tone {
         case .ready: return MacTheme.Color.accent
         case .attention: return MacTheme.Color.warning

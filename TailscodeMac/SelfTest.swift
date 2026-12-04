@@ -805,6 +805,7 @@ enum SelfTest {
         do {
             switch name {
             case "firstrun": report("first run: \(try FirstRunChecks.run()) claims hold")
+            case "machine": report("agents and schedules: \(try await checkMachine()) claims hold")
             case "studio":
                 let failures = StudioCheck.run()
                 guard failures.isEmpty else { throw SelfTestFailure("studio: " + failures.joined(separator: " · ")) }

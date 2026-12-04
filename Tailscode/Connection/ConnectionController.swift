@@ -225,6 +225,32 @@ final class ConnectionController {
         mutated()
     }
 
+    /// Changes a saved server in place into the bridge on its machine (`BridgeMove`). The id is
+    /// one the device already holds, so this is never a new connection and never Pro-gated, and
+    /// the password is set exactly as given: the old server's must not outlive the change.
+    func replace(_ profile: ConnectionProfile, password: String?) throws {
+        guard let store else { throw StoreUnavailable() }
+        try store.replace(profile, password: password)
+        MidgarLog.info(
+            "profile \(profile.name) is now [\(profile.backend.rawValue)]", category: .connection)
+        if profile.backend == .claudeCode { PushRegistrar.reregisterIfNeeded() }
+        mutated()
+    }
+
+    /// Forgets a saved server whose chats are now reached through `survivor` (`BridgeMove`).
+    /// What the device kept about those chats has already followed them, so nothing of theirs is
+    /// dropped the way ``delete(_:)`` drops it, and the default follows too.
+    func retire(_ id: String, survivor: String) throws {
+        guard let store else { throw StoreUnavailable() }
+        try store.delete(id: id)
+        if activeProfileID == id { assignActive(survivor) }
+        AppActivityController.shared.withdraw(profileID: id)
+        ProAccess.shared.forgetServer(id)
+        MidgarLog.info("retired profile \(id) into \(survivor)", category: .connection)
+        restingMayHaveChanged()
+        mutated()
+    }
+
     func password(for id: String) -> String? {
         (try? store?.password(for: id)) ?? nil
     }

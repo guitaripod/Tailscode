@@ -7,11 +7,19 @@ import Foundation
 /// machine it moved. Every client draws the same board.
 public struct BridgeMoveBoard: Sendable, Equatable {
     public var offers: [BridgeMoveOffer] = []
+    /// Offers "Not now" was said to: said nowhere but in the server's own settings, where the
+    /// move stays one press away.
+    public var putOff: [BridgeMoveOffer] = []
     public var notices: [BridgeMoveNotice] = []
 
     public static let empty = BridgeMoveBoard()
 
     public var isEmpty: Bool { offers.isEmpty && notices.isEmpty }
+
+    /// The offer about a saved server, whether or not it was put off.
+    public func offer(for profileID: String) -> BridgeMoveOffer? {
+        (offers + putOff).first { $0.id == profileID }
+    }
 }
 
 /// A machine the app can move with one press, or with one command where the machine's server
@@ -42,6 +50,14 @@ public struct BridgeMoveOffer: Sendable, Equatable, Identifiable {
     public var way: Way
     public var phase: Phase
 
+    public init(id: String, machine: String, agent: AgentType, way: Way, phase: Phase = .offered) {
+        self.id = id
+        self.machine = machine
+        self.agent = agent
+        self.way = way
+        self.phase = phase
+    }
+
     public var isRunning: Bool {
         if case .running = phase { return true }
         return false
@@ -54,6 +70,12 @@ public struct BridgeMoveNotice: Sendable, Equatable, Identifiable, Codable {
     public var id: String
     public var machine: String
     public var agent: AgentType
+
+    public init(id: String, machine: String, agent: AgentType) {
+        self.id = id
+        self.machine = machine
+        self.agent = agent
+    }
 }
 
 /// What the move remembers between launches.
@@ -166,7 +188,7 @@ public enum BridgeMoveReading {
                 "One server now runs Claude Code, opencode and Oh My Pi. Your chats, pins and drafts stay as they are.")
         case .command:
             return Localized.text(
-                "One server now runs Claude Code, opencode and Oh My Pi. Run this on %@ and your chats, pins and drafts stay as they are.",
+                "One server now runs Claude Code, opencode and Oh My Pi. Run this on %@ and open the link it prints. Your chats, pins and drafts stay as they are.",
                 offer.machine)
         case .link:
             return Localized.text(
@@ -229,7 +251,7 @@ public enum BridgeMoveReading {
         case .agentNotReady:
             return Localized.text("%@ is not ready on the new server yet.", name)
         case .otherChats:
-            return Localized.text("The new server sees other %@ chats than this one. Nothing was changed here.", name)
+            return Localized.text("The new server lists different %@ chats than the old one. Nothing was changed here.", name)
         case .notSaved:
             return Localized.text("The change could not be saved on this device.")
         }

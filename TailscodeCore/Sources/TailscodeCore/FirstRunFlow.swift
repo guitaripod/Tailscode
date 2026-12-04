@@ -22,10 +22,22 @@ public enum FirstRunSave: Sendable, Equatable {
     case failed(String)
 }
 
+/// What a saved machine's server says it runs: whether Claude Code is on the machine, and every
+/// other agent the server knows there, added or only found.
+public struct FirstRunMachine: Sendable, Equatable {
+    public var hasClaudeCode: Bool
+    public var agents: [MachineAgent]
+
+    public init(hasClaudeCode: Bool = true, agents: [MachineAgent] = []) {
+        self.hasClaudeCode = hasClaudeCode
+        self.agents = agents
+    }
+}
+
 /// The four things first run needs from the client that it cannot do itself: where servers are
 /// kept, how a server is saved (the phone's save can refuse a second one without Pro), and the
-/// logger. Probing and the Claude sign-in read have defaults, because they are the same
-/// everywhere, and a test replaces them to put a machine in any state.
+/// logger. Probing, the Claude sign-in read and the read of a machine's agents have defaults,
+/// because they are the same everywhere, and a test replaces them to put a machine in any state.
 public struct FirstRunEnvironment: Sendable {
     public var offersTailnetScan: Bool
     public var offersDemo: Bool
@@ -35,7 +47,17 @@ public struct FirstRunEnvironment: Sendable {
         @Sendable (_ address: HostAddress, _ password: String?, _ agent: AgentType, _ interactive: Bool)
             async -> FirstRunProbe
     public var account: @Sendable (_ profile: ConnectionProfile, _ password: String?) async -> ServerAuth?
-    public var mintPassword: @Sendable () -> String
+    /// What the saved machine's server runs, nil when it did not say in time.
+    public var machine: @Sendable (_ profile: ConnectionProfile, _ password: String?) async -> FirstRunMachine?
+    /// Adds agents the server found on its machine and answers each as it stands afterwards.
+    /// The server opens a real chat with an agent before it calls it ready, so this takes as
+    /// long as the agent takes to answer.
+    public var addAgents:
+        @Sendable (_ profile: ConnectionProfile, _ password: String?, _ agents: [MachineAgent]) async
+            -> [MachineAgent]
+    /// A link for the bridge of a machine this device still reaches through an agent's own
+    /// server: that saved server becomes the bridge and its id is the answer (``BridgeMove``).
+    public var move: @Sendable (PairingLink) async -> String?
     public var log: @Sendable (String) -> Void
     public var typingDelay: Duration
 
@@ -48,7 +70,11 @@ public struct FirstRunEnvironment: Sendable {
             FirstRunEnvironment.liveProbe,
         account: @escaping @Sendable (ConnectionProfile, String?) async -> ServerAuth? =
             FirstRunEnvironment.liveAccount,
-        mintPassword: @escaping @Sendable () -> String = { BridgeInstall.makePassword() },
+        machine: @escaping @Sendable (ConnectionProfile, String?) async -> FirstRunMachine? =
+            FirstRunEnvironment.liveMachine,
+        addAgents: @escaping @Sendable (ConnectionProfile, String?, [MachineAgent]) async -> [MachineAgent] =
+            FirstRunEnvironment.liveAddAgents,
+        move: @escaping @Sendable (PairingLink) async -> String? = { _ in nil },
         log: @escaping @Sendable (String) -> Void = { _ in },
         typingDelay: Duration = .milliseconds(900)
     ) {
@@ -58,7 +84,9 @@ public struct FirstRunEnvironment: Sendable {
         self.save = save
         self.probe = probe
         self.account = account
-        self.mintPassword = mintPassword
+        self.machine = machine
+        self.addAgents = addAgents
+        self.move = move
         self.log = log
         self.typingDelay = typingDelay
     }
@@ -83,10 +111,42 @@ public struct FirstRunEnvironment: Sendable {
         profile, password in
         guard let backend = profile.makeBackend(password: password) as? any AuthenticatingBackend
         else { return nil }
-        return await withTaskGroup(of: ServerAuth?.self) { group in
-            group.addTask { try? await backend.authStatus() }
+        return await answer(within: .seconds(8)) { try? await backend.authStatus() }
+    }
+
+    public static let liveMachine: @Sendable (ConnectionProfile, String?) async -> FirstRunMachine? = {
+        profile, password in
+        let backend = profile.makeBackend(password: password)
+        return await answer(within: .seconds(8)) {
+            guard let health = try? await backend.health() else { return nil }
+            let report = try? await (backend as? any MachineAgentHosting)?.machineAgents(refreshBrains: false)
+            return FirstRunMachine(hasClaudeCode: health.hasClaudeCode, agents: report?.agents ?? [])
+        }
+    }
+
+    /// Added agents are never said again as news: the person watched them arrive.
+    public static let liveAddAgents:
+        @Sendable (ConnectionProfile, String?, [MachineAgent]) async -> [MachineAgent] = {
+            profile, password, agents in
+            guard let hosting = profile.makeBackend(password: password) as? any MachineAgentHosting
+            else { return agents }
+            AgentNewsStore.markSeen(agents, profileID: profile.id)
+            let added = await answer(within: .seconds(90)) { () -> [MachineAgent]? in
+                var added: [MachineAgent] = []
+                for agent in agents { added.append((try? await hosting.addAgent(agent.id)) ?? agent) }
+                return added
+            }
+            return added ?? agents
+        }
+
+    /// What `work` answers, or nil once `limit` has passed without it.
+    private static func answer<Answer: Sendable>(
+        within limit: Duration, _ work: @escaping @Sendable () async -> Answer?
+    ) async -> Answer? {
+        await withTaskGroup(of: Answer?.self) { group in
+            group.addTask { await work() }
             group.addTask {
-                try? await Task.sleep(for: .seconds(8))
+                try? await Task.sleep(for: limit)
                 return nil
             }
             let first = await group.next() ?? nil
@@ -97,9 +157,12 @@ public struct FirstRunEnvironment: Sendable {
 }
 
 /// First run as one machine that three clients draw. It holds the checklist's state, runs the
-/// probe, holds back a link's key until the person has pressed Connect, saves, and reads Claude's
-/// sign-in straight after, publishing a `FirstRunPlan` after each change. A client forwards what
-/// the person does and draws the plan; it keeps no state of its own about where the person is.
+/// probe, holds back a link's key until the person has pressed Connect, saves, and straight
+/// after reads which agents the machine runs, adds the ones its server found and reads Claude's
+/// sign-in, publishing a `FirstRunPlan` after each change. A client forwards what the person
+/// does and draws the plan; it keeps no state of its own about where the person is.
+///
+/// It asks nothing about agents: one command sets up a machine whichever of them it runs.
 ///
 /// Never `@MainActor`: a client hops to its own main thread when it draws.
 public actor FirstRunFlow {
@@ -108,7 +171,6 @@ public actor FirstRunFlow {
     private var continuations: [UUID: AsyncStream<FirstRunPlan>.Continuation] = [:]
     private var probeTask: Task<Void, Never>?
     private var generation = 0
-    private var minted: String?
     private var provenPassword: String?
     private var savedProfile: ConnectionProfile?
     private var savedSecret: String?
@@ -226,39 +288,25 @@ public actor FirstRunFlow {
             state.notice = nil
         case .install:
             state.way = .install
-            ensureInstall()
         case .scan, .tailnet:
             return
         }
         publish()
     }
 
-    /// The answer to first run's one question. It decides the install command and nothing else,
-    /// so the checklist opens on that command with the agent already named.
-    public func answer(_ agent: AgentType) {
-        guard !state.hasLiveConnection else { return }
-        probeTask?.cancel()
-        state.agent = agent
-        state.way = .install
-        state.link = nil
-        state.typed = ""
-        state.notice = nil
-        state.machine = .idle
-        ensureInstall()
-        publish()
-    }
-
     /// The person holds a code or a link, or knows their machine answers: the ways in lead from
-    /// here on and the question is not asked.
+    /// here on instead of the command that sets a machine up.
     public func alreadySetUp() {
         guard !state.alreadySetUp else { return }
+        let wasHome = state.way == state.home
         state.alreadySetUp = true
+        if wasHome { state.way = state.home }
         publish()
     }
 
     public func back() {
         probeTask?.cancel()
-        state.way = .choosing
+        state.way = state.home
         state.link = nil
         state.typed = ""
         state.notice = nil
@@ -267,14 +315,6 @@ public actor FirstRunFlow {
         state.passwordShown = false
         state.passwordNote = nil
         publish()
-    }
-
-    public func selectAgent(_ agent: AgentType) {
-        guard state.agent != agent else { return }
-        state.agent = agent
-        if state.way == .install { ensureInstall() }
-        publish()
-        if state.way == .paste, hasTarget { startProbe(userInitiated: false, after: .milliseconds(100)) }
     }
 
     public func setPassword(_ text: String) {
@@ -289,14 +329,6 @@ public actor FirstRunFlow {
         state.passwordShown = true
         state.passwordNote = state.way == .install
             ? ServerPasswordRule.line(for: state.agent) : ServerPasswordRule.summary
-        publish()
-    }
-
-    public func handedOver() {
-        guard let password = state.install?.password, state.password.isEmpty else { return }
-        setSecret(
-            password,
-            note: Localized.text("Filled in below, so this device and the machine carry the same password."))
         publish()
     }
 
@@ -357,7 +389,7 @@ public actor FirstRunFlow {
             savedSecret = credential
             state.connection = .saved(name: name)
             publish()
-            await readClaude(profile: profile, password: credential)
+            await readMachine(profile: profile, password: credential)
         case .needsPro:
             state.connection = .failed(Self.needsPro)
             publish()
@@ -376,6 +408,13 @@ public actor FirstRunFlow {
     public func skipSignIn() {
         state.finished = true
         publish()
+    }
+
+    /// Asks a saved machine that had no agent again, once the person has installed one.
+    public func recheck() async {
+        guard let savedProfile, state.claude == .absent, !state.hostsAnAgent, !state.isAddingAgents
+        else { return }
+        await readMachine(profile: savedProfile, password: savedSecret)
     }
 
     public func acknowledgeOutcome() {
@@ -401,12 +440,6 @@ public actor FirstRunFlow {
         return (address, address.displayHost)
     }
 
-    private func ensureInstall() {
-        if BridgeInstall.needsPassword(state.agent), minted == nil { minted = environment.mintPassword() }
-        state.install = BridgeInstall.install(
-            for: state.agent, password: BridgeInstall.needsPassword(state.agent) ? minted : nil)
-    }
-
     private func setSecret(_ password: String, note: String) {
         state.password = password
         state.passwordShown = true
@@ -415,6 +448,13 @@ public actor FirstRunFlow {
 
     private func accept(_ link: PairingLink) async {
         guard !state.hasLiveConnection else { return }
+        if let moved = await environment.move(link) {
+            environment.log("connect link was the bridge of a saved machine, which moved onto it")
+            probeTask?.cancel()
+            state.outcome = .moved(profileID: moved)
+            publish()
+            return
+        }
         let plan = ConnectLinkPlan.make(link: link, profiles: await environment.profiles())
         environment.log(plan.logLine)
         probeTask?.cancel()
@@ -533,7 +573,11 @@ public actor FirstRunFlow {
         }
     }
 
-    private func readClaude(profile: ConnectionProfile, password: String?) async {
+    /// What the saved machine runs, read once it is saved. A server that says Claude Code is not
+    /// on its machine is never asked for Claude's sign-in: the agents it found are added, and
+    /// first run ends once a chat can start on one. Where Claude Code is there, found agents are
+    /// added behind the person's back while the sign-in is read, and nothing waits for them.
+    private func readMachine(profile: ConnectionProfile, password: String?) async {
         guard profile.backend == .claudeCode else {
             state.claude = .cannotSay
             state.finished = true
@@ -542,6 +586,28 @@ public actor FirstRunFlow {
         }
         state.claude = .checking
         publish()
+        let machine = await environment.machine(profile, password)
+        let found = AgentNewsStore.found(machine?.agents ?? [])
+        state.hosted = (machine?.agents ?? []).compactMap { agent in
+            if found.contains(where: { $0.id == agent.id }) {
+                return FirstRunState.Hosted(agent: agent, isBeingAdded: true)
+            }
+            return agent.added ? FirstRunState.Hosted(agent: agent) : nil
+        }
+        environment.log(
+            "first run machine: claude \(machine.map { $0.hasClaudeCode ? "there" : "absent" } ?? "unread"), "
+                + "\(state.hosted.count) agents, \(found.count) to add")
+        guard machine?.hasClaudeCode != false else {
+            state.claude = .absent
+            publish()
+            await add(found, to: profile, password: password)
+            state.finished = state.hostsAnAgent
+            publish()
+            return
+        }
+        if !found.isEmpty {
+            Task { await self.add(found, to: profile, password: password) }
+        }
         let auth = await environment.account(profile, password)
         switch auth {
         case .none:
@@ -553,6 +619,18 @@ public actor FirstRunFlow {
         case .some:
             state.claude = .signedOut
         }
+        publish()
+    }
+
+    private func add(_ found: [MachineAgent], to profile: ConnectionProfile, password: String?) async {
+        guard !found.isEmpty else { return }
+        let added = await environment.addAgents(profile, password, found)
+        for index in state.hosted.indices {
+            guard let now = added.first(where: { $0.id == state.hosted[index].agent.id }) else { continue }
+            state.hosted[index] = FirstRunState.Hosted(agent: now)
+        }
+        state.hosted.removeAll { !$0.agent.added }
+        environment.log("first run added \(added.filter(\.added).map(\.id).joined(separator: ", "))")
         publish()
     }
 

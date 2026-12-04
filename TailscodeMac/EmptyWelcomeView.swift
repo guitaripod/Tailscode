@@ -53,13 +53,20 @@ final class EmptyWelcomeView: NSView {
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }
         column.addArrangedSubview(emblem())
         column.addArrangedSubview(centered(welcome.title, role: .headline, color: MacTheme.Color.label))
-        column.addArrangedSubview(
-            centered(welcome.detail, role: .panelDetail, color: MacTheme.Color.secondaryLabel))
-        column.addArrangedSubview(step(welcome.step))
+        let detail = centered(welcome.detail, role: .panelDetail, color: MacTheme.Color.secondaryLabel)
+        column.addArrangedSubview(detail)
+        var aboveStep: NSView = detail
+        if !welcome.agents.isEmpty {
+            let marks = FirstRunAgentMarks(marks: welcome.agents, centered: true)
+            column.addArrangedSubview(marks)
+            aboveStep = marks
+        }
+        let step = step(welcome.step)
+        column.addArrangedSubview(step)
         column.addArrangedSubview(buttons(welcome))
         column.addArrangedSubview(WelcomeLookRow())
-        column.setCustomSpacing(MacTheme.Spacing.l, after: column.arrangedSubviews[2])
-        column.setCustomSpacing(MacTheme.Spacing.l, after: column.arrangedSubviews[3])
+        column.setCustomSpacing(MacTheme.Spacing.l, after: aboveStep)
+        column.setCustomSpacing(MacTheme.Spacing.l, after: step)
     }
 
     private func emblem() -> NSView {

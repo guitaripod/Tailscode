@@ -7,7 +7,7 @@ import TailscodeCore
 /// `MainMenu`.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var main: MainWindowController?
+    private(set) var main: MainWindowController?
     private var proWeekObserver: NSObjectProtocol?
     private var menu: MainMenu?
     private var pendingLinks: [URL] = []
@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             LiveShot.prepare()
         #endif
         TailscodeClientFeatures.declare()
+        MacBridgeMove.start()
         MidgarLog.info("launch: Tailscode \(MacCLI.version)", category: .lifecycle)
         NeuralMetalContext.warm()
         ReviewPromptPolicy.migrateIfNeeded()

@@ -12,8 +12,8 @@ enum FirstRunChecks {
             guard condition else { throw SelfTestFailure("first run: \(label)") }
             checks += 1
         }
-        let first = try drawn("machine-asking")
-        let adding = try drawn("machine-asking+add")
+        let first = try drawn("installing")
+        let adding = try drawn("machine-known+add")
         defer {
             first.closeFixture()
             adding.closeFixture()
@@ -42,6 +42,7 @@ enum FirstRunChecks {
             let window = name.hasSuffix("+add") ? adding : first
             try expect(window.redraw(fixtureNamed: name), "\(name) is a state of its window")
             try expect(!window.drawnTexts.isEmpty, "\(name) draws words")
+            SelfTest.picture(window.png, named: "first-run-" + name)
             try expect(window.escapeButtons.count == 1, "\(name) has one Escape: \(window.escapeButtons)")
             if let primary = window.returnButton {
                 try expect(!primary.title.isEmpty, "\(name) names its primary action")
@@ -53,37 +54,31 @@ enum FirstRunChecks {
         func show(_ name: String) throws {
             try expect(window.redraw(fixtureNamed: name), "\(name) is a state")
         }
-        try show("machine-asking")
+        try show("installing")
         var texts = window.drawnTexts
         try expect(texts.contains("Tailscale on this Mac"), "the Tailscale row is first run's")
-        try expect(texts.contains("Which agent runs on your computer?"), "a stranger is asked the one question")
+        try expect(texts.contains("Run this on your machine"), "a stranger opens on the one command")
+        try expect(
+            texts.contains(BridgeInstall.installCommand), "which is the one server's, with no password in it: \(texts)")
         try expect(
             ["Claude Code", "opencode", "Oh My Pi"].allSatisfy { texts.contains($0) },
-            "each agent is a press that answers it: \(texts)")
-        try expect(texts.contains("Already set up?"), "the ways in for a machine already set up sit under it")
-        try expect(texts.contains("Open or paste a link"), "the link way is offered")
+            "the agents it serves are named beside it: \(texts)")
+        try expect(!texts.contains { $0.hasSuffix("?") }, "and nobody is asked which they run: \(texts)")
+        try expect(texts.contains("Open or paste a link"), "the link way is offered under it")
         try expect(
             !texts.contains("I don't have a machine set up yet"),
-            "the install is the question itself, not a way beside it")
+            "the install is the row itself, not a way beside it")
         try expect(texts.contains("Try the demo"), "first run keeps the demo one press away")
-        try expect(window.returnButton == nil, "nothing is primary before there is something to connect")
+        try expect(window.returnButton == nil, "a Mac has no code to scan, so nothing is primary while it waits")
         try expect(window.escapeButtons == ["Later"], "Escape is Later")
         try expect(window.windowTitle == "Welcome", "first run is a welcome")
 
         try show("machine-known")
         texts = window.drawnTexts
         try expect(
-            !texts.contains("Which agent runs on your computer?"),
-            "a person whose machine is set up is not asked")
+            !texts.contains("Run this on your machine"),
+            "a person whose machine is set up is shown the ways in, not the command")
         try expect(texts.contains("I don't have a machine set up yet"), "and still has the install as a way")
-
-        try show("installing-opencode")
-        texts = window.drawnTexts
-        try expect(texts.contains("Run this on your machine"), "an answer opens its install command")
-        try expect(
-            texts.contains { $0.contains("OPENCODE_SERVER_PASSWORD=") },
-            "the command is the answered agent's own: \(texts)")
-        try expect(window.returnButton == nil, "a Mac has no code to scan, so nothing is primary while it waits")
 
         try show("tailscale-down")
         texts = window.drawnTexts
@@ -129,10 +124,28 @@ enum FirstRunChecks {
 
         try show("connected")
         try expect(window.returnButton == nil, "a connected machine has nothing left to press")
+
+        try show("connected-agents")
+        texts = window.drawnTexts
+        try expect(
+            ["opencode", "Oh My Pi"].allSatisfy { texts.contains($0) },
+            "a connected machine lists the agents it runs beside Claude Code: \(texts)")
+        try expect(!texts.contains("Open…"), "and they are read there, not pressed")
+
+        try show("adding-agents")
+        texts = window.drawnTexts
+        try expect(texts.contains("Adding…"), "an agent being added says so: \(texts)")
+        try expect(window.returnButton?.isEnabled == false, "and nothing is pressed while it is")
+        try expect(!texts.contains("Sign in to Claude"), "a machine without Claude Code is not asked to sign in")
+
+        try show("no-agent")
+        texts = window.drawnTexts
+        try expect(window.returnButton?.title == "Check again", "a machine with no agent is asked again: \(texts)")
+        try expect(window.escapeButtons == ["Later"], "and Escape is Later")
     }
 
     private static func addition(_ window: FirstRunWindow, _ expect: Expect) throws {
-        try expect(window.redraw(fixtureNamed: "machine-asking+add"), "adding is a state")
+        try expect(window.redraw(fixtureNamed: "machine-known+add"), "adding is a state")
         let texts = window.drawnTexts
         try expect(window.windowTitle == "Add a machine", "adding is named")
         try expect(!texts.contains("Try the demo"), "adding offers no demo")
@@ -152,7 +165,7 @@ enum FirstRunChecks {
             find(view)?.performClick(nil)
         }
 
-        let ready = EmptyWelcome.make(try welcomeState("machine-asking"))
+        let ready = EmptyWelcome.make(try welcomeState("installing"))
         view.show(ready)
         try expect(
             view.buttonTitles == ["Set up a machine", "Paste a link", "Try the demo"],
@@ -161,6 +174,7 @@ enum FirstRunChecks {
         press("Set up a machine")
         press("Try the demo")
         try expect(answered == [.pasteLink, .setUpMachine, .tryDemo], "each button answers its intent")
+        try expect(!ready.agents.isEmpty, "and names the agents a machine's one server runs")
 
         view.show(EmptyWelcome.make(try welcomeState("tailscale-down")))
         let down = TailscaleReading.daemonDown
@@ -183,8 +197,11 @@ enum FirstRunChecks {
         let pane = TranscriptViewController()
         _ = pane.view
         try expect(pane.shownWelcome == nil, "a pane starts without a welcome")
-        pane.showWelcome(EmptyWelcome.make(try welcomeState("machine-asking"))) { _ in }
+        pane.showWelcome(EmptyWelcome.make(try welcomeState("installing"))) { _ in }
         try expect(pane.shownWelcome?.primary.title == "Set up a machine", "an empty pane draws the welcome")
+        pane.view.frame = NSRect(x: 0, y: 0, width: 900, height: 640)
+        pane.view.layoutSubtreeIfNeeded()
+        SelfTest.picture(MacShot.png(of: pane.view, over: .windowBackgroundColor), named: "welcome")
         try expect(!pane.welcomeButtonTitles.isEmpty, "with its buttons")
         pane.clearWelcome()
         try expect(pane.shownWelcome == nil, "and it goes away when a server is saved")
@@ -192,7 +209,7 @@ enum FirstRunChecks {
         var chooser = PaneChooser(servers: [], entries: [])
         chooser.offersPreview = false
         pane.showChooser(chooser)
-        pane.showWelcome(EmptyWelcome.make(try welcomeState("machine-asking"))) { _ in }
+        pane.showWelcome(EmptyWelcome.make(try welcomeState("installing"))) { _ in }
         try expect(pane.shownWelcome == nil, "a pane that is asking which server keeps its question")
         pane.shutdownPane()
     }

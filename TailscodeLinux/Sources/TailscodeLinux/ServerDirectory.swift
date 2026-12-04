@@ -127,6 +127,35 @@ public actor ServerDirectory {
         reload()
     }
 
+    /// Changes a saved server in place into the bridge on its machine (`BridgeMove`): the same
+    /// entry, with exactly this password.
+    public func replace(_ profile: ConnectionProfile, password: String?) throws {
+        try store.save(profile, password: password)
+        forgetBackend(id: profile.id)
+        reload()
+    }
+
+    /// Forgets a saved server whose chats are now reached through another (`BridgeMove`). What
+    /// this machine kept about those chats has already followed them.
+    public func retire(_ id: String) throws {
+        try store.delete(id: id)
+        forgetBackend(id: id)
+        reload()
+    }
+
+    /// The servers a launch finds, read before the directory itself is: what each saved bridge
+    /// is asked for has to be said before the first listing (`AgentChatsGate`).
+    public static func atLaunch() -> [ConnectionProfile] {
+        if let (profile, _) = environmentProfile() { return [profile] }
+        return (try? LinuxProfileStore().profiles()) ?? []
+    }
+
+    /// The servers as they are saved, for the move: nothing when an environment names the one
+    /// server of a build loop, which is written nowhere and so never moved.
+    public func savedProfiles() -> [ConnectionProfile] {
+        Self.environmentProfile() == nil ? cached.filter { !$0.id.hasPrefix(DemoWorld.profilePrefix) } : []
+    }
+
     public func delete(id: String) {
         forgetBackend(id: id)
         if id.hasPrefix(DemoWorld.profilePrefix) {

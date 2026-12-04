@@ -12,9 +12,6 @@ final class SetupBlockRenderer {
         var paste: (String) -> Void
         var type: (String) -> Void
         var useClipboard: () -> Void
-        var answer: (AgentType) -> Void
-        var selectAgent: (AgentType) -> Void
-        var copied: () -> Void
         var share: (String, UIView) -> Void
         var password: (String) -> Void
         var submit: () -> Void
@@ -80,11 +77,9 @@ final class SetupBlockRenderer {
     private func make(_ block: FirstRunPlan.Block) -> UIView {
         switch block {
         case .note(let text): return SetupLink.label(text)
-        case .heading(let text): return SetupLink.label(text, role: .panelLabel, color: Theme.Color.label)
-        case .question(let question): return questionView(question)
         case .ways(let ways): return waysView(ways)
         case .paste, .password, .remedy: return UIView()
-        case .agents(let choices): return agentsView(choices)
+        case .agents(let rows): return HostedAgentsView(rows: rows)
         case .command(let card): return commandView(card)
         case .waiting(let text): return WaitingLineView(text: text)
         case .diagnosis(let diagnosis): return diagnosisView(diagnosis)
@@ -110,28 +105,6 @@ final class SetupBlockRenderer {
         return stack
     }
 
-    private func questionView(_ question: FirstRunPlan.Question) -> UIView {
-        let stack = UIStackView()
-        stack.axis = .vertical
-        stack.spacing = Theme.Spacing.s
-        stack.addArrangedSubview(
-            SetupLink.label(question.title, role: .panelLabel, color: Theme.Color.label))
-        for choice in question.choices {
-            let row = SetupWayRow(choice: choice)
-            row.addAction(
-                UIAction { [actions] _ in
-                    Theme.Haptics.tap()
-                    actions.answer(choice.agent)
-                }, for: .touchUpInside)
-            stack.addArrangedSubview(row)
-        }
-        return stack
-    }
-
-    private func agentsView(_ choices: [FirstRunPlan.AgentChoice]) -> UIView {
-        AgentSwitchRow(choices: choices, onPick: actions.selectAgent)
-    }
-
     private func commandView(_ card: FirstRunPlan.CommandCard) -> UIView {
         let stack = UIStackView()
         stack.axis = .vertical
@@ -139,10 +112,11 @@ final class SetupBlockRenderer {
         stack.addArrangedSubview(
             SetupLink.label(card.title, role: .panelLabel, color: Theme.Color.label))
         stack.addArrangedSubview(SetupLink.label(card.detail))
-        let block = CommandBlockView(
-            command: card.command, copyLabel: card.copyTitle, offersShare: false)
-        block.onCopy = actions.copied
-        stack.addArrangedSubview(block)
+        let marks = AgentMarksRow(marks: card.agents)
+        stack.addArrangedSubview(marks)
+        stack.setCustomSpacing(Theme.Spacing.m, after: marks)
+        stack.addArrangedSubview(
+            CommandBlockView(command: card.command, copyLabel: card.copyTitle, offersShare: false))
         if let sendTitle = card.sendTitle {
             let send = Self.sendButton(title: sendTitle)
             send.addAction(

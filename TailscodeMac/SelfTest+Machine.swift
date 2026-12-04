@@ -173,12 +173,13 @@ extension SelfTest {
         try expect(registry.rowTitles == ["Kimi CLI"], "the registry filters by name")
         host.endSheet(registry.sheet)
 
-        let news = AgentNewsView()
+        let news = MachineNewsView()
         news.render()
         try expect(news.headlineText.contains("goose"), "a found agent is news once: \(news.headlineText)")
         if let found = desk.news() { AgentNewsStore.markSeen(found.agents, profileID: found.profileID) }
         news.render()
         try expect(news.isHidden, "news told is not told again")
+        for claim in moveNewsClaims(news) { try expect(claim.holds, claim.label) }
 
         let catalog = (try? await desk.backend(for: demo.id)?.availableModels()) ?? []
         try expect(
@@ -191,5 +192,57 @@ extension SelfTest {
             sources.first { $0.isCurrent }?.engine == .own,
             "a chat's chooser knows which agent the chat is with")
         return checks
+    }
+}
+
+extension SelfTest {
+    /// The move to one server, drawn in the same place: the line to run where the person has to
+    /// run one, the two answers, and nothing to press while the machine works.
+    @MainActor
+    static func moveNewsClaims(_ news: MachineNewsView) -> [(holds: Bool, label: String)] {
+        var claims: [(holds: Bool, label: String)] = []
+        var offer = BridgeMoveOffer(id: "studio", machine: "Studio", agent: .openCode, way: .command)
+        var board = BridgeMoveBoard.empty
+        board.offers = [offer]
+        news.show(MachineNews.first(board: board))
+        claims.append((
+            news.headlineText == BridgeMoveReading.title(offer) && news.commandText == BridgeInstall.installCommand,
+            "an offer the person has to run says the line to run: \(news.headlineText) | \(news.commandText)"))
+        claims.append((
+            news.answers == [Localized.text("I ran it"), Localized.text("Not now")],
+            "an offer has its two answers: \(news.answers)"))
+        offer.way = .terminal
+        offer.phase = .running(lines: ["Downloading claude-bridge"])
+        board.offers = [offer]
+        news.show(MachineNews.first(board: board))
+        claims.append((
+            news.isBusy && news.answers.isEmpty && news.commandText.isEmpty
+                && news.detailText == "Downloading claude-bridge",
+            "a move under way shows the machine's last line and nothing to press: \(news.detailText)"))
+        board.offers = []
+        board.notices = [BridgeMoveNotice(id: "studio", machine: "Studio", agent: .openCode)]
+        news.show(MachineNews.first(board: board))
+        claims.append((
+            news.answers == [Localized.text("OK")] && !news.isBusy,
+            "a move made is said with one answer: \(news.answers)"))
+        for name in BridgeMoveFixtures.names {
+            news.show(BridgeMoveFixtures.board(named: name).flatMap { MachineNews.first(board: $0) })
+            claims.append((!news.headlineText.isEmpty, "the move's state \(name) is drawn"))
+            picture(
+                MacShot.png(of: news, laidOutAt: 300, over: .windowBackgroundColor), named: "move-" + name)
+        }
+        news.show(nil)
+        claims.append((news.isHidden, "nothing to say draws nothing"))
+        return claims
+    }
+
+    /// `TAILSCODE_SELFTEST_SHOTS=<folder>`: what a check drew, as a PNG from a view that never
+    /// reaches a screen, so a surface can be looked at on a Mac somebody is using.
+    @MainActor
+    static func picture(_ png: @autoclosure () -> Data?, named name: String) {
+        guard let folder = ProcessInfo.processInfo.environment["TAILSCODE_SELFTEST_SHOTS"],
+            let data = png()
+        else { return }
+        try? data.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png"))
     }
 }

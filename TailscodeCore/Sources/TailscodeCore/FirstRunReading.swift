@@ -72,12 +72,10 @@ enum FirstRunReading {
         }
     }
 
-    /// Which ways in a list holds. Under the question the install is the question itself, so it
-    /// is left out; a person who knows their way sees every one; and while an install is awaited
-    /// the list is what its code and link are taken with, without the scan a phone already holds
-    /// as its one press and without the tailnet a desktop is already watching.
+    /// Which ways in a list holds. A person who knows their way sees every one; while an install
+    /// is awaited the list is what its code and link are taken with, without the scan a phone
+    /// already holds as its one press and without the tailnet a desktop is already watching.
     enum WayList: Equatable {
-        case underQuestion
         case everyWay
         case installing(scanIsPrimary: Bool)
     }
@@ -113,26 +111,20 @@ enum FirstRunReading {
 
     private static func offersTailnet(_ list: WayList, on platform: FirstRunPlatform) -> Bool {
         switch list {
-        case .underQuestion, .everyWay: return true
+        case .everyWay: return true
         case .installing: return !platform.watchesTailnet
         }
     }
 
     static var scanPrompt: String { Localized.text("Scan the code your computer printed") }
     static var scanTheCode: String { Localized.text("Scan the code") }
-    static var alreadySetUp: String { Localized.text("Already set up?") }
 
-    static var question: FirstRunPlan.Question {
-        FirstRunPlan.Question(
-            title: Localized.text("Which agent runs on your computer?"),
-            choices: agents.map { agent in
-                FirstRunPlan.AgentChoice(
-                    agent: agent, title: agentTitle(agent), detail: agentDetail(agent),
-                    isSelected: false)
-            })
+    /// The agents the one server runs, in the order every sentence about it names them.
+    static var agentMarks: [FirstRunPlan.AgentMark] {
+        [AgentType.claudeCode, .openCode, .omp].map {
+            FirstRunPlan.AgentMark(agent: $0, name: ServerLabel.agent($0))
+        }
     }
-
-    private static let agents: [AgentType] = [.claudeCode, .openCode, .omp]
 
     static var tailnetScanUnavailable: String {
         Localized.text(
@@ -175,76 +167,45 @@ enum FirstRunReading {
         }
     }
 
-    static func agentChoices(_ state: FirstRunState) -> [FirstRunPlan.AgentChoice] {
-        agents.map { agent in
-            FirstRunPlan.AgentChoice(
-                agent: agent, title: agentTitle(agent), detail: agentDetail(agent),
-                isSelected: agent == state.agent)
-        }
-    }
-
-    static func agentTitle(_ agent: AgentType) -> String {
-        switch agent {
-        case .claudeCode: return Localized.text("Claude Code")
-        case .openCode: return Localized.text("opencode")
-        case .omp: return Localized.text("Oh My Pi")
-        }
-    }
-
-    static func agentDetail(_ agent: AgentType) -> String {
-        switch agent {
-        case .claudeCode: return Localized.text("Your own Claude subscription, through claude-bridge.")
-        case .openCode: return Localized.text("Any provider you have configured. One command, no build.")
-        case .omp: return Localized.text("Your own oh-my-pi agent, through omp-bridge.")
-        }
-    }
-
-    static func commandCard(_ install: BridgeInstall.Install, state: FirstRunState)
-        -> FirstRunPlan.CommandCard
-    {
+    /// The one command, whichever agent the person runs: it installs the server that runs all
+    /// three, so nobody is asked which.
+    static func commandCard(_ state: FirstRunState) -> FirstRunPlan.CommandCard {
         FirstRunPlan.CommandCard(
             title: Localized.text("Run this on your machine"),
             detail: Localized.text(
-                "Paste it in a terminal on the computer. It installs the agent, starts it and prints a code and a link."
+                "Paste it in a terminal on the computer. It installs one small server that runs every agent there, and prints a code and a link."
             ),
-            command: install.command,
-            note: commandNote(install),
+            command: BridgeInstall.installCommand,
+            agents: agentMarks,
+            note: Localized.text(
+                "Downloads a prebuilt program in seconds. It runs the agents already on that computer and installs none."
+            ),
             copyTitle: Localized.text("Copy"),
             sendTitle: state.platform.sharesToComputer ? SetupHandoff.action : nil,
-            sharedMessage: SetupHandoff.message(installCommand: install.command))
+            sharedMessage: SetupHandoff.message(installCommand: BridgeInstall.installCommand))
     }
 
-    private static func commandNote(_ install: BridgeInstall.Install) -> String {
-        let base: String
-        switch install.agent {
-        case .claudeCode: base = Localized.text("Downloads a prebuilt program in seconds. No Swift or git needed.")
-        case .openCode:
-            base = Localized.text(
-                "Installs opencode if it is missing, serves it on port 4096, and keeps its model list current."
-            )
-        case .omp:
-            base = Localized.text(
-                "Drives oh-my-pi (install it first) on port 4099. Needs git and a Swift 6 toolchain.")
-        }
-        guard install.password != nil else { return base }
-        return base + " "
-            + Localized.text(
-                "This one has a password. It is in the command, and this device fills it in when you copy or send the command."
-            )
-    }
-
-    static func waitingForMachine(_ platform: FirstRunPlatform) -> String {
-        platform.watchesTailnet
-            ? Localized.text(
+    /// What the person waits for, by what this copy can do about it: a desktop that watches its
+    /// tailnet sees the machine arrive, a phone scans the code, and a copy that can do neither
+    /// takes the link.
+    static func waitingForMachine(_ state: FirstRunState) -> String {
+        if state.platform.watchesTailnet, state.offersTailnetScan {
+            return Localized.text(
                 "Waiting for your machine. It shows up here when the install finishes, or paste the link it prints."
             )
-            : Localized.text(
+        }
+        if state.platform.scansCodes {
+            return Localized.text(
                 "Waiting for your machine. When the install finishes, scan the code it prints or open its link."
             )
+        }
+        return Localized.text("Waiting for your machine. When the install finishes, paste the link it prints.")
     }
 
+    /// What answered at the machine's address, named as the server it is. A bridge answers for
+    /// whichever agents the machine has, and the version beside it is the bridge's own.
     static func answering(_ found: FirstRunState.Found) -> String {
-        let name = ServerLabel.agent(found.agent)
+        let name = ServerLabel.server(found.agent)
         guard let version = found.version, !version.isEmpty else { return name }
         return "\(name) \(version)"
     }
@@ -271,8 +232,34 @@ enum FirstRunReading {
     static func connectTo(_ label: String) -> String { Localized.text("Connect to %@", label) }
     static func addTitle(_ label: String) -> String { Localized.text("Add %@", label) }
 
-    static func readingClaude(_ name: String) -> String {
-        Localized.text("Connected to %@. Reading Claude's sign-in…", name)
+    static func readingMachine(_ name: String) -> String {
+        Localized.text("Connected to %@. Reading which agents it runs…", name)
+    }
+
+    static var checkAgain: String { Localized.text("Check again") }
+    static var noAgentPill: String { Localized.text("No agent yet") }
+
+    static func noAgent(_ name: String) -> String {
+        Localized.text(
+            "%@ is connected and has no coding agent yet. Install Claude Code, opencode or Oh My Pi on it, then check again.",
+            name)
+    }
+
+    static func addingAgents(_ hosted: [FirstRunState.Hosted], to name: String) -> String {
+        let names = hosted.filter(\.isBeingAdded).map(\.agent.name).formatted(.list(type: .and))
+        return Localized.text("Connected to %@. Adding %@…", name, names)
+    }
+
+    /// The machine's other agents as its own Agents section words them, and one being added
+    /// in the words of the work under way.
+    static func hostedRows(_ hosted: [FirstRunState.Hosted], machine: String) -> [AgentRowReading] {
+        hosted.map { entry in
+            let row = MachineAgentReading.row(entry.agent, machine: machine)
+            guard entry.isBeingAdded else { return row }
+            return AgentRowReading(
+                id: row.id, title: row.title, subtitle: Localized.text("Adding…"), tone: .working,
+                press: nil, pressTitle: nil, initial: row.initial, isBuiltIn: false)
+        }
     }
 
     static func signInCard(_ name: String) -> FirstRunPlan.SignInCard {

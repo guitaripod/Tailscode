@@ -9,9 +9,6 @@ struct FirstRunIntents {
     var choose: (FirstRunPlan.Way.Kind) -> Void
     var paste: (String) -> Void
     var useClipboard: () -> Void
-    var answer: (AgentType) -> Void
-    var selectAgent: (AgentType) -> Void
-    var copied: () -> Void
     var setPassword: (String) -> Void
     var confirmOffTailnet: () -> Void
     var fix: (ConnectDiagnosis.Fix) -> Void
@@ -204,8 +201,6 @@ enum FirstRunBlocks {
     static func kind(of block: FirstRunPlan.Block) -> String {
         switch block {
         case .note: return "note"
-        case .heading: return "heading"
-        case .question: return "question"
         case .ways: return "ways"
         case .paste: return "paste"
         case .agents: return "agents"
@@ -224,10 +219,9 @@ enum FirstRunBlocks {
     ) -> FirstRunBlockPart {
         switch block {
         case .paste: return FirstRunPastePart(intents: intents)
-        case .agents: return FirstRunAgentsPart(intents: intents)
         case .password: return FirstRunPasswordPart(intents: intents)
         case .remedy: return FirstRunRemedyPart(remedy: remedy)
-        case .note, .heading, .question, .ways, .command, .waiting, .diagnosis, .link, .signIn:
+        case .note, .ways, .agents, .command, .waiting, .diagnosis, .link, .signIn:
             return FirstRunRebuiltPart { drawn in views(for: drawn, intents: intents) }
         }
     }
@@ -236,14 +230,12 @@ enum FirstRunBlocks {
         switch block {
         case .note(let text):
             return [RowKit.wrapping(text, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)]
-        case .heading(let text):
-            return [heading(text)]
-        case .question(let question):
-            return [heading(question.title)] + question.choices.map { answer($0, intents: intents) }
         case .ways(let ways):
             return ways.filter { $0.kind != .scan }.map { way($0, intents: intents) }
+        case .agents(let rows):
+            return [FirstRunHostedAgents.card(rows)]
         case .command(let card):
-            return command(card, intents: intents)
+            return command(card)
         case .waiting(let text):
             return [waiting(text)]
         case .diagnosis(let diagnosis):
@@ -252,7 +244,7 @@ enum FirstRunBlocks {
             return [linkCard(card, intents: intents)]
         case .signIn(let card):
             return signIn(card)
-        case .paste, .agents, .password, .remedy:
+        case .paste, .password, .remedy:
             return []
         }
     }
@@ -269,16 +261,7 @@ enum FirstRunBlocks {
         FirstRunChoiceRow(way: way) { intents.choose(way.kind) }
     }
 
-    /// An answer to first run's question: a press, in the agent's own name, that opens its install.
-    private static func answer(_ choice: FirstRunPlan.AgentChoice, intents: FirstRunIntents) -> NSView {
-        FirstRunChoiceRow(choice: choice) { intents.answer(choice.agent) }
-    }
-
-    private static func heading(_ text: String) -> NSView {
-        RowKit.wrapping(text, font: MacTheme.Ramp.font(.panelLabel), color: MacTheme.Color.label)
-    }
-
-    private static func command(_ card: FirstRunPlan.CommandCard, intents: FirstRunIntents) -> [NSView] {
+    private static func command(_ card: FirstRunPlan.CommandCard) -> [NSView] {
         let line = RowKit.wrapping(
             card.command, font: MacTheme.Ramp.font(.code), color: MacTheme.Color.label)
         let box = FillingStack(topDown: true)
@@ -293,13 +276,9 @@ enum FirstRunBlocks {
             RowKit.wrapping(
                 card.detail, font: MacTheme.Ramp.font(.panelFootnote),
                 color: MacTheme.Color.secondaryLabel),
+            FirstRunAgentMarks(marks: card.agents),
             box,
-            buttonRow([
-                RowKit.ActionButton(title: card.copyTitle) {
-                    RowKit.copyToClipboard(card.command)
-                    intents.copied()
-                }
-            ]),
+            buttonRow([RowKit.ActionButton(title: card.copyTitle) { RowKit.copyToClipboard(card.command) }]),
         ]
         if let note = card.note {
             views.append(
@@ -503,51 +482,6 @@ final class FirstRunPasswordPart: NSObject, FirstRunBlockPart, NSTextFieldDelega
         guard text != sent else { return }
         sent = text
         intents.setPassword(text)
-    }
-}
-
-/// Which agent the person is installing, as the plan lists them.
-@MainActor
-final class FirstRunAgentsPart: NSObject, FirstRunBlockPart {
-    private let stack = FillingStack(topDown: true)
-    var view: NSView { stack }
-    private let control = NSSegmentedControl()
-    private let detail = RowKit.wrapping(
-        "", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
-    private let intents: FirstRunIntents
-    private var choices: [FirstRunPlan.AgentChoice] = []
-
-    init(intents: FirstRunIntents) {
-        self.intents = intents
-        super.init()
-        stack.spacing = MacTheme.Spacing.xs
-        control.segmentStyle = .rounded
-        control.trackingMode = .selectOne
-        control.target = self
-        control.action = #selector(picked)
-        control.translatesAutoresizingMaskIntoConstraints = false
-        let row = NSStackView(views: [control, RowKit.spacer()])
-        row.orientation = .horizontal
-        row.translatesAutoresizingMaskIntoConstraints = false
-        stack.addArrangedSubview(row)
-        stack.addArrangedSubview(detail)
-    }
-
-    func apply(_ block: FirstRunPlan.Block) {
-        guard case .agents(let agents) = block else { return }
-        choices = agents
-        if control.segmentCount != agents.count { control.segmentCount = agents.count }
-        for (index, choice) in agents.enumerated() { control.setLabel(choice.title, forSegment: index) }
-        if let selected = agents.firstIndex(where: \.isSelected) {
-            control.selectedSegment = selected
-            detail.stringValue = agents[selected].detail
-        }
-    }
-
-    @objc private func picked() {
-        let index = control.selectedSegment
-        guard choices.indices.contains(index) else { return }
-        intents.selectAgent(choices[index].agent)
     }
 }
 
