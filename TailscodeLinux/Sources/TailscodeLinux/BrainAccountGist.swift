@@ -178,8 +178,11 @@ extension BrainAccount {
         if gistLeads {
             let fallback = fullAccount.vitals(now: Date(), lastActivity: lastActivityAt).counts
             let whole = showsShort
-            let head = "short|\(pane.title)|\(pane.now)|\(pane.byline)|\(pane.isWriting)|\(fallback)|\(whole)|\(width)|\(tint)"
-            setPin(&gistPin, signature: head) { self.buildGistHead(pane, fallback: fallback, lines: whole ? 3 : 2) }
+            let invites = NeuralGistInvite.shows(for: pane)
+            let head = "short|\(pane.title)|\(pane.now)|\(pane.byline)|\(pane.isWriting)|\(fallback)|\(whole)|\(invites)|\(width)|\(tint)"
+            setPin(&gistPin, signature: head) {
+                self.buildGistHead(pane, fallback: fallback, lines: whole ? 3 : 2, invites: invites)
+            }
             guard whole else {
                 setPin(&stagesPin, signature: "") { nil }
                 return
@@ -188,8 +191,7 @@ extension BrainAccount {
                 "\($0.says)\($0.mark)\($0.stepCount)\($0.fixed)\($0.unfixed)\($0.added)\($0.removed)\($0.costWords ?? "")"
             }
             let result = gistResultWords()
-            let invites = NeuralGistInvite.shows(for: pane)
-            let stages = "stages|\(rows.joined(separator: "|"))|\(gistCursor ?? -1)|\(pane.isWriting)|\(result)|\(invites)|\(width)|\(tint)"
+            let stages = "stages|\(rows.joined(separator: "|"))|\(gistCursor ?? -1)|\(pane.isWriting)|\(result)|\(width)|\(tint)"
             setPin(&stagesPin, signature: stages) { self.buildGistStages(pane, result: result) }
         } else if let scope = gistScope, let row = pane.row(containing: scope.lowerBound) {
             let crumb = "crumb|\(row.says)|\(row.from)|\(row.to)|\(pane.rows.count)|\(row.fixed)|\(row.unfixed)|\(row.added)|\(row.removed)|\(row.costWords ?? "")|\(width)|\(tint)"
@@ -219,7 +221,7 @@ extension BrainAccount {
         let row = BrainUI.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10, "bn-gs-invite")
         gtk_widget_set_name(row, "bn-gs-invite")
         let mark = BrainUI.label(NeuralGistWords.mark, "bn-gs-invite-mark")
-        let words = BrainUI.label(YourModelSetupWords.inviteTitle, "bn-gs-invite-words", ellipsize: true)
+        let words = BrainUI.label(YourModelSetupWords.inviteTitle, "bn-gs-invite-words", wrap: true, lines: 2)
         gtk_label_set_xalign(op(words), 0)
         gtk_widget_set_hexpand(words, 1)
         Tip.set(words, YourModelSetupWords.inviteBody)
@@ -235,8 +237,11 @@ extension BrainAccount {
         return row
     }
 
+    /// The telling's title and sentence, and under them the offer to set up a model of the
+    /// person's own: the stages are pinned and cut off in a short or narrow window, the sentence
+    /// never is.
     private func buildGistHead(
-        _ pane: NeuralGistPane, fallback: String, lines: Int
+        _ pane: NeuralGistPane, fallback: String, lines: Int, invites: Bool
     ) -> UnsafeMutablePointer<GtkWidget> {
         let box = BrainUI.box(GTK_ORIENTATION_VERTICAL, spacing: 6, "bn-gs-head")
         let top = BrainUI.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
@@ -255,6 +260,7 @@ extension BrainAccount {
         if pane.isWriting { Gtk.addClass(sentence, "bn-gs-dim") }
         gtk_label_set_xalign(op(sentence), 0)
         BrainUI.add(box, top, sentence)
+        if invites { gtk_box_append(ptr(box), buildGistInvite()) }
         tailscode_set_accessible_label(
             box, "\(NeuralGistWords.title). \(pane.title). \(pane.now). \(pane.provenance)")
         return box
@@ -344,7 +350,6 @@ extension BrainAccount {
             gtk_label_set_xalign(op(words), 0)
             gtk_box_append(ptr(box), words)
         }
-        if NeuralGistInvite.shows(for: pane) { gtk_box_append(ptr(box), buildGistInvite()) }
         return box
     }
 

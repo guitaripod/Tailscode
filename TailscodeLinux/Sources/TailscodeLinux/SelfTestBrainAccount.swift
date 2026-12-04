@@ -181,13 +181,13 @@ extension SelfTest {
             card.told == false && card.quote?.speaker == NeuralGistWords.title
                 && card.quote?.words == NeuralGistLine.journey(outline.stages),
             "and the closed card says the stages in short where the agent's first words stood (\(card.quote?.words ?? "-"))")
-        let invite = { account.stagesPin.flatMap { Gtk.descendant(of: $0.widget, named: "bn-gs-invite") } }
+        let invite = { account.gistPin.flatMap { Gtk.descendant(of: $0.widget, named: "bn-gs-invite") } }
         try expect(invite() == nil, "a check's muted desk makes no offer under the outline")
         NeuralGistInvite.openOverride = true
         defer { NeuralGistInvite.openOverride = nil }
         StoreNotice.post(NeuralGistDesk.didChange)
         _ = brainPump(2) { invite() != nil }
-        try expect(invite() != nil, "with no model filed the outline ends with the offer to set one up")
+        try expect(invite() != nil, "with no model filed the offer to set one up stands under the sentence, where no window cuts it off")
         NeuralGistInvite.openOverride = false
         StoreNotice.post(NeuralGistDesk.didChange)
         _ = brainPump(2) { invite() == nil }

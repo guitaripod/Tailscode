@@ -88,7 +88,8 @@ final class AccountGistView: AccountBlock {
         var result = ""
         /// Only the title and the sentence, for an account too narrow to hold the stages.
         var headOnly = false
-        /// The outline ends with the offer to set up a model of the person's own.
+        /// The offer to set up a model of the person's own, right under the sentence: the stages are
+        /// cut short in a narrow or low window, and the sentence never is.
         var invite = false
         var palette: String
     }
@@ -172,7 +173,7 @@ final class AccountGistView: AccountBlock {
     @objc private func inviteTapped() { onInvite?() }
     @objc private func laterTapped() { NeuralGistInvite.decline() }
 
-    /// Lays out the offer under everything else, its presses at the right end.
+    /// Lays out the offer under the sentence, its presses at the right end.
     private func fitInvite(y: inout CGFloat, width: CGFloat) {
         guard content.invite else {
             inviteRect = .zero
@@ -254,9 +255,9 @@ final class AccountGistView: AccountBlock {
         } else {
             pulse.isHidden = true
         }
+        fitInvite(y: &y, width: width)
         if content.headOnly {
             railRect = .zero
-            fitInvite(y: &y, width: 0)
             y += 4
             setFrameSize(NSSize(width: width, height: y))
             needsDisplay = true
@@ -275,7 +276,6 @@ final class AccountGistView: AccountBlock {
             resultY = y
             y += 10 + 20
         }
-        fitInvite(y: &y, width: width)
         y += 4
         setFrameSize(NSSize(width: width, height: y))
         needsDisplay = true
@@ -321,6 +321,7 @@ final class AccountGistView: AccountBlock {
                 AccountType.draw(content.liveArgument, .toolDetail, paint.dim, x: x, midY: mid, maxWidth: right - x)
             }
         }
+        drawInvite()
         if content.headOnly { return }
         drawRail(selected: nil)
         if pane.isWriting {
@@ -343,7 +344,6 @@ final class AccountGistView: AccountBlock {
             NSRect(x: 0, y: resultY, width: bounds.width, height: 1).fill()
             AccountType.draw(content.result, .rowTitle, paint.dim, x: 0, midY: resultY + 10 + 10, maxWidth: bounds.width)
         }
-        drawInvite()
     }
 
     private func drawRow(_ row: NeuralGistPane.Row, in rect: CGRect, lit: Bool, hovered: Bool) {
@@ -622,7 +622,7 @@ extension BrainAccountView {
             }
             if showsShort { content.result = gistResultWords() }
         }
-        content.invite = !content.headOnly && content.open == nil && NeuralGistInvite.shows(for: pane)
+        content.invite = content.open == nil && NeuralGistInvite.shows(for: pane)
         if let view = gistView {
             if view.show(content, paint: paint) { needsLayout = true }
             return
