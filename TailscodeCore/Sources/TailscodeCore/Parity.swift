@@ -131,6 +131,8 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case modelCapabilitySurfacing
     case modelParty
     case partyHold
+    case modelRoutes
+    case chooserInspector
     case partySpoken
     case agentsBoard
     case agentPeek
