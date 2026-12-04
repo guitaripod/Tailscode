@@ -4,5 +4,5 @@
   "marketingUrl": "https://midgarcorp.cc/tailscode",
   "promotionalText": "在你自己的电脑上运行 Claude Code、Hermes、opencode 和 Oh My Pi，支持任何模型，包括你自己的显卡，还能让机器按计划提问。无需登录。",
   "supportUrl": "https://midgarcorp.cc/tailscode/support",
-  "whatsNew": "Tailscode 2.0 起，新下载用户需要 Pro 才能操控。观看所有会话仍然免费；发送、批准和回答属于 Pro，你的第一次操作会开启一周免费 Pro 试用，包含全部功能。2.0 之前下载过 Tailscode？对你没有任何变化：操控仍然免费。\n\n智能体等待你时，Pro 面板现在会直接打开它想运行的那条命令，让你先做决定。"
+  "whatsNew": "Tailscode 2.0 起，新下载用户需要 Pro 才能操控。观看所有会话仍然免费；发送、批准和回答属于 Pro，你的第一次操作会开启一周免费 Pro 试用，包含全部功能。2.0 之前下载过 Tailscode？对你没有任何变化：操控仍然免费。\n\n智能体等待你时，Pro 面板现在会直接打开它想运行的那条命令，让你先做决定。\n\n多台服务器提供的模型，现在会在你为它选定的服务器上运行，或你最常用的那台上运行，而不会跟着聊天所在的服务器走。在队伍中长按卡片，选择运行于即可更改。"
 }
