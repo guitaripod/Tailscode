@@ -704925,6 +704925,2733 @@
           }
         }
       }
+    },
+    "%@ already runs the one server for Claude Code, opencode and Oh My Pi. Run this there and open the link it prints.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ already runs the one server for Claude Code, opencode and Oh My Pi. Run this there and open the link it prints."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat bereits den einen Server für Claude Code, opencode und Oh My Pi laufen. Führe dies dort aus und öffne den Link, den er ausgibt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ya ejecuta el único servidor para Claude Code, opencode y Oh My Pi. Ejecuta esto allí y abre el enlace que muestra."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ exécute déjà l'unique serveur pour Claude Code, opencode et Oh My Pi. Lancez ceci là-bas et ouvrez le lien affiché."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ esegue già l'unico server per Claude Code, opencode e Oh My Pi. Esegui questo lì e apri il link che stampa."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ では Claude Code、opencode、Oh My Pi 用の1つのサーバがすでに動いています。そこでこれを実行し、表示されるリンクを開いてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에서 Claude Code, opencode, Oh My Pi를 위한 하나의 서버가 이미 실행 중입니다. 그곳에서 이것을 실행하고 출력되는 링크를 여세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ już uruchamia jeden serwer dla Claude Code, opencode i Oh My Pi. Uruchom to tam i otwórz wyświetlany link."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ já executa o único servidor para Claude Code, opencode e Oh My Pi. Execute isto lá e abra o link exibido."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已在运行用于 Claude Code、opencode 和 Oh My Pi 的那一个服务器。在那里运行此命令并打开它输出的链接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已在執行用於 Claude Code、opencode 和 Oh My Pi 的那一個伺服器。在那裡執行這個指令並開啟它輸出的連結。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kör redan den enda servern för Claude Code, opencode och Oh My Pi. Kör det här där och öppna länken den skriver ut."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kører allerede den ene server til Claude Code, opencode og Oh My Pi. Kør dette der, og åbn det link, den udskriver."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kjører allerede den ene serveren for Claude Code, opencode og Oh My Pi. Kjør dette der og åpne lenken den skriver ut."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ajaa jo yhtä palvelinta Claude Codea, opencodea ja Oh My Pita varten. Suorita tämä siellä ja avaa sen tulostama linkki."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ keyrir þegar hinn eina netþjón fyrir Claude Code, opencode og Oh My Pi. Keyrðu þetta þar og opnaðu hlekkinn sem það prentar."
+          }
+        }
+      }
+    },
+    "%@ is connected and has no coding agent yet. Install Claude Code, opencode or Oh My Pi on it, then check again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is connected and has no coding agent yet. Install Claude Code, opencode or Oh My Pi on it, then check again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist verbunden und hat noch keinen Coding-Agent. Installiere Claude Code, opencode oder Oh My Pi darauf und prüfe dann erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está conectado y aún no tiene ningún agente de código. Instala Claude Code, opencode u Oh My Pi en él y comprueba de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est connecté et n'a pas encore d'agent de code. Installez Claude Code, opencode ou Oh My Pi dessus, puis vérifiez à nouveau."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ è connesso e non ha ancora un agente di codice. Installa Claude Code, opencode o Oh My Pi e poi controlla di nuovo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は接続済みですが、コーディングエージェントがまだありません。Claude Code、opencode、Oh My Pi のいずれかをインストールしてから、もう一度確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@이(가) 연결되었지만 코딩 에이전트가 아직 없습니다. Claude Code, opencode 또는 Oh My Pi를 설치한 다음 다시 확인하세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ jest połączony i nie ma jeszcze agenta kodującego. Zainstaluj na nim Claude Code, opencode lub Oh My Pi, a potem sprawdź ponownie."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está conectado e ainda não tem um agente de código. Instale Claude Code, opencode ou Oh My Pi nele e verifique novamente."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已连接，但还没有编码智能体。在上面安装 Claude Code、opencode 或 Oh My Pi，然后再次检查。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已連線，但還沒有編碼代理。在上面安裝 Claude Code、opencode 或 Oh My Pi，然後再次檢查。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ är ansluten och har ingen kodagent än. Installera Claude Code, opencode eller Oh My Pi på den och kontrollera igen."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ er forbundet og har endnu ingen kodeagent. Installer Claude Code, opencode eller Oh My Pi på den, og kontrollér igen."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ er tilkoblet og har ingen kodeagent ennå. Installer Claude Code, opencode eller Oh My Pi på den, og sjekk igjen."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ on yhdistetty, eikä siinä ole vielä koodausagenttia. Asenna siihen Claude Code, opencode tai Oh My Pi ja tarkista sitten uudelleen."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ er tengt og hefur engan kóðaagent ennþá. Settu Claude Code, opencode eða Oh My Pi upp á það og athugaðu svo aftur."
+          }
+        }
+      }
+    },
+    "%@ is not ready on the new server yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is not ready on the new server yet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist auf dem neuen Server noch nicht bereit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ aún no está listo en el nuevo servidor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n'est pas encore prêt sur le nouveau serveur."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non è ancora pronto sul nuovo server."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は新しいサーバ上でまだ準備できていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@이(가) 새 서버에서 아직 준비되지 않았습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nie jest jeszcze gotowy na nowym serwerze."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ainda não está pronto no novo servidor."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 在新服务器上尚未就绪。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 在新伺服器上尚未就緒。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ är inte redo på den nya servern än."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ er ikke klar på den nye server endnu."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ er ikke klar på den nye serveren ennå."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ei ole vielä valmis uudella palvelimella."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ er ekki tilbúið á nýja netþjóninum ennþá."
+          }
+        }
+      }
+    },
+    "%@ is on one server now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is on one server now"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist jetzt auf einem einzigen Server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ya está en un solo servidor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est maintenant sur un seul serveur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ora è su un solo server"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は1つのサーバ上にあります"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@이(가) 이제 하나의 서버에 있습니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ jest teraz na jednym serwerze"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ agora está em um único servidor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 现在位于一个服务器上"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 現在位於一個伺服器上"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ finns nu på en enda server"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ er nu på én server"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ er nå på én server"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ on nyt yhdellä palvelimella"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ er nú á einum netþjóni"
+          }
+        }
+      }
+    },
+    "%@ runs through it beside Claude Code and any other agent on the machine. Your chats, pins and drafts came along.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ runs through it beside Claude Code and any other agent on the machine. Your chats, pins and drafts came along."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ läuft jetzt darüber neben Claude Code und jedem anderen Agent auf dem Rechner. Deine Chats, Pins und Entwürfe sind mitgekommen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ahora se ejecuta a través de él junto a Claude Code y cualquier otro agente de la máquina. Tus chats, elementos fijados y borradores se han conservado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ passe désormais par lui aux côtés de Claude Code et de tout autre agent sur la machine. Vos discussions, éléments épinglés et brouillons ont suivi."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ora passa da lì accanto a Claude Code e a qualsiasi altro agente sulla macchina. Le tue chat, gli elementi fissati e le bozze sono stati portati con sé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は、マシン上の Claude Code やほかのエージェントと並んで、それを経由して動くようになりました。チャット、ピン、下書きも引き継がれています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@은(는) 이제 머신의 Claude Code 및 다른 에이전트와 함께 이를 통해 실행됩니다. 대화, 고정 항목, 초안도 그대로 이어졌습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ działa teraz przez niego obok Claude Code i każdego innego agenta na maszynie. Twoje rozmowy, przypięcia i szkice zostały przeniesione."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ agora passa por ele ao lado do Claude Code e de qualquer outro agente na máquina. Suas conversas, itens fixados e rascunhos vieram junto."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 现在通过它与机器上的 Claude Code 及其他智能体一起运行。你的对话、固定项和草稿也一并保留。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 現在透過它與機器上的 Claude Code 及其他代理一起執行。你的對話、釘選項目和草稿也一併保留。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ körs nu via den vid sidan av Claude Code och alla andra agenter på datorn. Dina chattar, fästa objekt och utkast följde med."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kører nu gennem den ved siden af Claude Code og alle andre agenter på computeren. Dine chats, fastgjorte elementer og kladder fulgte med."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kjører nå gjennom den ved siden av Claude Code og alle andre agenter på maskinen. Chattene dine, festede elementer og utkast ble med."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kulkee nyt sen kautta Claude Coden ja muiden tietokoneen agenttien rinnalla. Keskustelusi, kiinnityksesi ja luonnoksesi tulivat mukana."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ keyrir nú í gegnum hann við hlið Claude Code og hvers annars agents á tölvunni. Spjöllin þín, festingar og drög fylgdu með."
+          }
+        }
+      }
+    },
+    "%@ was not moved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ was not moved"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wurde nicht verschoben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no se ha movido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n'a pas été déplacé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non è stato spostato"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は移動されませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@은(는) 이동되지 않았습니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nie został przeniesiony"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ não foi movido"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 未移动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 未移動"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ flyttades inte"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ blev ikke flyttet"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ble ikke flyttet"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ei siirretty"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ var ekki fært"
+          }
+        }
+      }
+    },
+    "Checks Tailscale, then connects your computer's agents with one command.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checks Tailscale, then connects your computer's agents with one command."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüft Tailscale und verbindet dann die Agenten deines Computers mit einem Befehl."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba Tailscale y luego conecta los agentes de tu ordenador con un solo comando."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifie Tailscale, puis connecte les agents de votre ordinateur avec une seule commande."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlla Tailscale, poi connette gli agenti del tuo computer con un solo comando."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale を確認し、1つのコマンドでコンピュータのエージェントを接続します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale을 확인한 다음, 명령 하나로 컴퓨터의 에이전트를 연결합니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdza Tailscale, a następnie łączy agentów twojego komputera jednym poleceniem."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifica o Tailscale e depois conecta os agentes do seu computador com um único comando."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查 Tailscale，然后用一条命令连接你电脑上的智能体。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查 Tailscale，然後用一個指令連接你電腦上的代理。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrollerar Tailscale och ansluter sedan datorns agenter med ett enda kommando."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrollerer Tailscale og forbinder derefter computerens agenter med en enkelt kommando."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjekker Tailscale og kobler deretter til agentene på maskinen med én kommando."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarkistaa Tailscalen ja yhdistää sitten tietokoneesi agentit yhdellä komennolla."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Athugar Tailscale og tengir svo agenta tölvunnar þinnar með einni skipun."
+          }
+        }
+      }
+    },
+    "Connected to %@. Adding %@…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected to %@. Adding %@…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbunden mit %@. %@ wird hinzugefügt…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado a %@. Añadiendo %@…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecté à %@. Ajout de %@…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connesso a %@. Aggiunta di %@…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に接続しました。%@ を追加中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 연결됨. %@ 추가 중…"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Połączono z %@. Dodawanie %@…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado a %@. Adicionando %@…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已连接到 %@。正在添加 %@…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連線到 %@。正在新增 %@…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansluten till %@. Lägger till %@…"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forbundet til %@. Tilføjer %@…"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tilkoblet %@. Legger til %@…"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yhdistetty: %@. Lisätään %@…"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tengt við %@. Bæti við %@…"
+          }
+        }
+      }
+    },
+    "Connected to %@. Reading which agents it runs…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected to %@. Reading which agents it runs…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbunden mit %@. Es wird ermittelt, welche Agenten laufen…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado a %@. Leyendo qué agentes ejecuta…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecté à %@. Lecture des agents exécutés…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connesso a %@. Lettura degli agenti in esecuzione…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に接続しました。実行中のエージェントを読み取り中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 연결됨. 실행 중인 에이전트를 확인하는 중…"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Połączono z %@. Odczytywanie uruchomionych agentów…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado a %@. Lendo quais agentes ele executa…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已连接到 %@。正在读取它运行的智能体…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連線到 %@。正在讀取它執行的代理…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansluten till %@. Läser vilka agenter den kör…"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forbundet til %@. Læser hvilke agenter den kører…"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tilkoblet %@. Leser hvilke agenter den kjører…"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yhdistetty: %@. Luetaan, mitä agentteja se ajaa…"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tengt við %@. Les hvaða agenta það keyrir…"
+          }
+        }
+      }
+    },
+    "Downloads a prebuilt program in seconds. It runs the agents already on that computer and installs none.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloads a prebuilt program in seconds. It runs the agents already on that computer and installs none."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lädt in Sekunden ein fertig gebautes Programm herunter. Es führt die bereits auf dem Rechner vorhandenen Agenten aus und installiert keinen davon."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descarga en segundos un programa ya compilado. Ejecuta los agentes que ya están en ese ordenador y no instala ninguno."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharge en quelques secondes un programme déjà compilé. Il exécute les agents déjà présents sur cet ordinateur et n'en installe aucun."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scarica in pochi secondi un programma già compilato. Esegue gli agenti già presenti su quel computer e non ne installa nessuno."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルド済みのプログラムを数秒でダウンロードします。そのコンピュータにすでにあるエージェントを実行し、新しくはインストールしません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미 빌드된 프로그램을 몇 초 만에 내려받습니다. 그 컴퓨터에 이미 있는 에이전트를 실행하며, 새로 설치하지는 않습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobiera w kilka sekund gotowy program. Uruchamia agentów już obecnych na tym komputerze i nie instaluje żadnego."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baixa em segundos um programa já compilado. Ele executa os agentes que já estão nesse computador e não instala nenhum."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "几秒内下载预编译好的程序。它运行那台电脑上已有的智能体，不安装任何智能体。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "幾秒內下載預先編譯好的程式。它執行那台電腦上已有的代理，不安裝任何代理。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laddar ner ett färdigbyggt program på några sekunder. Det kör agenterna som redan finns på datorn och installerar inga."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloader et færdigbygget program på få sekunder. Det kører de agenter, der allerede er på computeren, og installerer ingen."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laster ned et ferdigbygget program på noen sekunder. Det kjører agentene som allerede er på maskinen, og installerer ingen."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lataa valmiiksi käännetyn ohjelman sekunneissa. Se ajaa tietokoneella jo olevia agentteja eikä asenna yhtäkään."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hleður niður tilbúnu forriti á sekúndum. Það keyrir agentana sem þegar eru á tölvunni og setur enga upp."
+          }
+        }
+      }
+    },
+    "I ran it": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I ran it"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich habe es ausgeführt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo he ejecutado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je l'ai lancé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'ho eseguito"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行しました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행했습니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uruchomiłem"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eu executei"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我已运行"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我已執行"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jag har kört det"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeg har kørt det"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeg har kjørt det"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suoritin sen"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ég keyrði það"
+          }
+        }
+      }
+    },
+    "Move %@ to one server": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move %@ to one server"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ auf einen einzigen Server verschieben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover %@ a un solo servidor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer %@ vers un seul serveur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sposta %@ su un solo server"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を1つのサーバに移動"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@을(를) 하나의 서버로 이동"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przenieś %@ na jeden serwer"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover %@ para um único servidor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将 %@ 移动到一个服务器"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將 %@ 移動到一個伺服器"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flytta %@ till en enda server"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flyt %@ til én server"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flytt %@ til én server"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siirrä %@ yhdelle palvelimelle"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Færa %@ á einn netþjón"
+          }
+        }
+      }
+    },
+    "Moving %@ to one server": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moving %@ to one server"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wird auf einen einzigen Server verschoben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moviendo %@ a un solo servidor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacement de %@ vers un seul serveur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spostamento di %@ su un solo server"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を1つのサーバに移動中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@을(를) 하나의 서버로 이동 중"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przenoszenie %@ na jeden serwer"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movendo %@ para um único servidor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在将 %@ 移动到一个服务器"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在將 %@ 移動到一個伺服器"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flyttar %@ till en enda server"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flytter %@ til én server"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flytter %@ til én server"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siirretään %@ yhdelle palvelimelle"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Færi %@ á einn netþjón"
+          }
+        }
+      }
+    },
+    "No agent yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No agent yet"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Agent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay agente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore d'agent"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun agente ancora"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントはまだありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 에이전트 없음"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeszcze brak agenta"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda sem agente"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚无智能体"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚無代理"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen agent än"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen agent endnu"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen agent ennå"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ei vielä agenttia"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enginn agent ennþá"
+          }
+        }
+      }
+    },
+    "One server now runs Claude Code, opencode and Oh My Pi. Run this on %@ and open the link it prints. Your chats, pins and drafts stay as they are.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One server now runs Claude Code, opencode and Oh My Pi. Run this on %@ and open the link it prints. Your chats, pins and drafts stay as they are."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein einziger Server führt jetzt Claude Code, opencode und Oh My Pi aus. Führe dies auf %@ aus und öffne den Link, den er ausgibt. Deine Chats, Pins und Entwürfe bleiben unverändert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un solo servidor ahora ejecuta Claude Code, opencode y Oh My Pi. Ejecuta esto en %@ y abre el enlace que imprime. Tus chats, elementos fijados y borradores no cambian."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un seul serveur exécute désormais Claude Code, opencode et Oh My Pi. Lancez ceci sur %@ et ouvrez le lien affiché. Vos discussions, éléments épinglés et brouillons restent tels quels."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un solo server ora esegue Claude Code, opencode e Oh My Pi. Esegui questo su %@ e apri il link che stampa. Le tue chat, gli elementi fissati e le bozze restano come sono."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1つのサーバで Claude Code、opencode、Oh My Pi が動くようになりました。%@ でこれを実行し、表示されるリンクを開いてください。チャット、ピン、下書きはそのまま残ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이제 하나의 서버에서 Claude Code, opencode, Oh My Pi가 실행됩니다. %@에서 이것을 실행하고 출력되는 링크를 여세요. 대화, 고정 항목, 초안은 그대로 유지됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeden serwer uruchamia teraz Claude Code, opencode i Oh My Pi. Uruchom to na %@ i otwórz wyświetlany link. Twoje rozmowy, przypięcia i szkice pozostają bez zmian."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um único servidor agora executa Claude Code, opencode e Oh My Pi. Execute isto em %@ e abra o link exibido. Suas conversas, itens fixados e rascunhos permanecem como estão."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在一个服务器即可运行 Claude Code、opencode 和 Oh My Pi。在 %@ 上运行此命令并打开它输出的链接。你的对话、固定项和草稿保持不变。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在一個伺服器即可執行 Claude Code、opencode 和 Oh My Pi。在 %@ 上執行這個指令並開啟它輸出的連結。你的對話、釘選項目和草稿保持不變。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En enda server kör nu Claude Code, opencode och Oh My Pi. Kör det här på %@ och öppna länken den skriver ut. Dina chattar, fästa objekt och utkast är kvar som de är."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Én server kører nu Claude Code, opencode og Oh My Pi. Kør dette på %@, og åbn det link, den udskriver. Dine chats, fastgjorte elementer og kladder forbliver som de er."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Én server kjører nå Claude Code, opencode og Oh My Pi. Kjør dette på %@ og åpne lenken den skriver ut. Chattene dine, festede elementer og utkast forblir som de er."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yksi palvelin ajaa nyt Claude Codea, opencodea ja Oh My Pita. Suorita tämä kohteessa %@ ja avaa sen tulostama linkki. Keskustelusi, kiinnityksesi ja luonnoksesi pysyvät ennallaan."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einn netþjónn keyrir nú Claude Code, opencode og Oh My Pi. Keyrðu þetta á %@ og opnaðu hlekkinn sem það prentar. Spjöllin þín, festingar og drög haldast óbreytt."
+          }
+        }
+      }
+    },
+    "One server now runs Claude Code, opencode and Oh My Pi. Your chats, pins and drafts stay as they are.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One server now runs Claude Code, opencode and Oh My Pi. Your chats, pins and drafts stay as they are."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein einziger Server führt jetzt Claude Code, opencode und Oh My Pi aus. Deine Chats, Pins und Entwürfe bleiben unverändert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un solo servidor ahora ejecuta Claude Code, opencode y Oh My Pi. Tus chats, elementos fijados y borradores no cambian."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un seul serveur exécute désormais Claude Code, opencode et Oh My Pi. Vos discussions, éléments épinglés et brouillons restent tels quels."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un solo server ora esegue Claude Code, opencode e Oh My Pi. Le tue chat, gli elementi fissati e le bozze restano come sono."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1つのサーバで Claude Code、opencode、Oh My Pi が動くようになりました。チャット、ピン、下書きはそのまま残ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이제 하나의 서버에서 Claude Code, opencode, Oh My Pi가 실행됩니다. 대화, 고정 항목, 초안은 그대로 유지됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeden serwer uruchamia teraz Claude Code, opencode i Oh My Pi. Twoje rozmowy, przypięcia i szkice pozostają bez zmian."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um único servidor agora executa Claude Code, opencode e Oh My Pi. Suas conversas, itens fixados e rascunhos permanecem como estão."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在一个服务器即可运行 Claude Code、opencode 和 Oh My Pi。你的对话、固定项和草稿保持不变。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在一個伺服器即可執行 Claude Code、opencode 和 Oh My Pi。你的對話、釘選項目和草稿保持不變。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En enda server kör nu Claude Code, opencode och Oh My Pi. Dina chattar, fästa objekt och utkast är kvar som de är."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Én server kører nu Claude Code, opencode og Oh My Pi. Dine chats, fastgjorte elementer og kladder forbliver som de er."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Én server kjører nå Claude Code, opencode og Oh My Pi. Chattene dine, festede elementer og utkast forblir som de er."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yksi palvelin ajaa nyt Claude Codea, opencodea ja Oh My Pita. Keskustelusi, kiinnityksesi ja luonnoksesi pysyvät ennallaan."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einn netþjónn keyrir nú Claude Code, opencode og Oh My Pi. Spjöllin þín, festingar og drög haldast óbreytt."
+          }
+        }
+      }
+    },
+    "Starting on the machine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting on the machine"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird auf dem Rechner gestartet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciando en la máquina"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrage sur la machine"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avvio sulla macchina"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マシン上で起動中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "머신에서 시작 중"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uruchamianie na maszynie"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciando na máquina"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在机器上启动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在機器上啟動"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startar på datorn"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starter på computeren"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starter på maskinen"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Käynnistetään tietokoneella"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Byrjar á tölvunni"
+          }
+        }
+      }
+    },
+    "The change could not be saved on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The change could not be saved on this device."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Änderung konnte auf diesem Gerät nicht gespeichert werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar el cambio en este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La modification n'a pas pu être enregistrée sur cet appareil."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile salvare la modifica su questo dispositivo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスに変更を保存できませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에 변경 사항을 저장하지 못했습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zapisać zmiany na tym urządzeniu."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível salvar a alteração neste dispositivo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法在此设备上保存更改。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法在此裝置上儲存變更。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändringen kunde inte sparas på den här enheten."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ændringen kunne ikke gemmes på denne enhed."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endringen kunne ikke lagres på denne enheten."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muutosta ei voitu tallentaa tälle laitteelle."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekki tókst að vista breytinguna á þessu tæki."
+          }
+        }
+      }
+    },
+    "The machine did not answer with a pairing link.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The machine did not answer with a pairing link."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Rechner hat nicht mit einem Kopplungs-Link geantwortet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La máquina no respondió con un enlace de emparejamiento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La machine n'a pas répondu avec un lien d'appairage."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La macchina non ha risposto con un link di abbinamento."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マシンがペアリング用のリンクを返しませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "머신이 페어링 링크로 응답하지 않았습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maszyna nie odpowiedziała linkiem do parowania."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A máquina não respondeu com um link de emparelhamento."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "机器没有返回配对链接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "機器沒有回傳配對連結。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datorn svarade inte med en parkopplingslänk."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Computeren svarede ikke med et parringslink."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maskinen svarte ikke med en parkoblingslenke."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tietokone ei vastannut pariliitoslinkillä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tölvan svaraði ekki með pörunarhlekk."
+          }
+        }
+      }
+    },
+    "The machine took too long. Nothing was changed here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The machine took too long. Nothing was changed here."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Rechner hat zu lange gebraucht. Hier wurde nichts geändert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La máquina tardó demasiado. Aquí no ha cambiado nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La machine a pris trop de temps. Rien n'a été modifié ici."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La macchina ci ha messo troppo. Qui non è cambiato nulla."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マシンの応答に時間がかかりすぎました。ここでは何も変更されていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "머신 응답이 너무 오래 걸렸습니다. 여기서는 아무것도 변경되지 않았습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maszyna odpowiadała zbyt długo. Tutaj nic nie zostało zmienione."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A máquina demorou demais. Nada foi alterado aqui."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "机器耗时过长。此处未做任何更改。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "機器耗時過長。此處未做任何變更。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datorn tog för lång tid. Ingenting ändrades här."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Computeren tog for lang tid. Der blev ikke ændret noget her."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maskinen tok for lang tid. Ingenting ble endret her."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tietokone kesti liian kauan. Täällä ei muutettu mitään."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tölvan tók of langan tíma. Engu var breytt hér."
+          }
+        }
+      }
+    },
+    "The new server did not find %@ on the machine.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new server did not find %@ on the machine."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der neue Server hat %@ auf dem Rechner nicht gefunden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El nuevo servidor no encontró %@ en la máquina."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le nouveau serveur n'a pas trouvé %@ sur la machine."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il nuovo server non ha trovato %@ sulla macchina."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいサーバはマシン上で %@ を見つけられませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 서버가 머신에서 %@을(를) 찾지 못했습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowy serwer nie znalazł %@ na maszynie."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O novo servidor não encontrou %@ na máquina."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新服务器在机器上找不到 %@。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新伺服器在機器上找不到 %@。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den nya servern hittade inte %@ på datorn."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den nye server fandt ikke %@ på computeren."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den nye serveren fant ikke %@ på maskinen."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uusi palvelin ei löytänyt kohdetta %@ tietokoneelta."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nýi netþjónninn fann ekki %@ á tölvunni."
+          }
+        }
+      }
+    },
+    "The new server did not start answering. Nothing was changed here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new server did not start answering. Nothing was changed here."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der neue Server hat nicht begonnen zu antworten. Hier wurde nichts geändert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El nuevo servidor no empezó a responder. Aquí no ha cambiado nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le nouveau serveur n'a pas commencé à répondre. Rien n'a été modifié ici."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il nuovo server non ha iniziato a rispondere. Qui non è cambiato nulla."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいサーバが応答を開始しませんでした。ここでは何も変更されていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 서버가 응답을 시작하지 않았습니다. 여기서는 아무것도 변경되지 않았습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowy serwer nie zaczął odpowiadać. Tutaj nic nie zostało zmienione."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O novo servidor não começou a responder. Nada foi alterado aqui."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新服务器没有开始响应。此处未做任何更改。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新伺服器沒有開始回應。此處未做任何變更。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den nya servern började inte svara. Ingenting ändrades här."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den nye server begyndte ikke at svare. Der blev ikke ændret noget her."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den nye serveren begynte ikke å svare. Ingenting ble endret her."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uusi palvelin ei alkanut vastata. Täällä ei muutettu mitään."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nýi netþjónninn byrjaði ekki að svara. Engu var breytt hér."
+          }
+        }
+      }
+    },
+    "The new server lists different %@ chats than the old one. Nothing was changed here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new server lists different %@ chats than the old one. Nothing was changed here."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der neue Server listet andere %@-Chats auf als der alte. Hier wurde nichts geändert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El nuevo servidor muestra chats de %@ distintos de los del anterior. Aquí no ha cambiado nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le nouveau serveur liste des discussions %@ différentes de l'ancien. Rien n'a été modifié ici."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il nuovo server elenca chat %@ diverse da quello vecchio. Qui non è cambiato nulla."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいサーバが表示する %@ のチャットは古いサーバと異なります。ここでは何も変更されていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 서버가 나열하는 %@ 대화가 이전 서버와 다릅니다. 여기서는 아무것도 변경되지 않았습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowy serwer wyświetla inne rozmowy %@ niż stary. Tutaj nic nie zostało zmienione."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O novo servidor lista conversas de %@ diferentes das do antigo. Nada foi alterado aqui."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新服务器列出的 %@ 对话与旧服务器不同。此处未做任何更改。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新伺服器列出的 %@ 對話與舊伺服器不同。此處未做任何變更。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den nya servern listar andra %@-chattar än den gamla. Ingenting ändrades här."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den nye server viser andre %@-chats end den gamle. Der blev ikke ændret noget her."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den nye serveren viser andre %@-chatter enn den gamle. Ingenting ble endret her."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uusi palvelin listaa eri %@-keskustelut kuin vanha. Täällä ei muutettu mitään."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nýi netþjónninn listar önnur %@-spjöll en sá gamli. Engu var breytt hér."
+          }
+        }
+      }
+    },
+    "The server on the machine is updating itself. Try again in a minute.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server on the machine is updating itself. Try again in a minute."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server auf dem Rechner aktualisiert sich selbst. Versuche es in einer Minute erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de la máquina se está actualizando. Vuelve a intentarlo en un minuto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur de la machine se met à jour. Réessayez dans une minute."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il server sulla macchina si sta aggiornando. Riprova tra un minuto."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マシン上のサーバが更新中です。1分後にもう一度試してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "머신의 서버가 스스로 업데이트 중입니다. 1분 후에 다시 시도하세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serwer na maszynie aktualizuje się. Spróbuj ponownie za minutę."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor na máquina está se atualizando. Tente de novo em um minuto."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "机器上的服务器正在自行更新。请过一分钟再试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "機器上的伺服器正在自行更新。請過一分鐘再試。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servern på datorn uppdaterar sig. Försök igen om en minut."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveren på computeren opdaterer sig selv. Prøv igen om et minut."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveren på maskinen oppdaterer seg. Prøv igjen om et minutt."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tietokoneen palvelin päivittää itseään. Yritä uudelleen minuutin kuluttua."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Netþjónninn á tölvunni er að uppfæra sig. Reyna aftur eftir mínútu."
+          }
+        }
+      }
+    },
+    "This agent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This agent"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Agent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este agente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet agent"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo agente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このエージェント"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 에이전트"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten agent"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este agente"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此智能体"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此代理"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den här agenten"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne agent"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne agenten"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tämä agentti"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þessi agent"
+          }
+        }
+      }
+    },
+    "Waiting for your machine. When the install finishes, paste the link it prints.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for your machine. When the install finishes, paste the link it prints."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warte auf deinen Rechner. Wenn die Installation fertig ist, füge den Link ein, den er ausgibt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando a tu equipo. Cuando termine la instalación, pega el enlace que muestra."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En attente de votre machine. Une fois l'installation terminée, collez le lien affiché."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In attesa della tua macchina. Quando l'installazione è finita, incolla il link che stampa."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マシンを待機中です。インストールが終わったら、表示されるリンクをペーストしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "머신을 기다리는 중입니다. 설치가 끝나면 출력되는 링크를 붙여넣으세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oczekiwanie na twoją maszynę. Gdy instalacja się zakończy, wklej wyświetlany link."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aguardando sua máquina. Quando a instalação terminar, cole o link exibido."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待你的机器。安装完成后，粘贴它输出的链接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待你的機器。安裝完成後，貼上它輸出的連結。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Väntar på din dator. När installationen är klar, klistra in länken den skriver ut."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Venter på din computer. Når installationen er færdig, sæt det link ind, den udskriver."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Venter på maskinen din. Når installasjonen er ferdig, lim inn lenken den skriver ut."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odotetaan tietokonettasi. Kun asennus valmistuu, liitä sen tulostama linkki."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bíð eftir tölvunni þinni. Þegar uppsetningunni lýkur skaltu líma inn hlekkinn sem hún prentar."
+          }
+        }
+      }
+    },
+    "Paste it in a terminal on the computer. It installs one small server that runs every agent there, and prints a code and a link.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste it in a terminal on the computer. It installs one small server that runs every agent there, and prints a code and a link."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge ihn in einem Terminal auf dem Computer ein. Er installiert einen kleinen Server, der dort alle Agenten ausführt, und gibt einen Code und einen Link aus."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pégalo en un terminal del ordenador. Instala un pequeño servidor que ejecuta todos los agentes de allí, e imprime un código y un enlace."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collez-le dans un terminal sur l'ordinateur. Il installe un petit serveur qui exécute tous les agents qui s'y trouvent, et affiche un code et un lien."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incollalo in un terminale sul computer. Installa un piccolo server che esegue tutti gli agenti presenti, e stampa un codice e un link."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コンピュータのターミナルにペーストしてください。そこにあるすべてのエージェントを実行する小さなサーバを1つインストールし、コードとリンクを表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "컴퓨터의 터미널에 붙여넣으세요. 그곳의 모든 에이전트를 실행하는 작은 서버 하나를 설치하고 코드와 링크를 출력합니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wklej go w terminalu na komputerze. Instaluje jeden mały serwer, który uruchamia tam wszystkie agenty, i wypisuje kod oraz link."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cole-o em um terminal no computador. Ele instala um pequeno servidor que executa todos os agentes ali, e imprime um código e um link."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将其粘贴到电脑的终端中。它会安装一个小型服务器来运行那里的所有智能体，并输出一个代码和一个链接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將它貼到電腦的終端機中。它會安裝一個小型伺服器來執行那裡的所有代理，並印出一組代碼和一個連結。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klistra in den i en terminal på datorn. Den installerar en liten server som kör alla agenter där, och skriver ut en kod och en länk."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sæt den ind i en terminal på computeren. Den installerer én lille server, der kører alle agenter der, og udskriver en kode og et link."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lim den inn i en terminal på datamaskinen. Den installerer én liten server som kjører alle agenter der, og skriver ut en kode og en lenke."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liitä se tietokoneen päätteeseen. Se asentaa yhden pienen palvelimen, joka ajaa kaikki siellä olevat agentit, ja tulostaa koodin ja linkin."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Límaðu það í terminal á tölvunni. Það setur upp einn lítinn netþjón sem keyrir alla agenta þar, og prentar kóða og hlekk."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
