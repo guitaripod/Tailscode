@@ -49,13 +49,20 @@ public struct BridgeMoveOffer: Sendable, Equatable, Identifiable {
     public var agent: AgentType
     public var way: Way
     public var phase: Phase
+    /// Whether "Not now" may put the offer away. It may while another saved server shows chats;
+    /// where this machine is all there is, the offer is all the app has to show.
+    public var canWait: Bool
 
-    public init(id: String, machine: String, agent: AgentType, way: Way, phase: Phase = .offered) {
+    public init(
+        id: String, machine: String, agent: AgentType, way: Way, phase: Phase = .offered,
+        canWait: Bool = true
+    ) {
         self.id = id
         self.machine = machine
         self.agent = agent
         self.way = way
         self.phase = phase
+        self.canWait = canWait
     }
 
     public var isRunning: Bool {
@@ -199,6 +206,12 @@ public enum BridgeMoveReading {
     }
 
     public static var later: String { Localized.text("Not now") }
+
+    /// Under a saved entry that still names a former server, wherever the saved servers are
+    /// listed.
+    public static var formerLine: String {
+        Localized.text("Its chats show once it has moved to one server.")
+    }
 
     public static func title(_ notice: BridgeMoveNotice) -> String {
         Localized.text("%@ is on one server now", notice.machine)

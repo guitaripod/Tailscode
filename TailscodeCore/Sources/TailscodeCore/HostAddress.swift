@@ -9,6 +9,8 @@ import Foundation
 public struct HostAddress: Equatable, Sendable {
     public static let openCodePort = 4096
     public static let claudeCodePort = 4098
+    /// Where the one server answers unless a person moved it.
+    public static let bridgePort = claudeCodePort
     public static let ompPort = 4099
 
     public let url: URL

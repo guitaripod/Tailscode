@@ -64,7 +64,7 @@ struct DeskBeatTests {
 
     @Test("A phone's status line names the desk the person is at, or why it cannot tell")
     func status() {
-        #expect(NoticeRulesWords.deskStatus(nil, awayAfter: 120, quiet: true).contains("claude-bridge"))
+        #expect(NoticeRulesWords.deskStatus(nil, awayAfter: 120, quiet: true).contains("up-to-date server"))
         let here = DeskPresence(desks: [Self.desk("arch", idle: 4)])
         #expect(NoticeRulesWords.deskStatus(here, awayAfter: 120, quiet: true) == "You’re at arch now, so this device is quiet")
         let locked = DeskPresence(desks: [Self.desk("arch", idle: 4, locked: true)])

@@ -155,8 +155,6 @@ enum ParityManifest {
         case .range: return .implemented("RangeViewController")
         case .toasts: return .implemented("presentToast")
         case .serverManagement: return .implemented("ConnectionController")
-        case .ompServer: return .implemented("backendControl")
-        case .openCodeTwoServer: return .implemented("PasswordField")
         case .tailnetDiscovery: return .implemented("DiscoveryViewController")
         case .connectDiagnosis: return .implemented("ConnectDiagnosis")
         case .reachHelp: return .implemented("ReachHelpViewController")

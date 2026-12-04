@@ -31,7 +31,8 @@ final class ServerManager: @unchecked Sendable {
     var addressRow: UnsafeMutablePointer<GtkWidget>?
     var nameRow: UnsafeMutablePointer<GtkWidget>?
     var passwordRow: UnsafeMutablePointer<GtkWidget>?
-    var agentRow: UnsafeMutablePointer<GtkWidget>?
+    var former: [ConnectionProfile] = []
+    var formerRows: [UnsafeMutablePointer<GtkWidget>] = []
     var probeButton: UnsafeMutablePointer<GtkWidget>?
     var statusRow: UnsafeMutablePointer<GtkWidget>?
     var statusActions: UnsafeMutablePointer<GtkWidget>?
@@ -109,7 +110,7 @@ final class ServerManager: @unchecked Sendable {
                 ?? UpdateReading(
                     component: component, title: profile.name, installed: .unknown,
                     verdict: .unverified(.neverChecked),
-                    product: UpdateProduct.name(for: profile.backend))
+                    product: UpdateProduct.name)
             cardView.apply(
                 UpdateCard(
                     reading, acknowledged: rollup.isAcknowledged(reading),
@@ -252,11 +253,11 @@ final class ServerManager: @unchecked Sendable {
         configuredGroup = nil
         addGroup = nil
         configuredRows = []
+        formerRows = []
         rows = [:]
         addressRow = nil
         nameRow = nil
         passwordRow = nil
-        agentRow = nil
         probeButton = nil
         statusRow = nil
         statusActions = nil

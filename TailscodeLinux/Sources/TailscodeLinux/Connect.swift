@@ -3,7 +3,7 @@ import CodingAgentKitApple
 import Foundation
 import TailscodeCore
 
-/// `tailscode --connect <address> [--password <pw>] [--name <label>] [--opencode|--omp]` saves a
+/// `tailscode --connect <address> [--password <pw>] [--name <label>]` saves a
 /// server so the installed app has one without anything in its environment.
 ///
 /// The address is read the same way the phone reads one — a bare tailnet IP, a MagicDNS name, a
@@ -18,20 +18,15 @@ enum Connect {
         guard let index = arguments.firstIndex(of: "--connect"),
             index + 1 < arguments.count
         else {
-            report(
-                "usage: tailscode --connect <address> [--password <pw>] [--name <label>] [--opencode|--omp]"
-            )
+            report("usage: tailscode --connect <address> [--password <pw>] [--name <label>]")
             exit(1)
         }
         let raw = arguments[index + 1]
-        let backend: AgentType =
-            arguments.contains("--omp")
-            ? .omp : arguments.contains("--opencode") ? .openCode : .claudeCode
         let password = value(of: "--password", in: arguments)
             ?? ProcessInfo.processInfo.environment["TAILSCODE_PASSWORD"]
 
         guard case .address(let address) = HostAddress.read(
-            raw, defaultPort: HostAddress.port(for: backend))
+            raw, defaultPort: HostAddress.bridgePort)
         else {
             report("that address did not read as a server: \(raw)")
             exit(1)
@@ -40,12 +35,12 @@ enum Connect {
         let profile = ConnectionProfile(
             id: UUID().uuidString,
             name: value(of: "--name", in: arguments) ?? address.displayHost,
-            backend: backend,
+            backend: .claudeCode,
             baseURL: address.url,
-            username: ProbeSweep.username(for: backend))
+            username: ProbeSweep.bridgeUsername)
 
+        guard let probe = profile.makeBackend(password: password) else { exit(1) }
         do {
-            let probe = profile.makeBackend(password: password)
             let health = try await probe.health()
             let store = LinuxProfileStore()
             try store.save(profile, password: password)

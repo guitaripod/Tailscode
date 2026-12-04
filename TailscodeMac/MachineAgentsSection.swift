@@ -86,8 +86,7 @@ final class MachineAgentsSection: NSView {
         for view in [agentsHeader, rowsColumn, moreRow, note] { view.isHidden = !showsAgents }
         rowsColumn.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if showsAgents {
-            let builtIn: AgentType? = profile.backend == .omp ? nil : profile.backend
-            for row in MachineAgentReading.rows(report, machine: profile.name, builtIn: builtIn) {
+            for row in MachineAgentReading.rows(report, machine: profile.name, builtIn: .claudeCode) {
                 let line = AgentLineView(row: row) { [weak self] press in self?.pressed(row, press) }
                 rowsColumn.addArrangedSubview(line)
                 line.widthAnchor.constraint(equalTo: rowsColumn.widthAnchor).isActive = true

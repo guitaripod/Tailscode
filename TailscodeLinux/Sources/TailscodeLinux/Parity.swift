@@ -140,8 +140,6 @@ enum ParityManifest {
         case .range: return .implemented("RangePanel")
         case .toasts: return .implemented("toastOverlay")
         case .serverManagement: return .implemented("ServerManager")
-        case .ompServer: return .implemented("addFormBackends")
-        case .openCodeTwoServer: return .implemented("ServerPasswordRule")
         case .tailnetDiscovery: return .implemented("DiscoveryPanel")
         case .connectDiagnosis: return .implemented("ConnectDiagnosis")
         case .reachHelp: return .implemented("deskHint")

@@ -32,10 +32,6 @@ extension QuickAskWindow {
     /// pays nothing for the terminal view or its engine.
     func raiseTerminal() {
         guard !asking, !terminal.isUp else { return }
-        guard targetServer.backend != .openCode else {
-            setHint(Localized.text("%@ does not hold a terminal.", targetServer.name))
-            return
-        }
         let room = Double(gtk_widget_get_height(terminalWell))
         let height = QuickAskTerminal.height(
             room: room > 0 ? room : Double(stage.frame.height) * QuickAskTerminal.share)
@@ -62,17 +58,9 @@ extension QuickAskWindow {
         AppLog.write(.ui, "ASK terminal down")
     }
 
-    /// The aim moved while the shell was up: the drawer walks to the machine now aimed at, and a
-    /// machine that holds no shell puts it away rather than leaving another machine's shell in
-    /// front of a question aimed elsewhere.
+    /// The aim moved while the shell was up: the drawer walks to the machine now aimed at.
     func refreshTerminalAim() {
-        let server = targetServer
-        gtk_widget_set_visible(terminalChip, server.backend == .openCode ? 0 : 1)
         guard terminal.isUp else { return }
-        guard server.backend != .openCode else {
-            lowerTerminal()
-            return
-        }
         retargetTerminal()
     }
 

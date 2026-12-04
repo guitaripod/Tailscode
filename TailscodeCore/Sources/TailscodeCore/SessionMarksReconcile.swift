@@ -13,14 +13,13 @@ public enum SessionMarks {
     public static func reconcile(with entries: [SessionEntry]) {
         guard !entries.isEmpty else { return }
         SessionOwners.remember(entries)
-        MarkKeepers.learn(entries)
+        HostedAgentSightings.note(entries)
         SavedChatStore.reconcile(with: entries)
         let reporting = entries.filter { $0.session.reportsMarks }
         offerLocalDecisions(toProfiles: Set(reporting.map(\.profileID)))
         reconcilePins(reporting)
         reconcileArchive(reporting)
         reconcileReads(entries)
-        SessionMarkSync.shared.lookUpReads(entries)
     }
 
     /// A decision older than any a person could have made, which a server applies only to a mark

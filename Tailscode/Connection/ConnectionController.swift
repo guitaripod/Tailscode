@@ -124,12 +124,13 @@ final class ConnectionController {
         }
     }
 
-    /// The servers this copy connects: every saved one except those resting after the Pro week. Every screen that talks to
-    /// a server reads this; only Settings and the add-server gate read `savedProfiles`.
+    /// The servers this copy connects: every saved one except those resting after the Pro week and those that still
+    /// name a former server, which wait for the move to one server (`BridgeMove`). Every screen that talks to a server
+    /// reads this; only Settings, the add-server gate and the move read `savedProfiles`.
     var profiles: [ConnectionProfile] {
         let saved = savedProfiles
         let resting = computeResting(saved)
-        return resting.isEmpty ? saved : saved.filter { !resting.contains($0.id) }
+        return saved.filter { !$0.isFormer && !resting.contains($0.id) }
     }
 
     /// Whether a saved server rests after the Pro week (`ServerAllowance`).
@@ -293,7 +294,7 @@ final class ConnectionController {
     }
 
     private func computeResting(_ saved: [ConnectionProfile]) -> Set<String> {
-        let ids = saved.map(\.id).filter { !$0.hasPrefix(DemoWorld.profilePrefix) }
+        let ids = saved.filter { !$0.isFormer }.map(\.id).filter { !$0.hasPrefix(DemoWorld.profilePrefix) }
         return ProAccess.shared.restingServerIDs(saved: ids)
     }
 
@@ -379,18 +380,6 @@ final class ConnectionController {
     {
         profiles.compactMap { profile in
             makeBackend(for: profile, policy: policy).map { (profile, $0) }
-        }
-    }
-
-    /// One backend per distinct opencode host, so account-wide spend estimates
-    /// sum every server instead of just the first; duplicate profiles pointing
-    /// at the same base URL would double-count and are dropped.
-    func opencodeBackends(policy: ConnectionPolicy = .default)
-        -> [(profile: ConnectionProfile, backend: any CodingAgentBackend)]
-    {
-        var seen = Set<URL>()
-        return allBackends(policy: policy).filter { entry in
-            entry.profile.backend == .openCode && seen.insert(entry.profile.baseURL).inserted
         }
     }
 }

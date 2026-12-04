@@ -13,6 +13,7 @@ public actor ServerDirectory {
     public static let shared = ServerDirectory()
 
     private var cached: [ConnectionProfile] = []
+    private var saved: [ConnectionProfile] = []
     private var backends: [String: any CodingAgentBackend] = [:]
     private var backendProfiles: [String: ConnectionProfile] = [:]
     private var ephemeralPasswords: [String: String] = [:]
@@ -32,6 +33,7 @@ public actor ServerDirectory {
     public func reload() {
         if let (profile, password) = Self.environmentProfile() {
             cached = [profile]
+            saved = []
             ephemeralPasswords = password.map { [profile.id: $0] } ?? [:]
             demoMode = false
             keepBackends(for: cached)
@@ -44,12 +46,13 @@ public actor ServerDirectory {
         } catch {
             AppLog.write(.persistence, "stored servers unreadable — showing none: \(error)")
         }
+        saved = listed
         demoMode = DemoMode.isActive
         if demoMode {
             listed.append(contentsOf: DemoWorld.profiles)
             if SoakWorld.configuration != nil { listed.append(SoakWorld.profile) }
         }
-        cached = listed
+        cached = listed.filter { !$0.isFormer }
         keepBackends(for: cached)
     }
 
@@ -150,11 +153,11 @@ public actor ServerDirectory {
         return (try? LinuxProfileStore().profiles()) ?? []
     }
 
-    /// The servers as they are saved, for the move: nothing when an environment names the one
-    /// server of a build loop, which is written nowhere and so never moved.
-    public func savedProfiles() -> [ConnectionProfile] {
-        Self.environmentProfile() == nil ? cached.filter { !$0.id.hasPrefix(DemoWorld.profilePrefix) } : []
-    }
+    /// The servers as they are saved, for the move and the server list: the connected ones and
+    /// those that still name a former server, which `profiles()` leaves out. Nothing when an
+    /// environment names the one server of a build loop, which is written nowhere and so never
+    /// moved.
+    public func savedProfiles() -> [ConnectionProfile] { saved }
 
     public func delete(id: String) {
         forgetBackend(id: id)
@@ -213,19 +216,13 @@ public actor ServerDirectory {
     private static func environmentProfile() -> (ConnectionProfile, String?)? {
         let environment = ProcessInfo.processInfo.environment
         guard let raw = environment["TAILSCODE_HOST"], !raw.isEmpty else { return nil }
-        let backend: AgentType =
-            switch environment["TAILSCODE_BACKEND"] {
-            case "opencode": .openCode
-            case "omp": .omp
-            default: .claudeCode
-            }
         guard
             case .address(let address) = HostAddress.read(
-                raw, defaultPort: HostAddress.port(for: backend))
+                raw, defaultPort: HostAddress.bridgePort)
         else { return nil }
         let profile = ConnectionProfile(
-            id: "environment", name: address.displayHost, backend: backend, baseURL: address.url,
-            username: ProbeSweep.username(for: backend))
+            id: "environment", name: address.displayHost, backend: .claudeCode, baseURL: address.url,
+            username: ProbeSweep.bridgeUsername)
         return (profile, environment["TAILSCODE_PASSWORD"])
     }
 }

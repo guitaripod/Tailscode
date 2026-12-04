@@ -318,7 +318,6 @@ final class DeskHold {
         let servers = ConnectionController.shared.allBackends()
             .filter { entry in
                 !entry.profile.id.hasPrefix(DemoWorld.profilePrefix)
-                    && (entry.profile.backend == .claudeCode || entry.profile.backend == .omp)
                     && seen.insert(entry.profile.baseURL).inserted
             }
             .map { DeskServer(key: $0.profile.id, backend: $0.backend) }

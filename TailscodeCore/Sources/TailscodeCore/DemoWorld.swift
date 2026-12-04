@@ -3,9 +3,11 @@ import CodingAgentKit
 import CodingAgentKitApple
 import Foundation
 
-/// The self-contained demo world: two scripted servers that saturate every screen with
-/// believable sessions, quotas, models, and file trees — no tailnet required. Ships in
-/// Release so App Review and first-run users can explore the full app before owning a server.
+/// The self-contained demo world: two scripted machines that saturate every screen with
+/// believable sessions, quotas, models, and file trees — no tailnet required. Each is reached
+/// the one way a real machine is, through its one server: the studio's chats are Claude Code's
+/// and the homelab's are opencode's. Ships in Release so App Review and first-run users can
+/// explore the full app before owning a server.
 public enum DemoWorld {
     public static let profilePrefix = "demo-"
 
@@ -17,16 +19,16 @@ public enum DemoWorld {
         id: "demo-claude", name: "studio", backend: .claudeCode,
         baseURL: URL(string: "http://studio.tailnet-demo.ts.net:4098")!)
 
-    public static let openCodeProfile = ConnectionProfile(
-        id: "demo-opencode", name: "homelab", backend: .openCode,
-        baseURL: URL(string: "http://homelab.tailnet-demo.ts.net:4096")!)
+    public static let homelabProfile = ConnectionProfile(
+        id: "demo-opencode", name: "homelab", backend: .claudeCode,
+        baseURL: URL(string: "http://homelab.tailnet-demo.ts.net:4098")!)
 
-    public static var profiles: [ConnectionProfile] { [claudeProfile, openCodeProfile] }
+    public static var profiles: [ConnectionProfile] { [claudeProfile, homelabProfile] }
 
     public static func backend(for profileID: String) -> (any CodingAgentBackend)? {
         switch profileID {
         case claudeProfile.id: return claude
-        case openCodeProfile.id: return openCode
+        case homelabProfile.id: return openCode
         default: return nil
         }
     }

@@ -85,10 +85,9 @@ final class MoveWorld: @unchecked Sendable {
                     passwords[id] = nil
                 }
             },
-            backend: { [self] profile, _, _ in
-                let address = "\(profile.baseURL.host ?? ""):\(profile.baseURL.port ?? 0)"
-                return lock.withLock { backends[address] }
-                    ?? MockBackend(healthFailure: .connection("Could not connect to the server."))
+            backend: { [self] profile, _, _ in profile.isFormer ? nil : answering(at: profile) },
+            former: { [self] profile, _ in
+                profile.isFormer ? DialectFormerServer(answering(at: profile)) : nil
             },
             sameMachine: { [self] host, other in
                 lock.withLock {
@@ -100,6 +99,13 @@ final class MoveWorld: @unchecked Sendable {
             now: { [self] in lock.withLock { clock } },
             changed: { [self] board in lock.withLock { boardsSeen.append(board) } },
             moved: { [self] move in lock.withLock { movesMade.append(move) } })
+    }
+
+    /// What answers at a saved entry's address: the scripted server there, or nothing.
+    private func answering(at profile: ConnectionProfile) -> MockBackend {
+        let address = "\(profile.baseURL.host ?? ""):\(profile.baseURL.port ?? 0)"
+        return lock.withLock { backends[address] }
+            ?? MockBackend(healthFailure: .connection("Could not connect to the server."))
     }
 
     static func wait<Value: Sendable>(_ read: @Sendable () -> Value?) async -> Value? {
@@ -403,25 +409,42 @@ extension DeviceStores {
             await move.run()
 
             #expect(world.profiles.map(\.id) == ["bridge", "oc"])
-            #expect(world.kept.elsewhere == ["bridge": ["oc"]])
             #expect(asksForAgentChats(world.profile("bridge")))
             #expect(await move.board.offers.map(\.id) == ["oc"])
         }
 
-        @Test("While it cannot be told whether two servers share a machine, nothing is folded and no chat can show twice")
+        @Test("While it cannot be told whether two servers share a machine and the former one is silent, nothing is folded and nothing is offered")
         func machineUnknown() async {
             let world = world()
             world.save("bridge", .claudeCode, host: MoveWorld.studio, port: 4098)
             world.save("oc", .openCode, host: "studio", port: 4096)
             world.serve(MoveWorld.bridge(chats: ["ses_a"]), at: MoveWorld.studio, 4098)
 
-            await world.engine().run()
+            let move = world.engine()
+            await move.run()
 
             #expect(world.profiles.map(\.id) == ["bridge", "oc"])
-            #expect(!asksForAgentChats(world.profile("bridge")))
+            #expect(await move.board.isEmpty)
         }
 
-        @Test("An entry is kept while the bridge has not found the agent, and the bridge is not asked for chats meanwhile")
+        @Test("A former server that answers where the machines cannot be compared is offered its move")
+        func machineUnknownButAnswering() async {
+            let world = world()
+            world.save("bridge", .claudeCode, host: MoveWorld.studio, port: 4098)
+            world.save("oc", .openCode, host: "studio", port: 4096)
+            world.serve(MoveWorld.bridge(chats: ["ses_a"]), at: MoveWorld.studio, 4098)
+            world.serve(MoveWorld.ownServer(chats: ["ses_a"]), at: "studio", 4096)
+
+            let move = world.engine()
+            await move.run()
+
+            #expect(world.profiles.map(\.id) == ["bridge", "oc"])
+            let offer = await move.board.offers.first
+            #expect(offer?.id == "oc")
+            #expect(offer?.canWait == true)
+        }
+
+        @Test("An entry is kept while the bridge has not found the agent")
         func agentNotFound() async {
             let world = world()
             world.save("bridge", .claudeCode, host: MoveWorld.studio, port: 4098)
@@ -435,7 +458,6 @@ extension DeviceStores {
 
             #expect(world.profiles.map(\.id) == ["bridge", "oc"])
             #expect(SessionPinStore.all() == ["oc/ses_a"])
-            #expect(!asksForAgentChats(world.profile("bridge")))
             #expect(await move.board.isEmpty)
         }
 
@@ -554,19 +576,38 @@ extension DeviceStores {
             #expect(await move.board.notices.map(\.agent) == [.openCode, .omp])
         }
 
-        @Test("A machine that is away is offered nothing")
+        @Test("A machine that is away is still offered the command: its chats show nowhere until it moves")
         func machineAway() async {
             let world = world()
             world.save("oc", .openCode, host: MoveWorld.studio, port: 4096)
             let move = world.engine()
             await move.run()
-            #expect(await move.board.isEmpty)
+            let offers = await move.board.offers
+            #expect(offers.map(\.id) == ["oc"])
+            #expect(offers.first?.way == .command)
             #expect(world.profile("oc")?.backend == .openCode)
+        }
+
+        @Test("Where the machine is all there is, the offer cannot be put off")
+        func onlyMachineCannotWait() async throws {
+            let world = world()
+            world.save("oc", .openCode, host: MoveWorld.studio, port: 4096)
+            world.serve(MoveWorld.ownServer(chats: ["ses_a"]), at: MoveWorld.studio, 4096)
+            let move = world.engine()
+            await move.run()
+            let offer = try #require(await move.board.offers.first)
+            #expect(!offer.canWait)
+            #expect(MachineNews.first(board: await move.board)?.secondary == nil)
+            await move.decline("oc")
+            #expect(await move.board.offers.map(\.id) == ["oc"])
+            #expect(await move.board.putOff.isEmpty)
         }
 
         @Test("Not now keeps an offer away for two weeks, and it is told again after")
         func declined() async {
             let world = world()
+            world.save("bridge", .claudeCode, host: MoveWorld.attic, port: 4098, name: "Attic")
+            world.serve(MoveWorld.bridge(chats: []), at: MoveWorld.attic, 4098)
             world.save("oc", .openCode, host: MoveWorld.studio, port: 4096)
             world.serve(MoveWorld.ownServer(chats: ["ses_a"]), at: MoveWorld.studio, 4096)
             let move = world.engine()
@@ -584,6 +625,8 @@ extension DeviceStores {
         @Test("An offer that was put off stays in the server's own settings and comes back when asked for there")
         func putOffStaysReachable() async {
             let world = world()
+            world.save("bridge", .claudeCode, host: MoveWorld.attic, port: 4098, name: "Attic")
+            world.serve(MoveWorld.bridge(chats: []), at: MoveWorld.attic, 4098)
             world.save("oc", .openCode, host: MoveWorld.studio, port: 4096)
             world.serve(MoveWorld.ownServer(chats: ["ses_a"]), at: MoveWorld.studio, 4096)
             let move = world.engine()
@@ -705,17 +748,14 @@ extension DeviceStores {
             #expect(await move.board.notices.count == 1)
         }
 
-        @Test("Before any run: a bridge is asked for its agents' chats only when no agent's own server is saved")
-        func gateBeforeTheFirstRun() {
+        @Test("Every saved bridge is asked for its agents' chats whatever else is saved, and a former server is told nothing")
+        func everyBridgeIsAsked() {
             let world = world()
             world.save("bridge", .claudeCode, host: MoveWorld.studio, port: 4098)
-            AgentChatsGate.declare(for: world.profiles, memory: world.store)
+            world.save("oc", .openCode, host: MoveWorld.studio, port: 4096)
+            AgentChatsGate.declare(for: world.profiles)
             #expect(asksForAgentChats(world.profile("bridge")))
-            world.save("oc", .openCode, host: MoveWorld.attic, port: 4096)
-            AgentChatsGate.declare(for: world.profiles, memory: world.store)
-            #expect(!asksForAgentChats(world.profile("bridge")))
-            world.save("demo-opencode", .openCode, host: MoveWorld.attic, port: 4097)
-            #expect(AgentChatsGate.asked(world.profiles, elsewhere: ["bridge": ["oc"]]).map(\.id) == ["bridge"])
+            #expect(!asksForAgentChats(world.profile("oc")))
         }
 
         @Test("The line typed into the machine's terminal never spells its own answer")

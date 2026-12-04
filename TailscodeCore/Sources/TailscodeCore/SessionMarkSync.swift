@@ -18,13 +18,6 @@ public final class SessionMarkSync: @unchecked Sendable {
     private let lock = NSLock()
     private var backendFor: BackendFor?
     private var scheduled: Task<Void, Never>?
-    private var looking: [String: [String: Date]] = [:]
-    private var lookedAt: [String: Date] = [:]
-    private var lookups: Set<String> = []
-
-    /// The least time between two looks at one server's read marks, so a listing that refreshes
-    /// every few seconds, and the pushes between, ask once in that time.
-    static let lookupSpacing: Duration = .seconds(8)
 
     /// Says how to reach the servers. Until a client does, a press only leaves its intent behind
     /// and the next listing's drain delivers it.
@@ -94,30 +87,8 @@ public final class SessionMarkSync: @unchecked Sendable {
         guard let profileID = intent.profileID ?? SessionOwners.profile(of: intent.sessionID)
         else { return .unreachable }
         guard let backend = await backendFor(profileID) else { return .unsupported }
-        guard backend.capabilities.supportsSessionMarks else {
-            guard intent.mark == .read else { return .unsupported }
-            return await deliverToKeeper(intent, of: profileID, backendFor: backendFor)
-        }
+        guard backend.capabilities.supportsSessionMarks else { return .unsupported }
         return await push(intent, to: backend)
-    }
-
-    /// How long a look at a chat whose server's keeper is not known yet waits for it: at launch
-    /// the opencode listing can land before the bridge's, and a press made then still belongs on
-    /// the bridge. Past this, the look stays on the device, where it always lived.
-    static let keeperWait: TimeInterval = 120
-
-    /// Hands a look at a chat on a server that keeps no marks to the bridge on its machine.
-    private static func deliverToKeeper(
-        _ intent: MarkIntent, of profileID: String, backendFor: BackendFor
-    ) async -> SavedChatSync.Outcome {
-        guard let keeperID = await MarkKeepers.keeper(for: profileID) else {
-            let young = Date().timeIntervalSince(intent.noted ?? intent.at) < keeperWait
-            return young && !MarkKeepers.knows(profileID) ? .unreachable : .unsupported
-        }
-        guard let keeper = await backendFor(keeperID) else { return .unreachable }
-        let outcome = await push(intent, to: keeper)
-        if outcome == .unsupported { MarkKeepers.refused(keeperID) }
-        return outcome
     }
 
     private static func push(_ intent: MarkIntent, to backend: any CodingAgentBackend) async
@@ -131,97 +102,5 @@ public final class SessionMarkSync: @unchecked Sendable {
         } catch {
             return .unreachable
         }
-    }
-
-    /// Reads back the looks the keepers hold for chats on servers that keep no marks, for the rows
-    /// a server just listed or pushed. One look per server at a time, at most every
-    /// ``lookupSpacing``; rows that arrive meanwhile ride with the next.
-    public func lookUpReads(_ entries: [SessionEntry]) {
-        let rows = entries.filter { !$0.session.reportsMarks && $0.backendType != .claudeCode }
-        guard !rows.isEmpty else { return }
-        var start: [String] = []
-        lock.lock()
-        guard backendFor != nil else {
-            lock.unlock()
-            return
-        }
-        for row in rows { looking[row.profileID, default: [:]][row.session.id] = row.session.updatedAt }
-        for profileID in Set(rows.map(\.profileID)) where lookups.insert(profileID).inserted {
-            start.append(profileID)
-        }
-        lock.unlock()
-        for profileID in start {
-            Task { [weak self] in await self?.runLookups(for: profileID) }
-        }
-    }
-
-    private func runLookups(for profileID: String) async {
-        while let (resolve, rows, wait) = takeLookup(for: profileID) {
-            if wait > .zero { try? await Task.sleep(for: wait) }
-            let taken = takeRows(for: profileID) ?? rows
-            await Self.lookUp(taken, of: profileID, backendFor: resolve)
-        }
-    }
-
-    private func takeLookup(for profileID: String) -> (BackendFor, [String: Date], Duration)? {
-        lock.lock()
-        defer { lock.unlock() }
-        guard let resolve = backendFor, let rows = looking[profileID], !rows.isEmpty else {
-            lookups.remove(profileID)
-            return nil
-        }
-        let since = lookedAt[profileID].map { Date().timeIntervalSince($0) } ?? .infinity
-        let spacing = Double(Self.lookupSpacing.components.seconds)
-        let wait = since >= spacing ? Duration.zero : .milliseconds(Int((spacing - since) * 1000))
-        return (resolve, rows, wait)
-    }
-
-    private func takeRows(for profileID: String) -> [String: Date]? {
-        lock.lock()
-        defer { lock.unlock() }
-        lookedAt[profileID] = Date()
-        return looking.removeValue(forKey: profileID)
-    }
-
-    /// One look: what the keeper holds is taken unless this device is holding a decision about
-    /// it, and what this device reads as read that the keeper holds nothing about is handed over.
-    static func lookUp(_ rows: [String: Date], of profileID: String, backendFor: BackendFor) async {
-        guard let keeperID = await MarkKeepers.keeper(for: profileID),
-            let keeper = await backendFor(keeperID)
-        else { return }
-        let held: [String: Date]
-        do {
-            held = try await keeper.readMarks(of: Array(rows.keys))
-        } catch let error as AgentError {
-            if !error.isRetryable { MarkKeepers.refused(keeperID) }
-            return
-        } catch {
-            return
-        }
-        let reports = held.map { (sessionID: $0.key, readAt: $0.value.timeIntervalSince1970) }
-        SessionSeenStore.adopt(
-            MarkReconcile.reads(
-                local: SessionSeenStore.values(), reports: reports,
-                held: MarkIntentStore.holding(.read)))
-        handOver(rows.filter { held[$0.key] == nil }, of: profileID)
-    }
-
-    /// The looks this device made at chats nobody kept marks for, offered to their keeper: every
-    /// chat the device reads as read and the keeper knows nothing about, dated by the device's own
-    /// mark, or before any decision when it is read only for being older than the device's first
-    /// look. The keeper weighs each by that date, so none overrules a decision another device
-    /// made, and once delivered the keeper holds it, so each chat is offered once.
-    static func handOver(_ unheld: [String: Date], of profileID: String) {
-        let isUnread = SessionSeenStore.unreadEvaluator()
-        let marks = SessionSeenStore.values()
-        let intents = unheld.compactMap { sessionID, updatedAt -> MarkIntent? in
-            guard !isUnread(sessionID, updatedAt) else { return nil }
-            let at = marks[sessionID].map(Date.init(timeIntervalSince1970:))
-                ?? SessionMarks.beforeAnyDecision
-            return MarkIntent(
-                sessionID: sessionID, profileID: profileID, mark: .read, on: true, at: at,
-                updatedAt: updatedAt)
-        }
-        MarkIntentStore.note(intents)
     }
 }

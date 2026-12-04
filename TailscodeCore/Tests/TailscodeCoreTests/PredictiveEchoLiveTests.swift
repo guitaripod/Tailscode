@@ -31,7 +31,7 @@ struct PredictiveEchoLiveTests {
         let environment = ProcessInfo.processInfo.environment
         let url = try #require(URL(string: environment["TERMINAL_LIVE_URL"] ?? ""))
         let credentials = environment["TERMINAL_LIVE_PASSWORD"].map { BasicCredentials(username: "claude", password: $0) }
-        let backend = ClaudeCodeBackend(config: ServerConfig(baseURL: url, credentials: credentials))
+        let backend = BridgeBackend(config: ServerConfig(baseURL: url, credentials: credentials))
         let session = TerminalSession(
             backend: backend, target: .init(server: "arch", directory: "/tmp"), desk: "predict-live (test)",
             colors: Self.colors, cols: 80, rows: 12)

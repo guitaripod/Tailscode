@@ -49,7 +49,6 @@ final class UsageViewController: UIViewController {
     private var held: [HeldReading] = []
     private var refreshing = false
     private var hasClaudeProfile = false
-    private var hasOpencodeProfile = false
 
     /// What every bridge reported, by the server that answered — kept as reports so a second
     /// machine refines the account's numbers instead of replacing them.
@@ -247,11 +246,9 @@ final class UsageViewController: UIViewController {
         let claudeProfiles = profiles.filter { $0.backend == .claudeCode }
             .sorted { lhs, _ in lhs.id == controller.activeProfileID }
         hasClaudeProfile = !claudeProfiles.isEmpty
-        hasOpencodeProfile = profiles.contains { $0.backend == .openCode }
 
-        guard hasClaudeProfile || hasOpencodeProfile else {
-            MidgarLog.info(
-                "usage: no Claude Code or opencode profile connected", category: .session)
+        guard hasClaudeProfile else {
+            MidgarLog.info("usage: no server connected", category: .session)
             showEmptyState()
             return
         }
@@ -445,14 +442,15 @@ final class UsageViewController: UIViewController {
         return all
     }
 
-    /// The doors this phone can only offer a key for, offered only where they could matter — an
-    /// opencode server is what fronts these models.
+    /// The doors this phone can only offer a key for, offered only where they could matter:
+    /// opencode is what fronts these models.
     private func offers(reported: Set<String>) -> [QuotaBoard.Offer] {
+        let fronted = HostedAgentSightings.has(.openCode)
         var out: [QuotaBoard.Offer] = []
-        if !reported.contains("deepseek"), hasOpencodeProfile || DeepSeekCredentials.hasToken {
+        if !reported.contains("deepseek"), fronted || DeepSeekCredentials.hasToken {
             out.append(QuotaBoard.Offer(key: "deepseek", name: DeepSeekBalance.providerName))
         }
-        if !reported.contains("ollama-cloud"), hasOpencodeProfile || OllamaCredentials.hasToken {
+        if !reported.contains("ollama-cloud"), fronted || OllamaCredentials.hasToken {
             out.append(QuotaBoard.Offer(key: "ollama-cloud", name: OllamaCloud.providerName))
         }
         return out

@@ -328,7 +328,7 @@ public actor FirstRunFlow {
         guard !state.passwordShown else { return }
         state.passwordShown = true
         state.passwordNote = state.way == .install
-            ? ServerPasswordRule.line(for: state.agent) : ServerPasswordRule.summary
+            ? ServerPasswordRule.line : ServerPasswordRule.summary
         publish()
     }
 

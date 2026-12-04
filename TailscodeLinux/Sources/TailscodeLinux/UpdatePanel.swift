@@ -724,9 +724,7 @@ final class UpdatePanel: @unchecked Sendable {
                 guard let self else { return }
                 Dialogs.confirm(
                     title: ServerRestart.allConfirmTitle(profiles.count),
-                    body: ServerRestart.allConfirmBody(
-                        openCodeTurns: ServerRestart.openCodeTurns(
-                            among: profiles.map { ($0.backend, 0) })),
+                    body: ServerRestart.allConfirmBody,
                     confirmLabel: ServerRestart.action, parent: self.window
                 ) { [weak self] in
                     Task { [weak self] in

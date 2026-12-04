@@ -95,22 +95,8 @@ public enum VersionLabel {
 
 /// What a machine's update actually installs, named the way its project names itself.
 public enum UpdateProduct {
-    public static func name(for agent: AgentType) -> String {
-        switch agent {
-        case .claudeCode: return "claude-bridge"
-        case .omp: return "omp-bridge"
-        case .openCode: return "opencode"
-        }
-    }
+    public static let name = "claude-bridge"
 
-    /// The command that updates an install nothing here can reach, for each kind of machine.
-    public static func updateCommand(for agent: AgentType) -> String {
-        switch agent {
-        case .claudeCode: return BridgeInstall.installCommand
-        case .omp:
-            return
-                "curl -fsSL https://raw.githubusercontent.com/guitaripod/omp-bridge/master/install.sh | OMP_REPO=https://github.com/guitaripod/omp-bridge bash"
-        case .openCode: return "opencode upgrade"
-        }
-    }
+    /// The command that updates an install nothing here can reach.
+    public static var updateCommand: String { BridgeInstall.installCommand }
 }

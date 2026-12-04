@@ -46,7 +46,7 @@ public enum ConfiguredServers {
         }
     }
 
-    private static let defaultPort = 4096
+    private static let defaultPort = HostAddress.bridgePort
 
     private static func normalize(_ raw: String) -> String {
         var name = raw.lowercased()

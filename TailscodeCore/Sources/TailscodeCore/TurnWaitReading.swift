@@ -15,8 +15,6 @@ public enum TurnWaitAvailability: Sendable, Equatable {
     case waits
     /// The server's generation supports the route; this particular server predates it.
     case serverTooOld(product: String)
-    /// opencode 1.x has no route to wait on at all — a generation gap, not a version behind.
-    case openCodeGeneration
     /// Tried just now and could not tell whether the server supports this at all — a transport
     /// failure, an auth problem, or anything else that says nothing about the server's age or
     /// generation. Never confused with `unknown`: this device did ask.
@@ -34,8 +32,6 @@ public enum TurnWaitAvailability: Sendable, Equatable {
         case .serverTooOld(let product):
             return Localized.text(
                 "Update %@ to be told when a turn ends while Tailscode is closed.", product)
-        case .openCodeGeneration:
-            return Localized.text("opencode 1.x can't be waited on. opencode 2 can.")
         case .unreachable:
             return Localized.text(
                 "Tailscode couldn't reach this server to find out whether it can be waited on.")

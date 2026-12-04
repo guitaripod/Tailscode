@@ -44,7 +44,7 @@ extension NoticeRulesWords {
         _ presence: DeskPresence?, awayAfter: TimeInterval, quiet: Bool
     ) -> String {
         guard let presence else {
-            return Localized.text("Needs claude-bridge or omp-bridge on one of your machines")
+            return Localized.text("Needs an up-to-date server on one of your machines")
         }
         if let desk = presence.occupied(awayAfter: awayAfter) {
             return quiet
@@ -77,7 +77,7 @@ extension NoticeRulesWords {
             return Localized.text("This desktop doesn’t say when you’re at it, so your phone keeps notifying you")
         }
         if status.asked == 0 || (status.heard == 0 && status.refused == status.asked) {
-            return Localized.text("No server here keeps track yet. Update claude-bridge or omp-bridge.")
+            return Localized.text("No server here keeps track yet. Update your servers.")
         }
         if status.heard == 0 {
             return Localized.text("Can’t reach your machines right now. Your phone notifies you until they answer.")

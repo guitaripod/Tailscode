@@ -96,7 +96,7 @@ public struct LinuxProfileStore: Sendable {
         try secrets.value(for: id)
     }
 
-    public func makeBackend(_ profile: ConnectionProfile) throws -> any CodingAgentBackend {
+    public func makeBackend(_ profile: ConnectionProfile) throws -> (any CodingAgentBackend)? {
         profile.makeBackend(password: try password(for: profile.id))
     }
 }

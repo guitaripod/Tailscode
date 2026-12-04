@@ -117,8 +117,8 @@ final class ServerDirectory {
         }
         savedProfiles = listed
         restingIDs = ProAccess.shared.restingServerIDs(
-            saved: listed.map(\.id).filter { !$0.hasPrefix(DemoWorld.profilePrefix) })
-        profiles = restingIDs.isEmpty ? listed : listed.filter { !restingIDs.contains($0.id) }
+            saved: listed.filter { !$0.isFormer }.map(\.id).filter { !$0.hasPrefix(DemoWorld.profilePrefix) })
+        profiles = listed.filter { !$0.isFormer && !restingIDs.contains($0.id) }
         if let directory = store?.directory { RestingServersFile.write(restingIDs, in: directory) }
     }
 
@@ -277,13 +277,11 @@ final class ServerDirectory {
     private static func environmentProfile() -> (ConnectionProfile, String?)? {
         let environment = ProcessInfo.processInfo.environment
         guard let raw = environment["TAILSCODE_HOST"], !raw.isEmpty else { return nil }
-        let named = environment["TAILSCODE_BACKEND"]
-        let backend: AgentType = named == "opencode" ? .openCode : (named == "omp" ? .omp : .claudeCode)
-        guard case .address(let address) = HostAddress.read(raw, defaultPort: HostAddress.port(for: backend))
+        guard case .address(let address) = HostAddress.read(raw, defaultPort: HostAddress.bridgePort)
         else { return nil }
         let profile = ConnectionProfile(
-            id: "environment", name: address.displayHost, backend: backend, baseURL: address.url,
-            username: ProbeSweep.username(for: backend))
+            id: "environment", name: address.displayHost, backend: .claudeCode, baseURL: address.url,
+            username: ProbeSweep.bridgeUsername)
         return (profile, environment["TAILSCODE_PASSWORD"])
     }
 }

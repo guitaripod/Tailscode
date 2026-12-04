@@ -39,7 +39,6 @@ final class ServerDetailViewController: UIViewController {
     var sessionCount: Int?
     var serverVersion: String?
     var serverAccess: ServerAccess?
-    var modelCount: Int?
     var backend: (any CodingAgentBackend)?
     var modelChoice = ModelChoice()
     var auth: ServerAuth?

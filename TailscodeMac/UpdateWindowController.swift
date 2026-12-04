@@ -305,9 +305,7 @@ final class UpdateBoardViewController: NSViewController {
         let servers = ServerDirectory.shared.profiles
         MacDialogs.confirm(
             on: view.window, title: ServerRestart.allConfirmTitle(servers.count),
-            body: ServerRestart.allConfirmBody(
-                openCodeTurns: ServerRestart.openCodeTurns(
-                    among: servers.map { ($0.backend, workingTurns?($0.id) ?? 0) })),
+            body: ServerRestart.allConfirmBody,
             confirmLabel: ServerRestart.action
         ) {
             Task { [weak self] in

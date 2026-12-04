@@ -38,9 +38,9 @@ public enum ScheduleWords {
         Localized.text("Asked by %@, whether or not this device is on.", machine)
     }
 
-    /// For a machine that keeps no schedules: opencode runs turns but has no clock of its own.
+    /// For a machine whose server is from before schedules.
     public static func cannotKeep(_ machine: String) -> String {
-        Localized.text("%@ cannot keep a schedule. Schedules need a machine running claude-bridge or omp-bridge.", machine)
+        Localized.text("%@ cannot keep a schedule yet. Update its server and it can.", machine)
     }
 
     public static var limit: String { Localized.text("A machine keeps up to 50 schedules.") }

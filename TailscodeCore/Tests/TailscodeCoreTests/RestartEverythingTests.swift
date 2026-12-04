@@ -60,46 +60,6 @@ private final class ScriptedBridge: SelfUpdatingBackend, @unchecked Sendable {
     }
 }
 
-/// An opencode server that can only be asked, and counts the times it was.
-private final class CountedOpenCode: RestartableBackend, @unchecked Sendable {
-    private let lock = NSLock()
-    private let mock = MockBackend(agentType: .openCode)
-    private let failure: (any Error)?
-    private var asked = 0
-
-    init(failing failure: (any Error)? = nil) { self.failure = failure }
-
-    var restarts: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return asked
-    }
-
-    var agentType: AgentType { .openCode }
-    var capabilities: BackendCapabilities { mock.capabilities }
-    func health() async throws -> ServerHealth { ServerHealth(healthy: true, version: "fake") }
-    func listSessions() async throws -> [AgentSession] { [] }
-    func createSession(title: String?, directory: String?) async throws -> AgentSession {
-        try await mock.createSession(title: title, directory: directory)
-    }
-    func messages(for sessionID: String) async throws -> [ChatMessage] { [] }
-    func send(_ prompt: SendPrompt, to sessionID: String) async throws {}
-    func events(for sessionID: String) -> AsyncThrowingStream<BackendEvent, any Error> {
-        mock.events(for: sessionID)
-    }
-
-    func restart() async throws {
-        count()
-        if let failure { throw failure }
-    }
-
-    private func count() {
-        lock.lock()
-        asked += 1
-        lock.unlock()
-    }
-}
-
 /// A clock that moves only when the driver sleeps.
 private final class TickingClock: @unchecked Sendable {
     private let lock = NSLock()
@@ -124,30 +84,15 @@ private final class TickingClock: @unchecked Sendable {
 /// How each kind of server is restarted, what that costs a person who is asked, and the road
 /// "Restart all servers" takes through machines of every kind at once.
 @Suite struct ServerRestartWordsTests {
-    @Test func opencodeIsAskedAndABridgeIsFollowed() {
-        #expect(ServerRestart.course(for: .openCode) == .asked)
-        #expect(ServerRestart.course(for: .claudeCode) == .followed)
-        #expect(ServerRestart.course(for: .omp) == .followed)
-    }
-
-    /// A bridge never takes a turn with it, so what it costs is time and never work.
-    @Test func aBridgeWaitsAndOpencodeStops() {
-        let idle = ServerRestart.confirmBody(for: .claudeCode, workingTurns: 0)
+    /// The server never takes a turn with it, so what it costs is time and never work.
+    @Test func theServerWaits() {
+        let idle = ServerRestart.confirmBody(workingTurns: 0)
         #expect(idle.contains("waits"))
         #expect(!idle.contains("stops"))
-        let busy = ServerRestart.confirmBody(for: .claudeCode, workingTurns: 2)
+        let busy = ServerRestart.confirmBody(workingTurns: 2)
         #expect(busy.contains("2 turns"))
         #expect(busy.contains("waits"))
-        #expect(
-            ServerRestart.confirmBody(for: .openCode, workingTurns: 1)
-                .contains("stops it where it stands"))
-    }
-
-    @Test func everythingNamesOpencodeOnlyWhenItIsThere() {
-        #expect(!ServerRestart.allConfirmBody(openCodeTurns: nil).contains("opencode"))
-        let counted = ServerRestart.allConfirmBody(openCodeTurns: 2)
-        #expect(counted.contains("opencode"))
-        #expect(counted.contains("2 turns"))
+        #expect(ServerRestart.allConfirmBody.contains("waits"))
     }
 }
 
@@ -272,7 +217,7 @@ extension DeviceStores {
                 profileID: id, title: title, subtitle: nil, agent: agent, backend: { backend })
         }
 
-        private func claudeBridge() -> ScriptedBridge {
+        private func idleBridge() -> ScriptedBridge {
             ScriptedBridge(
                 .claudeCode, press: .success(restarting(.waitForIdle, phase: .waiting)),
                 polls: [
@@ -282,55 +227,37 @@ extension DeviceStores {
                 ])
         }
 
-        private func ompBridge() -> ScriptedBridge {
-            ScriptedBridge(.omp, press: .success(occupied), polls: [.success(occupied)])
+        private func busyBridge() -> ScriptedBridge {
+            ScriptedBridge(.claudeCode, press: .success(occupied), polls: [.success(occupied)])
         }
 
-        /// A bridge followed home reads as a restart that changed nothing, one that refused says
-        /// why on its own card, opencode is asked once, and only the refusal is named back.
+        /// A server followed home reads as a restart that changed nothing, one that refused says
+        /// why on its own card, and only the refusal is named back.
         @Test func everyServerIsAskedAndOnlyTheRefusalIsNamed() async {
             let suffix = UUID().uuidString
-            let claudeID = "restart-all-\(suffix)-claude"
-            let ompID = "restart-all-\(suffix)-omp"
-            let openID = "restart-all-\(suffix)-opencode"
+            let idleID = "restart-all-\(suffix)-idle"
+            let busyID = "restart-all-\(suffix)-busy"
             defer {
-                for id in [claudeID, ompID, openID] { UpdateLedger.forget(.server(profileID: id)) }
+                for id in [idleID, busyID] { UpdateLedger.forget(.server(profileID: id)) }
             }
-            seed(claudeID, title: "arch-claude", product: "claude-bridge")
-            seed(ompID, title: "arch-omp", product: "omp-bridge")
-            let claude = claudeBridge()
-            let omp = ompBridge()
-            let open = CountedOpenCode()
+            seed(idleID, title: "studio", product: "claude-bridge")
+            seed(busyID, title: "homelab", product: "claude-bridge")
+            let idle = idleBridge()
+            let busy = busyBridge()
             let driver = driver([
-                machine(claudeID, "arch-claude", .claudeCode, claude),
-                machine(ompID, "arch-omp", .omp, omp),
-                machine(openID, "arch-opencode", .openCode, open),
+                machine(idleID, "studio", .claudeCode, idle),
+                machine(busyID, "homelab", .claudeCode, busy),
             ])
 
             let refused = await driver.restartEverything()
 
-            #expect(refused == ["arch-omp"])
-            #expect(open.restarts == 1)
-            #expect(claude.restarts == 1)
-            #expect(omp.restarts == 1)
-            let followed = reading(claudeID)
+            #expect(refused == ["homelab"])
+            #expect(idle.restarts == 1)
+            #expect(busy.restarts == 1)
+            let followed = reading(idleID)
             #expect(followed.map { UpdateCard($0, now: clock.now).stage } == .upToDate)
             #expect(followed?.lastOutcome?.changedNothing == true)
-            #expect(reading(ompID)?.note?.contains("didn't restart") == true)
-            #expect(driver.snapshot.restartWalk == nil)
-        }
-
-        /// opencode that cannot be asked is named, and a refusal is never silent.
-        @Test func anOpencodeThatCannotBeAskedIsNamed() async {
-            let id = "restart-all-\(UUID().uuidString)"
-            defer { UpdateLedger.forget(.server(profileID: id)) }
-            let open = CountedOpenCode(failing: AgentError.unsupported("no"))
-            let driver = driver([machine(id, "arch-opencode", .openCode, open)])
-
-            let refused = await driver.restartEverything()
-
-            #expect(refused == ["arch-opencode"])
-            #expect(open.restarts == 1)
+            #expect(reading(busyID)?.note?.contains("didn't restart") == true)
             #expect(driver.snapshot.restartWalk == nil)
         }
     }

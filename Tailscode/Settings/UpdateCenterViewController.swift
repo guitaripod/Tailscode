@@ -400,11 +400,7 @@ final class UpdateCenterViewController: UIViewController {
             .filter { !$0.id.hasPrefix(DemoWorld.profilePrefix) }
         let alert = UIAlertController(
             title: ServerRestart.allConfirmTitle(servers.count),
-            message: ServerRestart.allConfirmBody(
-                openCodeTurns: ServerRestart.openCodeTurns(
-                    among: servers.map {
-                        ($0.backend, SessionActivity.shared.workingCount(onProfile: $0.id))
-                    })),
+            message: ServerRestart.allConfirmBody,
             preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
         alert.addAction(

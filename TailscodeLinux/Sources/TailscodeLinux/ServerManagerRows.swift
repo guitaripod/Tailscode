@@ -64,23 +64,6 @@ extension ServerManager {
             }
         }
 
-        let agent = adw_combo_row_new()!
-        adw_preferences_row_set_title(ptr(agent), Localized.text("Agent"))
-        adw_preferences_row_set_use_markup(ptr(agent), 0)
-        adw_action_row_set_subtitle(
-            ptr(agent),
-            Localized.text("Every port is tried anyway when you don't name one."))
-        let model = gtk_string_list_new(nil)!
-        gtk_string_list_append(model, "claude-bridge · 4098")
-        gtk_string_list_append(model, "opencode · 4096")
-        gtk_string_list_append(model, "oh-my-pi · 4099")
-        adw_combo_row_set_model(
-            ptr(UnsafeMutableRawPointer(agent)),
-            OpaquePointer(UnsafeMutableRawPointer(model)))
-        adw_combo_row_set_selected(ptr(UnsafeMutableRawPointer(agent)), 0)
-        agentRow = agent
-        adw_preferences_group_add(ptr(group), ptr(agent))
-
         let (status, statusActions) = Self.factRow(title: "")
         gtk_widget_set_visible(status, 0)
         statusRow = status
@@ -104,14 +87,19 @@ extension ServerManager {
     func reload() {
         Task { [weak self] in
             let profiles = await ServerDirectory.shared.profiles()
-            Gtk.onMain { [weak self] in self?.render(profiles) }
+            let former = await ServerDirectory.shared.savedProfiles().filter(\.isFormer)
+            Gtk.onMain { [weak self] in
+                self?.former = former
+                self?.render(profiles)
+            }
         }
     }
 
     func render(_ profiles: [ConnectionProfile]) {
         guard let group = configuredGroup else { return }
-        for row in configuredRows { adw_preferences_group_remove(ptr(group), ptr(row)) }
+        for row in configuredRows + formerRows { adw_preferences_group_remove(ptr(group), ptr(row)) }
         configuredRows = []
+        formerRows = []
         for slots in rows.values { slots.capabilities?.stop() }
         rows = [:]
         self.profiles = profiles
@@ -128,7 +116,14 @@ extension ServerManager {
                 : Localized.text("%@ machines. Open one to check it, update it, or change it.",
                     "\(profiles.count)"))
 
-        guard !profiles.isEmpty else {
+        defer {
+            for profile in former {
+                let row = makeFormerRow(profile)
+                adw_preferences_group_add(ptr(group), ptr(row))
+                formerRows.append(row)
+            }
+        }
+        guard !profiles.isEmpty || !former.isEmpty else {
             let row = adw_action_row_new()!
             adw_preferences_row_set_title(ptr(row), Localized.text("Nothing configured"))
             adw_preferences_row_set_use_markup(ptr(row), 0)
@@ -151,6 +146,35 @@ extension ServerManager {
             configuredRows.append(row)
         }
         refreshSoftwareCards()
+    }
+
+    /// A saved entry that still names a former server (`opencode serve`, omp-bridge): not
+    /// connected, with the move to one server one press away, or removed.
+    func makeFormerRow(_ profile: ConnectionProfile) -> UnsafeMutablePointer<GtkWidget> {
+        let row = adw_action_row_new()!
+        adw_preferences_row_set_use_markup(ptr(row), 0)
+        adw_preferences_row_set_title(ptr(row), profile.name)
+        adw_action_row_set_subtitle(ptr(row), BridgeMoveReading.formerLine)
+        adw_action_row_set_subtitle_lines(ptr(row), 0)
+        let id = profile.id
+        let name = profile.name
+        if BridgeMoveDesk.shared.board.offer(for: id) != nil {
+            adw_action_row_add_suffix(
+                ptr(row),
+                Self.inlineButton(Localized.text("Show"), css: ["suggested-action"]) { [weak self] in
+                    BridgeMoveDesk.shared.reoffer(id)
+                    Gtk.onMain { [weak self] in
+                        guard let window = self?.window else { return }
+                        gtk_window_close(ptr(window))
+                    }
+                })
+        }
+        adw_action_row_add_suffix(
+            ptr(row),
+            Self.inlineButton(Localized.text("Remove")) { [weak self] in
+                self?.confirmRemove(id: id, name: name)
+            })
+        return row
     }
 
     func makeRow(_ profile: ConnectionProfile) -> UnsafeMutablePointer<GtkWidget> {
@@ -327,11 +351,10 @@ extension ServerManager {
             adw_action_row_set_subtitle_lines(ptr(restart), 0)
             let id = profile.id
             let name = profile.name
-            let agent = profile.backend
             adw_action_row_add_suffix(
                 ptr(restart),
                 Self.inlineButton(ServerRestart.action, css: []) { [weak self] in
-                    self?.confirmRestart(id: id, name: name, agent: agent)
+                    self?.confirmRestart(id: id, name: name)
                 })
             adw_expander_row_add_row(ptr(row), restart)
         }
@@ -360,25 +383,6 @@ extension ServerManager {
             let previews = PreviewHostRow(host: previewHost)
             slots.previewHost = previews
             previews.add(to: row)
-        }
-
-        if let offer = BridgeMoveDesk.shared.board.offer(for: profile.id) {
-            let move = adw_action_row_new()!
-            adw_preferences_row_set_use_markup(ptr(move), 0)
-            adw_preferences_row_set_title(ptr(move), BridgeMoveReading.title(offer))
-            adw_action_row_set_subtitle(ptr(move), BridgeMoveReading.detail(offer))
-            adw_action_row_set_subtitle_lines(ptr(move), 0)
-            let id = profile.id
-            adw_action_row_add_suffix(
-                ptr(move),
-                Self.inlineButton(Localized.text("Show"), css: ["suggested-action"]) { [weak self] in
-                    BridgeMoveDesk.shared.reoffer(id)
-                    Gtk.onMain { [weak self] in
-                        guard let window = self?.window else { return }
-                        gtk_window_close(ptr(window))
-                    }
-                })
-            adw_expander_row_add_row(ptr(row), move)
         }
 
         if !isEnvironment {

@@ -10,25 +10,16 @@ final class ManualConnectViewController: UIViewController {
 
     private let device: TailscaleDevice
 
-    private let backendControl = UISegmentedControl(items: ["opencode", "Claude Code", "Oh My Pi"])
     private let nameField = FormField(
         title: String(localized: "Name"), placeholder: String(localized: "My server"))
     private let hostField = FormField(
-        title: String(localized: "Host URL"), placeholder: "http://100.x.y.z:4096", keyboard: .URL)
+        title: String(localized: "Host URL"), placeholder: "http://100.x.y.z:\(HostAddress.bridgePort)", keyboard: .URL)
     private let passwordField = FormField(
         title: String(localized: "Password (optional)"),
         placeholder: String(localized: "Leave blank on a private tailnet"), secure: true)
     private let connectButton = PrimaryButton(title: String(localized: "Test & Connect"))
     private let statusLabel = UILabel()
 
-    private var backend: AgentType {
-        switch backendControl.selectedSegmentIndex {
-        case 0: return .openCode
-        case 1: return .claudeCode
-        default: return .omp
-        }
-    }
-    private var lastPrefilledHost = ""
 
     /// Prefers the stable 100.x tailnet IP: the bare hostname only resolves
     /// with MagicDNS search domains enabled, the IP always works.
@@ -48,17 +39,13 @@ final class ManualConnectViewController: UIViewController {
         title = String(localized: "Connect to \(device.hostname)")
         view.backgroundColor = Theme.Color.groupedBackground
         buildUI()
-        backendControl.selectedSegmentIndex = 0
-        backendControl.addTarget(self, action: #selector(backendChanged), for: .valueChanged)
         connectButton.addTarget(self, action: #selector(connectTapped), for: .touchUpInside)
         prefill()
-        backendChanged()
     }
 
     private func prefill() {
         nameField.setText(device.hostname)
-        lastPrefilledHost = "http://\(preferredHost):4096"
-        hostField.setText(lastPrefilledHost)
+        hostField.setText("http://\(preferredHost):\(HostAddress.bridgePort)")
     }
 
     private func buildUI() {
@@ -76,7 +63,7 @@ final class ManualConnectViewController: UIViewController {
         statusLabel.textColor = Theme.Color.secondaryLabel
 
         let stack = UIStackView(arrangedSubviews: [
-            header, backendControl, nameField, hostField, passwordField, connectButton, statusLabel,
+            header, nameField, hostField, passwordField, connectButton, statusLabel,
         ])
         stack.axis = .vertical
         stack.spacing = Theme.Spacing.l
@@ -102,17 +89,6 @@ final class ManualConnectViewController: UIViewController {
         ])
     }
 
-    /// Only rewrites the host field if the user hasn't edited it, so
-    /// switching backends can't discard a hand-typed URL.
-    @objc private func backendChanged() {
-        let port = HostAddress.port(for: backend)
-        let next = "http://\(preferredHost):\(port)"
-        if hostField.text.isEmpty || hostField.text == lastPrefilledHost {
-            hostField.setText(next)
-        }
-        lastPrefilledHost = next
-    }
-
     @objc private func connectTapped() {
         view.endEditing(true)
         Task { await attemptConnect() }
@@ -121,7 +97,7 @@ final class ManualConnectViewController: UIViewController {
     private func attemptConnect() async {
         let host = hostField.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !host.isEmpty, let url = URL(string: host), url.scheme != nil, url.host != nil else {
-            showStatus(String(localized: "Enter a valid URL like http://100.x.y.z:4096"), ok: false)
+            showStatus(String(localized: "Enter a valid URL like http://100.x.y.z:4098"), ok: false)
             return
         }
         let password = passwordField.text.isEmpty ? nil : passwordField.text
@@ -129,14 +105,16 @@ final class ManualConnectViewController: UIViewController {
         connectButton.setLoading(true)
         showStatus(String(localized: "Testing connection…"), ok: true)
         let outcome = await ProbeSweep.probe(
-            baseURL: url, password: password, preferring: backend,
+            baseURL: url, password: password, preferring: .claudeCode,
             policy: ProbeSweep.interactivePolicy, retryUnreachable: true)
         connectButton.setLoading(false)
 
         switch outcome {
         case .ok(let detected, let version):
             let name = nameField.text.isEmpty ? (url.host ?? String(localized: "Server")) : nameField.text
-            let profile = ConnectionProfile(id: UUID().uuidString, name: name, backend: detected, baseURL: url)
+            let profile = ConnectionProfile(
+                id: UUID().uuidString, name: name, backend: detected, baseURL: url,
+                username: ProbeSweep.username(for: detected))
             do {
                 try ConnectionController.shared.save(profile, password: password)
                 MidgarLog.info(
@@ -157,7 +135,7 @@ final class ManualConnectViewController: UIViewController {
             Theme.Haptics.error()
         case .notAnAgentServer:
             showStatus(
-                String(localized: "Reachable, but not an opencode, claude-bridge, or omp-bridge server."),
+                String(localized: "Reachable, but no claude-bridge answers there."),
                 ok: false)
             Theme.Haptics.error()
         }

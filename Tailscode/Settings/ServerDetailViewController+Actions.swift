@@ -88,15 +88,12 @@ extension ServerDetailViewController {
         applySnapshot()
     }
 
-    /// The press states its cost first. opencode is handed the ask and forgotten: the connection it
-    /// went over dies with the process it restarted, so the ordinary reconnect — which every screen
-    /// already watches — is what says the machine is back. A bridge waits for its machine to be idle
-    /// and is followed by the driver, which is what the card on this screen draws.
+    /// The press states its cost first. The server waits for its machine to be idle and is
+    /// followed by the driver, which is what the card on this screen draws.
     private func confirmRestart() {
         let alert = UIAlertController(
             title: ServerRestart.confirmTitle(profile.name),
             message: ServerRestart.confirmBody(
-                for: profile.backend,
                 workingTurns: SessionActivity.shared.workingCount(onProfile: profile.id)),
             preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
@@ -109,61 +106,8 @@ extension ServerDetailViewController {
 
     private func restartServer() {
         Theme.Haptics.tap()
-        guard ServerRestart.course(for: profile.backend) == .asked else {
-            let component = UpdateComponent.server(profileID: profile.id)
-            Task { await UpdateMonitor.restart(component) }
-            return
-        }
-        Task { [weak self] in
-            guard let self else { return }
-            guard
-                let backend = (self.backend
-                    ?? ConnectionController.shared.makeBackend(for: self.profile)),
-                let restartable = backend as? any RestartableBackend
-            else { return }
-            do {
-                try await restartable.restart()
-                self.statusText = ServerRestart.underway
-                self.applySnapshot()
-            } catch {
-                self.offerSetup(backend: backend)
-            }
-        }
-    }
-
-    /// A machine set up by hand refuses the restart, and the refusal is the offer: the setup that
-    /// makes it restartable is one press, not a terminal instruction.
-    private func offerSetup(backend: any CodingAgentBackend) {
-        guard let settable = backend as? any ServeManagerBackend else {
-            statusText = ServerRestart.refused(profile.name)
-            applySnapshot()
-            return
-        }
-        let alert = UIAlertController(
-            title: ServerRestart.setupTitle,
-            message: ServerRestart.setupDetail,
-            preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
-        alert.addAction(
-            UIAlertAction(title: ServerRestart.setupAction, style: .default) { [weak self] _ in
-                self?.installSetup(settable)
-            })
-        present(alert, animated: true)
-    }
-
-    private func installSetup(_ settable: any ServeManagerBackend) {
-        statusText = ServerRestart.setupUnderway
-        applySnapshot()
-        Task { [weak self] in
-            guard let self else { return }
-            do {
-                try await settable.installServeManager()
-                self.statusText = ServerRestart.underway
-            } catch {
-                self.statusText = ServerRestart.setupFailedDetail
-            }
-            self.applySnapshot()
-        }
+        let component = UpdateComponent.server(profileID: profile.id)
+        Task { await UpdateMonitor.restart(component) }
     }
 
     private func confirmRemove() {

@@ -162,8 +162,6 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case toasts
     case serverManagement
     case tailnetDiscovery
-    case ompServer
-    case openCodeTwoServer
     case connectDiagnosis
     case reachHelp
     case serverAccess

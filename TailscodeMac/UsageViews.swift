@@ -545,11 +545,11 @@ final class UsagePanelViewController: NSViewController {
         return reports
     }
 
-    /// The doors this Mac can only offer a key for. Offered only where it could matter — an
-    /// opencode server is what fronts these models — so an account that has never touched them
-    /// is not told about them.
+    /// The doors this Mac can only offer a key for. Offered only where it could matter:
+    /// opencode is what fronts these models, so an account that has never touched them is not
+    /// told about them.
     private func offers(reported: Set<String>) -> [QuotaBoard.Offer] {
-        let fronted = ServerDirectory.shared.profiles.contains { $0.backend == .openCode }
+        let fronted = HostedAgentSightings.has(.openCode)
         var out: [QuotaBoard.Offer] = []
         if !reported.contains("deepseek"), fronted || DeepSeekCredentials.hasToken {
             out.append(QuotaBoard.Offer(key: "deepseek", name: Localized.text("DeepSeek")))

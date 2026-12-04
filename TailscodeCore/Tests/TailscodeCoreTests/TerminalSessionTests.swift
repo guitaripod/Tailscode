@@ -130,12 +130,12 @@ import Testing
         session.end()
     }
 
-    @Test func aServerThatHoldsNoShellsSaysWhy() async {
-        let none = session(MockBackend())
-        none.start()
-        #expect(await wait { none.reading.phase == .unavailable(.serverHoldsNone(server: "arch")) })
-        #expect(none.reading.caption.contains("arch does not hold a terminal"))
-        #expect(!none.reading.acceptsInput)
+    @Test func aServerFromBeforeTheTerminalSaysSo() async {
+        let old = session(MockBackend())
+        old.start()
+        #expect(await wait { old.reading.phase == .unavailable(.serverTooOld(server: "arch")) })
+        #expect(old.reading.caption.contains("Update it"))
+        #expect(!old.reading.acceptsInput)
     }
 }
 

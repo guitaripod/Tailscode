@@ -14,7 +14,7 @@ final class ServerEditViewController: UIViewController {
     private let profile: ConnectionProfile
     private let nameField = FormField(title: String(localized: "Name"), placeholder: "homelab")
     private let hostField = FormField(
-        title: String(localized: "Host URL"), placeholder: "http://100.x.y.z:4096",
+        title: String(localized: "Host URL"), placeholder: "http://100.x.y.z:\(HostAddress.bridgePort)",
         keyboard: .URL)
     private let passwordField = FormField(
         title: String(localized: "Password"),
@@ -90,7 +90,7 @@ final class ServerEditViewController: UIViewController {
         let name = nameField.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let host = hostField.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: host), url.host != nil else {
-            showStatus(String(localized: "Enter a valid URL like http://100.x.y.z:4096"), ok: false)
+            showStatus(String(localized: "Enter a valid URL like http://100.x.y.z:4098"), ok: false)
             return
         }
         let password = passwordField.text.isEmpty ? nil : passwordField.text

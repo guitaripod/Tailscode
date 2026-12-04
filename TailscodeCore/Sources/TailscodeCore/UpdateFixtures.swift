@@ -69,9 +69,9 @@ public enum UpdateFixtures {
         ) -> UpdateReading {
             UpdateReadings.server(
                 profileID: profilePrefix + id, title: title,
-                subtitle: "\(agent.displayName) · \(host)", product: UpdateProduct.name(for: agent),
+                subtitle: "\(agent.displayName) · \(host)", product: UpdateProduct.name,
                 outcome: outcome, checkedAt: at ?? now, lastKnown: previous,
-                installCommand: UpdateProduct.updateCommand(for: agent))
+                installCommand: UpdateProduct.updateCommand)
         }
         readings.append(
             UpdateReadings.app(

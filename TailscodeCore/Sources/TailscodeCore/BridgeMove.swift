@@ -144,7 +144,7 @@ public actor BridgeMove {
     public var board: BridgeMoveBoard {
         let now = environment.now()
         let isShown = { (offer: BridgeMoveOffer) in
-            offer.phase != .offered || !self.memory.isDeclined(offer.id, now: now)
+            offer.phase != .offered || !offer.canWait || !self.memory.isDeclined(offer.id, now: now)
         }
         return BridgeMoveBoard(
             offers: offers.filter(isShown), putOff: offers.filter { !isShown($0) }, notices: memory.notices)
@@ -184,6 +184,7 @@ public actor BridgeMove {
     }
 
     public func decline(_ offerID: String) {
+        guard offers.first(where: { $0.id == offerID })?.canWait != false else { return }
         memory.declined[offerID] = environment.now()
         persist()
         publish()
@@ -227,9 +228,12 @@ public actor BridgeMove {
         var open: [BridgeMoveOffer] = []
         for server in servers where AgentChatsGate.isAgentsOwn(server.profile) {
             var partner: BridgeMoveEnvironment.Server?
+            var undecided = false
             for bridge in bridges where partner == nil {
-                if await environment.sameMachine(Self.host(bridge.profile), Self.host(server.profile)) == true {
-                    partner = bridge
+                switch await environment.sameMachine(Self.host(bridge.profile), Self.host(server.profile)) {
+                case true?: partner = bridge
+                case nil: undecided = true
+                case false?: break
                 }
             }
             if let partner {
@@ -237,7 +241,8 @@ public actor BridgeMove {
                     again = true
                     break
                 }
-            } else if !server.resting, let found = await look(server) {
+            } else if !server.resting, var found = await look(server, undecided: undecided) {
+                found.canWait = bridges.contains { !$0.resting }
                 open.append(found)
             }
         }
@@ -274,9 +279,12 @@ public actor BridgeMove {
     /// A saved server of an agent's own with no saved bridge on its machine: a bridge that
     /// answers there without a password is taken, and anything else is an offer. The offer is
     /// one press where the former server still answers and lends a terminal, and the command to
-    /// run on the machine otherwise.
-    private func look(_ server: BridgeMoveEnvironment.Server) async -> BridgeMoveOffer? {
+    /// run on the machine otherwise. While a saved bridge may yet turn out to be on this machine
+    /// (`undecided`: the two addresses cannot be compared now) and the former server is silent,
+    /// nothing is offered: the next pass folds it or offers it.
+    private func look(_ server: BridgeMoveEnvironment.Server, undecided: Bool) async -> BridgeMoveOffer? {
         let former = environment.former(server.profile, await environment.password(server.profile.id))
+        if undecided, await former?.answers() != true { return nil }
         let lendsTerminal = await former?.terminals() != nil
         let candidate = Self.bridgeProfile(replacing: server.profile, port: Self.bridgePort)
         switch await probe(candidate, password: nil) {

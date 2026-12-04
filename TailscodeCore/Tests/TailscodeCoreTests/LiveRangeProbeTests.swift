@@ -15,12 +15,12 @@ struct LiveRangeProbeTests {
         guard let base = env["RANGE_PROBE_BRIDGE"], let session = env["RANGE_PROBE_SESSION"],
             let url = URL(string: base)
         else { return }
-        let backend = ClaudeCodeBackend(config: ServerConfig(baseURL: url))
+        let backend = BridgeBackend(config: ServerConfig(baseURL: url))
         let messages = try await backend.transcript(for: session).messages
         let quota = try await backend.usageQuota()
         let now = Date()
         let model = messages.last(where: { $0.role == .assistant })?.modelID
-        let fill = ContextFill.read(messages: messages, sessionModel: model, catalog: ClaudeCodeBackend.models)
+        let fill = ContextFill.read(messages: messages, sessionModel: model, catalog: BridgeBackend.models)
         print("PROBE messages", messages.count, "model", model ?? "-")
         print("PROBE fill", fill?.badge ?? "-", "window", fill?.window ?? 0)
         let board = RangeBoard.read(

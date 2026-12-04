@@ -19,6 +19,9 @@ public enum ProbeSweep {
         public let outcome: ConnectionProbe.Outcome
     }
 
+    /// The name the one server is signed in to under.
+    public static let bridgeUsername = "claude"
+
     public static func username(for backend: AgentType) -> String {
         switch backend {
         case .openCode: return "opencode"

@@ -24,9 +24,6 @@ extension ServerDetailViewController {
         if let access = ServerAccessReading.line(serverAccess) {
             info.append(.value(label: String(localized: "Access"), value: access))
         }
-        if let modelCount {
-            info.append(.value(label: String(localized: "Models"), value: String(modelCount)))
-        }
         if let sessionCount {
             info.append(.value(label: String(localized: "Sessions"), value: String(sessionCount)))
         }
@@ -102,7 +99,6 @@ extension ServerDetailViewController {
         statusText = String(localized: "Checking…")
         sessionCount = nil
         serverVersion = nil
-        modelCount = nil
         applySnapshot()
         let policy = ConnectionPolicy(requestTimeout: .seconds(8), resourceTimeout: .seconds(12))
         guard let backend = ConnectionController.shared.makeBackend(for: profile, policy: policy)
@@ -124,9 +120,6 @@ extension ServerDetailViewController {
             sessionCount = (try? await backend.listAllSessions(knownDirectories: []))?.count
             if !isDemo {
                 turnWaitAvailability = .from(await backend.turnWaitSupport(), agent: profile.backend)
-            }
-            if profile.backend == .openCode {
-                modelCount = try? await backend.availableModels().count
             }
             await loadMachine(from: backend)
             if profile.backend == .claudeCode, !isDemo {

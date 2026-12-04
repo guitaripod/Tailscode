@@ -89,9 +89,6 @@ final class ServersWindow: NSWindowController {
     private var isProbing = false
     private let nameField = NSTextField()
     private let passwordField = NSSecureTextField()
-    private let claudeRadio = NSButton(radioButtonWithTitle: "claude-bridge · 4098", target: nil, action: nil)
-    private let opencodeRadio = NSButton(radioButtonWithTitle: "opencode · 4096", target: nil, action: nil)
-    private let ompRadio = NSButton(radioButtonWithTitle: "oh-my-pi · 4099", target: nil, action: nil)
 
     init(onChanged: @escaping @MainActor () -> Void) {
         self.onChanged = onChanged
@@ -211,16 +208,6 @@ final class ServersWindow: NSWindowController {
             "Tailnet address — 100.x.y.z, name.tailnet.ts.net, host:port")
         nameField.placeholderString = Localized.text("Label (optional)")
         passwordField.placeholderString = Localized.text("Password")
-        claudeRadio.target = self
-        claudeRadio.action = #selector(agentPicked)
-        opencodeRadio.target = self
-        opencodeRadio.action = #selector(agentPicked)
-        ompRadio.target = self
-        ompRadio.action = #selector(agentPicked)
-        claudeRadio.state = .on
-        let kindRow = NSStackView(views: [claudeRadio, opencodeRadio, ompRadio, Self.spacer()])
-        kindRow.orientation = .horizontal
-        kindRow.spacing = MacTheme.Spacing.s
 
         applyTheme()
 
@@ -254,7 +241,7 @@ final class ServersWindow: NSWindowController {
         let column = FillingStack(views: [
             listHeader, listColumn, tailnetHeader, tailnetRow, tailnetRemedy, addHeader,
             addMachineRow, addMachineDetail, addressField, nameField, passwordField, passwordHint,
-            kindRow, statusLabel, diagnosisSlot, actions,
+            statusLabel, diagnosisSlot, actions,
         ])
         column.spacing = MacTheme.Spacing.m
         column.setCustomSpacing(MacTheme.Spacing.xs, after: addMachineRow)
@@ -266,12 +253,6 @@ final class ServersWindow: NSWindowController {
         column.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
         contentColumn = column
         return MacDialogs.scrollColumn(holding: column)
-    }
-
-    @objc private func agentPicked(_ sender: NSButton) {
-        for radio in [claudeRadio, opencodeRadio, ompRadio] {
-            radio.state = radio === sender ? .on : .off
-        }
     }
 
     @objc private func closeWindow() {
@@ -290,10 +271,55 @@ final class ServersWindow: NSWindowController {
             return
         }
         for profile in profiles {
-            listColumn.addArrangedSubview(
-                ServerDirectory.shared.isResting(profile.id) ? makeRestingRow(profile) : makeRow(profile))
+            listColumn.addArrangedSubview(row(for: profile))
         }
         if window?.isVisible == true { capabilityViews.forEach { $0.start() } }
+    }
+
+    private func row(for profile: ConnectionProfile) -> NSView {
+        if profile.isFormer { return makeFormerRow(profile) }
+        return ServerDirectory.shared.isResting(profile.id) ? makeRestingRow(profile) : makeRow(profile)
+    }
+
+    /// A saved entry that still names a former server (`opencode serve`, omp-bridge): not
+    /// connected, with the move to one server one press away, or removed.
+    private func makeFormerRow(_ profile: ConnectionProfile) -> NSView {
+        let icon = NSImageView()
+        icon.image = NSImage(
+            systemSymbolName: MacTheme.brandSymbol(profile.backend),
+            accessibilityDescription: ServerLabel.agent(profile.backend))?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold))
+        icon.contentTintColor = .secondaryLabelColor
+        icon.setContentHuggingPriority(.required, for: .horizontal)
+        let title = NSTextField(labelWithString: profile.name)
+        title.font = MacTheme.Ramp.font(.cardTitle)
+        title.textColor = .secondaryLabelColor
+        title.lineBreakMode = .byTruncatingTail
+        title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let detail = MacDialogs.detailLabel(BridgeMoveReading.formerLine, wraps: true)
+
+        let lines = FillingStack(views: [title, detail])
+        lines.orientation = .vertical
+        lines.alignment = .leading
+        lines.spacing = 2
+        if let offer = BridgeMoveDesk.shared.board.offer(for: profile.id) {
+            lines.addArrangedSubview(
+                makeInlineButton(BridgeMoveReading.title(offer)) {
+                    BridgeMoveDesk.shared.reoffer(profile.id)
+                    (NSApp.delegate as? AppDelegate)?.main?.window?.makeKeyAndOrderFront(nil)
+                })
+        }
+
+        let remove = NSButton(title: Localized.text("Remove"), target: self, action: #selector(removeTapped))
+        remove.bezelStyle = .inline
+        remove.identifier = NSUserInterfaceItemIdentifier(profile.id)
+        remove.setContentHuggingPriority(.required, for: .horizontal)
+
+        let row = NSStackView(views: [icon, lines, Self.spacer(), remove])
+        row.orientation = .horizontal
+        row.alignment = .top
+        row.spacing = MacTheme.Spacing.s
+        return row
     }
 
     /// A claude-bridge row's embedded software card is floored to a real width below: every label
@@ -341,15 +367,8 @@ final class ServersWindow: NSWindowController {
         machine.onOpenScheduled = { [weak self] id in self?.onOpenScheduled?(id) }
         machine.onToast = { [weak self] text in self?.onToast?(text) }
         lines.addArrangedSubview(machine)
-        if let offer = BridgeMoveDesk.shared.board.offer(for: profile.id) {
-            lines.addArrangedSubview(
-                makeInlineButton(BridgeMoveReading.title(offer)) {
-                    BridgeMoveDesk.shared.reoffer(profile.id)
-                    (NSApp.delegate as? AppDelegate)?.main?.window?.makeKeyAndOrderFront(nil)
-                })
-        }
 
-        if profile.backend == .claudeCode {
+        do {
             let card = UpdateCardView(style: .embedded)
             card.widthAnchor.constraint(greaterThanOrEqualToConstant: 320).isActive = true
             card.onAction = { [weak self] action in
@@ -457,12 +476,8 @@ final class ServersWindow: NSWindowController {
         return row
     }
 
-    /// The press states its cost first. opencode is handed the ask and forgotten: the connection it
-    /// went over dies with the process it restarted, so the reconnect every screen already watches
-    /// is what says the machine is back. A machine set up by hand refuses the restart, and the
-    /// refusal is the offer: the setup that makes it restartable is one press, not a terminal
-    /// instruction. A bridge waits for its machine to be idle and is followed by the driver, which
-    /// the update window draws.
+    /// The press states its cost first. The server waits for its machine to be idle and is
+    /// followed by the driver, which the update window draws.
     @objc private func restartTapped(_ sender: NSButton) {
         guard let id = sender.identifier?.rawValue,
             let profile = ServerDirectory.shared.savedProfiles.first(where: { $0.id == id })
@@ -470,74 +485,17 @@ final class ServersWindow: NSWindowController {
         MacDialogs.confirm(
             on: window,
             title: ServerRestart.confirmTitle(profile.name),
-            body: ServerRestart.confirmBody(
-                for: profile.backend, workingTurns: workingTurns?(profile.id) ?? 0),
+            body: ServerRestart.confirmBody(workingTurns: workingTurns?(profile.id) ?? 0),
             confirmLabel: ServerRestart.action
         ) { [weak self] in
-            guard ServerRestart.course(for: profile.backend) == .asked else {
-                self?.setStatus(ServerRestart.underway)
-                Task { await MacUpdateWatch.shared.restart(.server(profileID: profile.id)) }
-                return
-            }
-            Task { [weak self] in
-                guard
-                    let backend = ServerDirectory.shared.backend(for: profile),
-                    let restartable = backend as? any RestartableBackend
-                else { return }
-                do {
-                    try await restartable.restart()
-                    self?.setStatus(ServerRestart.underway)
-                } catch {
-                    self?.offerSetup(name: profile.name, backend: backend)
-                }
-            }
-        }
-    }
-
-    private func offerSetup(name: String, backend: any CodingAgentBackend) {
-        guard let settable = backend as? any ServeManagerBackend else {
-            MacDialogs.confirm(
-                on: window,
-                title: ServerRestart.refusedTitle,
-                body: ServerRestart.refused(name),
-                confirmLabel: Localized.text("OK"),
-                destructive: false
-            ) {}
-            return
-        }
-        MacDialogs.confirm(
-            on: window,
-            title: ServerRestart.setupTitle,
-            body: ServerRestart.setupDetail,
-            confirmLabel: ServerRestart.setupAction,
-            destructive: false
-        ) {
-            Task {
-                do {
-                    try await settable.installServeManager()
-                    MacDialogs.confirm(
-                        on: self.window,
-                        title: ServerRestart.setupUnderway,
-                        body: Localized.text("%@ is restarting with its new setup.", name),
-                        confirmLabel: Localized.text("OK"),
-                        destructive: false
-                    ) {}
-                } catch {
-                    MacDialogs.confirm(
-                        on: self.window,
-                        title: ServerRestart.setupFailedTitle,
-                        body: ServerRestart.setupFailedDetail,
-                        confirmLabel: Localized.text("OK"),
-                        destructive: false
-                    ) {}
-                }
-            }
+            self?.setStatus(ServerRestart.underway)
+            Task { await MacUpdateWatch.shared.restart(.server(profileID: profile.id)) }
         }
     }
 
     @objc private func removeTapped(_ sender: NSButton) {
         guard let id = sender.identifier?.rawValue,
-            let profile = ServerDirectory.shared.profiles.first(where: { $0.id == id })
+            let profile = ServerDirectory.shared.savedProfiles.first(where: { $0.id == id })
         else { return }
         MacDialogs.confirm(
             on: window,
@@ -567,17 +525,13 @@ final class ServersWindow: NSWindowController {
             password = pasted
             passwordField.stringValue = pasted
         }
-        let backend: AgentType =
-            opencodeRadio.state == .on
-            ? .openCode : (ompRadio.state == .on ? .omp : .claudeCode)
 
         guard !raw.isEmpty else {
             setStatus(Localized.text("Type the server's tailnet address first."))
             return
         }
         guard
-            case .address(let address) = HostAddress.read(
-                raw, defaultPort: HostAddress.port(for: backend))
+            case .address(let address) = HostAddress.read(raw, defaultPort: HostAddress.bridgePort)
         else {
             setStatus(Localized.text("“%@” does not read as an address.", raw))
             return
@@ -588,7 +542,7 @@ final class ServersWindow: NSWindowController {
         setProbing(true)
         Task { [weak self] in
             let result = await FirstRunEnvironment.liveProbe(
-                address, password.isEmpty ? nil : password, backend, true)
+                address, password.isEmpty ? nil : password, .claudeCode, true)
             guard let self else { return }
             defer { self.setProbing(false) }
             guard case .ok(let agent, let version) = result.outcome else {
@@ -699,7 +653,7 @@ final class ServersWindow: NSWindowController {
             remembered
             ?? UpdateReading(
                 component: component, title: profile.name, installed: .unknown,
-                verdict: .unverified(.neverChecked), product: UpdateProduct.name(for: profile.backend))
+                verdict: .unverified(.neverChecked), product: UpdateProduct.name)
         let snapshot = MacUpdateWatch.shared.snapshot
         #if DEBUG
             if remembered == nil, let settled = Self.stagedCurrent(profile) {
@@ -718,14 +672,14 @@ final class ServersWindow: NSWindowController {
         /// asked would draw a spinner that never resolves; the picture shows the settled answer instead.
         private static func stagedCurrent(_ profile: ConnectionProfile) -> UpdateReading? {
             guard CommandLine.arguments.contains("--shot-live") else { return nil }
-            let version = profile.backend == .openCode ? "0.9.4" : "1.2.0"
+            let version = "1.2.0"
             return UpdateReading(
                 component: .server(profileID: profile.id), title: profile.name,
                 installed: VersionFact(text: version, provenance: .serverReported),
                 verdict: .current(
                     checkedAt: Date(),
                     against: VersionFact(text: version, provenance: .gitHubRelease)),
-                product: UpdateProduct.name(for: profile.backend))
+                product: UpdateProduct.name)
         }
     #endif
 

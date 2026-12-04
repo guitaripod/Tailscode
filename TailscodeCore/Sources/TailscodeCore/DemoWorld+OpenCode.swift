@@ -20,27 +20,33 @@ extension DemoWorld {
             AgentSession(
                 id: "demo-o1", agentType: .openCode, title: "Refactor the auth module to async/await",
                 directory: "/home/demo/dev/acme-api", createdAt: ago(13_200), updatedAt: ago(540),
-                model: "gpt-5.1-codex", reasoningEffort: "high"),
+                model: "gpt-5.1-codex", reasoningEffort: "high",
+                agentID: "opencode", agentName: "opencode"),
             AgentSession(
                 id: "demo-o2", agentType: .openCode, title: "Ship the pricing page A/B test",
                 directory: "/home/demo/dev/acme-web", createdAt: ago(11_400), updatedAt: ago(10_200),
-                model: "ollama/qwen3:14b", reasoningEffort: "think"),
+                model: "ollama/qwen3:14b", reasoningEffort: "think",
+                agentID: "opencode", agentName: "opencode"),
             AgentSession(
                 id: "demo-o3", agentType: .openCode, title: "Hunt the memory leak in ImagePipeline",
                 directory: "/home/demo/dev/acme-ios", createdAt: ago(94_000), updatedAt: ago(90_000),
-                model: "gemini-3-pro"),
+                model: "gemini-3-pro",
+                agentID: "opencode", agentName: "opencode"),
             AgentSession(
                 id: "demo-o4", agentType: .openCode, title: "Write the v2.3 release notes",
                 directory: "/home/demo/dev/acme-api", createdAt: ago(267_000), updatedAt: ago(266_000),
-                model: "ollama/glm-4.7-air:latest"),
+                model: "ollama/glm-4.7-air:latest",
+                agentID: "opencode", agentName: "opencode"),
             AgentSession(
                 id: "demo-o5", agentType: .openCode, title: "What's eating my GPU memory?",
                 directory: "/home/demo", createdAt: ago(2_700), updatedAt: ago(2_400),
-                model: "qwen3-coder-30b-a3b"),
+                model: "qwen3-coder-30b-a3b",
+                agentID: "opencode", agentName: "opencode"),
             AgentSession(
                 id: carriedSessionID, agentType: .openCode, title: "Add the jitter bound test",
                 directory: "/home/demo/dev/acme-api", createdAt: ago(1_500), updatedAt: ago(1_200),
-                model: "qwen3.6-27b"),
+                model: "qwen3.6-27b",
+                agentID: "opencode", agentName: "opencode"),
         ],
         models: [
             ModelInfo(id: "claude-sonnet-5", name: "Sonnet 5", providerID: "anthropic"),
@@ -64,14 +70,14 @@ extension DemoWorld {
                 contextWindow: 131_072),
         ],
         defaultModelID: "claude-sonnet-5",
-        health: ServerHealth(healthy: true, version: "0.9.4"),
+        health: ServerHealth(healthy: true, version: "1.49.0"),
         capabilities: BackendCapabilities(
             supportsFileBrowsing: true, supportsDiffs: true, supportsPermissions: true,
             supportsMultipleSessions: true, supportsModelSelection: true, supportsAttachments: true,
             supportsReasoningEffort: true, supportsClearing: false, supportsForking: false,
             supportsAbort: true, supportsSessionUsage: true, supportsUsageAnalytics: true,
             supportsQuestions: true, supportsRenaming: true, supportsSubagents: false,
-            supportsCommands: true, supportsRevert: true),
+            supportsCommands: true, supportsRevert: true, supportsTerminals: true),
         sessionUsage: AgentUsage(costUSD: 0.42, tokens: 18_431),
         analytics: demoLocalAnalytics(),
         fileTree: [
@@ -109,7 +115,19 @@ extension DemoWorld {
             commits: [
                 ("Take the mutex out of the token refresh", "you", 5_400),
                 ("Name the context every handler is given", "you", 40_000),
-            ]))
+            ]),
+        terminals: homelabTerminal)
+
+    /// What the homelab's shell knows: enough to type into on camera.
+    static let homelabTerminal = MockTerminalWorld(
+        directory: "/home/demo/dev/acme-api",
+        files: ["cmd", "internal", "go.mod", "README.md"],
+        answers: [
+            "git status":
+                "On branch \u{1b}[32masync-auth\u{1b}[0m\nChanges not staged for commit:\n\t\u{1b}[31mmodified:   internal/auth/session.go\u{1b}[0m\n\t\u{1b}[31mmodified:   internal/auth/token.go\u{1b}[0m",
+            "go test ./internal/auth/...":
+                "\u{1b}[32mok\u{1b}[0m  \tacme-api/internal/auth\t0.214s",
+        ])
 
     private static var openCodeRefactorScript: [MockScriptStep] {
         [

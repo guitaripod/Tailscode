@@ -5,8 +5,6 @@ import Foundation
 public enum TerminalUnavailable: Sendable, Equatable {
     /// This copy of the app was built without the terminal engine.
     case noEngine
-    /// The server is a kind that holds no shells.
-    case serverHoldsNone(server: String)
     /// The server's bridge is older than the terminal.
     case serverTooOld(server: String)
 
@@ -14,10 +12,6 @@ public enum TerminalUnavailable: Sendable, Equatable {
         switch self {
         case .noEngine:
             return Localized.text("This build of Tailscode was made without its terminal.")
-        case .serverHoldsNone(let server):
-            return Localized.text(
-                "%@ does not hold a terminal. A shell opens beside a chat on a claude-bridge or omp-bridge server.",
-                server)
         case .serverTooOld(let server):
             return Localized.text(
                 "%@ is running a bridge from before the terminal. Update it and a shell opens here.", server)
@@ -293,13 +287,12 @@ public final class TerminalSession: @unchecked Sendable {
 
     private func hosting() async -> (any TerminalHostingBackend)? {
         guard let hosting = backend as? any TerminalHostingBackend else {
-            set(.unavailable(.serverHoldsNone(server: target.server)))
+            set(.unavailable(.serverTooOld(server: target.server)))
             return nil
         }
         if !backend.capabilities.supportsTerminals { _ = try? await backend.health() }
         guard backend.capabilities.supportsTerminals else {
-            let bridge = backend.agentType == .claudeCode || backend.agentType == .omp
-            set(.unavailable(bridge ? .serverTooOld(server: target.server) : .serverHoldsNone(server: target.server)))
+            set(.unavailable(.serverTooOld(server: target.server)))
             return nil
         }
         return hosting

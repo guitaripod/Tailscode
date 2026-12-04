@@ -73,8 +73,8 @@ public final class UpdateDriver: @unchecked Sendable {
         }
 
         public var component: UpdateComponent { .server(profileID: profileID) }
-        public var product: String { UpdateProduct.name(for: agent) }
-        public var updateCommand: String { UpdateProduct.updateCommand(for: agent) }
+        public var product: String { UpdateProduct.name }
+        public var updateCommand: String { UpdateProduct.updateCommand }
     }
 
     /// What a client supplies: its machines, its own app's check, and — for tests — a clock.
@@ -309,9 +309,9 @@ public final class UpdateDriver: @unchecked Sendable {
 
     /// Starts every server over, all at once: a bridge holds its own restart until its machine is
     /// idle and that wait can last hours, so taking them one at a time would leave the last server
-    /// waiting on the first. Each bridge is followed like any other restart; opencode cannot wait
-    /// for a quiet moment and is asked at once. Answers the titles of the servers that could not be
-    /// asked, in the order they are configured, so a surface can say which one did not go.
+    /// waiting on the first. Each is followed like any other restart. Answers the titles of the
+    /// servers that could not be asked, in the order they are configured, so a surface can say
+    /// which one did not go.
     @discardableResult
     public func restartEverything() async -> [String] {
         let machines = await environment.machines()
@@ -344,30 +344,9 @@ public final class UpdateDriver: @unchecked Sendable {
         return refused.sorted { $0.index < $1.index }.map(\.title)
     }
 
-    /// One server started over by the course its kind takes, and whether it could be asked.
+    /// One server started over, and whether it could be asked.
     private func restarted(_ machine: Machine) async -> Bool {
-        switch ServerRestart.course(for: machine.agent) {
-        case .asked:
-            return await ask(machine)
-        case .followed:
-            let reading = await follow(machine, press: .restart).value
-            return Self.restartWent(reading)
-        }
-    }
-
-    /// opencode's restart is handed over and forgotten: the connection the ask went over dies with
-    /// the process, so there is nothing to follow and the ordinary reconnect says it is back.
-    private func ask(_ machine: Machine) async -> Bool {
-        guard let restartable = await machine.backend() as? any RestartableBackend else {
-            return false
-        }
-        guard case .success? = await attempt(environment.timing.requestTimeout, {
-            try await restartable.restart()
-        }) else {
-            environment.log("\(machine.profileID.prefix(8)) could not be asked to restart")
-            return false
-        }
-        return true
+        Self.restartWent(await follow(machine, press: .restart).value)
     }
 
     /// Whether the last word on a followed restart is one that went. A machine still holding its

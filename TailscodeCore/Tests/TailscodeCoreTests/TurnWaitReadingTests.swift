@@ -20,16 +20,6 @@ struct TurnWaitReadingTests {
         let claude = TurnWaitAvailability.serverTooOld(product: "claude-bridge")
         #expect(claude.sentence == "Update claude-bridge to be told when a turn ends while Tailscode is closed.")
         #expect(!claude.canWait)
-
-        let omp = TurnWaitAvailability.serverTooOld(product: "omp-bridge")
-        #expect(omp.sentence == "Update omp-bridge to be told when a turn ends while Tailscode is closed.")
-    }
-
-    @Test("opencode 1.x reads as a generation gap, not blame")
-    func openCodeGeneration() {
-        let reading = TurnWaitAvailability.openCodeGeneration
-        #expect(reading.sentence == "opencode 1.x can't be waited on. opencode 2 can.")
-        #expect(!reading.canWait)
     }
 
     @Test("an unasked server says it hasn't been checked, never guesses")
@@ -51,8 +41,7 @@ struct TurnWaitReadingTests {
     @Test("every state but waits refuses to arm")
     func onlyWaitsCanWait() {
         let all: [TurnWaitAvailability] = [
-            .waits, .serverTooOld(product: "claude-bridge"), .openCodeGeneration, .unreachable,
-            .unknown,
+            .waits, .serverTooOld(product: "claude-bridge"), .unreachable, .unknown,
         ]
         #expect(all.filter(\.canWait) == [.waits])
     }

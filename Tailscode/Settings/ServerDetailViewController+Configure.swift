@@ -270,7 +270,7 @@ extension ServerDetailViewController {
             ?? UpdateReading(
                 component: component, title: profile.name, installed: .unknown,
                 verdict: .unverified(.neverChecked),
-                product: UpdateProduct.name(for: profile.backend))
+                product: UpdateProduct.name)
         cell.card.apply(
             UpdateCard(
                 reading, acknowledged: UpdateLedger.isAcknowledged(reading),

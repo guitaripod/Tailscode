@@ -440,7 +440,7 @@ final class DiscoveryViewController: UIViewController {
                 String(localized: "Scanned \(count) devices.") + "\n"
                 + String(
                     localized:
-                        "No opencode, Claude Code, or Oh My Pi servers found.\nMake sure the servers are running and listening on ports 4096/4098/4099."
+                        "No server found on these devices.\nMake sure the machine is awake and its server is running."
                 )
             if skippedDeviceCount > 0 {
                 text +=

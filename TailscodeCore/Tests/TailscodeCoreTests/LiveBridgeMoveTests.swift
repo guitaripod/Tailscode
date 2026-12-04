@@ -164,13 +164,14 @@ final class LiveMove: @unchecked Sendable {
     /// the bridge shows are taken: an agent's own server also lists the ones the bridge's
     /// readiness check made and the ones a subagent ran in, which nobody pins.
     func seed() async throws -> [String] {
-        let direct = own.makeBackend(password: ownPassword, features: nil)
-        let hosted = bridge.makeBackend(password: bridgePassword, features: [ClientFeatures.agentSessions])
+        let direct = try #require(own.formerServer(password: ownPassword))
+        let hosted = try #require(
+            bridge.makeBackend(password: bridgePassword, features: [ClientFeatures.agentSessions]))
         let agentID = own.backend.hostedID ?? ""
         let former = (try? await (hosted as? any MachineAgentHosting)?.formerIDs(of: agentID)) ?? [:]
         let shown = Set(try await hosted.listSessions().filter { $0.agentID == agentID }.map(\.id))
-        let listed = try await direct.listSessions().sorted { $0.updatedAt > $1.updatedAt }
-        let chats = listed.map(\.id).filter { shown.contains(former[$0] ?? $0) }.prefix(2)
+        let listed = try await direct.newestChats(BridgeMove.sample)
+        let chats = listed.filter { shown.contains(former[$0] ?? $0) }.prefix(2)
         print("live move: \(listed.count) chats on the agent's own server, \(shown.count) of the agent's on the bridge")
         try #require(chats.count == 2, "the bridge shows fewer than two of the agent's chats")
         SessionPinStore.adopt(order: ["own/\(chats[0])"], stamps: ["own/\(chats[0])": 10])
@@ -189,8 +190,8 @@ final class LiveMove: @unchecked Sendable {
         #expect(DraftStore.text(for: .chat(profileID: profileID, sessionID: drafted)) == "half a thought")
         let now = try #require(profile(profileID))
         let password = lock.withLock { passwords[profileID] }
-        let listed = try await now.makeBackend(password: password, features: [ClientFeatures.agentSessions])
-            .listSessions()
+        let backend = try #require(now.makeBackend(password: password, features: [ClientFeatures.agentSessions]))
+        let listed = try await backend.listSessions()
         for id in [pinned, drafted] {
             let chat = try #require(listed.first { $0.id == id }, "the bridge does not list \(id)")
             #expect(chat.agentID == own.backend.hostedID)

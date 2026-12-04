@@ -16,7 +16,7 @@ extension DeviceStores {
       guard let url = env["TAILSCODE_LIVE_BRIDGE"].flatMap(URL.init(string:)),
         let password = env["TAILSCODE_LIVE_PASSWORD"]
       else { return nil }
-      return ClaudeCodeBackend(
+      return BridgeBackend(
         config: ServerConfig(
           baseURL: url, credentials: BasicCredentials(username: "claude", password: password)))
     }
@@ -104,60 +104,6 @@ extension DeviceStores {
         target, SessionMarkChange(archived: false, at: now.addingTimeInterval(1)))
     }
 
-    @Test("A look at an opencode chat on this machine is kept by its bridge and read back elsewhere")
-    func foreignReadRoundTrip() async throws {
-      guard let mine = Self.backend() else { return }
-      clean()
-      MarkKeepers.forgetAllForTesting()
-      let opencode = MockBackend(agentType: .openCode, script: [])
-      let resolve: SessionMarkSync.BackendFor = { $0 == "live" ? mine : opencode }
-      let chat = "ses_live_\(UUID().uuidString.prefix(8))"
-      let moved = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down) - 60)
-      let foreign = SessionEntry(
-        profileID: "oc", profileName: "scratch", host: "127.0.0.1", backendType: .openCode,
-        session: AgentSession(
-          id: chat, agentType: .openCode, title: "An opencode chat",
-          createdAt: moved.addingTimeInterval(-600), updatedAt: moved))
-      SessionMarks.reconcile(with: try await entries(mine) + [foreign])
-      #expect(await MarkKeepers.keeper(for: "oc") == "live")
-
-      SessionSeenStore.markSeen(chat)
-      #expect(MarkIntentStore.all().first { $0.sessionID == chat }?.profileID == "oc")
-      #expect(await SessionMarkSync.drain(backendFor: resolve))
-      #expect(MarkIntentStore.all().isEmpty)
-      let kept = try #require(try await mine.readMarks(of: [chat])[chat])
-      #expect(kept >= moved)
-
-      UserDefaults.standard.removeObject(forKey: SessionSeenStore.seenKey)
-      UserDefaults.standard.set(moved.timeIntervalSince1970 - 3600, forKey: SessionSeenStore.baselineKey)
-      #expect(SessionSeenStore.unreadEvaluator()(chat, moved))
-      try await Task.sleep(for: .seconds(MarkIntentStore.settling + 0.5))
-      await SessionMarkSync.lookUp([chat: moved], of: "oc", backendFor: resolve)
-      #expect(!SessionSeenStore.unreadEvaluator()(chat, moved))
-
-      SessionSeenStore.markUnread(chat, updatedAt: moved)
-      #expect(await SessionMarkSync.drain(backendFor: resolve))
-      let aside = try #require(try await mine.readMarks(of: [chat])[chat])
-      #expect(aside < moved)
-      UserDefaults.standard.removeObject(forKey: SessionSeenStore.seenKey)
-      try await Task.sleep(for: .seconds(MarkIntentStore.settling + 0.5))
-      await SessionMarkSync.lookUp([chat: moved], of: "oc", backendFor: resolve)
-      #expect(SessionSeenStore.unreadEvaluator()(chat, moved))
-      #expect(MarkIntentStore.all().isEmpty)
-      clean()
-    }
-
-    @Test("A bridge too old to keep looks for others is read as keeping none")
-    func oldBridgeRefusesLookups() async throws {
-      guard Self.backend() != nil else { return }
-      let stale = OldBridge()
-      do {
-        _ = try await stale.backend.readMarks(of: ["ses_x"])
-        Issue.record("an old bridge's 404 must read as unsupported")
-      } catch AgentError.unsupported {
-      }
-    }
-
     private func withDeadline<T: Sendable>(
       seconds: Double, _ work: @escaping @Sendable () async -> T?
     ) async throws -> T? {
@@ -173,15 +119,4 @@ extension DeviceStores {
       }
     }
   }
-}
-
-/// A bridge older than marks protocol 2: a route it never had answers 404.
-private struct OldBridge {
-  let backend = ClaudeCodeBackend(
-    config: ServerConfig(
-      baseURL: URL(string: ProcessInfo.processInfo.environment["TAILSCODE_LIVE_BRIDGE"]!)!
-        .appendingPathComponent("no-such-prefix"),
-      credentials: BasicCredentials(
-        username: "claude",
-        password: ProcessInfo.processInfo.environment["TAILSCODE_LIVE_PASSWORD"] ?? "")))
 }

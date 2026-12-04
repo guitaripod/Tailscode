@@ -39,7 +39,7 @@ final class UsagePanel: @unchecked Sendable {
             gtk_window_present(ptr(held))
             return
         }
-        let fronted = await ServerDirectory.shared.profiles().contains { $0.backend == .openCode }
+        let fronted = HostedAgentSightings.has(.openCode)
         let parentHold = parent.map { Gtk.WeakWidget($0) }
         Gtk.onMain {
             let panel = UsagePanel(
@@ -110,9 +110,7 @@ final class UsagePanel: @unchecked Sendable {
         let refresh = self.refresh
         Task.detached { [weak self] in
             let fresh = await refresh()
-            let fronted = await ServerDirectory.shared.profiles().contains {
-                $0.backend == .openCode
-            }
+            let fronted = HostedAgentSightings.has(.openCode)
             Gtk.onMain { [weak self] in
                 guard let self else { return }
                 if !fresh.isEmpty { self.quotas = fresh }

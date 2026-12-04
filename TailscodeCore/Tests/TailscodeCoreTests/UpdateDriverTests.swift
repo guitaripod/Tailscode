@@ -484,17 +484,6 @@ extension DeviceStores {
         #expect(card.primary?.kind == .invitation(.copyCommand(BridgeInstall.installCommand)))
     }
 
-    @Test func opencodeIsHandedItsOwnCommand() {
-        let reading = UpdateReadings.server(
-            profileID: "p", title: "box", subtitle: nil, product: "opencode",
-            outcome: .notSelfUpdating(version: "1.2.3", why: "opencode updates itself."),
-            checkedAt: now, installCommand: UpdateProduct.updateCommand(for: .openCode))
-        let card = UpdateCard(reading, now: now)
-        #expect(card.headline == "Can't update from here")
-        #expect(card.versionLine == "opencode 1.2.3")
-        #expect(card.primary?.kind == .invitation(.copyCommand("opencode upgrade")))
-    }
-
     @Test func versionsReadAsReleases() {
         #expect(VersionLabel.short("1.9.2-1-ge877732") == "1.9.2+1")
         #expect(VersionLabel.short("v1.10.0") == "1.10.0")

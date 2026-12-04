@@ -387,29 +387,17 @@ final class AppCoordinator: NSObject {
             if known.contains(url) {
                 MidgarLog.info("seed skipped — \(host) is already saved", category: .connection)
             } else {
-                seed(
-                    id: "debug", url: url, backend: Self.debugBackend(env["TAILSCODE_BACKEND"]),
-                    password: env["TAILSCODE_PASSWORD"])
+                seed(id: "debug", url: url, password: env["TAILSCODE_PASSWORD"])
             }
 
             if let extra = env["TAILSCODE_HOST2"], let url2 = URL(string: extra), !known.contains(url2) {
-                seed(
-                    id: "debug2", url: url2, backend: Self.debugBackend(env["TAILSCODE_BACKEND2"]),
-                    password: env["TAILSCODE_PASSWORD2"])
+                seed(id: "debug2", url: url2, password: env["TAILSCODE_PASSWORD2"])
             }
         }
 
-        private static func debugBackend(_ value: String?) -> AgentType {
-            switch value {
-            case "claude": return .claudeCode
-            case "omp": return .omp
-            default: return .openCode
-            }
-        }
-
-        private func seed(id: String, url: URL, backend: AgentType, password: String?) {
+        private func seed(id: String, url: URL, password: String?) {
             let name = url.host ?? id
-            let profile = ConnectionProfile(id: id, name: name, backend: backend, baseURL: url)
+            let profile = ConnectionProfile(id: id, name: name, backend: .claudeCode, baseURL: url)
             ConnectionController.shared.setOverridePassword(password, for: id)
             do {
                 try ConnectionController.shared.save(profile, password: password, makeActive: id == "debug")

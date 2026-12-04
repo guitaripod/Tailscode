@@ -33,11 +33,6 @@ extension QuickAskPanel {
     /// pays nothing for it.
     func raiseTerminal() {
         guard !terminalUp else { return }
-        guard targetServer.backend != .openCode else {
-            setStatus(
-                Localized.text("%@ does not hold a terminal.", targetServer.name), tone: .failure)
-            return
-        }
         guard let backend = ServerDirectory.shared.backend(for: targetServer) else {
             setStatus(
                 Localized.text("%@ is not connected.", targetServer.name), tone: .failure)
@@ -72,16 +67,9 @@ extension QuickAskPanel {
         animateTerminal(to: 0, open: false)
     }
 
-    /// The aim moved while the shell was up: the drawer walks to the machine now aimed at, and a
-    /// machine that holds no shell puts it away rather than leaving another machine's shell in
-    /// front of a question aimed elsewhere.
+    /// The aim moved while the shell was up: the drawer walks to the machine now aimed at.
     func refreshTerminalAim() {
-        terminalChip.isHidden = targetServer.backend == .openCode
         guard terminalUp else { return }
-        guard targetServer.backend != .openCode else {
-            lowerTerminal()
-            return
-        }
         guard let backend = ServerDirectory.shared.backend(for: targetServer) else { return }
         terminalDrawer?.show(
             profileID: targetServer.id, server: targetServer.name, backend: backend)

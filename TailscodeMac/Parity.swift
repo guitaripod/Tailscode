@@ -177,8 +177,6 @@ enum ParityManifest {
         case .range: return .implemented("RangePanelViewController")
         case .toasts: return .implemented("ToastPresenter")
         case .serverManagement: return .implemented("ServersWindow")
-        case .ompServer: return .implemented("ompRadio")
-        case .openCodeTwoServer: return .implemented("ServerPasswordRule")
         case .tailnetDiscovery:
             return .varies(
                 direct: .implemented("DiscoveryPanel"),

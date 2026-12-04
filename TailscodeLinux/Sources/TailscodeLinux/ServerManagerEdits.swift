@@ -89,68 +89,19 @@ extension ServerManager {
         }
     }
 
-    /// The press states its cost first. opencode is handed the ask and forgotten: the connection it
-    /// went over dies with the process it restarted, so the reconnect every pane already watches is
-    /// what says the machine is back. A machine set up by hand refuses the restart, and the refusal
-    /// is the offer: the setup that makes it restartable is one press, not a terminal instruction.
-    /// A bridge waits for its machine to be idle and is followed by the driver, which the update
-    /// panel draws.
-    func confirmRestart(id: String, name: String, agent: AgentType) {
+    /// The press states its cost first. The server waits for its machine to be idle and is
+    /// followed by the driver, which the update panel draws.
+    func confirmRestart(id: String, name: String) {
         guard let window else { return }
         Dialogs.confirm(
             title: ServerRestart.confirmTitle(name),
-            body: ServerRestart.confirmBody(for: agent, workingTurns: 0),
+            body: ServerRestart.confirmBody(workingTurns: 0),
             confirmLabel: ServerRestart.action, parent: window
         ) { [weak self] in
-            guard ServerRestart.course(for: agent) == .asked else {
-                Gtk.onMain { [weak self] in
-                    self?.toast(Localized.text("%@ is restarting.", name))
-                }
-                Task { await UpdateWatch.restart(.server(profileID: id)) }
-                return
-            }
-            Task { [weak self] in
-                guard let profile = await ServerDirectory.shared.profiles().first(where: { $0.id == id }),
-                    let restartable = await ServerDirectory.shared.backend(for: profile)
-                        as? any RestartableBackend
-                else { return }
-                do {
-                    try await restartable.restart()
-                    Gtk.onMain { [weak self] in
-                        self?.toast(Localized.text("%@ is restarting.", name))
-                    }
-                } catch {
-                    self?.offerSetup(name: name, backend: restartable)
-                }
-            }
-        }
-    }
-
-    func offerSetup(name: String, backend: any CodingAgentBackend) {
-        guard let window else { return }
-        guard let settable = backend as? any ServeManagerBackend else {
             Gtk.onMain { [weak self] in
-                self?.toast(ServerRestart.refused(name))
+                self?.toast(Localized.text("%@ is restarting.", name))
             }
-            return
-        }
-        Dialogs.confirm(
-            title: ServerRestart.setupTitle,
-            body: ServerRestart.setupDetail,
-            confirmLabel: ServerRestart.setupAction, parent: window
-        ) { [weak self] in
-            Task { [weak self] in
-                do {
-                    try await settable.installServeManager()
-                    Gtk.onMain { [weak self] in
-                        self?.toast(Localized.text("%@ is restarting with its new setup.", name))
-                    }
-                } catch {
-                    Gtk.onMain { [weak self] in
-                        self?.toast(ServerRestart.setupFailedDetail)
-                    }
-                }
-            }
+            Task { await UpdateWatch.restart(.server(profileID: id)) }
         }
     }
 
@@ -182,7 +133,6 @@ extension ServerManager {
             password = pasted
             gtk_editable_set_text(op(passwordRow), pasted)
         }
-        let backend: AgentType = selectedBackend
 
         guard !raw.isEmpty else {
             setStatus(
@@ -192,7 +142,7 @@ extension ServerManager {
                 ), tone: .warn)
             return
         }
-        let reading = HostAddress.read(raw, defaultPort: HostAddress.port(for: backend))
+        let reading = HostAddress.read(raw, defaultPort: HostAddress.bridgePort)
         guard case .address(let address) = reading else {
             setStatus(
                 Localized.text("That doesn't read as an address"),
@@ -209,7 +159,7 @@ extension ServerManager {
             let tailnet = await Self.tailnet.address()
             let found = await Self.within(25) {
                 await ProbeSweep.best(
-                    address: address, password: secret, preferring: backend)
+                    address: address, password: secret, preferring: .claudeCode)
             }
             guard let verdict = found else {
                 Gtk.onMain { [weak self] in
@@ -276,14 +226,6 @@ extension ServerManager {
                     actions: self.buttons(for: diagnosis, profileID: nil))
             }
         }
-    }
-
-    static let addFormBackends: [AgentType] = [.claudeCode, .openCode, .omp]
-
-    var selectedBackend: AgentType {
-        guard let agentRow else { return .claudeCode }
-        let index = adw_combo_row_get_selected(ptr(UnsafeMutableRawPointer(agentRow)))
-        return Self.addFormBackends[Int(index)]
     }
 
     func clearAddForm() {
@@ -373,21 +315,13 @@ extension ServerManager {
             deviceName: Localized.text("This machine"))
     }
 
-    /// The same address on the other agent's port — the single most likely correction when
-    /// something answered but not as the agent this profile expects.
+    /// The same address on the server's usual port: the single most likely correction when
+    /// something answered elsewhere and not as the server.
     static func otherAgentPort(for url: URL) -> URL? {
-        guard let port = url.port else { return nil }
-        let alternate: Int
-        switch port {
-        case HostAddress.openCodePort: alternate = HostAddress.claudeCodePort
-        case HostAddress.claudeCodePort: alternate = HostAddress.ompPort
-        case HostAddress.ompPort: alternate = HostAddress.openCodePort
-        default: return nil
-        }
-        guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
-            return nil
-        }
-        components.port = alternate
+        guard let port = url.port, port != HostAddress.bridgePort,
+            var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        else { return nil }
+        components.port = HostAddress.bridgePort
         return components.url
     }
 }

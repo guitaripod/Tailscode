@@ -655,8 +655,7 @@ final class TurnWaitCenter {
         switch support {
         case .supported: return "supported"
         case .serverTooOld: return "serverTooOld"
-        case .unavailable(.generation): return "unavailable(generation)"
-        case .unavailable(.none): return "unavailable(none)"
+        case .unavailable: return "unavailable"
         case .undetermined: return "undetermined"
         }
     }
@@ -665,7 +664,7 @@ final class TurnWaitCenter {
 extension TurnWaitAvailability {
     /// Translates the Kit's own verdict into the words Core owns — Core is pinned behind the Kit
     /// version this capability shipped in, so this mapping lives here rather than there.
-    /// `.unavailable(.none)` is the protocol-extension default for a backend that never overrides
+    /// `.unavailable` is the protocol-extension default for a backend that never overrides
     /// any of this (nothing this app talks to takes that road today), read as `.unknown` since
     /// Core's vocabulary has no case for "no server to wait on at all". `.undetermined` reads as
     /// `.unreachable` rather than `.unknown`: this device did ask, and "hasn't checked yet" would
@@ -673,9 +672,8 @@ extension TurnWaitAvailability {
     static func from(_ support: TurnWaitSupport, agent: AgentType) -> TurnWaitAvailability {
         switch support {
         case .supported: return .waits
-        case .serverTooOld: return .serverTooOld(product: UpdateProduct.name(for: agent))
-        case .unavailable(.generation): return .openCodeGeneration
-        case .unavailable(.none): return .unknown
+        case .serverTooOld: return .serverTooOld(product: UpdateProduct.name)
+        case .unavailable: return .unknown
         case .undetermined: return .unreachable
         }
     }

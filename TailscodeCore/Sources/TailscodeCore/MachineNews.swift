@@ -48,7 +48,8 @@ public struct MachineNews: Sendable, Equatable {
             detail: BridgeMoveReading.detail(offer),
             command: offer.phase == .offered ? BridgeMoveReading.command(offer) : nil,
             primary: BridgeMoveReading.primary(offer),
-            secondary: offer.isRunning ? nil : BridgeMoveReading.later, isBusy: offer.isRunning,
+            secondary: offer.isRunning || !offer.canWait ? nil : BridgeMoveReading.later,
+            isBusy: offer.isRunning,
             symbol: "arrow.triangle.merge")
     }
 
