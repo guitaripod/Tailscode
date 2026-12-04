@@ -118,6 +118,8 @@ enum ParityManifest {
         case .partyHold: return .partial("PartyCardMenu", missing: "a recent model is put in the party from its own menu, not dragged onto a slot, and the model's id is copied from the chooser's pane, not from the card's menu")
         case .modelRoutes: return .implemented("PartyCardMenu")
         case .chooserInspector: return .implemented("ModelInspectorPane")
+        case .modelNews: return .implemented("fillNews")
+        case .modelNewsAlert: return .implemented("raiseModelNews")
         case .partySpoken: return .notApplicable("a Linux desktop has no system voice assistant or automation layer an app can offer an action to; the chords take a slot from anywhere the app is in front")
         case .unifiedModelChooser: return .implemented("buildMachines")
         case .modelEffortDisplay: return .implemented("ModelBadge")

@@ -303,7 +303,8 @@ extension MainWindow {
             self.presentUpdates()
         case "settings":
             self.presentSettings(page: SettingsPage(rawValue: argument))
-        case "models":
+        case "models", "modelsnews":
+            if verb == "modelsnews" { ModelNewsDemo.plant() }
             ModelChooserWindow.present(
                 sources: ModelChooserDemo.sources(), selected: ModelChooserDemo.selected,
                 parent: self.window, quotas: ModelChooserDemo.quotas(),
@@ -414,6 +415,10 @@ extension MainWindow {
             self.driveAgentsWatch(verb, argument)
         case "party":
             self.presentPartyDemo()
+        case "partynews":
+            ModelNewsDemo.plant()
+            self.presentPartyDemo()
+
         case "partyask":
             self.presentPartyDemo(asking: argument)
         case "partyslot":

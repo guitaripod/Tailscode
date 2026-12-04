@@ -708,6 +708,12 @@ final class ModelChooserWindow: @unchecked Sendable {
         let trailing = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 5)
         gtk_widget_set_halign(trailing, GTK_ALIGN_END)
         gtk_widget_set_valign(trailing, GTK_ALIGN_CENTER)
+        if row.isNew {
+            let new = Gtk.word(Localized.text("New").uppercased(), css: "model-new")
+            gtk_widget_set_valign(new, GTK_ALIGN_CENTER)
+            Tip.set(new, Localized.text("Newer than models you use"))
+            gtk_box_append(ptr(trailing), new)
+        }
         if let wall = row.wall {
             let note = Gtk.label(QuotaSurface.rowNote(wall), css: "model-wall", selectable: false)
             gtk_label_set_ellipsize(op(note), PANGO_ELLIPSIZE_NONE)

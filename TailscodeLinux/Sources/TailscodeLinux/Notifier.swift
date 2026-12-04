@@ -23,6 +23,9 @@ final class Notifier: @unchecked Sendable {
     /// task for conversations, so its state is held under a lock; delivery always hops to main.
     private let watchLock = NSLock()
     private var onOpen: (@Sendable (String) -> Void)?
+    /// What a click on a model's news does: the window, with the party open on its strip.
+    var onModelNews: (@Sendable () -> Void)?
+    private static let modelNewsPrefix = "modelnews."
     private var onDecision: (@Sendable (String, PermissionRequest, Bool, String) -> Void)?
     private var onReply: (@Sendable (String, String, String, String) -> Void)?
     private var onAnswer: (@Sendable (String, QuestionRequest, [[String]], String) -> Void)?
@@ -272,7 +275,11 @@ final class Notifier: @unchecked Sendable {
             else { return }
             onAnswer?(profileID, question, [[notice.choices[index]]], notice.identifier)
         default:
-            if let sessionID = notice.sessionID, !sessionID.isEmpty { onOpen?(sessionID) }
+            if notice.identifier.hasPrefix(Self.modelNewsPrefix) {
+                onModelNews?()
+            } else if let sessionID = notice.sessionID, !sessionID.isEmpty {
+                onOpen?(sessionID)
+            }
         }
     }
 
@@ -538,6 +545,8 @@ final class Notifier: @unchecked Sendable {
         var actions: [String] = []
         if let sessionID = notice.sessionID, !sessionID.isEmpty {
             actions += ["default", Localized.text("Open")]
+        } else if notice.identifier.hasPrefix(modelNewsPrefix) {
+            actions += ["default", Localized.text("Open")]
         }
         if notice.decision != nil {
             for action in notice.face.category.actions {
@@ -631,6 +640,20 @@ final class Notifier: @unchecked Sendable {
             Outgoing(
                 title: title, lines: [body], face: .turnEnded, picture: nil,
                 identifier: "clock.\(id)", sound: NotificationPlate.sound(.turnEnded),
+                category: NotificationPlate.category(.turnEnded), resident: false, timeout: -1,
+                urgency: 1))
+    }
+
+    /// A model a server just published on a line the person uses, or one they hold that it stopped
+    /// offering. It answers to neither notification switch: it is raised once per line, only while
+    /// the window is not in front, and a click opens the party on the line.
+    func raiseModelNews(_ item: ModelNewsItem, server: String) {
+        let words = item.notice(server: server)
+        publish(
+            Outgoing(
+                title: words.title, lines: [words.body],
+                face: item.kind == .gone ? .turnFailed : .turnEnded, picture: nil,
+                identifier: Self.modelNewsPrefix + item.id, sound: NotificationPlate.sound(.turnEnded),
                 category: NotificationPlate.category(.turnEnded), resident: false, timeout: -1,
                 urgency: 1))
     }

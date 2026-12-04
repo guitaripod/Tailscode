@@ -109,6 +109,7 @@ extension MainWindow {
                 FileHandle.standardOutput.write(Data("PARTY closed\n".utf8))
                 guard let party, self?.demoParty === party else { return }
                 PartyDemo.restore()
+                ModelNewsDemo.restore()
             }
         }
         demoParty = party

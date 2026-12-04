@@ -29,6 +29,7 @@ extension MainWindow {
         refreshScheduleLine()
         startMasterWatch()
         Gtk.after(8_000) { [weak self] in self?.nudgeAgents() }
+        startModelNews()
         machineBeat()
     }
 

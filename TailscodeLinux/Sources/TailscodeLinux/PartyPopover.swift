@@ -40,7 +40,7 @@ final class PartyPopover: @unchecked Sendable {
     }
 
     let popover: UnsafeMutablePointer<GtkWidget>
-    private let hooks: PartyHooks
+    let hooks: PartyHooks
     let actions = PartyActions()
     private var grid: PartyGridView?
     private var search: UnsafeMutablePointer<GtkWidget>?
@@ -54,6 +54,8 @@ final class PartyPopover: @unchecked Sendable {
     private var hint: UnsafeMutablePointer<GtkWidget>?
     private var rowWidgets: [UnsafeMutablePointer<GtkWidget>] = []
     private var observer: ObserverToken?
+    private var newsObserver: ObserverToken?
+    var newsBox: UnsafeMutablePointer<GtkWidget>?
     private(set) var mode: Mode = .browse
     private(set) var switcher: PartySwitcher?
     private var settingSearch = false
@@ -177,6 +179,7 @@ final class PartyPopover: @unchecked Sendable {
         self.search = search
 
         gtk_box_append(ptr(shell), headStack())
+        gtk_box_append(ptr(shell), newsStrip())
 
         let stack = gtk_stack_new()!
         gtk_stack_set_hhomogeneous(op(stack), 1)
@@ -202,6 +205,7 @@ final class PartyPopover: @unchecked Sendable {
         gtk_box_append(ptr(footer), allButton())
         gtk_box_append(ptr(shell), footer)
 
+        ModelNews.markSeen()
         observe()
         reload()
         return held(shell)
@@ -299,6 +303,12 @@ final class PartyPopover: @unchecked Sendable {
             ) { [weak self] _ in
                 Gtk.onMain { [weak self] in self?.reload() }
             })
+        newsObserver = ObserverToken(
+            NotificationCenter.default.addObserver(
+                forName: ModelNews.didChange, object: nil, queue: nil
+            ) { [weak self] _ in
+                Gtk.onMain { [weak self] in self?.reload() }
+            })
     }
 
     private func tearDown() {
@@ -310,6 +320,9 @@ final class PartyPopover: @unchecked Sendable {
     func retire() {
         if let observer { NotificationCenter.default.removeObserver(observer.observer) }
         observer = nil
+        if let newsObserver { NotificationCenter.default.removeObserver(newsObserver.observer) }
+        newsObserver = nil
+        newsBox = nil
         grid = nil
         search = nil
         banner = nil
@@ -335,6 +348,7 @@ final class PartyPopover: @unchecked Sendable {
         if case .room = mode { asking = true }
         grid.apply(cards, asking: asking)
         fillNow(inputs)
+        fillNews(inputs)
         fillRecents(inputs)
         if let recentBox { gtk_widget_set_sensitive(recentBox, asking ? 0 : 1) }
         let purpose: PartySwitcher.Purpose

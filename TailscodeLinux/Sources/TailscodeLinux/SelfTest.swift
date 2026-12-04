@@ -21,6 +21,7 @@ public enum SelfTest {
         NeuralGistDesk.shared.isMuted = true
         NeuralListStart.override = .everything
         Money.speaksDollarsOnly = true
+        ModelNews.isMuted = true
         let only = ProcessInfo.processInfo.environment["TAILSCODE_SELFTEST_ONLY"]
         startWatchdog(seconds: only == nil ? 200 : 600)
         if let only { runOnly(only) }
@@ -145,6 +146,14 @@ public enum SelfTest {
             report("party: \(checks) claims hold: six cards, the one in use, a search that lists a model once, a card's panel, a name kept and given back, a swap and a move, a level step, a slot filled on the server it names, room made for a seventh, no card on another")
         } catch {
             report("party: \(error)")
+            failures += 1
+        }
+
+        do {
+            let checks = try checkModelNews()
+            report("model news: \(checks) claims hold: three lines with their presses, the spark out once shown, Add to party fills a slot, a close takes a line away, the chooser leads with what is new")
+        } catch {
+            report("model news: \(error)")
             failures += 1
         }
 

@@ -17,6 +17,10 @@ final class DialPill: @unchecked Sendable {
     private let separator = Gtk.label("·", css: "dial-sep", selectable: false)
     private let effortLabel = Gtk.label("", css: "dial-effort", selectable: false)
     private let meterSlot = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+    /// A spark on the pill while a server has news about a model no surface has shown yet
+    /// (`ModelNews.hasUnseen`); opening the party shows it and puts the spark out.
+    private let newsDot = Gtk.label("●", css: "dial-news", selectable: false)
+    private var newsObserver: ObserverToken?
     /// The power's word is lit letter by letter from the rainbow, and the rainbow travels along
     /// it on the frame clock — the one level that is a power rather than a heat is the one that
     /// moves, on the same clock and under the same reduced-motion answer as the aura.
@@ -54,9 +58,13 @@ final class DialPill: @unchecked Sendable {
         Gtk.addClass(meterSlot, "dial-meter-slot")
         gtk_widget_set_valign(meterSlot, GTK_ALIGN_CENTER)
         gtk_box_append(ptr(line), meterSlot)
+        gtk_widget_set_valign(newsDot, GTK_ALIGN_START)
+        gtk_widget_set_visible(newsDot, 0)
+        gtk_box_append(ptr(line), newsDot)
         gtk_menu_button_set_child(op(button), line)
         gtk_menu_button_set_popover(op(button), party?.popover ?? dial.popover)
         if let party {
+            watchNews()
             holdDial()
             party.owner = { [weak self] in
                 guard let self else { return }
@@ -83,6 +91,26 @@ final class DialPill: @unchecked Sendable {
 
     func open() {
         gtk_menu_button_popup(op(button))
+    }
+
+    deinit {
+        if let newsObserver { NotificationCenter.default.removeObserver(newsObserver.observer) }
+    }
+
+    private func watchNews() {
+        showNews()
+        newsObserver = ObserverToken(
+            NotificationCenter.default.addObserver(
+                forName: ModelNews.didChange, object: nil, queue: nil
+            ) { [weak self] _ in
+                Gtk.onMain { [weak self] in self?.showNews() }
+            })
+    }
+
+    private func showNews() {
+        let waiting = ModelNews.hasUnseen()
+        gtk_widget_set_visible(newsDot, waiting ? 1 : 0)
+        Tip.set(newsDot, waiting ? Localized.text("A server has news about your models") : "")
     }
 
     /// The dial, beside the party: parented on the pill so it opens over it, and let go of when the

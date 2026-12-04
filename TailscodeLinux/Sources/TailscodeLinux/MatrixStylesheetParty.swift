@@ -69,6 +69,43 @@ extension MatrixStylesheet {
             color: \(textDim);
         }
         .party-now-title { font-size: 14px; font-weight: 600; color: \(text); }
+        .party-news {
+            padding: 8px 6px 6px 8px;
+            border-radius: 12px;
+            background-image: linear-gradient(100deg, alpha(\(accent), 0.13), alpha(\(accent), 0.04));
+            border: 1px solid alpha(\(accent), 0.38);
+        }
+        .party-news-spark { font-size: 11px; color: \(accent); }
+        .party-news-row { padding: 5px 0 5px 4px; border-radius: 9px; }
+        .party-news-row + .party-news-row { border-top: 1px solid alpha(\(text), 0.08); }
+        .party-news-title { font-size: 13px; font-weight: 600; color: \(text); }
+        .party-news-detail { font-size: 11px; color: \(textDim); }
+        .party-news-gone .party-news-title { color: alpha(\(text), 0.75); }
+        .party-news-gone .party-news-detail { color: \(danger); }
+        button.party-news-go, button.party-news-quiet {
+            min-height: 0;
+            padding: 4px 11px;
+            border-radius: 8px;
+            background-image: none;
+            box-shadow: none;
+        }
+        button.party-news-go { background-color: \(accent); border: 1px solid \(accent); }
+        button.party-news-go:hover { background-color: alpha(\(accent), 0.85); }
+        .party-news-go-word { font-size: 12px; font-weight: 700; color: \(palette.onAccent); }
+        .model-new {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            color: \(palette.onAccent);
+            background-color: \(accent);
+            border-radius: 5px;
+            padding: 1px 5px;
+        }
+        .dial-news { font-size: 10px; color: \(accent); margin-left: -3px; margin-top: -3px; text-shadow: 0 0 5px alpha(\(accent), 0.85); }
+        button.party-news-quiet { background-color: alpha(\(text), 0.06); border: 1px solid \(rule); }
+        button.party-news-quiet:hover { background-color: alpha(\(text), 0.11); }
+        .party-news-quiet-word { font-size: 12px; font-weight: 600; color: \(text); }
+        button.party-news-close { min-height: 24px; min-width: 24px; padding: 0; border-radius: 7px; color: \(textDim); }
         .party-ladder {
             padding: 2px;
             border-radius: 9px;
