@@ -59,6 +59,8 @@ Clients: Linux `PartyPopover`, `PartyCardView`, `PartyCardMenu`, `PartyLadder`, 
 - A first sketch kept Edit on the desks beside the menu. Two ways to do each thing; Edit went.
 - On the phone I put the door in the server pill too, and the card then said Anthropic twice, once under the title and once in the pill. The pill went back to the server alone.
 
+Outside the app, the same surface is shown in two places and both are reshot when it changes: the Mac store set's fourth panel (`scripts/shots-mac-panels.py fl-party --locale <l>`, then `scripts/market-compose-mac.py --all` and the copy into `store/shots/mac/`), and the landing page's `mac-switcher` figure (`--open party` on a 1512x982 display in Outer Rim, night and day, then `scripts/landing-figures.py`). The first reshoot found the ladder folding into two rows in Finnish, whose word for the server's choice is long; the bar now gives the ladder the line whenever the name still reads whole beside it.
+
 ## 6. Implement
 
 1. Core: routes, the ledger, `home` on a slot, the switcher, the inspector, tests (`ModelRouteTests`, `ModelPartyTests`); parity cases `modelRoutes` and `chooserInspector` first.

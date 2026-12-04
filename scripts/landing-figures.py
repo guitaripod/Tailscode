@@ -35,7 +35,7 @@ PHONES = {
     "later": "fl-later", "scheduled": "fl-scheduled", "approval": "03-approval", "terminal": "fl-terminal",
 }
 PADS = {"wall": "fl-wall", "terminal": "fl-terminal", "live": "01-live"}
-MACS = {"terminal": "mac-terminal", "megatron": "mac-megatron", "split": "mac-split"}
+MACS = {"terminal": "mac-terminal", "megatron": "mac-megatron", "split": "mac-split", "switcher": "mac-switcher"}
 DESKS = {"split": "linux-split", "terminal": "linux-terminal"}
 
 
