@@ -1,0 +1,97 @@
+# One bridge
+
+Asked for: one server on a machine instead of one per agent. Today Tailscode talks to three servers in three dialects (`opencode serve`, omp-bridge, claude-bridge). claude-bridge already hosts any ACP agent, so it can host opencode and Oh My Pi too, and then every client speaks one dialect to one port. This is the plan, what is proven, what is shipped and what is left. It is the home for this program: update it as steps land.
+
+## 1. Why
+
+| | Today | One bridge |
+| --- | --- | --- |
+| Servers on a machine | up to three (ports 4096, 4098, 4099), each installed, updated and secured apart | one (4098) |
+| Client backends in CodingAgentKit | OpenCodeKit (7.6k lines, 4.2k of tests) and ClaudeCodeKit, plus per-agent branches in every client | one |
+| Features | each built up to three times, parity kept by hand (`Parity.swift`) | built once in the bridge |
+| What only the bridge has | shared queue, marks on every device, schedules, experts, push and Live Activities, chapters, work ledger, terminals, files, git | every agent gets all of it |
+| First run | "which agent?" decides which of three install commands you paste | one command, then the agents found on the machine |
+| Bridges to maintain | claude-bridge and omp-bridge (12.9k lines, a fork of the same service) | claude-bridge |
+
+## 2. Is it possible: yes
+
+Checked against the real agents on my machines on 2026-12-04, not from documentation.
+
+**opencode 2.0.32 over ACP** (`opencode acp`): lists every session it holds (572 in 0.07 s, the same `ses_…` ids as its HTTP API), replays a session's history (`session/load`, a 1.1 MB chat in 0.9 s), resumes, forks, deletes, cancels, takes images, switches model (46), effort and mode (build, plan), reports usage and cost, lists 32 slash commands, runs `/compact`, reports subagent sessions (`opencode/child-session-updates`), and asks questions as ACP elicitations when the client declares `elicitation.form`. Reading a chat does not change its date. Not in ACP: revert, session diff, rename. `opencode api <operation>` reaches the same HTTP operations through the CLI, which covers them.
+
+**Oh My Pi 18.18.6 over ACP** (`omp acp`): lists, loads, resumes, forks, closes; model (144), thinking level, mode (default, plan); 156 commands; asks permission with allow once, allow always, reject once, reject always; sends plans and real diffs; steering through `_session/steering`; usage through `_omp/usage`; compaction notices; questions and plan approval as elicitations. No delete.
+
+**What Oh My Pi's ACP history gets wrong**, found by running it against my real chats: opening a chat appends a `session_exit` row to its transcript (so its file date, which ACP reports as the chat's date, moves every time anything reads it); replayed messages get a random id on every reading; nothing is dated; and only what the model still carries is replayed, so everything before a compaction is missing. omp-bridge solved all four long ago by reading the transcript file. The bridge does the same (`OmpLibrary`), and uses ACP only to run turns.
+
+**Verdict:** every capability of both direct paths has a road through the bridge. Three capability flags are behind on the bridge backend today (diffs, permission cards, revert); everything else it has or exceeds.
+
+## 3. Architecture
+
+```
+Tailscode (iOS, Mac, Linux)
+        │  one wire protocol, one port
+        ▼
+claude-bridge
+  SessionStore ── marks, queue, chapters, schedules, push, files, git, terminals
+  ├─ ClaudeRunner ............ Claude Code, native (stream-json)
+  └─ AgentService ............ any ACP agent: opencode, Oh My Pi, Hermes, Antigravity, …
+       ├─ AcpConnection + AcpTranslator ── turns, in the shape a Claude turn has
+       └─ AgentConversations ── the chats an agent holds itself
+            ├─ AcpLibrary   session/list + session/load (opencode, any ACP agent)
+            └─ OmpLibrary   Oh My Pi's transcripts, read-only
+```
+
+Rules that keep it one thing:
+
+- **The agent's id is the chat's id.** A chat found in an agent's own list keeps the id the agent gave it (`ses_…` for opencode, the session UUID for Oh My Pi). A pin, a bookmark or a read mark a device made against that id while it talked to opencode directly still names the same chat through the bridge. No id mapping for opencode.
+- **The bridge finds these chats, it does not own them.** Listed only while an app that shows them is looking; a history is read when a chat is opened and again only when the agent's copy moved.
+- **One session, two doors.** Sending into a found chat resumes the agent's own session, so the terminal and the app carry on one conversation. A turn taken elsewhere is merged in after what the bridge holds; nothing it holds is rewritten.
+- **Old apps see nothing new.** A client declares `X-Client-Features: agent-sessions` to be shown these chats. Without it the bridge answers exactly as before, so a build that still lists opencode directly never shows a chat twice.
+- **Agent-specific code is a library, never a branch.** `AgentLibrary` is the one seam: ACP by default, a reader of the agent's own files when those say more than the agent does.
+
+## 4. Every user, whatever they run today
+
+The app does the move; nobody is asked to reconfigure anything.
+
+| What they have | What happens |
+| --- | --- |
+| claude-bridge only | Nothing to do. Their bridge updates itself; opencode and Oh My Pi on that machine are found and offered under Agents. |
+| claude-bridge and `opencode serve` on one machine (my setup) | The app sees both profiles resolve to one machine (address match, as `MarkKeepers` does today), adds opencode as an agent on the bridge, moves the opencode profile's pins, drafts and settings onto the bridge profile, and retires the opencode profile. Chat ids are the same, so every mark carries over. |
+| claude-bridge and omp-bridge on one machine | Same, with one extra step in the bridge: it reads `~/.omp-bridge/sessions.json` once and takes over titles, marks, queues and the id each chat had, so an omp-bridge chat keeps its id, its place and its read state. |
+| omp-bridge only | A last omp-bridge release whose updater installs claude-bridge and hands it the port, so the saved profile keeps working with no tap. The bridge imports as above. |
+| `opencode serve` only | The app offers one tap: "Install the bridge on <machine>". It runs the installer through the opencode connection it already has, then switches the profile. Until the tap, the direct connection keeps working for a deprecation window. |
+| A machine with no Claude Code | The bridge starts on its first ready agent instead of requiring Claude. |
+| New user | One command installs the bridge; the app shows the agents it found. No "which agent?" question. |
+
+## 5. Steps
+
+| # | Step | State |
+| --- | --- | --- |
+| 1 | Bridge lists, opens, continues, merges, forks and deletes the agents' own chats; Oh My Pi recipe; `OmpLibrary` | **Shipped, claude-bridge 1.45.0** (2026-12-04). 21 new tests; verified live against my real opencode (571 chats) and Oh My Pi (332 chats) stores |
+| 2 | Kit: the `agent-sessions` feature name, `agentSessions` from status, `imported` on rows | **Shipped, CodingAgentKit 0.79.0** (2026-12-04). The apps declare the feature in step 5, when they stop listing opencode directly |
+| 3 | Bridge parity for agent turns: question cards from elicitations, real permission cards (today the bridge answers yes), slash commands, modes, context and usage readings, subagents, compaction notices, steering as the queue, revert and diff through `opencode api`, rename written back, titles without Claude | |
+| 4 | Bridge takes over omp-bridge: import of its ledger with ids, serving its port, the last omp-bridge release | |
+| 5 | Clients: fold direct profiles into the bridge on the same machine, one-tap install for opencode-only machines, new first run | |
+| 6 | Delete: OpenCodeKit, the omp branches, `MarkKeepers`, omp-bridge; rename ClaudeCodeKit and `ClaudeCodeBackend` to what they are (the bridge client) | |
+| 7 | Public names: claude-bridge hosts three agents and more. Renaming the binary, its service label and `~/.claude-bridge` is a decision of its own and needs a migration that cannot strand a machine | open |
+
+## 6. Tests for every path
+
+Each row of §4 is a test with a real bridge and a scripted agent (`Tests/BridgeTests/Fixtures/fake-acp-library.py` is an ACP agent whose library is a file the test writes), plus one live pass on my machines before a release:
+
+- listed across pages, deleted elsewhere, proof sessions hidden
+- opened as the messages a live turn would have left
+- continued on the agent's own session
+- a turn taken elsewhere merged in, turns taken here kept
+- forked on the agent's own session; deleted in the agent's store or hidden
+- Oh My Pi: listed from transcripts, exit rows move nothing, ids and times kept, compaction seams, failed answers, cut-off calls, live calls, a conversation moved to a new file is one chat and is resumed on its newest copy
+- old app (no feature): 0 rows, 404 on an agent chat, fork refused, stream positions unbroken
+
+Still to write with steps 4 and 5: each migration row as a client test over `MockBackend` profiles, and a device pass on iPhone, both iPads, Mac and Linux.
+
+## 7. Known edges
+
+- **Oh My Pi moves a conversation to a new file** when two of its processes hold it (the app through the bridge and the terminal). The bridge shows one chat and resumes the newest copy, but a turn sent from the copy that did not move is not in the other's memory. Rare (1 of my 375 chats). Letting go of an idle Oh My Pi session sooner would make it rarer.
+- **Oh My Pi cannot delete over ACP.** Deleting hides the chat in the bridge; the transcript stays on disk.
+- **Upstream, worth a PR to oh-my-pi:** ACP `session/list` should date a chat by its last conversation row and carry the first prompt, and a replay should keep entry ids and timestamps. With those the bridge could drop `OmpLibrary`.
+- **Tool cards:** a turn run through ACP names tools the way Claude Code does (`Bash`, `Edit`); an Oh My Pi chat read from its transcript keeps Oh My Pi's own names (`bash`, `edit`), which the clients already draw. Both render; normalising the transcript side in the bridge is a later cleanup.
