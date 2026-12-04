@@ -115,6 +115,9 @@ public struct StatusFacts: Sendable {
     /// How many chapters the conversation has been through, where its server keeps them. Said only
     /// from two: one chapter is only the title again.
     public var chapters: Int = 0
+    /// How many times the conversation was compacted, as a ``CompactionTally`` counted it: the
+    /// fact names the compactions when there are no chapters to count.
+    public var compactions: Int = 0
     /// The moment these facts were read. Every duration the band states is measured against it
     /// rather than against whatever the clock says when a row happens to be built: a snapshot
     /// whose clocks keep running is not a snapshot, and a menu unfolded a minute after the segment
@@ -456,10 +459,10 @@ public struct StatusFacts: Sendable {
         if attachments > 0 {
             result.append(Segment(id: "attach", text: Localized.text("%d attached", attachments), css: "seg-dim", kind: .plain))
         }
-        if chapters >= 2 {
+        if let fact = ChapterReading.fact(chapters: chapters, compactions: compactions) {
             result.append(
                 Segment(
-                    id: "chapters", text: StatusMark.chapters + " " + Localized.text("%d chapters", chapters),
+                    id: "chapters", text: StatusMark.chapters + " " + fact,
                     css: "seg-dim", kind: .act(.chapters)))
         }
         return result

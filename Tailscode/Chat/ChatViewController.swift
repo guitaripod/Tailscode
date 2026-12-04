@@ -188,6 +188,8 @@ final class ChatViewController: UIViewController {
     var chapterSource: [ConversationChapter] = []
     var chapterHeadings: [String: ChapterHeading] = [:]
     var chapterMessageCount = 0
+    var compactionTally = CompactionTally()
+    var compactionCount = 0
     weak var chaptersSheet: ChaptersViewController?
     /// The way into the running app, offered only where this conversation's machine runs a preview
     /// host and the folder is known. It is a control, so it is outlined, and it leads the one

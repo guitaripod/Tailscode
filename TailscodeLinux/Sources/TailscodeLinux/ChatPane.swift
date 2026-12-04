@@ -49,6 +49,7 @@ final class ChatPane: @unchecked Sendable {
     var workflowRuns: [WorkflowRun] = []
     let workflowFold = WorkflowRunFold()
     var userTally = UserMessageTally()
+    var compactionTally = CompactionTally()
     var usage: AgentUsage?
     /// What the whole conversation has cost. The server's own account when it keeps one, else what
     /// the transcript itself says — and never erased by a poll that came back with nothing, which

@@ -1,8 +1,9 @@
 import CodingAgentKit
 import Foundation
 
-/// A conversation that has been through three chapters, in the demo world's own project, for every
-/// client's demo, screenshots and selftests: the same words and the same boundaries on three desks.
+/// A conversation that has been through three chapters and one compaction, in the demo world's own
+/// project, for every client's demo, screenshots and selftests: the same words and the same
+/// boundaries on three desks.
 public enum ChapterDemo {
     public struct Conversation: Sendable {
         public let messages: [ChatMessage]
@@ -38,6 +39,11 @@ public enum ChapterDemo {
                     id: "chapter-demo-a\(index + 1)", role: .assistant, agentType: agentType,
                     parts: [MessagePart(id: "t", kind: .text(turn.answer))],
                     createdAt: asked.addingTimeInterval(90)))
+            if index == 3 {
+                messages.append(
+                    DemoWorld.compaction(
+                        "chapter-demo-c1", agentType, at: asked.addingTimeInterval(1500)))
+            }
         }
         func at(_ turn: Int) -> Date { start.addingTimeInterval(Double(turn - 1) * 1800) }
         let chapters = [

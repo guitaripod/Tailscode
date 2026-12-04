@@ -75,6 +75,23 @@ extension SelfTest {
         try expect(panel.rows.count == 3, "the popover lists every chapter")
         try expect(panel.rows.last?.line.isCurrent == true, "the last row is the current chapter")
         try expect(panel.rows.first?.line.gist != nil, "a closed chapter says what it came to")
+
+        let marks = CompactionMark.marks(in: demo.messages)
+        let full = ChaptersPanelViewController(
+            focus: nil, read: { ChapterReading.read(demo.chapters, compactions: marks, turns: 6) },
+            reveal: { _ in })
+        _ = full.view
+        try expect(
+            full.rows.map(\.line.isCompaction) == [false, false, true, false],
+            "the compaction sits between the chapters it fell between")
+        try expect(
+            full.rows[2].line.anchorID == "chapter-demo-c1", "a compaction row jumps to its seam")
+        let compacted = ChaptersPanelViewController(
+            focus: nil, read: { ChapterReading.read([], compactions: marks) }, reveal: { _ in })
+        _ = compacted.view
+        try expect(
+            compacted.rows.count == 1 && compacted.rows[0].line.isCompaction,
+            "a chat with no chapters still lists its compactions")
         return checks
     }
 }

@@ -70,11 +70,12 @@ extension TranscriptViewController {
         contextFill = transcriptFill?.rewindowed(
             model: composer.activeModelID, providerID: composer.activeSelection?.providerID,
             catalog: composer.catalog)
-        let facts = StatusFacts.from(
+        var facts = StatusFacts.from(
             state: state, agents: agents, usage: usage,
             attachments: composer.attachmentCount, context: contextFill, quotas: quotas,
             queued: queueDisplay.count, spend: spend, git: git, model: composer.activeModelID,
             selection: composer.activeSelection, trail: RangeStore.trail)
+        facts.compactions = compactionTally.marks(in: state.messages).count
         lastFacts = facts
         noteBrainContext(facts)
         let bandNotice = quotaNotice(state: state, quotas: quotas) ?? notice

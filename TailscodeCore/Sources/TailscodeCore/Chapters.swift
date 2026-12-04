@@ -2,22 +2,64 @@ import CodingAgentKit
 import Foundation
 
 /// One chapter as the panel lists it: its number, its name, what it came to, where it sits in the
-/// conversation, and the message it began at.
+/// conversation, and the message it began at. A compaction the conversation went through is a line
+/// of the same shape between the chapters, numbered among the compactions.
 public struct ChapterLine: Sendable, Hashable, Identifiable {
+    public enum Kind: Sendable, Hashable {
+        case chapter
+        case compaction
+    }
+
     public let id: String
+    public let kind: Kind
     public let number: Int
     public let title: String
     public let gist: String?
     /// The person's messages it spans and when: "Turns 4–9 · 15:15–16:02", "From turn 13 · since
-    /// 16:10".
+    /// 16:10". For a compaction, what it traded and when: "311.6k → 16.4k tokens · 14:02".
     public let span: String
     /// Who named it, said only when it was not the server's own model or the first message.
     public let note: String?
-    /// The message the chapter began at; a jump goes there.
+    /// The message the chapter began at, or the compaction's seam; a jump goes there.
     public let anchorID: String?
     public let isCurrent: Bool
     /// Everything above in one sentence for a screen reader, number and place first.
     public let spoken: String
+
+    public var isCompaction: Bool { kind == .compaction }
+
+    /// The symbol a compaction line wears where a chapter wears its number, the seam's own.
+    public static let compactionSymbol = "arrow.down.right.and.arrow.up.left"
+}
+
+/// A compaction found in the transcript: the message its seam is on, when, and what it traded.
+public struct CompactionMark: Sendable, Hashable {
+    public let messageID: String
+    public let at: Date
+    public let compaction: Compaction
+
+    public init(messageID: String, at: Date, compaction: Compaction) {
+        self.messageID = messageID
+        self.at = at
+        self.compaction = compaction
+    }
+
+    /// Every compaction in a transcript, oldest first. Walks every message, so it is for a reading
+    /// taken when the panel opens or when ``CompactionTally`` counts what it has not seen.
+    public static func marks(in messages: some Collection<ChatMessage>) -> [CompactionMark] {
+        var marks: [CompactionMark] = []
+        for message in messages { marks.append(contentsOf: Self.marks(in: message)) }
+        return marks
+    }
+
+    static func marks(in message: ChatMessage) -> [CompactionMark] {
+        var marks: [CompactionMark] = []
+        for part in message.parts {
+            guard case .compaction(let compaction) = part.kind else { continue }
+            marks.append(CompactionMark(messageID: message.id, at: message.createdAt, compaction: compaction))
+        }
+        return marks
+    }
 }
 
 /// One piece of the strip that draws the conversation's chapters to scale.
@@ -42,10 +84,20 @@ public struct ChapterHeading: Sendable, Hashable {
 /// and the transcript's headings. Built from the chapter list alone — never by walking the
 /// transcript — so nothing here costs the size of the conversation.
 public struct ChapterReading: Sendable, Hashable {
+    /// The chapters alone.
     public let lines: [ChapterLine]
-    /// "3 chapters · since 13:05".
+    /// The compactions alone, oldest first.
+    public let compactions: [ChapterLine]
+    /// What the panel lists: the chapters and the compactions between them, in the order they
+    /// happened.
+    public let entries: [ChapterLine]
+    /// The panel's name: "Chapters", or "Compactions" for a conversation that has no chapters to
+    /// tell but has been compacted.
+    public let title: String
+    /// "3 chapters · 2 compactions · since 13:05".
     public let header: String
-    /// The band's and facts row's words: "3 chapters".
+    /// The band's and facts row's words: "3 chapters", or "2 compactions" when there are no
+    /// chapters to count.
     public let fact: String
     /// The chapters drawn to scale by the person's messages in each, or nil when there are too
     /// many to draw as more than slivers — the list says the same thing then.
@@ -57,22 +109,44 @@ public struct ChapterReading: Sendable, Hashable {
     /// mark a finger or a pointer can find.
     public static let stripFloor = 0.04
 
-    /// Whether there is a story to tell: one chapter is only the title again.
-    public var isShown: Bool { lines.count >= 2 }
+    /// Whether there is a story to tell: one chapter is only the title again, but a single
+    /// compaction is a place in a long conversation worth going back to.
+    public var isShown: Bool { Self.isShown(chapters: lines.count, compactions: compactions.count) }
+
+    public static func isShown(chapters: Int, compactions: Int) -> Bool {
+        chapters >= 2 || compactions > 0
+    }
 
     public var current: ChapterLine? { lines.last }
 
-    /// Reads the chapters. `turns` is how many messages the person has sent, when the caller knows
-    /// it, so the current chapter's span can be counted; without it the current chapter reads
-    /// "From turn n".
+    /// Where the panel opens when nothing was asked for: on the current chapter, or on the latest
+    /// compaction when there are no chapters to tell.
+    public var focusIndex: Int? {
+        if lines.count >= 2, let index = entries.lastIndex(where: { $0.isCurrent }) { return index }
+        return entries.indices.last
+    }
+
+    /// The facts row's words for a conversation, counted without reading it: the chapters when
+    /// there is more than one, else the compactions, else nothing.
+    public static func fact(chapters: Int, compactions: Int) -> String? {
+        if chapters >= 2 { return Localized.text("%d chapters", chapters) }
+        if compactions > 0 { return compactionCount(compactions) }
+        return nil
+    }
+
+    /// Reads the chapters, and the compactions `compactions` found between them. `turns` is how
+    /// many messages the person has sent, when the caller knows it, so the current chapter's span
+    /// can be counted; without it the current chapter reads "From turn n".
     public static func read(
-        _ chapters: [ConversationChapter], turns: Int? = nil, now: Date = Date()
+        _ chapters: [ConversationChapter], compactions marks: [CompactionMark] = [],
+        turns: Int? = nil, now: Date = Date()
     ) -> ChapterReading {
-        let count = chapters.count
+        let shownChapters = chapters.count >= 2 || marks.isEmpty ? chapters : []
+        let count = shownChapters.count
         var lines: [ChapterLine] = []
         lines.reserveCapacity(count)
-        for (index, chapter) in chapters.enumerated() {
-            let next = index + 1 < count ? chapters[index + 1] : nil
+        for (index, chapter) in shownChapters.enumerated() {
+            let next = index + 1 < count ? shownChapters[index + 1] : nil
             let isCurrent = next == nil
             let span = Self.span(chapter, next: next, turns: turns, now: now)
             let note = Self.note(for: chapter.namedBy)
@@ -83,16 +157,78 @@ public struct ChapterReading: Sendable, Hashable {
             if let gist = chapter.gist { spoken += ". " + gist }
             lines.append(
                 ChapterLine(
-                    id: "chapter:\(chapter.turn):\(chapter.messageID ?? "")", number: index + 1,
+                    id: "chapter:\(chapter.turn):\(chapter.messageID ?? "")", kind: .chapter,
+                    number: index + 1,
                     title: chapter.title, gist: chapter.gist, span: span, note: note,
                     anchorID: chapter.messageID, isCurrent: isCurrent, spoken: spoken))
         }
-        let since = chapters.first.map { MessageHover.stamp($0.startedAt, now: now) }
-        let fact = Localized.text("%d chapters", count)
-        let header = since.map { Localized.text("%d chapters · since %@", count, $0) } ?? fact
+        let compactions = Self.compactionLines(marks, now: now)
+        let entries = Self.interleave(lines, shownChapters, compactions, marks)
+        let began = [shownChapters.first?.startedAt, marks.first?.at].compactMap { $0 }.min()
+        let since = began.map { MessageHover.stamp($0, now: now) }
+        let fact = Self.fact(chapters: count, compactions: marks.count) ?? Localized.text("%d chapters", count)
+        var counts: [String] = []
+        if count >= 2 { counts.append(Localized.text("%d chapters", count)) }
+        if !marks.isEmpty { counts.append(Self.compactionCount(marks.count)) }
+        let header: String
+        if marks.isEmpty {
+            header = since.map { Localized.text("%d chapters · since %@", count, $0) } ?? fact
+        } else {
+            if let since { counts.append(Localized.text("since %@", since)) }
+            header = counts.joined(separator: " · ")
+        }
         return ChapterReading(
-            lines: lines, header: header, fact: fact,
-            strip: Self.strip(chapters, turns: turns))
+            lines: lines, compactions: compactions, entries: entries,
+            title: count >= 2 || marks.isEmpty
+                ? Localized.text("Chapters") : Localized.text("Compactions"),
+            header: header, fact: fact,
+            strip: Self.strip(shownChapters, turns: turns))
+    }
+
+    static func compactionCount(_ count: Int) -> String {
+        count == 1 ? Localized.text("1 compaction") : Localized.text("%d compactions", count)
+    }
+
+    private static func compactionLines(_ marks: [CompactionMark], now: Date) -> [ChapterLine] {
+        marks.enumerated().map { index, mark in
+            let story = CompactionStory.done(mark.compaction)
+            var trade: [String] = []
+            if let before = mark.compaction.tokensBefore, let after = mark.compaction.tokensAfter {
+                trade.append(
+                    Localized.text(
+                        "%@ → %@ tokens", StatusFacts.tokens(before), StatusFacts.tokens(after)))
+            } else if let after = mark.compaction.tokensAfter {
+                trade.append(Localized.text("%@ tokens in context", StatusFacts.tokens(after)))
+            }
+            trade.append(MessageHover.stamp(mark.at, now: now))
+            let span = trade.joined(separator: " · ")
+            let spoken = Localized.text("Compaction %d of %d, %@", index + 1, marks.count, story.title)
+                + ". " + span
+            return ChapterLine(
+                id: "compaction:\(mark.messageID):\(index)", kind: .compaction, number: index + 1,
+                title: story.title, gist: nil, span: span, note: nil, anchorID: mark.messageID,
+                isCurrent: false, spoken: spoken)
+        }
+    }
+
+    /// The chapters and compactions in the order they happened: a compaction goes after every
+    /// chapter that began before it or at the same moment.
+    private static func interleave(
+        _ lines: [ChapterLine], _ chapters: [ConversationChapter], _ compactions: [ChapterLine],
+        _ marks: [CompactionMark]
+    ) -> [ChapterLine] {
+        var entries: [ChapterLine] = []
+        entries.reserveCapacity(lines.count + compactions.count)
+        var next = 0
+        for (index, line) in lines.enumerated() {
+            while next < compactions.count, marks[next].at < chapters[index].startedAt {
+                entries.append(compactions[next])
+                next += 1
+            }
+            entries.append(line)
+        }
+        entries.append(contentsOf: compactions[next...])
+        return entries
     }
 
     /// Where the transcript draws a heading, keyed by the message it goes above. Only when there

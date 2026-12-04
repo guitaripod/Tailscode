@@ -6,9 +6,10 @@ import TailscodeCore
 
 /// How a long chat got here: every chapter its server keeps, one row each — number, title, what it
 /// came to, the turns and times it spans, who named it when not the model — the current one lit,
-/// and the strip that draws them to scale. A row (arrows, Return or a click) closes the panel and
-/// takes the transcript to where that chapter began. Every word is ``ChapterReading``'s; the panel
-/// reads again when the conversation's chapters change while it is open.
+/// a quieter row for every compaction between them, and the strip that draws the chapters to
+/// scale. A row (arrows, Return or a click) closes the panel and takes the transcript to where that
+/// chapter began or to the compaction's seam. Every word is ``ChapterReading``'s; the panel reads
+/// again when the conversation's chapters change, or it gains a message, while it is open.
 final class ChaptersPanel: @unchecked Sendable {
     private static let windowWidth: Int32 = 480
     private static let stripWidth = 420
@@ -22,6 +23,7 @@ final class ChaptersPanel: @unchecked Sendable {
     private let columnBits: UInt
     private var focus: String?
     private var anchors: [String] = []
+    private var focusFallback = 0
     private var closed = false
 
     static func present(
@@ -126,14 +128,18 @@ final class ChaptersPanel: @unchecked Sendable {
             anchors = []
             return
         }
+        if let raw = UnsafeMutableRawPointer(bitPattern: windowBits) {
+            gtk_window_set_title(ptr(raw), reading.title)
+        }
         let header = Gtk.label(reading.header, css: "chapters-header", wrap: true, selectable: false)
         gtk_widget_set_halign(header, GTK_ALIGN_START)
         gtk_box_append(ptr(column), header)
         if let strip = reading.strip { gtk_box_append(ptr(column), self.strip(strip)) }
         let list = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
         Gtk.addClass(list, "chapters-list")
-        anchors = reading.lines.map { $0.anchorID ?? "" }
-        rowBits = reading.lines.map { line in
+        anchors = reading.entries.map { $0.isCompaction ? "" : $0.anchorID ?? "" }
+        focusFallback = reading.focusIndex ?? 0
+        rowBits = reading.entries.map { line in
             let row = row(line)
             gtk_box_append(ptr(list), row)
             return UInt(bitPattern: row)
@@ -151,7 +157,7 @@ final class ChaptersPanel: @unchecked Sendable {
     /// Puts the keyboard on the chapter the panel was opened for — the one a heading named, or the
     /// current one — and shows it.
     func focusRow() {
-        let index = focus.flatMap { anchors.firstIndex(of: $0) } ?? max(0, anchors.count - 1)
+        let index = focus.flatMap { anchors.firstIndex(of: $0) } ?? focusFallback
         guard rowBits.indices.contains(index),
             let raw = UnsafeMutableRawPointer(bitPattern: rowBits[index])
         else { return }
@@ -174,7 +180,10 @@ final class ChaptersPanel: @unchecked Sendable {
 
     private func row(_ line: ChapterLine) -> UnsafeMutablePointer<GtkWidget> {
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
-        let number = Gtk.label("\(line.number)", css: "chapter-num", selectable: false)
+        let number = Gtk.label(
+            line.isCompaction ? StatusMark.compaction : "\(line.number)", css: "chapter-num",
+            selectable: false)
+        if line.isCompaction { Gtk.addClass(number, "chapter-num-compaction") }
         gtk_label_set_xalign(op(number), 0.5)
         gtk_label_set_ellipsize(op(number), PANGO_ELLIPSIZE_NONE)
         if line.isCurrent { Gtk.addClass(number, "chapter-num-current") }
@@ -183,7 +192,9 @@ final class ChaptersPanel: @unchecked Sendable {
         let body = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 3)
         gtk_widget_set_hexpand(body, 1)
         let head = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-        let title = Gtk.label(line.title, css: "chapter-row-title", wrap: true, selectable: false)
+        let title = Gtk.label(
+            line.title, css: line.isCompaction ? "chapter-row-compaction" : "chapter-row-title",
+            wrap: true, selectable: false)
         gtk_label_set_xalign(op(title), 0)
         gtk_box_append(ptr(head), title)
         if line.isCurrent {

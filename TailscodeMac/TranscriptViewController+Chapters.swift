@@ -4,10 +4,15 @@ import TailscodeCore
 
 extension TranscriptViewController {
     /// The chapters popover for this conversation, off the heading that was pressed or off the
-    /// band, on the chapter a heading named or on the current one. A conversation still in its
-    /// first chapter has nothing to show, and says so.
+    /// band, on the chapter a heading named or on the current one, with every compaction between
+    /// the chapters. A conversation still in its first chapter and never compacted has nothing to
+    /// show, and says so.
     func openChapters(at anchor: String?) {
-        guard let state = lastState, state.chapters.count >= 2 else {
+        guard let state = lastState,
+            ChapterReading.isShown(
+                chapters: state.chapters.count,
+                compactions: compactionTally.marks(in: state.messages).count)
+        else {
             onToast?(Localized.text("This chat is still in its first chapter."))
             return
         }
@@ -34,7 +39,8 @@ extension TranscriptViewController {
     func chapterReading() -> ChapterReading? {
         guard let state = lastState else { return nil }
         return ChapterReading.read(
-            state.chapters, turns: state.messages.reduce(0) { $0 + ($1.role == .user ? 1 : 0) })
+            state.chapters, compactions: compactionTally.marks(in: state.messages),
+            turns: state.messages.reduce(0) { $0 + ($1.role == .user ? 1 : 0) })
     }
 
     /// Takes the transcript to where a chapter began: its heading when the pane draws one, else

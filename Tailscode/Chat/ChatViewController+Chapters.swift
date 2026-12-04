@@ -4,7 +4,8 @@ import TailscodeCore
 import UIKit
 
 extension ChatViewController {
-    /// The conversation's chapter count, last in the facts row and quiet, shown from two chapters.
+    /// The conversation's chapter count, last in the facts row and quiet, shown from two chapters,
+    /// or the times it was compacted when there are no chapters to count.
     func configureChaptersChip() {
         chaptersChip.setSymbol("book.pages")
         chaptersChip.accessibilityHint = String(localized: "Shows how this chat got here.")
@@ -14,9 +15,8 @@ extension ChatViewController {
     }
 
     func updateChaptersChip() {
-        let count = chapterSource.count
-        let shown = count >= 2
-        let words = shown ? Localized.text("%d chapters", count) : nil
+        let words = ChapterReading.fact(chapters: chapterSource.count, compactions: compactionCount)
+        let shown = words != nil
         guard chaptersChip.isHidden == shown || chaptersChip.text != words else { return }
         defer { factsRow.refresh(); syncFactsScrim() }
         chaptersChip.isHidden = !shown
@@ -24,11 +24,12 @@ extension ChatViewController {
         chaptersChip.accessibilityLabel = words
     }
 
-    /// How a long chat got here: every chapter the server keeps, in a sheet that opens on the
-    /// chapter a heading named or on the current one. A row takes the transcript to where its
-    /// chapter began.
+    /// How a long chat got here: every chapter the server keeps and every compaction between them,
+    /// in a sheet that opens on the chapter a heading named or on the current one. A row takes the
+    /// transcript to where its chapter began, or to its compaction's seam.
     func presentChapters(at anchor: String?) {
-        guard chapterSource.count >= 2 else {
+        guard ChapterReading.isShown(chapters: chapterSource.count, compactions: compactionCount)
+        else {
             presentToast(String(localized: "This chat is still in its first chapter."))
             return
         }
@@ -50,13 +51,15 @@ extension ChatViewController {
         chaptersSheet = sheet
         present(nav, animated: true)
         MidgarLog.info(
-            "chapters: opened \(chapterSource.count) for session=\(viewModel.session.id)", category: .chat)
+            "chapters: opened \(chapterSource.count) chapters, \(compactionCount) compactions for session=\(viewModel.session.id)",
+            category: .chat)
     }
 
     func chapterReading() -> ChapterReading {
         let state = lastRenderedState ?? viewModel.state
         return ChapterReading.read(
-            chapterSource, turns: state.messages.reduce(0) { $0 + ($1.role == .user ? 1 : 0) })
+            chapterSource, compactions: compactionTally.marks(in: state.messages),
+            turns: state.messages.reduce(0) { $0 + ($1.role == .user ? 1 : 0) })
     }
 
     /// The heading where a chapter began, or failing that the first row its opening message drew.

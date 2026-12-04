@@ -4,9 +4,10 @@ import UIKit
 
 /// How a long chat got here: the header, the strip that draws the chapters to scale, and one row
 /// per chapter — number, title, what it came to, the turns and times it spans and who named it
-/// when it was not the model — the current one lit. A row takes the transcript to where its
-/// chapter began; the sheet opens scrolled to the chapter it was asked for, or the current one,
-/// and reads again when the chapters change while it is up.
+/// when it was not the model — the current one lit, with a row for every compaction between them.
+/// A row takes the transcript to where its chapter began or to its compaction's seam; the sheet
+/// opens scrolled to the chapter it was asked for, or the current one, and reads again when the
+/// chapters or the compactions change while it is up.
 final class ChaptersViewController: UITableViewController {
     private let read: () -> ChapterReading?
     private let reveal: (String) -> Void
@@ -61,6 +62,7 @@ final class ChaptersViewController: UITableViewController {
 
     private func reload() {
         reading = read()
+        title = reading?.title ?? String(localized: "Chapters")
         let column = UIStackView(arrangedSubviews: [header, strip])
         column.axis = .vertical
         column.spacing = Theme.Spacing.m
@@ -97,41 +99,44 @@ final class ChaptersViewController: UITableViewController {
     }
 
     private func scrollToFocus(animated: Bool) {
-        guard let lines = reading?.lines, !lines.isEmpty else { return }
-        let index = focus.flatMap { anchor in lines.firstIndex { $0.anchorID == anchor } }
-            ?? lines.count - 1
+        guard let reading, let fallback = reading.focusIndex else { return }
+        let index = focus.flatMap { anchor in
+            reading.entries.firstIndex { $0.anchorID == anchor && !$0.isCompaction }
+        } ?? fallback
         tableView.scrollToRow(
             at: IndexPath(row: index, section: 0), at: .middle, animated: animated)
     }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        reading?.lines.count ?? 0
+        reading?.entries.count ?? 0
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(
             withIdentifier: ChapterRowCell.reuseID, for: indexPath) as! ChapterRowCell
-        if let line = reading?.lines[indexPath.row] { cell.configure(line) }
+        if let line = reading?.entries[indexPath.row] { cell.configure(line) }
         return cell
     }
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        guard let anchor = reading?.lines[indexPath.row].anchorID else { return }
+        guard let anchor = reading?.entries[indexPath.row].anchorID else { return }
         Theme.Haptics.selection()
         reveal(anchor)
     }
 
     override func tableView(_ tableView: UITableView, shouldHighlightRowAt indexPath: IndexPath) -> Bool {
-        reading?.lines[indexPath.row].anchorID != nil
+        reading?.entries[indexPath.row].anchorID != nil
     }
 }
 
-/// One chapter in the sheet.
+/// One chapter in the sheet, or a compaction between two: the seam's symbol where a chapter wears
+/// its number, its title in lighter ink.
 final class ChapterRowCell: UITableViewCell {
     static let reuseID = "ChapterRowCell"
 
     private let number = UILabel()
+    private let mark = UIImageView()
     private let badge = UIView()
     private let title = UILabel()
     private let current = UILabel()
@@ -139,6 +144,7 @@ final class ChapterRowCell: UITableViewCell {
     private let span = UILabel()
     private let note = UILabel()
     private var isCurrent = false
+    private var isCompaction = false
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -155,6 +161,12 @@ final class ChapterRowCell: UITableViewCell {
         badge.translatesAutoresizingMaskIntoConstraints = false
         number.translatesAutoresizingMaskIntoConstraints = false
         badge.addSubview(number)
+        mark.translatesAutoresizingMaskIntoConstraints = false
+        mark.contentMode = .center
+        mark.tintColor = Theme.Color.secondaryLabel
+        mark.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .caption2, scale: .medium)
+        mark.image = UIImage(systemName: ChapterLine.compactionSymbol)
+        badge.addSubview(mark)
         current.adjustsFontForContentSizeCategory = true
         current.setContentHuggingPriority(.required, for: .horizontal)
         let head = UIStackView(arrangedSubviews: [title, current])
@@ -173,6 +185,8 @@ final class ChapterRowCell: UITableViewCell {
             badge.heightAnchor.constraint(equalToConstant: 24),
             number.centerXAnchor.constraint(equalTo: badge.centerXAnchor),
             number.centerYAnchor.constraint(equalTo: badge.centerYAnchor),
+            mark.centerXAnchor.constraint(equalTo: badge.centerXAnchor),
+            mark.centerYAnchor.constraint(equalTo: badge.centerYAnchor),
             row.leadingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.leadingAnchor),
             row.trailingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.trailingAnchor),
             row.topAnchor.constraint(equalTo: contentView.topAnchor, constant: Theme.Spacing.m),
@@ -190,9 +204,15 @@ final class ChapterRowCell: UITableViewCell {
             attributes: Theme.Ramp.attributes(
                 .rowMeta, color: line.isCurrent ? .white : Theme.Color.secondaryLabel))
         isCurrent = line.isCurrent
+        isCompaction = line.isCompaction
+        number.isHidden = line.isCompaction
+        mark.isHidden = !line.isCompaction
         paintBadge()
         title.attributedText = NSAttributedString(
-            string: line.title, attributes: Theme.Ramp.attributes(.rowTitleStrong, color: Theme.Color.label))
+            string: line.title,
+            attributes: line.isCompaction
+                ? Theme.Ramp.attributes(.rowTitle, color: Theme.Color.secondaryLabel)
+                : Theme.Ramp.attributes(.rowTitleStrong, color: Theme.Color.label))
         current.attributedText = NSAttributedString(
             string: Localized.text("Current"),
             attributes: Theme.Ramp.attributes(.rowMeta, color: Theme.Color.accent))
@@ -219,7 +239,7 @@ final class ChapterRowCell: UITableViewCell {
     /// snapshot of the dynamic one at the moment it was set.
     private func paintBadge() {
         badge.backgroundColor = isCurrent ? Theme.Color.accent : .clear
-        badge.layer.borderWidth = isCurrent ? 0 : 1.25
+        badge.layer.borderWidth = isCurrent || isCompaction ? 0 : 1.25
         badge.layer.borderColor = Theme.Color.tertiaryLabel.resolvedColor(with: traitCollection).cgColor
     }
 }

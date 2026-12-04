@@ -353,7 +353,7 @@ extension ChatPane {
         guard let state = lastState else { return }
         let running = state.status == .running || state.compaction?.isRunning == true
         let quotas = host?.quotasForStatus() ?? []
-        let facts = StatusFacts.from(
+        var facts = StatusFacts.from(
             state: state, agents: agents, usage: usage,
             attachments: attachments.count,
             context: contextFill?.rewindowed(
@@ -361,6 +361,7 @@ extension ChatPane {
             quotas: quotas,
             queued: queueDisplay.count, spend: spend, git: git, model: activeModelID,
             selection: activeSelection, trail: RangeStore.trail)
+        facts.compactions = compactionTally.marks(in: state.messages).count
         RangePanel.transcriptChanged()
         if identityActivity != facts.activity {
             identityActivity = facts.activity

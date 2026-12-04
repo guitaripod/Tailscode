@@ -50,11 +50,13 @@ extension ChatViewController {
             }
             guard !prompts.isEmpty else { return completion([]) }
             var items: [UIMenuElement] = []
-            if self.chapterSource.count >= 2 {
+            if let fact = ChapterReading.fact(
+                chapters: self.chapterSource.count, compactions: self.compactionCount)
+            {
                 items.append(
                     UIAction(
                         title: String(localized: "Chapters"),
-                        subtitle: Localized.text("%d chapters", self.chapterSource.count),
+                        subtitle: fact,
                         image: UIImage(systemName: "book.pages")
                     ) { [weak self] _ in self?.presentChapters(at: nil) })
             }

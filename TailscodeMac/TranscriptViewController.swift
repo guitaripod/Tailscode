@@ -32,6 +32,7 @@ final class TranscriptViewController: NSViewController {
     var chaptersPanel: ChaptersPanelViewController?
     var heldChapters: [ConversationChapter] = []
     var heldMessageCount = 0
+    var compactionTally = CompactionTally()
     /// A chapter a jump is on its way to while the rows above the window are still being filled
     /// in, a chunk a turn; the fill that draws it scrolls there.
     var pendingChapterJump: String?

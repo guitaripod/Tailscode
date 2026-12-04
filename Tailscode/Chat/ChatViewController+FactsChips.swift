@@ -13,6 +13,7 @@ extension ChatViewController {
             quotas: rangeQuotas, queued: viewModel.queued.count,
             model: viewModel.displayedModel?.modelID, selection: viewModel.displayedModel,
             trail: RangeStore.trail)
+        facts.compactions = compactionCount
         #if DEBUG
             if ProcessInfo.processInfo.environment["TAILSCODE_DEMO_AGENTS"] == "background" {
                 facts.phase = .background(tasks: 2)

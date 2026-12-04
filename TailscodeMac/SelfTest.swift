@@ -378,7 +378,7 @@ enum SelfTest {
 
         do {
             let checks = try checkChapters()
-            report("chapters: \(checks) claims hold: headings above openings, none for one, the band's last fact, the popover's rows")
+            report("chapters: \(checks) claims hold: headings above openings, none for one, the band's last fact, the popover's rows and the compactions between them")
         } catch {
             report("chapters: \(error)")
             failures += 1
@@ -821,6 +821,8 @@ enum SelfTest {
                 }
                 claims += try await checkChooserInspector()
                 report("party: \(claims) claims hold")
+            case "chapters":
+                report("chapters: \(try checkChapters()) claims hold, the compactions between them among them")
             case "quickask":
                 report("quick ask party: \(try await checkQuickAskParty()) claims hold")
             case "terminal":

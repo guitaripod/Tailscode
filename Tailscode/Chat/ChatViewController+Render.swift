@@ -442,7 +442,9 @@ extension ChatViewController {
         #if DEBUG
             phase("seams")
         #endif
-        if state.chapters != chapterSource {
+        let compactions = compactionTally.marks(in: state.messages).count
+        if state.chapters != chapterSource || compactions != compactionCount {
+            compactionCount = compactions
             chapterSource = state.chapters
             chapterHeadings = ChapterReading.headings(state.chapters)
             chapterMessageCount = state.messages.count

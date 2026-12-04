@@ -311,6 +311,9 @@ public enum StatusMark {
     public static let cold = "❅"
     /// A section sign for the chapters a conversation has been through.
     public static let chapters = "§"
+    /// Two corners drawn in, for a compaction the conversation went through, where the text clients
+    /// have no symbol for the seam.
+    public static let compaction = "⇲"
 }
 
 extension ToolStatus {

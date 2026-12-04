@@ -20,7 +20,7 @@ One noun, **chapter**: a stretch of the conversation under one title. A chapter 
 | **Chapters panel** | iPhone sheet, Mac popover, Linux panel | opened from the chip or band fact, a heading, the menu, `g c` |
 | **Chapters fact** | facts row (iOS) / band (desktops): `📖 3 chapters` | 2+ chapters |
 
-A chat with one chapter draws nothing new (mock 3). Nothing is drawn for opencode, whose server keeps no chapters.
+A chat with one chapter and no compaction draws nothing new (mock 3). opencode keeps no chapters, so its chats get the panel only once they have been compacted (§ 9).
 
 ### The heading
 
@@ -137,3 +137,19 @@ The same wire, rules and verdict grammar as claude-bridge, in omp-bridge's own `
 - **A split is checked before it is believed.** Measured on real omp chats of 33–42 messages with local engines: Nemotron Bolt opened a chapter at every message, and Pennyroyal numbered its chapters 1, 2, 3 where it was asked for the message each began at, or gave 13–14 fine-grained ones. The prompt now states the cap and says the number is the message's own (a chapter that began at message 12 starts its line with 12), after which Pennyroyal split the same chats into 8 and 11 chapters at the right messages. An answer with more chapters than half the messages, or numbered 1, 2, 3, is no answer and the next engine is asked; one finer than the cap (one chapter per three messages, at most 12) has its shortest chapters after the first folded into the ones before them.
 - **`/clear`** empties the chapters with a frame, and the next exchange is named afresh (`autoTitled` resets), as on claude-bridge.
 
+## 9. Compactions in the panel
+
+A long conversation is compacted again and again, and each compaction is a place a reader wants back: where the agent forgot the detail it now gets wrong, where the summary begins. The panel lists every one of them as a quieter row between the chapters it fell between (ordered by time, after a chapter that began at the same moment):
+
+```
+②  Bridge restarts wait for quiet
+    Turns 7–12 · 15:15–16:02
+⇲  Context compacted automatically
+    311.6k → 16.4k tokens · 15:58
+③  Chat title history as chapters                    NOW
+```
+
+- The seam's own symbol (`arrow.down.right.and.arrow.up.left`, `⇲` on Linux) stands where a chapter wears its number; the title is the seam's (`CompactionStory`), in lighter ink; the line under it is what it traded and when. A row jumps to the seam, through the same jump as a chapter.
+- The header counts both: `3 chapters · 2 compactions · since 13:05`. The panel opens on the current chapter as before, or on the latest compaction when there are no chapters.
+- A conversation with fewer than two chapters but at least one compaction (every opencode and omp chat that compacted, a Claude chat still in its first chapter) gets the same panel titled Compactions, and the facts row or band says `§ 2 compactions` where the chapter count would be. Two chapters or more keep the fact as the chapter count.
+- The marks are read from the transcript's `Compaction` parts. `CompactionTally` keeps what it found for as long as the transcript still starts the way it did and reads again only the newest message it counted and the ones after it, so the band and the chip can ask on every render without walking the conversation; a panel reading takes the tally's marks too. A compaction older than what a client has loaded is not listed.

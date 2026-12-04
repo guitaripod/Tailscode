@@ -90,6 +90,14 @@ extension SelfTest {
             reading.lines[0].gist != nil, reading.strip?.count == 3
         else { throw SelfTestFailure("the panel reads three chapters, the last current, the strip to scale") }
         checks += 1
+
+        let marks = CompactionMark.marks(in: state.messages)
+        let full = ChapterReading.read(state.chapters, compactions: marks, turns: 6)
+        guard full.entries.map(\.isCompaction) == [false, false, true, false],
+            full.entries[2].anchorID == "chapter-demo-c1",
+            ChapterReading.read([], compactions: marks).isShown
+        else { throw SelfTestFailure("the panel lists the compaction between its chapters, and alone") }
+        checks += 1
         return checks
     }
 }

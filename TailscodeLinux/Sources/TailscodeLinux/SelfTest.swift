@@ -223,7 +223,7 @@ public enum SelfTest {
 
         do {
             let checks = try checkChapters()
-            report("chapters: \(checks) claims hold: headings above openings, none for one, the band's last fact")
+            report("chapters: \(checks) claims hold: headings above openings, none for one, the band's last fact, the compactions between chapters")
         } catch {
             report("chapters: \(error)")
             failures += 1

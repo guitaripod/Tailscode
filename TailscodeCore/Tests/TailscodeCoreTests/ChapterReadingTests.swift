@@ -31,7 +31,89 @@ private let story = [
     chapter("Chat title history as chapters", turn: 13, at: 185, by: .person),
 ]
 
+private func seam(_ id: String, at minutes: Double, auto: Bool = false) -> ChatMessage {
+    ChatMessage(
+        id: id, role: .system, agentType: .claudeCode,
+        parts: [
+            MessagePart(
+                id: "compaction",
+                kind: .compaction(
+                    Compaction(
+                        trigger: auto ? .auto : .manual, tokensBefore: 311_551, tokensAfter: 16_418)))
+        ],
+        createdAt: at(minutes))
+}
+
+private func said(_ id: String, at minutes: Double, role: MessageRole = .user) -> ChatMessage {
+    ChatMessage(
+        id: id, role: role, agentType: .claudeCode,
+        parts: [MessagePart(id: "t", kind: .text("words"))], createdAt: at(minutes))
+}
+
 @Suite struct ChapterReadingTests {
+    @Test func compactionsSitBetweenTheChaptersTheyHappenedIn() {
+        let marks = CompactionMark.marks(in: [
+            said("u1", at: 0), seam("c1", at: 60, auto: true), said("u7", at: 130), seam("c2", at: 200),
+        ])
+        let reading = ChapterReading.read(story, compactions: marks, turns: 17, now: at(240))
+        #expect(reading.isShown)
+        #expect(reading.lines.count == 3)
+        #expect(reading.compactions.map(\.anchorID) == ["c1", "c2"])
+        #expect(reading.entries.map(\.id).map { $0.hasPrefix("compaction") } == [false, true, false, false, true])
+        #expect(reading.entries[1].title == "Context compacted automatically")
+        #expect(reading.entries[1].span.hasPrefix("311.6k → 16.4k tokens · "))
+        #expect(reading.entries[1].spoken.hasPrefix("Compaction 1 of 2, Context compacted automatically."))
+        #expect(reading.entries[4].title == "Context compacted")
+        #expect(!reading.entries.contains { $0.isCompaction && $0.isCurrent })
+        #expect(reading.title == "Chapters")
+        #expect(reading.fact == "3 chapters")
+        #expect(reading.header.hasPrefix("3 chapters · 2 compactions · since "))
+        #expect(reading.focusIndex == 3)
+    }
+
+    @Test func aConversationWithNoChaptersStillListsItsCompactions() {
+        let marks = CompactionMark.marks(in: [said("u1", at: 0), seam("c1", at: 60)])
+        let reading = ChapterReading.read([], compactions: marks, now: at(90))
+        #expect(reading.isShown)
+        #expect(reading.lines.isEmpty)
+        #expect(reading.entries.map(\.anchorID) == ["c1"])
+        #expect(reading.title == "Compactions")
+        #expect(reading.fact == "1 compaction")
+        #expect(reading.header.hasPrefix("1 compaction · since "))
+        #expect(reading.strip == nil)
+        #expect(reading.focusIndex == 0)
+        let one = ChapterReading.read([story[0]], compactions: marks, now: at(90))
+        #expect(one.entries.count == 1)
+        #expect(!ChapterReading.read([story[0]], now: at(90)).isShown)
+        #expect(ChapterReading.fact(chapters: 1, compactions: 0) == nil)
+        #expect(ChapterReading.fact(chapters: 0, compactions: 3) == "3 compactions")
+        #expect(ChapterReading.fact(chapters: 2, compactions: 3) == "2 chapters")
+    }
+
+    @Test func theTallyReadsOnlyWhatItHasNotSeen() {
+        var tally = CompactionTally()
+        var messages = [said("u1", at: 0), said("a1", at: 1, role: .assistant)]
+        #expect(tally.marks(in: messages).isEmpty)
+        messages[1].parts.append(
+            MessagePart(id: "compaction", kind: .compaction(Compaction(tokensAfter: 9_000))))
+        #expect(tally.marks(in: messages).map(\.messageID) == ["a1"])
+        messages.append(seam("c1", at: 5))
+        messages.append(said("u2", at: 6))
+        #expect(tally.marks(in: messages).map(\.messageID) == ["a1", "c1"])
+        #expect(tally.marks(in: messages).count == 2)
+        #expect(tally.marks(in: [said("x", at: 0), seam("c9", at: 1)]).map(\.messageID) == ["c9"])
+        #expect(tally.marks(in: []).isEmpty)
+    }
+
+    @Test func theBandNamesTheCompactionsWhenThereAreNoChapters() {
+        var facts = StatusFacts()
+        facts.compactions = 2
+        #expect(facts.segments.last?.text == "§ 2 compactions")
+        #expect(facts.segments.last?.action == .chapters)
+        facts.chapters = 3
+        #expect(facts.segments.last?.text == "§ 3 chapters")
+    }
+
     @Test func everyChapterReadsAsALineAndTheLastIsCurrent() {
         let reading = ChapterReading.read(story, turns: 17, now: at(240))
         #expect(reading.isShown)

@@ -6,9 +6,14 @@ import TailscodeCore
 
 extension ChatPane {
     /// The chapters panel for this conversation, on the chapter a heading named or on the current
-    /// one. A conversation still in its first chapter has nothing to show, and says so.
+    /// one, with every compaction between the chapters. A conversation still in its first chapter
+    /// and never compacted has nothing to show, and says so.
     func openChapters(at anchor: String?) {
-        guard lastState?.chapters.count ?? 0 >= 2 else {
+        guard let state = lastState,
+            ChapterReading.isShown(
+                chapters: state.chapters.count,
+                compactions: compactionTally.marks(in: state.messages).count)
+        else {
             host?.toast(Localized.text("This chat is still in its first chapter."))
             return
         }
@@ -22,7 +27,9 @@ extension ChatPane {
 
     func chapterReading() -> ChapterReading? {
         guard let state = lastState else { return nil }
-        return ChapterReading.read(state.chapters, turns: userTally.users(in: state.messages))
+        return ChapterReading.read(
+            state.chapters, compactions: compactionTally.marks(in: state.messages),
+            turns: userTally.users(in: state.messages))
     }
 
     /// Takes the transcript to where a chapter began: its heading when the pane draws one, else

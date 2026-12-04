@@ -138,7 +138,8 @@ final class ChapterStripView: NSView {
 }
 
 /// One chapter in the popover: its number, title, what it came to, its span and who named it,
-/// the current one lit. A press, Space or Return jumps to where it began.
+/// the current one lit; or a compaction between two, wearing the seam's symbol where a chapter
+/// wears its number. A press, Space or Return jumps to where it began.
 final class ChapterRowControl: NSView, KeyboardPressable {
     let line: ChapterLine
     private let onPress: () -> Void
@@ -155,10 +156,18 @@ final class ChapterRowControl: NSView, KeyboardPressable {
         let number = RowKit.label(
             "\(line.number)", font: MacTheme.Ramp.font(.metricLabel),
             color: line.isCurrent ? MacTheme.Color.onAccent : MacTheme.Color.secondaryLabel)
+        if line.isCompaction {
+            let glyph = NSMutableAttributedString(
+                attributedString: RowKit.symbolText(
+                    ChapterLine.compactionSymbol, "", font: MacTheme.Ramp.font(.metricLabel),
+                    color: MacTheme.Color.secondaryLabel))
+            glyph.deleteCharacters(in: NSRange(location: glyph.length - 1, length: 1))
+            number.attributedStringValue = glyph
+        }
         number.alignment = .center
         badge.wantsLayer = true
         badge.layer?.cornerRadius = 10
-        badge.layer?.borderWidth = line.isCurrent ? 0 : 1
+        badge.layer?.borderWidth = line.isCurrent || line.isCompaction ? 0 : 1
         NotificationCenter.default.addObserver(
             self, selector: #selector(wear), name: MacTheme.Chrome.didRepaint, object: nil)
         wear()
@@ -173,7 +182,8 @@ final class ChapterRowControl: NSView, KeyboardPressable {
         ])
 
         let title = RowKit.wrapping(
-            line.title, font: MacTheme.Ramp.font(.rowTitleStrong), color: MacTheme.Color.label)
+            line.title, font: MacTheme.Ramp.font(line.isCompaction ? .rowTitle : .rowTitleStrong),
+            color: line.isCompaction ? MacTheme.Color.secondaryLabel : MacTheme.Color.label)
         var views: [NSView] = [title]
         if line.isCurrent {
             let current = RowKit.label(
@@ -378,7 +388,7 @@ final class ChaptersPanelViewController: NSViewController {
             return
         }
         let title = RowKit.label(
-            Localized.text("Chapters"), font: MacTheme.Ramp.font(.cardTitle), color: MacTheme.Color.label)
+            reading.title, font: MacTheme.Ramp.font(.cardTitle), color: MacTheme.Color.label)
         let header = RowKit.wrapping(
             reading.header, font: MacTheme.Ramp.font(.panelDetail), color: MacTheme.Color.secondaryLabel)
         column.addArrangedSubview(title)
@@ -389,7 +399,7 @@ final class ChaptersPanelViewController: NSViewController {
             view.widthAnchor.constraint(equalTo: column.widthAnchor, constant: -2 * MacTheme.Spacing.m)
                 .isActive = true
         }
-        for line in reading.lines {
+        for line in reading.entries {
             let row = ChapterRowControl(line) { [weak self] in
                 guard let anchor = line.anchorID else { return }
                 self?.reveal(anchor)
@@ -414,8 +424,9 @@ final class ChaptersPanelViewController: NSViewController {
 
     private func focusRow() {
         guard !rows.isEmpty else { return }
-        let index = focus.flatMap { anchor in rows.firstIndex { $0.line.anchorID == anchor } }
-            ?? rows.count - 1
+        let index = focus.flatMap { anchor in
+            rows.firstIndex { $0.line.anchorID == anchor && !$0.line.isCompaction }
+        } ?? read()?.focusIndex.map { min($0, rows.count - 1) } ?? rows.count - 1
         let row = rows[index]
         view.window?.makeFirstResponder(row)
         row.scrollToVisible(row.bounds)

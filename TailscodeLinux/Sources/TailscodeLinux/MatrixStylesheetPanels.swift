@@ -367,6 +367,8 @@ extension MatrixStylesheet {
         }
         .chapter-num.chapter-num-current { background-color: \(accent); border-color: \(accent); color: \(canvas); }
         .chapter-row-title { color: \(text); \(t(.rowTitleStrong)) }
+        .chapter-num.chapter-num-compaction { border-color: transparent; }
+        .chapter-row-compaction { color: \(textDim); \(t(.rowTitle)) }
         .chapter-row-now { color: \(accent); \(t(.rowMeta)) font-weight: 600; }
         .chapter-row-gist { color: \(text); \(t(.panelDetail)) }
         .chapter-row-span { color: \(textDim); \(t(.rowMeta)) }
