@@ -267,9 +267,16 @@ public enum BridgeMoveCommands {
     /// Installs the bridge where the machine has none, then prints its pairing link on a line
     /// of its own behind a word the typed command does not itself spell: a terminal echoes what
     /// is typed, and the answer must not be found in the question.
+    ///
+    /// The link is asked for with the bridge's password in it whatever the machine's tailnet
+    /// vouches for (`BRIDGE_TAILNET_AUTH=off` for this one reading, which every bridge that has
+    /// `pair` understands): the app is the one reading it, over a terminal the person's own
+    /// server lent, and a device the tailnet does not vouch for (a shared node) would otherwise
+    /// be handed a link it cannot use. The line that carries it ends the run and is never shown.
     static let installAndPair =
         "sh -c 'b=\"\(binary)\"; [ -x \"$b\" ] || \(BridgeInstall.installCommand); "
-        + "l=\"$(\"$b\" pair --link-only --any-host 2>/dev/null)\" && printf \"\\nTAILSCODE-%s %s\\n\" PAIR \"$l\""
+        + "l=\"$(BRIDGE_TAILNET_AUTH=off \"$b\" pair --link-only --any-host 2>/dev/null)\""
+        + " && printf \"\\nTAILSCODE-%s %s\\n\" PAIR \"$l\""
         + " || printf \"\\nTAILSCODE-%s\\n\" FAILED'"
 
     enum Ending: Sendable, Equatable {
