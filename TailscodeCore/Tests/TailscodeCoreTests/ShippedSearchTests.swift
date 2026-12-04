@@ -352,7 +352,7 @@ struct ShippedSpotlightTests {
         let desk = ShippedDesk(clock: { noon }, helper: { nil }, isOn: { false }, isReady: { _ in false })
         let source = [ShippedSearch.Source(profileID: "arch", name: "arch", backend: MockBackend(work: WorkLedger(commits: history)))]
         let heard = Counter()
-        let token = NotificationCenter.default.addObserver(forName: ShippedDesk.didLoad, object: nil, queue: nil) { _ in heard.add() }
+        let token = NotificationCenter.default.addObserver(forName: ShippedDesk.didLoad, object: desk, queue: nil) { _ in heard.add() }
         defer { NotificationCenter.default.removeObserver(token) }
         _ = await desk.index(sources: source)
         _ = await desk.index(sources: source)

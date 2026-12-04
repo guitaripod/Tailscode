@@ -128,7 +128,7 @@ public final class ShippedDesk: @unchecked Sendable {
             loadedAt = clock()
             return true
         }
-        if fresh, found.answers { StoreNotice.post(Self.didLoad) }
+        if fresh, found.answers { StoreNotice.post(Self.didLoad, object: self) }
         return found
     }
 
