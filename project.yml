@@ -134,6 +134,7 @@ targets:
       - path: TailscodeNotificationUI/NoticeCardView.swift
       - path: TailscodeNotificationUI/NotificationViewController.swift
       - path: TailscodeWidget/UsageWidget.swift
+      - path: TailscodeWidget/LockScreenViews.swift
       - path: TailscodeWidget/UsageWidgetViews.swift
       - path: TailscodeWidget/UsageWidgetConfiguration.swift
       - path: TailscodeWidget/LiveActivityViews.swift

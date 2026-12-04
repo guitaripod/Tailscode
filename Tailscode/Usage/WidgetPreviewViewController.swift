@@ -118,10 +118,10 @@
         }
 
         var body: some View {
-            if mode == .store {
-                storeLayout
-            } else {
-                scrolling
+            switch mode {
+            case .store: storeLayout
+            case .lock: LockBoard()
+            case .home, .states: scrolling
             }
         }
 
@@ -178,17 +178,7 @@
                     case .store:
                         EmptyView()
                     case .lock:
-                        label("One provider · detailed")
-                        tile(entry(trimmed(1), detail: .detailed), 338, 354) {
-                            LargeUsageView(entry: $0, palette: $1)
-                        }
-                        label("Lock Screen")
-                        HStack(spacing: 12) {
-                            accessory(entry(stored), 158, 72) { AccessoryRectangularView(entry: $0) }
-                            accessory(entry(stored), 76, 76) { AccessoryCircularView(entry: $0) }
-                            accessory(entry(walled), 76, 76) { AccessoryCircularView(entry: $0) }
-                        }
-                        accessory(entry(stored), 250, 40) { AccessoryInlineView(entry: $0) }
+                        EmptyView()
                     }
                 }
                 .padding(.vertical, 8)
@@ -225,16 +215,102 @@
                     .strokeBorder(Color.black.opacity(0.12)))
         }
 
-        private func accessory(
-            _ entry: UsageEntry, _ width: CGFloat, _ height: CGFloat,
-            @ViewBuilder _ content: (UsageEntry) -> some View
-        ) -> some View {
+    }
+
+    /// The accessories at the sizes a 6.5-inch Lock Screen gives them, in white over a dark
+    /// wallpaper the way the vibrant mode draws them: a real Claude Max account, its wall, several
+    /// providers, a balance and nothing stored.
+    private struct LockBoard: View {
+        private let now = Date()
+
+        private func gauge(_ label: String, _ fraction: Double, resetsIn: TimeInterval) -> UsageWidgetEntry.GaugeSnapshot {
+            UsageWidgetEntry.GaugeSnapshot(
+                label: label, fraction: fraction, percentText: "\(Int((fraction * 100).rounded()))%",
+                caption: "", resetsAt: now.addingTimeInterval(resetsIn))
+        }
+
+        private func claude(_ session: Double, _ weekly: Double) -> UsageWidgetEntry {
+            UsageWidgetEntry(
+                date: now,
+                providers: [
+                    UsageWidgetEntry.ProviderSnapshot(
+                        providerName: "Claude Code", subtitle: "Max", isLive: true,
+                        gauges: [
+                            gauge("5-hour session", session, resetsIn: 4_440),
+                            gauge("Weekly", weekly, resetsIn: 266_400),
+                            gauge("Weekly · Opus", weekly * 0.5, resetsIn: 266_400),
+                        ])
+                ])
+        }
+
+        private var several: UsageWidgetEntry {
+            var entry = claude(0.47, 0.62)
+            entry.providers += UsageWidgetStore.previewEntry().providers.filter { $0.providerName != "Claude Code" }
+            return entry
+        }
+
+        private var balance: UsageWidgetEntry {
+            var entry = UsageWidgetStore.previewEntry()
+            entry.providers = entry.providers.filter { $0.providerName == "DeepSeek" }
+            return entry
+        }
+
+        private func entry(_ snapshot: UsageWidgetEntry, detail: WidgetDetail = .automatic) -> UsageEntry {
+            UsageEntry(
+                date: now, glance: snapshot.glance(grouping: .automatic, detail: detail, now: now),
+                accent: .theme, showsReset: true, detail: detail)
+        }
+
+        var body: some View {
             ZStack {
-                Color.black.opacity(0.55)
-                content(entry).foregroundStyle(.white).padding(8)
+                LinearGradient(
+                    colors: [Color(red: 0.16, green: 0.22, blue: 0.26), Color(red: 0.05, green: 0.07, blue: 0.1)],
+                    startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+                VStack(spacing: 18) {
+                    caption("Inline")
+                    AccessoryInlineView(entry: entry(claude(0.47, 0.62))).frame(width: 230, height: 26)
+                    AccessoryInlineView(entry: entry(claude(0.2, 0.3))).frame(width: 230, height: 26)
+                    caption("Circular · Claude 47/62 · 91/70 · wall · several · balance · empty")
+                    HStack(spacing: 12) {
+                        circular(claude(0.47, 0.62))
+                        circular(claude(0.91, 0.70))
+                        circular(claude(1, 0.88))
+                    }
+                    HStack(spacing: 12) {
+                        circular(several)
+                        circular(balance)
+                        circular(UsageWidgetEntry(date: now, providers: []))
+                    }
+                    caption("Rectangular · Claude, near the wall, at the wall")
+                    rectangular(entry(claude(0.47, 0.62)))
+                    rectangular(entry(claude(0.91, 0.70)))
+                    rectangular(entry(claude(1, 0.88)))
+                    caption("Rectangular · balance, compact several")
+                    HStack(spacing: 12) {
+                        rectangular(entry(balance))
+                        rectangular(entry(several, detail: .compact))
+                    }
+                }
+                .foregroundStyle(.white)
+                .environment(\.colorScheme, .dark)
+                .padding(.top, 50)
+                .frame(maxHeight: .infinity, alignment: .top)
             }
-            .frame(width: width, height: height)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+
+        private func caption(_ text: String) -> some View {
+            Text(text).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.6))
+        }
+
+        private func circular(_ snapshot: UsageWidgetEntry) -> some View {
+            AccessoryCircularView(entry: entry(snapshot)).frame(width: 76, height: 76)
+        }
+
+        private func rectangular(_ entry: UsageEntry) -> some View {
+            AccessoryRectangularView(entry: entry)
+                .frame(width: 172, height: 76)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.12)))
         }
     }
 #endif

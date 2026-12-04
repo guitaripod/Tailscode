@@ -12,6 +12,7 @@ struct UsageEntry: TimelineEntry {
     let glance: WidgetGlance
     let accent: WidgetAccentChoice
     let showsReset: Bool
+    var detail: WidgetDetail = .automatic
 }
 
 struct UsageTimelineProvider: AppIntentTimelineProvider {
@@ -57,7 +58,8 @@ struct UsageTimelineProvider: AppIntentTimelineProvider {
                 providerFilter: configuration?.providerFilter,
                 now: moment),
             accent: configuration?.accent ?? .theme,
-            showsReset: configuration?.showsReset ?? true)
+            showsReset: configuration?.showsReset ?? true,
+            detail: configuration?.detail.detail ?? .automatic)
     }
 
     /// Widget-side self-refresh: pulls live quotas straight from the bridges inside the
@@ -524,105 +526,3 @@ struct LargeUsageView: View {
     }
 }
 
-/// The Lock Screen accessories, which are drawn in one ink: every colour here is the platform's, and
-/// the meaning has to survive in words, order and shape alone.
-struct AccessoryRectangularView: View {
-    let entry: UsageEntry
-
-    var body: some View {
-        let glance = entry.glance
-        if glance.isEmpty {
-            Text(WidgetGlance.emptyTitle).font(.caption2).foregroundStyle(.secondary)
-        } else {
-            ViewThatFits(in: .vertical) {
-                rows(glance.rows(for: .rectangular))
-                rows(Array(glance.rows.prefix(2)))
-                rows(Array(glance.rows.prefix(1)))
-            }
-            .widgetURL(usageURL())
-        }
-    }
-
-    private func rows(_ rows: [WidgetGlance.Row]) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            ForEach(rows) { row in
-                HStack(spacing: 5) {
-                    Text(label(row))
-                        .font(.caption2.weight(.medium))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    if row.isCritical {
-                        Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 8))
-                    }
-                    Text(row.value)
-                        .font(.caption2.weight(.bold))
-                        .monospacedDigit()
-                        .lineLimit(1)
-                    Spacer(minLength: 2)
-                    if let fraction = row.fraction {
-                        GaugeBar(
-                            fraction: fraction, color: .primary,
-                            track: Color.primary.opacity(0.25), pace: row.pace, tail: .primary
-                        )
-                        .frame(width: 40, height: 4)
-                    }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(row.spoken)
-            }
-        }
-    }
-
-    private func label(_ row: WidgetGlance.Row) -> String {
-        entry.glance.providers.count > 1 ? row.providerShort : row.shortLabel
-    }
-}
-
-struct AccessoryCircularView: View {
-    let entry: UsageEntry
-
-    var body: some View {
-        if let hero = entry.glance.hero {
-            Gauge(value: hero.fraction ?? 1) {
-                Text(hero.providerShort.prefix(1))
-            } currentValueLabel: {
-                if hero.kind == .balance {
-                    Text(hero.value)
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                        .minimumScaleFactor(0.4)
-                        .lineLimit(1)
-                } else if hero.tone == .danger {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                } else {
-                    Text("\(Int(((hero.fraction ?? 0) * 100).rounded()))")
-                        .font(.system(.body, design: .rounded).weight(.semibold))
-                        .minimumScaleFactor(0.5)
-                }
-            }
-            .gaugeStyle(.accessoryCircularCapacity)
-            .widgetAccentable()
-            .widgetURL(usageURL())
-            .accessibilityLabel(hero.spoken)
-        } else {
-            Image(systemName: "gauge.with.dots.needle.33percent")
-                .font(.title2)
-                .foregroundStyle(.secondary)
-                .accessibilityLabel(WidgetGlance.emptyTitle)
-        }
-    }
-}
-
-struct AccessoryInlineView: View {
-    let entry: UsageEntry
-
-    var body: some View {
-        let glance = entry.glance
-        Label(
-            glance.inlineText,
-            systemImage: glance.hero?.tone == .danger
-                ? "exclamationmark.triangle.fill"
-                : (glance.isEmpty ? "gauge.with.dots.needle" : "gauge.with.needle")
-        )
-        .widgetURL(usageURL())
-    }
-}
