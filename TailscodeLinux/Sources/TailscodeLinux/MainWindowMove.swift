@@ -38,6 +38,7 @@ extension MainWindow {
                 self.moveNews.looked = saved
                 self.moveNews.lookedAt = Date()
                 BridgeMoveDesk.shared.start(self.moveEnvironment(), profiles: saved)
+                self.presentMovingDay()
             }
         }
     }
@@ -70,12 +71,14 @@ extension MainWindow {
                 try await ServerDirectory.shared.replace(profile, password: password)
             },
             remove: { id, _ in try await ServerDirectory.shared.retire(id) },
+            update: BridgeMoveEnvironment.updating(through: UpdateWatch.driver),
             changed: { [weak self] board in
                 Gtk.onMain { [weak self] in
                     guard let self else { return }
                     self.refreshWelcome()
                     self.lastSidebar = nil
                     self.renderSidebar()
+                    MovingDayDialog.refresh(servers: self.moveServers)
                     self.sayMoveNews(MachineNews.first(board: board))
                 }
             },
@@ -83,6 +86,31 @@ extension MainWindow {
                 Task { [weak self] in await self?.refresh() }
             },
             log: { AppLog.write(.connection, $0) })
+    }
+
+    /// The saved servers as the move last looked at them.
+    private var moveServers: [BridgeMoveEnvironment.Server] {
+        moveNews.looked.map { BridgeMoveEnvironment.Server(profile: $0) }
+    }
+
+    /// The moving day, once, over the window, when a former server is saved.
+    private func presentMovingDay() {
+        MovingDayDialog.presentIfDue(servers: moveServers, parent: window) { [weak self] in
+            Gtk.onMain { [weak self] in self?.presentAddMachine(way: .link) }
+        }
+    }
+
+    /// `movingday=<fixture>` opens the moving day on one state of `MovingDayFixtures`, so each
+    /// face of it can be looked at with no machine to move. The desk stands on the fixture, so a
+    /// press changes nothing.
+    func driveMovingDay(_ argument: String) {
+        guard let day = MovingDayFixtures.day(named: argument) else {
+            FileHandle.standardError.write(Data("moving day: no state \(argument)\n".utf8))
+            return
+        }
+        MovingDayDesk.shared.stand(on: day)
+        MovingDayDialog.current?.destroy()
+        presentMovingDay()
     }
 
     /// One toast for the one thing to say. A toast this window replaces is not an answer; one

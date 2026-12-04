@@ -268,6 +268,9 @@ extension MatrixStylesheet {
         .fr-agent-mark { \(t(.panelDetail)) font-weight: 700; }
         .fr-agent-name { \(t(.panelDetail)) color: \(text); }
         .fr-diagnosis { border-left: 2px solid \(warn); }
+        .md-mark { \(t(.cardTitle)) color: \(accent); min-width: 22px; }
+        .md-mark.md-failed { color: \(warn); }
+        .md-mark.md-waiting, .md-mark.md-looking { color: \(textDim); }
         .welcome-step { margin: 6px 0; }
         .welcome-emblem { font-size: 2.2rem; color: \(accent); }
         .brand-claude { color: \(palette.brandClaude); }

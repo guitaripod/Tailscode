@@ -52,6 +52,8 @@ extension MainWindow {
             self.stageWelcome(argument)
         case "movenews", "movedialog", "movewelcome":
             self.driveMove(verb, argument)
+        case "movingday":
+            self.driveMovingDay(argument)
         case "notice":
             if argument == "test" || argument.isEmpty {
                 Notifier.shared.sendTest()

@@ -816,6 +816,14 @@ public enum SelfTest {
         }
 
         do {
+            let checks = try checkMovingDay()
+            report("moving day: \(checks) claims hold: every face of the day, its rows, its answers and its spinners")
+        } catch {
+            report("moving day: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try await checkVoiceAudio()
             report("voice audio: \(checks) claims hold — devices, levels, and a stop that is safe twice")
         } catch {

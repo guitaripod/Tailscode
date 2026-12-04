@@ -193,6 +193,7 @@ extension SelfTest {
             case "readoutswap": report("readout swap: \(try checkBrainSwap()) claims hold")
             case "setup": report("setup: \(try checkSetup()) claims hold")
             case "firstrun": report("first run: \(try checkFirstRun()) claims hold")
+            case "movingday": report("moving day: \(try checkMovingDay()) claims hold")
             case "diagnosis": report("self-diagnosis: \(try runBlocking { try await checkSelfDiagnosis() }) claims hold")
             case "guard": report("resource guard: \(try checkResourceGuard()) claims hold")
             case "restore": report("safe restore: \(try checkRestorePlan()) claims hold")
