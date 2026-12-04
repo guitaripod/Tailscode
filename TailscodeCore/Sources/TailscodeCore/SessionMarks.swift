@@ -127,6 +127,21 @@ public enum MarkIntentStore {
 
     nonisolated(unsafe) private static var recent: [String: (String, SessionMark, Date)] = [:]
 
+    /// Addresses every undelivered decision about a moved conversation to the server it is on
+    /// now, under the id it has there, so a press made before the move is still heard.
+    static func rehome(_ move: ChatRehoming) {
+        lock.lock()
+        defer { lock.unlock() }
+        let list = load()
+        let moved = list.map { intent -> MarkIntent in
+            guard intent.profileID == move.from else { return intent }
+            return MarkIntent(
+                sessionID: move.session(intent.sessionID), profileID: move.to, mark: intent.mark,
+                on: intent.on, at: intent.at, noted: intent.noted, updatedAt: intent.updatedAt)
+        }
+        if moved != list { store(moved) }
+    }
+
     /// Drops every undelivered decision about a conversation that no longer exists.
     public static func discard(sessionID: String) {
         lock.lock()
@@ -195,6 +210,18 @@ public enum SessionOwners {
         lock.lock()
         defer { lock.unlock() }
         return owners[sessionID]
+    }
+
+    /// Files each conversation `moved` answers for under the id and server it answers, in one
+    /// pass.
+    static func reassign(_ moved: (_ session: String, _ profile: String) -> (String, String)?) {
+        lock.lock()
+        defer { lock.unlock() }
+        for (session, profile) in owners {
+            guard let (nowSession, nowProfile) = moved(session, profile) else { continue }
+            owners[session] = nil
+            owners[nowSession] = nowProfile
+        }
     }
 
     static func forgetAllForTesting() {

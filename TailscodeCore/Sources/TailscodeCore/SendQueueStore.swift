@@ -228,6 +228,31 @@ public enum SendQueueStore {
         write([])
     }
 
+    /// Files what is waiting for a moved server's conversations under the server and the ids
+    /// they are on now. A message waits with the model it was written for, spelled the old
+    /// server's way, so each is respelled, or left to the conversation where the new server has
+    /// no match.
+    static func rehome(_ move: ChatRehoming) {
+        lock.lock()
+        var records = recordsLocked()
+        guard records.contains(where: { $0.profileID == move.from }) else {
+            lock.unlock()
+            return
+        }
+        records = records.map { record in
+            guard record.profileID == move.from else { return record }
+            var items = record.items
+            for index in items.indices { items[index].model = items[index].model.flatMap(move.model) }
+            return SendQueueRecord(
+                profileID: move.to, sessionID: move.session(record.sessionID), items: items,
+                updatedAt: record.updatedAt)
+        }
+        loaded = records
+        remember(nil)
+        lock.unlock()
+        write(records)
+    }
+
     private static func recordsLocked() -> [SendQueueRecord] {
         if let loaded { return loaded }
         let records = restoreFromDisk()

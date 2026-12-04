@@ -103,6 +103,20 @@ public enum SessionSeenStore {
         StoreNotice.post(didMark)
     }
 
+    /// Carries each read mark over to the id its conversation goes by now. Where both ids hold
+    /// one, the later look stands.
+    static func rename(_ sessions: [String: String]) {
+        guard !sessions.isEmpty else { return }
+        var seen = values()
+        var changed = false
+        for (former, now) in sessions where former != now {
+            guard let looked = seen.removeValue(forKey: former) else { continue }
+            seen[now] = max(seen[now] ?? looked, looked)
+            changed = true
+        }
+        if changed { defaults.set(seen, forKey: seenKey) }
+    }
+
     /// The time every chat without a mark of its own is judged against.
     static func baseline() -> Double {
         defaults.double(forKey: baselineKey)

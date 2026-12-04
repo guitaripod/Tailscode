@@ -222,6 +222,31 @@ public enum DraftStore {
         write(map)
     }
 
+    /// Files every draft under the key `renamed` answers for it, where it answers one. Of two
+    /// drafts that land on one key the one touched last is kept. Written out at once: this runs
+    /// when a server's conversations move, and a draft left under the old key is a draft nobody
+    /// finds again.
+    static func rekey(_ renamed: (String) -> String?) {
+        lock.lock()
+        var map = mapLocked()
+        let moves = map.compactMap { key, draft in
+            renamed(key).flatMap { $0 == key ? nil : (from: key, to: $0, draft: draft) }
+        }
+        guard !moves.isEmpty else {
+            lock.unlock()
+            return
+        }
+        for move in moves { map[move.from] = nil }
+        for move in moves {
+            if let held = map[move.to], held.at >= move.draft.at { continue }
+            map[move.to] = move.draft
+        }
+        loaded = map
+        dirty = true
+        lock.unlock()
+        flush()
+    }
+
     /// Drops every draft. Only the "forget this device's local state" paths want this.
     public static func clearAll() {
         lock.lock()

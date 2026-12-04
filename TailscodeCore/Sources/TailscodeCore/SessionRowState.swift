@@ -209,12 +209,12 @@ public struct SessionRowModel: Equatable, Sendable {
             ? Localized.text("New conversation") : entry.session.title
         self.project = entry.session.directory.map(Self.folderName)
         self.serverName = entry.profileName
-        self.backendName = ServerLabel.agent(entry.backendType)
+        self.backendName = ServerLabel.agent(of: entry.session, on: entry.backendType)
         self.age = Self.age(
             of: entry.session.updatedAt,
             asOf: unreachable ? (observedAt ?? now) : now)
         self.detail = [
-            project, ServerLabel.display(name: entry.profileName, backend: entry.backendType), age,
+            project, ServerLabel.display(name: entry.profileName, agent: backendName), age,
         ].compactMap { $0 }.joined(separator: " · ")
         self.state = Self.resolvedState(entry: entry, unreachable: unreachable, presence: presence)
         self.lastWords = entry.session.lastWords.flatMap { $0.isEmpty ? nil : $0 }

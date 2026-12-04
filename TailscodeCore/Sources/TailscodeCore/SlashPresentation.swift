@@ -57,7 +57,7 @@ public enum SlashPresentation: Sendable, Equatable {
 /// Source labels for the browsable catalog — one wording so iOS, Linux and Mac group the same.
 public enum CommandCatalogGrouping {
     public static let sourceOrder: [AgentCommand.Source] = [
-        .builtin, .project, .user, .plugin, .skill, .mcp, .custom,
+        .builtin, .agent, .project, .user, .plugin, .skill, .mcp, .custom,
     ]
 
     public static func sourceTitle(_ source: AgentCommand.Source) -> String {
@@ -68,6 +68,7 @@ public enum CommandCatalogGrouping {
         case .plugin: return Localized.text("Plugins")
         case .mcp: return Localized.text("MCP servers")
         case .skill: return Localized.text("Skills")
+        case .agent: return Localized.text("This agent")
         case .custom: return Localized.text("Other")
         }
     }

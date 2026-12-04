@@ -100,6 +100,23 @@ public enum HeldSendStore {
         write([])
     }
 
+    /// Files what is held for a moved server's conversations under the server and the ids they
+    /// are on now, each with its model respelled the new server's way.
+    static func rehome(_ move: ChatRehoming) {
+        let snapshot: [HeldSend]? = lock.withLock {
+            var records = recordsLocked()
+            guard records.contains(where: { $0.profileID == move.from }) else { return nil }
+            for index in records.indices where records[index].profileID == move.from {
+                records[index].profileID = move.to
+                records[index].sessionID = move.session(records[index].sessionID)
+                records[index].model = records[index].model.flatMap(move.model)
+            }
+            loaded = records
+            return records
+        }
+        if let snapshot { write(snapshot) }
+    }
+
     /// Drops the in-memory copy so the next read comes off disk, which is what a restart is.
     static func forgetMemo() {
         lock.withLock { loaded = nil }

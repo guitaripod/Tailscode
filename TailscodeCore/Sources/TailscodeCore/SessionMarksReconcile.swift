@@ -235,4 +235,10 @@ enum MarkOffers {
     static func record(_ profiles: Set<String>) {
         defaults.set(made().union(profiles).sorted(), forKey: storageKey)
     }
+
+    /// Has these servers offered this device's pins and archives once more, at their next
+    /// listing: chats moved under them brought marks their server has never heard of.
+    static func forget(_ profiles: Set<String>) {
+        defaults.set(made().subtracting(profiles).sorted(), forKey: storageKey)
+    }
 }

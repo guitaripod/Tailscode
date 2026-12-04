@@ -37,6 +37,10 @@ public enum FileBrowserFavorites {
     public static func isFavorite(_ path: String, for profileID: String) -> Bool {
         all(for: profileID).contains(path)
     }
+
+    static func forget(_ profileID: String) {
+        UserDefaults.standard.removeObject(forKey: key(for: profileID))
+    }
 }
 
 public enum FileBrowserRecents {
@@ -60,5 +64,9 @@ public enum FileBrowserRecents {
         var recents = all(for: profileID)
         recents.removeAll { $0 == path }
         UserDefaults.standard.set(recents, forKey: key(for: profileID))
+    }
+
+    static func forget(_ profileID: String) {
+        UserDefaults.standard.removeObject(forKey: key(for: profileID))
     }
 }

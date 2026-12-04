@@ -78,9 +78,12 @@ public enum MediaLoop {
 }
 
 /// What this app tells every server it shows, on every request (`ClientFeatures`): a bridge then
-/// starts a conversation's agent knowing that a path it writes shows the file.
+/// starts a conversation's agent knowing that a path it writes shows the file, and holds the
+/// leave a hosted agent asks for until a card here has answered it. What only some servers are
+/// told, the chats a bridge's hosted agents hold themselves, is said server by server
+/// (``AgentChatsGate``).
 public enum TailscodeClientFeatures {
     public static func declare() {
-        ClientFeatures.declare([ClientFeatures.mediaByPath])
+        ClientFeatures.declare([ClientFeatures.mediaByPath, ClientFeatures.permissions])
     }
 }

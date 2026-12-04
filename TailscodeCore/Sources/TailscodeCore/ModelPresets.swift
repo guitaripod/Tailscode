@@ -149,6 +149,17 @@ public enum ModelPresetStore {
         store(presets)
     }
 
+    /// Renames the model of every pinned pair `renamed` answers for, keeping each pair's place
+    /// and level. Two pairs that become the same pair are one.
+    static func rename(_ renamed: (ModelSelection) -> ModelSelection?) {
+        let pairs = explicit()
+        var seen = Set<ModelPreset>()
+        let moved = pairs.map { pair in
+            renamed(pair.selection).map { ModelPreset(selection: $0, effort: pair.effort) } ?? pair
+        }.filter { seen.insert($0).inserted }
+        if moved != pairs { store(moved) }
+    }
+
     private static func store(_ presets: [ModelPreset]) {
         UserDefaults.standard.set(presets.map(encode), forKey: storageKey)
     }

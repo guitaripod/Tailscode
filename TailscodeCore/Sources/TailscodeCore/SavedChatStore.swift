@@ -256,6 +256,44 @@ public enum SavedChatStore {
         write(list, notify: membershipChanged)
     }
 
+    /// Files the saved chats of a server whose conversations moved under the server and the ids
+    /// they are on now, with that server's name and kind, and readdresses what it has not been
+    /// told yet. A chat saved under both is saved once, from when it was first saved.
+    static func rehome(_ move: ChatRehoming) {
+        var kept: [String: SavedChat] = [:]
+        var order: [String] = []
+        var changed = false
+        for chat in all() {
+            var now = chat
+            if chat.profileID == move.from {
+                now = SavedChat(
+                    profileID: move.to, sessionID: move.session(chat.sessionID), title: chat.title,
+                    profileName: move.name, backend: move.backend, directory: chat.directory,
+                    updatedAt: chat.updatedAt, savedAt: chat.savedAt)
+                changed = true
+            }
+            let key = "\(now.profileID)\u{1}\(now.sessionID)"
+            if let held = kept[key] {
+                if now.savedAt < held.savedAt { kept[key]?.savedAt = now.savedAt }
+                continue
+            }
+            kept[key] = now
+            order.append(key)
+        }
+        if changed { write(order.compactMap { kept[$0] }) }
+        pendingLock.lock()
+        defer { pendingLock.unlock() }
+        let waiting = pending()
+        let readdressed = waiting.map { intent in
+            intent.profileID == move.from
+                ? PendingSaveIntent(
+                    profileID: move.to, sessionID: move.session(intent.sessionID), saved: intent.saved,
+                    at: intent.at)
+                : intent
+        }
+        if readdressed != waiting { writePending(readdressed) }
+    }
+
     /// What this device has decided and its server has not been told.
     public static func pending() -> [PendingSaveIntent] {
         pendingLock.lock()

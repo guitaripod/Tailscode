@@ -13,7 +13,8 @@ public enum AppCache {
 /// per-message model choice survives reopening the chat. Also stores a global default per
 /// context (without session id) so new chats default to the last-used model.
 public enum ModelPreferenceStore {
-    private static let prefix = "tailscode.selectedModel."
+    static let storagePrefix = "tailscode.selectedModel."
+    private static var prefix: String { storagePrefix }
 
     public static func model(forKey key: String) -> ModelSelection? {
         guard let raw = UserDefaults.standard.string(forKey: prefix + key) else { return nil }

@@ -221,7 +221,11 @@ enum Kit {
     /// 0.72.0 says when an agent's key is the other way in beside its own sign-in.
     /// 0.74.1 reads a terminal's pty on Linux as bytes rather than as text, so a replay that is
     /// not valid UTF-8 — or a frame cut in two mid-character — no longer traps the process.
-    static let version = Version(0, 78, 0)
+    /// 0.79.0 to 0.83.0 are the one bridge: a bridge lists the chats opencode and Oh My Pi hold
+    /// themselves, an app declares that it shows them server by server, a hosted agent's leave is
+    /// a permission card, one command runs through a terminal a server lends, and a bridge says
+    /// which chat each id of an older server was.
+    static let version = Version(0, 83, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

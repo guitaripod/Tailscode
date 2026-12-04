@@ -19,7 +19,7 @@ extension DeviceStores {
       MarkIntentStore.forgetAllForTesting()
       SessionOwners.forgetAllForTesting()
       MarkKeepers.forgetAllForTesting()
-      MarkKeepers.resolver = { host in
+      MachineAddresses.resolver = { host in
         switch host {
         case "arch.tailnet.ts.net", "100.64.0.1": return ["100.64.0.1", "fd7a::1"]
         case "macbook.tailnet.ts.net", "100.64.0.2": return ["100.64.0.2"]

@@ -1,0 +1,263 @@
+import CodingAgentKit
+import CodingAgentKitApple
+import Foundation
+
+/// What the move to one server needs a person for, and what it did without them: one offer for
+/// each machine still reached through an agent's own server and no bridge, one notice for each
+/// machine it moved. Every client draws the same board.
+public struct BridgeMoveBoard: Sendable, Equatable {
+    public var offers: [BridgeMoveOffer] = []
+    public var notices: [BridgeMoveNotice] = []
+
+    public static let empty = BridgeMoveBoard()
+
+    public var isEmpty: Bool { offers.isEmpty && notices.isEmpty }
+}
+
+/// A machine the app can move with one press, or with one command where the machine's server
+/// lends no terminal.
+public struct BridgeMoveOffer: Sendable, Equatable, Identifiable {
+    public enum Way: Sendable, Equatable {
+        /// The server the app already talks to lends a terminal, so the app runs the installer
+        /// through it and reads the pairing link it prints.
+        case terminal
+        /// It lends none (opencode before 2): the person runs the command there themselves.
+        case command
+        /// A bridge already answers on the machine and wants a password this device does not
+        /// hold: the person runs `pair` there and opens the link.
+        case link
+    }
+
+    public enum Phase: Sendable, Equatable {
+        case offered
+        /// Under way, with the last lines the machine printed.
+        case running(lines: [String])
+        case failed(reason: String, lines: [String])
+    }
+
+    /// The saved server the offer is about.
+    public var id: String
+    public var machine: String
+    public var agent: AgentType
+    public var way: Way
+    public var phase: Phase
+
+    public var isRunning: Bool {
+        if case .running = phase { return true }
+        return false
+    }
+}
+
+/// A machine the app moved, said once.
+public struct BridgeMoveNotice: Sendable, Equatable, Identifiable, Codable {
+    /// The saved server the machine's chats are on now.
+    public var id: String
+    public var machine: String
+    public var agent: AgentType
+}
+
+/// What the move remembers between launches.
+public struct BridgeMoveMemory: Sendable, Equatable, Codable {
+    /// For each saved bridge, the saved servers of agents' own that are known to be on other
+    /// machines. A bridge is asked for its hosted agents' chats only once every such server is
+    /// known to be elsewhere, so no chat is ever listed twice.
+    public var elsewhere: [String: Set<String>] = [:]
+    /// When "Not now" was said to each offer.
+    public var declined: [String: Date] = [:]
+    public var notices: [BridgeMoveNotice] = []
+
+    public init() {}
+
+    /// How long "Not now" keeps an offer away.
+    static let declinedFor: TimeInterval = 14 * 24 * 3600
+
+    func isDeclined(_ id: String, now: Date) -> Bool {
+        declined[id].map { now.timeIntervalSince($0) < Self.declinedFor } ?? false
+    }
+}
+
+/// Where ``BridgeMoveMemory`` is kept.
+public struct BridgeMoveMemoryStore: Sendable {
+    public var load: @Sendable () -> BridgeMoveMemory
+    public var save: @Sendable (BridgeMoveMemory) -> Void
+
+    public init(
+        load: @escaping @Sendable () -> BridgeMoveMemory,
+        save: @escaping @Sendable (BridgeMoveMemory) -> Void
+    ) {
+        self.load = load
+        self.save = save
+    }
+
+    static let storageKey = "tailscode.bridgeMove"
+
+    public static let device = BridgeMoveMemoryStore(
+        load: {
+            UserDefaults.standard.data(forKey: storageKey)
+                .flatMap { try? JSONDecoder().decode(BridgeMoveMemory.self, from: $0) }
+                ?? BridgeMoveMemory()
+        },
+        save: { memory in
+            guard let data = try? JSONEncoder().encode(memory) else { return }
+            UserDefaults.standard.set(data, forKey: storageKey)
+        })
+}
+
+/// Which bridges are asked for the chats their hosted agents hold themselves.
+///
+/// A bridge lists opencode's and Oh My Pi's own chats to an app that says it shows them
+/// (``ClientFeatures/agentSessions``). While a device still reaches one of those agents through
+/// its own server on the same machine, both would list the same chats, so the bridge there is
+/// not asked. Said to each server apart, and again whenever the saved servers change.
+public enum AgentChatsGate {
+    /// The saved bridges that may be asked: those with no saved server of an agent's own that
+    /// could be on their machine.
+    static func asked(
+        _ profiles: [ConnectionProfile], elsewhere: [String: Set<String>]
+    ) -> [ConnectionProfile] {
+        let own = Set(profiles.filter { isAgentsOwn($0) }.map(\.id))
+        return profiles.filter { profile in
+            profile.backend == .claudeCode && own.isSubset(of: elsewhere[profile.id] ?? [])
+        }
+    }
+
+    /// Tells each saved server what this app shows of it. Called before the first listing of a
+    /// launch and after every change to the saved servers, and by the move itself.
+    public static func declare(
+        for profiles: [ConnectionProfile], memory: BridgeMoveMemoryStore = .device
+    ) {
+        let bridges = asked(profiles, elsewhere: memory.load().elsewhere)
+        ClientFeatures.declare([ClientFeatures.agentSessions], to: bridges.map(\.baseURL))
+    }
+
+    /// A saved server that is an agent's own (`opencode serve`, omp-bridge) and a real one: the
+    /// demo's and a test seed's machines are scripted and never moved.
+    static func isAgentsOwn(_ profile: ConnectionProfile) -> Bool {
+        profile.backend.hostedID != nil && !isScripted(profile)
+    }
+
+    static func isScripted(_ profile: ConnectionProfile) -> Bool {
+        profile.id.hasPrefix(DemoWorld.profilePrefix) || profile.id.hasPrefix("debug")
+    }
+}
+
+/// The words of the move, the same on every client.
+public enum BridgeMoveReading {
+    public static func title(_ offer: BridgeMoveOffer) -> String {
+        switch offer.phase {
+        case .offered: return Localized.text("Move %@ to one server", offer.machine)
+        case .running: return Localized.text("Moving %@ to one server", offer.machine)
+        case .failed: return Localized.text("%@ was not moved", offer.machine)
+        }
+    }
+
+    public static func detail(_ offer: BridgeMoveOffer) -> String {
+        switch offer.phase {
+        case .running(let lines):
+            return lines.last ?? Localized.text("Starting on the machine")
+        case .failed(let reason, _):
+            return reason
+        case .offered:
+            break
+        }
+        switch offer.way {
+        case .terminal:
+            return Localized.text(
+                "One server now runs Claude Code, opencode and Oh My Pi. Your chats, pins and drafts stay as they are.")
+        case .command:
+            return Localized.text(
+                "One server now runs Claude Code, opencode and Oh My Pi. Run this on %@ and your chats, pins and drafts stay as they are.",
+                offer.machine)
+        case .link:
+            return Localized.text(
+                "%@ already runs the one server for Claude Code, opencode and Oh My Pi. Run this there and open the link it prints.",
+                offer.machine)
+        }
+    }
+
+    /// What the person runs on the machine themselves, where the app cannot.
+    public static func command(_ offer: BridgeMoveOffer) -> String? {
+        switch offer.way {
+        case .terminal: return nil
+        case .command: return BridgeInstall.installCommand
+        case .link: return BridgeMoveCommands.pair
+        }
+    }
+
+    public static func primary(_ offer: BridgeMoveOffer) -> String? {
+        switch (offer.phase, offer.way) {
+        case (.running, _): return nil
+        case (.failed, _): return Localized.text("Try again")
+        case (.offered, .terminal): return Localized.text("Move")
+        case (.offered, .command): return Localized.text("I ran it")
+        case (.offered, .link): return nil
+        }
+    }
+
+    public static var later: String { Localized.text("Not now") }
+
+    public static func title(_ notice: BridgeMoveNotice) -> String {
+        Localized.text("%@ is on one server now", notice.machine)
+    }
+
+    public static func detail(_ notice: BridgeMoveNotice) -> String {
+        Localized.text(
+            "%@ runs through it beside Claude Code and any other agent on the machine. Your chats, pins and drafts came along.",
+            ServerLabel.agent(notice.agent))
+    }
+
+    static var noLink: String {
+        Localized.text("The machine did not answer with a pairing link.")
+    }
+
+    static var timedOut: String {
+        Localized.text("The machine took too long. Nothing was changed here.")
+    }
+
+    static var notAnswering: String {
+        Localized.text("The new server did not start answering. Nothing was changed here.")
+    }
+
+    static func waiting(_ reason: BridgeMove.Wait, agent: AgentType) -> String {
+        let name = ServerLabel.agent(agent)
+        switch reason {
+        case .unreachable: return notAnswering
+        case .tooOld:
+            return Localized.text("The server on the machine is updating itself. Try again in a minute.")
+        case .agentNotFound:
+            return Localized.text("The new server did not find %@ on the machine.", name)
+        case .agentNotReady:
+            return Localized.text("%@ is not ready on the new server yet.", name)
+        case .otherChats:
+            return Localized.text("The new server sees other %@ chats than this one. Nothing was changed here.", name)
+        case .notSaved:
+            return Localized.text("The change could not be saved on this device.")
+        }
+    }
+}
+
+/// The lines the move types into a machine's terminal, and how it reads their answer.
+public enum BridgeMoveCommands {
+    static let binary = "$HOME/.claude-bridge/bin/claude-bridge"
+
+    public static let pair = "~/.claude-bridge/bin/claude-bridge pair"
+
+    /// Installs the bridge where the machine has none, then prints its pairing link on a line
+    /// of its own behind a word the typed command does not itself spell: a terminal echoes what
+    /// is typed, and the answer must not be found in the question.
+    static let installAndPair =
+        "sh -c 'b=\"\(binary)\"; [ -x \"$b\" ] || \(BridgeInstall.installCommand); "
+        + "l=\"$(\"$b\" pair --link-only --any-host 2>/dev/null)\" && printf \"\\nTAILSCODE-%s %s\\n\" PAIR \"$l\""
+        + " || printf \"\\nTAILSCODE-%s\\n\" FAILED'"
+
+    enum Ending: Sendable, Equatable {
+        case link(PairingLink)
+        case failed
+    }
+
+    static func ending(_ line: String) -> Ending? {
+        if line == "TAILSCODE-FAILED" { return .failed }
+        guard line.hasPrefix("TAILSCODE-PAIR ") else { return nil }
+        return ConnectLink.firstLink(in: line).map(Ending.link) ?? .failed
+    }
+}

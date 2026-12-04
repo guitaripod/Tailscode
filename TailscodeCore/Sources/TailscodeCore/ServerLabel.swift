@@ -4,8 +4,9 @@ import Foundation
 import Synchronization
 
 /// One naming convention for servers everywhere they appear: the machine name the user chose,
-/// the agent it runs spelled out, and addresses without URL scheme noise. Two agents on one
-/// machine share a name and differ by agent, so the name alone never has to encode both.
+/// the agent spelled out where the entry is one agent's own server, and addresses without URL
+/// scheme noise. A bridge runs every agent on its machine, so its entry is the machine and its
+/// name stands alone; what names the agent there is the conversation (``agent(of:on:)``).
 public enum ServerLabel {
     public static func agent(_ backend: AgentType) -> String {
         switch backend {
@@ -15,12 +16,26 @@ public enum ServerLabel {
         }
     }
 
+    /// The agent a conversation is with: the one its server hosts for it, or the server's own.
+    /// An agent this app knows is spelled this app's way whatever the server calls it.
+    public static func agent(of session: AgentSession, on backend: AgentType) -> String {
+        guard let hosted = session.agentID, !hosted.isEmpty else { return agent(backend) }
+        if let known = AgentType.allCases.first(where: { $0.hostedID == hosted }) { return agent(known) }
+        return session.agentName ?? hosted
+    }
+
     /// Asked for every row a list draws, of a handful of servers, so each answer is kept: the
     /// case-insensitive search behind it was a tenth of Home's refresh on an iPhone XS.
     public static func display(name: String, backend: AgentType) -> String {
-        let key = "\(backend.rawValue)\u{1}\(name)"
+        guard backend != .claudeCode else { return name }
+        return display(name: name, agent: agent(backend))
+    }
+
+    /// A machine and the agent a conversation on it is with, the agent left out where the name
+    /// already says it.
+    public static func display(name: String, agent: String) -> String {
+        let key = "\(agent)\u{1}\(name)"
         if let known = displays.withLock({ $0[key] }) { return known }
-        let agent = agent(backend)
         let label = name.range(of: agent, options: .caseInsensitive) == nil ? "\(name) · \(agent)" : name
         displays.withLock { cache in
             if cache.count > 64 { cache.removeAll() }

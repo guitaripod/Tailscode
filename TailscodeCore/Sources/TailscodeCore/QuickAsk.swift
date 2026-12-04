@@ -126,6 +126,16 @@ public enum QuickAskDefaults {
         "\(profileID)/\(sessionID)"
     }
 
+    /// Follows a server whose conversations moved under another: the last quick ask went to the
+    /// server they are on now, and an aim made by hand there is still made.
+    static func rehome(from: String, to: String) {
+        if lastProfileID == from { defaults.set(to, forKey: serverKey) }
+        if hasOwnAim(forProfileID: from) {
+            defaults.set(true, forKey: ownAimPrefix + to)
+            defaults.removeObject(forKey: ownAimPrefix + from)
+        }
+    }
+
     private static func claimOwnAim(forProfileID profileID: String) {
         guard !hasOwnAim(forProfileID: profileID) else { return }
         defaults.set(true, forKey: ownAimPrefix + profileID)
