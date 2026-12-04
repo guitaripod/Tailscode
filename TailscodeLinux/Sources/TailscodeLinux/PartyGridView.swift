@@ -23,25 +23,13 @@ final class PartyGridView: @unchecked Sendable {
         }
     }
 
-    func apply(_ cards: [PartyCard], editing: Bool) {
-        for (view, card) in zip(views, cards) { view.apply(card, editing: editing) }
-    }
-
-    func commitAll() {
-        for view in views { view.commit(settling: false) }
+    func apply(_ cards: [PartyCard], asking: Bool = false) {
+        for (view, card) in zip(views, cards) { view.apply(card, asking: asking) }
     }
 
     /// The card that holds the keyboard focus, if one does.
     var focused: PartyCardView? {
         guard let widget = tailscode_focused_widget(widget) else { return nil }
         return views.first { gtk_widget_is_ancestor(widget, $0.cell) != 0 }
-    }
-
-    /// The card whose entry has the focus: the one the Delete key must leave alone.
-    var focusIsInName: Bool {
-        guard let focus = tailscode_focused_widget(widget) else { return false }
-        return views.contains { view in
-            view.entry.map { gtk_widget_is_ancestor(focus, $0) != 0 || focus == $0 } ?? false
-        }
     }
 }

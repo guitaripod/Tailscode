@@ -64,8 +64,9 @@ enum PartyDemo {
         hooks.inputs = { inputs(onlyOn: profiles) }
         hooks.take = { card in report("take slot=\(card.slot + 1) title=\(card.title)") }
         hooks.pick = { pick in report("pick \(pick.modelName)") }
+        hooks.fresh = { pick in report("fresh \(pick.modelName)") }
+        hooks.setEffort = { level in report("effort \(level ?? "server")") }
         hooks.fill = { slot in report("fill slot=\(slot + 1)") }
-        hooks.addRecent = { recent, _ in report("add \(recent.word)") }
         hooks.catalog = { report("catalog") }
         return hooks
     }
@@ -79,7 +80,9 @@ enum PartyDemo {
 }
 
 extension MainWindow {
-    func presentPartyDemo(editing: Bool) {
+    /// The party over the demo fleet, as the pill opens it; `asking` types a query into its field
+    /// and `filling` aims its list at a slot, so each state can be photographed.
+    func presentPartyDemo(asking query: String? = nil, filling slot: Int? = nil) {
         guard DesktopGuard.isHarnessed else {
             FileHandle.standardOutput.write(
                 Data("PARTY refused: the demo rewrites the party, and only the harness may\n".utf8))
@@ -97,6 +100,10 @@ extension MainWindow {
         let anchor = activePane.root
         gtk_widget_set_parent(party.popover, anchor)
         gtk_popover_set_position(ptr(party.popover), GTK_POS_TOP)
+        var pill = GdkRectangle(
+            x: gtk_widget_get_width(anchor) / 2, y: max(0, gtk_widget_get_height(anchor) - 40),
+            width: 2, height: 2)
+        gtk_popover_set_pointing_to(ptr(party.popover), &pill)
         Gtk.connect(UnsafeMutableRawPointer(party.popover), "closed") { [weak self, weak party] in
             Gtk.onMain { [weak self, weak party] in
                 FileHandle.standardOutput.write(Data("PARTY closed\n".utf8))
@@ -107,7 +114,8 @@ extension MainWindow {
         demoParty = party
         party.popup()
         Gtk.after(300) { [weak self] in
-            if editing { self?.demoParty?.toggleEditing() }
+            if let slot { self?.demoParty?.beginFill(slot) }
+            if let query { self?.demoParty?.setQuery(query) }
             Gtk.after(300) { [weak self] in
                 let cards = self?.demoParty?.currentCards ?? []
                 let popover = self?.demoParty?.popover
@@ -126,7 +134,7 @@ extension MainWindow {
                 let mapped = popover.map { gtk_widget_get_mapped($0) != 0 } ?? false
                 FileHandle.standardOutput.write(
                     Data(
-                        "PARTY open editing=\(editing) mapped=\(mapped) size=\(size) bodies=\(widths) cards=\(PartyDemo.summary(cards))\n"
+                        "PARTY open list=\(self?.demoParty?.showsList ?? false) mapped=\(mapped) size=\(size) bodies=\(widths) cards=\(PartyDemo.summary(cards))\n"
                             .utf8))
             }
         }

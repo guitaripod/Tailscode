@@ -4,31 +4,59 @@ import CodingAgentKit
 import Foundation
 import TailscodeCore
 
-/// What the party's popover asks of the pane it is opened from.
+/// What the party's popover asks of the surface it is opened from.
 final class PartyHooks: @unchecked Sendable {
     var inputs: () -> PartyInputs = { PartyInputs(sources: [], model: nil, effort: nil, agentOptions: []) }
     var take: (PartyCard) -> Void = { _ in }
     var pick: (ModelPick) -> Void = { _ in }
+    /// A new chat on the pick's server, running it, with nothing carried.
+    var fresh: (ModelPick) -> Void = { _ in }
+    /// The level of the chat in hand, set from the bar's ladder. Nil is the server deciding.
+    var setEffort: (String?) -> Void = { _ in }
+    /// The full list, aimed at one slot.
     var fill: (Int) -> Void = { _ in }
-    var addRecent: (PartyRecent, UnsafeMutablePointer<GtkWidget>) -> Void = { _, _ in }
     var catalog: () -> Void = {}
+    /// Whether there is a conversation to bring along when a pick lands on another server.
+    var carriesChat = true
 }
 
-/// What the model pill opens: six cards you carry, then the models used lately and the door to
-/// every other one. Edit turns the cards editable in place. Everything a card says is Core's
-/// reading (`PartyReading`); this draws it, and a change to the party anywhere redraws it.
+/// What the model pill opens, and the whole of choosing a model for most days.
+///
+/// One field over everything: typing finds any model on any server, listed once, on the route
+/// this person actually uses. Under it, what the chat runs now with its levels as a ladder; the
+/// six they carry; and what they reached for lately. A card is taken with a press and changed
+/// with a right-click, with no mode between the two. Everything it says is Core's reading
+/// (`PartyReading`, `PartySwitcher`); this draws it, and a change to the party anywhere redraws it.
 final class PartyPopover: @unchecked Sendable {
-    static let width: Int32 = 612
+    static let width: Int32 = 700
+
+    /// What the six cards are for at this moment.
+    enum Mode: Equatable {
+        case browse
+        /// A model is being chosen for one slot, from the list.
+        case fill(Int)
+        /// Six are held and one more was offered: a press on a card says which makes room.
+        case room(ModelPreset, home: String?, title: String)
+    }
+
     let popover: UnsafeMutablePointer<GtkWidget>
     private let hooks: PartyHooks
     let actions = PartyActions()
     private var grid: PartyGridView?
-    private var title: UnsafeMutablePointer<GtkWidget>?
-    private var count: UnsafeMutablePointer<GtkWidget>?
-    private var editButton: UnsafeMutablePointer<GtkWidget>?
-    private var footer: UnsafeMutablePointer<GtkWidget>?
+    private var search: UnsafeMutablePointer<GtkWidget>?
+    private var banner: UnsafeMutablePointer<GtkWidget>?
+    private var head: UnsafeMutablePointer<GtkWidget>?
+    private var stack: UnsafeMutablePointer<GtkWidget>?
+    private var nowBar: UnsafeMutablePointer<GtkWidget>?
+    private var recentBox: UnsafeMutablePointer<GtkWidget>?
+    private var resultList: UnsafeMutablePointer<GtkWidget>?
+    private var resultScroll: UnsafeMutablePointer<GtkWidget>?
+    private var hint: UnsafeMutablePointer<GtkWidget>?
+    private var rowWidgets: [UnsafeMutablePointer<GtkWidget>] = []
     private var observer: ObserverToken?
-    private(set) var editing = false
+    private(set) var mode: Mode = .browse
+    private(set) var switcher: PartySwitcher?
+    private var settingSearch = false
     /// How the pill that owns this popover closes it, so the pill's own toggle lets go in step: a
     /// popover put away behind its menu button's back leaves the button believing it is open, and
     /// the next press on it only closes what is already closed.
@@ -56,27 +84,32 @@ final class PartyPopover: @unchecked Sendable {
         }
     }
 
-    /// The card actions, which differ by mode: a press takes a slot outside edit mode and does
-    /// nothing in it but what the control pressed says.
     private func wire() {
-        actions.activate = { [weak self] slot in
-            guard let self, let card = self.cards.first(where: { $0.slot == slot }) else { return }
-            if card.isHollow {
-                self.close()
-                self.hooks.fill(slot)
-            } else if !self.editing {
-                self.close()
-                self.hooks.take(card)
-            }
-        }
+        actions.activate = { [weak self] slot in self?.pressed(slot) }
+        actions.menu = { [weak self] slot, naming in self?.openMenu(slot, naming: naming) }
         actions.stepLevel = { [weak self] slot in self?.stepLevel(slot) }
         actions.release = { slot in PartyEdits.release(slot) }
         actions.rename = { slot, name in PartyEdits.rename(slot, name) }
         actions.swap = { first, second in PartyEdits.swap(first, second) }
-        actions.replace = { [weak self] slot in
-            self?.close()
-            self?.hooks.fill(slot)
+        actions.replace = { [weak self] slot in self?.beginFill(slot) }
+    }
+
+    /// A press on one of the six: it answers the question when one is being asked, opens the
+    /// list for a hollow slot, and otherwise takes the card.
+    private func pressed(_ slot: Int) {
+        guard let card = cards.first(where: { $0.slot == slot }) else { return }
+        if case .room(let preset, let home, _) = mode {
+            PartyEdits.replace(slot, with: preset, home: home)
+            mode = .browse
+            announce(Localized.text("Added to slot %d", slot + 1))
+            return
         }
+        if card.isHollow {
+            beginFill(slot)
+            return
+        }
+        close()
+        hooks.take(card)
     }
 
     func close() {
@@ -85,18 +118,17 @@ final class PartyPopover: @unchecked Sendable {
 
     /// Builds the content the popover is about to show. GTK sizes a popover's surface from what it
     /// holds at the moment it is presented, and pops it down again if content that arrives later
-    /// needs more room than that surface has, so this runs before the popup and never after: a
-    /// popover that was emptied on close and filled once it was on screen dismissed itself
-    /// milliseconds after opening, which was the pill's dead press and the party that did not
-    /// come back after a fill.
+    /// needs more room than that surface has, so this runs before the popup and never after, and
+    /// the list a search fills lives in a stack the size of the six cards, so typing never asks
+    /// the surface for another point.
     func fillForPopup() {
         retire()
         gtk_popover_set_child(ptr(popover), fitted(prepare()))
     }
 
-    /// Says what just happened in the header, where the count is, for a couple of seconds. The
-    /// words belong here and not in a toast when the party opens straight after the change: the
-    /// popover sits over the toast's corner of the window.
+    /// Says what just happened where the hint is, for a couple of seconds. The words belong here
+    /// and not in a toast when the party opens straight after the change: the popover sits over
+    /// the toast's corner of the window.
     func announce(_ words: String) {
         note = words
         noteGeneration += 1
@@ -117,61 +149,147 @@ final class PartyPopover: @unchecked Sendable {
         gtk_popover_popup(ptr(popover))
     }
 
-    /// The arrows start from the card the chat runs, or the first held one: a popover that opens
-    /// with the focus on its Edit button makes every walk begin with a stray press.
+    /// The field has the keyboard when the party opens: a letter searches, Down walks into the
+    /// six, and nothing has to be clicked first.
     private func focusStart() {
-        let start = grid?.views.first { $0.card.isInUse } ?? grid?.views.first { !$0.card.isHollow }
-        if let body = start?.anchor { gtk_widget_grab_focus(body) }
+        if let search { gtk_widget_grab_focus(search) }
     }
 
     /// The popover's content, built and reading the party, for the popover to hold or for a
     /// harness to lay out in a window of its own: a popover that never maps proves nothing about
     /// the width it would have had.
     func prepare() -> UnsafeMutablePointer<GtkWidget> {
-        editing = false
+        mode = .browse
         let shell = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
-        gtk_widget_set_size_request(shell, Self.width, -1)
 
-        let head = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-        Gtk.margins(head, top: 14, bottom: 6, leading: 12, trailing: 14)
-        let title = Gtk.label(Localized.text("Party"), css: "party-head", selectable: false)
-        gtk_widget_set_valign(title, GTK_ALIGN_CENTER)
-        gtk_box_append(ptr(head), title)
-        let count = Gtk.label("", css: "party-count", selectable: false)
-        gtk_widget_set_valign(count, GTK_ALIGN_CENTER)
-        gtk_box_append(ptr(head), count)
-        let spacer = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
-        gtk_widget_set_hexpand(spacer, 1)
-        gtk_box_append(ptr(head), spacer)
-        let edit = gtk_button_new()!
-        Gtk.addClass(edit, "party-edit")
-        gtk_widget_set_valign(edit, GTK_ALIGN_CENTER)
-        Gtk.connect(UnsafeMutableRawPointer(edit), "clicked") { [weak self] in
-            Gtk.onMain { [weak self] in self?.toggleEditing() }
+        let search = gtk_entry_new()!
+        Gtk.addClass(search, "party-search")
+        gtk_entry_set_placeholder_text(
+            ptr(search), Localized.text("Search every model on every server"))
+        gtk_entry_set_icon_from_icon_name(
+            ptr(search), GTK_ENTRY_ICON_PRIMARY, "system-search-symbolic")
+        Gtk.margins(search, top: 12, leading: 12, trailing: 12)
+        tailscode_set_accessible_label(search, Localized.text("Search models"))
+        Gtk.connect(UnsafeMutableRawPointer(search), "changed") { [weak self] in
+            Gtk.onMain { [weak self] in self?.searchChanged() }
         }
-        gtk_box_append(ptr(head), edit)
-        gtk_box_append(ptr(shell), head)
-        self.title = title
-        self.count = count
-        editButton = edit
+        gtk_box_append(ptr(shell), search)
+        self.search = search
 
-        let grid = PartyGridView(actions: actions)
-        gtk_widget_set_margin_start(grid.widget, 4)
-        gtk_widget_set_margin_end(grid.widget, 14)
-        gtk_box_append(ptr(shell), grid.widget)
-        self.grid = grid
+        gtk_box_append(ptr(shell), headStack())
+
+        let stack = gtk_stack_new()!
+        gtk_stack_set_hhomogeneous(op(stack), 1)
+        gtk_stack_set_vhomogeneous(op(stack), 1)
+        gtk_stack_set_transition_type(op(stack), GTK_STACK_TRANSITION_TYPE_NONE)
+        gtk_stack_add_named(op(stack), partyPage(), "party")
+        gtk_stack_add_named(op(stack), resultsPage(), "results")
+        gtk_box_append(ptr(shell), stack)
+        self.stack = stack
 
         let rule = Gtk.hairline()
-        Gtk.margins(rule, top: 10, leading: 12, trailing: 14)
+        Gtk.margins(rule, top: 8, leading: 12, trailing: 12)
         gtk_box_append(ptr(shell), rule)
-        let footer = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-        Gtk.margins(footer, top: 8, bottom: 12, leading: 12, trailing: 14)
+        let footer = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
+        Gtk.margins(footer, top: 7, bottom: 10, leading: 14, trailing: 10)
+        let hint = Gtk.label("", css: "party-hint", wrap: true, selectable: false)
+        gtk_label_set_xalign(op(hint), 0)
+        gtk_label_set_max_width_chars(op(hint), 58)
+        gtk_widget_set_hexpand(hint, 1)
+        gtk_widget_set_valign(hint, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(footer), hint)
+        self.hint = hint
+        gtk_box_append(ptr(footer), allButton())
         gtk_box_append(ptr(shell), footer)
-        self.footer = footer
 
         observe()
         reload()
-        return shell
+        return held(shell)
+    }
+
+    /// One width for the whole surface. A row of wrapping labels asks for the width of its words
+    /// laid on one line, so six cards with long places asked for more than six with short ones
+    /// and the party opened a different size each time; held to its width, the words wrap inside
+    /// it and the surface is the same every time it opens.
+    private func held(_ shell: UnsafeMutablePointer<GtkWidget>) -> UnsafeMutablePointer<GtkWidget> {
+        let clamp = adw_clamp_new()!
+        adw_clamp_set_maximum_size(op(UnsafeMutableRawPointer(clamp)), Self.width)
+        adw_clamp_set_tightening_threshold(op(UnsafeMutableRawPointer(clamp)), Self.width)
+        adw_clamp_set_child(op(UnsafeMutableRawPointer(clamp)), shell)
+        gtk_widget_set_size_request(clamp, Self.width, -1)
+        return clamp
+    }
+
+    /// The line under the field: what the chat runs now, or the question being asked of the
+    /// party. The two share one place of one height, so asking never makes the surface taller,
+    /// and what the chat runs stays in view while a search fills the space under it.
+    private func headStack() -> UnsafeMutablePointer<GtkWidget> {
+        let head = gtk_stack_new()!
+        gtk_stack_set_hhomogeneous(op(head), 1)
+        gtk_stack_set_vhomogeneous(op(head), 1)
+        gtk_stack_set_transition_type(op(head), GTK_STACK_TRANSITION_TYPE_NONE)
+        Gtk.margins(head, top: 10, leading: 12, trailing: 12)
+        let now = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+        Gtk.addClass(now, "party-now")
+        gtk_stack_add_named(op(head), now, "now")
+        nowBar = now
+        let banner = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+        Gtk.addClass(banner, "party-banner")
+        gtk_stack_add_named(op(head), banner, "ask")
+        self.banner = banner
+        self.head = head
+        return head
+    }
+
+    private func partyPage() -> UnsafeMutablePointer<GtkWidget> {
+        let page = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        let grid = PartyGridView(actions: actions)
+        gtk_widget_set_margin_start(grid.widget, 4)
+        gtk_widget_set_margin_end(grid.widget, 12)
+        gtk_widget_set_margin_top(grid.widget, 2)
+        gtk_box_append(ptr(page), grid.widget)
+        self.grid = grid
+        let recents = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 1)
+        Gtk.margins(recents, top: 10, leading: 12, trailing: 12)
+        gtk_box_append(ptr(page), recents)
+        recentBox = recents
+        return page
+    }
+
+    private func resultsPage() -> UnsafeMutablePointer<GtkWidget> {
+        let scroll = gtk_scrolled_window_new()!
+        gtk_scrolled_window_set_policy(op(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC)
+        Gtk.margins(scroll, top: 8, leading: 12, trailing: 12)
+        let list = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 1)
+        gtk_scrolled_window_set_child(op(scroll), list)
+        resultList = list
+        resultScroll = scroll
+        return scroll
+    }
+
+    private func allButton() -> UnsafeMutablePointer<GtkWidget> {
+        let all = gtk_button_new()!
+        Gtk.addClass(all, "flat")
+        Gtk.addClass(all, "party-all")
+        let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+        gtk_box_append(
+            ptr(line),
+            Gtk.word(Localized.text("Browse all models"), css: "party-all-word"))
+        gtk_box_append(ptr(line), Gtk.word("Ctrl+K", css: "party-key"))
+        gtk_button_set_child(ptr(all), line)
+        gtk_widget_set_valign(all, GTK_ALIGN_CENTER)
+        Gtk.connect(UnsafeMutableRawPointer(all), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in self?.browseAll() }
+        }
+        return all
+    }
+
+    /// The full list: aimed at the slot being filled when one is, at the chat otherwise.
+    private func browseAll() {
+        let filling: Int?
+        if case .fill(let slot) = mode { filling = slot } else { filling = nil }
+        close()
+        if let filling { hooks.fill(filling) } else { hooks.catalog() }
     }
 
     private func observe() {
@@ -188,48 +306,436 @@ final class PartyPopover: @unchecked Sendable {
         gtk_popover_set_child(ptr(popover), nil)
     }
 
-    /// Lets go of everything the content held: the grid, the header, the watch on the party.
+    /// Lets go of everything the content held: the grid, the lists, the watch on the party.
     func retire() {
-        grid?.commitAll()
         if let observer { NotificationCenter.default.removeObserver(observer.observer) }
         observer = nil
         grid = nil
-        title = nil
-        count = nil
-        editButton = nil
-        footer = nil
+        search = nil
+        banner = nil
+        head = nil
+        stack = nil
+        nowBar = nil
+        recentBox = nil
+        resultList = nil
+        resultScroll = nil
+        hint = nil
+        rowWidgets = []
+        switcher = nil
         cards = []
-        editing = false
+        mode = .browse
     }
 
-    /// Reads the party again and says it to the cards and the header, in place.
+    /// Reads the party again and says it to everything on screen, in place.
     func reload() {
         guard let grid else { return }
         let inputs = hooks.inputs()
         cards = inputs.cards
-        grid.apply(cards, editing: editing)
-        let held = cards.filter { !$0.isHollow }.count
-        if let count {
-            gtk_label_set_text(op(count), note ?? Localized.text("%d of %d", held, ModelParty.size))
-            if note == nil {
-                gtk_widget_remove_css_class(count, "party-note")
-            } else {
-                gtk_widget_add_css_class(count, "party-note")
-            }
-        }
-        if let title {
-            gtk_label_set_text(op(title), Localized.text(editing ? "Edit party" : "Party"))
-        }
-        if let editButton {
-            gtk_button_set_label(ptr(editButton), Localized.text(editing ? "Done" : "Edit"))
-        }
-        fillFooter(inputs)
+        var asking = false
+        if case .room = mode { asking = true }
+        grid.apply(cards, asking: asking)
+        fillNow(inputs)
+        fillRecents(inputs)
+        if let recentBox { gtk_widget_set_sensitive(recentBox, asking ? 0 : 1) }
+        let purpose: PartySwitcher.Purpose
+        if case .fill(let slot) = mode { purpose = .fill(slot) } else { purpose = .take }
+        var next = inputs.switcher(purpose, carriesChat: hooks.carriesChat)
+        next.search(switcher?.query ?? "")
+        if let old = switcher { next.focus(old.cursor) }
+        switcher = next
+        fillBanner()
+        fillResults()
+        showPage()
+        fillHint()
     }
 
-    func toggleEditing() {
-        grid?.commitAll()
-        editing.toggle()
+    private var showsResults: Bool {
+        if case .fill = mode { return true }
+        return switcher?.isSearching ?? false
+    }
+
+    private func showPage() {
+        guard let stack else { return }
+        gtk_stack_set_visible_child_name(op(stack), showsResults ? "results" : "party")
+    }
+
+    private func searchChanged() {
+        guard !settingSearch, let search, var switcher else { return }
+        let text = gtk_editable_get_text(op(search)).map { String(cString: $0) } ?? ""
+        switcher.search(text)
+        self.switcher = switcher
+        fillResults()
+        showPage()
+        fillHint()
+    }
+
+    /// Sets the field without the field asking for a search of its own.
+    func setQuery(_ text: String) {
+        guard let search else { return }
+        settingSearch = true
+        gtk_editable_set_text(op(search), text)
+        settingSearch = false
+        switcher?.search(text)
+        fillResults()
+        showPage()
+        fillHint()
+    }
+
+    /// Opens the list for one slot: whatever is picked from it goes there.
+    func beginFill(_ slot: Int) {
+        mode = .fill(slot)
+        switcher?.aim(at: .fill(slot))
+        setQuery("")
+        fillBanner()
+        if let search { gtk_widget_grab_focus(search) }
+    }
+
+    private func leaveMode() {
+        mode = .browse
+        switcher?.aim(at: .take)
+        setQuery("")
         reload()
+    }
+
+    /// Offers a model to the party: the first hollow slot takes it, and with six held the six
+    /// become the question of which one makes room.
+    func add(_ preset: ModelPreset, home: String?, title: String) {
+        switch PartyEdits.place(preset, home: home) {
+        case .placed(let slot):
+            announce(Localized.text("Added to slot %d", slot + 1))
+        case .full:
+            mode = .room(preset, home: home, title: title)
+            setQuery("")
+            reload()
+        }
+    }
+
+    private func fillBanner() {
+        guard let banner else { return }
+        Gtk.removeChildren(of: banner)
+        let words: String?
+        switch mode {
+        case .browse: words = nil
+        case .fill(let slot): words = Localized.text("Pick a model for slot %d", slot + 1)
+        case .room(_, _, let title): words = Localized.text("Which slot makes room for %@?", title)
+        }
+        if let head {
+            gtk_stack_set_visible_child_name(op(head), words == nil ? "now" : "ask")
+        }
+        guard let words else { return }
+        let label = Gtk.label(words, css: "party-banner-word", wrap: true, selectable: false)
+        gtk_label_set_xalign(op(label), 0)
+        gtk_label_set_max_width_chars(op(label), 60)
+        gtk_widget_set_hexpand(label, 1)
+        gtk_widget_set_valign(label, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(banner), label)
+        let cancel = gtk_button_new()!
+        Gtk.addClass(cancel, "party-banner-cancel")
+        gtk_widget_set_valign(cancel, GTK_ALIGN_CENTER)
+        gtk_button_set_child(
+            ptr(cancel), Gtk.word(Localized.text("Cancel"), css: "party-banner-cancel-word"))
+        Gtk.connect(UnsafeMutableRawPointer(cancel), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in self?.leaveMode() }
+        }
+        gtk_box_append(ptr(banner), cancel)
+    }
+
+    /// The bar the party leads with: what this chat runs, where, and its levels as a ladder a
+    /// press climbs.
+    private func fillNow(_ inputs: PartyInputs) {
+        guard let nowBar else { return }
+        Gtk.removeChildren(of: nowBar)
+        gtk_widget_set_opacity(nowBar, inputs.now == nil ? 0 : 1)
+        guard let now = inputs.now else { return }
+        tailscode_set_accessible_label(nowBar, now.spoken)
+        let word = Gtk.word(Localized.text("Now").uppercased(), css: "party-now-head")
+        gtk_widget_set_valign(word, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(nowBar), word)
+        let dot = Gtk.word("●", css: "dial-row-dot")
+        gtk_widget_set_valign(dot, GTK_ALIGN_CENTER)
+        if let chip = now.chip {
+            Gtk.addClass(dot, ModelTint.identityClass(family: chip.family, name: chip.name))
+        }
+        gtk_box_append(ptr(nowBar), dot)
+        let words = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        gtk_widget_set_hexpand(words, 1)
+        gtk_widget_set_valign(words, GTK_ALIGN_CENTER)
+        let title = Gtk.label(now.title, css: "party-now-title", wrap: true, selectable: false)
+        gtk_label_set_xalign(op(title), 0)
+        gtk_label_set_max_width_chars(op(title), 30)
+        gtk_box_append(ptr(words), title)
+        let place = Gtk.label(now.place, css: "party-place", wrap: true, selectable: false)
+        gtk_label_set_xalign(op(place), 0)
+        gtk_label_set_max_width_chars(op(place), 34)
+        gtk_box_append(ptr(words), place)
+        gtk_box_append(ptr(nowBar), words)
+        guard now.takesLevels else { return }
+        let ladder = PartyLadder.make(now.rungs, on: now.rung) { [weak self] level in
+            guard let self else { return }
+            self.hooks.setEffort(level)
+            self.reload()
+        }
+        gtk_widget_set_valign(ladder, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(nowBar), ladder)
+    }
+
+    /// The models used lately that the party does not hold, each a row: what, where, how hard.
+    private func fillRecents(_ inputs: PartyInputs) {
+        guard let recentBox else { return }
+        Gtk.removeChildren(of: recentBox)
+        let recents = inputs.recents
+        gtk_widget_set_visible(recentBox, recents.isEmpty ? 0 : 1)
+        guard !recents.isEmpty else { return }
+        let head = Gtk.word(Localized.text("Recent").uppercased(), css: "party-section")
+        gtk_label_set_xalign(op(head), 0)
+        Gtk.margins(head, bottom: 3, leading: 2)
+        gtk_box_append(ptr(recentBox), head)
+        for recent in recents {
+            let row = line(
+                badge: nil, chip: recent.chip, title: recent.title, place: recent.place,
+                trailing: nil, level: recent.level,
+                spoken: recent.title + ", " + Localized.text("on %@", recent.server))
+            let pick = recent.pick
+            Gtk.connect(UnsafeMutableRawPointer(row), "clicked") { [weak self] in
+                Gtk.onMain { [weak self] in
+                    self?.close()
+                    self?.hooks.pick(pick)
+                }
+            }
+            let bits = UInt(bitPattern: row)
+            Gtk.onRightClick(row) { [weak self] x, y in
+                Gtk.onMain { [weak self] in
+                    guard let self, let box = self.recentBox,
+                        let source = UnsafeMutablePointer<GtkWidget>(bitPattern: bits)
+                    else { return }
+                    let point = Gtk.bounds(of: source, in: box)
+                    let inputs = self.hooks.inputs()
+                    Gtk.contextMenu(
+                        on: box, x: (point?.x ?? 0) + x, y: (point?.y ?? 0) + y,
+                        rows: [
+                            (
+                                Localized.text("Add to party"), nil,
+                                {
+                                    Gtk.onMain { [weak self] in
+                                        self?.add(
+                                            PartyEdits.preset(
+                                                for: recent.selection, profileID: recent.profileID,
+                                                inputs: inputs),
+                                            home: recent.profileID, title: recent.title)
+                                    }
+                                }
+                            ),
+                            (
+                                Localized.text("New chat with it"), nil,
+                                {
+                                    Gtk.onMain { [weak self] in
+                                        self?.close()
+                                        self?.hooks.fresh(pick)
+                                    }
+                                }
+                            ),
+                        ])
+                }
+            }
+            gtk_box_append(ptr(recentBox), row)
+        }
+    }
+
+    /// One model on one line: a slot's key or the house's dot, the name, where it runs, and the
+    /// level a pick would run at. The place wraps between its parts rather than being cut.
+    private func line(
+        badge: Int?, chip: ModelChip?, title: String, place: String, trailing: String?,
+        level: String?, spoken: String
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        let button = gtk_button_new()!
+        Gtk.addClass(button, "party-row")
+        let box = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+        if let badge {
+            let key = Gtk.word("\(badge + 1)", css: "party-key")
+            gtk_widget_set_valign(key, GTK_ALIGN_CENTER)
+            gtk_box_append(ptr(box), key)
+        } else {
+            let dot = Gtk.word("●", css: "dial-row-dot")
+            gtk_widget_set_valign(dot, GTK_ALIGN_CENTER)
+            if let chip {
+                Gtk.addClass(dot, ModelTint.identityClass(family: chip.family, name: chip.name))
+            }
+            gtk_box_append(ptr(box), dot)
+        }
+        let name = Gtk.label(title, css: "party-row-title", wrap: true, selectable: false)
+        gtk_label_set_xalign(op(name), 0)
+        gtk_label_set_max_width_chars(op(name), 26)
+        gtk_widget_set_valign(name, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(box), name)
+        let where_ = Gtk.label(place, css: "party-place", wrap: true, selectable: false)
+        gtk_label_set_xalign(op(where_), 0)
+        gtk_label_set_max_width_chars(op(where_), 34)
+        gtk_widget_set_hexpand(where_, 1)
+        gtk_widget_set_valign(where_, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(box), where_)
+        if let trailing {
+            let more = Gtk.word(trailing, css: "party-row-more")
+            gtk_widget_set_valign(more, GTK_ALIGN_CENTER)
+            gtk_box_append(ptr(box), more)
+            let key = Gtk.word("Tab", css: "party-key")
+            gtk_widget_set_valign(key, GTK_ALIGN_CENTER)
+            Tip.set(key, Localized.text("Tab turns it to its next route"))
+            gtk_box_append(ptr(box), key)
+        }
+        if let level {
+            let word = Gtk.word(level, css: "party-level")
+            gtk_widget_set_valign(word, GTK_ALIGN_CENTER)
+            gtk_box_append(ptr(box), word)
+        }
+        gtk_button_set_child(ptr(button), box)
+        tailscode_set_accessible_label(button, spoken)
+        return button
+    }
+
+    /// The answers to the search, drawn again when they change; a move of the cursor only moves
+    /// its mark.
+    private func fillResults() {
+        guard let resultList, let switcher else { return }
+        Gtk.removeChildren(of: resultList)
+        rowWidgets = []
+        if let empty = switcher.emptyLine {
+            let label = Gtk.label(empty, css: "party-empty", wrap: true, selectable: false)
+            gtk_label_set_xalign(op(label), 0)
+            Gtk.margins(label, top: 18, leading: 4)
+            gtk_box_append(ptr(resultList), label)
+            return
+        }
+        var index = 0
+        for section in switcher.sections {
+            if !section.title.isEmpty {
+                let head = Gtk.word(section.title.uppercased(), css: "party-section")
+                gtk_label_set_xalign(op(head), 0)
+                Gtk.margins(head, top: index == 0 ? 0 : 8, bottom: 3, leading: 2)
+                gtk_box_append(ptr(resultList), head)
+            }
+            for row in section.rows {
+                let at = index
+                let widget = line(
+                    badge: row.slot, chip: row.chip, title: row.title, place: row.place,
+                    trailing: row.others, level: row.level, spoken: row.spoken)
+                if row.isRunning { Gtk.addClass(widget, "party-row-running") }
+                gtk_widget_set_focusable(widget, 0)
+                Gtk.connect(UnsafeMutableRawPointer(widget), "clicked") { [weak self] in
+                    Gtk.onMain { [weak self] in
+                        guard let self else { return }
+                        self.switcher?.focus(at)
+                        self.activateRow()
+                    }
+                }
+                gtk_box_append(ptr(resultList), widget)
+                rowWidgets.append(widget)
+                index += 1
+            }
+        }
+        markCursor()
+    }
+
+    private func markCursor() {
+        guard let switcher else { return }
+        for (index, widget) in rowWidgets.enumerated() {
+            if index == switcher.cursor {
+                gtk_widget_add_css_class(widget, "party-row-on")
+            } else {
+                gtk_widget_remove_css_class(widget, "party-row-on")
+            }
+        }
+        guard rowWidgets.indices.contains(switcher.cursor), let resultList, let resultScroll,
+            let box = Gtk.bounds(of: rowWidgets[switcher.cursor], in: resultList),
+            let adjustment = gtk_scrolled_window_get_vadjustment(op(resultScroll))
+        else { return }
+        let top = gtk_adjustment_get_value(adjustment)
+        let page = gtk_adjustment_get_page_size(adjustment)
+        guard page > 0 else { return }
+        if box.y < top {
+            gtk_adjustment_set_value(adjustment, box.y)
+        } else if box.y + box.height > top + page {
+            gtk_adjustment_set_value(adjustment, box.y + box.height - page)
+        }
+    }
+
+    /// What the foot of the popover says: what just happened, what Enter would do to the row in
+    /// focus, or how the six are used.
+    private func fillHint() {
+        guard let hint else { return }
+        let words: String
+        if let note {
+            words = note
+        } else if showsResults {
+            words = listHint()
+        } else if case .room = mode {
+            words = Localized.text("Press the card to replace. Escape keeps your six.")
+        } else {
+            words = Localized.text(
+                "Type to search. Right-click a card for its level, server and name. Drag to reorder.")
+        }
+        gtk_label_set_text(op(hint), words)
+        if note == nil {
+            gtk_widget_remove_css_class(hint, "party-note")
+        } else {
+            gtk_widget_add_css_class(hint, "party-note")
+        }
+    }
+
+    /// What the keys do to the row in focus, said before they are pressed: Enter's consequence
+    /// first, then the keys that exist for this row and no others.
+    private func listHint() -> String {
+        guard let switcher, let row = switcher.focused, let consequence = switcher.consequence
+        else { return "" }
+        var parts = [Localized.text("Enter: %@", consequence)]
+        if row.routes.count > 1 { parts.append(Localized.text("Tab: its next route")) }
+        if mode == .browse, row.slot == nil {
+            parts.append(Localized.text("Shift+Enter: add to party"))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Enter on the row in focus: files it in the slot being filled, or takes it. A row the party
+    /// holds is taken as its card is, level and all, unless it was turned to another route.
+    func activateRow() {
+        guard let row = switcher?.focused else { return }
+        if case .fill(let slot) = mode {
+            PartyEdits.replace(slot, with: row.preset, home: row.route.profileID)
+            mode = .browse
+            switcher?.aim(at: .take)
+            setQuery("")
+            announce(Localized.text("Added to slot %d", slot + 1))
+            return
+        }
+        close()
+        if let slot = row.slot, let card = cards.first(where: { $0.slot == slot }),
+            card.profileID == row.route.profileID, card.resolved?.selection == row.route.selection
+        {
+            hooks.take(card)
+        } else {
+            hooks.pick(row.pick)
+        }
+    }
+
+    private func openMenu(_ slot: Int, naming: Bool) {
+        guard let view = grid?.views.first(where: { $0.slot == slot }), !view.card.isHollow
+        else { return }
+        let card = view.card
+        var asks = PartyCardMenu.Asks()
+        asks.take = { [weak self] in Gtk.onMain { [weak self] in self?.pressed(slot) } }
+        asks.replace = { [weak self] in Gtk.onMain { [weak self] in self?.beginFill(slot) } }
+        asks.fresh = { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self, let resolved = card.resolved, let profileID = card.profileID
+                else { return }
+                self.close()
+                self.hooks.fresh(
+                    ModelPick(
+                        profileID: profileID, selection: resolved.selection, isElsewhere: true,
+                        serverName: card.server ?? "", modelName: card.modelWord, preset: resolved))
+            }
+        }
+        PartyCardMenu.open(
+            for: card, on: view.cell, inputs: hooks.inputs(), focusName: naming, asks: asks)
     }
 
     private func stepLevel(_ slot: Int) {
@@ -244,140 +750,135 @@ final class PartyPopover: @unchecked Sendable {
         PartyEdits.setEffort(slot, next)
     }
 
-    /// Recent models and the door to the rest — or, while editing, the three things a hand can do.
-    private func fillFooter(_ inputs: PartyInputs) {
-        guard let footer else { return }
-        Gtk.removeChildren(of: footer)
-        if editing {
-            let hint = Gtk.label(
-                Localized.text(
-                    "Click a name to rename it. Click the ball to change its level. Drag a card onto another to swap."
-                ), css: "party-hint", wrap: true, selectable: false)
-            gtk_label_set_max_width_chars(op(hint), 60)
-            gtk_widget_set_hexpand(hint, 1)
-            gtk_box_append(ptr(footer), hint)
-            return
-        }
-        let recents = inputs.recents
-        if !recents.isEmpty {
-            let word = Gtk.label(Localized.text("Recent"), css: "party-recent", selectable: false)
-            gtk_widget_set_valign(word, GTK_ALIGN_CENTER)
-            gtk_box_append(ptr(footer), word)
-        }
-        for recent in recents { gtk_box_append(ptr(footer), chip(for: recent)) }
-        let spacer = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
-        gtk_widget_set_hexpand(spacer, 1)
-        gtk_box_append(ptr(footer), spacer)
-        let all = gtk_button_new()!
-        Gtk.addClass(all, "flat")
-        Gtk.addClass(all, "party-all")
-        gtk_button_set_child(
-            ptr(all), Gtk.label(Localized.text("All models…"), css: "party-all-word", selectable: false))
-        gtk_widget_set_valign(all, GTK_ALIGN_CENTER)
-        Gtk.connect(UnsafeMutableRawPointer(all), "clicked") { [weak self] in
-            Gtk.onMain { [weak self] in
-                self?.close()
-                self?.hooks.catalog()
-            }
-        }
-        gtk_box_append(ptr(footer), all)
+    private var focusIsInSearch: Bool {
+        guard let search, let focused = tailscode_focused_widget(popover) else { return false }
+        return focused == search || gtk_widget_is_ancestor(focused, search) != 0
     }
 
-    /// A model used lately, as a chip: its house's dot and its word. A press takes it on the
-    /// machine that runs it, exactly as a pick from the chooser does; the right button offers it
-    /// to the party.
-    private func chip(for recent: PartyRecent) -> UnsafeMutablePointer<GtkWidget> {
-        let button = gtk_button_new()!
-        Gtk.addClass(button, "party-chip")
-        let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
-        let dot = Gtk.label("●", css: "dial-row-dot", selectable: false)
-        gtk_widget_set_valign(dot, GTK_ALIGN_START)
-        gtk_widget_set_margin_top(dot, 2)
-        if let chip = recent.chip {
-            Gtk.addClass(dot, ModelTint.identityClass(family: chip.family, name: chip.name))
-        }
-        gtk_box_append(ptr(line), dot)
-        let words = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
-        let word = Gtk.label(recent.word, css: "party-chip-word", wrap: true, selectable: false)
-        gtk_label_set_max_width_chars(op(word), 20)
-        gtk_box_append(ptr(words), word)
-        let place = Gtk.label(recent.place, css: "party-chip-machine", wrap: true, selectable: false)
-        gtk_label_set_max_width_chars(op(place), 20)
-        gtk_box_append(ptr(words), place)
-        gtk_box_append(ptr(line), words)
-        gtk_button_set_child(ptr(button), line)
-        let spoken = recent.word + ", " + Localized.text("on %@", recent.place)
-        tailscode_set_accessible_label(button, spoken)
-        let pick = ModelPick(
-            profileID: recent.profileID, selection: recent.selection,
-            isElsewhere: recent.machine != nil, serverName: recent.machine ?? "",
-            modelName: recent.word)
-        Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { [weak self] in
-            Gtk.onMain { [weak self] in
-                self?.close()
-                self?.hooks.pick(pick)
-            }
-        }
-        let buttonBits = UInt(bitPattern: button)
-        Gtk.onRightClick(button) { [weak self] x, y in
-            Gtk.onMain { [weak self] in
-                guard let self, let footer = self.footer,
-                    let source = UnsafeMutablePointer<GtkWidget>(bitPattern: buttonBits)
-                else { return }
-                let anchor: UnsafeMutablePointer<GtkWidget> = footer
-                let anchorBits = UInt(bitPattern: anchor)
-                let point = Gtk.bounds(of: source, in: anchor)
-                Gtk.contextMenu(
-                    on: anchor, x: (point?.x ?? 0) + x, y: (point?.y ?? 0) + y,
-                    rows: [
-                        (
-                            Localized.text("Add to party"), nil,
-                            {
-                                Gtk.onMain {
-                                    guard
-                                        let held = UnsafeMutablePointer<GtkWidget>(
-                                            bitPattern: anchorBits)
-                                    else { return }
-                                    self.hooks.addRecent(recent, held)
-                                }
-                            }
-                        )
-                    ])
-            }
-        }
-        return button
-    }
-
-    /// Ctrl+E edits and finishes, F2 renames the focused card, and Delete puts the focused card
-    /// back in the box — except while a name is being typed, where it deletes a letter.
+    /// The keys. In the list: the arrows move, Tab turns the row to its next route, Enter takes.
+    /// Among the six: Down leaves the field for the cards, F2 names the card in focus, Delete
+    /// puts it back in the box, Control with an arrow moves it, and a letter goes to the field
+    /// wherever the focus is. Alt with a digit takes that slot, Control+K opens every model, and
+    /// Escape backs out one step at a time.
     private func key(keyval: UInt32, state: UInt32) -> Bool {
         guard grid != nil else { return false }
         let control = state & KeyChord.controlMask != 0
-        if control, Keymap.scalar(keyval) == "e" {
-            toggleEditing()
-            return true
-        }
-        guard editing, !control else { return false }
-        switch keyval {
-        case Self.f2:
-            guard let card = grid?.focused ?? grid?.views.first(where: { !$0.card.isHollow })
-            else { return false }
-            card.focusName()
-            return true
-        case Self.delete:
-            guard let grid, !grid.focusIsInName, let card = grid.focused, !card.card.isHollow
-            else { return false }
-            PartyEdits.release(card.slot)
-            return true
-        default:
+        let alt = state & KeyChord.altMask != 0
+        let shift = state & KeyChord.shiftMask != 0
+        if keyval == Keymap.escape {
+            if mode != .browse {
+                leaveMode()
+                return true
+            }
+            if switcher?.isSearching == true {
+                setQuery("")
+                return true
+            }
             return false
         }
+        if control, Keymap.scalar(keyval) == "k" {
+            browseAll()
+            return true
+        }
+        if alt, !control, let digit = Keymap.digit(keyval), (1...ModelParty.size).contains(digit) {
+            pressed(digit - 1)
+            return true
+        }
+        if showsResults { return listKey(keyval: keyval, control: control, shift: shift) }
+        if focusIsInSearch {
+            guard keyval == Keymap.down else { return false }
+            let start =
+                grid?.views.first { $0.card.isInUse } ?? grid?.views.first { !$0.card.isHollow }
+                ?? grid?.views.first
+            if let body = start?.anchor { gtk_widget_grab_focus(body) }
+            return true
+        }
+        if let view = grid?.focused, !view.card.isHollow {
+            switch keyval {
+            case Self.f2:
+                openMenu(view.slot, naming: true)
+                return true
+            case Self.menu:
+                openMenu(view.slot, naming: false)
+                return true
+            case Keymap.delete:
+                PartyEdits.release(view.slot)
+                return true
+            case Self.left where control:
+                if view.slot > 0 { PartyEdits.move(view.slot, to: view.slot - 1) }
+                return true
+            case Self.right where control:
+                if view.slot < ModelParty.size - 1 { PartyEdits.move(view.slot, to: view.slot + 1) }
+                return true
+            default:
+                break
+            }
+        }
+        guard !control, !alt, let typed = Keymap.scalar(keyval),
+            typed.isLetter || typed.isNumber, let search
+        else { return false }
+        let text = gtk_editable_get_text(op(search)).map { String(cString: $0) } ?? ""
+        gtk_widget_grab_focus(search)
+        gtk_editable_set_text(op(search), text + String(typed))
+        gtk_editable_set_position(op(search), -1)
+        return true
+    }
+
+    private func listKey(keyval: UInt32, control: Bool, shift: Bool) -> Bool {
+        let letter = control ? Keymap.scalar(keyval) : nil
+        switch keyval {
+        case Keymap.down:
+            switcher?.move(by: 1)
+        case Keymap.up:
+            switcher?.move(by: -1)
+        case Keymap.enter, Keymap.keypadEnter:
+            if shift, let row = switcher?.focused, mode == .browse {
+                add(row.preset, home: row.route.profileID, title: row.title)
+            } else {
+                activateRow()
+            }
+            return true
+        case Keymap.tab, Keymap.shiftTab:
+            guard switcher?.turn(by: keyval == Keymap.shiftTab || shift ? -1 : 1) == true else {
+                return true
+            }
+            fillResults()
+            fillHint()
+            return true
+        default:
+            if letter == "n" {
+                switcher?.move(by: 1)
+            } else if letter == "p" {
+                switcher?.move(by: -1)
+            } else {
+                return false
+            }
+        }
+        markCursor()
+        fillHint()
+        return true
     }
 
     static let f2: UInt32 = 0xFFBF
-    static let delete: UInt32 = 0xFFFF
+    static let menu: UInt32 = 0xFF67
+    static let left: UInt32 = 0xFF51
+    static let right: UInt32 = 0xFF53
 
     var gridView: PartyGridView? { grid }
 
     var currentCards: [PartyCard] { cards }
+
+    /// What the foot says right now, for a harness.
+    var hintWords: String {
+        hint.flatMap { gtk_label_get_text(op($0)) }.map { String(cString: $0) } ?? ""
+    }
+
+    /// Whether the list is showing in place of the six, for a harness.
+    var showsList: Bool { showsResults }
+
+    /// Whether the recent models take a press right now, for a harness: they stand back while
+    /// the six are asked which of them makes room.
+    var recentsTakePresses: Bool {
+        recentBox.map { gtk_widget_get_sensitive($0) != 0 } ?? false
+    }
 }

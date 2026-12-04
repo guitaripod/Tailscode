@@ -67,6 +67,6 @@ enum QuickAskPartyDemo {
         ask.addToParty(
             ModelPreset(
                 selection: ModelSelection(providerID: "deepseek", modelID: "deepseek-v4-flash"),
-                effort: .level("deep")), on: ask.editor.widget)
+                effort: .level("deep")), home: nil, on: ask.editor.widget)
     }
 }

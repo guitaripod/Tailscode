@@ -150,17 +150,18 @@ extension SelfTest {
         ask.takePreset(number: 1)
         pump(0.3)
         try expect(
-            ask.targetServer.id == "studio"
-                && QuickAskDefaults.model(forProfileID: "studio")?.modelID.contains("opus") == true,
-            "a slot the aimed machine can run itself is taken there, never on the machine it was filled from: \(ask.targetServer.id) \(String(describing: QuickAskDefaults.model(forProfileID: "studio")))")
+            ask.targetServer.id == "arch"
+                && QuickAskDefaults.model(forProfileID: "arch")?.modelID.contains("opus") == true
+                && QuickAskDefaults.model(forProfileID: "studio")?.modelID == "sonnet",
+            "a slot is taken on the server it has been used on, through that server's agent, never through another agent because the ask happens to be aimed there: \(ask.targetServer.id) \(String(describing: QuickAskDefaults.model(forProfileID: "arch")))")
         ask.retarget(to: 0)
         ask.takePreset(number: 1)
         pump(0.3)
 
         let tooltip = gtk_widget_get_tooltip_text(ask.dial.button).map { String(cString: $0) } ?? ""
         try expect(
-            tooltip.contains(Localized.text("wheel to step the level")),
-            "the pill still says the wheel steps the level: \(tooltip)")
+            tooltip.isEmpty,
+            "the pill hangs no help bubble under the pointer, where it swallowed the wheel: \(tooltip)")
         ask.stepEffort(by: -1)
         pump(0.1)
         try expect(
@@ -178,8 +179,8 @@ extension SelfTest {
         ask.chooseModel()
         pump(0.3)
         try expect(
-            ModelChooserWindow.openContext == .chat && ModelChooserWindow.openOffersParty,
-            "All models opens the chooser for a new chat, offering Add to party: \(String(describing: ModelChooserWindow.openContext))")
+            ModelChooserWindow.openContext == .composer && ModelChooserWindow.openOffersParty,
+            "All models opens the chooser for the question in hand, offering Add to party: \(String(describing: ModelChooserWindow.openContext))")
         ModelChooserWindow.dismissOpen()
         pump(0.2)
 
@@ -187,8 +188,15 @@ extension SelfTest {
         party.actions.activate(5)
         pump(0.4)
         try expect(
+            isOpen() && party.mode == .fill(5) && party.showsList,
+            "a hollow card turns the party to the list for that slot")
+        party.close()
+        pump(0.2)
+        ask.openPartyFill(slot: 5)
+        pump(0.4)
+        try expect(
             ModelChooserWindow.openContext == .party && !isOpen(),
-            "a hollow card puts the party away and opens the chooser in fill mode: \(String(describing: ModelChooserWindow.openContext))")
+            "and every model, asked for a slot, opens the chooser in fill mode: \(String(describing: ModelChooserWindow.openContext))")
         ModelChooserWindow.choose(
             ModelPick(
                 profileID: "arch",
@@ -257,7 +265,7 @@ extension SelfTest {
         ask.addToParty(
             ModelPreset(
                 selection: ModelSelection(providerID: "deepseek", modelID: "deepseek-v4-flash"),
-                effort: .server), on: ask.dial.button)
+                effort: .server), home: nil, on: ask.dial.button)
         pump(0.4)
         try expect(
             !ModelParty.presets().contains { $0.selection.modelID == "deepseek-v4-flash" },

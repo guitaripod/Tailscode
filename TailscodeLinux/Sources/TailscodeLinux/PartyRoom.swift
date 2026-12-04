@@ -8,17 +8,17 @@ import TailscodeCore
 /// shown and the person says which one makes room.
 enum PartyRoom {
     /// Offers `preset` to the party. `anchor` is a widget that outlives the question; `told` hears
-    /// what happened, in words.
+    /// what happened, in words. `home` is the server it was picked on.
     static func offer(
-        _ preset: ModelPreset, on anchor: UnsafeMutablePointer<GtkWidget>, inputs: PartyInputs,
-        floor: Double = 0, told: @escaping @Sendable (String) -> Void
+        _ preset: ModelPreset, home: String? = nil, on anchor: UnsafeMutablePointer<GtkWidget>,
+        inputs: PartyInputs, floor: Double = 0, told: @escaping @Sendable (String) -> Void
     ) {
-        switch PartyEdits.place(preset) {
+        switch PartyEdits.place(preset, home: home) {
         case .placed(let slot):
             told(Localized.text("Added to slot %d", slot + 1))
         case .full:
             ask(on: anchor, inputs: inputs, floor: floor) { slot in
-                PartyEdits.replace(slot, with: preset)
+                PartyEdits.replace(slot, with: preset, home: home)
                 told(Localized.text("Added to slot %d", slot + 1))
             }
         }
@@ -49,7 +49,7 @@ enum PartyRoom {
         gtk_scrolled_window_set_propagate_natural_height(op(scroll), 1)
         gtk_scrolled_window_set_child(op(scroll), column)
         gtk_popover_set_child(ptr(popover), scroll)
-        grid.apply(inputs.cards, editing: false)
+        grid.apply(inputs.cards, asking: true)
         place(popover, scroll: scroll, column: column, on: anchor, floor: floor)
         let hold = Gtk.WeakWidget(popover)
         actions.activate = { slot in

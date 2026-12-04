@@ -5,12 +5,14 @@ import Foundation
 import TailscodeCore
 
 extension SelfTest {
-    /// The party's six cards, built over the demo fleet in a real popover: the one the chat runs
-    /// wears its marker and its ring, a name typed into a card is kept and a name emptied is given
-    /// back, two cards swap, a ball steps the level through the model's own and round to the
-    /// server's, a slot released goes hollow, the arrows walk from card to card, and at the
-    /// popover's own width no card sits on another. The device's own party is put aside while this
-    /// runs and put back after.
+    /// The party, built over the demo fleet in a real popover: the one the chat runs wears its
+    /// marker and its ring, the arrows walk from card to card, typing lists a model once and puts
+    /// the list where the six were without the surface growing, a card's panel opens beside it, a
+    /// name is kept and an emptied one given back, two cards swap and one moves, a level steps
+    /// through the model's own and round to the server's, a hollow slot is filled from the list
+    /// on the server the row names, a seventh model asks which slot makes room, and at the
+    /// popover's own width no card sits on another. The device's own party is put aside while
+    /// this runs and put back after.
     static func checkPartyCards() throws -> Int {
         guard gtk_init_check() != 0 else { return 0 }
         var claims = 0
@@ -70,8 +72,8 @@ extension SelfTest {
         gtk_widget_measure(
             shell, GTK_ORIENTATION_HORIZONTAL, -1, &least, &natural, &ignoredA, &ignoredB)
         try expect(
-            least >= 600 && natural <= 620,
-            "the popover asks for about 612 points, whatever its cards and chips say: \(least) to \(natural)")
+            least == PartyPopover.width && natural == PartyPopover.width,
+            "the popover is one width, whatever its cards and rows say: \(least) to \(natural)")
 
         func boxes() throws -> [(x: Double, y: Double, width: Double, height: Double)] {
             try grid.views.map { view in
@@ -89,8 +91,8 @@ extension SelfTest {
             let placed = try boxes()
             for (index, one) in placed.enumerated() {
                 try expect(
-                    one.width >= 189 && one.height >= 117,
-                    "\(label): card \(index + 1) is at least 190 by 118: \(one.width) by \(one.height)")
+                    one.width >= 205 && one.height >= 101,
+                    "\(label): card \(index + 1) is at least 206 by 102: \(one.width) by \(one.height)")
                 for other in placed[(index + 1)...] {
                     try expect(!overlaps(one, other), "\(label): no card sits on another")
                 }
@@ -99,10 +101,14 @@ extension SelfTest {
         try clear("taking")
 
         let first = grid.views[0]
-        try expect(first.chordWords.contains("IN USE"), "the card in use says so beside its chord: \(first.chordWords)")
         try expect(
-            !grid.views[1].chordWords.contains("IN USE") && grid.views[1].chordWords.hasSuffix("2"),
-            "the others say their chord and nothing more: \(grid.views[1].chordWords)")
+            first.noteWords == Localized.text("in use"),
+            "the card in use says so at its foot: \(first.noteWords ?? "nil")")
+        try expect(
+            grid.views[1].noteWords == nil, "the others say nothing there: \(grid.views[1].noteWords ?? "nil")")
+        try expect(
+            !party.currentCards[0].place.isEmpty && party.currentCards[0].level == "high",
+            "a card says where it runs and how hard: \(party.currentCards[0].place), \(party.currentCards[0].level ?? "nil")")
         try expect(
             first.anchor.map { gtk_widget_has_css_class($0, "party-card-use") != 0 } ?? false
                 && grid.views[1].anchor.map { gtk_widget_has_css_class($0, "party-card-use") == 0 } ?? false,
@@ -117,23 +123,58 @@ extension SelfTest {
         pump(0.1)
         try expect(grid.focused?.slot == 4, "the down arrow moves it to the card below: \(grid.focused?.slot ?? -1)")
 
-        party.toggleEditing()
-        pump(0.3)
-        try expect(party.editing, "Edit turns the cards editable")
-        try clear("editing")
-
-        guard let entry = grid.views[1].entry else { throw SelfTestFailure("party: an edited card has no name field") }
-        gtk_editable_set_text(op(entry), "Prime")
-        grid.views[1].commit(settling: true)
+        var heightBefore: Int32 = 0
+        var heightAfter: Int32 = 0
+        gtk_widget_measure(
+            shell, GTK_ORIENTATION_VERTICAL, PartyPopover.width, &least, &heightBefore, &ignoredA,
+            &ignoredB)
+        party.setQuery("son")
         pump(0.2)
-        try expect(ModelParty.slot(1)?.name == "Prime", "a name typed into a card is kept: \(ModelParty.slot(1)?.name ?? "nil")")
+        try expect(party.showsList, "typing puts the list where the six were")
+        try expect(
+            party.switcher?.rows.first?.title.contains("Sonnet") == true,
+            "and the list answers the query: \(party.switcher?.rows.map(\.title) ?? [])")
+        try expect(
+            Set(party.switcher?.rows.map(\.id) ?? []).count == party.switcher?.rows.count,
+            "a model several machines run is listed once")
+        try expect(
+            party.hintWords.hasPrefix("Enter: "),
+            "the foot says what Enter would do to the row in focus: \(party.hintWords)")
+        gtk_widget_measure(
+            shell, GTK_ORIENTATION_VERTICAL, PartyPopover.width, &least, &heightAfter, &ignoredA,
+            &ignoredB)
+        try expect(
+            heightAfter == heightBefore,
+            "the list takes the room the six had, so the surface never has to grow: \(heightBefore) then \(heightAfter)")
+        party.setQuery("")
+        pump(0.2)
+        try expect(!party.showsList, "an emptied field gives the six back")
+
+        party.actions.menu(1, false)
+        pump(0.3)
+        var panel: UnsafeMutablePointer<GtkWidget>?
+        var child = gtk_widget_get_first_child(grid.views[1].cell)
+        while let found = child {
+            if gtk_widget_has_css_class(found, "party-menu") != 0 { panel = found }
+            child = gtk_widget_get_next_sibling(found)
+        }
+        try expect(panel != nil, "a card's panel opens beside the card")
+        if let panel { gtk_popover_popdown(ptr(panel)) }
+        pump(0.2)
+
+        party.actions.rename(1, "Prime")
+        pump(0.2)
+        try expect(ModelParty.slot(1)?.name == "Prime", "a name given to a card is kept: \(ModelParty.slot(1)?.name ?? "nil")")
         try expect(party.currentCards[1].title == "Prime", "and the card wears it")
-        gtk_editable_set_text(op(entry), "")
-        grid.views[1].commit(settling: true)
+        try expect(
+            party.currentCards[1].place.hasPrefix("Sonnet"),
+            "a named card leads its place with the model: \(party.currentCards[1].place)")
+        party.actions.rename(1, nil)
         pump(0.2)
         try expect(ModelParty.slot(1)?.name == nil, "an emptied name is no name")
-        let restored = gtk_editable_get_text(op(entry)).map { String(cString: $0) } ?? ""
-        try expect(restored == "Sonnet", "and the field gives the model's own word back: \(restored)")
+        try expect(
+            party.currentCards[1].title == "Sonnet",
+            "and the card gives the model's own word back: \(party.currentCards[1].title)")
 
         let daily = ModelParty.slot(0)?.preset
         let local = ModelParty.slot(2)?.preset
@@ -146,6 +187,13 @@ extension SelfTest {
             party.currentCards[2].title == "Daily" && party.currentCards[0].title == "Local",
             "and the names go with them")
         party.actions.swap(0, 2)
+        pump(0.2)
+        PartyEdits.move(0, to: 2)
+        pump(0.2)
+        try expect(
+            party.currentCards.prefix(3).map(\.title) == ["Sonnet", "Local", "Daily"],
+            "a card moved to a place takes it and the ones between close up: \(PartyDemo.summary(party.currentCards))")
+        PartyEdits.move(2, to: 0)
         pump(0.2)
 
         party.actions.stepLevel(0)
@@ -163,6 +211,26 @@ extension SelfTest {
         pump(0.3)
         try expect(ModelParty.slot(1) == nil && party.currentCards[1].isHollow, "a released slot goes hollow")
         try clear("after a release")
+
+        party.actions.activate(1)
+        pump(0.2)
+        try expect(
+            party.mode == .fill(1) && party.showsList,
+            "a hollow card opens the list, aimed at its slot")
+        party.setQuery("haiku")
+        pump(0.2)
+        let offeredRow = party.switcher?.focused
+        party.activateRow()
+        pump(0.3)
+        try expect(
+            ModelParty.slot(1)?.preset.selection == offeredRow?.route.selection
+                && ModelParty.slot(1)?.home == offeredRow?.route.profileID && offeredRow != nil,
+            "the row taken fills the slot, filed on the server it names: \(String(describing: ModelParty.slot(1)))")
+        try expect(
+            party.mode == .browse && !party.showsList && party.hintWords == Localized.text("Added to slot %d", 2),
+            "and the six come back saying so: \(party.hintWords)")
+        party.actions.release(1)
+        pump(0.2)
 
         let inputs = PartyDemo.inputs()
         let sonnet = ModelSelection(providerID: "anthropic", modelID: "claude-sonnet-5")
@@ -203,6 +271,20 @@ extension SelfTest {
         try expect(
             !ModelParty.presets().contains(spare) && tell.words.count == 1,
             "offering a seventh model to six held changes nothing until one is chosen to make room")
+        party.add(spare, home: "macbook", title: "Qwen")
+        pump(0.2)
+        try expect(
+            party.mode == .room(spare, home: "macbook", title: "Qwen"),
+            "the party asks which slot makes room when it is offered a seventh")
+        try expect(
+            !party.recentsTakePresses,
+            "while the six are asked, the recent models stand back and take no press")
+        party.actions.activate(5)
+        pump(0.2)
+        try expect(
+            ModelParty.slot(5)?.preset == spare && ModelParty.slot(5)?.home == "macbook"
+                && party.mode == .browse && party.recentsTakePresses,
+            "and the card pressed is the one replaced, the recent models back in reach")
 
         party.retire()
         gtk_box_remove(ptr(host), shell)
@@ -221,10 +303,79 @@ extension SelfTest {
             strandedShell, GTK_ORIENTATION_HORIZONTAL, -1, &leastAway, &naturalAway, &ignoredA,
             &ignoredB)
         try expect(
-            naturalAway <= 620,
+            naturalAway == PartyPopover.width,
             "away cards and their long words wrap rather than widen the popover: \(naturalAway)")
 
         claims += try checkPartyPill(pump: pump)
+        claims += try checkChooserInspector(pump: pump)
+        return claims
+    }
+
+    /// The pane beside the full list: it reads the row in focus, lists every server that runs the
+    /// model, and its two keys set the level a pick carries and walk those servers.
+    private static func checkChooserInspector(pump: (Double) -> Void) throws -> Int {
+        var claims = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            guard condition else { throw SelfTestFailure("chooser inspector: \(label)") }
+            claims += 1
+        }
+        let picked = Picked()
+        ModelChooserWindow.present(
+            sources: ModelChooserDemo.sources(), selected: ModelChooserDemo.selected, parent: nil,
+            quotas: ModelChooserDemo.quotas(), recents: ModelChooserDemo.recents,
+            aim: ChooserAim(effort: "high", agentOptions: [])
+        ) { pick in picked.pick = pick }
+        defer { ModelChooserWindow.dismissOpen() }
+        pump(0.4)
+        guard let first = ModelChooserWindow.openInspector else {
+            throw SelfTestFailure("chooser inspector: the pane read nothing for the running model")
+        }
+        try expect(
+            first.isRunning && first.id == ModelChooserDemo.selected.rawValue,
+            "it opens on the model the chat runs: \(first.id)")
+        let servers = Set(first.routes.map(\.profileID))
+        try expect(
+            first.routes.count >= 2 && servers.count >= 2,
+            "a model more than one server runs lists every one of them: \(first.routes.map(\.place))")
+        try expect(
+            first.routes.first { $0.id == first.route }?.isCurrent == true,
+            "and the row's own server is the one lit: \(String(describing: first.route))")
+        try expect(first.rung == "high", "the ladder shows the level the chat holds: \(String(describing: first.rung))")
+
+        let control = KeyChord.controlMask
+        ModelChooserWindow.pressOpen(keyval: Keymap.down, state: control)
+        pump(0.2)
+        try expect(
+            ModelChooserWindow.openInspector?.rung == "medium",
+            "Ctrl+Down cools the level a pick will run at: \(String(describing: ModelChooserWindow.openInspector?.rung))")
+
+        let start = ModelChooserWindow.openMachine
+        var seen: [String] = [first.route ?? ""]
+        for _ in 1..<first.routes.count {
+            ModelChooserWindow.pressOpen(keyval: UInt32(UInt8(ascii: "r")), state: control)
+            pump(0.2)
+            seen.append(ModelChooserWindow.openInspector?.route ?? "")
+        }
+        try expect(
+            Set(seen) == Set(first.routes.map(\.id)),
+            "Ctrl+R walks every route the model has: \(seen)")
+        try expect(
+            ModelChooserWindow.openMachine != start,
+            "and the list follows to the other server: \(String(describing: ModelChooserWindow.openMachine))")
+        ModelChooserWindow.pressOpen(keyval: UInt32(UInt8(ascii: "r")), state: control)
+        pump(0.2)
+        try expect(
+            ModelChooserWindow.openInspector?.route == first.route
+                && ModelChooserWindow.openMachine == start
+                && ModelChooserWindow.openInspector?.rung == "medium",
+            "it comes round to where it started, still at the level the ladder was set to: \(String(describing: ModelChooserWindow.openInspector?.route)) \(String(describing: ModelChooserWindow.openInspector?.rung))")
+
+        ModelChooserWindow.pressOpen(keyval: Keymap.enter)
+        pump(0.2)
+        try expect(
+            picked.pick?.selection == ModelChooserDemo.selected
+                && picked.pick?.preset?.effort == .level("medium"),
+            "Enter takes the model with the level the ladder showed: \(String(describing: picked.pick?.preset))")
         return claims
     }
 
@@ -294,13 +445,18 @@ extension SelfTest {
         try expect(isOpen(), "and the press after the dial is put away opens the party in one press")
 
         party.actions.activate(5)
-        pump(0.15)
+        pump(0.3)
         try expect(
-            !isOpen() && heard.words.last == "fill slot=6",
-            "a hollow card puts the party away and asks for a model: \(heard.words)")
+            isOpen() && party.mode == .fill(5) && party.showsList,
+            "a hollow card keeps the party open and turns it to the list for that slot")
+        party.setQuery("zzzz-no-such-model")
+        pump(0.3)
+        try expect(isOpen(), "and a search that fills and empties the list never closes the surface")
+        party.close()
+        pump(0.15)
         pill.open()
         pump(0.4)
-        try expect(isOpen(), "and opening the party again once that model is in stays open")
+        try expect(isOpen() && party.mode == .browse, "opening the party again starts from the six")
         press()
         try expect(!isOpen(), "and a press closes it")
         pill.open()
@@ -311,6 +467,10 @@ extension SelfTest {
         PartyDemo.restore()
         return claims
     }
+}
+
+private final class Picked: @unchecked Sendable {
+    var pick: ModelPick?
 }
 
 private final class Told: @unchecked Sendable {

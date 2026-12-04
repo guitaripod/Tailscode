@@ -33,17 +33,17 @@ struct PartyInk: Sendable, Equatable {
 }
 
 /// One of the six balls: the model's house as a glass sphere, lit from the upper left, with the
-/// button at its heart that a person presses to step the level in edit mode. Drawn with cairo into
-/// a 40 point area, and drawn again only when what it shows changes.
+/// button at its heart. Drawn with cairo at whatever size the surface gives it, a 40 point ball
+/// scaled, and drawn again only when what it shows changes.
 final class PartyBall: @unchecked Sendable {
     static let size: Int32 = 40
     let widget: UnsafeMutablePointer<GtkWidget>
     private(set) var ink = PartyInk(hex: "#888888")
     private(set) var inUse = false
 
-    init() {
+    init(size: Int32 = PartyBall.size) {
         widget = gtk_drawing_area_new()!
-        gtk_widget_set_size_request(widget, Self.size, Self.size)
+        gtk_widget_set_size_request(widget, size, size)
         gtk_widget_set_halign(widget, GTK_ALIGN_START)
         gtk_widget_set_valign(widget, GTK_ALIGN_START)
         gtk_widget_set_can_target(widget, 0)
@@ -118,17 +118,19 @@ final class PartyBall: @unchecked Sendable {
         cairo_set_source_rgba(cr, 1, 1, 1, 0.5)
         cairo_set_line_width(cr, 1.5)
         cairo_stroke(cr)
-        circle(cr, cx, cy, 7 + 4)
+        let scale = radius / 17
+        circle(cr, cx, cy, 11 * scale)
         fillRadial(
-            cr, center: (cx, cy), focus: (cx, cy), inner: 5, outer: 11,
+            cr, center: (cx, cy), focus: (cx, cy), inner: 5 * scale, outer: 11 * scale,
             stops: [(0, .white, 0.35), (1, .white, 0)])
-        circle(cr, cx, cy, 6)
+        circle(cr, cx, cy, 6 * scale)
         fillRadial(
-            cr, center: (cx, cy), focus: (cx - 1.5, cy - 2), inner: 0.5, outer: 7,
+            cr, center: (cx, cy), focus: (cx - 1.5 * scale, cy - 2 * scale), inner: 0.5,
+            outer: 7 * scale,
             stops: [(0, .white, 0.95), (0.6, hue.mixed(with: .white, 0.6), 0.9), (1, hue, 0.9)])
-        circle(cr, cx, cy, 6)
+        circle(cr, cx, cy, 6 * scale)
         cairo_set_source_rgba(cr, 1, 1, 1, 0.8)
-        cairo_set_line_width(cr, 2)
+        cairo_set_line_width(cr, max(1.25, 2 * scale))
         cairo_stroke(cr)
     }
 }

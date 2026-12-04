@@ -142,7 +142,7 @@ public enum SelfTest {
 
         do {
             let checks = try checkPartyCards()
-            report("party: \(checks) claims hold: six cards, the one in use, a name kept and given back, a swap, a level step, no card on another")
+            report("party: \(checks) claims hold: six cards, the one in use, a search that lists a model once, a card's panel, a name kept and given back, a swap and a move, a level step, a slot filled on the server it names, room made for a seventh, no card on another")
         } catch {
             report("party: \(error)")
             failures += 1

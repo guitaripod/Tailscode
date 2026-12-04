@@ -106,6 +106,7 @@ extension QuickAskWindow {
         ModelChooserWindow.present(
             sources: ModelFleet.sources(profiles: servers, current: server.id),
             selected: QuickAskDefaults.model(forProfileID: server.id), parent: stage.dialogParent,
+            context: .composer, aim: chooserAim(),
             onRefresh: { [weak self] in self?.refreshModelCatalog(for: server) },
             onAddToParty: { pick, anchor in
                 let bits = UInt(bitPattern: anchor)
@@ -118,6 +119,14 @@ extension QuickAskWindow {
             Gtk.onMain { [weak self] in
                 guard let self else { return }
                 QuickAskDefaults.adopt(pick)
+                switch pick.preset?.effort {
+                case .level(let level)?:
+                    QuickAskDefaults.recordEffort(level, forProfileID: pick.profileID)
+                case .server?:
+                    QuickAskDefaults.recordEffort(nil, forProfileID: pick.profileID)
+                case .keep?, nil:
+                    break
+                }
                 if let index = self.servers.firstIndex(where: { $0.id == pick.profileID }) {
                     self.retarget(to: index)
                 }

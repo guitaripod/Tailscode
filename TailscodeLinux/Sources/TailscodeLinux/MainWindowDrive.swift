@@ -413,9 +413,13 @@ extension MainWindow {
             "agents-fx", "agents-style", "agents-bench", "agents-film", "plainwords-find":
             self.driveAgentsWatch(verb, argument)
         case "party":
-            self.presentPartyDemo(editing: false)
-        case "partyedit":
-            self.presentPartyDemo(editing: true)
+            self.presentPartyDemo()
+        case "partyask":
+            self.presentPartyDemo(asking: argument)
+        case "partyslot":
+            self.presentPartyDemo(filling: (Int(argument) ?? 6) - 1)
+        case "partymenu":
+            self.demoParty?.actions.menu((Int(argument) ?? 1) - 1, false)
         case "chatchooser":
             self.activePane.openModelChooser()
         case "partyfill":

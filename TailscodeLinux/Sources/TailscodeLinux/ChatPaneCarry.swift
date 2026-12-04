@@ -29,7 +29,7 @@ extension ChatPane {
         let plan = CarryPlan.continuing(
             pick: pick, title: carrySourceTitle, messages: lastState?.messages ?? [])
         guard plan.brief != nil else {
-            ModelFleet.adopt(pick)
+            adoptWithLevel(pick)
             beforeMoving()
             host?.startChat(on: pick.profileID, into: self)
             return
@@ -41,7 +41,7 @@ extension ChatPane {
         ) { [weak self] in
             Gtk.onMain { [weak self] in
                 guard let self else { return }
-                ModelFleet.adopt(pick)
+                self.adoptWithLevel(pick)
                 beforeMoving()
                 self.host?.startChat(on: pick.profileID, into: self, carrying: plan)
             }
@@ -54,6 +54,7 @@ extension ChatPane {
         ModelChooserWindow.present(
             sources: modelSources(), selected: chosenModel,
             parent: host?.windowWidget ?? root, quotas: modelQuotas(), context: .branch,
+            aim: chooserAim(),
             onRefresh: { [weak self] in self?.refreshModelCatalog() }
         ) { [weak self] pick in
             Gtk.onMain { [weak self] in self?.branch(from: answerID, pick: pick) }
@@ -66,7 +67,7 @@ extension ChatPane {
         let plan = CarryPlan.branching(
             pick: pick, title: carrySourceTitle, messages: lastState?.messages ?? [],
             answerID: answerID)
-        ModelFleet.adopt(pick)
+        adoptWithLevel(pick)
         host?.startChat(
             on: pick.profileID, into: self, carrying: plan.draft == nil ? nil : plan)
     }

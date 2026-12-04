@@ -11,20 +11,24 @@ import TailscodeCore
 /// This is the other half: one window, one search field, and the shared `ModelChooser`'s sections.
 /// Nothing here decides anything — folding, ranking, the cursor and the keys all come from the Kit,
 /// so what the phone shows and what this shows are the same list rendered twice.
+///
+/// Beside the list sits the inspector: the row the arrows or the pointer rest on, read out. It is
+/// where a model that three servers offer says which of them it is on and how much each has been
+/// used, and where the level a pick will run at is chosen before the pick rather than after.
 final class ModelChooserWindow: @unchecked Sendable {
     nonisolated(unsafe) private static var open: ModelChooserWindow?
 
-    private var chooser: ModelChooser
+    var chooser: ModelChooser
     private let onPick: @Sendable (ModelPick) -> Void
     private let onRefresh: (@Sendable () -> Void)?
-    private let onAddToParty: (@Sendable (ModelPick, UnsafeMutablePointer<GtkWidget>) -> Void)?
+    let onAddToParty: (@Sendable (ModelPick, UnsafeMutablePointer<GtkWidget>) -> Void)?
     private let selected: ModelSelection?
-    private let context: ChooserContext
-    private let quotas: [UsageQuota]
+    let context: ChooserContext
+    let quotas: [UsageQuota]
     private let recents: [ModelSelection]
     private let window: UnsafeMutablePointer<GtkWidget>
-    private let entry: UnsafeMutablePointer<GtkWidget>
-    private let list: UnsafeMutablePointer<GtkWidget>
+    let entry: UnsafeMutablePointer<GtkWidget>
+    let list: UnsafeMutablePointer<GtkWidget>
     private let scroller: UnsafeMutablePointer<GtkWidget>
     private let count: UnsafeMutablePointer<GtkWidget>
     private let band: UnsafeMutablePointer<GtkWidget>
@@ -35,8 +39,8 @@ final class ModelChooserWindow: @unchecked Sendable {
     private var refreshInFlight = false
     /// One width for every row's capability marks, so what a model reads forms a column rather than
     /// a ragged edge that moves with the length of the name beside it.
-    private var markColumns: [UnsafeMutableRawPointer] = []
-    private var rowWidgets: [Gtk.WeakWidget] = []
+    var markColumns: [UnsafeMutableRawPointer] = []
+    var rowWidgets: [Gtk.WeakWidget] = []
     /// Where the list must land once GTK knows how tall the rebuilt box is. A scroller whose
     /// children were replaced this frame reports the old height — often one screenful — so a
     /// position set before that is clamped to the top and then stays there. Held until the
@@ -50,12 +54,23 @@ final class ModelChooserWindow: @unchecked Sendable {
     private let strip: UnsafeMutablePointer<GtkWidget>
     private let doorStrip: UnsafeMutablePointer<GtkWidget>
     private let consequence: UnsafeMutablePointer<GtkWidget>
+    let inspector = ModelInspectorPane()
+    let contextTokens: Int?
+    /// Whether the person chose a level on the inspector's ladder. Until they do, a pick carries
+    /// no level of its own and the caller keeps the one it holds; after, every pick says the level
+    /// the ladder showed for it.
+    var setsLevel = false
+    /// The row the pointer rests on and where in the window it was last seen, so a list that
+    /// scrolls under a still pointer is not read as the pointer moving.
+    var hoverRow: Int?
+    var hoverToken = 0
+    var hoverAt: (x: Double, y: Double)?
 
     static func present(
         sources: [ModelSource], selected: ModelSelection?,
         parent: UnsafeMutablePointer<GtkWidget>?, quotas: [UsageQuota] = [],
         recents: [ModelSelection] = RecentModelsStore.all(),
-        context: ChooserContext = .chat,
+        context: ChooserContext = .chat, aim: ChooserAim? = nil, contextTokens: Int? = nil,
         onRefresh: (@Sendable () -> Void)? = nil,
         onAddToParty: (@Sendable (ModelPick, UnsafeMutablePointer<GtkWidget>) -> Void)? = nil,
         masters: [MasterRow] = [],
@@ -66,8 +81,8 @@ final class ModelChooserWindow: @unchecked Sendable {
         open?.close()
         open = ModelChooserWindow(
             sources: sources, selected: selected, parent: parent, quotas: quotas,
-            recents: recents, context: context, onRefresh: onRefresh,
-            onAddToParty: onAddToParty, onPick: onPick)
+            recents: recents, context: context, aim: aim, contextTokens: contextTokens,
+            onRefresh: onRefresh, onAddToParty: onAddToParty, onPick: onPick)
         if let onMaster, !masters.isEmpty { open?.addMasters(masters, note: expertNote, onMaster: onMaster) }
     }
 
@@ -121,14 +136,16 @@ final class ModelChooserWindow: @unchecked Sendable {
     private init(
         sources: [ModelSource], selected: ModelSelection?,
         parent: UnsafeMutablePointer<GtkWidget>?, quotas: [UsageQuota],
-        recents: [ModelSelection], context: ChooserContext, onRefresh: (@Sendable () -> Void)?,
+        recents: [ModelSelection], context: ChooserContext, aim: ChooserAim?,
+        contextTokens: Int?, onRefresh: (@Sendable () -> Void)?,
         onAddToParty: (@Sendable (ModelPick, UnsafeMutablePointer<GtkWidget>) -> Void)?,
         onPick: @escaping @Sendable (ModelPick) -> Void
     ) {
         self.context = context
+        self.contextTokens = contextTokens
         self.onAddToParty = onAddToParty
         chooser = ModelChooser(
-            sources: sources, selected: selected, recents: recents, quotas: quotas)
+            sources: sources, selected: selected, recents: recents, quotas: quotas, aim: aim)
         self.onPick = onPick
         self.onRefresh = onRefresh
         self.selected = selected
@@ -138,14 +155,18 @@ final class ModelChooserWindow: @unchecked Sendable {
         window = gtk_window_new()!
         gtk_window_set_title(ptr(window), Localized.text("Model"))
         gtk_window_set_modal(ptr(window), 1)
-        gtk_window_set_default_size(ptr(window), 740, 660)
+        gtk_window_set_default_size(ptr(window), Self.listWidth + ModelInspectorPane.width, 680)
         if let parent, let root = gtk_widget_get_root(parent) {
             gtk_window_set_transient_for(ptr(window), ptr(UnsafeMutableRawPointer(root)))
         }
 
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
         Gtk.margins(column, top: 14, bottom: 12, leading: 14, trailing: 14)
-        gtk_window_set_child(ptr(window), column)
+        gtk_widget_set_hexpand(column, 1)
+        let frame = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+        gtk_box_append(ptr(frame), column)
+        gtk_box_append(ptr(frame), inspector.root)
+        gtk_window_set_child(ptr(window), frame)
 
         entry = gtk_entry_new()!
         gtk_entry_set_placeholder_text(
@@ -189,10 +210,13 @@ final class ModelChooserWindow: @unchecked Sendable {
         gtk_scrolled_window_set_child(op(scroller), list)
         gtk_box_append(ptr(column), scroller)
 
-        let hint = Gtk.label(chooser.hint, css: "chooser-hint", wrap: true, selectable: false)
+        let keys =
+            chooser.hint + " · " + chooser.inspectorHint(offersParty: onAddToParty != nil)
+        let hint = Gtk.label(keys, css: "chooser-hint", wrap: true, selectable: false)
         gtk_label_set_xalign(op(hint), 0)
-        Gtk.fitWrap(hint, to: chooser.hint, ceiling: Self.lineCeiling)
+        Gtk.fitWrap(hint, to: keys, ceiling: Self.lineCeiling)
         gtk_box_append(ptr(column), hint)
+        wireInspector()
 
         Gtk.connect(UnsafeMutableRawPointer(entry), "changed") { [weak self] in
             Gtk.onMain { [weak self] in self?.queryChanged() }
@@ -442,7 +466,7 @@ final class ModelChooserWindow: @unchecked Sendable {
     }
 
     /// Everything the list's own state feeds: the count, the chips, the rows.
-    private func refresh(keepingScroll: Bool = false, revealingCursor: Bool = true) {
+    func refresh(keepingScroll: Bool = false, revealingCursor: Bool = true) {
         gtk_label_set_text(op(count), chooser.summary)
         Gtk.fitWrap(count, to: chooser.summary, ceiling: Self.lineCeiling)
         syncMachines()
@@ -462,7 +486,8 @@ final class ModelChooserWindow: @unchecked Sendable {
         let machine = chooser.machine
         let door = chooser.door
         chooser = ModelChooser(
-            sources: sources, selected: selected, recents: recents, quotas: quotas)
+            sources: sources, selected: selected, recents: recents, quotas: quotas,
+            aim: chooser.aim)
         chooser.setMachine(machine)
         chooser.setDoor(door)
         chooser.search(query)
@@ -497,6 +522,12 @@ final class ModelChooserWindow: @unchecked Sendable {
         if chord.control, chord.keyval == Keymap.enter {
             return addFocusedToParty()
         }
+        if chord.control, !chord.shift, chord.keyval == Keymap.up || chord.keyval == Keymap.down {
+            return stepLevel(by: chord.keyval == Keymap.up ? 1 : -1)
+        }
+        if chord.control, Keymap.scalar(chord.keyval) == "r" {
+            return turnRoute()
+        }
         guard let command = ModelChooser.command(for: chord) else { return false }
         let outcome = chooser.handle(command)
         guard outcome.handled else { return false }
@@ -516,9 +547,9 @@ final class ModelChooserWindow: @unchecked Sendable {
     /// row under the right button. Nothing where there is no party to offer to — a chooser that
     /// is filling a slot — or no model on the row, as on the server's own choice.
     @discardableResult
-    private func addFocusedToParty() -> Bool {
+    func addFocusedToParty() -> Bool {
         guard let onAddToParty, let row = chooser.focused, row.selection != nil else { return false }
-        onAddToParty(row.pick, scroller)
+        onAddToParty(levelled(row.pick), scroller)
         return true
     }
 
@@ -528,10 +559,11 @@ final class ModelChooserWindow: @unchecked Sendable {
         refresh(keepingScroll: true)
     }
 
-    private func pick(_ chosen: ModelPick) {
+    func pick(_ chosen: ModelPick) {
         let handler = onPick
+        let taken = levelled(chosen)
         close()
-        handler(chosen)
+        handler(taken)
     }
 
     /// The width of the column the chevron sits in, kept under every row that has no chevron so the
@@ -545,7 +577,7 @@ final class ModelChooserWindow: @unchecked Sendable {
 
     /// A fact as short as a machine's usual name is never broken; only a long one (a server named
     /// for where it sits) may wrap, so it cannot hold the window wider than the person made it.
-    private static let unbrokenTag = 14
+    static let unbrokenTag = 14
 
     /// - Parameter keepingScroll: whether the list is still answering the same question and must
     ///   therefore stay exactly where the reader left it. Opening a family, or a row's other
@@ -563,6 +595,9 @@ final class ModelChooserWindow: @unchecked Sendable {
     ///   throws the reader back to the top of a catalog they were reading the end of.
     private func render(keepingScroll: Bool, revealingCursor: Bool) {
         let held = keepingScroll ? scrollOffset() : nil
+        hoverToken += 1
+        hoverRow = nil
+        syncInspector()
         Gtk.removeChildren(of: list)
         rowWidgets = []
         for group in markColumns { g_object_unref(group) }
@@ -593,7 +628,7 @@ final class ModelChooserWindow: @unchecked Sendable {
         settle(at: held, revealingCursor: revealingCursor)
     }
 
-    private func scrollOffset() -> Double? {
+    func scrollOffset() -> Double? {
         guard let adjustment = gtk_scrolled_window_get_vadjustment(op(scroller)) else { return nil }
         return gtk_adjustment_get_value(adjustment)
     }
@@ -846,99 +881,6 @@ final class ModelChooserWindow: @unchecked Sendable {
             }
         }
     }
-
-    /// The letters the query landed on, weighted inside the name rather than beside it — a row
-    /// that says why it is in the list is a row you can trust the ranking of.
-    private static func markup(_ row: ModelChooserRow) -> String {
-        let accent = MatrixTheme.palette.accent
-        let characters = Array(row.title)
-        guard !row.highlight.isEmpty else { return PangoMarkdown.escape(row.title) }
-        let hits = Set(row.highlight)
-        var result = ""
-        var run = ""
-        var runHit = false
-        func flush() {
-            guard !run.isEmpty else { return }
-            let escaped = PangoMarkdown.escape(run)
-            result +=
-                runHit
-                ? "<span foreground=\"\(accent)\" weight=\"bold\">\(escaped)</span>" : escaped
-            run = ""
-        }
-        for (index, character) in characters.enumerated() {
-            let hit = hits.contains(index)
-            if hit != runHit {
-                flush()
-                runHit = hit
-            }
-            run.append(character)
-        }
-        flush()
-        return result
-    }
-
-    /// The star at the row's trailing edge, its own press: the row picks, the star pins. The
-    /// same toggle Ctrl+S reaches from the keyboard, and both land on the model, not the row —
-    /// a star follows it through every section it appears in.
-    private func star(_ row: ModelChooserRow) -> UnsafeMutablePointer<GtkWidget> {
-        let button = gtk_button_new()!
-        Gtk.addClass(button, "flat")
-        Gtk.addClass(button, "model-star")
-        gtk_button_set_child(
-            ptr(button),
-            Gtk.label(row.isPinned ? "★" : "☆", css: "model-star-glyph", selectable: false))
-        gtk_widget_set_valign(button, GTK_ALIGN_CENTER)
-        Tip.set(
-            button,
-            Localized.text(row.isPinned ? "Unstar this model" : "Star this model"))
-        if let selection = row.selection {
-            Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { [weak self] in
-                Gtk.onMain { [weak self] in
-                    guard let self else { return }
-                    self.chooser.togglePin(selection)
-                    self.refresh(keepingScroll: true)
-                }
-            }
-        } else {
-            gtk_widget_set_sensitive(button, 0)
-        }
-        return button
-    }
-
-    /// One slot per capability the catalog can differ on, in the catalog's own order, held to one
-    /// width down the list by a size group per slot — so what a model reads forms a column, and a
-    /// model that lacks one keeps the empty space rather than pulling the next mark left.
-    private func capabilityMarks(_ row: ModelChooserRow) -> UnsafeMutablePointer<GtkWidget> {
-        let marks = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
-        gtk_widget_set_valign(marks, GTK_ALIGN_CENTER)
-        let worn = Set(row.facts.filter(\.isCapability))
-        for (index, slot) in chooser.policy.capabilitySlots.enumerated() {
-            let has = worn.contains(slot)
-            let mark = Gtk.label(has ? slot.tag : "", css: "model-mark", selectable: false)
-            gtk_label_set_ellipsize(op(mark), PANGO_ELLIPSIZE_NONE)
-            gtk_label_set_xalign(op(mark), 0)
-            if has { Tip.set(mark, slot.label) }
-            if index < markColumns.count {
-                gtk_size_group_add_widget(ptr(markColumns[index]), mark)
-            }
-            gtk_box_append(ptr(marks), mark)
-        }
-        return marks
-    }
-
-    private static func factPill(_ fact: ModelFact) -> UnsafeMutablePointer<GtkWidget> {
-        let label = Gtk.label(fact.tag, css: "model-fact", wrap: true, selectable: false)
-        Gtk.fitWrap(label, to: fact.tag, ceiling: 24)
-        if fact.tag.count <= Self.unbrokenTag { gtk_label_set_wrap(op(label), 0) }
-        gtk_widget_set_valign(label, GTK_ALIGN_CENTER)
-        Tip.set(label, fact.label)
-        switch fact {
-        case .local: Gtk.addClass(label, "model-fact-local")
-        case .server: Gtk.addClass(label, "model-fact-server")
-        case .vision, .pdf, .attachments: break
-        }
-        return label
-    }
 }
 
 extension ModelChooserWindow {
@@ -952,4 +894,16 @@ extension ModelChooserWindow {
 
     /// The chooser's own window, for a surface that has to step aside while it is up.
     static var openWindow: UnsafeMutablePointer<GtkWidget>? { open?.window }
+
+    /// What the pane beside the list is showing, for a check that reads it.
+    static var openInspector: ModelInspector? { open?.inspector.shownInspector }
+
+    /// The server whose models the open list shows.
+    static var openMachine: String? { open?.chooser.machine }
+
+    /// A key, as the window would hear it.
+    @discardableResult
+    static func pressOpen(keyval: UInt32, state: UInt32 = 0) -> Bool {
+        open?.key(keyval: keyval, state: state) ?? false
+    }
 }

@@ -153,6 +153,8 @@ extension NewChatWindow {
         ModelChooserWindow.present(
             sources: ModelFleet.sources(profiles: profiles, current: server.profileID),
             selected: chooser.defaults?.model, parent: window, context: .composer,
+            aim: ChooserAim(
+                effort: chooser.defaults?.effort, agentOptions: server.agentEfforts ?? []),
             onRefresh: { NewChatWindow.refreshCatalog(profileID: server.profileID) }
         ) { pick in
             Gtk.onMain { NewChatWindow.open?.take(pick, effort: .unchanged, notice: nil) }

@@ -33,6 +33,15 @@ extension Gtk {
         return widget
     }
 
+    /// A short word that is the whole of what it says: a level, a key, a mark, a heading. It is
+    /// never cut, because a level cut to two letters reads as another level; whatever holds it
+    /// makes room or wraps around it.
+    static func word(_ text: String, css: String? = nil) -> UnsafeMutablePointer<GtkWidget> {
+        let widget = label(text, css: css, selectable: false)
+        gtk_label_set_ellipsize(op(widget), PANGO_ELLIPSIZE_NONE)
+        return widget
+    }
+
     /// A label whose text is Pango markup rather than plain text — the transcript's prose, with the
     /// markdown resolved into emphasis instead of shown as punctuation. It is a reveal label: any
     /// prose row can become the one the agent is writing into, and until one does it draws exactly

@@ -21,19 +21,36 @@ extension ChatPane {
         }
         hooks.take = { [weak self] card in self?.takeParty(card) }
         hooks.pick = { [weak self] pick in self?.apply(pick) }
+        hooks.fresh = { [weak self] pick in self?.startFresh(pick) }
+        hooks.setEffort = { [weak self] level in self?.setChosenEffort(level) }
         hooks.fill = { [weak self] slot in self?.openPartyFill(slot: slot) }
         hooks.catalog = { [weak self] in self?.openModelChooser() }
-        hooks.addRecent = { [weak self] recent, anchor in
-            guard let self else { return }
-            self.addToParty(
-                PartyEdits.preset(
-                    for: recent.selection, profileID: recent.profileID, inputs: self.partyInputs()),
-                on: anchor)
-        }
         return PartyPopover(hooks: hooks)
     }
 
-    /// A card pressed outside edit mode. A slot this machine runs is taken as a pinned pair is, a
+    /// A new chat on the pick's server, running it at its own level when it has one, with nothing
+    /// carried: what "New chat with it" means, as against a take, which brings the work along.
+    func startFresh(_ pick: ModelPick) {
+        adoptWithLevel(pick)
+        SettingsFile.capture()
+        host?.startChat(on: pick.profileID, into: self)
+    }
+
+    /// Makes a pick what its server starts the next chat with: the model, and the level it came
+    /// with where it came with one, so a pair taken on another machine arrives as a pair.
+    func adoptWithLevel(_ pick: ModelPick) {
+        ModelFleet.adopt(pick)
+        switch pick.preset?.effort {
+        case .level(let level)?:
+            EffortPreferenceStore.recordPick(level, sessionKey: nil, contextID: pick.profileID)
+        case .server?:
+            EffortPreferenceStore.recordPick(nil, sessionKey: nil, contextID: pick.profileID)
+        case .keep?, nil:
+            break
+        }
+    }
+
+    /// A card pressed. A slot this machine runs is taken as a pinned pair is, a
     /// slot on another machine asks first and carries the conversation as any pick there does, and
     /// one that does not answer says so.
     func takeParty(_ card: PartyCard) {
@@ -81,12 +98,13 @@ extension ChatPane {
         ModelChooserWindow.present(
             sources: sources, selected: chosenModel,
             parent: host?.windowWidget ?? root, quotas: modelQuotas(), context: .party,
+            aim: chooserAim(),
             onRefresh: { [weak self] in self?.refreshModelCatalog() }
         ) { [weak self] pick in
             Gtk.onMain { [weak self] in
                 guard let self, let preset = PartyEdits.preset(for: pick, inputs: self.partyInputs())
                 else { return }
-                PartyEdits.replace(slot, with: preset)
+                PartyEdits.replace(slot, with: preset, home: pick.profileID)
                 let words = Localized.text("Added to slot %d", slot + 1)
                 guard self.dial?.party != nil else {
                     self.host?.toast(words)
@@ -99,9 +117,11 @@ extension ChatPane {
         }
     }
 
-    /// A model offered to the party from the chooser or the recent chips.
-    func addToParty(_ preset: ModelPreset, on anchor: UnsafeMutablePointer<GtkWidget>) {
-        PartyRoom.offer(preset, on: anchor, inputs: partyInputs()) { [weak self] words in
+    /// A model offered to the party from the chooser, filed on the server it was picked on.
+    func addToParty(
+        _ preset: ModelPreset, home: String?, on anchor: UnsafeMutablePointer<GtkWidget>
+    ) {
+        PartyRoom.offer(preset, home: home, on: anchor, inputs: partyInputs()) { [weak self] words in
             Gtk.onMain { [weak self] in self?.host?.toast(words) }
         }
     }
@@ -109,6 +129,6 @@ extension ChatPane {
     /// The pick of a chooser row, offered to the party at the level a pick of it would run at.
     func addToParty(_ pick: ModelPick, on anchor: UnsafeMutablePointer<GtkWidget>) {
         guard let preset = PartyEdits.preset(for: pick, inputs: partyInputs()) else { return }
-        addToParty(preset, on: anchor)
+        addToParty(preset, home: pick.profileID, on: anchor)
     }
 }

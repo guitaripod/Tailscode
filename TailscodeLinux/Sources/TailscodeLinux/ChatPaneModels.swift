@@ -260,7 +260,7 @@ extension ChatPane {
     func openModelChooser() {
         ModelChooserWindow.present(
             sources: modelSources(), selected: chosenModel,
-            parent: host?.windowWidget ?? root, quotas: modelQuotas(),
+            parent: host?.windowWidget ?? root, quotas: modelQuotas(), aim: chooserAim(),
             onRefresh: { [weak self] in self?.refreshModelCatalog() },
             onAddToParty: { [weak self] pick, anchor in
                 let bits = UInt(bitPattern: anchor)
@@ -323,10 +323,20 @@ extension ChatPane {
     /// server's own choice and the pane opens a new chat there.
     func apply(_ pick: ModelPick) {
         guard pick.isElsewhere else {
-            setChosenModel(pick.selection)
+            if let preset = pick.preset {
+                take(preset)
+            } else {
+                setChosenModel(pick.selection)
+            }
             return
         }
         continueElsewhere(pick)
+    }
+
+    /// What this chat is aiming with, for a chooser that says the level each pick would run at.
+    func chooserAim() -> ChooserAim {
+        ChooserAim(
+            effort: resolvedEffort(), agentOptions: backend?.reasoningEffortOptions ?? [])
     }
 
     /// A level the new model has no word for moves to the nearest cooler one it takes and is said

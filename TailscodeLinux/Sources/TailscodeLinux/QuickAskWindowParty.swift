@@ -27,20 +27,16 @@ extension QuickAskWindow {
         }
         hooks.take = { card in Gtk.onMain { QuickAskWindow.open?.takeParty(card) } }
         hooks.pick = { pick in Gtk.onMain { QuickAskWindow.open?.takeRecent(pick) } }
-        hooks.fill = { slot in Gtk.onMain { QuickAskWindow.open?.openPartyFill(slot: slot) } }
-        hooks.catalog = { Gtk.onMain { QuickAskWindow.open?.chooseModel() } }
-        hooks.addRecent = { recent, anchor in
-            let bits = UInt(bitPattern: anchor)
+        hooks.fresh = { pick in Gtk.onMain { QuickAskWindow.open?.takeRecent(pick) } }
+        hooks.setEffort = { level in
             Gtk.onMain {
-                guard let open = QuickAskWindow.open,
-                    let held = UnsafeMutablePointer<GtkWidget>(bitPattern: bits)
-                else { return }
-                open.addToParty(
-                    PartyEdits.preset(
-                        for: recent.selection, profileID: recent.profileID,
-                        inputs: open.partyInputs()), on: held)
+                guard let open = QuickAskWindow.open else { return }
+                open.setEffort(level, on: open.targetServer.id, refocus: false)
             }
         }
+        hooks.fill = { slot in Gtk.onMain { QuickAskWindow.open?.openPartyFill(slot: slot) } }
+        hooks.catalog = { Gtk.onMain { QuickAskWindow.open?.chooseModel() } }
+        hooks.carriesChat = false
         let party = PartyPopover(hooks: hooks)
         party.fit = { QuickAskWindow.open?.partyFit() ?? PartyFit(ceiling: nil, shift: 0) }
         return party
@@ -191,14 +187,14 @@ extension QuickAskWindow {
         }
         ModelChooserWindow.present(
             sources: sources, selected: QuickAskDefaults.model(forProfileID: server.id),
-            parent: stage.dialogParent, context: .party,
+            parent: stage.dialogParent, context: .party, aim: chooserAim(),
             onRefresh: { [weak self] in self?.refreshModelCatalog(for: server) }
         ) { [weak self] pick in
             Gtk.onMain { [weak self] in
                 guard let self,
                     let preset = PartyEdits.preset(for: pick, inputs: self.partyInputs())
                 else { return }
-                PartyEdits.replace(slot, with: preset)
+                PartyEdits.replace(slot, with: preset, home: pick.profileID)
                 let words = Localized.text("Added to slot %d", slot + 1)
                 let visit = self.visit
                 Gtk.after(320) { [weak self] in
@@ -217,10 +213,19 @@ extension QuickAskWindow {
         dial.open()
     }
 
+    /// What the quick ask is aiming with, for a chooser that says each pick's level.
+    func chooserAim() -> ChooserAim {
+        let inputs = partyInputs()
+        return ChooserAim(effort: inputs.effort, agentOptions: inputs.agentOptions)
+    }
+
     /// A model offered to the party from the chooser or the recent chips.
-    func addToParty(_ preset: ModelPreset, on anchor: UnsafeMutablePointer<GtkWidget>) {
+    func addToParty(
+        _ preset: ModelPreset, home: String?, on anchor: UnsafeMutablePointer<GtkWidget>
+    ) {
         PartyRoom.offer(
-            preset, on: anchor, inputs: partyInputs(), floor: Double(partyFit().ceiling ?? 0)
+            preset, home: home, on: anchor, inputs: partyInputs(),
+            floor: Double(partyFit().ceiling ?? 0)
         ) { words in
             Gtk.onMain { QuickAskWindow.open?.setHint(words) }
         }
@@ -228,7 +233,7 @@ extension QuickAskWindow {
 
     func addToParty(_ pick: ModelPick, on anchor: UnsafeMutablePointer<GtkWidget>) {
         guard let preset = PartyEdits.preset(for: pick, inputs: partyInputs()) else { return }
-        addToParty(preset, on: anchor)
+        addToParty(preset, home: pick.profileID, on: anchor)
     }
 
     /// ⌃⌥1–6 and the ring, honouring whatever the keybinding file made of them. The action is the
