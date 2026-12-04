@@ -99,7 +99,8 @@ extension ChatPane {
                 return
             }
             verbs = MessageHover.verbs(
-                for: message, isPrompt: message.role == .user, capabilities: backend?.capabilities)
+                for: message, isPrompt: message.role == .user,
+                canRevert: lastState?.canRevert == true)
             branch = offersBranch(message, in: lastState?.messages ?? [])
             hoverVerbs = (hit.owner, verbs, branch)
             hoverDirty = false

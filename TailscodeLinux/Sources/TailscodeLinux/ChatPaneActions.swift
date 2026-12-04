@@ -179,8 +179,8 @@ extension ChatPane {
         return ModelCatalogStore.cached(profileID).first { $0.selection == selection }?.name
     }
 
-    /// The right-click on a user message's own row: Undo from here, where the backend can revert
-    /// and the row is a real message in the conversation this device holds (never a queued send,
+    /// The right-click on a user message's own row: Undo from here, where the conversation can
+    /// be wound back and the row is a real message in the conversation this device holds (never a queued send,
     /// which carries no server id yet), and Copy. The row claims the press before its selectable
     /// label can, so Copy stands in for the label's own copy menu on every backend.
     func presentMessageMenu(messageID: String, widgetBits: UInt, x: Double, y: Double) {
@@ -188,9 +188,7 @@ extension ChatPane {
             let message = lastState?.messages.first(where: { $0.id == messageID })
         else { return }
         var rows: [(title: String, detail: String?, action: @Sendable () -> Void)] = []
-        if let capabilities = backend?.capabilities,
-            RevertReading.offersUndo(on: message, capabilities: capabilities)
-        {
+        if RevertReading.offersUndo(on: message, canRevert: lastState?.canRevert == true) {
             rows.append(
                 (RevertReading.actionTitle, nil,
                  { [weak self] in

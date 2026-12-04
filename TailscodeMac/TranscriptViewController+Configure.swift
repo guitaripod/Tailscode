@@ -342,11 +342,10 @@ extension TranscriptViewController {
             self?.pressInterruption(.letGo)
         }
         context.offersUndo = { [weak self] messageID in
-            guard let self, self.revertOperation == nil,
-                let state = self.lastState, let capabilities = self.backend?.capabilities,
+            guard let self, self.revertOperation == nil, let state = self.lastState,
                 let message = state.messages.first(where: { $0.id == messageID })
             else { return false }
-            return RevertReading.offersUndo(on: message, capabilities: capabilities)
+            return RevertReading.offersUndo(on: message, canRevert: state.canRevert)
         }
         context.confirmUndo = { [weak self] messageID in
             self?.presentUndoConfirmation(messageID)

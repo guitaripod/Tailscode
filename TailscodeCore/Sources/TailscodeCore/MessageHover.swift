@@ -40,7 +40,7 @@ public enum MessageHover {
     }
 
     /// What the capsule on one message says and offers: when it was written, Copy where there are
-    /// words, and — on a prompt a server can wind back to — Undo from here.
+    /// words, and — on a prompt in a conversation that can be wound back — Undo from here.
     public struct Verbs: Equatable, Sendable {
         public let stamp: String
         public let fullDate: String
@@ -49,16 +49,13 @@ public enum MessageHover {
     }
 
     public static func verbs(
-        for message: ChatMessage, isPrompt: Bool, capabilities: BackendCapabilities?,
-        now: Date = Date()
+        for message: ChatMessage, isPrompt: Bool, canRevert: Bool, now: Date = Date()
     ) -> Verbs {
         Verbs(
             stamp: stamp(message.createdAt, now: now),
             fullDate: message.createdAt.formatted(date: .complete, time: .standard),
             copy: offersCopy(message),
-            undo: isPrompt
-                && capabilities.map { RevertReading.offersUndo(on: message, capabilities: $0) }
-                    == true)
+            undo: isPrompt && RevertReading.offersUndo(on: message, canRevert: canRevert))
     }
 }
 

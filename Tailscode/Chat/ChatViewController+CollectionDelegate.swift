@@ -74,7 +74,7 @@ extension ChatViewController: UICollectionViewDelegate {
         guard let text = messageText(for: id), !text.isEmpty else { return nil }
         let source = collectionView.cellForItem(at: indexPath) ?? collectionView
         let revertMessage = chatMessage(for: id).flatMap { message in
-            RevertReading.offersUndo(on: message, capabilities: viewModel.backend.capabilities)
+            RevertReading.offersUndo(on: message, canRevert: viewModel.state.canRevert)
                 ? message : nil
         }
 

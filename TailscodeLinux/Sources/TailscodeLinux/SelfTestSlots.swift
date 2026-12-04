@@ -340,26 +340,17 @@ extension SelfTest {
                 MessagePart(id: "r", kind: .reasoning("a thought")),
                 MessagePart(id: "u", kind: .text("Second.")),
             ], createdAt: now)
-        let winding = BackendCapabilities(
-            supportsFileBrowsing: false, supportsDiffs: false, supportsPermissions: false,
-            supportsMultipleSessions: true, supportsModelSelection: false,
-            supportsAttachments: false, supportsRevert: true)
-        let fixed = BackendCapabilities(
-            supportsFileBrowsing: false, supportsDiffs: false, supportsPermissions: false,
-            supportsMultipleSessions: true, supportsModelSelection: false,
-            supportsAttachments: false)
         try expect(
             MessageHover.words(of: answer) == "First **part**.\n\nSecond.",
             "Copy is the words as written, thoughts left out")
         try expect(
-            MessageHover.verbs(for: prompt, isPrompt: true, capabilities: winding, now: now).undo,
-            "a prompt on a server that can wind back offers Undo")
+            MessageHover.verbs(for: prompt, isPrompt: true, canRevert: true, now: now).undo,
+            "a prompt in a conversation that can be wound back offers Undo")
         try expect(
-            !MessageHover.verbs(
-                for: prompt, isPrompt: true, capabilities: fixed, now: now).undo,
-            "a server that cannot wind back offers none")
+            !MessageHover.verbs(for: prompt, isPrompt: true, canRevert: false, now: now).undo,
+            "a conversation that cannot be wound back offers none")
         try expect(
-            !MessageHover.verbs(for: answer, isPrompt: false, capabilities: winding, now: now).undo,
+            !MessageHover.verbs(for: answer, isPrompt: false, canRevert: true, now: now).undo,
             "an answer is never wound back to")
         try expect(
             MessageHover.stamp(now, now: now) == now.formatted(date: .omitted, time: .shortened),
@@ -390,8 +381,7 @@ extension SelfTest {
         defer { g_object_unref(UnsafeMutableRawPointer(overlay)) }
         let bar = MessageHoverBar()
         gtk_overlay_add_overlay(op(overlay), bar.widget)
-        let verbs = MessageHover.verbs(
-            for: prompt, isPrompt: true, capabilities: winding, now: now)
+        let verbs = MessageHover.verbs(for: prompt, isPrompt: true, canRevert: true, now: now)
         bar.present(messageID: "u", verbs: verbs, right: 600, top: 10, ceiling: 2)
         try expect(bar.shownID == "u" && gtk_widget_get_visible(bar.widget) != 0, "the plate comes up")
         try expect(

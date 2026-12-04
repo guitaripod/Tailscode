@@ -331,15 +331,14 @@ extension SelfTest {
         else {
             throw SelfTestFailure("the composer refill is the exact words wound back to")
         }
-        let capabilities = BackendCapabilities(
-            supportsFileBrowsing: false, supportsDiffs: false, supportsPermissions: false,
-            supportsMultipleSessions: true, supportsModelSelection: true,
-            supportsAttachments: true, supportsRevert: true)
-        guard RevertReading.offersUndo(on: setAside[0], capabilities: capabilities) else {
-            throw SelfTestFailure("a user message on a server that can revert offers undo")
+        guard RevertReading.offersUndo(on: setAside[0], canRevert: true) else {
+            throw SelfTestFailure("a user message in a conversation that can be wound back offers undo")
         }
-        guard !RevertReading.offersUndo(on: setAside[1], capabilities: capabilities) else {
+        guard !RevertReading.offersUndo(on: setAside[1], canRevert: true) else {
             throw SelfTestFailure("an assistant message never offers undo")
+        }
+        guard !RevertReading.offersUndo(on: setAside[0], canRevert: false) else {
+            throw SelfTestFailure("a conversation that cannot be wound back offers none")
         }
 
         let resting = TranscriptRow(key: "revert:u2", kind: .revertBanner(banner, restoring: false))

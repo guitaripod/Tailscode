@@ -167,11 +167,12 @@ enum Kit {
     /// and retries a read that failed rather than waiting to be reopened.
     /// 0.76.0 asks only for what is new after the newest message a chat holds, so a reopen of a
     /// long conversation costs one small request instead of the whole transcript.
-    /// 0.79.0 to 0.83.0 are the one bridge: a bridge lists the chats opencode and Oh My Pi hold
+    /// 0.79.0 to 0.84.0 are the one bridge: a bridge lists the chats opencode and Oh My Pi hold
     /// themselves, an app declares that it shows them server by server, a hosted agent's leave is
-    /// a permission card, one command runs through a terminal a server lends, and a bridge says
-    /// which chat each id of an older server was.
-    static let version = Version(0, 83, 0)
+    /// a permission card, one command runs through a terminal a server lends, a bridge says
+    /// which chat each id of an older server was, and a conversation says for itself whether it
+    /// can be wound back.
+    static let version = Version(0, 84, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

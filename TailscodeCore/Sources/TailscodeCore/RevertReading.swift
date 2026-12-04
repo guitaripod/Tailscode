@@ -70,11 +70,12 @@ public enum RevertReading {
         return text.isEmpty ? nil : text
     }
 
-    /// Whether a message can be wound back to: one of your own, on a server that can do it.
-    public static func offersUndo(on message: ChatMessage, capabilities: BackendCapabilities)
-        -> Bool
-    {
-        capabilities.supportsRevert && message.role == .user
+    /// Whether a message can be wound back to: one of your own, in a conversation that can be.
+    /// That is the conversation's own answer (``ConversationState/canRevert``) and never the
+    /// server's alone: a bridge hosts several agents, and only a chat with one that keeps
+    /// snapshots (opencode) can be wound back there.
+    public static func offersUndo(on message: ChatMessage, canRevert: Bool) -> Bool {
+        canRevert && message.role == .user
     }
 
     public static var actionTitle: String { Localized.text("Undo from here") }

@@ -239,19 +239,11 @@ private let epoch = Date(timeIntervalSince1970: 1_000_000)
         try await DemoWorld.openCode.restoreRevert(sessionID: "demo-o1")
     }
 
-    @Test("Only your own messages offer it, and only where the server can")
+    @Test("Only your own messages offer it, and only in a conversation that can be wound back")
     func offeredOnlyWherePossible() {
-        let can = BackendCapabilities(
-            supportsFileBrowsing: false, supportsDiffs: false, supportsPermissions: false,
-            supportsMultipleSessions: true, supportsModelSelection: false,
-            supportsAttachments: false, supportsRevert: true)
-        let cannot = BackendCapabilities(
-            supportsFileBrowsing: false, supportsDiffs: false, supportsPermissions: false,
-            supportsMultipleSessions: true, supportsModelSelection: false,
-            supportsAttachments: false)
-        #expect(RevertReading.offersUndo(on: prompt("u", "x"), capabilities: can))
-        #expect(!RevertReading.offersUndo(on: answer("a"), capabilities: can))
-        #expect(!RevertReading.offersUndo(on: prompt("u", "x"), capabilities: cannot))
+        #expect(RevertReading.offersUndo(on: prompt("u", "x"), canRevert: true))
+        #expect(!RevertReading.offersUndo(on: answer("a"), canRevert: true))
+        #expect(!RevertReading.offersUndo(on: prompt("u", "x"), canRevert: false))
     }
 }
 

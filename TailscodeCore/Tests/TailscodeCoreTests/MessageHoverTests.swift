@@ -82,29 +82,19 @@ import Testing
             parts: [MessagePart(id: "t", kind: .text("done"))], createdAt: now)
         let silent = ChatMessage(
             id: "s", role: .assistant, agentType: .openCode, parts: [], createdAt: now)
-        let reverting = BackendCapabilities(
-            supportsFileBrowsing: false, supportsDiffs: false, supportsPermissions: false,
-            supportsMultipleSessions: true, supportsModelSelection: false,
-            supportsAttachments: false, supportsRevert: true)
-        let fixed = BackendCapabilities(
-            supportsFileBrowsing: false, supportsDiffs: false, supportsPermissions: false,
-            supportsMultipleSessions: true, supportsModelSelection: false,
-            supportsAttachments: false, supportsRevert: false)
         #expect(
-            MessageHover.verbs(for: prompt, isPrompt: true, capabilities: reverting, now: now)
+            MessageHover.verbs(for: prompt, isPrompt: true, canRevert: true, now: now)
                 == MessageHover.Verbs(
                     stamp: MessageHover.stamp(now, now: now),
                     fullDate: now.formatted(date: .complete, time: .standard), copy: true,
                     undo: true))
         #expect(
-            !MessageHover.verbs(for: prompt, isPrompt: true, capabilities: fixed, now: now).undo)
+            !MessageHover.verbs(for: prompt, isPrompt: true, canRevert: false, now: now).undo)
         #expect(
-            !MessageHover.verbs(for: prompt, isPrompt: true, capabilities: nil, now: now).undo)
-        #expect(
-            !MessageHover.verbs(for: answer, isPrompt: false, capabilities: reverting, now: now)
+            !MessageHover.verbs(for: answer, isPrompt: false, canRevert: true, now: now)
                 .undo)
         #expect(
-            !MessageHover.verbs(for: silent, isPrompt: false, capabilities: reverting, now: now)
+            !MessageHover.verbs(for: silent, isPrompt: false, canRevert: true, now: now)
                 .copy)
     }
 }
