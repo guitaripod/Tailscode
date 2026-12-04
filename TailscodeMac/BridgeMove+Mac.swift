@@ -28,14 +28,7 @@ enum MacBridgeMove {
 
     private static func environment() -> BridgeMoveEnvironment {
         BridgeMoveEnvironment(
-            servers: {
-                await MainActor.run {
-                    let directory = ServerDirectory.shared
-                    return directory.savedProfiles.map {
-                        BridgeMoveEnvironment.Server(profile: $0, resting: directory.isResting($0.id))
-                    }
-                }
-            },
+            servers: { await MainActor.run { ServerDirectory.shared.moveServers } },
             password: { id in
                 await MainActor.run {
                     let directory = ServerDirectory.shared
@@ -48,12 +41,14 @@ enum MacBridgeMove {
             remove: { id, survivor in
                 try await MainActor.run { try ServerDirectory.shared.retire(id, survivor: survivor) }
             },
+            update: BridgeMoveEnvironment.updating(through: MacUpdateWatch.shared.driver),
             changed: { _ in
                 DispatchQueue.main.async {
                     let main = (NSApp.delegate as? AppDelegate)?.main
                     main?.refreshWelcome()
                     MachineDesk.shared.moveBoardChanged()
                     main?.sidebar.render()
+                    MovingDaySheet.refresh()
                 }
             },
             moved: { move in

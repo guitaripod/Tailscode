@@ -99,6 +99,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             })
         if !MacShot.staysInTheChatWindow, !holdsFirstRunBack, !MacAgent.shared.launchedAtLogin {
             FirstRunWindow.presentIfNeeded()
+            DispatchQueue.main.async { [weak controller] in
+                MovingDaySheet.presentIfDue(on: controller?.window)
+            }
         }
         openPendingLinks()
         guard !MacAgent.shared.launchedAtLogin else {

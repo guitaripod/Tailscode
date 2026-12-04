@@ -180,6 +180,7 @@ extension SelfTest {
         news.render()
         try expect(news.isHidden, "news told is not told again")
         for claim in moveNewsClaims(news) { try expect(claim.holds, claim.label) }
+        for claim in movingDayClaims() { try expect(claim.holds, claim.label) }
 
         let catalog = (try? await desk.backend(for: demo.id)?.availableModels()) ?? []
         try expect(
