@@ -35,6 +35,9 @@
     ///   machine sheet to a PNG, since a popover is not part of the window's own picture; `sdemo=<state>` stages a Video lane state while the
     ///   Studio is up, so a render landing can be watched; `sfocus` gives the stage the keyboard, which is
     ///   where Space plays a clip and the arrows walk the shelf
+    /// - `press=<title>`, `field=<n>:<text>`, `buttons`, `views=<type>` and `windows=<folder>` are a person's hands
+    ///   and eyes on the front window or sheet (`WindowHands`); `setupat=<host>,<host>` opens the model setup
+    ///   looking on those hosts alone, for the pages a person's own machines never lead to
     /// - `quit` quits the ordinary way; `kill` sends this process SIGKILL, the crash a ring must survive
     @MainActor
     enum DriveHooks {
@@ -48,6 +51,10 @@
             main: MainWindowController?,
             script: String? = ProcessInfo.processInfo.environment["TAILSCODE_DRIVE"]
         ) {
+            if let path = ProcessInfo.processInfo.environment["TAILSCODE_DRIVE_FILE"] {
+                self.main = main
+                watch(path)
+            }
             guard let script else { return }
             self.main = main
             for step in script.split(separator: ";") {
@@ -89,6 +96,29 @@
 
         private static func say(_ line: String) {
             FileHandle.standardOutput.write(Data((line + "\n").utf8))
+        }
+
+        private final class ReadSoFar: @unchecked Sendable {
+            var value = 0
+        }
+
+        /// `TAILSCODE_DRIVE_FILE=<path>`: every line appended to the file runs as one verb the
+        /// moment it is seen, the way the Linux harness steers the app it already has, so a walk
+        /// through a flow is one launch rather than a launch per step.
+        private static func watch(_ path: String) {
+            let offset = ReadSoFar()
+            offset.value = (try? FileManager.default.attributesOfItem(atPath: path)[.size] as? Int) ?? 0
+            Timer.scheduledTimer(withTimeInterval: 0.15, repeats: true) { _ in
+                MainThread.call {
+                    guard let data = FileManager.default.contents(atPath: path), data.count > offset.value else { return }
+                    let fresh = data.suffix(from: offset.value)
+                    offset.value = data.count
+                    for line in String(decoding: fresh, as: UTF8.self).split(separator: "\n") {
+                        let action = line.trimmingCharacters(in: .whitespaces)
+                        if !action.isEmpty { perform(action, at: 0) }
+                    }
+                }
+            }
         }
 
         static func perform(_ action: String, at delay: Int) {
@@ -246,6 +276,19 @@
                 StreamDemo.start(main?.transcript, hz: Int(argument) ?? 20, idleAfter: 8)
             case "brain":
                 say(BrainDrive.perform(argument, main: main))
+            case "press":
+                say(WindowHands.press(argument))
+            case "field":
+                say(WindowHands.field(argument))
+            case "buttons":
+                say(WindowHands.buttons())
+            case "views":
+                say(WindowHands.views(argument))
+            case "windows":
+                say(WindowHands.photograph(argument))
+            case "setupat":
+                YourModelSetupSheet.present(on: main?.window, lookingOnlyAt: argument.split(separator: ",").map(String.init))
+                say("SETUPAT \(argument)")
             case "quit":
                 NSApp.terminate(nil)
             case "kill":

@@ -20,9 +20,16 @@ final class YourModelSetupSheet: NSWindowController, NSTextFieldDelegate {
     private var drawn: YourModelSetup.State?
     private var listed: [YourModelCandidate] = []
     private var useActions: [(inout YourModelSetup.Uses, Bool) -> Void] = []
+    private var onlyHosts: [String]?
 
     /// Opens the setup on `host`, or brings the one already up forward.
     static func present(on host: NSWindow?) {
+        present(on: host, lookingOnlyAt: nil)
+    }
+
+    /// The setup looking on the given hosts alone (`setupat` in a debug drive), so a page the
+    /// person's own machines never lead to, Get one among them, can be walked where they run.
+    static func present(on host: NSWindow?, lookingOnlyAt hosts: [String]?) {
         if let active, let window = active.window {
             window.sheetParent?.makeKeyAndOrderFront(nil)
             window.makeKeyAndOrderFront(nil)
@@ -30,6 +37,7 @@ final class YourModelSetupSheet: NSWindowController, NSTextFieldDelegate {
         }
         guard let host = host ?? NSApp.keyWindow ?? NSApp.mainWindow else { return }
         let sheet = YourModelSetupSheet()
+        sheet.onlyHosts = hosts
         active = sheet
         guard let window = sheet.window else { return }
         host.beginSheet(window) { _ in
@@ -94,6 +102,10 @@ final class YourModelSetupSheet: NSWindowController, NSTextFieldDelegate {
 
     private func look() {
         profiles = ServerDirectory.shared.profiles
+        if let onlyHosts {
+            setup.look(onlyHosts.map { YourModelSurvey.Place(host: $0, machine: YourModelSurvey.machineName($0)) })
+            return
+        }
         setup.look(
             YourModelSurvey.places(profiles: profiles, painting: ImageGenDoor.current().endpoint, thisDevice: true))
     }
