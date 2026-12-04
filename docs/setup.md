@@ -223,6 +223,11 @@ door; it writes no sentence of its own, so the three clients cannot drift.
   `TAILSCODE_SELFTEST_SHOTS=<folder>` writes each as a PNG from a window that never reaches a
   screen. A debug build on a phone draws one with `TAILSCODE_OPEN_GUIDE=1` and
   `TAILSCODE_SETUP_FIXTURE=<state>`.
+- **The moving day can be put on screen too** (`docs/one-bridge.md`, The moving day): a debug
+  build of the phone or the Mac app opens on one face of `MovingDayFixtures` (`looking`, `ready`,
+  `running`, `mixed`, `done`) with `TAILSCODE_MOVING_DAY_FIXTURE=<name>`, the Linux harness with
+  the drive verb `movingday=<name>`, and both desktop selftests draw all five
+  (`TAILSCODE_SELFTEST_ONLY=movingday`).
 
 What only a real device shows, and was therefore not seen:
 

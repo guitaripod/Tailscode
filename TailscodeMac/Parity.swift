@@ -197,6 +197,7 @@ enum ParityManifest {
         case .serverRestartAll: return .implemented("restartEverything")
         case .machineAgents: return .implemented("MachineAgentsSection")
         case .oneServerMove: return .implemented("MachineNewsView")
+        case .movingDay: return .implemented("MovingDaySheet")
         case .machineSchedules: return .implemented("ScheduledWindow")
         case .masters: return .implemented("MastersWindow")
         case .serverAutoUpdate: return .implemented("renderAutomation")

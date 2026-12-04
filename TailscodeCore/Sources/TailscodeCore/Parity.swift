@@ -177,6 +177,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case serverRestartAll
     case machineAgents
     case oneServerMove
+    case movingDay
     case machineSchedules
     case masters
     case newChat
