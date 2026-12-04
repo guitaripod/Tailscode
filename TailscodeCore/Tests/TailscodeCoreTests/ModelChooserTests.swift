@@ -121,12 +121,6 @@ struct ModelChooserTests {
         #expect(!short.contains { $0.carries(missing) })
     }
 
-    @Test("Self-check of the chooser tables stays clean")
-    func selfCheck() {
-        let issues = ModelChooserCheck.run()
-        #expect(issues.isEmpty, "ModelChooserCheck: \(issues)")
-    }
-
     @Test("A server that refused with nothing known is a state, not an empty catalog")
     func downServerReading() {
         let chooser = ModelChooser(models: [], selected: nil, isReachable: false)
@@ -207,5 +201,18 @@ struct ModelChooserTests {
         let door = chooser.briefing(door: "openrouter")
         #expect(door?.sections.first?.lines.first?.value == ModelDoorKind.gateway.title)
         #expect(chooser.briefing(door: "nope") == nil)
+    }
+}
+
+/// The chooser's self-check pins a model and unpins it in the device's own store, so it runs in
+/// line with every other suite that writes there: beside them it loses its star to a suite that
+/// clears the pins, and the party's seed test loses its pins to the star.
+extension DeviceStores {
+    @Suite("Model chooser self-check") struct ModelChooserSelfCheckTests {
+        @Test("Self-check of the chooser tables stays clean")
+        func selfCheck() {
+            let issues = ModelChooserCheck.run()
+            #expect(issues.isEmpty, "ModelChooserCheck: \(issues)")
+        }
     }
 }
