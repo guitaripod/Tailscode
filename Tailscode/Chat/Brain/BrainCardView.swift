@@ -30,7 +30,7 @@ final class BrainCardView: UIView {
     let surface = UIView()
     let edge = CAShapeLayer()
     let moveEdge = CAShapeLayer()
-    let textGroup = UIView()
+    let textGroup = BrainCardPassThrough()
     let press = UIControl()
     let picture = BrainCardPicture()
     let headline = UILabel()
@@ -43,7 +43,7 @@ final class BrainCardView: UIView {
     let third = UILabel()
     let wordmark = UILabel()
     var wordmarkShown: Bool { !wordmark.isHidden }
-    let chipHost = UIView()
+    let chipHost = BrainCardPassThrough()
     var chips: [BrainZoneChip] = []
     let replay = CardButton()
     let rows = CardButton()
@@ -359,5 +359,15 @@ extension BrainCardView: UIContextMenuInteractionDelegate {
                 ) { _ in self.onRows?() })
             return UIMenu(children: items)
         }
+    }
+}
+
+/// A holder of the card's words, buttons and chips, laid over the whole card so they travel with the
+/// head: a touch on a button or a chip is that control's, and anywhere else falls through to the
+/// press under it, which opens the brain.
+final class BrainCardPassThrough: UIView {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        return hit === self ? nil : hit
     }
 }
