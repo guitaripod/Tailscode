@@ -119,6 +119,24 @@ import Testing
         #expect(YourModelSurvey.places(profiles: [], painting: nil, thisDevice: false).isEmpty)
     }
 
+    @Test func aMachineSavedByNameAndByAddressIsLookedOnOnceByName() async {
+        let places = [
+            YourModelSurvey.Place(host: "127.0.0.1", machine: YourModelWords.thisDevice),
+            YourModelSurvey.Place(host: "100.91.0.4", machine: "100.91.0.4"),
+            YourModelSurvey.Place(host: "macbook", machine: "macbook"),
+            YourModelSurvey.Place(host: "arch", machine: "arch"),
+            YourModelSurvey.Place(host: "100.127.0.6", machine: "100.127.0.6"),
+            YourModelSurvey.Place(host: "gone", machine: "gone"),
+        ]
+        let table: [String: Set<String>] = [
+            "127.0.0.1": ["127.0.0.1", "100.127.0.6"], "100.91.0.4": ["100.91.0.4"],
+            "macbook": ["100.91.0.4"], "arch": ["100.127.0.6"], "100.127.0.6": ["100.127.0.6"], "gone": [],
+        ]
+        let kept = await YourModelSurvey.distinct(places) { table[$0.host] ?? [] }
+        #expect(kept.map(\.host) == ["127.0.0.1", "100.91.0.4", "gone"])
+        #expect(kept.map(\.machine) == [YourModelWords.thisDevice, "macbook", "gone"])
+    }
+
     @Test func nothingIsLoadedBehindThePersonsBack() throws {
         let server = swapServer()
         let penny = try #require(server.models.first { $0.model == "pennyroyal" })

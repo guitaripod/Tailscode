@@ -107,6 +107,83 @@ public enum YourModelSurvey {
         }
     }
 
+    /// The places with each machine kept once: a server saved under its name and another saved
+    /// under its tailnet address, or this device and its own name, are one machine, looked on once
+    /// and called by its name. A host that does not resolve in time is kept as a machine of its own.
+    public static func distinct(_ places: [Place]) async -> [Place] {
+        await distinct(places) { await spellings($0) }
+    }
+
+    static func distinct(
+        _ places: [Place], resolve: @escaping @Sendable (Place) async -> Set<String>
+    ) async -> [Place] {
+        let spelled = await withTaskGroup(of: (Int, Set<String>).self) { group in
+            for (index, place) in places.enumerated() {
+                group.addTask { (index, await resolve(place)) }
+            }
+            var all = [Set<String>](repeating: [], count: places.count)
+            for await (index, names) in group { all[index] = names }
+            return all
+        }
+        var kept: [(place: Place, names: Set<String>)] = []
+        for (place, names) in zip(places, spelled) {
+            let names = names.union([MachineAddresses.normalized(place.host)])
+            guard let index = kept.firstIndex(where: { !$0.names.isDisjoint(with: names) }) else {
+                kept.append((place, names))
+                continue
+            }
+            let held = kept[index].place
+            if isAddress(held.machine), !isAddress(place.machine) {
+                kept[index].place = Place(host: held.host, machine: place.machine)
+            }
+            kept[index].names.formUnion(names)
+        }
+        return kept.map(\.place)
+    }
+
+    /// Every address a place is reached at: this device's own interfaces for a loopback place, and
+    /// what the system resolves a name to otherwise, given up on after a second and a half.
+    static func spellings(_ place: Place) async -> Set<String> {
+        if machineName(place.host) == YourModelWords.thisDevice {
+            return MediaHost.localAddresses().union(["127.0.0.1", "::1", "localhost"])
+        }
+        return await withinTime(1.5) { await MachineAddresses.spellings(of: place.host) }
+    }
+
+    /// The answer, or nothing once the time is up, without waiting for a lookup that cannot be
+    /// cancelled.
+    private static func withinTime(
+        _ seconds: Double, _ work: @escaping @Sendable () async -> Set<String>
+    ) async -> Set<String> {
+        let once = OnceAnswer()
+        return await withCheckedContinuation { continuation in
+            Task {
+                let found = await work()
+                if once.claim() { continuation.resume(returning: found) }
+            }
+            Task {
+                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                if once.claim() { continuation.resume(returning: []) }
+            }
+        }
+    }
+
+    private final class OnceAnswer: @unchecked Sendable {
+        private let lock = NSLock()
+        private var claimed = false
+
+        func claim() -> Bool {
+            lock.withLock {
+                defer { claimed = true }
+                return !claimed
+            }
+        }
+    }
+
+    private static func isAddress(_ machine: String) -> Bool {
+        machine.split(separator: ".").allSatisfy { Int($0) != nil } || machine.contains(":")
+    }
+
     /// What a person calls the machine at a host: this device for a loopback address, the first
     /// label of a name (`arch` for `arch.tail1234.ts.net`), and an address as it is.
     public static func machineName(_ host: String) -> String {

@@ -143,12 +143,15 @@ public final class YourModelSetup: @unchecked Sendable {
         }
         change {
             $0.page = .looking
-            $0.machines = places.map(\.machine)
+            $0.machines = []
             $0.fetch = .idle
         }
         Task { [weak self, session] in
+            let places = await YourModelSurvey.distinct(places)
+            guard let self, self.lock.withLock({ self.generation }) == mine else { return }
+            self.change { $0.machines = places.map(\.machine) }
             let servers = await YourModelSurvey.survey(places, session: session, keepsEmptyOllama: true)
-            self?.landed(servers, generation: mine)
+            self.landed(servers, generation: mine)
         }
     }
 
