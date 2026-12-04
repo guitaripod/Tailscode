@@ -471,18 +471,31 @@ final class PartyNowBar: NSView {
         var height: CGFloat = 0
     }
 
+    /// The ladder on one line whenever the name still reads whole beside it and the place keeps
+    /// room to fold between its parts, and folded into the bar's right 56% only when they would
+    /// not. A language whose word for the server's choice is long ("automaattinen") otherwise
+    /// broke a ladder the bar had room for.
+    private func ladderSize(in width: CGFloat, wordsX: CGFloat, now: PartyNow) -> NSSize {
+        let scale = PartyMetrics.scale
+        let whole = ladder.fitted(limit: nil)
+        let left = width - 8 * scale - whole.width - 12 * scale - wordsX
+        let name = PartyMetrics.width(of: now.title, font: Self.titleFont) + 6 * scale
+        if left >= max(ceil(name), width * 0.22) { return whole }
+        return ladder.fitted(limit: floor(width * 0.56))
+    }
+
     private func plan(width: CGFloat) -> Plan {
         let scale = PartyMetrics.scale
         var plan = Plan()
         guard let now else { return plan }
         var right = width - 8 * scale
+        let headWidth = PartyMetrics.width(of: head.stringValue, font: PartyMetrics.headFont)
+        plan.wordsX = Self.pad + headWidth + 8 * scale + 9 * scale + 8 * scale
         if now.takesLevels {
-            let size = ladder.fitted(limit: floor(width * 0.56))
+            let size = ladderSize(in: width, wordsX: plan.wordsX, now: now)
             plan.ladder = NSRect(x: right - size.width, y: 0, width: size.width, height: size.height)
             right -= size.width + 12 * scale
         }
-        let headWidth = PartyMetrics.width(of: head.stringValue, font: PartyMetrics.headFont)
-        plan.wordsX = Self.pad + headWidth + 8 * scale + 9 * scale + 8 * scale
         plan.words = max(60, right - plan.wordsX)
         plan.titleHeight = PartyMetrics.height(
             of: now.title, font: Self.titleFont, width: plan.words, maxLines: 2)
