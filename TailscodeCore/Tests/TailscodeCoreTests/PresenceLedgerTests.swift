@@ -70,4 +70,32 @@ import Testing
         #expect(
             SessionPresence.reading(ConversationState(status: .idle), step: nil) == .unobserved)
     }
+
+    @Test func aTurnInFlightOutranksAFailureHeldFromBefore() {
+        var state = ConversationState(status: .running)
+        state.lastFailure = BackendFailure(message: "earlier turn")
+        #expect(SessionPresence.reading(state, step: "Bash") == .running("Bash"))
+        state.status = .idle
+        #expect(SessionPresence.reading(state, step: nil) == .failed)
+    }
+
+    @Test func aListingThatSeesATurnWorkingOutranksAHeldFailure() {
+        let now = Date()
+        var session = AgentSession(
+            id: "c", agentType: .claudeCode, title: "c", createdAt: now, updatedAt: now,
+            isActive: true)
+        let working = SessionEntry(
+            profileID: "p", profileName: "arch", host: "arch", backendType: .claudeCode,
+            session: session)
+        #expect(
+            SessionRowModel.resolvedState(entry: working, unreachable: false, presence: .failed)
+                == .live)
+        session.isActive = false
+        let settled = SessionEntry(
+            profileID: "p", profileName: "arch", host: "arch", backendType: .claudeCode,
+            session: session)
+        #expect(
+            SessionRowModel.resolvedState(entry: settled, unreachable: false, presence: .failed)
+                == .failed)
+    }
 }

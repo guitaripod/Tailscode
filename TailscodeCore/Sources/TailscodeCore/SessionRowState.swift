@@ -144,18 +144,20 @@ public enum SessionPresence: Sendable, Equatable {
 
     /// The presence a conversation state reads as, shared by the pane drawing the chat and the
     /// background watcher that keeps the row alive after the pane moved on — the two must never
-    /// disagree about a turn. The order is the status band's own: a failure outranks everything,
-    /// a question or an approval outranks merely being busy — except that a conversation nobody
-    /// has told anything yet has nothing to report at all, not even a failure it inherited.
+    /// disagree about a turn. A question or an approval outranks merely being busy, and a turn in
+    /// flight outranks a failure: a failure ends the turn it belongs to, so one held beside a
+    /// running turn is an earlier turn's, or a read that failed under a turn that went on. A
+    /// conversation nobody has told anything yet has nothing to report at all, not even a failure
+    /// it inherited.
     public static func reading(_ state: ConversationState, step: String?) -> SessionPresence {
         if state.status == .unknown { return .unsettled }
-        if state.lastFailure != nil { return .failed }
         if !state.pendingPermissions.isEmpty || !state.pendingQuestions.isEmpty {
             return .awaitingApproval
         }
         if state.status == .running || state.compaction?.isRunning == true {
             return .running(step)
         }
+        if state.lastFailure != nil { return .failed }
         if let work = state.backgroundWork {
             return work.stalled ? .stalled(tasks: work.tasks) : .background(tasks: work.tasks)
         }
@@ -276,7 +278,8 @@ public struct SessionRowModel: Equatable, Sendable {
     }
 
     /// The order the row's six states are decided in. What this device watched wins over what the
-    /// listing remembered, an unreachable server outranks a flag it can no longer vouch for, and
+    /// listing remembered, except a failure the listing has seen a newer turn past, an unreachable
+    /// server outranks a flag it can no longer vouch for, and
     /// `isWorking` — not the bare `isActive` — is the listing's own answer, so a session whose
     /// subagents are still out counts as live. Work a process carries between turns comes after a
     /// turn, because a turn is the louder fact, and before idle, because it is not.
@@ -288,7 +291,7 @@ public struct SessionRowModel: Equatable, Sendable {
         case .running: return .live
         case .background(let tasks): return .background(tasks: tasks)
         case .stalled(let tasks): return .stalled(tasks: tasks)
-        case .failed where !unreachable: return .failed
+        case .failed where !unreachable && !entry.session.isWorking: return .failed
         case .failed, .unobserved, .unsettled: break
         }
         if unreachable { return .offline }
