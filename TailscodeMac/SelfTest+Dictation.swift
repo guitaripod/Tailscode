@@ -153,7 +153,7 @@ extension SelfTest {
         let serverKey = "tailscode.quickask.server"
         let keptServer = defaults.string(forKey: serverKey)
         let profile = ConnectionProfile(
-            id: "selftest-qd-arch", name: "qd-arch", backend: .openCode, baseURL: URL(string: "http://127.0.0.1:9")!)
+            id: "selftest-qd-arch", name: "qd-arch", backend: .claudeCode, baseURL: URL(string: "http://127.0.0.1:9")!)
         let scope = DraftScope.quickAsk(profileID: profile.id)
         defer {
             QuickAskDefaults.clearOwnAim(forProfileID: profile.id)

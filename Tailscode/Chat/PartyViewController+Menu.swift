@@ -97,12 +97,11 @@ extension PartyViewController {
         let card = cards[slot]
         guard card.hasRoutes else { return nil }
         let servers = card.routes.map { route -> UIAction in
-            let runsHere = route.profileID == card.profileID
             return UIAction(
                 title: route.server,
-                subtitle: runsHere && card.home == nil
+                subtitle: card.runsNow(on: route)
                     ? route.detail + " · " + String(localized: "now") : route.detail,
-                state: runsHere && card.home != nil ? .on : .off
+                state: card.isFiled(on: route) ? .on : .off
             ) { _ in
                 ModelParty.setHome(slot: slot, route.profileID)
                 Theme.Haptics.notch()

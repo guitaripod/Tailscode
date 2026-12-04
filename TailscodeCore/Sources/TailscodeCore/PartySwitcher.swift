@@ -161,8 +161,8 @@ public struct PartySwitcher: Sendable, Equatable {
         if row.stays { return Localized.text("Switches this chat") }
         return carriesChat
             ? Localized.text(
-                "Continues on %@, and your chat comes along as a brief", row.route.server)
-            : Localized.text("Asks %@", row.route.server)
+                "Continues on %@, and your chat comes along as a brief", row.pick.serverName)
+            : Localized.text("Asks %@", row.pick.serverName)
     }
 
     /// The line for a query nothing answers.

@@ -92,18 +92,48 @@ public struct ModelDoor: Sendable, Hashable, Identifiable {
     /// How many of the machine's models this door runs.
     public let count: Int
     public let isLocal: Bool
+    /// An agent the server hosts, which is a door to that agent's own providers.
+    public let isAgent: Bool
 
-    public init(providerID: String, title: String, count: Int, isLocal: Bool) {
+    public init(providerID: String, title: String, count: Int, isLocal: Bool, isAgent: Bool = false) {
         self.providerID = providerID
         self.title = title
         self.count = count
         self.isLocal = isLocal
+        self.isAgent = isAgent
     }
 
     public var id: String { providerID }
 
-    /// What kind of door this is — where the request goes and who bills it.
-    public var kind: ModelDoorKind { isLocal ? .local : ModelDoorKind.classify(providerID) }
+    /// What kind of door this is: where the request goes and who bills it.
+    public var kind: ModelDoorKind {
+        if isAgent { return .agent }
+        return isLocal ? .local : ModelDoorKind.classify(providerID)
+    }
+
+    /// The doors a list of models runs through, biggest first.
+    static func counted(in candidates: some Sequence<ModelCandidate>) -> [ModelDoor] {
+        var counts: [String: Int] = [:]
+        var names: [String: String] = [:]
+        var local: Set<String> = []
+        var agents: Set<String> = []
+        for candidate in candidates {
+            for offer in candidate.offers {
+                counts[offer.providerID, default: 0] += 1
+                names[offer.providerID] = offer.providerName
+                if offer.isLocal { local.insert(offer.providerID) }
+                if offer.model.agentName != nil { agents.insert(offer.providerID) }
+            }
+        }
+        return counts.map { id, count in
+            ModelDoor(
+                providerID: id, title: names[id] ?? ProviderIdentity.displayName(id), count: count,
+                isLocal: local.contains(id), isAgent: agents.contains(id))
+        }
+        .sorted { lhs, rhs in
+            lhs.count == rhs.count ? lhs.title < rhs.title : lhs.count > rhs.count
+        }
+    }
 
     /// The door a model goes through on a server whose catalog is `models`, or nothing where the
     /// catalog has a single door or does not settle which of several the model takes: a pick names
@@ -113,15 +143,21 @@ public struct ModelDoor: Sendable, Hashable, Identifiable {
     ) -> String? {
         guard Set(models.map { $0.providerID.lowercased() }).count > 1 else { return nil }
         if let providerID,
-            models.contains(where: {
+            let listed = models.first(where: {
                 $0.id == modelID && $0.providerID.caseInsensitiveCompare(providerID) == .orderedSame
             })
         {
-            return ProviderIdentity.displayName(providerID)
+            return name(of: listed)
         }
         let offers = models.filter { $0.id == modelID }
         guard offers.count == 1, let only = offers.first else { return nil }
-        return ProviderIdentity.displayName(only.providerID)
+        return name(of: only)
+    }
+
+    /// A provider by its own name, and an agent the server hosts by the agent's.
+    private static func name(of model: ModelInfo) -> String {
+        guard let agent = model.agentName else { return ProviderIdentity.displayName(model.providerID) }
+        return ServerLabel.hosted(id: model.providerID, name: agent)
     }
 
     public var detail: String {
@@ -192,6 +228,9 @@ public enum ModelDoorKind: Sendable, Hashable {
     case key
     case gateway
     case free
+    /// An agent the server hosts, where the model's id does not say which of the agent's own
+    /// providers runs it.
+    case agent
 
     /// Ollama Cloud is a plan rather than a gateway: it is metered by a session window and a
     /// weekly one and billed a flat month, which is the subscription's shape and not the
@@ -208,6 +247,19 @@ public enum ModelDoorKind: Sendable, Hashable {
         }
     }
 
+    /// The door a pair goes through on a server whose catalog is `models`. A model an agent the
+    /// server hosts runs goes through the provider its id names inside that agent (opencode's
+    /// `opencode-go/…` is the plan it was on opencode's own server), and through the agent alone
+    /// where the id names none.
+    public static func of(_ selection: ModelSelection, in models: [ModelInfo]) -> ModelDoorKind {
+        guard models.contains(where: { $0.selection == selection && $0.agentName != nil }) else {
+            return classify(selection.providerID)
+        }
+        let id = selection.modelID
+        guard let slash = id.firstIndex(of: "/"), slash != id.startIndex else { return .agent }
+        return classify(String(id[..<slash]))
+    }
+
     public var title: String {
         switch self {
         case .local: return Localized.text("Runs on the server")
@@ -215,6 +267,7 @@ public enum ModelDoorKind: Sendable, Hashable {
         case .key: return Localized.text("API key")
         case .gateway: return Localized.text("Gateway")
         case .free: return Localized.text("Free tier")
+        case .agent: return Localized.text("Agent")
         }
     }
 
@@ -225,6 +278,7 @@ public enum ModelDoorKind: Sendable, Hashable {
         case .key: return "key"
         case .gateway: return "arrow.triangle.branch"
         case .free: return "gift"
+        case .agent: return "terminal"
         }
     }
 
@@ -236,6 +290,7 @@ public enum ModelDoorKind: Sendable, Hashable {
         case .key: return "⚿"
         case .gateway: return "⇶"
         case .free: return "○"
+        case .agent: return "▣"
         }
     }
 
@@ -256,6 +311,9 @@ public enum ModelDoorKind: Sendable, Hashable {
         case .free:
             return Localized.text(
                 "No key and no plan: the provider offers these models without an account, usually rate-limited and sometimes retired without notice.")
+        case .agent:
+            return Localized.text(
+                "An agent this server hosts. It runs these models through the providers set up in its own configuration, and each request is billed the way that provider bills.")
         }
     }
 }

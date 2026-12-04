@@ -13,8 +13,7 @@ final class UpdateWindowController: NSWindowController {
     private let board = UpdateBoardViewController()
 
     /// How many conversations the sidebar's listing says are working on one server right now —
-    /// what restarting everything would stop on an opencode server, and so what the confirmation
-    /// owes the reader.
+    /// what restarting everything would stop, and so what the confirmation owes the reader.
     var workingTurns: (@MainActor (String) -> Int)? {
         get { board.workingTurns }
         set { board.workingTurns = newValue }

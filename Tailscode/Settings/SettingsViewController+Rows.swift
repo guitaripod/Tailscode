@@ -301,7 +301,7 @@ extension SettingsViewController {
                 )
                 : String(
                     localized:
-                        "Tailscale is up, so the agent processes are the likely problem. Check that opencode, claude-bridge, or omp-bridge is still running."
+                        "Tailscale is up, so the server on your machine is the likely problem. Check that claude-bridge is still running there."
                 )
             content.image = tile(
                 SettingsTile(tailnetDown ? "network.slash" : "exclamationmark.triangle.fill", .orange))

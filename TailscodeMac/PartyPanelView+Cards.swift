@@ -79,8 +79,8 @@ extension PartyPanelView {
         let slot = card.slot
         let sub = NSMenu()
         for route in card.routes {
-            let filed = card.home != nil && route.profileID == card.profileID
-            let taken = card.home == nil && route.profileID == card.profileID
+            let filed = card.isFiled(on: route)
+            let taken = card.runsNow(on: route)
             let home = route.profileID
             let row = ClosureMenuItem(title: route.server) {
                 ModelParty.setHome(slot: slot, home)

@@ -112,8 +112,8 @@ enum PartyCardMenu {
         if card.hasRoutes {
             gtk_box_append(ptr(column), heading(Localized.text("Runs on")))
             for route in card.routes {
-                let filed = card.home != nil && route.profileID == card.profileID
-                let taken = card.home == nil && route.profileID == card.profileID
+                let filed = card.isFiled(on: route)
+                let taken = card.runsNow(on: route)
                 let home = route.profileID
                 gtk_box_append(
                     ptr(column),

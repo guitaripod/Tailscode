@@ -11,10 +11,10 @@ public enum ModelChooserDemo {
     public static func sources() -> [ModelSource] {
         [
             ModelSource(
-                profileID: "arch", name: "arch", backend: .openCode, models: hosted,
+                profileID: "arch", name: "arch", backend: .claudeCode, models: hosted,
                 isCurrent: true, allowsServerDefault: true, acceptsAnyModelID: false),
             ModelSource(
-                profileID: "macbook", name: "macbook", backend: .openCode, models: local,
+                profileID: "macbook", name: "macbook", backend: .claudeCode, models: local,
                 isCurrent: false, allowsServerDefault: true, acceptsAnyModelID: false),
             ModelSource(
                 profileID: "studio", name: "studio", backend: .claudeCode, models: cli,

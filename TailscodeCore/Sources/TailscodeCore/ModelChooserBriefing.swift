@@ -149,8 +149,8 @@ extension ModelChooser {
                         "A door is the account a request goes through — a plan, a key, a gateway, or the machine itself. The same model behind two doors is one row with a chevron; a pick made under a door goes through that door.")))
         }
         return ChooserBriefing(
-            title: machine.title, subtitle: Self.backendLine(source.backend),
-            tone: machine.state.tone, lead: Self.backendStory(source.backend), sections: sections)
+            title: machine.title, subtitle: Self.serverLine,
+            tone: machine.state.tone, lead: Self.catalogStory, sections: sections)
     }
 
     /// The card behind a door's chip.
@@ -214,48 +214,18 @@ extension ModelChooser {
 
     /// The doors of any machine, not only the shown one, for a briefing opened on another tab.
     private func doors(on profileID: String) -> [ModelDoor] {
-        var counts: [String: Int] = [:]
-        var names: [String: String] = [:]
-        var local: Set<String> = []
-        for candidate in candidates where candidate.profileID == profileID {
-            for offer in candidate.offers {
-                counts[offer.providerID, default: 0] += 1
-                names[offer.providerID] = offer.providerName
-                if offer.isLocal { local.insert(offer.providerID) }
-            }
-        }
-        return counts.map { id, count in
-            ModelDoor(
-                providerID: id, title: names[id] ?? ProviderIdentity.displayName(id), count: count,
-                isLocal: local.contains(id))
-        }
-        .sorted { lhs, rhs in
-            lhs.count == rhs.count ? lhs.title < rhs.title : lhs.count > rhs.count
-        }
+        ModelDoor.counted(in: candidates.filter { $0.profileID == profileID })
     }
 
-    static func backendLine(_ backend: AgentType) -> String {
-        switch backend {
-        case .openCode: return Localized.text("opencode server")
-        case .claudeCode: return Localized.text("Claude Code, through claude-bridge")
-        case .omp: return Localized.text("Oh My Pi server")
-        }
+    static var serverLine: String {
+        Localized.text("The agents on this machine, through claude-bridge")
     }
 
-    /// Where this kind of server gets its catalog, said once so a missing model is a fact about
-    /// configuration rather than a mystery about the app.
-    static func backendStory(_ backend: AgentType) -> String {
-        switch backend {
-        case .openCode:
-            return Localized.text(
-                "opencode lists every provider configured on that machine — its opencode.json, the keys in its environment, and any local runtime it found — and every model each of them offers. A model missing here is missing from that machine's configuration, not from Tailscode.")
-        case .claudeCode:
-            return Localized.text(
-                "Claude Code answers to one account, so the catalog is a shortlist of Anthropic's models rather than every legal answer: the CLI runs whatever --model it is handed, and a model id typed into the search is offered as-is.")
-        case .omp:
-            return Localized.text(
-                "Oh My Pi lists the providers its own configuration reaches. A model missing here is missing from that machine's setup.")
-        }
+    /// Where a machine's one server gets its catalog, said once so a missing model is a fact
+    /// about configuration rather than a mystery about the app.
+    static var catalogStory: String {
+        Localized.text(
+            "Claude Code answers to one account, so its part of the catalog is a shortlist of Anthropic's models rather than every legal answer: the CLI runs whatever --model it is handed, and a model id typed into the search is offered as-is. opencode and Oh My Pi list the providers their own configuration on that machine reaches, so a model of theirs missing here is missing from that machine's setup.")
     }
 
     static func catalogFootnote(_ source: ModelSource) -> String? {

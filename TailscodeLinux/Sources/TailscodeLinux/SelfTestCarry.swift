@@ -27,7 +27,7 @@ extension SelfTest {
             provider: String? = nil
         ) -> ChatMessage {
             ChatMessage(
-                id: id, role: role, agentType: .openCode,
+                id: id, role: role, agentType: .claudeCode,
                 parts: [MessagePart(id: id + "-t", kind: .text(text))], createdAt: Date(),
                 providerID: provider, modelID: model)
         }
@@ -90,7 +90,7 @@ extension SelfTest {
 
         let streaming = messages.dropLast() + [
             ChatMessage(
-                id: "a2", role: .assistant, agentType: .openCode,
+                id: "a2", role: .assistant, agentType: .claudeCode,
                 parts: [MessagePart(id: "a2-t", kind: .text("Inj"))], createdAt: Date(),
                 isStreaming: true, providerID: "llama", modelID: "qwen-daily")
         ]

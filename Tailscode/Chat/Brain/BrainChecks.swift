@@ -302,7 +302,7 @@ import MidgarCore
             func message(_ id: String, _ role: MessageRole, at offset: TimeInterval, _ kind: MessagePart.Kind) -> ChatMessage {
                 let date = start.addingTimeInterval(offset)
                 return ChatMessage(
-                    id: id, role: role, agentType: .openCode, parts: [MessagePart(id: "p", kind: kind)],
+                    id: id, role: role, agentType: .claudeCode, parts: [MessagePart(id: "p", kind: kind)],
                     createdAt: date, completedAt: date)
             }
             func call(_ n: Int) -> MessagePart.Kind {
@@ -329,7 +329,7 @@ import MidgarCore
             func message(_ id: String, _ role: MessageRole, at offset: TimeInterval, _ parts: [MessagePart.Kind], streaming: Bool = false) -> ChatMessage {
                 let date = start.addingTimeInterval(offset)
                 return ChatMessage(
-                    id: id, role: role, agentType: .openCode,
+                    id: id, role: role, agentType: .claudeCode,
                     parts: parts.enumerated().map { MessagePart(id: "p\($0.offset)", kind: $0.element) },
                     createdAt: date, completedAt: streaming ? nil : date, isStreaming: streaming)
             }

@@ -189,14 +189,14 @@ final class TurnCardsPreviewViewController: UIViewController {
 
     private static func userMessage(_ text: String) -> ChatMessage {
         ChatMessage(
-            id: "preview-user", role: .user, agentType: .openCode,
+            id: "preview-user", role: .user, agentType: .claudeCode,
             parts: [MessagePart(id: "preview-user/text", kind: .text(text))],
             createdAt: Date().addingTimeInterval(-300))
     }
 
     private static func assistantMessage(_ text: String) -> ChatMessage {
         ChatMessage(
-            id: "preview-assistant", role: .assistant, agentType: .openCode,
+            id: "preview-assistant", role: .assistant, agentType: .claudeCode,
             parts: [MessagePart(id: "preview-assistant/text", kind: .text(text))],
             createdAt: Date().addingTimeInterval(-200))
     }

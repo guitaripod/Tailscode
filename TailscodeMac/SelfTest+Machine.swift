@@ -119,9 +119,9 @@ extension SelfTest {
         try expect(
             placed && kept.first?.text == "selftest later" && kept.first?.rule.kind == .once,
             "a desktop's later question is handed to a machine that keeps schedules")
-        let opencode = MockBackend(agentType: .openCode)
+        let scheduleless = MockBackend(agentType: .claudeCode)
         try expect(
-            !(await QuickAskLaterHandoff.place(later, using: opencode)),
+            !(await QuickAskLaterHandoff.place(later, using: scheduleless)),
             "a machine that keeps no schedules is not handed one")
 
         let section = MachineAgentsSection(profile: demo)

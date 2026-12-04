@@ -281,10 +281,16 @@ extension ChatChecks {
             if let other, let action = other.action {
                 NSApp.sendAction(action, to: other.target, from: other)
                 panel.reload()
+                let filed = panel.cardViews[shared.slot].card
+                let checked = panel.menu(for: filed)?.items
+                    .first(where: { $0.title == Localized.text("Runs on") })?.submenu?.items
+                    .first(where: { $0.state == .on })?.title
                 try expect(
-                    ModelParty.slot(shared.slot)?.home != nil
-                        && panel.cardViews[shared.slot].card.server == other.title,
-                    "filing the slot on another server moves the card there: \(other.title)")
+                    ModelParty.slot(shared.slot)?.home != nil && checked == other.title,
+                    "filing the slot on another server is kept and checked in its menu: \(other.title)")
+                try expect(
+                    filed.server == (shared.machine == nil ? shared.server : other.title),
+                    "a chat that runs the model itself keeps the take, and any other follows the filing")
                 ModelParty.setHome(slot: shared.slot, nil)
                 panel.reload()
             }

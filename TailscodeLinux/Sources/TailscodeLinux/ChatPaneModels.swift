@@ -311,7 +311,7 @@ extension ChatPane {
         guard sources.isEmpty else { return sources }
         return [
             ModelSource(
-                profileID: entry?.profileID ?? "", name: "", backend: backend?.agentType ?? .openCode,
+                profileID: entry?.profileID ?? "", name: "", backend: backend?.agentType ?? .claudeCode,
                 models: models, isCurrent: true, allowsServerDefault: true,
                 acceptsAnyModelID: backend?.agentType == .claudeCode,
                 isReachable: modelsReachable)

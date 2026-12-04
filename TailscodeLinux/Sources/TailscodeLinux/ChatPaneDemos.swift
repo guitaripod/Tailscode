@@ -84,7 +84,7 @@ extension ChatPane {
             provider: String? = nil, model: String? = nil
         ) -> ChatMessage {
             ChatMessage(
-                id: id, role: role, agentType: .openCode,
+                id: id, role: role, agentType: .claudeCode,
                 parts: [MessagePart(id: id + "-t", kind: .text(text))],
                 createdAt: now.addingTimeInterval(-ago), providerID: provider, modelID: model)
         }
@@ -154,7 +154,7 @@ extension ChatPane {
     func driverRetryDemo(_ mode: String) {
         let now = Date()
         let asked = ChatMessage(
-            id: "demo-retry-prompt", role: .user, agentType: .openCode,
+            id: "demo-retry-prompt", role: .user, agentType: .claudeCode,
             parts: [MessagePart(id: "t", kind: .text("Summarize the last ten commits."))],
             createdAt: now.addingTimeInterval(-40))
         var state = ConversationState(

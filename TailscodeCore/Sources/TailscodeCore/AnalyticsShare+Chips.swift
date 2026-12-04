@@ -194,6 +194,7 @@ extension AnalyticsShare {
             case .subscription: phrase = Localized.text("Through a plan you already pay for")
             case .key: phrase = Localized.text("Through an API key")
             case .gateway: phrase = Localized.text("Through a gateway")
+            case .agent: return speed
             case .free: phrase = Localized.text("On a tier the provider gives away")
             }
             guard let speed else { return phrase }

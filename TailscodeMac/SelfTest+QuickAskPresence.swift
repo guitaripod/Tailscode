@@ -18,7 +18,7 @@ extension SelfTest {
             checks += 1
         }
         let profile = ConnectionProfile(
-            id: "selftest-presence", name: "Presence", backend: .openCode,
+            id: "selftest-presence", name: "Presence", backend: .claudeCode,
             baseURL: URL(string: "http://127.0.0.1:9")!)
         let panel = QuickAskPanel(
             servers: [profile], preferredServer: profile.id, recents: [],

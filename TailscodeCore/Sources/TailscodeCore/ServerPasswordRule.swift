@@ -13,7 +13,7 @@ public enum ServerPasswordRule {
 
     /// Under a password field that stands alone.
     public static var summary: String {
-        Localized.text("claude-bridge always wants one — the password you set as BRIDGE_PASSWORD when you installed it.")
+        Localized.text("claude-bridge always wants one: the password in the command that installed it.")
     }
 
     /// What a server that answered and refused is asking for, and where to look for it.

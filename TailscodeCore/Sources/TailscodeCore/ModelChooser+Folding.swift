@@ -8,7 +8,7 @@ extension ModelChooser {
     public static func fold(_ models: [ModelInfo], preferred: ModelSelection? = nil) -> [ModelCandidate] {
         fold(
             source: ModelSource(
-                profileID: "", name: "", backend: .openCode, models: models, isCurrent: true,
+                profileID: "", name: "", backend: .claudeCode, models: models, isCurrent: true,
                 allowsServerDefault: true, acceptsAnyModelID: false),
             preferred: preferred)
     }
@@ -62,8 +62,17 @@ extension ModelChooser {
     /// Where a model runs when it is on the chat's own machine but with another agent: the
     /// machine and the agent, so "Continue on arch with Hermes?" says what moves.
     static func engineWords(_ model: ModelInfo, on source: ModelSource) -> String {
-        Localized.text(
-            "%@ with %@", source.name, model.agentName ?? source.backend.displayName)
+        let agent = model.agentName.map { ServerLabel.hosted(id: model.providerID, name: $0) }
+        return Localized.text("%@ with %@", source.name, agent ?? ServerLabel.agent(source.backend))
+    }
+
+    /// The same words for a pair known by its name alone: the agent the catalog lists it under,
+    /// and the server's own agent for one it does not list.
+    static func engineWords(_ selection: ModelSelection, on source: ModelSource) -> String {
+        guard let listed = source.models.first(where: { $0.selection == selection }) else {
+            return Localized.text("%@ with %@", source.name, ServerLabel.agent(source.backend))
+        }
+        return engineWords(listed, on: source)
     }
 
     /// Whether an offer's own catalog entry says anything about the model beyond its name. The

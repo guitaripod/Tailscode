@@ -129,7 +129,7 @@ final class ServerEditViewController: UIViewController {
             case .notAnAgentServer:
                 Theme.Haptics.error()
                 self.showStatus(
-                    String(localized: "Reachable, but not an opencode, claude-bridge, or omp-bridge server."),
+                    String(localized: "Reachable, but no claude-bridge answers there."),
                     ok: false)
             case .unreachable(let detail):
                 Theme.Haptics.error()

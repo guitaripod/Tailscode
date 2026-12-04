@@ -79,7 +79,7 @@ public struct ModelChooser: Sendable, Equatable {
         self.init(
             sources: [
                 ModelSource(
-                    profileID: "", name: "", backend: .openCode, models: models, isCurrent: true,
+                    profileID: "", name: "", backend: .claudeCode, models: models, isCurrent: true,
                     allowsServerDefault: allowsServerDefault, acceptsAnyModelID: false,
                     isReachable: isReachable)
             ], selected: selected, recents: recents, quotas: quotas)
@@ -229,26 +229,7 @@ public struct ModelChooser: Sendable, Equatable {
 
     /// The doors the shown machine has, biggest first — one chip each, drawn only past one door,
     /// because a filter with one answer is chrome pretending to be a control.
-    public var doors: [ModelDoor] {
-        var counts: [String: Int] = [:]
-        var names: [String: String] = [:]
-        var local: Set<String> = []
-        for candidate in wholeMachine {
-            for offer in candidate.offers {
-                counts[offer.providerID, default: 0] += 1
-                names[offer.providerID] = offer.providerName
-                if offer.isLocal { local.insert(offer.providerID) }
-            }
-        }
-        return counts.map { id, count in
-            ModelDoor(
-                providerID: id, title: names[id] ?? ProviderIdentity.displayName(id), count: count,
-                isLocal: local.contains(id))
-        }
-        .sorted { lhs, rhs in
-            lhs.count == rhs.count ? lhs.title < rhs.title : lhs.count > rhs.count
-        }
-    }
+    public var doors: [ModelDoor] { ModelDoor.counted(in: wholeMachine) }
 
     /// What the strip's every-door chip counts: the shown machine's models, each once. The doors'
     /// own counts add up to more — a model two doors both reach is in each — and a chip that read

@@ -339,5 +339,16 @@ public enum ChatEngine: Sendable, Hashable {
         case .agent(let id): return model.agentName != nil && model.providerID == id
         }
     }
+
+    /// Whether a pick of this pair keeps the chat where it is, on a server whose catalog is
+    /// `models`. A pair the catalog does not list is the server's own: only Claude Code runs an
+    /// id it never listed, and an agent the server hosts runs what its catalog says.
+    public func admits(_ selection: ModelSelection, in models: [ModelInfo]) -> Bool {
+        guard let listed = models.first(where: { $0.selection == selection }) else {
+            if case .agent = self { return false }
+            return true
+        }
+        return admits(listed)
+    }
 }
 

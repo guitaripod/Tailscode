@@ -707,7 +707,7 @@ public enum NewChatChooserCheck {
             profileID: "a", name: "alpha", backend: .claudeCode, address: "100.0.0.1:4098",
             isLocal: true)
         let beta = NewChatServer(
-            profileID: "b", name: "beta", backend: .openCode, address: "100.0.0.2:4096",
+            profileID: "b", name: "beta", backend: .claudeCode, address: "100.0.0.2:4098",
             canBrowse: false)
         let directories = [
             "a": NewChatDirectories(

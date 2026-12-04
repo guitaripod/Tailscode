@@ -60,7 +60,7 @@ public enum DemoWorld {
         -> ChatMessage
     {
         ChatMessage(
-            id: id, role: .system, agentType: .openCode,
+            id: id, role: .system, agentType: .claudeCode,
             parts: [MessagePart(id: "\(id)/note", kind: .note(TranscriptNote(subject)))],
             createdAt: date, completedAt: date)
     }

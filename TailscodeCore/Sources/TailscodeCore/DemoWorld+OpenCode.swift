@@ -5,7 +5,7 @@ import Foundation
 
 extension DemoWorld {
     public static let openCode: MockBackend = MockBackend(
-        agentType: .openCode,
+        agentType: .claudeCode,
         scripts: [
             "demo-o1": openCodeRefactorScript,
             "demo-o2": openCodePricingScript,
@@ -18,32 +18,32 @@ extension DemoWorld {
         interactive: true,
         sessions: [
             AgentSession(
-                id: "demo-o1", agentType: .openCode, title: "Refactor the auth module to async/await",
+                id: "demo-o1", agentType: .claudeCode, title: "Refactor the auth module to async/await",
                 directory: "/home/demo/dev/acme-api", createdAt: ago(13_200), updatedAt: ago(540),
                 model: "gpt-5.1-codex", reasoningEffort: "high",
                 agentID: "opencode", agentName: "opencode"),
             AgentSession(
-                id: "demo-o2", agentType: .openCode, title: "Ship the pricing page A/B test",
+                id: "demo-o2", agentType: .claudeCode, title: "Ship the pricing page A/B test",
                 directory: "/home/demo/dev/acme-web", createdAt: ago(11_400), updatedAt: ago(10_200),
                 model: "ollama/qwen3:14b", reasoningEffort: "think",
                 agentID: "opencode", agentName: "opencode"),
             AgentSession(
-                id: "demo-o3", agentType: .openCode, title: "Hunt the memory leak in ImagePipeline",
+                id: "demo-o3", agentType: .claudeCode, title: "Hunt the memory leak in ImagePipeline",
                 directory: "/home/demo/dev/acme-ios", createdAt: ago(94_000), updatedAt: ago(90_000),
                 model: "gemini-3-pro",
                 agentID: "opencode", agentName: "opencode"),
             AgentSession(
-                id: "demo-o4", agentType: .openCode, title: "Write the v2.3 release notes",
+                id: "demo-o4", agentType: .claudeCode, title: "Write the v2.3 release notes",
                 directory: "/home/demo/dev/acme-api", createdAt: ago(267_000), updatedAt: ago(266_000),
                 model: "ollama/glm-4.7-air:latest",
                 agentID: "opencode", agentName: "opencode"),
             AgentSession(
-                id: "demo-o5", agentType: .openCode, title: "What's eating my GPU memory?",
+                id: "demo-o5", agentType: .claudeCode, title: "What's eating my GPU memory?",
                 directory: "/home/demo", createdAt: ago(2_700), updatedAt: ago(2_400),
                 model: "qwen3-coder-30b-a3b",
                 agentID: "opencode", agentName: "opencode"),
             AgentSession(
-                id: carriedSessionID, agentType: .openCode, title: "Add the jitter bound test",
+                id: carriedSessionID, agentType: .claudeCode, title: "Add the jitter bound test",
                 directory: "/home/demo/dev/acme-api", createdAt: ago(1_500), updatedAt: ago(1_200),
                 model: "qwen3.6-27b",
                 agentID: "opencode", agentName: "opencode"),
@@ -240,7 +240,7 @@ extension DemoWorld {
     private static var openCodeNotesScript: [MockScriptStep] {
         [
             step(ChatMessage(
-                id: "o4u1", role: .user, agentType: .openCode,
+                id: "o4u1", role: .user, agentType: .claudeCode,
                 parts: [
                     MessagePart(id: "t", kind: .text("Draft release notes for v2.3 from the merged PRs. Style guide attached.")),
                     MessagePart(id: "f", kind: .file(FileReference(

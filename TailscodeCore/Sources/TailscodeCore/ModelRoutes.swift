@@ -127,14 +127,16 @@ public struct ModelRoute: Sendable, Hashable, Identifiable {
     public let profileID: String
     /// The server, as it is named everywhere: the machine and its agent.
     public let server: String
-    public let backend: AgentType
     public let selection: ModelSelection
     /// The door the request goes through, named only on a server that has more than one.
     public let door: String?
     public let kind: ModelDoorKind
     public let use: ModelRouteUse
-    /// The server the surface was opened from, where a take changes the chat in place.
+    /// The server the surface was opened from.
     public let isCurrent: Bool
+    /// Whether a take changes the chat in hand in place: its own server, and the agent the chat
+    /// is with. A model another agent on the same machine runs is a new chat with that agent.
+    public let keepsChat: Bool
     public let answers: Bool?
 
     public var id: String { profileID + "·" + selection.rawValue }
@@ -192,25 +194,26 @@ public enum ModelRoutes {
     ) -> ModelRoute {
         let local = ProviderIdentity.isLocal(selection.providerID)
         return ModelRoute(
-            profileID: source.profileID, server: source.title, backend: source.backend,
-            selection: selection,
+            profileID: source.profileID, server: source.title, selection: selection,
             door: ModelDoor.name(
                 providerID: selection.providerID, modelID: selection.modelID, in: source.models),
-            kind: local ? .local : ModelDoorKind.classify(selection.providerID), use: use,
-            isCurrent: source.isCurrent, answers: source.isReachable)
+            kind: local ? .local : ModelDoorKind.of(selection, in: source.models), use: use,
+            isCurrent: source.isCurrent,
+            keepsChat: source.isCurrent && source.engine.admits(selection, in: source.models),
+            answers: source.isReachable)
     }
 
     /// The route a pair takes.
     ///
     /// Its home is the server the person filed it on, and where they filed it on none, the one
-    /// they have used it on most. A take stays in the chat in hand only when that chat's server is
-    /// the same agent as the home and has the same door: Opus filed on one Claude Code server
-    /// switches a chat on another in place, while OpenCode Go's DeepSeek filed on opencode is never
-    /// quietly run through Oh My Pi because the chat in hand happens to be there.
+    /// they have used it on most. A take stays in the chat in hand only when that chat's server
+    /// has the same door and the chat is with the agent behind it: Opus filed on one machine
+    /// switches a Claude Code chat on another in place, while a model opencode runs is never
+    /// handed to a chat with Claude Code or Oh My Pi because that chat happens to be on a machine
+    /// that has opencode too.
     public static func choose(_ routes: [ModelRoute], home: String?) -> ModelRoute? {
         guard let anchor = self.home(of: routes, filed: home) else { return nil }
-        if let here = routes.first(where: \.isCurrent), here.backend == anchor.backend { return here }
-        return anchor
+        return routes.first(where: \.keepsChat) ?? anchor
     }
 
     /// The server a pair belongs to: the one it was filed on while that server still runs it,

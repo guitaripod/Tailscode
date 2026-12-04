@@ -74,7 +74,7 @@ final class ModelChooserSheet: NSObject {
             profiles: profiles, current: current, currentModels: currentModels,
             allowsServerDefault: allowsServerDefault, reachability: reachability, engine: engine)
         guard sources.isEmpty else { return sources }
-        let agent = backend ?? .openCode
+        let agent = backend ?? .claudeCode
         return [
             ModelSource(
                 profileID: current ?? "", name: "", backend: agent, models: currentModels,

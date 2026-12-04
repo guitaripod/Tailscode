@@ -59,9 +59,9 @@ extension SelfTest {
 
         QuickAskPartyDemo.seed()
         let chat = SessionEntry(
-            profileID: "studio", profileName: "studio", host: "studio", backendType: .omp,
+            profileID: "studio", profileName: "studio", host: "studio", backendType: .claudeCode,
             session: AgentSession(
-                id: "selftest-chat", agentType: .omp, title: "Port the game", parentID: nil,
+                id: "selftest-chat", agentType: .claudeCode, title: "Port the game", parentID: nil,
                 directory: "/tmp/game", createdAt: Date(), updatedAt: Date()))
         QuickAskWindow.present(
             servers: QuickAskPartyDemo.profiles, preferredServer: "arch", recents: [chat],

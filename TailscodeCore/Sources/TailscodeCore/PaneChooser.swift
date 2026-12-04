@@ -456,7 +456,7 @@ public enum PaneChooserCheck {
         let alpha = PaneChooserServer(
             profileID: "a", name: "alpha", backend: .claudeCode, address: "100.0.0.1:4098")
         let beta = PaneChooserServer(
-            profileID: "b", name: "beta", backend: .openCode, address: "100.0.0.2:4096",
+            profileID: "b", name: "beta", backend: .claudeCode, address: "100.0.0.2:4098",
             reachable: false)
         let entries =
             (0..<10).map { index in

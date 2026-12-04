@@ -8,7 +8,7 @@ extension SelfTest {
     /// The quick ask's shell: the aim row offers the same server-held terminal the window's pane
     /// shows, a chip raises it from the foot of the list and lights while it is up, it is a share
     /// of the list Core chose rather than a number of its own, a lower takes it back to the
-    /// question, and a machine that holds no shell does not offer one at all.
+    /// question.
     static func checkQuickAskTerminal() async throws -> Int {
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
@@ -47,17 +47,6 @@ extension SelfTest {
         try expect(!panel.terminalUp, "the chip lowers the drawer again")
         try expect(!panel.terminalChip.accented, "and the chip goes quiet")
         try expect(panel.terminalHeightConstraint?.constant == 0, "the drawer takes no room when it is down")
-
-        let opencode = ConnectionProfile(
-            id: "selftest-terminal-none", name: "No Shell", backend: .openCode,
-            baseURL: URL(string: "http://127.0.0.1:9")!)
-        let other = QuickAskPanel(
-            servers: [opencode], preferredServer: opencode.id, recents: [],
-            onAsk: { _, _, _, done in done(nil) }, onResume: { _ in },
-            onAskParty: { _, done in done(nil) })
-        defer { other.close() }
-        other.refreshAim()
-        try expect(other.terminalChip.isHidden, "a machine that holds no shell does not offer one")
         return checks
     }
 

@@ -30,8 +30,14 @@ public enum ServerLabel {
     /// An agent this app knows is spelled this app's way whatever the server calls it.
     public static func agent(of session: AgentSession, on backend: AgentType) -> String {
         guard let hosted = session.agentID, !hosted.isEmpty else { return agent(backend) }
-        if let known = AgentType.allCases.first(where: { $0.hostedID == hosted }) { return agent(known) }
-        return session.agentName ?? hosted
+        return self.hosted(id: hosted, name: session.agentName)
+    }
+
+    /// An agent a server hosts, spelled this app's way where the app knows it and the server's
+    /// way where it does not.
+    public static func hosted(id: String, name: String?) -> String {
+        if let known = AgentType.allCases.first(where: { $0.hostedID == id }) { return agent(known) }
+        return name ?? id
     }
 
     /// Asked for every row a list draws, of a handful of servers, so each answer is kept: the

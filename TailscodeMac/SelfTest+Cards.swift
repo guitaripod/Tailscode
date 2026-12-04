@@ -202,7 +202,7 @@ extension SelfTest {
         let revert = SessionRevert(messageID: "m1", files: files)
         let setAside: [ChatMessage] = [
             ChatMessage(
-                id: "m1", role: .user, agentType: .openCode,
+                id: "m1", role: .user, agentType: .claudeCode,
                 parts: [MessagePart(id: "m1/text", kind: .text("port the toggles"))],
                 createdAt: Date())
         ]

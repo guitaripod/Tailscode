@@ -24,7 +24,7 @@ final class UsagePanel: @unchecked Sendable {
     private var quotas: [(String, UsageQuota)]
     private let refresh: @Sendable () async -> [(String, UsageQuota)]
     private var refreshing = false
-    /// Whether an opencode server is connected — the one place the metered doors could matter.
+    /// Whether a machine hosts opencode, the one agent that fronts the metered doors.
     private var fronted: Bool
     private let windowHold: Gtk.WeakWidget
     private let boardHold: Gtk.WeakWidget
@@ -139,8 +139,9 @@ final class UsagePanel: @unchecked Sendable {
     }
 
     /// Everything the board could show: what the account reported, plus the doors this client
-    /// can only offer a key for. An offer is shown only where it could matter — an opencode server
-    /// fronts these models — so an account that never touched them is not told about them.
+    /// can only offer a key for. An offer is shown only where it could matter, on a machine that
+    /// hosts opencode, which fronts these models, so an account that never touched them is not
+    /// told about them.
     private func offers() -> [QuotaBoard.Offer] {
         var out: [QuotaBoard.Offer] = []
         let holdings = QuotaRollup.account(from: quotas)

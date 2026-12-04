@@ -183,7 +183,7 @@ public enum ModelChooserCheck {
                 ModelInfo(id: "sonnet", name: "Sonnet", providerID: "anthropic"),
             ], isCurrent: true, allowsServerDefault: true, acceptsAnyModelID: true)
         let homelab = ModelSource(
-            profileID: "homelab", name: "homelab", backend: .openCode, models: catalog,
+            profileID: "homelab", name: "homelab", backend: .claudeCode, models: catalog,
             isCurrent: false, allowsServerDefault: true, acceptsAnyModelID: false)
 
         var fleet = ModelChooser(sources: [homelab, studio], selected: nil, recents: [])
@@ -255,7 +255,7 @@ public enum ModelChooserCheck {
             "a quick menu is what the person reached for, never padded out with models they never picked")
 
         let mirror = ModelSource(
-            profileID: "mirror", name: "mirror", backend: .openCode, models: catalog,
+            profileID: "mirror", name: "mirror", backend: .claudeCode, models: catalog,
             isCurrent: false, allowsServerDefault: true, acceptsAnyModelID: false)
         let untouched = ModelChooser.shortlist(
             sources: [studio, homelab, mirror], selected: nil, limit: 8, recents: [], favorites: [])

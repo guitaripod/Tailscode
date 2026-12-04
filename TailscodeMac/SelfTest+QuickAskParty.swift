@@ -29,10 +29,10 @@ extension SelfTest {
         let hosted = ModelChooserDemo.sources()[0]
         let local = ModelChooserDemo.sources()[1]
         let arch = ConnectionProfile(
-            id: "selftest-qa-arch", name: hosted.name, backend: .openCode,
+            id: "selftest-qa-arch", name: hosted.name, backend: .claudeCode,
             baseURL: URL(string: "http://127.0.0.1:9")!)
         let macbook = ConnectionProfile(
-            id: "selftest-qa-macbook", name: local.name, backend: .openCode,
+            id: "selftest-qa-macbook", name: local.name, backend: .claudeCode,
             baseURL: URL(string: "http://127.0.0.1:9")!)
         ModelCatalogStore.store(hosted.models, for: arch.id)
         ModelCatalogStore.store(local.models, for: macbook.id)
@@ -137,16 +137,21 @@ extension SelfTest {
         panel.takePartyCard(panel.partyCards()[2])
         await settleQuickAsk()
         let carried = ModelEffort.adoption(
-            "low", for: qwen.selection, models: local.models, agentOptions: []).level
+            "low", for: qwen.selection, models: local.models,
+            agentOptions: ServerDirectory.shared.backend(for: macbook)?.reasoningEffortOptions ?? []
+        ).level
         try expect(
             panel.targetServer.id == macbook.id
                 && QuickAskDefaults.model(forProfileID: macbook.id) == qwen.selection
                 && QuickAskDefaults.effort(forProfileID: macbook.id) == carried,
-            "a slot on the other machine re-aims the machine, the model and the level")
+            "a slot on the other machine re-aims the machine, the model and the level: "
+                + "\(panel.targetServer.id), \(QuickAskDefaults.model(forProfileID: macbook.id)?.modelID ?? "none"), "
+                + "\(QuickAskDefaults.effort(forProfileID: macbook.id) ?? "none") for \(carried ?? "none")")
         try expect(
             panel.partyCards().map(\.isInUse) == [false, false, true, false, false, false]
                 && panel.partyCards()[2].machine == nil && panel.partyCards()[1].machine == ServerLabel.display(name: arch.name, backend: arch.backend),
-            "after a cross-machine take the slot is in use and the machines swap places")
+            "after a cross-machine take the slot is in use and the machines swap places: "
+                + "\(panel.partyCards().map(\.isInUse)), \(panel.partyCards().prefix(3).map { $0.machine ?? "here" })")
         try dumpQuickAsk(panel, "quickask-taken.png")
         try expect(
             QuickAskDefaults.model(forProfileID: arch.id) == sonnet.selection,

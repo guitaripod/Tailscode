@@ -242,15 +242,15 @@ extension SelfTest {
         }
         func entry(_ effort: String?, _ model: String?) -> SessionEntry {
             SessionEntry(
-                profileID: profileID, profileName: "sync", host: "sync", backendType: .openCode,
+                profileID: profileID, profileName: "sync", host: "sync", backendType: .claudeCode,
                 session: AgentSession(
-                    id: "ses_sync", agentType: .openCode, title: "sync",
+                    id: "ses_sync", agentType: .claudeCode, title: "sync",
                     createdAt: Date(), updatedAt: Date(), model: model,
                     modelProviderID: model == nil ? nil : "opencode-go",
                     reasoningEffort: effort))
         }
         let backend = MockBackend(
-            agentType: .openCode, reasoningEffortOptions: ["low", "high", "max"])
+            agentType: .claudeCode, reasoningEffortOptions: ["low", "high", "max"])
         let composer = ComposerView()
         composer.prepare(for: entry("high", "deepseek-v4.1-flash"), backend: backend)
         try expect(composer.shownEffort == "high", "a pane does not open at the session's level")

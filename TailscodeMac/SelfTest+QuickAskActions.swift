@@ -33,10 +33,10 @@ extension SelfTest {
         let keptLater = QuickAskLaterStore.fileURL
         QuickAskLaterStore.fileURL = folder.appendingPathComponent("quick-later.json")
         let arch = ConnectionProfile(
-            id: "selftest-qx-arch", name: "qx-arch", backend: .openCode,
+            id: "selftest-qx-arch", name: "qx-arch", backend: .claudeCode,
             baseURL: URL(string: "http://127.0.0.1:9")!)
         let macbook = ConnectionProfile(
-            id: "selftest-qx-macbook", name: "qx-macbook", backend: .openCode,
+            id: "selftest-qx-macbook", name: "qx-macbook", backend: .claudeCode,
             baseURL: URL(string: "http://127.0.0.1:9")!)
         defer {
             for profile in [arch, macbook] { QuickAskDefaults.clearOwnAim(forProfileID: profile.id) }
@@ -62,9 +62,9 @@ extension SelfTest {
 
         let chat = SessionEntry(
             profileID: macbook.id, profileName: macbook.name, host: "127.0.0.1",
-            backendType: .omp,
+            backendType: .claudeCode,
             session: AgentSession(
-                id: "selftest-chat", agentType: .omp, title: "Port the game", parentID: nil,
+                id: "selftest-chat", agentType: .claudeCode, title: "Port the game", parentID: nil,
                 directory: "/tmp/game", createdAt: Date(), updatedAt: Date()))
         QuickAskDefaults.record(profileID: arch.id)
         defaults.removeObject(forKey: startersKey)

@@ -268,13 +268,14 @@ public enum ModelPresetCycle {
         return id == "claude" ? "anthropic" : id
     }
 
-    /// Whether a pin belongs to the house a take-any-id server answers to: one of the providers its
-    /// own catalog names (Anthropic for a Claude bridge that has not reported yet), and for
-    /// Anthropic only an id the CLI would read as Claude's.
+    /// Whether a pin belongs to the house a take-any-id server answers to: one of the providers
+    /// its own models name (Anthropic for a server that has not reported yet), and for Anthropic
+    /// only an id the CLI would read as Claude's. The agents a server hosts are no house of its
+    /// own: each runs what the catalog lists for it and nothing else.
     static func speaksForHouse(_ selection: ModelSelection, models: [ModelInfo]) -> Bool {
-        let houses = Set(models.map { house($0.providerID) })
+        let houses = Set(models.filter { $0.agentName == nil }.map { house($0.providerID) })
         let provider = house(selection.providerID)
-        guard (houses.isEmpty ? ["anthropic"] : houses).contains(provider) else { return false }
+        guard (models.isEmpty ? ["anthropic"] : houses).contains(provider) else { return false }
         return provider != "anthropic" || isClaudeID(selection.modelID)
     }
 

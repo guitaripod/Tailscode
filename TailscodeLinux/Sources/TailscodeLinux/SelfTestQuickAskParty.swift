@@ -150,10 +150,14 @@ extension SelfTest {
         ask.takePreset(number: 1)
         pump(0.3)
         try expect(
-            ask.targetServer.id == "arch"
-                && QuickAskDefaults.model(forProfileID: "arch")?.modelID.contains("opus") == true
-                && QuickAskDefaults.model(forProfileID: "studio")?.modelID == "sonnet",
-            "a slot is taken on the server it has been used on, through that server's agent, never through another agent because the ask happens to be aimed there: \(ask.targetServer.id) \(String(describing: QuickAskDefaults.model(forProfileID: "arch")))")
+            ask.targetServer.id == "studio"
+                && QuickAskDefaults.model(forProfileID: "studio")?.modelID.contains("opus") == true,
+            "a slot Claude Code runs on every machine is taken where the ask is aimed: \(ask.targetServer.id) \(String(describing: QuickAskDefaults.model(forProfileID: "studio")))")
+        ask.takePreset(number: 3)
+        pump(0.3)
+        try expect(
+            ask.targetServer.id == "macbook" && inUse() == [2],
+            "and a slot only one machine has the door for is taken there, wherever the ask was aimed: \(ask.targetServer.id) \(inUse())")
         ask.retarget(to: 0)
         ask.takePreset(number: 1)
         pump(0.3)

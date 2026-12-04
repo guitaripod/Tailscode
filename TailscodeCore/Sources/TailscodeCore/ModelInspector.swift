@@ -114,7 +114,7 @@ extension ModelChooser {
         }
         let chats = routes.reduce(0) { $0 + $1.use.chats }
         facts.append(.init(value: "\(chats)", label: Localized.text("your chats")))
-        var tags = [own?.kind.title ?? ModelDoorKind.classify(selection.providerID).title]
+        var tags = [own?.kind.title ?? ModelDoorKind.of(selection, in: source.models).title]
         tags += ModelFact.of(candidate).filter(\.isCapability).map(\.label)
         let moves = context == .chat && !isRunning && !candidate.isElsewhere
         return ModelInspector(

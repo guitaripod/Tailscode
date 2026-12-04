@@ -37,94 +37,161 @@ extension DeviceStores {
             try body()
         }
 
-        private let flash = ModelSelection(providerID: "opencode-go", modelID: "deepseek-v4.1-flash")
+        private let flash = ModelSelection(
+            providerID: "opencode", modelID: "opencode-go/deepseek-v4.1-flash")
+        private let opus = ModelSelection(providerID: "anthropic", modelID: "opus")
 
-        private func catalog(_ extra: [ModelInfo] = []) -> [ModelInfo] {
+        /// What an agent a machine hosts offers, as its server lists it: the agent is the
+        /// provider and its name rides on each model.
+        private func hosted(_ agent: String, _ name: String) -> [ModelInfo] {
             [
                 ModelInfo(
-                    id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash 1017", providerID: "opencode-go",
-                    variants: ["low", "medium", "high"], contextWindow: 256_000),
-                ModelInfo(id: "grok-4.7", name: "Grok 4.7", providerID: "xai"),
-            ] + extra
-        }
-
-        private func source(
-            _ id: String, _ name: String, _ backend: AgentType, current: Bool = false,
-            models: [ModelInfo]? = nil
-        ) -> ModelSource {
-            ModelSource(
-                profileID: id, name: name, backend: backend, models: models ?? catalog(),
-                isCurrent: current, allowsServerDefault: true,
-                acceptsAnyModelID: backend == .claudeCode, isReachable: true)
-        }
-
-        /// The fleet the bug was reported on: a chat on the desk's Oh My Pi, with the same door on
-        /// the desk's opencode and the laptop's, and a Claude Code server that has none of it.
-        private func fleet(current: String = "desk-omp") -> [ModelSource] {
-            let all = [
-                source(
-                    "laptop-cc", "laptop", .claudeCode,
-                    models: [ModelInfo(id: "opus", name: "Opus", providerID: "anthropic", variants: ["low", "high"])]),
-                source("desk-omp", "desk", .omp, models: catalog([ModelInfo(id: "pennyroyal", name: "Pennyroyal", providerID: "llama-swap")])),
-                source("desk-oc", "desk", .openCode),
-                source("laptop-oc", "laptop", .openCode),
+                    id: "opencode-go/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash 1017",
+                    providerID: agent, variants: ["low", "medium", "high"], contextWindow: 256_000,
+                    agentName: name),
+                ModelInfo(id: "xai/grok-4.7", name: "Grok 4.7", providerID: agent, agentName: name),
             ]
-            return all.map { one in
+        }
+
+        private let claude = [
+            ModelInfo(id: "opus", name: "Opus", providerID: "anthropic", variants: ["low", "high"])
+        ]
+
+        /// Three machines with one server each: the desk runs Claude Code, opencode and Oh My Pi,
+        /// the laptop Claude Code and opencode, the studio Claude Code alone. The chat in hand is
+        /// on one of them, with one agent.
+        private func fleet(
+            current: String = "desk", with engine: ChatEngine = .agent("omp")
+        ) -> [ModelSource] {
+            let machines: [(String, [ModelInfo])] = [
+                ("studio", claude),
+                ("desk", claude + hosted("opencode", "opencode") + hosted("omp", "Oh My Pi")),
+                ("laptop", claude + hosted("opencode", "opencode")),
+            ]
+            return machines.map { id, models in
                 ModelSource(
-                    profileID: one.profileID, name: one.name, backend: one.backend, models: one.models,
-                    isCurrent: one.profileID == current, allowsServerDefault: true,
-                    acceptsAnyModelID: one.acceptsAnyModelID, isReachable: true)
+                    profileID: id, name: id, backend: .claudeCode, models: models,
+                    isCurrent: id == current, allowsServerDefault: true, acceptsAnyModelID: true,
+                    isReachable: true, engine: id == current ? engine : .open)
             }.sorted { lhs, _ in lhs.isCurrent }
         }
 
         private let used: [String: ModelRouteUse] = [
-            "desk-oc": ModelRouteUse(chats: 241, last: 30),
-            "laptop-oc": ModelRouteUse(chats: 34, last: 20),
+            "desk": ModelRouteUse(chats: 241, last: 30),
+            "laptop": ModelRouteUse(chats: 34, last: 20),
         ]
 
         private func cards(
-            _ slot: PartySlot, current: String = "desk-omp", uses: [String: ModelRouteUse]? = nil
+            _ slot: PartySlot, current: String = "desk", with engine: ChatEngine = .agent("omp"),
+            uses: [String: ModelRouteUse]? = nil
         ) -> [PartyCard] {
             let uses = uses ?? used
             return PartyReading.cards(
-                slots: [slot, nil, nil, nil, nil, nil], sources: fleet(current: current), model: nil,
-                effort: nil, agentOptions: [], uses: { _ in uses })
+                slots: [slot, nil, nil, nil, nil, nil], sources: fleet(current: current, with: engine),
+                model: nil, effort: nil, agentOptions: [], uses: { _ in uses })
         }
 
-        @Test func aSlotRunsWhereThePersonUsesItNotOnTheFirstServerThatOffersIt() {
+        @Test func aSlotRunsWhereThePersonUsesItNotOnTheFirstMachineThatOffersIt() {
             let slot = PartySlot(preset: ModelPreset(selection: flash, effort: .level("high")))
-            let card = cards(slot)[0]
-            #expect(card.profileID == "desk-oc")
-            #expect(card.server == "desk · opencode" && card.machine == "desk · opencode")
-            #expect(card.place == "desk\u{00A0}· opencode\u{00A0}· OpenCode\u{00A0}Go")
-            #expect(card.title == "DeepSeek V4.1 Flash 1017" && card.level == "high")
-            #expect(card.routes.map(\.profileID) == ["desk-omp", "desk-oc", "laptop-oc"])
-            #expect(card.routes.map(\.use.chats) == [0, 241, 34] && card.hasRoutes)
+            let card = cards(slot, current: "studio", with: .own)[0]
+            #expect(card.profileID == "desk" && !card.isHere)
+            #expect(card.server == "desk" && card.machine == "desk")
+            #expect(card.place == "desk\u{00A0}· opencode")
+            #expect(card.title == "opencode · deepseek-v4.1-flash" && card.level == "high")
+            #expect(card.routes.first?.detail == "opencode · Subscription · 241 of your chats")
+            #expect(card.routes.map(\.profileID) == ["desk", "laptop"])
+            #expect(card.routes.map(\.use.chats) == [241, 34] && card.hasRoutes)
         }
 
-        @Test func aTakeStaysInTheChatOnlyOnTheSameAgentWithTheSameDoor() {
+        @Test func aTakeStaysInTheChatOnlyWithTheAgentThatRunsTheModel() {
             let slot = PartySlot(preset: ModelPreset(selection: flash, effort: .level("high")))
-            let onLaptop = cards(slot, current: "laptop-oc")[0]
-            #expect(onLaptop.profileID == "laptop-oc" && onLaptop.isHere && onLaptop.machine == nil)
-            let onClaude = cards(slot, current: "laptop-cc")[0]
-            #expect(onClaude.profileID == "desk-oc" && !onClaude.isHere)
+            let withOpencode = cards(slot, current: "laptop", with: .agent("opencode"))[0]
+            #expect(withOpencode.profileID == "laptop" && withOpencode.isHere && withOpencode.machine == nil)
+            let unsaid = cards(slot, current: "laptop", with: .open)[0]
+            #expect(unsaid.profileID == "laptop" && unsaid.isHere, "a chat that has said nothing takes any agent")
+            let withClaude = cards(slot, current: "laptop", with: .own)[0]
+            #expect(withClaude.profileID == "desk" && !withClaude.isHere && withClaude.machine == "desk")
+            let withPi = cards(slot)[0]
+            #expect(withPi.profileID == "desk" && !withPi.isHere && !withPi.isInUse)
+            #expect(
+                withPi.machine == "desk with opencode",
+                "the chat's own machine, with the agent that runs the model: a take is a new chat there")
+            #expect(withPi.spoken.contains("on desk with opencode") && !withPi.spoken.contains("where you are"))
+        }
+
+        @Test func claudesOwnModelSwitchesAClaudeChatOnAnyMachineInPlace() {
+            let slot = PartySlot(preset: ModelPreset(selection: opus, effort: .level("high")))
+            let onStudio = cards(slot, current: "studio", with: .own)[0]
+            #expect(onStudio.profileID == "studio" && onStudio.isHere)
+            let withOpencode = cards(slot, current: "laptop", with: .agent("opencode"))[0]
+            #expect(withOpencode.profileID == "desk" && withOpencode.machine == "desk")
+            let onlyHere = cards(slot, current: "laptop", with: .agent("opencode"), uses: [:])[0]
+            #expect(onlyHere.profileID == "laptop" && onlyHere.machine == "laptop with Claude Code")
+        }
+
+        @Test func anAgentAServerHostsRunsOnlyWhatItsCatalogLists() {
+            let sources = fleet(current: "laptop", with: .agent("opencode"))
+            let laptop = sources.first { $0.profileID == "laptop" }!
+            let studio = sources.first { $0.profileID == "studio" }!
+            let unlisted = ModelPreset(
+                selection: ModelSelection(providerID: "opencode", modelID: "opencode-go/kimi-k3"),
+                effort: .keep)
+            #expect(!ModelPresetCycle.holdsDoor(unlisted, on: laptop))
+            #expect(ModelPresetCycle.resolve(unlisted, on: laptop) == nil)
+            #expect(ModelRoutes.of(unlisted, among: sources, uses: [:]).isEmpty)
+            let alias = ModelPreset(
+                selection: ModelSelection(providerID: "anthropic", modelID: "fable"), effort: .keep)
+            #expect(ModelPresetCycle.holdsDoor(alias, on: studio), "Claude Code reads its own names unlisted")
+            let agentsOnly = ModelSource(
+                profileID: "pi", name: "pi", backend: .claudeCode, models: hosted("omp", "Oh My Pi"),
+                isCurrent: false, allowsServerDefault: true, acceptsAnyModelID: true)
+            #expect(!ModelPresetCycle.holdsDoor(alias, on: agentsOnly), "a machine without Claude Code runs none of it")
+        }
+
+        @Test func aModelAnAgentRunsGoesThroughTheDoorItsNameSays() {
+            let desk = fleet().first { $0.profileID == "desk" }!
+            #expect(ModelDoorKind.of(flash, in: desk.models) == .subscription)
+            #expect(ModelDoorKind.of(opus, in: desk.models) == .key)
+            let bare = ModelInfo(id: "default", name: "Hermes", providerID: "hermes", agentName: "Hermes")
+            #expect(ModelDoorKind.of(bare.selection, in: [bare]) == .agent)
+            let chooser = ModelChooser(sources: [desk], selected: nil, recents: [], favorites: [], pins: [])
+            let doors = Dictionary(uniqueKeysWithValues: chooser.doors.map { ($0.providerID, $0.kind) })
+            #expect(doors["opencode"] == .agent && doors["omp"] == .agent && doors["anthropic"] == .key)
         }
 
         @Test func aSlotFiledOnAServerKeepsItWhateverTheLedgerSays() {
             let filed = PartySlot(
-                preset: ModelPreset(selection: flash, effort: .level("high")), home: "desk-omp")
-            let card = cards(filed)[0]
-            #expect(card.profileID == "desk-omp" && card.isHere && card.home == "desk-omp")
+                preset: ModelPreset(selection: flash, effort: .level("high")), home: "laptop")
+            let card = cards(filed, current: "studio", with: .own)[0]
+            #expect(card.profileID == "laptop" && card.home == "laptop")
             let gone = PartySlot(
                 preset: ModelPreset(selection: flash, effort: .level("high")), home: "removed")
-            #expect(cards(gone)[0].profileID == "desk-oc")
+            #expect(cards(gone, current: "studio", with: .own)[0].profileID == "desk")
+        }
+
+        @Test func aFiledSlotIsTickedWhereItIsFiledAndSaysWhereATakeRunsNow() {
+            let filed = PartySlot(
+                preset: ModelPreset(selection: opus, effort: .level("high")), home: "studio")
+            let kept = cards(filed, current: "desk", with: .own)[0]
+            #expect(kept.profileID == "desk" && kept.isHere, "a chat that runs the model keeps the take")
+            #expect(kept.routes.filter(kept.isFiled).map(\.profileID) == ["studio"])
+            #expect(kept.routes.filter(kept.runsNow).map(\.profileID) == ["desk"])
+            let moved = cards(filed, current: "desk", with: .agent("opencode"))[0]
+            #expect(moved.profileID == "studio" && moved.machine == "studio")
+            #expect(moved.routes.filter(moved.isFiled).map(\.profileID) == ["studio"])
+            #expect(moved.routes.filter(moved.runsNow).isEmpty, "filed and taken there: one tick, no second mark")
+            let following = cards(
+                PartySlot(preset: ModelPreset(selection: opus, effort: .level("high"))),
+                current: "desk", with: .agent("opencode"))[0]
+            #expect(following.routes.filter(following.isFiled).isEmpty)
+            #expect(following.routes.filter(following.runsNow).map(\.profileID) == [following.profileID])
         }
 
         @Test func aModelNeverUsedAnywhereStaysInTheChatInHand() {
             let slot = PartySlot(preset: ModelPreset(selection: flash, effort: .keep))
-            let card = cards(slot, uses: [:])[0]
-            #expect(card.profileID == "desk-omp" && card.isHere)
-            #expect(card.routes.first?.detail.hasSuffix("never used here") == true)
+            let card = cards(slot, current: "laptop", with: .agent("opencode"), uses: [:])[0]
+            #expect(card.profileID == "laptop" && card.isHere)
+            #expect(card.routes.last?.detail.hasSuffix("never used here") == true)
         }
 
         @Test func aNamedCardLeadsItsPlaceWithTheModelAndLevelsReadAsWords() {
@@ -132,7 +199,7 @@ extension DeviceStores {
                 preset: ModelPreset(selection: flash, effort: .server), name: "Cheap")
             let card = cards(named)[0]
             #expect(card.title == "Cheap" && card.level == "server decides")
-            #expect(card.place.hasPrefix("DeepSeek\u{00A0}V4.1\u{00A0}Flash\u{00A0}1017\u{00A0}· desk"))
+            #expect(card.place.contains("deepseek-v4.1-flash") && card.place.hasSuffix("· desk\u{00A0}· opencode"))
             let kept = cards(PartySlot(preset: ModelPreset(selection: flash, effort: .keep)))[0]
             #expect(kept.level == "your level" && kept.bars == 0)
         }
@@ -141,14 +208,14 @@ extension DeviceStores {
             fresh {
                 let defaults = UserDefaults.standard
                 for chat in ["a", "b", "c"] {
-                    defaults.set(flash.rawValue, forKey: ModelRouteLedger.pickPrefix + "desk-oc/\(chat)")
+                    defaults.set(flash.rawValue, forKey: ModelRouteLedger.pickPrefix + "desk/\(chat)")
                 }
-                defaults.set(flash.rawValue, forKey: ModelRouteLedger.pickPrefix + "laptop-oc/z")
-                defaults.set(flash.rawValue, forKey: ModelRouteLedger.pickPrefix + "desk-omp")
+                defaults.set(flash.rawValue, forKey: ModelRouteLedger.pickPrefix + "laptop/z")
+                defaults.set(flash.rawValue, forKey: ModelRouteLedger.pickPrefix + "studio")
                 ModelRouteLedger.forget()
                 let uses = ModelRouteLedger.uses(of: flash)
-                #expect(uses["desk-oc"]?.chats == 3 && uses["laptop-oc"]?.chats == 1)
-                #expect(uses["desk-omp"] == nil, "a server's last pick is no chat")
+                #expect(uses["desk"]?.chats == 3 && uses["laptop"]?.chats == 1)
+                #expect(uses["studio"] == nil, "a server's last pick is no chat")
                 #expect(ModelRouteLedger.chats(of: flash) == 4)
                 ModelRouteLedger.forget()
                 UserDefaults.standard.set(true, forKey: ModelRouteLedger.seededKey)
@@ -158,30 +225,34 @@ extension DeviceStores {
 
         @Test func aPickCountsAChatOnceAndRemembersWhereTheRecentCameFrom() {
             fresh {
-                ModelPreferenceStore.recordPick(flash, sessionKey: "desk-oc/one", contextID: "desk-oc")
-                ModelPreferenceStore.recordPick(flash, sessionKey: "desk-oc/one", contextID: "desk-oc")
-                ModelPreferenceStore.recordPick(flash, sessionKey: "desk-oc/two", contextID: "desk-oc")
-                #expect(ModelRouteLedger.use(of: flash, on: "desk-oc")?.chats == 2)
-                #expect(RecentModelsStore.home(of: flash) == "desk-oc")
-                ModelPreferenceStore.recordPick(flash, sessionKey: nil, contextID: "laptop-oc")
-                #expect(ModelRouteLedger.use(of: flash, on: "laptop-oc")?.chats == 0)
-                #expect(RecentModelsStore.home(of: flash) == "laptop-oc")
+                ModelPreferenceStore.recordPick(flash, sessionKey: "desk/one", contextID: "desk")
+                ModelPreferenceStore.recordPick(flash, sessionKey: "desk/one", contextID: "desk")
+                ModelPreferenceStore.recordPick(flash, sessionKey: "desk/two", contextID: "desk")
+                #expect(ModelRouteLedger.use(of: flash, on: "desk")?.chats == 2)
+                #expect(RecentModelsStore.home(of: flash) == "desk")
+                ModelPreferenceStore.recordPick(flash, sessionKey: nil, contextID: "laptop")
+                #expect(ModelRouteLedger.use(of: flash, on: "laptop")?.chats == 0)
+                #expect(RecentModelsStore.home(of: flash) == "laptop")
             }
         }
 
         @Test func aRecentRunsWhereItWasPickedAndSaysServerThenDoor() {
             let recents = PartyReading.recents(
                 slots: [nil, nil, nil, nil, nil, nil], sources: fleet(), recent: [flash],
-                effort: "high", homes: { _ in "laptop-oc" }, uses: { _ in self.used })
-            #expect(recents.first?.profileID == "laptop-oc")
-            #expect(recents.first?.place == "laptop\u{00A0}· opencode\u{00A0}· OpenCode\u{00A0}Go")
-            #expect(recents.first?.title == "DeepSeek V4.1 Flash 1017" && recents.first?.level == "high")
+                effort: "high", homes: { _ in "laptop" }, uses: { _ in self.used })
+            #expect(recents.first?.profileID == "laptop" && recents.first?.machine == "laptop")
+            #expect(recents.first?.place == "laptop\u{00A0}· opencode")
+            #expect(recents.first?.title == "opencode · deepseek-v4.1-flash" && recents.first?.level == "high")
             let unfiled = PartyReading.recents(
                 slots: [nil, nil, nil, nil, nil, nil], sources: fleet(), recent: [flash],
                 homes: { _ in nil }, uses: { _ in self.used })
-            #expect(unfiled.first?.profileID == "desk-oc")
+            #expect(unfiled.first?.profileID == "desk")
+            #expect(
+                unfiled.first?.machine == "desk with opencode",
+                "a recent another agent on the chat's own machine runs is a new chat with that agent")
             let running = PartyReading.recents(
-                slots: [nil, nil, nil, nil, nil, nil], sources: fleet(current: "desk-oc"),
+                slots: [nil, nil, nil, nil, nil, nil],
+                sources: fleet(current: "desk", with: .agent("opencode")),
                 recent: [flash], running: flash, homes: { _ in nil }, uses: { _ in self.used })
             #expect(running.isEmpty, "what the chat runs is said by the bar above, not again here")
         }
@@ -189,44 +260,52 @@ extension DeviceStores {
         @Test func aSlotKeepsItsHomeAcrossAWriteAndAnOldPartyReadsWithoutOne() {
             fresh {
                 let pair = ModelPreset(selection: flash, effort: .level("high"))
-                #expect(ModelParty.place(pair, home: "desk-oc") == .placed(0))
-                #expect(ModelParty.slots()[0]?.home == "desk-oc")
-                #expect(ModelParty.place(pair, home: "desk-oc") == .placed(0))
-                #expect(ModelParty.place(pair, home: "laptop-oc") == .placed(1))
+                #expect(ModelParty.place(pair, home: "desk") == .placed(0))
+                #expect(ModelParty.slots()[0]?.home == "desk")
+                #expect(ModelParty.place(pair, home: "desk") == .placed(0))
+                #expect(ModelParty.place(pair, home: "laptop") == .placed(1))
                 ModelParty.setHome(slot: 0, nil)
                 #expect(ModelParty.slots()[0]?.home == nil)
-                ModelParty.setHome(slot: 0, "desk-omp")
+                ModelParty.setHome(slot: 0, "studio")
                 ModelParty.move(1, to: 0)
-                #expect(ModelParty.slots()[0]?.home == "laptop-oc")
-                #expect(ModelParty.slots()[1]?.home == "desk-omp")
+                #expect(ModelParty.slots()[0]?.home == "laptop")
+                #expect(ModelParty.slots()[1]?.home == "studio")
             }
         }
 
         private func switcher(
-            _ purpose: PartySwitcher.Purpose = .take, slots: [PartySlot?] = [], carries: Bool = true
+            _ purpose: PartySwitcher.Purpose = .take, slots: [PartySlot?] = [], carries: Bool = true,
+            with engine: ChatEngine = .agent("omp")
         ) -> PartySwitcher {
             PartySwitcher(
-                sources: fleet(), running: nil, effort: "high", agentOptions: [], purpose: purpose,
-                slots: slots, recents: [], uses: [flash.rawValue: used], carriesChat: carries)
+                sources: fleet(with: engine), running: nil, effort: "high", agentOptions: [],
+                purpose: purpose, slots: slots, recents: [], uses: [flash.rawValue: used],
+                carriesChat: carries)
         }
 
-        @Test func searchListsAModelOnceWithEveryRouteAndTakesTheUsedOne() {
+        @Test func searchListsAModelOnceForEachAgentWithEveryRouteAndTakesTheUsedOne() {
             var found = switcher()
             found.search("deep")
-            #expect(found.rows.count == 1)
-            let row = found.rows[0]
-            #expect(row.routes.count == 3 && row.others == "3 routes")
-            #expect(row.route.profileID == "desk-oc" && !row.stays)
-            #expect(row.pick.profileID == "desk-oc" && row.pick.selection == flash)
+            #expect(found.rows.map(\.title) == ["Oh My Pi · deepseek-v4.1-flash", "opencode · deepseek-v4.1-flash"])
+            #expect(found.rows[0].stays && found.rows[0].others == nil)
+            #expect(found.consequence == "Switches this chat")
+            found.move(by: 1)
+            let row = found.rows[1]
+            #expect(row.routes.count == 2 && row.others == "2 routes")
+            #expect(row.route.profileID == "desk" && !row.stays)
+            #expect(row.pick.profileID == "desk" && row.pick.selection == flash)
             #expect(row.level == "high" && row.preset.effort == .level("high"))
-            #expect(found.consequence?.hasPrefix("Continues on desk · opencode") == true)
+            #expect(
+                found.consequence == "Continues on desk with opencode, and your chat comes along as a brief")
             var turned = found.turn()
-            #expect(turned && found.rows[0].route.profileID == "laptop-oc")
+            #expect(turned && found.rows[1].route.profileID == "laptop")
+            #expect(found.consequence == "Continues on laptop, and your chat comes along as a brief")
             turned = found.turn()
-            #expect(turned && found.rows[0].route.profileID == "desk-omp")
-            #expect(found.rows[0].stays && found.consequence == "Switches this chat")
-            turned = found.turn()
-            #expect(turned && found.rows[0].route.profileID == "desk-oc")
+            #expect(turned && found.rows[1].route.profileID == "desk")
+            var mine = switcher(with: .agent("opencode"))
+            mine.search("deep")
+            let own = mine.rows.first { $0.pick.selection == flash }
+            #expect(own?.stays == true && own?.route.profileID == "desk", "the chat's own agent switches in place")
         }
 
         @Test func searchPutsThePartyFirstAndOpensOnWhatIsUsedMost() {
@@ -238,8 +317,8 @@ extension DeviceStores {
                 Set(found.rows.map(\.title)).count == found.rows.count,
                 "the list an empty field opens on names a model once, in the party or under it")
             found.search("gr")
-            #expect(found.rows.map(\.title) == ["Grok 4.7"])
-            #expect(found.rows[0].stays, "a model never used stays in the chat in hand")
+            #expect(found.rows.map(\.title) == ["Oh My Pi · Grok 4.7", "opencode · Grok 4.7"])
+            #expect(found.rows[0].stays, "the chat's own agent's model stays in the chat in hand")
             found.search("zzzz")
             #expect(found.rows.isEmpty && found.emptyLine?.contains("zzzz") == true)
             let fill = switcher(.fill(4), slots: [nil, held, nil, nil, nil, nil])
@@ -247,15 +326,17 @@ extension DeviceStores {
             #expect(
                 fill.rows.first?.slot == 1 && fill.sections[0].rows.count == 1,
                 "filling a slot, the model used most leads whether or not another slot holds it")
-            #expect(fill.consequence == "Files it in slot 5, on desk · opencode")
+            #expect(fill.consequence == "Files it in slot 5, on desk")
             var asking = switcher(carries: false)
             asking.search("deep")
-            #expect(asking.consequence == "Asks desk · opencode")
+            asking.move(by: 1)
+            #expect(asking.consequence == "Asks desk with opencode")
         }
 
         @Test func theInspectorListsEveryRouteAndARouteRevealsItsRow() {
             var chooser = ModelChooser(
-                sources: fleet(), selected: nil, recents: [], favorites: [], pins: [])
+                sources: fleet(current: "studio", with: .own), selected: nil, recents: [],
+                favorites: [], pins: [])
             chooser.search("deep")
             guard let reading = chooser.inspector(
                 effort: "high", slots: [nil, nil, nil, nil, nil, nil],
@@ -264,23 +345,24 @@ extension DeviceStores {
                 Issue.record("a catalog row has an inspector")
                 return
             }
-            #expect(reading.title == "DeepSeek V4.1 Flash 1017" && reading.id == flash.rawValue)
-            #expect(reading.routes.map(\.profileID) == ["desk-omp", "desk-oc", "laptop-oc"])
-            #expect(reading.route == "desk-omp·" + flash.rawValue)
+            #expect(reading.title == "opencode · deepseek-v4.1-flash" && reading.id == flash.rawValue)
+            #expect(reading.routes.map(\.profileID) == ["desk", "laptop"])
+            #expect(reading.route == "desk·" + flash.rawValue)
             #expect(reading.rungs.map(\.id) == ["low", "medium", "high", "·server"] && reading.rung == "high")
             #expect(reading.facts.contains { $0.label == "your chats" && $0.value == "275" })
-            #expect(reading.consequence == "Switches this chat")
+            #expect(reading.tags.first == "Subscription", "the plan the agent runs it on, not the agent")
+            #expect(reading.consequence.hasPrefix("Continues on"))
             let revealed = chooser.reveal(reading.routes[1])
-            #expect(revealed && chooser.machine == "desk-oc" && chooser.focused?.selection == flash)
-            #expect(chooser.inspector(uses: [:], speed: { _ in nil })?.consequence.hasPrefix("Continues on") == true)
+            #expect(revealed && chooser.machine == "laptop" && chooser.focused?.selection == flash)
         }
 
         @Test func theBarSaysWhatRunsAndAMeterWalksItsLevels() {
             let now = PartyReading.now(
-                sources: fleet(current: "desk-oc"), model: flash, effort: "medium", agentOptions: [],
+                sources: fleet(current: "desk", with: .agent("opencode")), model: flash,
+                effort: "medium", agentOptions: [],
                 slots: [PartySlot(preset: ModelPreset(selection: flash, effort: .level("medium")))])
-            #expect(now?.title == "DeepSeek V4.1 Flash 1017")
-            #expect(now?.place == "desk\u{00A0}· opencode\u{00A0}· OpenCode\u{00A0}Go")
+            #expect(now?.title == "opencode · deepseek-v4.1-flash")
+            #expect(now?.place == "desk\u{00A0}· opencode")
             #expect(now?.rungs.map(\.id) == ["low", "medium", "high", "·server"])
             #expect(now?.rung == "medium" && now?.slot == 0)
             let options = ["low", "medium", "high"]

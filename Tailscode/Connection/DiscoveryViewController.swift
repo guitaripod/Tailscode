@@ -504,7 +504,7 @@ final class DiscoveryViewController: UIViewController {
                 Theme.Haptics.error()
                 statusLabel.text = String(
                     localized:
-                        "\(suggestion.baseURL.host ?? "Server") is reachable, but not an opencode, claude-bridge, or omp-bridge server."
+                        "\(suggestion.baseURL.host ?? "Server") is reachable, but no claude-bridge answers there."
                 )
             case .authFailed(.tailnetOnly):
                 Theme.Haptics.error()

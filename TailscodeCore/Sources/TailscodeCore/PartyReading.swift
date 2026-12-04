@@ -89,6 +89,14 @@ public struct PartyCard: Sendable, Hashable, Identifiable {
     public var isHere: Bool { server != nil && machine == nil }
     /// Whether there is another server this slot could run on.
     public var hasRoutes: Bool { routes.count > 1 }
+    /// Whether the slot is filed on the server of this route.
+    public func isFiled(on route: ModelRoute) -> Bool { home == route.profileID }
+    /// Whether a take runs on the server of this route without the slot being filed there: the
+    /// server it follows the person's use to, or the chat in hand keeping a model it runs itself
+    /// while the slot is filed elsewhere.
+    public func runsNow(on route: ModelRoute) -> Bool {
+        route.profileID == profileID && !isFiled(on: route)
+    }
 
     public static func hollow(_ slot: Int) -> PartyCard {
         PartyCard(
@@ -211,7 +219,7 @@ public enum PartyReading {
         let subtitle = subtitle(
             word: word, isNamed: slot.name != nil, door: route.door, level: levelWord)
         let away = source.isReachable == false
-        let machine = source.isCurrent ? nil : source.title
+        let machine = elsewhere(route, on: source)
         let spent = isSpent(resolved.selection, on: source, quotas: quotas)
         let where_ = ModelRoute.place(server: source.title, door: route.door)
         let place = slot.name == nil ? where_ : unbroken(named) + "\u{00A0}· " + where_
@@ -231,12 +239,20 @@ public enum PartyReading {
             bars: takesLevels && resolved.effort != .keep ? face.heat : 0,
             takesLevels: takesLevels, machine: machine, server: source.title, door: route.door,
             profileID: source.profileID, resolved: resolved,
-            isInUse: source.isCurrent && resolved.matches(model: model, effort: effort),
+            isInUse: route.keepsChat && resolved.matches(model: model, effort: effort),
             isAway: away, isSpent: spent, serverAnswers: source.isReachable,
             spoken: spoken(
-                index, title, subtitle, source.title, here: source.isCurrent, away: away,
-                spent: spent),
+                index, title, subtitle, machine ?? source.title, here: route.keepsChat,
+                away: away, spent: spent),
             place: place, level: levelWord, note: note, home: slot.home, routes: routes)
+    }
+
+    /// Where a take of this route leaves the chat in hand for, or nothing when it stays: another
+    /// machine by its name, and the chat's own machine with the agent that runs the model when
+    /// the chat is with another one.
+    static func elsewhere(_ route: ModelRoute, on source: ModelSource) -> String? {
+        if route.keepsChat { return nil }
+        return source.isCurrent ? ModelChooser.engineWords(route.selection, on: source) : source.title
     }
 
     /// The door a selection goes through on a server, or nothing on a server with a single door.
@@ -335,7 +351,7 @@ public enum PartyReading {
                 PartyRecent(
                     selection: selection, word: word,
                     chip: ModelBadge.chip(selection: selection, effort: nil, catalog: source.models),
-                    profileID: source.profileID, machine: source.isCurrent ? nil : source.title,
+                    profileID: source.profileID, machine: elsewhere(route, on: source),
                     server: source.title, door: route.door,
                     serverAnswers: source.isReachable,
                     title: ModelBadge.fullName(for: selection, in: source.models),

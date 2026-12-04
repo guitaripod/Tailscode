@@ -38,7 +38,7 @@ extension UsageAnalytics {
         case .local: return Localized.text("Local")
         case .subscription: return Localized.text("Plan")
         case .free: return Localized.text("Free tier")
-        case .gateway, .key, .none: return Localized.text("Unpriced")
+        case .gateway, .key, .agent, .none: return Localized.text("Unpriced")
         }
     }
 
@@ -106,7 +106,7 @@ extension UsageAnalytics {
             switch door {
             case .local: detail += Localized.text(" · on your own machine")
             case .subscription: detail += Localized.text(" · on a plan you already pay for")
-            case .free, .gateway, .key: break
+            case .free, .gateway, .key, .agent: break
             }
             return Meter(
                 label: ProviderIdentity.displayName(row.share.model), detail: detail,

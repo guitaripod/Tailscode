@@ -53,8 +53,7 @@ extension SelfTest {
         let ownProfile = ConnectionProfile(
             id: "selftest-masters", name: "bench", backend: .claudeCode, baseURL: URL(string: "http://127.0.0.1:9")!)
         try expect(MasterDesk.mayKeepMasters(own), "a claude-bridge machine keeps masters")
-        try expect(!MasterDesk.mayKeepMasters(MockBackend(agentType: .openCode)), "an opencode machine does not")
-        try expect(!MasterDesk.mayKeepMasters(MockBackend(agentType: .claudeCode)), "nor a claude-bridge too old for masters")
+        try expect(!MasterDesk.mayKeepMasters(MockBackend(agentType: .claudeCode)), "a claude-bridge too old for masters does not")
         try expect(!MasterEditorWindow.number(1e20).isEmpty && !MasterEditorWindow.number(.infinity).isEmpty,
                    "a limit too large for an integer is said back, not trapped on")
         let started = try mastersWait {

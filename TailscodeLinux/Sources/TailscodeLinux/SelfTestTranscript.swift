@@ -186,7 +186,7 @@ extension SelfTest {
         }
 
         let message = ChatMessage(
-            id: "note-msg", role: .system, agentType: .openCode,
+            id: "note-msg", role: .system, agentType: .claudeCode,
             parts: [MessagePart(id: "note", kind: .note(modelNote))], createdAt: Date())
         guard TranscriptNoteReading.note(in: message) == modelNote else {
             throw SelfTestFailure("a system message carrying a note part reads back as one")
@@ -300,14 +300,14 @@ extension SelfTest {
         let revert = SessionRevert(messageID: "u2", files: files)
         let setAside = [
             ChatMessage(
-                id: "u2", role: .user, agentType: .openCode,
+                id: "u2", role: .user, agentType: .claudeCode,
                 parts: [
                     MessagePart(
                         id: "t",
                         kind: .text("Refactor the auth module to async/await and add a test."))
                 ], createdAt: now),
             ChatMessage(
-                id: "a2", role: .assistant, agentType: .openCode,
+                id: "a2", role: .assistant, agentType: .claudeCode,
                 parts: [MessagePart(id: "t", kind: .text("On it."))], createdAt: now),
         ]
         guard let banner = RevertReading.read(revert, setAside: setAside) else {
