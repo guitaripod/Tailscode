@@ -268,7 +268,7 @@ final class YourModelSetupViewController: UIViewController, UITextFieldDelegate 
     private func drawPick(_ state: YourModelSetup.State) {
         guard let chosen = state.chosen else { return }
         heading(
-            state.tookDefault ? YourModelSetupWords.pickTitle : chosen.label,
+            YourModelSetupWords.pickTitle(tookDefault: state.tookDefault),
             state.tookDefault ? YourModelSetupWords.pickBody(chosen) : nil)
         let name = UILabel()
         name.text = chosen.label
@@ -322,7 +322,7 @@ final class YourModelSetupViewController: UIViewController, UITextFieldDelegate 
     }
 
     private func drawGetOne(_ state: YourModelSetup.State) {
-        heading(YourModelSetupWords.noneTitle, YourModelSetupWords.noneBody)
+        heading(YourModelSetupWords.noneTitle, YourModelSetupWords.noneBody(state))
         if state.fetchesInto != nil { fetchCard(state) }
         for profile in profiles.prefix(4) {
             road(

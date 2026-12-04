@@ -232,7 +232,7 @@ final class YourModelSetupSheet: NSWindowController, NSTextFieldDelegate {
     private func drawPick(_ state: YourModelSetup.State) {
         guard let chosen = state.chosen else { return }
         heading(
-            state.tookDefault ? YourModelSetupWords.pickTitle : chosen.label,
+            YourModelSetupWords.pickTitle(tookDefault: state.tookDefault),
             state.tookDefault ? YourModelSetupWords.pickBody(chosen) : nil)
         let name = NSTextField(wrappingLabelWithString: chosen.label)
         name.font = MacTheme.Ramp.font(.cardTitle)
@@ -313,7 +313,7 @@ final class YourModelSetupSheet: NSWindowController, NSTextFieldDelegate {
     }
 
     private func drawGetOne(_ state: YourModelSetup.State) {
-        heading(YourModelSetupWords.noneTitle, YourModelSetupWords.noneBody)
+        heading(YourModelSetupWords.noneTitle, YourModelSetupWords.noneBody(state))
         if state.fetchesInto != nil { fetchRow(state) }
         for (index, profile) in profiles.prefix(4).enumerated() {
             road(

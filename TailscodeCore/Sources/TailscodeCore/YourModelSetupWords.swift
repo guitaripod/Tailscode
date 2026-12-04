@@ -22,7 +22,11 @@ public enum YourModelSetupWords {
         return Localized.text("Asking every model server on %@.", named.joined(separator: ", "))
     }
 
-    public static var pickTitle: String { Localized.text("This one is ready") }
+    /// The pick page's title: the setup's own pick is ready, and one the person chose stands
+    /// under the person's name for it, never under its own name twice.
+    public static func pickTitle(tookDefault: Bool) -> String {
+        tookDefault ? Localized.text("This one is ready") : Localized.text("Your choice")
+    }
 
     public static func pickBody(_ candidate: YourModelCandidate) -> String {
         YourModelWords.defaultReason(candidate)
@@ -51,8 +55,13 @@ public enum YourModelSetupWords {
 
     public static var noneTitle: String { Localized.text("No model is running yet") }
 
-    public static var noneBody: String {
-        Localized.text(
+    /// What the page under "No model is running yet" says: an Ollama that answered empty is not
+    /// "nothing answered", and the fetch into it, on top, is the short road.
+    public static func noneBody(_ state: YourModelSetup.State) -> String {
+        guard state.fetchesInto == nil else {
+            return Localized.text("Ollama answered but holds no model yet. Fetching one is the quickest road.")
+        }
+        return Localized.text(
             "Nothing answered on this device or the machines your agents run on. Any of these gets you one.")
     }
 

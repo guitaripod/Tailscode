@@ -182,7 +182,7 @@ final class YourModelSetupDialog: @unchecked Sendable {
     ) {
         guard let chosen = state.chosen else { return }
         heading(
-            state.tookDefault ? YourModelSetupWords.pickTitle : chosen.label,
+            YourModelSetupWords.pickTitle(tookDefault: state.tookDefault),
             state.tookDefault ? YourModelSetupWords.pickBody(chosen) : nil, into: content)
         let top = list(into: content)
         gtk_list_box_append(op(top), candidateRow(chosen, chosen: true))
@@ -248,7 +248,7 @@ final class YourModelSetupDialog: @unchecked Sendable {
         _ state: YourModelSetup.State, _ content: UnsafeMutablePointer<GtkWidget>,
         _ actions: UnsafeMutablePointer<GtkWidget>
     ) {
-        heading(YourModelSetupWords.noneTitle, YourModelSetupWords.noneBody, into: content)
+        heading(YourModelSetupWords.noneTitle, YourModelSetupWords.noneBody(state), into: content)
         if state.fetchesInto != nil { fetchRow(state, into: content) }
         let roads = list(into: content)
         for profile in profiles.prefix(4) {
