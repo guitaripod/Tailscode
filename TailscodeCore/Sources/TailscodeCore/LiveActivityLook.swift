@@ -91,7 +91,7 @@ public enum LiveActivitySettings {
     /// test and a client without a widget want.
     public nonisolated(unsafe) static var suiteName: String?
 
-    private static var defaults: UserDefaults {
+    static var defaults: UserDefaults {
         suiteName.flatMap(UserDefaults.init(suiteName:)) ?? .standard
     }
 

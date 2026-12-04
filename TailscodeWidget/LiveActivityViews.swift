@@ -51,12 +51,15 @@ struct CardModel {
     /// updates" card a server from before the brief leaves.
     let unheard: Bool
     let seed: UInt64
+    /// The turn in short as the person's own model told it, when it is of the turn on the card.
+    let telling: LiveActivityTelling?
 
     init(
         state: ChatActivityAttributes.ContentState, title: String, server: String, isStale: Bool,
-        seedKey: String, inks: CardInks = .current
+        seedKey: String, telling: LiveActivityTelling? = nil, inks: CardInks = .current
     ) {
         self.state = state
+        self.telling = telling.flatMap { $0.belongs(toTurnStartedAt: state.startedAt) ? $0 : nil }
         self.title = state.title ?? title
         self.server = server
         self.inks = inks
@@ -239,29 +242,43 @@ struct StandardCard: View {
     }
 }
 
-/// The whole tile: the line, then what it waits on, how it ended, or its plan and latest steps,
-/// over its pulse. `level` is how much it gives up to fit the platform's 160 points: none at 0,
-/// then a step at a time, the plan, and the ask's and the last words' lines.
+/// The whole tile: the line, then what it waits on, or the turn in short and how it ended or its
+/// plan and latest steps, over its pulse. `level` is how much it gives up to fit the platform's 160
+/// points: none at 0, then a step at a time, the plan, and the ask's and the last words' lines. A
+/// telling is what the person chose the large card for, so the steps, the plan and the last words
+/// give way to it before its sentence does, and the line keeps one line before the telling goes.
 struct LargeCard: View {
     let model: CardModel
     let level: Int
 
     static let levels = 7
+    private static let toldLines = [2, 2, 2, 2, 2, 1, 1]
 
-    private var steps: Int { max(0, 3 - level) }
-    private var plan: Bool { level < 4 }
+    private var told: LiveActivityTelling? { model.ask == nil ? model.telling : nil }
+    private var steps: Int { told == nil ? max(0, 3 - level) : max(0, 2 - level) }
+    private var plan: Bool { level < (told == nil ? 4 : 3) }
     private var askLines: Int { max(1, 4 - level) }
-    private var saidLines: Int { level < 3 ? 3 : (level < 5 ? 2 : 1) }
+    private var saidLines: Int {
+        guard told == nil else { return max(0, 2 - level) }
+        return level < 3 ? 3 : (level < 5 ? 2 : 1)
+    }
+    private var headlineLines: Int { told != nil && level >= 3 ? 1 : 2 }
+    /// The line a size down beside a telling, which is the second voice on the tile.
+    private var headlineFont: Font { told == nil ? .title3.weight(.semibold) : .headline }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             CardHeader(model: model, orb: 32)
-            CardHeadline(model: model, font: .title3.weight(.semibold), lines: 2, tinted: false)
+            CardHeadline(model: model, font: headlineFont, lines: headlineLines, tinted: false)
             VStack(alignment: .leading, spacing: 4) {
+                if let told {
+                    CardTelling(
+                        telling: told, inks: model.inks, lines: Self.toldLines[min(level, Self.levels - 1)])
+                }
                 if let lead = model.askLead, let ask = model.ask {
                     CardAsk(lead: lead, ask: ask, ink: model.ink, lines: askLines)
                 } else if model.state.isSettled {
-                    CardEnding(model: model, lines: saidLines)
+                    if saidLines > 0 { CardEnding(model: model, lines: saidLines) }
                 } else {
                     if plan, let board = model.brief?.plan {
                         CardPlan(plan: board, ink: model.ink, inks: model.inks)
@@ -409,6 +426,32 @@ struct CardAsk: View {
                 .lineLimit(lines)
                 .truncationMode(.middle)
         }
+    }
+}
+
+/// The turn in short as the person's own model told it: its title under the model's mark in the
+/// standing mark's ink, as every surface wears the model's words, and its sentence.
+struct CardTelling: View {
+    let telling: LiveActivityTelling
+    let inks: CardInks
+    let lines: Int
+
+    @Environment(\.isLuminanceReduced) private var reduced
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(telling.heading)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(inks.thinking)
+                .lineLimit(1)
+            Text(telling.sentence)
+                .font(.footnote)
+                .foregroundStyle(inks.text.opacity(0.88))
+                .lineLimit(lines)
+        }
+        .id(telling.sentence)
+        .transition(.opacity)
+        .animation(CardMotion.spring(reduced), value: telling.sentence)
     }
 }
 

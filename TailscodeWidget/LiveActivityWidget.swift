@@ -11,7 +11,9 @@ private func card(_ context: ActivityViewContext<ChatActivityAttributes>) -> Car
     CardModel(
         state: context.state, title: context.attributes.sessionTitle,
         server: context.attributes.serverName, isStale: context.isStale,
-        seedKey: context.attributes.sessionID)
+        seedKey: context.attributes.sessionID,
+        telling: LiveActivitySettings.size == .large
+            ? LiveActivityTellings.telling(for: context.attributes.sessionID) : nil)
 }
 
 struct LiveActivityWidget: Widget {

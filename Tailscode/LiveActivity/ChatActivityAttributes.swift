@@ -42,6 +42,10 @@ struct ChatActivityAttributes: ActivityAttributes {
         /// Optional and additive: a card from before it, or from a server that sends none, draws
         /// its line alone.
         var brief: LiveActivityBrief?
+        /// When this device last kept a telling of the turn for the card (`LiveActivityTellings`),
+        /// which is never in the state: it only makes the write that redraws the card a new one.
+        /// No comparison reads it, and a push that carries none loses nothing.
+        var toldAt: Date?
 
         var isSettled: Bool { endedAt != nil }
     }

@@ -11,6 +11,8 @@ enum CardSamples {
         let name: String
         let title: String
         let state: State
+        /// What the person's own model would say of the turn, drawn on the large card.
+        var telling: LiveActivityTelling? = nil
     }
 
     static let server = "studio"
@@ -38,7 +40,11 @@ enum CardSamples {
                         done: 3, total: 5, current: "Run the reconnect tests",
                         next: "Write the changelog"),
                     files: 2, added: 18, removed: 6, beat: "000120310224123004213421",
-                    moved: now.addingTimeInterval(-1), model: "claude-opus-4-5", ultra: nil, fill: 0.47)))
+                    moved: now.addingTimeInterval(-1), model: "claude-opus-4-5", ultra: nil, fill: 0.47)),
+            telling: LiveActivityTelling(
+                title: "Steadying the reconnect backoff",
+                sentence: "Jitter is kept across retries now; the reconnect tests are running to prove it.",
+                keptAt: now))
     }
 
     static func needsYou(now: Date = Date()) -> Sample {
@@ -70,7 +76,11 @@ enum CardSamples {
                         step("s4", "Bash", ["command": "swift test --filter Reconnect"], .done),
                     ],
                     said: "The reconnect test passes now: the backoff no longer resets its jitter on every retry.",
-                    files: 2, added: 18, removed: 6, model: "claude-opus-4-5")))
+                    files: 2, added: 18, removed: 6, model: "claude-opus-4-5")),
+            telling: LiveActivityTelling(
+                title: "Steadying the reconnect backoff",
+                sentence: "Fixed: the backoff kept resetting its jitter, and the reconnect tests pass.",
+                keptAt: now))
     }
 
     static func failed(now: Date = Date()) -> Sample {

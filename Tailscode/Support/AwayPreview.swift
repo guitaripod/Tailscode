@@ -61,7 +61,7 @@ import MidgarCore
                 for sample in CardSamples.all() {
                     let model = CardModel(
                         state: sample.state, title: sample.title, server: CardSamples.server,
-                        isStale: sample.name == "QUIET", seedKey: sample.title)
+                        isStale: sample.name == "QUIET", seedKey: sample.title, telling: sample.telling)
                     draw(LockScreenCard(model: model, size: size, drawsGround: true))
                 }
             }
@@ -120,7 +120,7 @@ import MidgarCore
             private func model(_ sample: CardSamples.Sample) -> CardModel {
                 CardModel(
                     state: sample.state, title: sample.title, server: CardSamples.server,
-                    isStale: sample.name == "QUIET", seedKey: sample.title)
+                    isStale: sample.name == "QUIET", seedKey: sample.title, telling: sample.telling)
             }
 
             private func compact(_ sample: CardSamples.Sample) -> some View {

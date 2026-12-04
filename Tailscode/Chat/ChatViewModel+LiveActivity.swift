@@ -64,6 +64,7 @@ extension ChatViewModel {
         cards.settle(
             sessionID: session.id, reading: LiveActivityReading.settled(from: state),
             title: cardTitle, brief: brief)
+        CardTeller.shared.show(sessionID: session.id, state: state, settled: true)
     }
 
     /// Reading a running card walks the whole conversation, and a streaming turn emits a state for
@@ -80,6 +81,7 @@ extension ChatViewModel {
             let brief = cardBrief(for: state, now: now)
             let title = cardTitle
             let id = session.id
+            CardTeller.shared.show(sessionID: id, state: state, settled: false)
             cardReading?.cancel()
             cardReading = Task { @MainActor [weak self] in
                 let reading = await Task.detached(priority: .utility) {

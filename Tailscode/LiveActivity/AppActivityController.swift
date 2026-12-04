@@ -446,6 +446,21 @@ final class AppActivityController {
             "Live Activity settled for \(sessionID) (\(reading.detail.rawValue))", category: .chat)
     }
 
+    /// Keeps the model's telling of the card's turn where the widget reads it, and writes the card
+    /// again so it is drawn with it. The telling never rides in the state, which a server writes
+    /// over while the phone sleeps; the same words again write nothing.
+    func tell(_ sessionID: String, _ telling: LiveActivityTelling?) {
+        let kept = LiveActivityTellings.telling(for: sessionID)
+        guard telling.map({ !$0.says(kept) }) ?? (kept != nil) else { return }
+        LiveActivityTellings.keep(telling, for: sessionID)
+        guard starting[sessionID] == nil, isTracking(sessionID), var entry = entries[sessionID] else { return }
+        var state = current(sessionID, entry)
+        state.toldAt = Date()
+        entry.state = state
+        entries[sessionID] = entry
+        write(sessionID, entry.activity, state)
+    }
+
     /// Settles the card on an ending heard while this process was suspended, after reading what
     /// the card shows now: pushes moved it while nothing here was listening, and the next turn may
     /// already have taken it back.
@@ -633,6 +648,7 @@ final class AppActivityController {
             Task.detached { await ending.endAll() }
         }
         adoptedStanding = true
+        LiveActivityTellings.keepOnly(Set(entries.keys))
         retireExpired()
     }
 
@@ -719,6 +735,7 @@ final class AppActivityController {
     }
 
     private func forget(_ sessionID: String) {
+        LiveActivityTellings.keep(nil, for: sessionID)
         guard let entry = entries.removeValue(forKey: sessionID) else { return }
         entry.retirement?.cancel()
         for watcher in entry.watchers { watcher.cancel() }
