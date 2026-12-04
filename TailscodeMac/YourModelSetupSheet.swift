@@ -315,7 +315,7 @@ final class YourModelSetupSheet: NSWindowController, NSTextFieldDelegate {
     private func drawGetOne(_ state: YourModelSetup.State) {
         heading(YourModelSetupWords.noneTitle, YourModelSetupWords.noneBody(state))
         if state.fetchesInto != nil { fetchRow(state) }
-        for (index, profile) in profiles.prefix(4).enumerated() {
+        for (index, profile) in YourModelGetOne.askable(profiles).enumerated() {
             road(
                 YourModelSetupWords.agentTitle + " · " + profile.name, YourModelSetupWords.agentBody(profile.name),
                 button(YourModelSetupWords.agentAction, #selector(agentTapped), tag: index))
@@ -520,10 +520,11 @@ final class YourModelSetupSheet: NSWindowController, NSTextFieldDelegate {
 
     /// Opens a new chat on the server with the setup ask in its box, unsent.
     @objc private func agentTapped(_ sender: NSButton) {
-        guard profiles.indices.contains(sender.tag),
+        let askable = YourModelGetOne.askable(profiles)
+        guard askable.indices.contains(sender.tag),
             let main = NSApp.windows.lazy.compactMap({ $0.windowController as? MainWindowController }).first
         else { return }
-        let profile = profiles[sender.tag]
+        let profile = askable[sender.tag]
         end()
         main.window?.makeKeyAndOrderFront(nil)
         main.presentNewChat(on: profile, carrying: CarryPlan(brief: nil, draft: YourModelGetOne.brief))

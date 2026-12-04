@@ -596,7 +596,7 @@ final class YourModelViewController: UIViewController {
         getOneCard?.isHidden = !none
         while getOneStack.arrangedSubviews.count > 2 { getOneStack.arrangedSubviews.last?.removeFromSuperview() }
         guard none else { return }
-        for profile in profiles.prefix(4) {
+        for profile in YourModelGetOne.askable(profiles) {
             let button = UIButton(configuration: Theme.Glass.buttonConfiguration())
             style(button, YourModelWords.getOneAction + " · " + profile.name) { [weak self] in
                 self?.askAgent(on: profile)

@@ -1,4 +1,5 @@
 import CodingAgentKit
+import CodingAgentKitApple
 import Foundation
 import Testing
 
@@ -82,6 +83,16 @@ extension DeviceStores {
             #expect(YourModelSetup.tooSmall(tiny))
             #expect(setup.state.fetchesInto == "http://127.0.0.1:11434")
             #expect(!YourModelSetup.tooSmall(candidate("mystery", size: nil)))
+        }
+
+        @Test func anAgentIsOfferedOnceForEachMachine() {
+            let saved = [
+                ("bridge", "arch", "http://arch:4098"), ("opencode", "arch", "http://arch:4096"),
+                ("omp", "Arch", "http://100.91.0.4:4097"), ("mac", "macbook", "http://macbook:4098"),
+                ("a", "a", "http://a:1"), ("b", "b", "http://b:1"), ("c", "c", "http://c:1"),
+            ].map { ConnectionProfile(id: $0.0, name: $0.1, backend: .openCode, baseURL: URL(string: $0.2)!) }
+            #expect(YourModelGetOne.askable(saved).map(\.id) == ["bridge", "mac", "a", "b"])
+            #expect(YourModelGetOne.askable([]).isEmpty)
         }
 
         @Test func choosingAnotherIsByHand() {

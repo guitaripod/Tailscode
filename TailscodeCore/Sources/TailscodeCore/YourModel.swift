@@ -578,6 +578,14 @@ public enum YourModelAgents {
 
 /// The ask an agent is handed when nothing answered: set up a small model on its machine.
 public enum YourModelGetOne {
+    /// The servers an agent can be asked on, one for each machine and at most four: a machine with
+    /// a bridge, opencode and Oh My Pi saved is one place to set a model up, not three rows that
+    /// all say the same.
+    public static func askable(_ profiles: [ConnectionProfile]) -> [ConnectionProfile] {
+        var seen = Set<String>()
+        return Array(profiles.filter { seen.insert($0.name.lowercased()).inserted }.prefix(4))
+    }
+
     public static var brief: String {
         Localized.text(
             "Set up a small local language model on this machine for Tailscode to use. First check whether a model server is already running here (Ollama on port 11434, llama-swap, llama.cpp, LM Studio or vLLM) and, if one is, tell me which models it has instead of installing anything. Otherwise install Ollama the way this system usually installs software, pull qwen3.5:4b from its library (or a 9 to 14 billion parameter instruct model with 24 GB of GPU memory or more), check that http://127.0.0.1:11434/v1/models lists it, and tell me its name. Ask me before anything needs administrator rights."

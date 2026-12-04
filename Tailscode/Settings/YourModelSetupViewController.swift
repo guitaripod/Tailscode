@@ -324,7 +324,7 @@ final class YourModelSetupViewController: UIViewController, UITextFieldDelegate 
     private func drawGetOne(_ state: YourModelSetup.State) {
         heading(YourModelSetupWords.noneTitle, YourModelSetupWords.noneBody(state))
         if state.fetchesInto != nil { fetchCard(state) }
-        for profile in profiles.prefix(4) {
+        for profile in YourModelGetOne.askable(profiles) {
             road(
                 YourModelSetupWords.agentTitle + " · " + profile.name, YourModelSetupWords.agentBody(profile.name),
                 button(YourModelSetupWords.agentAction) { [weak self] in self?.askAgent(on: profile) })

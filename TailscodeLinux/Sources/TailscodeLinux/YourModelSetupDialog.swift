@@ -251,7 +251,7 @@ final class YourModelSetupDialog: @unchecked Sendable {
         heading(YourModelSetupWords.noneTitle, YourModelSetupWords.noneBody(state), into: content)
         if state.fetchesInto != nil { fetchRow(state, into: content) }
         let roads = list(into: content)
-        for profile in profiles.prefix(4) {
+        for profile in YourModelGetOne.askable(profiles) {
             let row = YourModelPanel.row(
                 title: YourModelSetupWords.agentTitle + " · " + profile.name,
                 subtitle: YourModelSetupWords.agentBody(profile.name))

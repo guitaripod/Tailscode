@@ -360,7 +360,7 @@ final class YourModelPane: NSObject {
         getOneColumn.addArrangedSubview(spacer(MacTheme.Spacing.m))
         getOneColumn.addArrangedSubview(MacDialogs.sectionHeader(YourModelWords.getOneTitle))
         getOneColumn.addArrangedSubview(MacDialogs.detailLabel(YourModelWords.noneBody, wraps: true))
-        for (index, profile) in profiles.prefix(4).enumerated() {
+        for (index, profile) in YourModelGetOne.askable(profiles).enumerated() {
             let button = NSButton(title: YourModelWords.getOneAction, target: self, action: #selector(askAgent))
             button.bezelStyle = .rounded
             button.tag = index
@@ -425,12 +425,13 @@ final class YourModelPane: NSObject {
 
     /// Opens a new chat on the server with the setup ask in its box, unsent.
     @objc private func askAgent(_ sender: NSButton) {
-        guard profiles.indices.contains(sender.tag),
+        let askable = YourModelGetOne.askable(profiles)
+        guard askable.indices.contains(sender.tag),
             let main = NSApp.windows.lazy.compactMap({ $0.windowController as? MainWindowController }).first
         else { return }
         sender.window?.close()
         main.window?.makeKeyAndOrderFront(nil)
-        main.presentNewChat(on: profiles[sender.tag], carrying: CarryPlan(brief: nil, draft: YourModelGetOne.brief))
+        main.presentNewChat(on: askable[sender.tag], carrying: CarryPlan(brief: nil, draft: YourModelGetOne.brief))
     }
 
     @objc private func showSample() {

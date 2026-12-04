@@ -403,7 +403,7 @@ final class YourModelPanel: @unchecked Sendable {
         let none = servers.isEmpty && YourModelStore.current() == nil
         gtk_widget_set_visible(group, none ? 1 : 0)
         guard none else { return }
-        for profile in profiles.prefix(4) {
+        for profile in YourModelGetOne.askable(profiles) {
             let row = SettingsRows.buttonRow(
                 profile.name, subtitle: YourModelWords.getOneBody(profile.name), label: YourModelWords.getOneAction
             ) {
