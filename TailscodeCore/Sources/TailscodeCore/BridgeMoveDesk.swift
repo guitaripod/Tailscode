@@ -90,6 +90,16 @@ public final class BridgeMoveDesk: @unchecked Sendable {
         send { await $0.take(offer.id) }
     }
 
+    /// The moving day's one press (`MovingDay.Answer.moveEverything`).
+    public func takeEverything() {
+        send { await $0.takeEverything() }
+    }
+
+    /// The moving day was closed: its rows said every notice there was.
+    public func acknowledgeAll() {
+        send { await $0.acknowledgeAll() }
+    }
+
     /// The server's own settings bring a put-off offer back to where it is drawn.
     public func reoffer(_ profileID: String) {
         send { await $0.reoffer(profileID) }

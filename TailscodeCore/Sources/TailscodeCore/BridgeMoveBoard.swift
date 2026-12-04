@@ -10,15 +10,19 @@ public struct BridgeMoveBoard: Sendable, Equatable {
     /// Offers "Not now" was said to: said nowhere but in the server's own settings, where the
     /// move stays one press away.
     public var putOff: [BridgeMoveOffer] = []
+    /// Moves that did not happen for a reason nothing here can press away, on machines the
+    /// person is not waiting on because another saved server shows chats. No card says them:
+    /// the moving day sheet and the server's own settings do.
+    public var stalled: [BridgeMoveOffer] = []
     public var notices: [BridgeMoveNotice] = []
 
     public static let empty = BridgeMoveBoard()
 
     public var isEmpty: Bool { offers.isEmpty && notices.isEmpty }
 
-    /// The offer about a saved server, whether or not it was put off.
+    /// The offer about a saved server, whether or not it was put off or is said by a card.
     public func offer(for profileID: String) -> BridgeMoveOffer? {
-        (offers + putOff).first { $0.id == profileID }
+        (offers + putOff + stalled).first { $0.id == profileID }
     }
 }
 
@@ -34,6 +38,9 @@ public struct BridgeMoveOffer: Sendable, Equatable, Identifiable {
         /// A bridge already answers on the machine and wants a password this device does not
         /// hold: the person runs `pair` there and opens the link.
         case link
+        /// The machine's saved bridge is too old to host the agent: the app updates it through
+        /// its own update desk and moves once it answers again.
+        case update
         /// A bridge is there and cannot take the chats yet (it is updating itself, it has not
         /// found the agent): nothing is run on the machine, the app only looks again. Never
         /// offered, always said as a move that did not happen with its reason.
@@ -73,6 +80,16 @@ public struct BridgeMoveOffer: Sendable, Equatable, Identifiable {
         if case .running = phase { return true }
         return false
     }
+
+    /// Whether a press alone carries the offer out, with nothing for the person to run: an
+    /// install through the lent terminal, an update, another look, offered or tried before.
+    public var isPressable: Bool {
+        guard !isRunning else { return false }
+        switch way {
+        case .terminal, .update, .wait: return true
+        case .command, .link: return false
+        }
+    }
 }
 
 /// A machine the app moved, said once.
@@ -81,11 +98,14 @@ public struct BridgeMoveNotice: Sendable, Equatable, Identifiable, Codable {
     public var id: String
     public var machine: String
     public var agent: AgentType
+    /// The saved server the chats came from, nil in a notice kept from before it was written.
+    public var from: String?
 
-    public init(id: String, machine: String, agent: AgentType) {
+    public init(id: String, machine: String, agent: AgentType, from: String? = nil) {
         self.id = id
         self.machine = machine
         self.agent = agent
+        self.from = from
     }
 }
 
@@ -187,6 +207,10 @@ public enum BridgeMoveReading {
             return Localized.text(
                 "%@ already runs the one server for Claude Code, opencode and Oh My Pi. Run this there and open the link it prints.",
                 offer.machine)
+        case .update:
+            return Localized.text(
+                "The server on %1$@ needs an update before it can run %2$@. Your chats, pins and drafts stay as they are.",
+                offer.machine, ServerLabel.agent(offer.agent))
         case .wait:
             return formerLine
         }
@@ -198,7 +222,7 @@ public enum BridgeMoveReading {
         case .terminal: return nil
         case .command: return BridgeInstall.installCommand
         case .link: return BridgeMoveCommands.pair
-        case .wait: return nil
+        case .update, .wait: return nil
         }
     }
 
@@ -207,6 +231,7 @@ public enum BridgeMoveReading {
         case (.running, _): return nil
         case (.failed, _), (.offered, .wait): return Localized.text("Try again")
         case (.offered, .terminal): return Localized.text("Move")
+        case (.offered, .update): return Localized.text("Update and move")
         case (.offered, .command): return Localized.text("I ran it")
         case (.offered, .link): return nil
         }
@@ -256,6 +281,8 @@ public enum BridgeMoveReading {
             return Localized.text("The new server lists different %@ chats than the old one. Nothing was changed here.", name)
         case .notSaved:
             return Localized.text("The change could not be saved on this device.")
+        case .away:
+            return Localized.text("The machine is not answering right now. It moves by itself once it is back.")
         }
     }
 }

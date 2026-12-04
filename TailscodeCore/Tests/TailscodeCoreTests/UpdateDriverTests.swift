@@ -197,6 +197,58 @@ extension DeviceStores {
             #expect(outcome?.jobID == "J1")
         }
 
+        /// The move to one server updates a bridge too old to host an agent through this same
+        /// driver: one press, followed to the end, and nothing to say when it landed.
+        @Test func theMoveUpdatesABridgeThroughTheSameJob() async {
+            let id = "driver-\(UUID().uuidString)"
+            defer { UpdateLedger.forget(.server(profileID: id)) }
+            let bridge = FakeBridge(
+                press: .success(running(.running, job(.download))),
+                polls: [
+                    .success(behind),
+                    .success(running(.building, job(.build))),
+                    .success(running(.restarting, job(.restart))),
+                    .failure(AgentError.connection("refused")),
+                    .success(landed),
+                ])
+            let update = BridgeMoveEnvironment.updating(through: driver(bridge, id: id))
+
+            let refusal = await update(id) { _ in }
+
+            #expect(refusal == nil)
+            #expect(bridge.presses == 1)
+            #expect(card(id)?.stage == .updated)
+        }
+
+        /// A press the machine refuses comes back to the move as the update desk's own sentence.
+        @Test func theMoveHearsWhyAnUpdateWasRefused() async {
+            let id = "driver-\(UUID().uuidString)"
+            defer { UpdateLedger.forget(.server(profileID: id)) }
+            var refused = behind
+            refused.reason = "The checkout has 2 uncommitted changes."
+            let bridge = FakeBridge(press: .success(refused), polls: [.success(behind)])
+            let update = BridgeMoveEnvironment.updating(through: driver(bridge, id: id))
+
+            let refusal = await update(id) { _ in }
+
+            #expect(refusal?.isEmpty == false)
+            #expect(bridge.presses == 1)
+        }
+
+        /// A bridge that updated itself since the move last looked is found current and is not
+        /// pressed.
+        @Test func theMoveDoesNotPressABridgeAlreadyCurrent() async {
+            let id = "driver-\(UUID().uuidString)"
+            defer { UpdateLedger.forget(.server(profileID: id)) }
+            let bridge = FakeBridge(polls: [.success(landed)])
+            let update = BridgeMoveEnvironment.updating(through: driver(bridge, id: id))
+
+            let refusal = await update(id) { _ in }
+
+            #expect(refusal == nil)
+            #expect(bridge.presses == 0)
+        }
+
         /// A job's steps are drawn in order, the one under way carries its own clock from the
         /// first time this device saw it, and a poll that finds the same step does not restart it.
         @Test func stepsKeepTheirClockAcrossPolls() {

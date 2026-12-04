@@ -733,7 +733,12 @@ public final class UpdateDriver: @unchecked Sendable {
     }
 
     private func remembered(_ machine: Machine) -> UpdateReading? {
-        UpdateLedger.remembered(machine.component, now: environment.now())
+        remembered(machine.component)
+    }
+
+    /// What the ledger holds about a machine, aged on this driver's own clock.
+    public func remembered(_ component: UpdateComponent) -> UpdateReading? {
+        UpdateLedger.remembered(component, now: environment.now())
     }
 
     private func reading(_ machine: Machine, _ outcome: UpdateReadings.Outcome) -> UpdateReading {

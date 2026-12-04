@@ -4,6 +4,9 @@ import Foundation
 
 /// What the move asks of the client it runs in: the saved servers and the ways to change them.
 public struct BridgeMoveEnvironment: Sendable {
+    public typealias Update =
+        @Sendable (_ bridgeID: String, _ step: @escaping @Sendable (String) -> Void) async -> String?
+
     public struct Server: Sendable, Equatable {
         public var profile: ConnectionProfile
         /// Saved and not connected: it rests after the Pro week.
@@ -29,6 +32,10 @@ public struct BridgeMoveEnvironment: Sendable {
         @Sendable (ConnectionProfile, _ password: String?, _ features: [String]?) -> (any CodingAgentBackend)?
     /// A saved server of an agent's own as the move reads it, nil for an entry that names a bridge.
     public var former: @Sendable (ConnectionProfile, _ password: String?) -> (any FormerServer)?
+    /// Brings a saved bridge up to date and follows the job to its end, saying each step as it
+    /// comes: nil once it ended well, the sentence of why it did not otherwise. Nil for a client
+    /// that cannot update a server, where a bridge too old to host an agent is only waited on.
+    public var update: Update?
     /// Whether two hosts are one machine, nil when that cannot be told now.
     public var sameMachine: @Sendable (String, String) async -> Bool?
     public var pause: @Sendable (Duration) async -> Void
@@ -54,6 +61,7 @@ public struct BridgeMoveEnvironment: Sendable {
         former: @escaping @Sendable (ConnectionProfile, String?) -> (any FormerServer)? = {
             $0.formerServer(password: $1)
         },
+        update: Update? = nil,
         sameMachine: @escaping @Sendable (String, String) async -> Bool? = {
             await MachineAddresses.relation($0, $1)
         },
@@ -70,6 +78,7 @@ public struct BridgeMoveEnvironment: Sendable {
         self.remove = remove
         self.backend = backend
         self.former = former
+        self.update = update
         self.sameMachine = sameMachine
         self.pause = pause
         self.patience = patience
@@ -88,7 +97,9 @@ public struct BridgeMoveEnvironment: Sendable {
 /// into the bridge on its machine, and nobody is asked to set anything up again:
 ///
 /// - **A bridge is saved for the same machine.** The agent is added to it, the device's pins,
-///   drafts and marks follow the chats, and the agent's own entry goes. Nothing is asked.
+///   drafts and marks follow the chats, and the agent's own entry goes. Nothing is asked. A
+///   bridge too old to host the agent is offered its update first, one press that ends in the
+///   move.
 /// - **A bridge answers on the machine and nobody saved it.** The agent's entry becomes the
 ///   bridge's, in place. Nothing is asked.
 /// - **The machine has no bridge.** One offer: the app installs it through the terminal the
@@ -112,6 +123,9 @@ public actor BridgeMove {
         case agentNotReady
         case otherChats
         case notSaved
+        /// Nothing on the machine answers now, and whether a saved bridge is its own cannot be
+        /// told: the next look that reaches it moves it.
+        case away
     }
 
     enum Outcome: Sendable, Equatable {
@@ -123,6 +137,13 @@ public actor BridgeMove {
         case open
         case locked
         case absent
+    }
+
+    /// What a look at a machine with no saved bridge ended on.
+    private enum Found: Sendable {
+        case moved
+        case offer(BridgeMoveOffer)
+        case silent
     }
 
     /// Where a bridge listens unless somebody chose otherwise.
@@ -142,6 +163,7 @@ public actor BridgeMove {
     private let store: BridgeMoveMemoryStore
     private var memory: BridgeMoveMemory
     private var offers: [BridgeMoveOffer] = []
+    private var stalled: [BridgeMoveOffer] = []
     private var passing = false
     private var again = false
 
@@ -157,7 +179,8 @@ public actor BridgeMove {
             offer.phase != .offered || !offer.canWait || !self.memory.isDeclined(offer.id, now: now)
         }
         return BridgeMoveBoard(
-            offers: offers.filter(isShown), putOff: offers.filter { !isShown($0) }, notices: memory.notices)
+            offers: offers.filter(isShown), putOff: offers.filter { !isShown($0) }, stalled: stalled,
+            notices: memory.notices)
     }
 
     /// Looks at every saved server and does what needs nobody. Called at launch, when the saved
@@ -188,10 +211,43 @@ public actor BridgeMove {
         switch offer.way {
         case .terminal: outcome = await install(server)
         case .command, .link: outcome = await lookAgain(server)
+        case .update: outcome = await update(server)
         case .wait: return await passAgain(for: offerID)
         }
         guard let outcome else { return }
         settle(outcome, for: server)
+    }
+
+    /// The moving day's one press: every offer the app can carry out itself, one machine after
+    /// another, with a look between them. Two servers on one machine are two offers, and the
+    /// first one's install gives the second a bridge to be folded into instead of a second
+    /// install beside the first.
+    public func takeEverything() async {
+        var tried: Set<String> = []
+        while let next = offers.first(where: { $0.isPressable && !tried.contains($0.id) }) {
+            tried.insert(next.id)
+            await take(next.id)
+            await settled()
+        }
+        if !stalled.isEmpty { await settled() }
+    }
+
+    /// Waits out a pass under way, then makes one more, so what follows reads the saved servers
+    /// as the last move left them.
+    private func settled() async {
+        while passing {
+            await environment.pause(.milliseconds(50))
+            await Task.yield()
+        }
+        await run()
+    }
+
+    /// Every notice was read, on the one screen that shows them all.
+    public func acknowledgeAll() {
+        guard !memory.notices.isEmpty else { return }
+        memory.notices = []
+        persist()
+        publish()
     }
 
     /// Another try at a move only a look can make: the reason held is let go, so what the next
@@ -245,6 +301,7 @@ public actor BridgeMove {
         let bridges = servers.filter { !$0.profile.isFormer }
         let showsOtherChats = bridges.contains { !$0.resting }
         var open: [BridgeMoveOffer] = []
+        var quiet: [BridgeMoveOffer] = []
         for server in servers where AgentChatsGate.isAgentsOwn(server.profile) {
             var partner: BridgeMoveEnvironment.Server?
             var undecided = false
@@ -261,15 +318,27 @@ public actor BridgeMove {
                     again = true
                     break
                 }
-                if case .waiting(let reason) = outcome, !server.resting, !showsOtherChats {
+                guard case .waiting(let reason) = outcome, !server.resting else { continue }
+                if reason == .tooOld, environment.update != nil, !partner.resting {
+                    var update = offer(server, way: .update)
+                    update.canWait = showsOtherChats
+                    open.append(update)
+                } else if showsOtherChats {
+                    quiet.append(stalled(server, reason))
+                } else {
                     open.append(stalled(server, reason, canWait: false))
                 }
             } else if !server.resting {
-                guard var found = await look(server, undecided: undecided && showsOtherChats) else { continue }
-                found.canWait = showsOtherChats
-                open.append(found)
+                switch await look(server, undecided: undecided && showsOtherChats) {
+                case .moved: break
+                case .silent: quiet.append(stalled(server, .away))
+                case .offer(var found):
+                    found.canWait = showsOtherChats
+                    open.append(found)
+                }
             }
         }
+        stalled = quiet
         let live = Set(servers.map(\.profile.id))
         memory.declined = memory.declined.filter { live.contains($0.key) }
         offers = open.map { fresh in
@@ -308,9 +377,9 @@ public actor BridgeMove {
     /// with its reason and another try. While a saved bridge that shows chats may yet turn out
     /// to be on this machine (`undecided`: the two addresses cannot be compared now) and the
     /// former server is silent, nothing is offered: the next pass folds it or offers it.
-    private func look(_ server: BridgeMoveEnvironment.Server, undecided: Bool) async -> BridgeMoveOffer? {
+    private func look(_ server: BridgeMoveEnvironment.Server, undecided: Bool) async -> Found {
         let former = environment.former(server.profile, await environment.password(server.profile.id))
-        if undecided, await inTime({ await former?.answers() }) != true { return nil }
+        if undecided, await inTime({ await former?.answers() }) != true { return .silent }
         async let lends = inTime { await former?.terminals() != nil }
         let candidate = Self.bridgeProfile(replacing: server.profile, port: Self.bridgePort)
         let beside = await probe(candidate, password: nil)
@@ -322,13 +391,13 @@ public actor BridgeMove {
             guard case .waiting(let reason) = outcome else {
                 note(server, on: server.profile)
                 again = true
-                return nil
+                return .moved
             }
-            return stalled(server, reason)
+            return .offer(stalled(server, reason))
         case .locked:
-            return offer(server, way: lendsTerminal ? .terminal : .link)
+            return .offer(offer(server, way: lendsTerminal ? .terminal : .link))
         case .absent:
-            return offer(server, way: lendsTerminal ? .terminal : .command)
+            return .offer(offer(server, way: lendsTerminal ? .terminal : .command))
         }
     }
 
@@ -395,6 +464,42 @@ public actor BridgeMove {
         let candidate = Self.bridgeProfile(replacing: server.profile, port: link.port)
         guard await answers(candidate, password: link.key) else { return .waiting(.unreachable) }
         return await adopt(server, bridge: candidate, password: link.key, saved: nil)
+    }
+
+    /// Brings the bridge saved for the machine up to date through the client's own update desk,
+    /// then lets a pass fold the server into it. A job that did not end well is said with the
+    /// update's own sentence, and nothing was changed here.
+    private func update(_ server: BridgeMoveEnvironment.Server) async -> Outcome? {
+        let id = server.profile.id
+        guard let install = environment.update, let bridge = await partner(of: server) else {
+            return .waiting(.tooOld)
+        }
+        environment.log("bridge move: updating the bridge of \(server.profile.name)")
+        let (steps, said) = AsyncStream.makeStream(of: String.self)
+        let saying = Task { [weak self] in
+            for await step in steps { await self?.progress(step, for: id) }
+        }
+        let refusal = await install(bridge.profile.id) { said.yield($0) }
+        said.finish()
+        await saying.value
+        if let refusal {
+            fail(id, refusal, lines: [])
+            return nil
+        }
+        await passAgain(for: id)
+        return nil
+    }
+
+    /// The saved bridge on the machine of a saved server of an agent's own.
+    private func partner(of server: BridgeMoveEnvironment.Server) async -> BridgeMoveEnvironment.Server? {
+        let host = Self.host(server.profile)
+        let bridges = await environment.servers().filter {
+            !$0.profile.isFormer && !AgentChatsGate.isScripted($0.profile)
+        }
+        for bridge in bridges where await environment.sameMachine(Self.host(bridge.profile), host) == true {
+            return bridge
+        }
+        return nil
     }
 
     /// The person says they ran the command on the machine themselves. The installer gives the
@@ -543,7 +648,8 @@ public actor BridgeMove {
     private func note(_ server: BridgeMoveEnvironment.Server, on kept: ConnectionProfile) {
         memory.notices.removeAll { $0.id == kept.id && $0.agent == server.profile.backend }
         memory.notices.append(
-            BridgeMoveNotice(id: kept.id, machine: kept.name, agent: server.profile.backend))
+            BridgeMoveNotice(
+                id: kept.id, machine: kept.name, agent: server.profile.backend, from: server.profile.id))
         memory.declined[server.profile.id] = nil
         persist()
         publish()
@@ -551,7 +657,7 @@ public actor BridgeMove {
 
     private func progress(_ line: String, for id: String) {
         guard let index = offers.firstIndex(where: { $0.id == id }),
-            case .running(let lines) = offers[index].phase
+            case .running(let lines) = offers[index].phase, lines.last != line
         else { return }
         offers[index].phase = .running(lines: Array((lines + [line]).suffix(Self.shownLines)))
         publish()

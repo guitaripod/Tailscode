@@ -23,6 +23,7 @@ final class MoveWorld: @unchecked Sendable {
     private var movesMade: [ChatRehoming] = []
     private var clock = Date(timeIntervalSince1970: 1_800_000_000)
     private var savingFails = false
+    private var updater: BridgeMoveEnvironment.Update?
 
     var servers: [BridgeMoveEnvironment.Server] { lock.withLock { saved } }
     var profiles: [ConnectionProfile] { servers.map(\.profile) }
@@ -52,6 +53,8 @@ final class MoveWorld: @unchecked Sendable {
     func forget(machine host: String) { lock.withLock { machines[host] = nil } }
     func advance(days: Double) { lock.withLock { clock = clock.addingTimeInterval(days * 86_400) } }
     func failSaving() { lock.withLock { savingFails = true } }
+    func update(with updater: @escaping BridgeMoveEnvironment.Update) { lock.withLock { self.updater = updater } }
+    var boards: [BridgeMoveBoard] { lock.withLock { boardsSeen } }
 
     var store: BridgeMoveMemoryStore {
         BridgeMoveMemoryStore(
@@ -89,6 +92,7 @@ final class MoveWorld: @unchecked Sendable {
             former: { [self] profile, _ in
                 profile.isFormer ? DialectFormerServer(answering(at: profile)) : nil
             },
+            update: lock.withLock { updater },
             sameMachine: { [self] host, other in
                 lock.withLock {
                     guard let one = machines[host], let two = machines[other] else { return nil }
@@ -233,7 +237,7 @@ extension DeviceStores {
             #expect(asksForAgentChats(world.profile("bridge")))
             let board = await move.board
             #expect(board.offers.isEmpty)
-            #expect(board.notices == [BridgeMoveNotice(id: "bridge", machine: "Studio", agent: .openCode)])
+            #expect(board.notices == [BridgeMoveNotice(id: "bridge", machine: "Studio", agent: .openCode, from: "oc")])
             #expect(world.moves.map(\.from) == ["oc"])
         }
 
@@ -693,6 +697,10 @@ extension DeviceStores {
             let move = world.engine()
             await move.run()
             #expect(await move.board.isEmpty)
+            let stalled = await move.board.stalled
+            #expect(stalled.map(\.id) == ["oc"])
+            #expect(stalled.first?.phase == .failed(reason: BridgeMoveReading.waiting(.tooOld, agent: .openCode), lines: []))
+            #expect(await move.board.offer(for: "oc") != nil)
         }
 
         @Test("Where only a resting bridge might share the machine and the old server is silent, the entry in use is still offered its move")
