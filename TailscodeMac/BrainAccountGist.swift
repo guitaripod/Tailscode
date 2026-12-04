@@ -88,6 +88,8 @@ final class AccountGistView: AccountBlock {
         var result = ""
         /// Only the title and the sentence, for an account too narrow to hold the stages.
         var headOnly = false
+        /// The outline ends with the offer to set up a model of the person's own.
+        var invite = false
         var palette: String
     }
 
@@ -101,9 +103,15 @@ final class AccountGistView: AccountBlock {
     private var backRect = CGRect.zero
     private var resultY: CGFloat?
     private var hovered: Int?
+    private var inviteRect = CGRect.zero
     private let pulse = AccountPulseDot()
+    private let inviteGo = NSButton(title: YourModelSetupWords.inviteAction, target: nil, action: nil)
+    private let inviteLater = NSButton(title: YourModelSetupWords.inviteDismiss, target: nil, action: nil)
     var onOpen: ((Int) -> Void)?
     var onBack: (() -> Void)?
+    var onInvite: (() -> Void)?
+
+    var invites: Bool { content.invite }
 
     static let rowHeight: CGFloat = 34
 
@@ -114,6 +122,16 @@ final class AccountGistView: AccountBlock {
         wantsLayer = true
         addSubview(pulse)
         pulse.isHidden = true
+        for button in [inviteGo, inviteLater] {
+            button.isBordered = false
+            button.target = self
+            button.isHidden = true
+            addSubview(button)
+        }
+        inviteGo.action = #selector(inviteTapped)
+        inviteLater.action = #selector(laterTapped)
+        inviteGo.toolTip = YourModelSetupWords.inviteBody
+        styleInvite()
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
         describe()
@@ -129,6 +147,7 @@ final class AccountGistView: AccountBlock {
         content = next
         self.paint = paint
         describe()
+        styleInvite()
         needsDisplay = true
         var same = before
         same.cursor = next.cursor
@@ -136,6 +155,55 @@ final class AccountGistView: AccountBlock {
         same.liveArgument = next.liveArgument
         same.liveTitle = next.liveTitle == nil ? before.liveTitle : next.liveTitle
         return same != next || (before.liveTitle == nil) != (next.liveTitle == nil)
+    }
+
+    /// The offer's two presses in the account's inks: the way forward a filled pill in the ink of
+    /// a model's own words, not now quiet beside it.
+    private func styleInvite() {
+        inviteGo.attributedTitle = NSAttributedString(
+            string: YourModelSetupWords.inviteAction, attributes: AccountType.attributes(.control, paint.special))
+        inviteLater.attributedTitle = NSAttributedString(
+            string: YourModelSetupWords.inviteDismiss, attributes: AccountType.attributes(.control, paint.dim))
+        inviteGo.wantsLayer = true
+        inviteGo.layer?.cornerRadius = 8
+        inviteGo.layer?.backgroundColor = paint.special.withAlphaComponent(0.16).cgColor
+    }
+
+    @objc private func inviteTapped() { onInvite?() }
+    @objc private func laterTapped() { NeuralGistInvite.decline() }
+
+    /// Lays out the offer under everything else, its presses at the right end.
+    private func fitInvite(y: inout CGFloat, width: CGFloat) {
+        guard content.invite else {
+            inviteRect = .zero
+            inviteGo.isHidden = true
+            inviteLater.isHidden = true
+            return
+        }
+        y += 12
+        inviteRect = CGRect(x: 0, y: y, width: width, height: 40)
+        let laterWidth = AccountType.width(YourModelSetupWords.inviteDismiss, .control) + 16
+        let goWidth = AccountType.width(YourModelSetupWords.inviteAction, .control) + 24
+        inviteLater.frame = CGRect(x: width - 8 - laterWidth, y: y + 7, width: laterWidth, height: 26)
+        inviteGo.frame = CGRect(x: inviteLater.frame.minX - 4 - goWidth, y: y + 7, width: goWidth, height: 26)
+        inviteGo.isHidden = false
+        inviteLater.isHidden = false
+        y += 40
+    }
+
+    private func drawInvite() {
+        guard content.invite, !inviteRect.isEmpty else { return }
+        let shape = NSBezierPath(roundedRect: inviteRect.insetBy(dx: 0.5, dy: 0.5), xRadius: 10, yRadius: 10)
+        paint.special.withAlphaComponent(0.08).setFill()
+        shape.fill()
+        paint.special.withAlphaComponent(0.28).setStroke()
+        shape.lineWidth = 1
+        shape.stroke()
+        let mid = inviteRect.midY
+        let x = 10 + AccountType.draw(NeuralGistWords.mark, .rowTitleStrong, paint.special, x: 10, midY: mid) + 10
+        AccountType.draw(
+            YourModelSetupWords.inviteTitle, .rowTitle, paint.text, x: x, midY: mid,
+            maxWidth: max(inviteGo.frame.minX - x - 10, 40))
     }
 
     private func describe() {
@@ -161,6 +229,8 @@ final class AccountGistView: AccountBlock {
             backRect = CGRect(x: 0, y: y, width: AccountType.width(back, .control) + 8, height: 24)
             y += 24 + 2
             pulse.isHidden = true
+            inviteGo.isHidden = true
+            inviteLater.isHidden = true
             setFrameSize(NSSize(width: width, height: y))
             needsDisplay = true
             return y
@@ -186,6 +256,7 @@ final class AccountGistView: AccountBlock {
         }
         if content.headOnly {
             railRect = .zero
+            fitInvite(y: &y, width: 0)
             y += 4
             setFrameSize(NSSize(width: width, height: y))
             needsDisplay = true
@@ -204,6 +275,7 @@ final class AccountGistView: AccountBlock {
             resultY = y
             y += 10 + 20
         }
+        fitInvite(y: &y, width: width)
         y += 4
         setFrameSize(NSSize(width: width, height: y))
         needsDisplay = true
@@ -271,6 +343,7 @@ final class AccountGistView: AccountBlock {
             NSRect(x: 0, y: resultY, width: bounds.width, height: 1).fill()
             AccountType.draw(content.result, .rowTitle, paint.dim, x: 0, midY: resultY + 10 + 10, maxWidth: bounds.width)
         }
+        drawInvite()
     }
 
     private func drawRow(_ row: NeuralGistPane.Row, in rect: CGRect, lit: Bool, hovered: Bool) {
@@ -360,6 +433,7 @@ final class AccountGistView: AccountBlock {
         guard let superview else { return nil }
         let local = convert(point, from: superview)
         if content.open != nil { return backRect.contains(local) ? self : nil }
+        for button in [inviteGo, inviteLater] where !button.isHidden && button.frame.contains(local) { return button }
         return row(at: local) == nil ? nil : self
     }
 
@@ -399,6 +473,7 @@ final class AccountGistView: AccountBlock {
             addCursorRect(backRect, cursor: .pointingHand)
             return
         }
+        for button in [inviteGo, inviteLater] where !button.isHidden { addCursorRect(button.frame, cursor: .pointingHand) }
         guard !content.pane.isWriting else { return }
         for rect in rowRects { addCursorRect(rect, cursor: .pointingHand) }
     }
@@ -475,8 +550,10 @@ extension BrainAccountView {
         syncGistPane()
     }
 
+    /// A new telling redraws the account; an unchanged one still redraws when the offer under it
+    /// came or went, which "Not now" or a model filed elsewhere does.
     func gistChanged() {
-        guard syncGistPane() else { return }
+        guard syncGistPane() || gistView?.invites != NeuralGistInvite.shows(for: gistPane) else { return }
         readStamp = nil
         refresh(immediate: true)
     }
@@ -545,6 +622,7 @@ extension BrainAccountView {
             }
             if showsShort { content.result = gistResultWords() }
         }
+        content.invite = !content.headOnly && content.open == nil && NeuralGistInvite.shows(for: pane)
         if let view = gistView {
             if view.show(content, paint: paint) { needsLayout = true }
             return
@@ -552,6 +630,7 @@ extension BrainAccountView {
         let view = AccountGistView(content: content, paint: paint)
         view.onOpen = { [weak self] index in self?.gistOpen(index) }
         view.onBack = { [weak self] in self?.gistBack() }
+        view.onInvite = { [weak view] in YourModelSetupSheet.present(on: view?.window) }
         view.alphaValue = bodyAlpha
         addSubview(view, positioned: .above, relativeTo: scroll)
         gistView = view

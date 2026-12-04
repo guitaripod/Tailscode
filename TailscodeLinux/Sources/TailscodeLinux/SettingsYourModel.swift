@@ -21,6 +21,20 @@ enum SettingsYourModelPage {
     /// Opens Settings on this page, for a surface that uses the model. Set by the main window.
     nonisolated(unsafe) static var open: (@Sendable () -> Void)?
 
+    /// Plain words follows a newly filed model unless the person typed an address for it, so the
+    /// wall and every other use ask the same model. Says whether it moved.
+    @discardableResult
+    static func followPlainWords(_ filed: ImageGenHelper, label: String) -> Bool {
+        guard Preferences.plainWords, Preferences.plainWordsFound || Preferences.plainWordsAddress.isEmpty,
+            YourModelStore.isPrivate(filed)
+        else { return false }
+        Preferences.setPlainWordsAddress(YourModelStore.plainWordsAddress(filed))
+        Preferences.setPlainWordsModel(filed.model)
+        Preferences.setPlainWordsFound(label: label)
+        SettingsPlainWords.changed()
+        return true
+    }
+
     static func fill(_ page: UnsafeMutablePointer<GtkWidget>, _ context: SettingsContext) {
         let panel = YourModelPanel()
         SettingsRows.keep(panel, alive: page)
@@ -229,13 +243,7 @@ final class YourModelPanel: @unchecked Sendable {
 
     private func choose(_ candidate: YourModelCandidate, byHand: Bool) {
         YourModelStore.choose(candidate, byHand: byHand)
-        if Preferences.plainWords, Preferences.plainWordsFound || Preferences.plainWordsAddress.isEmpty,
-            let filed = YourModelStore.current(), YourModelStore.isPrivate(filed)
-        {
-            Preferences.setPlainWordsAddress(YourModelStore.plainWordsAddress(filed))
-            Preferences.setPlainWordsModel(filed.model)
-            Preferences.setPlainWordsFound(label: candidate.label)
-            SettingsPlainWords.changed()
+        if let filed = YourModelStore.current(), SettingsYourModelPage.followPlainWords(filed, label: candidate.label) {
             plainWords?.opened()
         }
         showFiled(YourModelStore.current() ?? candidate.helper(chosenByHand: byHand), candidate: candidate)

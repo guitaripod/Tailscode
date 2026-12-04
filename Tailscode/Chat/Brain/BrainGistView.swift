@@ -11,6 +11,10 @@ final class BrainGistView: UIView {
     var onSteps: (() -> Void)?
 
     private var pane: NeuralGistPane?
+    private var invites = false
+    private var inviteRect = CGRect.zero
+    private let inviteGo = UIButton(type: .system)
+    private let inviteLater = UIButton(type: .system)
     private var sentence: NSAttributedString?
     private var sentenceRect = CGRect.zero
     private var railRect = CGRect.zero
@@ -22,6 +26,8 @@ final class BrainGistView: UIView {
     static let rowHeight: CGFloat = 34
     static let sideInset: CGFloat = 14
     private static let titleHeight: CGFloat = 20
+    private static let inviteHeight: CGFloat = 52
+    private static let inviteGap: CGFloat = 12
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -29,6 +35,7 @@ final class BrainGistView: UIView {
         isOpaque = false
         contentMode = .redraw
         isAccessibilityElement = false
+        buildInvite()
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self, UITraitPreferredContentSizeCategory.self]) {
             (view: BrainGistView, _) in
             view.setNeedsLayout()
@@ -71,14 +78,51 @@ final class BrainGistView: UIView {
         let text = sentenceText(pane, fallback: fallback)
         guard text.length > 0 else { return titleHeight + 22 + CGFloat(max(pane.rows.count, 3)) * rowHeight + 14 }
         let rows = pane.isWriting ? 3 : pane.rows.count
-        return 6 + titleHeight + 4 + sentenceHeight(text, width: inner) + 8 + 22 + CGFloat(rows) * rowHeight + 6
+        let invite = NeuralGistInvite.shows(for: pane) ? inviteGap + inviteHeight : 0
+        return 6 + titleHeight + 4 + sentenceHeight(text, width: inner) + 8 + 22 + CGFloat(rows) * rowHeight + invite + 6
     }
 
     func show(pane next: NeuralGistPane, fallback: String) {
         pane = next
+        invites = NeuralGistInvite.shows(for: next)
+        inviteGo.isHidden = !invites
+        inviteLater.isHidden = !invites
         sentence = Self.sentenceText(next, fallback: fallback)
         setNeedsLayout()
         setNeedsDisplay()
+    }
+
+    /// The offer an outline ends with while no model is the person's: set one up, or not now.
+    private func buildInvite() {
+        var go = UIButton.Configuration.filled()
+        go.cornerStyle = .capsule
+        go.baseBackgroundColor = Theme.Color.special.withAlphaComponent(0.18)
+        go.baseForegroundColor = Theme.Color.special
+        go.title = YourModelSetupWords.inviteAction
+        go.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
+            var attributes = $0
+            attributes.font = Theme.Ramp.font(.control)
+            return attributes
+        }
+        inviteGo.configuration = go
+        var later = UIButton.Configuration.plain()
+        later.baseForegroundColor = Theme.Color.secondaryLabel
+        later.title = YourModelSetupWords.inviteDismiss
+        later.titleTextAttributesTransformer = go.titleTextAttributesTransformer
+        inviteLater.configuration = later
+        inviteGo.accessibilityHint = YourModelSetupWords.inviteBody
+        inviteGo.addAction(UIAction { _ in
+            Theme.Haptics.tap()
+            YourModelSetupViewController.present()
+        }, for: .touchUpInside)
+        inviteLater.addAction(UIAction { _ in
+            Theme.Haptics.selection()
+            NeuralGistInvite.decline()
+        }, for: .touchUpInside)
+        for button in [inviteGo, inviteLater] {
+            button.isHidden = true
+            addSubview(button)
+        }
     }
 
     override func layoutSubviews() {
@@ -103,7 +147,39 @@ final class BrainGistView: UIView {
             rowRects.append(CGRect(x: 0, y: y, width: bounds.width, height: Self.rowHeight))
             y += Self.rowHeight
         }
+        layoutInvite(y: y + Self.inviteGap, inset: inset, inner: inner)
         rebuildElements()
+    }
+
+    /// The offer under the stages: its words on the left, its two presses at the right end.
+    private func layoutInvite(y: CGFloat, inset: CGFloat, inner: CGFloat) {
+        guard invites else {
+            inviteRect = .zero
+            return
+        }
+        inviteRect = CGRect(x: inset, y: y, width: inner, height: Self.inviteHeight)
+        let later = inviteLater.sizeThatFits(CGSize(width: inner, height: 44))
+        let go = inviteGo.sizeThatFits(CGSize(width: inner, height: 44))
+        inviteLater.frame = CGRect(
+            x: inviteRect.maxX - 4 - later.width, y: inviteRect.midY - 22, width: later.width, height: 44)
+        inviteGo.frame = CGRect(
+            x: inviteLater.frame.minX - 2 - go.width, y: inviteRect.midY - go.height / 2, width: go.width, height: go.height)
+    }
+
+    private func drawInvite() {
+        guard invites, !inviteRect.isEmpty else { return }
+        let shape = UIBezierPath(roundedRect: inviteRect.insetBy(dx: 0.5, dy: 0.5), cornerRadius: 12)
+        Theme.Color.special.withAlphaComponent(0.08).setFill()
+        shape.fill()
+        Theme.Color.special.withAlphaComponent(0.28).setStroke()
+        shape.lineWidth = 1
+        shape.stroke()
+        let mid = inviteRect.midY
+        let x = inviteRect.minX + 12
+        let markWidth = drawLine(NeuralGistWords.mark, .rowTitleStrong, Theme.Color.special, x: x, midY: mid, maxWidth: 30)
+        _ = drawLine(
+            YourModelSetupWords.inviteTitle, .rowTitle, Theme.Color.label, x: x + markWidth + 8, midY: mid,
+            maxWidth: max(inviteGo.frame.minX - x - markWidth - 16, 40))
     }
 
     private func rebuildElements() {
@@ -138,7 +214,11 @@ final class BrainGistView: UIView {
     }
 
     override var accessibilityElements: [Any]? {
-        get { elements }
+        get {
+            guard invites else { return elements }
+            inviteGo.accessibilityLabel = YourModelSetupWords.inviteTitle + ". " + YourModelSetupWords.inviteAction
+            return elements + [inviteGo, inviteLater]
+        }
         set {}
     }
 
@@ -180,6 +260,7 @@ final class BrainGistView: UIView {
         sentence.draw(
             with: sentenceRect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: nil)
         drawRail(pane)
+        drawInvite()
         if pane.isWriting {
             for (index, row) in rowRects.enumerated() {
                 Theme.Color.secondaryLabel.withAlphaComponent(0.16).setFill()

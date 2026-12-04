@@ -133,6 +133,8 @@ final class SettingsViewController: UIViewController {
                 navigationController?.pushViewController(HapticsViewController(), animated: false)
             case "yourModel":
                 navigationController?.pushViewController(YourModelViewController(), animated: false)
+            case "yourModelSetup":
+                YourModelSetupViewController.present()
             case "updates":
                 navigationController?.pushViewController(
                     UpdateCenterViewController(), animated: false)

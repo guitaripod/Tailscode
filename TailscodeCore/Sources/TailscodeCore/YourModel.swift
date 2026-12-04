@@ -121,9 +121,10 @@ public enum YourModelSurvey {
     }
 
     /// Every server that answered, in the places' order and each port's, with the same server
-    /// reached by two names (this device and its tailnet name) kept once, under the first.
+    /// reached by two names (this device and its tailnet name) kept once, under the first. An
+    /// Ollama that holds no model is kept only when asked for, by a setup that can fetch one.
     public static func survey(
-        _ places: [Place], session: URLSession = .shared
+        _ places: [Place], session: URLSession = .shared, keepsEmptyOllama: Bool = false
     ) async -> [YourModelServer] {
         let doors = places.flatMap { place in ports.map { (place, $0) } }
         let found = await withTaskGroup(of: (Int, YourModelServer?).self) { group in
@@ -134,7 +135,10 @@ public enum YourModelSurvey {
             }
             var answered: [(Int, YourModelServer)] = []
             for await (index, server) in group {
-                if let server, !server.models.isEmpty { answered.append((index, server)) }
+                guard let server else { continue }
+                if !server.models.isEmpty || (keepsEmptyOllama && server.software == PlainModelScout.Kind.ollama.title) {
+                    answered.append((index, server))
+                }
             }
             return answered.sorted { $0.0 < $1.0 }.map(\.1)
         }
@@ -146,9 +150,19 @@ public enum YourModelSurvey {
         var seen = Set<String>()
         return servers.filter { server in
             let port = URLComponents(string: server.address)?.port ?? 0
-            let print = "\(port)|" + server.models.map(\.model).sorted().joined(separator: ",")
+            let print = "\(port)|\(server.software ?? "")|" + server.models.map(\.model).sorted().joined(separator: ",")
             return seen.insert(print).inserted
         }
+    }
+
+    /// One server at an address a person typed or a setup already found, read the way a survey
+    /// reads each door.
+    public static func server(at address: String, session: URLSession = .shared) async -> YourModelServer? {
+        guard let parts = URLComponents(string: address), let host = parts.host else { return nil }
+        let port = parts.port ?? (parts.scheme == "https" ? 443 : 80)
+        let base = address.hasSuffix("/") ? String(address.dropLast()) : address
+        return await server(
+            base: base, port: port, machine: machineName(host), session: session)
     }
 
     /// Everything one door says: its list, and the document that says what is in memory for the
@@ -157,7 +171,12 @@ public enum YourModelSurvey {
         host: String, port: Int, machine: String, session: URLSession
     ) async -> YourModelServer? {
         let bracketed = host.contains(":") && !host.hasPrefix("[") ? "[\(host)]" : host
-        let base = "http://\(bracketed):\(port)"
+        return await server(base: "http://\(bracketed):\(port)", port: port, machine: machine, session: session)
+    }
+
+    private static func server(
+        base: String, port: Int, machine: String, session: URLSession
+    ) async -> YourModelServer? {
         guard let listing = await fetch(base + "/v1/models", session: session) else { return nil }
         let software = software(of: listing, port: port)
         var memory = Memory()
@@ -177,7 +196,12 @@ public enum YourModelSurvey {
         default:
             break
         }
-        return read(listing: listing, address: base, machine: machine, software: software, memory: memory)
+        if let found = read(listing: listing, address: base, machine: machine, software: software, memory: memory) {
+            return found
+        }
+        guard software == PlainModelScout.Kind.ollama.title, await fetch(base + "/api/version", session: session) != nil
+        else { return nil }
+        return YourModelServer(address: base, software: software, machine: machine, models: [])
     }
 
     /// What a server says is in memory, read from its own document.
@@ -390,6 +414,7 @@ public enum YourModelProving {
             "temperature": 0.3, "max_tokens": 120, "stream": true,
             "stream_options": ["include_usage": true],
             "chat_template_kwargs": ["enable_thinking": false],
+            "reasoning_effort": "none",
         ]
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
@@ -414,7 +439,6 @@ public enum YourModelProving {
         let written = ImageGenBrief.stripThinking(text).trimmingCharacters(in: .whitespacesAndNewlines)
         guard let firstAt, !written.isEmpty else { throw ImageGenEnhancer.Failure.unreadable }
         return YourModelProof(
-            "reasoning_effort": "none",
             firstWord: firstAt.timeIntervalSince(started),
             perSecond: rate(pieces: counted.tokens ?? pieces, from: firstAt, to: finished), text: written)
     }
@@ -479,7 +503,7 @@ public enum YourModelAgents {
 public enum YourModelGetOne {
     public static var brief: String {
         Localized.text(
-            "Set up a small local language model on this machine for Tailscode to use. First check whether a model server is already running here (Ollama on port 11434, llama-swap, llama.cpp, LM Studio or vLLM) and, if one is, tell me which models it has instead of installing anything. Otherwise install Ollama the way this system usually installs software, pull a current instruct model from its library that suits this machine's memory (about 4 billion parameters, or 12 to 14 billion with 24 GB of GPU memory or more), preferring one that answers without a thinking phase, check that http://127.0.0.1:11434/v1/models lists it, and tell me its name. Ask me before anything needs administrator rights."
+            "Set up a small local language model on this machine for Tailscode to use. First check whether a model server is already running here (Ollama on port 11434, llama-swap, llama.cpp, LM Studio or vLLM) and, if one is, tell me which models it has instead of installing anything. Otherwise install Ollama the way this system usually installs software, pull qwen3.5:4b from its library (or a 9 to 14 billion parameter instruct model with 24 GB of GPU memory or more), check that http://127.0.0.1:11434/v1/models lists it, and tell me its name. Ask me before anything needs administrator rights."
         )
     }
 }

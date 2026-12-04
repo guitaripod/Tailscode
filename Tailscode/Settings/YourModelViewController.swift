@@ -703,7 +703,7 @@ final class YourModelViewController: UIViewController {
 
 /// One model in the list: its name and what it is on the left, a mark on the right that says
 /// whether it is the one in use. A press chooses it.
-private final class YourModelRow: UIControl {
+final class YourModelRow: UIControl {
     init(title: String, detail: String, chosen: Bool) {
         super.init(frame: .zero)
         let name = UILabel()

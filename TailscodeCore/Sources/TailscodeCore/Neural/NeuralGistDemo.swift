@@ -65,6 +65,9 @@ public enum NeuralGistSample {
         NeuralTurns.partition(messages: NeuralDemo.turn(), running: false).last.map { NeuralBrainModel(turn: $0) }
     }
 
+    /// How many steps the film turn has, which is what the model reads when it is shown.
+    public static var stepCount: Int { model()?.steps.count ?? 0 }
+
     /// The film turn as the rules say it: "Ran 18 commands, read 3 files, edited 2 files."
     public static var rulesWords: String {
         guard let model = model() else { return "" }

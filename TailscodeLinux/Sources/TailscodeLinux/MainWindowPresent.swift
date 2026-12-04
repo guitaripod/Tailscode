@@ -170,6 +170,13 @@ extension MainWindow {
         SettingsYourModelPage.open = { [weak self] in
             Gtk.onMain { [weak self] in self?.presentSettings(page: .yourModel) }
         }
+        SettingsYourModelPage.askAgent = { [weak self] profile, draft in
+            Gtk.onMain { [weak self] in
+                guard let self else { return }
+                self.createChat(on: profile, directory: nil, carrying: CarryPlan(brief: nil, draft: draft))
+                if let window = self.window { gtk_window_present(ptr(window)) }
+            }
+        }
         Soak.watchFrames(of: window)
     }
 

@@ -283,6 +283,7 @@ enum ParityManifest {
         case .chatDensity: return .implemented("ChatSpacing")
         case .neuralTrace: return .implemented("NeuralBrainCell")
         case .megatronInShort: return .implemented("BrainGistView")
+        case .yourModelSetup: return .implemented("YourModelSetupViewController")
         case .localCurrency: return .implemented("chooseCurrency")
         case .proUnlock: return .implemented("ProAccess")
         case .proInvitation: return .implemented("ProInvitationCell")

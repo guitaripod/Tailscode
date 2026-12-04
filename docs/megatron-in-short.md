@@ -138,6 +138,39 @@ The iPad holds 120 frames a second with thirty tellings landing while it scrolls
 
 Not built: the iPad's open Megatron has no cover (its account is the phone's sheet at a desk's width, and the telling was built for the phone's list and the desk's pane); its cards say the turn in short.
 
+## 6e. The smallest model that tells it, and setting one up from the outline (2026-12-04, sixth ask)
+
+Asked for: "what's the smallest llm that can run Tailscode's Megatron summarizer well?", then "for users who haven't configured one, make a cta in megatron that opens a really helpful and easy to use setup wizard where the user only has to click through it but can customize if they want a little or go full manual."
+
+**The measurement.** 22 real asks (eleven turns from this machine's own conversations, each asked as running and as done, two in Finnish) were dumped from `NeuralGistAsk` and sent twice to each model on llama-server with the app's own body. Every answer was read by `NeuralGistAsk.read` and graded on what a person sees: the JSON shape, the last stage ending on the last step, stages that rise, sentence length, past tense in a done stage and present in the last one, the language asked for, and code or numbers in the words.
+
+| Model | Usable of 44 | Clean | Ends on the last step | Median |
+| --- | --- | --- | --- | --- |
+| Qwen3.5 4B | 44 | 29 | 40 | 1.7 s |
+| Gemma 4 E4B | 42 | 27 | 40 | 4.0 s |
+| Qwen3 4B 2507 | 44 | 18 | 39 | 1.9 s |
+| Gemma 4 E2B | 44 | 17 | 37 | 1.8 s |
+| Qwen3.5 9B | 44 | 13 | 44 | 3.4 s |
+| Ministral 3 8B | 44 | 13 | 41 | 4.1 s |
+| Qwen3.5 2B | 28 | 4 | 19 | 1.7 s |
+| LFM2.5 1.2B | 44 | 0 | 0 | 0.4 s |
+
+Qwen3.5 4B (Q4_K_M, 3.3 GB from Ollama's library) is the smallest that tells a turn well; every model under about 4 billion parameters ends its stages on the wrong step or mixes tenses often enough that the outline reads better. Pennyroyal (27B) is the ceiling. The setup recommends and fetches Qwen3.5 4B, and marks a model under 3.5 billion parameters as one that often tells a turn wrong (`YourModelSetup.smallestThatTells`).
+
+**Two traps in Ollama.** Its `/v1` route ignores `chat_template_kwargs`, so a Qwen3.5 thought until `max_tokens` ran out and answered nothing; every ask now also sends `"reasoning_effort": "none"`, which Ollama, llama.cpp, SGLang and current vLLM honour (1.0 s and valid JSON where it had been 5 s and empty). And on a GPU under 24 GB Ollama gives a model 4096 tokens of context, which the longest turns overrun; it says so with "longer than the context length", which `NeuralGistTooLong` already reads, so the desk halves the log and asks again (the longest turn fits at 3078 tokens).
+
+**The offer.** An outline drawn because no model is the person's ends with one line (`NeuralGistInvite`): "Have your own model tell it", Set up… and Not now. It shows only while nothing is filed, the switch is on, the person has not said not now and the desk is not muted for a check; Not now is remembered and taking the setup to its end settles it.
+
+**The setup** (`YourModelSetup`, Find › Try › Use) is one state drawn by each client: a GTK dialog on Linux, a sheet on the Mac, a sheet of pages on the phone and iPad.
+
+- *Find* looks on this device and every server's machine at once and lands on the model the person already keeps warm, saying why (`YourModelPick`). One press takes it; Choose another opens the whole list; Type an address goes manual.
+- Where nothing answers it offers the roads to one: an agent on one of their servers sets one up (a new chat with the ask written out, unsent), an Ollama that is running but holds nothing worth using fetches Qwen3.5 4B with its progress in bytes (`OllamaPull`, Ollama's own pull route), Ollama's download page where there is none, or an address by hand. Nothing tells a person to open a terminal.
+- *Manual* takes any address on this device or their own network (`YourModelSetup.base` adds the scheme and Ollama's port, strips `/v1`, refuses anything public), lists what its server has, and takes a typed name where the server lists nothing.
+- *Try* has the chosen model tell the demo film turn (29 steps) and shows the telling and how long it took, beside the three uses it will be filed for (in short, the Studio's briefs, finding a commit's chat), each on unless turned off.
+- *Use* files it: the model the setup chose is filed as found, so a better one kept warm later replaces it; one the person picked is kept.
+
+Live against Ollama 0.13 with qwen3.5:4b: found, chosen and told in 0.4 s, again in 0.3 s.
+
 ## 7. What this leaves room for
 
 The head's window is a stage with a character in it; the telling is what the character says. When a 3D model stands there with a name the person gave it, the sentence is its speech, the stages are its journey, the byline is its name, and `NeuralGistPane` already hands a client all three as plain values. Nothing here knows the head is a head.

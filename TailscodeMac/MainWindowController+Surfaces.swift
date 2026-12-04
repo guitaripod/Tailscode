@@ -29,6 +29,7 @@ extension MainWindowController {
             sidebar.stageShipped(
                 parts.count > 1 ? ShippedDemo.State(rawValue: parts[1]) ?? .plain : .plain)
         case "updates": presentUpdates()
+        case "model-setup": YourModelSetupSheet.present(on: window)
         case "preferences", "prefs":
             presentPreferences(page: parts.count > 1 ? PreferencesWindow.page(named: parts[1]) : nil)
         case "typesize", "type": presentPreferences(typeSize: true)

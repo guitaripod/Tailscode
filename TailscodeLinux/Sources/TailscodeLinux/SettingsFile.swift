@@ -41,7 +41,7 @@ enum SettingsFile {
         "tailscode.slash.recents", "tailscode.forge.", "tailscode.image.", "tailscode.usageWindow",
         "tailscode.shareCardStyle", "tailscode.shareModules", "tailscode.shareFormat", "tailscode.shareMoney", "tailscode.brainShareLook", "tailscode.quotaBoard", "tailscode.chatDensity", "tailscode.activityStyle", "tailscode.beta.seen.",
         "tailscode.preview.", "tailscode.worldClock", "tailscode.notify.", "tailscode.agentNews.",
-        "tailscode.money.", "tailscode.neural.listStart",
+        "tailscode.money.", "tailscode.neural.listStart", "tailscode.shipped.",
     ]
 
     /// Long enough to take a burst of changes (a divider dragged, a pane split and resized) as one

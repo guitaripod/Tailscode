@@ -667330,107 +667330,6 @@
         }
       }
     },
-    "Set up a small local language model on this machine for Tailscode to use. First check whether a model server is already running here (Ollama on port 11434, llama-swap, llama.cpp, LM Studio or vLLM) and, if one is, tell me which models it has instead of installing anything. Otherwise install Ollama the way this system usually installs software, pull a current instruct model from its library that suits this machine's memory (about 4 billion parameters, or 12 to 14 billion with 24 GB of GPU memory or more), preferring one that answers without a thinking phase, check that http://127.0.0.1:11434/v1/models lists it, and tell me its name. Ask me before anything needs administrator rights.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set up a small local language model on this machine for Tailscode to use. First check whether a model server is already running here (Ollama on port 11434, llama-swap, llama.cpp, LM Studio or vLLM) and, if one is, tell me which models it has instead of installing anything. Otherwise install Ollama the way this system usually installs software, pull a current instruct model from its library that suits this machine's memory (about 4 billion parameters, or 12 to 14 billion with 24 GB of GPU memory or more), preferring one that answers without a thinking phase, check that http://127.0.0.1:11434/v1/models lists it, and tell me its name. Ask me before anything needs administrator rights."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Konfigurer en lille lokal sprogmodel på denne maskine, som Tailscode kan bruge. Tjek først, om en modelserver allerede kører her (Ollama på port 11434, llama-swap, llama.cpp, LM Studio eller vLLM), og hvis den gør, så fortæl mig hvilke modeller den har i stedet for at installere noget. Ellers installer Ollama på den måde, systemet normalt installerer software, hent en aktuel instruct-model fra dets bibliotek, der passer til denne maskines hukommelse (cirka 4 milliarder parametre, eller 12 til 14 milliarder med 24 GB GPU-hukommelse eller mere), foretræk en, der svarer uden en tænkefase, tjek at http://127.0.0.1:11434/v1/models lister den, og fortæl mig dens navn. Spørg mig, før noget kræver administratorrettigheder."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Richte auf diesem Rechner ein kleines lokales Sprachmodell ein, das Tailscode nutzen kann. Prüfe zuerst, ob hier bereits ein Modellserver läuft (Ollama auf Port 11434, llama-swap, llama.cpp, LM Studio oder vLLM). Falls ja, sag mir, welche Modelle er hat, statt etwas zu installieren. Andernfalls installiere Ollama so, wie das System üblicherweise Software installiert, und lade ein aktuelles Instruct-Modell aus dessen Bibliothek, das zum Speicher dieses Rechners passt (etwa 4 Milliarden Parameter oder 12 bis 14 Milliarden mit 24 GB GPU-Speicher oder mehr). Bevorzuge eines, das ohne Denkphase antwortet. Prüfe, ob http://127.0.0.1:11434/v1/models es auflistet, und sag mir seinen Namen. Frag mich, bevor etwas Administratorrechte braucht."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configura en esta máquina un pequeño modelo de lenguaje local para que Tailscode lo use. Primero comprueba si ya hay un servidor de modelos en marcha aquí (Ollama en el puerto 11434, llama-swap, llama.cpp, LM Studio o vLLM) y, si lo hay, dime qué modelos tiene en lugar de instalar nada. Si no, instala Ollama de la forma en que este sistema suele instalar software, descarga un modelo instruct actual de su biblioteca que se ajuste a la memoria de esta máquina (unos 4 000 millones de parámetros, o 12 a 14 000 millones con 24 GB de memoria de GPU o más), prefiriendo uno que responda sin una fase de razonamiento, comprueba que http://127.0.0.1:11434/v1/models lo liste y dime su nombre. Pregúntame antes de cualquier cosa que necesite derechos de administrador."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Asenna tälle koneelle pieni paikallinen kielimalli, jota Tailscode voi käyttää. Tarkista ensin, onko täällä jo käynnissä mallipalvelin (Ollama portissa 11434, llama-swap, llama.cpp, LM Studio tai vLLM). Jos on, kerro minulle, mitä malleja sillä on, äläkä asenna mitään. Muuten asenna Ollama sillä tavalla, jolla tämä järjestelmä yleensä asentaa ohjelmistoja, hae sen kirjastosta ajantasainen instruct-malli, joka sopii tämän koneen muistiin (noin 4 miljardia parametria tai 12–14 miljardia, jos GPU-muistia on 24 GB tai enemmän), suosi mallia, joka vastaa ilman ajatteluvaihetta, tarkista että http://127.0.0.1:11434/v1/models listaa sen ja kerro minulle sen nimi. Kysy minulta ennen kuin mikään vaatii järjestelmänvalvojan oikeudet."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installe sur cette machine un petit modèle de langage local que Tailscode pourra utiliser. Vérifie d'abord si un serveur de modèles tourne déjà ici (Ollama sur le port 11434, llama-swap, llama.cpp, LM Studio ou vLLM) et, si c'est le cas, dis-moi quels modèles il propose au lieu d'installer quoi que ce soit. Sinon, installe Ollama de la façon dont ce système installe habituellement les logiciels, récupère un modèle instruct récent de sa bibliothèque adapté à la mémoire de cette machine (environ 4 milliards de paramètres, ou 12 à 14 milliards avec 24 Go de mémoire GPU ou plus), en privilégiant un modèle qui répond sans phase de réflexion, vérifie que http://127.0.0.1:11434/v1/models le liste et dis-moi son nom. Demande-moi avant toute action qui nécessite des droits administrateur."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Settu upp lítið staðbundið tungumálalíkan á þessari vél fyrir Tailscode til að nota. Athugaðu fyrst hvort þjónn fyrir líkön er þegar í gangi hér (Ollama á porti 11434, llama-swap, llama.cpp, LM Studio eða vLLM) og ef svo er, segðu mér hvaða líkön hann hefur í stað þess að setja nokkuð upp. Annars settu upp Ollama á þann hátt sem kerfið venjulega setur upp hugbúnað, sæktu nýlegt instruct-líkan úr safni þess sem hentar minni vélarinnar (um 4 milljarða breytna, eða 12 til 14 milljarða með 24 GB eða meira af GPU-minni), veldu helst líkan sem svarar án hugsunarfasa, athugaðu hvort http://127.0.0.1:11434/v1/models skráir það og segðu mér nafnið þess. Spurðu mig áður en nokkuð krefst stjórnandaréttinda."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installa su questa macchina un piccolo modello linguistico locale da usare con Tailscode. Prima verifica se su questa macchina è già in esecuzione un server di modelli (Ollama sulla porta 11434, llama-swap, llama.cpp, LM Studio o vLLM) e, se c'è, dimmi quali modelli ha invece di installare qualcosa. Altrimenti installa Ollama nel modo in cui questo sistema installa di solito il software, scarica un modello instruct recente dalla sua libreria adatto alla memoria di questa macchina (circa 4 miliardi di parametri, oppure 12 o 14 miliardi con 24 GB di memoria GPU o più), preferendo uno che risponde senza una fase di ragionamento, verifica che http://127.0.0.1:11434/v1/models lo elenchi e dimmi il suo nome. Chiedimi prima di qualsiasi cosa che richieda i diritti di amministratore."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このマシンで Tailscode が使う小さなローカル言語モデルを設定してください。まず、モデルサーバー（ポート11434の Ollama、llama-swap、llama.cpp、LM Studio、vLLM）がすでに動いているか確認してください。動いていれば何もインストールせず、そのサーバーにあるモデルを教えてください。動いていなければ、このシステムで通常ソフトウェアをインストールする方法で Ollama をインストールし、このマシンのメモリに合う最新の instruct モデルをライブラリから取得してください（約40億パラメータ、または GPU メモリが24 GB以上あれば120億〜140億パラメータ）。思考フェーズなしで応答するモデルを優先してください。http://127.0.0.1:11434/v1/models に一覧が表示されることを確認し、そのモデルの名前を教えてください。管理者権限が必要な操作は、実行前に私に確認してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 컴퓨터에 Tailscode가 사용할 작은 로컬 언어 모델을 설정해 주세요. 먼저 여기서 모델 서버(포트 11434의 Ollama, llama-swap, llama.cpp, LM Studio 또는 vLLM)가 이미 실행 중인지 확인하고, 실행 중이라면 아무것도 설치하지 말고 그 서버가 가진 모델을 알려 주세요. 그렇지 않다면 이 시스템에서 보통 소프트웨어를 설치하는 방식으로 Ollama를 설치하고, 이 컴퓨터의 메모리에 맞는 최신 instruct 모델을 라이브러리에서 받아 주세요(약 40억 파라미터, 또는 GPU 메모리가 24GB 이상이면 120억~140억 파라미터). 생각하는 단계 없이 답하는 모델을 우선하세요. http://127.0.0.1:11434/v1/models 에 그 모델이 나열되는지 확인하고 모델 이름을 알려 주세요. 관리자 권한이 필요한 작업은 실행하기 전에 저에게 물어보세요."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sett opp en liten lokal språkmodell på denne maskinen som Tailscode kan bruke. Sjekk først om en modellserver allerede kjører her (Ollama på port 11434, llama-swap, llama.cpp, LM Studio eller vLLM), og hvis den gjør det, fortell meg hvilke modeller den har i stedet for å installere noe. Ellers installer Ollama på den måten dette systemet vanligvis installerer programvare, hent en aktuell instruct-modell fra biblioteket som passer til minnet på denne maskinen (omtrent 4 milliarder parametere, eller 12 til 14 milliarder med 24 GB GPU-minne eller mer), foretrekk en som svarer uten en tenkefase, sjekk at http://127.0.0.1:11434/v1/models lister den, og fortell meg navnet. Spør meg før noe krever administratorrettigheter."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skonfiguruj na tym komputerze mały lokalny model językowy, z którego Tailscode będzie mógł korzystać. Najpierw sprawdź, czy serwer modeli już tu działa (Ollama na porcie 11434, llama-swap, llama.cpp, LM Studio lub vLLM), a jeśli tak, powiedz mi, jakie modele ma, zamiast cokolwiek instalować. W przeciwnym razie zainstaluj Ollamę tak, jak ten system zwykle instaluje oprogramowanie, pobierz aktualny model instruct z jego biblioteki, dopasowany do pamięci tego komputera (około 4 miliardów parametrów, albo 12 do 14 miliardów przy 24 GB pamięci GPU lub więcej), preferując model, który odpowiada bez fazy myślenia, sprawdź, czy http://127.0.0.1:11434/v1/models go wymienia, i podaj mi jego nazwę. Zapytaj mnie, zanim cokolwiek będzie wymagać uprawnień administratora."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configure neste computador um pequeno modelo de linguagem local para o Tailscode usar. Primeiro verifique se já há um servidor de modelos rodando aqui (Ollama na porta 11434, llama-swap, llama.cpp, LM Studio ou vLLM) e, se houver, me diga quais modelos ele tem em vez de instalar qualquer coisa. Caso contrário, instale o Ollama do jeito que este sistema costuma instalar software, baixe um modelo instruct atual da biblioteca dele que caiba na memória desta máquina (cerca de 4 bilhões de parâmetros, ou 12 a 14 bilhões com 24 GB de memória de GPU ou mais), dando preferência a um que responda sem uma fase de raciocínio, confirme que http://127.0.0.1:11434/v1/models o lista e me diga o nome dele. Pergunte antes de qualquer coisa que precise de privilégios de administrador."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ställ in en liten lokal språkmodell på den här datorn som Tailscode kan använda. Kontrollera först om en modellserver redan körs här (Ollama på port 11434, llama-swap, llama.cpp, LM Studio eller vLLM), och om den gör det, berätta för mig vilka modeller den har i stället för att installera något. Annars installera Ollama på det sätt som systemet brukar installera programvara, hämta en aktuell instruct-modell från dess bibliotek som passar den här datorns minne (cirka 4 miljarder parametrar, eller 12 till 14 miljarder med 24 GB GPU-minne eller mer), föredra en som svarar utan en tankefas, kontrollera att http://127.0.0.1:11434/v1/models listar den och berätta dess namn. Fråga mig innan något kräver administratörsrättigheter."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请在这台机器上为 Tailscode 设置一个小型本地语言模型。先检查这里是否已经有模型服务在运行（端口 11434 上的 Ollama、llama-swap、llama.cpp、LM Studio 或 vLLM）；如果有，请告诉我它有哪些模型，而不是安装任何东西。否则，请按照本系统通常安装软件的方式安装 Ollama，从其库中拉取一个适合本机内存的最新 instruct 模型（约 40 亿参数；若有 24 GB 或以上显存，则选 120 到 140 亿参数），优先选择无需思考阶段即可回答的模型，确认 http://127.0.0.1:11434/v1/models 列出了它，并告诉我它的名称。任何需要管理员权限的操作，请先问我。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "請在這台機器上為 Tailscode 設定一個小型本機語言模型。先檢查這裡是否已有模型伺服器在執行（連接埠 11434 的 Ollama、llama-swap、llama.cpp、LM Studio 或 vLLM）；如果有，請告訴我它有哪些模型，而不是安裝任何東西。否則，請依照本系統通常安裝軟體的方式安裝 Ollama，從其程式庫取得一個適合本機記憶體的最新 instruct 模型（約 40 億參數；若有 24 GB 或以上的 GPU 記憶體，則選 120 到 140 億參數），優先選擇不需思考階段即可回答的模型，確認 http://127.0.0.1:11434/v1/models 列出了它，並告訴我它的名稱。任何需要系統管理員權限的操作，請先問我。"
-          }
-        }
-      }
-    },
     "Your model": {
       "extractionState": "manual",
       "localizations": {
@@ -700175,6 +700074,4551 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prófa á %@"
+          }
+        }
+      }
+    },
+    "%1$@ is reading a turn of %2$lld steps…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is reading a turn of %2$lld steps…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ liest einen Durchgang mit %2$lld Schritten…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ está leyendo un turno de %2$lld pasos…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ lit un tour de %2$lld étapes…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ sta leggendo un turno di %2$lld passaggi…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ が %2$lld 段階のターンを読んでいます…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@이(가) %2$lld단계의 턴을 읽는 중…"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ czyta turę z %2$lld krokami…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ está lendo um turno de %2$lld passos…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 正在阅读一轮 %2$lld 个步骤…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 正在閱讀一輪 %2$lld 個步驟…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ läser en tur med %2$lld steg…"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ læser en tur med %2$lld trin…"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ leser en tur med %2$lld steg…"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ lukee vuoroa, jossa on %2$lld vaihetta…"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ les umferð með %2$lld skrefum…"
+          }
+        }
+      }
+    },
+    "%1$@ of %2$@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ of %2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ von %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ de %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ sur %2$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ di %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ / %2$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ 중 %1$@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ z %2$@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ de %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ / %2$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ / %2$@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ av %2$@"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ af %2$@"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ av %2$@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ / %2$@"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ af %2$@"
+          }
+        }
+      }
+    },
+    "%@ did not answer with a telling. It may still be loading, or too small to follow the ask.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ did not answer with a telling. It may still be loading, or too small to follow the ask."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat keinen Kurzbericht geliefert. Vielleicht lädt es noch oder ist zu klein, um der Anfrage zu folgen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no respondió con un resumen. Puede que aún se esté cargando o que sea demasiado pequeño para seguir la petición."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n'a pas répondu par un résumé. Il est peut-être encore en cours de chargement, ou trop petit pour suivre la demande."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non ha risposto con un resoconto. Potrebbe essere ancora in caricamento o troppo piccolo per seguire la richiesta."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は要約で答えませんでした。まだ読み込み中か、依頼を理解するには小さすぎる可能性があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@이(가) 요약으로 답하지 않았습니다. 아직 로딩 중이거나 요청을 따라가기에는 너무 작을 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nie odpowiedział krótkim podsumowaniem. Może jeszcze się ładuje albo jest zbyt mały, by zrozumieć polecenie."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ não respondeu com um resumo. Pode ainda estar carregando ou ser pequeno demais para acompanhar o pedido."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 没有给出简短总结。它可能仍在加载，或者太小，无法理解这个请求。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 沒有給出簡短總結。它可能仍在載入，或者太小，無法理解這個要求。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ svarade inte med en kort sammanfattning. Den kanske fortfarande laddas, eller är för liten för att följa uppdraget."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ svarede ikke med en kort sammenfatning. Den indlæses måske stadig, eller også er den for lille til at følge opgaven."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ svarte ikke med en kort oppsummering. Den laster kanskje fortsatt, eller er for liten til å følge oppgaven."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ei vastannut lyhyellä yhteenvedolla. Se saattaa vielä latautua tai olla liian pieni seuraamaan pyyntöä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ svaraði ekki með stuttri samantekt. Það gæti verið enn að hlaðast eða of lítið til að fylgja beiðninni."
+          }
+        }
+      }
+    },
+    "%@ is your model": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is your model"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist dein Modell"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ es tu modelo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est ton modèle"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ è il tuo modello"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ はあなたのモデルです"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@은(는) 당신의 모델입니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ to twój model"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ é o seu modelo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 是你的模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 是你的模型"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ är din modell"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ er din model"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ er din modell"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ on oma mallisi"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ er þitt líkan"
+          }
+        }
+      }
+    },
+    "%lld models found": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld models found"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Modelle gefunden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld modelos encontrados"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld modèles trouvés"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld modelli trovati"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件のモデルが見つかりました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델 %lld개를 찾음"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "znaleziono modeli: %lld"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld modelos encontrados"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到 %lld 个模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到 %lld 個模型"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld modeller hittade"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld modeller fundet"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld modeller funnet"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mallia löydetty"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld líkön fundust"
+          }
+        }
+      }
+    },
+    "1 model found": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 model found"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Modell gefunden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 modelo encontrado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 modèle trouvé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 modello trovato"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデルが1件見つかりました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델 1개를 찾음"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "znaleziono 1 model"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 modelo encontrado"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到 1 个模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到 1 個模型"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 modell hittad"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 model fundet"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 modell funnet"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 malli löydetty"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 líkan fannst"
+          }
+        }
+      }
+    },
+    "A few words in the Studio become a full picture brief.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A few words in the Studio become a full picture brief."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein paar Wörter im Studio werden zu einem vollständigen Bildauftrag."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unas pocas palabras en Studio se convierten en un encargo de imagen completo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelques mots dans Studio deviennent un brief d'image complet."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poche parole in Studio diventano una descrizione completa dell'immagine."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio に数語入力すると、完全な画像の指示になります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio에 몇 단어를 입력하면 완전한 그림 지시문이 됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilka słów w Studio staje się pełnym opisem obrazu."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algumas palavras no Studio viram um briefing completo de imagem."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Studio 里输入几个词，就会变成完整的图片说明。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Studio 裡輸入幾個字，就會變成完整的圖片說明。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Några ord i Studio blir en komplett bildbeskrivning."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Få ord i Studio bliver til en fuld billedbeskrivelse."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Få ord i Studio blir til en fullstendig bildebeskrivelse."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muutama sana Studiossa muuttuu kokonaiseksi kuvaohjeeksi."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nokkur orð í Studio verða að heildstæðri myndlýsingu."
+          }
+        }
+      }
+    },
+    "A model at an address": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A model at an address"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Modell unter einer Adresse"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un modelo en una dirección"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un modèle à une adresse"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un modello a un indirizzo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アドレス指定のモデル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주소로 연결하는 모델"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model pod adresem"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um modelo em um endereço"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地址上的模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位址上的模型"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En modell på en adress"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En model på en adresse"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En modell på en adresse"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Malli osoitteessa"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Líkan á vistfangi"
+          }
+        }
+      }
+    },
+    "A model you run reads the agent's notes and says what the turn is for and how it went. Nothing leaves your machines.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A model you run reads the agent's notes and says what the turn is for and how it went. Nothing leaves your machines."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Modell, das du selbst betreibst, liest die Notizen des Agenten und sagt, wofür der Durchgang war und wie er verlief. Nichts verlässt deine Rechner."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un modelo que ejecutas lee las notas del agente y dice para qué sirve el turno y cómo fue. Nada sale de tus máquinas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un modèle que tu fais tourner lit les notes de l'agent et dit à quoi sert le tour et comment il s'est déroulé. Rien ne quitte tes machines."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un modello che esegui tu legge le note dell'agente e dice a cosa serviva il turno e com'è andata. Nulla lascia le tue macchine."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ご自分で動かすモデルがエージェントのメモを読み、そのターンが何のためで、どう進んだかを伝えます。内容はお使いのマシンの外に出ることはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "직접 실행하는 모델이 에이전트의 메모를 읽고, 그 턴이 무엇을 위한 것이었고 어떻게 진행됐는지 알려 줍니다. 아무것도 당신의 기기 밖으로 나가지 않습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model, który uruchamiasz, czyta notatki agenta i mówi, po co była tura i jak poszła. Nic nie opuszcza twoich maszyn."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um modelo que você roda lê as anotações do agente e diz para que serve um turno e como ele correu. Nada sai das suas máquinas."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你自己运行的模型会阅读代理的笔记，并说明这一轮工作的目的和进展。任何内容都不会离开你的机器。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你自己執行的模型會閱讀代理的筆記，並說明這一輪工作的目的和進展。任何內容都不會離開你的機器。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En modell du kör läser agentens anteckningar och säger vad turen var till för och hur den gick. Inget lämnar dina maskiner."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En model, du selv kører, læser agentens noter og siger, hvad turen var til for, og hvordan den gik. Intet forlader dine maskiner."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En modell du kjører leser agentens notater og sier hva runden var for og hvordan den gikk. Ingenting forlater maskinene dine."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Itse ajamasi malli lukee agentin muistiinpanot ja kertoo, mihin vuoro oli tarkoitettu ja miten se meni. Mikään ei poistu omilta tietokoneiltasi."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Líkan sem þú keyrir les minnispunkta umboðsins og segir til um hvers vegna umferðin var og hvernig hún gekk. Ekkert fer af vélunum þínum."
+          }
+        }
+      }
+    },
+    "Any OpenAI-compatible server on this device or your own network: Ollama, llama.cpp, LM Studio, vLLM, llama-swap and others.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Any OpenAI-compatible server on this device or your own network: Ollama, llama.cpp, LM Studio, vLLM, llama-swap and others."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder OpenAI-kompatible Server auf diesem Gerät oder in deinem eigenen Netzwerk: Ollama, llama.cpp, LM Studio, vLLM, llama-swap und andere."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cualquier servidor compatible con OpenAI en este dispositivo o en tu propia red: Ollama, llama.cpp, LM Studio, vLLM, llama-swap y otros."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout serveur compatible OpenAI sur cet appareil ou sur ton propre réseau : Ollama, llama.cpp, LM Studio, vLLM, llama-swap et d'autres."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualsiasi server compatibile con OpenAI su questo dispositivo o sulla tua rete: Ollama, llama.cpp, LM Studio, vLLM, llama-swap e altri."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスまたはご自身のネットワーク上にある、OpenAI 互換のサーバーすべて：Ollama、llama.cpp、LM Studio、vLLM、llama-swap など。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기나 내 네트워크에 있는 OpenAI 호환 서버 모두: Ollama, llama.cpp, LM Studio, vLLM, llama-swap 등."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dowolny serwer zgodny z OpenAI na tym urządzeniu lub w twojej sieci: Ollama, llama.cpp, LM Studio, vLLM, llama-swap i inne."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualquer servidor compatível com a OpenAI neste dispositivo ou na sua rede: Ollama, llama.cpp, LM Studio, vLLM, llama-swap e outros."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本设备或你自己网络上的任何 OpenAI 兼容服务器：Ollama、llama.cpp、LM Studio、vLLM、llama-swap 等。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本裝置或你自己網路上的任何 OpenAI 相容伺服器：Ollama、llama.cpp、LM Studio、vLLM、llama-swap 等。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valfri OpenAI-kompatibel server på den här enheten eller ditt eget nätverk: Ollama, llama.cpp, LM Studio, vLLM, llama-swap och andra."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enhver OpenAI-kompatibel server på denne enhed eller dit eget netværk: Ollama, llama.cpp, LM Studio, vLLM, llama-swap og andre."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enhver OpenAI-kompatibel server på denne enheten eller ditt eget nettverk: Ollama, llama.cpp, LM Studio, vLLM, llama-swap og andre."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikä tahansa OpenAI-yhteensopiva palvelin tällä laitteella tai omassa verkossasi: Ollama, llama.cpp, LM Studio, vLLM, llama-swap ja muut."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvaða OpenAI-samhæfður þjónn sem er á þessu tæki eða á þínu eigin neti: Ollama, llama.cpp, LM Studio, vLLM, llama-swap og fleiri."
+          }
+        }
+      }
+    },
+    "Asking every model server on %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking every model server on %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Modellserver auf %@ werden abgefragt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultando a cada servidor de modelos en %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrogation de chaque serveur de modèles sur %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrogo ogni server di modelli su %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 上のすべてのモデルサーバーに問い合わせています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@의 모든 모델 서버에 묻는 중입니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pytam każdy serwer modeli na %@."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultando todos os servidores de modelos em %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在询问 %@ 上的每个模型服务。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在詢問 %@ 上的每個模型伺服器。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frågar varje modellserver på %@."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spørger hver modelserver på %@."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spør hver modellserver på %@."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kysytään kaikilta mallipalvelimilta: %@."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spyr alla líkanaþjóna á %@."
+          }
+        }
+      }
+    },
+    "Asking it…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking it…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird angefragt…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preguntando…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrogation…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrogazione…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "問い合わせ中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "묻는 중…"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pytam…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultando…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在询问…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在詢問…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frågar…"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spørger…"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spør…"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kysytään…"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spyr…"
+          }
+        }
+      }
+    },
+    "Change it any time in Settings under Your model.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change it any time in Settings under Your model."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst es jederzeit in den Einstellungen unter Dein Modell ändern."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes cambiarlo en cualquier momento en Ajustes, en Tu modelo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu peux le changer à tout moment dans Réglages, sous Ton modèle."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puoi cambiarlo in qualsiasi momento in Impostazioni, alla voce Il tuo modello."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いつでも設定の「あなたのモデル」から変更できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정의 '내 모델'에서 언제든지 바꿀 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Możesz to zmienić w dowolnej chwili w Ustawieniach, w sekcji Twój model."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você pode mudar a qualquer momento em Ajustes, em Seu modelo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随时可以在“设置”的“你的模型”中更改。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隨時可以在「設定」的「你的模型」中更改。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kan ändra det när som helst under Inställningar, under Din modell."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kan skifte det når som helst under Indstillinger, under Din model."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kan endre det når som helst under Innstillinger, under Din modell."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voit vaihtaa sen milloin tahansa Asetuksissa kohdassa Oma mallisi."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þú getur breytt því hvenær sem er í Stillingum undir Þitt líkan."
+          }
+        }
+      }
+    },
+    "Checking the download…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the download…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download wird geprüft…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando la descarga…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification du téléchargement…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifica del download…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロードを確認中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다운로드 확인 중…"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie pobierania…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verificando o download…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查下载…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在檢查下載…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrollerar hämtningen…"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrollerer download…"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjekker nedlastingen…"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarkistetaan latausta…"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Athuga niðurhalið…"
+          }
+        }
+      }
+    },
+    "Choose another": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose another"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderes auswählen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir otro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En choisir un autre"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sceglinene un altro"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のものを選ぶ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 것 선택"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz inny"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolher outro"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择其他"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇其他"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj en annan"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vælg en anden"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velg en annen"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valitse toinen"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veldu annað"
+          }
+        }
+      }
+    },
+    "Fetch %@ into Ollama": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetch %@ into Ollama"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in Ollama abrufen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar %@ en Ollama"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Récupérer %@ dans Ollama"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scarica %@ in Ollama"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を Ollama に取得"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama에 %@ 가져오기"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobierz %@ do Ollamy"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar %@ no Ollama"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将 %@ 拉取到 Ollama"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將 %@ 拉取到 Ollama"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hämta %@ till Ollama"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hent %@ til Ollama"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hent %@ til Ollama"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hae %@ Ollamaan"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sækja %@ í Ollama"
+          }
+        }
+      }
+    },
+    "Finds the chat a commit came from when the clues alone cannot.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finds the chat a commit came from when the clues alone cannot."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Findet den Chat, aus dem ein Commit stammt, wenn die Hinweise allein nicht reichen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encuentra el chat del que procede un commit cuando las pistas por sí solas no bastan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trouve le chat d'où vient un commit quand les indices seuls ne suffisent pas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trova la chat da cui proviene un commit quando i soli indizi non bastano."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手がかりだけでは分からないとき、コミットの元になったチャットを探します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "단서만으로 찾을 수 없을 때, 커밋이 나온 채팅을 찾아 줍니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Znajduje czat, z którego pochodzi commit, gdy same wskazówki nie wystarczą."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encontra o chat de onde veio um commit quando só as pistas não bastam."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当线索本身不足以判断时，找出提交来自哪个对话。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當線索本身不足以判斷時，找出提交來自哪個對話。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hittar chatten en commit kom från när ledtrådarna inte räcker."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder chatten, en commit kommer fra, når ledetrådene alene ikke er nok."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finner chatten en commit kom fra når ledetrådene alene ikke strekker til."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löytää keskustelun, josta commit on peräisin, kun pelkät vihjeet eivät riitä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finnur spjallið sem commit kom úr þegar vísbendingarnar einar duga ekki."
+          }
+        }
+      }
+    },
+    "Get Ollama": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get Ollama"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama holen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtener Ollama"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtenir Ollama"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ottieni Ollama"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama を入手"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama 받기"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobierz Ollamę"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obter o Ollama"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "获取 Ollama"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取得 Ollama"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hämta Ollama"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hent Ollama"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hent Ollama"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hae Ollama"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sækja Ollama"
+          }
+        }
+      }
+    },
+    "Have your own model tell it": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Have your own model tell it"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass dein eigenes Modell den Durchgang zusammenfassen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja que tu propio modelo lo cuente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laisse ton propre modèle le raconter"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fai raccontare il turno al tuo modello"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分のモデルに説明させる"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 모델이 설명하게 하기"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niech twój własny model to opowie"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deixe seu próprio modelo contar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让你自己的模型来讲述"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓你自己的模型來說明"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låt din egen modell berätta det"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lad din egen model fortælle det"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La din egen modell fortelle det"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anna oman mallisi kertoa se"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Láttu þitt eigið líkan segja frá því"
+          }
+        }
+      }
+    },
+    "Here is a turn in its words": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Here is a turn in its words"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier ist ein Durchgang in seinen eigenen Worten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un turno, con sus propias palabras"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voici un tour dans ses mots"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ecco un turno con le sue parole"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そのターンを本人の言葉で"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그 턴을 본인의 말로"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oto tura w jego słowach"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eis um turno com as palavras dele"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以它的话来看这一轮"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以它的話來看這一輪"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Här är en tur i dess egna ord"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her er en tur med dens egne ord"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her er en tur i dens egne ord"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tässä vuoro sen omin sanoin"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hér er umferð í eigin orðum þess"
+          }
+        }
+      }
+    },
+    "Install Ollama yourself": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install Ollama yourself"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama selbst installieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instala Ollama tú mismo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installe Ollama toi-même"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installa Ollama da solo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama を自分で入れる"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama를 직접 설치"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zainstaluj Ollamę samodzielnie"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instale o Ollama você mesmo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自行安装 Ollama"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自行安裝 Ollama"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installera Ollama själv"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installér Ollama selv"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installer Ollama selv"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asenna Ollama itse"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settu upp Ollama sjálfur"
+          }
+        }
+      }
+    },
+    "It lists %lld models": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It lists %lld models"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es listet %lld Modelle auf"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lista %lld modelos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il en liste %lld modèles"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne elenca %lld modelli"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件のモデルを一覧表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델 %lld개를 나열함"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyświetla %lld modeli"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ele lista %lld modelos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它列出了 %lld 个模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它列出了 %lld 個模型"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den listar %lld modeller"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den viser %lld modeller"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den lister %lld modeller"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siinä on %lld mallia"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Það skráir %lld líkön"
+          }
+        }
+      }
+    },
+    "It lists 1 model": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It lists 1 model"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es listet 1 Modell auf"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lista 1 modelo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il en liste 1 modèle"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne elenca 1 modello"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 件のモデルを一覧表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델 1개를 나열함"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyświetla 1 model"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ele lista 1 modelo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它列出了 1 个模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它列出了 1 個模型"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den listar 1 modell"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den viser 1 model"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den lister 1 modell"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siinä on 1 malli"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Það skráir 1 líkan"
+          }
+        }
+      }
+    },
+    "Its name, or check to list them": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its name, or check to list them"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sein Name, oder prüfen, um sie aufzulisten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su nombre, o comprueba para listarlos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son nom, ou vérifie pour les lister"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il suo nome, o verifica per elencarli"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前、または一覧を取得するための確認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이름, 또는 확인해서 목록 보기"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jego nazwa albo sprawdź, by je wyświetlić"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O nome dele, ou verifique para listá-los"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其名称，或检查以列出它们"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其名稱，或檢查以列出它們"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dess namn, eller kontrollera för att lista dem"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dens navn, eller tjek for at liste dem"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navnet, eller sjekk for å liste dem"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sen nimi, tai tarkista listataksesi ne"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nafn þess, eða athugaðu til að skrá þau"
+          }
+        }
+      }
+    },
+    "Let an agent set one up": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let an agent set one up"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einen Agenten einrichten lassen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja que un agente lo configure"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laisse un agent en configurer un"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fai configurare un modello a un agente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントに設定させる"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트에게 설정 맡기기"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niech agent go skonfiguruje"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deixe um agente configurar um"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让代理来设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓代理來設定"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låt en agent sätta upp en"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lad en agent opsætte en"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La en agent sette opp én"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anna agentin määrittää yksi"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Láttu umboðsmann setja upp eitt"
+          }
+        }
+      }
+    },
+    "Load and use %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load and use %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ laden und verwenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargar y usar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charger et utiliser %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carica e usa %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を読み込んで使う"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 불러와서 사용"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wczytaj i użyj: %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carregar e usar %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加载并使用 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "載入並使用 %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladda och använd %@"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indlæs og brug %@"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last inn og bruk %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lataa ja käytä: %@"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlaða og nota %@"
+          }
+        }
+      }
+    },
+    "Looking for a model you run": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for a model you run"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche nach einem Modell, das du betreibst"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando un modelo que ejecutes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche d'un modèle que tu fais tourner"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ricerca di un modello che esegui"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お使いのモデルを探しています"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "직접 실행하는 모델을 찾는 중"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szukam modelu, który uruchamiasz"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procurando um modelo que você roda"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在查找你运行的模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在尋找你執行的模型"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letar efter en modell du kör"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leder efter en model, du kører"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leter etter en modell du kjører"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etsitään itse ajamaasi mallia"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leita að líkani sem þú keyrir"
+          }
+        }
+      }
+    },
+    "Megatron opens on what a turn is for and how it went.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megatron opens on what a turn is for and how it went."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megatron zeigt zuerst, wofür ein Durchgang war und wie er verlief."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megatron se abre con para qué sirve un turno y cómo fue."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megatron s'ouvre sur ce à quoi sert un tour et comment il s'est déroulé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megatron si apre mostrando a cosa serve un turno e com'è andato."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megatron は、そのターンが何のためで、どう進んだかから表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megatron은 턴의 목적과 진행 결과를 먼저 보여 줍니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megatron otwiera się na tym, po co była tura i jak poszła."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Megatron abre mostrando para que serve um turno e como ele correu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megatron 首先显示这一轮工作的目的和进展。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megatron 首先顯示這一輪工作的目的和進展。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megatron öppnar med vad turen var till för och hur den gick."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megatron åbner med, hvad turen var til for, og hvordan den gik."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megatron åpner med hva runden var for og hvordan den gikk."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megatron avautuu siihen, mihin vuoro oli tarkoitettu ja miten se meni."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megatron opnast á því hvers vegna umferðin var og hvernig hún gekk."
+          }
+        }
+      }
+    },
+    "Models this small often tell a turn wrong. 4 billion parameters or more reads right.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Models this small often tell a turn wrong. 4 billion parameters or more reads right."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So kleine Modelle beschreiben einen Durchgang oft falsch. Ab 4 Milliarden Parametern stimmt es."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelos tan pequeños suelen describir mal un turno. Con 4 000 millones de parámetros o más, acierta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des modèles aussi petits se trompent souvent sur un tour. À partir de 4 milliards de paramètres, c'est juste."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelli così piccoli spesso sbagliano a descrivere un turno. Da 4 miliardi di parametri in su, va bene."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これほど小さいモデルはターンの説明を誤りがちです。40億パラメータ以上なら正しく説明できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이보다 작은 모델은 턴을 잘못 설명하는 경우가 많습니다. 40억 파라미터 이상이면 정확합니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tak małe modele często źle opisują turę. Od 4 miliardów parametrów wzwyż opisują poprawnie."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelos tão pequenos costumam descrever um turno errado. Com 4 bilhões de parâmetros ou mais, acertam."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这么小的模型常常会讲错一轮工作。40 亿参数或以上才能讲对。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這麼小的模型常常會講錯一輪工作。40 億參數或以上才能講對。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modeller så små brukar beskriva en tur fel. Från 4 miljarder parametrar och uppåt blir det rätt."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Så små modeller beskriver ofte en tur forkert. 4 milliarder parametre eller flere giver korrekt læsning."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Så små modeller beskriver ofte en tur feil. 4 milliarder parametere eller mer gir riktig lesing."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Näin pienet mallit kertovat vuoron usein väärin. Malli, jossa on vähintään 4 miljardia parametria, kertoo sen oikein."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svo lítil líkön lýsa umferð oft rangt. 4 milljarðar breyta eða fleiri lesa rétt."
+          }
+        }
+      }
+    },
+    "No model is running yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No model is running yet"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Modell läuft"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay ningún modelo en marcha"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun modèle ne tourne encore"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun modello è ancora in esecuzione"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだモデルは動いていません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 실행 중인 모델이 없습니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żaden model jeszcze nie działa"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum modelo está rodando ainda"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有正在运行的模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有正在執行的模型"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen modell körs ännu"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen model kører endnu"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen modell kjører ennå"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikään malli ei ole vielä käynnissä"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekkert líkan er í gangi enn"
+          }
+        }
+      }
+    },
+    "Nothing answered on this device or the machines your agents run on. Any of these gets you one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing answered on this device or the machines your agents run on. Any of these gets you one."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Gerät und den Rechnern, auf denen deine Agenten laufen, hat nichts geantwortet. Mit jedem dieser Wege bekommst du eins."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada respondió en este dispositivo ni en las máquinas donde se ejecutan tus agentes. Cualquiera de estas opciones te da uno."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n'a répondu sur cet appareil ni sur les machines où tournent tes agents. N'importe lequel de ces moyens t'en procure un."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna risposta da questo dispositivo né dalle macchine su cui girano i tuoi agenti. Una qualsiasi di queste opzioni ne fornisce uno."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスやエージェントが動くマシンからは応答がありません。以下のどれかで用意できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기와 에이전트가 실행되는 기기에서 응답한 것이 없습니다. 아래 중 어느 것이든 하나를 준비할 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic nie odpowiedziało na tym urządzeniu ani na maszynach, na których działają twoje agenty. Każda z tych opcji da ci jeden."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada respondeu neste dispositivo nem nas máquinas onde seus agentes rodam. Qualquer uma destas opções resolve."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备和代理运行所在的机器上都没有响应。以下任一方式都能获得一个模型。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此裝置和代理執行所在的機器上都沒有回應。以下任一方式都能取得一個模型。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget svarade på den här enheten eller på datorerna dina agenter kör på. Vilket som helst av dessa ger dig en."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intet svarede på denne enhed eller de maskiner, dine agenter kører på. Enhver af disse giver dig en."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingenting svarte på denne enheten eller maskinene agentene dine kjører på. Hvilken som helst av disse gir deg en."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tällä laitteella tai koneilla, joilla agenttisi ajavat, ei vastannut mikään. Jokin näistä tuo sinulle yhden."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekkert svaraði á þessu tæki eða vélunum sem umboðsmennirnir þínir keyra á. Hvaða þessara sem er útvegar þér eitt."
+          }
+        }
+      }
+    },
+    "Nothing there listed a model.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing there listed a model."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dort wurde kein Modell gelistet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allí no se listó ningún modelo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien là-bas n'a listé de modèle."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lì non è stato elencato alcun modello."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そこではモデルが一覧表示されませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그곳에서는 모델이 나열되지 않았습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tam nic nie wyświetliło modelu."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada de lá listou um modelo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "那里没有列出任何模型。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "那裡沒有列出任何模型。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingenting där listade en modell."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intet dér viste en model."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingenting der listet en modell."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siellä ei ollut listattuna mitään mallia."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekkert þar skráði líkan."
+          }
+        }
+      }
+    },
+    "Ollama could not fetch it just now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama could not fetch it just now."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama konnte es gerade eben nicht abrufen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama no pudo descargarlo en este momento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama n'a pas pu le récupérer à l'instant."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama non è riuscito a scaricarlo in questo momento."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama は今すぐには取得できませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama가 지금은 가져오지 못했습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama nie mógł tego teraz pobrać."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Ollama não conseguiu buscá-lo agora."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama 暂时无法拉取它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama 暫時無法拉取它。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama kunde inte hämta den just nu."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama kunne ikke hente den lige nu."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama kunne ikke hente den akkurat nå."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama ei voinut hakea sitä juuri nyt."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama gat ekki sótt það núna."
+          }
+        }
+      }
+    },
+    "Ollama is running but has no model that tells turns well. This one is about %@ and was the smallest that told every turn right.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama is running but has no model that tells turns well. This one is about %@ and was the smallest that told every turn right."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama läuft, hat aber kein Modell, das Durchgänge gut beschreibt. Dieses hier hat etwa %@ und war das kleinste, das jeden Durchgang richtig beschrieb."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama está en marcha, pero no tiene ningún modelo que describa bien los turnos. Este tiene unos %@ y fue el más pequeño que describió cada turno correctamente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama tourne, mais n'a aucun modèle qui décrit bien les tours. Celui-ci fait environ %@ et était le plus petit à décrire correctement chaque tour."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama è in esecuzione ma non ha un modello che descriva bene i turni. Questo ha circa %@ ed è il più piccolo che ha descritto correttamente ogni turno."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama は動いていますが、ターンをうまく説明できるモデルがありません。こちらは約 %@ で、すべてのターンを正しく説明できた最小のモデルです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama는 실행 중이지만 턴을 잘 설명하는 모델이 없습니다. 이 모델은 약 %@이며, 모든 턴을 정확히 설명한 가장 작은 모델입니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama działa, ale nie ma modelu, który dobrze opisuje tury. Ten ma około %@ i był najmniejszym, który opisał każdą turę poprawnie."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Ollama está rodando, mas não tem nenhum modelo que descreva bem os turnos. Este tem cerca de %@ e foi o menor que descreveu cada turno corretamente."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama 正在运行，但没有能把每一轮讲清楚的模型。这个模型约 %@，是能把每一轮都讲对的最小模型。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama 正在執行，但沒有能把每一輪講清楚的模型。這個模型約 %@，是能把每一輪都講對的最小模型。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama körs men har ingen modell som beskriver turer väl. Den här är cirka %@ och var den minsta som beskrev varje tur rätt."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama kører, men har ingen model, der beskriver ture godt. Denne er cirka %@ og var den mindste, der beskrev hver tur korrekt."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama kjører, men har ingen modell som beskriver runder godt. Denne er omtrent %@ og var den minste som beskrev hver runde riktig."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama on käynnissä, mutta sillä ei ole mallia, joka kuvaa vuoroja hyvin. Tämä on noin %@ ja pienin, joka kuvasi jokaisen vuoron oikein."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama er í gangi en hefur ekkert líkan sem lýsir umferðum vel. Þetta er um %@ og var það minnsta sem lýsti hverri umferð rétt."
+          }
+        }
+      }
+    },
+    "Ollama runs models on your own computer. Install it, then come back and look again: the setup fetches a model into it for you.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama runs models on your own computer. Install it, then come back and look again: the setup fetches a model into it for you."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama betreibt Modelle auf deinem eigenen Rechner. Installiere es, komm dann zurück und suche erneut: Die Einrichtung holt dir ein Modell hinein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama ejecuta modelos en tu propio ordenador. Instálalo, vuelve y busca de nuevo: la configuración descarga un modelo en él por ti."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama fait tourner des modèles sur ton propre ordinateur. Installe-le, puis reviens et relance la recherche : la configuration y télécharge un modèle pour toi."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama esegue i modelli sul tuo computer. Installalo, poi torna e cerca di nuovo: la configurazione scarica un modello al posto tuo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama は、お使いのコンピューター上でモデルを動かします。インストールしてから戻って再度確認してください。セットアップがモデルを取得します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama는 내 컴퓨터에서 모델을 실행합니다. 설치한 다음 돌아와서 다시 확인하세요. 설정 과정에서 모델을 자동으로 받아 옵니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama uruchamia modele na twoim własnym komputerze. Zainstaluj ją, a potem wróć i sprawdź ponownie: konfiguracja pobierze do niej model."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Ollama roda modelos no seu próprio computador. Instale-o, depois volte e procure de novo: a configuração busca um modelo para você."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama 在你自己的电脑上运行模型。安装后回来重新查看：设置会为你拉取一个模型。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama 在你自己的電腦上執行模型。安裝後回來重新查看：設定會為你拉取一個模型。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama kör modeller på din egen dator. Installera det, kom sedan tillbaka och sök igen: installationen hämtar en modell åt dig."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama kører modeller på din egen computer. Installer det, og kom så tilbage og kig igen: opsætningen henter en model til dig."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama kjører modeller på din egen datamaskin. Installer den, kom så tilbake og se igjen: oppsettet henter en modell til deg."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama ajaa malleja omalla tietokoneellasi. Asenna se, palaa sitten ja etsi uudelleen: asennus hakee siihen mallin puolestasi."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama keyrir líkön á þinni eigin tölvu. Settu það upp, komdu svo aftur og skoðaðu aftur: uppsetningin sækir líkan í það fyrir þig."
+          }
+        }
+      }
+    },
+    "Ollama stopped answering.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama stopped answering."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama antwortet nicht mehr."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama dejó de responder."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama ne répond plus."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama ha smesso di rispondere."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama が応答しなくなりました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama가 응답을 멈췄습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama przestał odpowiadać."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Ollama parou de responder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama 已停止响应。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama 已停止回應。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama slutade svara."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama holdt op med at svare."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama sluttet å svare."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama lakkasi vastaamasta."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama hætti að svara."
+          }
+        }
+      }
+    },
+    "Only an address on this device or your own network can be used, so a turn never leaves it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only an address on this device or your own network can be used, so a turn never leaves it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur eine Adresse auf diesem Gerät oder in deinem eigenen Netzwerk kann verwendet werden, sodass ein Durchgang sie nie verlässt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se puede usar una dirección de este dispositivo o de tu propia red, para que un turno nunca salga de ahí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seule une adresse de cet appareil ou de ton propre réseau peut être utilisée, ainsi un tour ne quitte jamais l'appareil."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si può usare solo un indirizzo di questo dispositivo o della tua rete, così un turno non esce mai da lì."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使えるのはこのデバイスまたはご自身のネットワーク上のアドレスだけです。そのため、ターンがそこから外へ出ることはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기나 내 네트워크의 주소만 사용할 수 있으므로, 턴이 그 밖으로 나가지 않습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Można użyć tylko adresu na tym urządzeniu lub w twojej sieci, więc tura nigdy go nie opuszcza."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só pode ser usado um endereço deste dispositivo ou da sua rede, então um turno nunca sai dali."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只能使用本设备或你自己网络上的地址，因此一轮工作永远不会离开这里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只能使用本裝置或你自己網路上的位址，因此一輪工作永遠不會離開這裡。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bara en adress på den här enheten eller ditt eget nätverk kan användas, så en tur lämnar den aldrig."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun en adresse på denne enhed eller dit eget netværk kan bruges, så en tur aldrig forlader den."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bare en adresse på denne enheten eller ditt eget nettverk kan brukes, så en runde forlater den aldri."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vain tällä laitteella tai omassa verkossasi oleva osoite kelpaa, joten vuoro ei koskaan poistu sieltä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aðeins vistfang á þessu tæki eða á þínu eigin neti er hægt að nota, svo umferð fer aldrei þaðan."
+          }
+        }
+      }
+    },
+    "Opens a new chat on %@ with the ask written out. You read it, send it, and approve each step.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens a new chat on %@ with the ask written out. You read it, send it, and approve each step."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet einen neuen Chat auf %@ mit ausgeschriebener Anfrage. Du liest sie, sendest sie und gibst jeden Schritt frei."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre un chat nuevo en %@ con la petición escrita. La lees, la envías y apruebas cada paso."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre un nouveau chat sur %@ avec la demande écrite. Tu la lis, tu l'envoies et tu approuves chaque étape."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apre una nuova chat su %@ con la richiesta scritta per esteso. La leggi, la invii e approvi ogni passo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ で新しいチャットを開き、依頼内容を書き出します。内容を確認して送信し、各ステップを承認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에서 새 채팅을 열고 요청 내용을 적어 둡니다. 내용을 읽고 보내며 각 단계를 승인하세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwiera nowy czat na %@ z wypisaną prośbą. Czytasz ją, wysyłasz i zatwierdzasz każdy krok."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre um novo chat em %@ com o pedido escrito. Você lê, envia e aprova cada passo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 %@ 上打开一个新对话，并写好请求内容。你可以先阅读、发送，并批准每一步。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 %@ 上開啟一個新對話，並寫好請求內容。你可以先閱讀、傳送，並批准每一步。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar en ny chatt på %@ med uppdraget nedskrivet. Du läser det, skickar det och godkänner varje steg."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Åbner en ny chat på %@ med opgaven skrevet ud. Du læser den, sender den og godkender hvert trin."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Åpner en ny chat på %@ med oppgaven skrevet ut. Du leser den, sender den og godkjenner hvert steg."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avaa uuden keskustelun kohteessa %@ ja kirjoittaa pyynnön valmiiksi. Luet sen, lähetät ja hyväksyt jokaisen vaiheen."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opnar nýtt spjall á %@ með beiðninni skrifaðri út. Þú lest hana, sendir og samþykkir hvert skref."
+          }
+        }
+      }
+    },
+    "Start using it": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start using it"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt verwenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar a usarlo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencer à l'utiliser"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inizia a usarlo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使い始める"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용 시작"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zacznij go używać"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Começar a usar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始使用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始使用"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Börja använda den"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begynd at bruge den"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begynn å bruke den"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ota käyttöön"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Byrja að nota það"
+          }
+        }
+      }
+    },
+    "Starting the download…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting the download…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download startet…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciando la descarga…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrage du téléchargement…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avvio del download…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロードを開始しています…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다운로드 시작 중…"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozpoczynanie pobierania…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciando o download…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在开始下载…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在開始下載…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startar hämtningen…"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starter download…"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starter nedlastingen…"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Käynnistetään latausta…"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ræsi niðurhal…"
+          }
+        }
+      }
+    },
+    "This one is ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This one is ready"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses hier ist fertig"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este ya está listo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Celui-ci est prêt"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo è pronto"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "こちらは準備完了です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 모델은 준비되었습니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten jest gotowy"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este já está pronto"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个已经就绪"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個已經就緒"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den här är klar"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne er klar"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne er klar"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tämä on valmis"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þetta er tilbúið"
+          }
+        }
+      }
+    },
+    "Told in %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Told in %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erzählt in %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contado en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raconté en %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raccontato in %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ で伝える"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@로 설명"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opowiedziane po %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contado em %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以%@讲述"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以%@說明"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Berättat på %@"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortalt på %@"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortalt på %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kerrottu kielellä %@"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sagt á %@"
+          }
+        }
+      }
+    },
+    "Type an address": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type an address"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse eingeben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe una dirección"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisis une adresse"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inserisci un indirizzo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アドレスを入力"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주소 입력"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpisz adres"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digite um endereço"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入地址"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入位址"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv in en adress"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv en adresse"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv inn en adresse"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kirjoita osoite"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sláðu inn vistfang"
+          }
+        }
+      }
+    },
+    "Use this model": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use this model"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Modell verwenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar este modelo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser ce modèle"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa questo modello"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このモデルを使う"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 모델 사용"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Użyj tego modelu"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar este modelo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用此模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用此模型"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd den här modellen"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brug denne model"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bruk denne modellen"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Käytä tätä mallia"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota þetta líkan"
+          }
+        }
+      }
+    },
+    "Set up a small local language model on this machine for Tailscode to use. First check whether a model server is already running here (Ollama on port 11434, llama-swap, llama.cpp, LM Studio or vLLM) and, if one is, tell me which models it has instead of installing anything. Otherwise install Ollama the way this system usually installs software, pull qwen3.5:4b from its library (or a 9 to 14 billion parameter instruct model with 24 GB of GPU memory or more), check that http://127.0.0.1:11434/v1/models lists it, and tell me its name. Ask me before anything needs administrator rights.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up a small local language model on this machine for Tailscode to use. First check whether a model server is already running here (Ollama on port 11434, llama-swap, llama.cpp, LM Studio or vLLM) and, if one is, tell me which models it has instead of installing anything. Otherwise install Ollama the way this system usually installs software, pull qwen3.5:4b from its library (or a 9 to 14 billion parameter instruct model with 24 GB of GPU memory or more), check that http://127.0.0.1:11434/v1/models lists it, and tell me its name. Ask me before anything needs administrator rights."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Richte auf diesem Rechner ein kleines lokales Sprachmodell ein, das Tailscode nutzen kann. Prüfe zuerst, ob hier bereits ein Modellserver läuft (Ollama auf Port 11434, llama-swap, llama.cpp, LM Studio oder vLLM). Falls ja, sag mir, welche Modelle er hat, statt etwas zu installieren. Andernfalls installiere Ollama so, wie das System üblicherweise Software installiert, und lade qwen3.5:4b aus dessen Bibliothek (oder ein Instruct-Modell mit 9 bis 14 Milliarden Parametern, wenn 24 GB GPU-Speicher oder mehr vorhanden sind). Prüfe, ob http://127.0.0.1:11434/v1/models es auflistet, und sag mir seinen Namen. Frag mich, bevor etwas Administratorrechte braucht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configura en esta máquina un pequeño modelo de lenguaje local para que Tailscode lo use. Primero comprueba si ya hay un servidor de modelos en marcha aquí (Ollama en el puerto 11434, llama-swap, llama.cpp, LM Studio o vLLM) y, si lo hay, dime qué modelos tiene en lugar de instalar nada. Si no, instala Ollama de la forma en que este sistema suele instalar software, descarga qwen3.5:4b de su biblioteca (o un modelo instruct de 9 000 a 14 000 millones de parámetros si hay 24 GB de memoria de GPU o más), comprueba que http://127.0.0.1:11434/v1/models lo liste y dime su nombre. Pregúntame antes de cualquier cosa que necesite derechos de administrador."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installe sur cette machine un petit modèle de langage local que Tailscode pourra utiliser. Vérifie d'abord si un serveur de modèles tourne déjà ici (Ollama sur le port 11434, llama-swap, llama.cpp, LM Studio ou vLLM) et, si c'est le cas, dis-moi quels modèles il propose au lieu d'installer quoi que ce soit. Sinon, installe Ollama de la façon dont ce système installe habituellement les logiciels, récupère qwen3.5:4b depuis sa bibliothèque (ou un modèle instruct de 9 à 14 milliards de paramètres avec 24 Go de mémoire GPU ou plus), vérifie que http://127.0.0.1:11434/v1/models le liste et dis-moi son nom. Demande-moi avant toute action qui nécessite des droits administrateur."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installa su questa macchina un piccolo modello linguistico locale da usare con Tailscode. Prima verifica se su questa macchina è già in esecuzione un server di modelli (Ollama sulla porta 11434, llama-swap, llama.cpp, LM Studio o vLLM) e, se c'è, dimmi quali modelli ha invece di installare qualcosa. Altrimenti installa Ollama nel modo in cui questo sistema installa di solito il software, scarica qwen3.5:4b dalla sua libreria (o un modello instruct da 9 a 14 miliardi di parametri con 24 GB di memoria GPU o più), verifica che http://127.0.0.1:11434/v1/models lo elenchi e dimmi il suo nome. Chiedimi prima di qualsiasi cosa che richieda i diritti di amministratore."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このマシンで Tailscode が使う小さなローカル言語モデルを設定してください。まず、モデルサーバー（ポート11434の Ollama、llama-swap、llama.cpp、LM Studio、vLLM）がすでに動いているか確認してください。動いていれば何もインストールせず、そのサーバーにあるモデルを教えてください。動いていなければ、このシステムで通常ソフトウェアをインストールする方法で Ollama をインストールし、ライブラリから qwen3.5:4b を取得してください（GPU メモリが24 GB以上あれば、90億〜140億パラメータの instruct モデルでも可）。http://127.0.0.1:11434/v1/models に一覧が表示されることを確認し、そのモデルの名前を教えてください。管理者権限が必要な操作は、実行前に私に確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 컴퓨터에 Tailscode가 사용할 작은 로컬 언어 모델을 설정해 주세요. 먼저 여기서 모델 서버(포트 11434의 Ollama, llama-swap, llama.cpp, LM Studio 또는 vLLM)가 이미 실행 중인지 확인하고, 실행 중이라면 아무것도 설치하지 말고 그 서버가 가진 모델을 알려 주세요. 그렇지 않다면 이 시스템에서 보통 소프트웨어를 설치하는 방식으로 Ollama를 설치하고, 라이브러리에서 qwen3.5:4b를 받아 주세요(GPU 메모리가 24GB 이상이면 90억~140억 파라미터 instruct 모델도 가능). http://127.0.0.1:11434/v1/models 에 그 모델이 나열되는지 확인하고 모델 이름을 알려 주세요. 관리자 권한이 필요한 작업은 실행하기 전에 저에게 물어보세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skonfiguruj na tym komputerze mały lokalny model językowy, z którego Tailscode będzie mógł korzystać. Najpierw sprawdź, czy serwer modeli już tu działa (Ollama na porcie 11434, llama-swap, llama.cpp, LM Studio lub vLLM), a jeśli tak, powiedz mi, jakie modele ma, zamiast cokolwiek instalować. W przeciwnym razie zainstaluj Ollamę tak, jak ten system zwykle instaluje oprogramowanie, pobierz qwen3.5:4b z jego biblioteki (albo model instruct o 9 do 14 miliardach parametrów przy 24 GB pamięci GPU lub więcej), sprawdź, czy http://127.0.0.1:11434/v1/models go wymienia, i podaj mi jego nazwę. Zapytaj mnie, zanim cokolwiek będzie wymagać uprawnień administratora."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configure neste computador um pequeno modelo de linguagem local para o Tailscode usar. Primeiro verifique se já há um servidor de modelos rodando aqui (Ollama na porta 11434, llama-swap, llama.cpp, LM Studio ou vLLM) e, se houver, me diga quais modelos ele tem em vez de instalar qualquer coisa. Caso contrário, instale o Ollama do jeito que este sistema costuma instalar software, baixe qwen3.5:4b da biblioteca dele (ou um modelo instruct de 9 a 14 bilhões de parâmetros com 24 GB de memória de GPU ou mais), confirme que http://127.0.0.1:11434/v1/models o lista e me diga o nome dele. Pergunte antes de qualquer coisa que precise de privilégios de administrador."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在这台机器上为 Tailscode 设置一个小型本地语言模型。先检查这里是否已经有模型服务在运行（端口 11434 上的 Ollama、llama-swap、llama.cpp、LM Studio 或 vLLM）；如果有，请告诉我它有哪些模型，而不是安装任何东西。否则，请按照本系统通常安装软件的方式安装 Ollama，从其库中拉取 qwen3.5:4b（若有 24 GB 或以上显存，也可选 90 到 140 亿参数的 instruct 模型），确认 http://127.0.0.1:11434/v1/models 列出了它，并告诉我它的名称。任何需要管理员权限的操作，请先问我。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在這台機器上為 Tailscode 設定一個小型本機語言模型。先檢查這裡是否已有模型伺服器在執行（連接埠 11434 的 Ollama、llama-swap、llama.cpp、LM Studio 或 vLLM）；如果有，請告訴我它有哪些模型，而不是安裝任何東西。否則，請依照本系統通常安裝軟體的方式安裝 Ollama，從其程式庫取得 qwen3.5:4b（若有 24 GB 或以上的 GPU 記憶體，也可選 90 到 140 億參數的 instruct 模型），確認 http://127.0.0.1:11434/v1/models 列出了它，並告訴我它的名稱。任何需要系統管理員權限的操作，請先問我。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ställ in en liten lokal språkmodell på den här datorn som Tailscode kan använda. Kontrollera först om en modellserver redan körs här (Ollama på port 11434, llama-swap, llama.cpp, LM Studio eller vLLM), och om den gör det, berätta för mig vilka modeller den har i stället för att installera något. Annars installera Ollama på det sätt som systemet brukar installera programvara, hämta qwen3.5:4b från dess bibliotek (eller en instruct-modell på 9 till 14 miljarder parametrar med 24 GB GPU-minne eller mer), kontrollera att http://127.0.0.1:11434/v1/models listar den och berätta dess namn. Fråga mig innan något kräver administratörsrättigheter."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konfigurer en lille lokal sprogmodel på denne maskine, som Tailscode kan bruge. Tjek først, om en modelserver allerede kører her (Ollama på port 11434, llama-swap, llama.cpp, LM Studio eller vLLM), og hvis den gør, så fortæl mig hvilke modeller den har i stedet for at installere noget. Ellers installer Ollama på den måde, systemet normalt installerer software, hent qwen3.5:4b fra dets bibliotek (eller en instruct-model på 9 til 14 milliarder parametre med 24 GB GPU-hukommelse eller mere), tjek at http://127.0.0.1:11434/v1/models lister den, og fortæl mig dens navn. Spørg mig, før noget kræver administratorrettigheder."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sett opp en liten lokal språkmodell på denne maskinen som Tailscode kan bruke. Sjekk først om en modellserver allerede kjører her (Ollama på port 11434, llama-swap, llama.cpp, LM Studio eller vLLM), og hvis den gjør det, fortell meg hvilke modeller den har i stedet for å installere noe. Ellers installer Ollama på den måten dette systemet vanligvis installerer programvare, hent qwen3.5:4b fra biblioteket (eller en instruct-modell på 9 til 14 milliarder parametere med 24 GB GPU-minne eller mer), sjekk at http://127.0.0.1:11434/v1/models lister den, og fortell meg navnet. Spør meg før noe krever administratorrettigheter."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asenna tälle koneelle pieni paikallinen kielimalli, jota Tailscode voi käyttää. Tarkista ensin, onko täällä jo käynnissä mallipalvelin (Ollama portissa 11434, llama-swap, llama.cpp, LM Studio tai vLLM). Jos on, kerro minulle, mitä malleja sillä on, äläkä asenna mitään. Muuten asenna Ollama sillä tavalla, jolla tämä järjestelmä yleensä asentaa ohjelmistoja, hae sen kirjastosta qwen3.5:4b (tai 9–14 miljardin parametrin instruct-malli, jos GPU-muistia on 24 GB tai enemmän), tarkista että http://127.0.0.1:11434/v1/models listaa sen ja kerro minulle sen nimi. Kysy minulta ennen kuin mikään vaatii järjestelmänvalvojan oikeudet."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settu upp lítið staðbundið tungumálalíkan á þessari vél fyrir Tailscode til að nota. Athugaðu fyrst hvort þjónn fyrir líkön er þegar í gangi hér (Ollama á porti 11434, llama-swap, llama.cpp, LM Studio eða vLLM) og ef svo er, segðu mér hvaða líkön hann hefur í stað þess að setja nokkuð upp. Annars settu upp Ollama á þann hátt sem kerfið venjulega setur upp hugbúnað, sæktu qwen3.5:4b úr safni þess (eða instruct-líkan með 9 til 14 milljarða breytna ef 24 GB eða meira er af GPU-minni), athugaðu hvort http://127.0.0.1:11434/v1/models skráir það og segðu mér nafnið þess. Spurðu mig áður en nokkuð krefst stjórnandaréttinda."
           }
         }
       }
