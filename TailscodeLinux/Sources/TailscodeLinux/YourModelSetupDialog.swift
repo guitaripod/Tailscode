@@ -76,6 +76,7 @@ final class YourModelSetupDialog: @unchecked Sendable {
             return
         }
         drawn = state
+        releaseDefault()
         Gtk.removeChildren(of: content)
         Gtk.removeChildren(of: actions)
         gtk_box_append(ptr(content), stages(state.page))
@@ -87,6 +88,14 @@ final class YourModelSetupDialog: @unchecked Sendable {
         case .trying: drawTrying(state, content, actions)
         case .done: close()
         }
+    }
+
+    /// The window lets go of the page's primary button before the page is taken down: it keeps the
+    /// button it was handed without a reference of its own, and setting the next page's primary
+    /// reached into the freed one and took the app down (Back from Try).
+    private func releaseDefault() {
+        guard let window = window.widget else { return }
+        gtk_window_set_default_widget(ptr(window), nil)
     }
 
     private func stages(_ page: YourModelSetup.Page) -> UnsafeMutablePointer<GtkWidget> {
