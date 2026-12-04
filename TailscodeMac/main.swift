@@ -13,6 +13,14 @@ enum MacCLI {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
     }
 
+    /// Keeps a headless path on the main loop until it ends the process itself. `CFRunLoopRun`
+    /// comes back whenever AppKit ends the loop under a check (a sheet drawn with no application
+    /// behind it does), and falling out of it would start the real app, window and all, in the
+    /// middle of a self-test.
+    static func runHeadless() -> Never {
+        while true { CFRunLoopRun() }
+    }
+
     static let usage = """
         tailscode-mac — drive your coding agents over Tailscale
 
@@ -151,7 +159,7 @@ if TileCanvasBench.isRequested {
 
 if SelfTest.isRequested {
     Task { await SelfTest.run() }
-    CFRunLoopRun()
+    MacCLI.runHeadless()
 }
 
 if CommandLine.arguments.contains("--flight") {
