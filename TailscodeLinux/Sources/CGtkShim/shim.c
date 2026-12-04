@@ -3798,7 +3798,9 @@ TailscodeMpv *tailscode_mpv_new(
         gtk_picture_set_content_fit(GTK_PICTURE(player->picture), GTK_CONTENT_FIT_FILL);
         gtk_picture_set_can_shrink(GTK_PICTURE(player->picture), TRUE);
         GtkWidget *offload = gtk_graphics_offload_new(player->picture);
+#if GTK_CHECK_VERSION(4, 16, 0)
         gtk_graphics_offload_set_black_background(GTK_GRAPHICS_OFFLOAD(offload), TRUE);
+#endif
         gtk_widget_set_halign(offload, GTK_ALIGN_FILL);
         gtk_widget_set_valign(offload, GTK_ALIGN_FILL);
         gtk_widget_set_can_target(offload, FALSE);
