@@ -9,13 +9,13 @@ enum PartyMetrics {
     static var scale: CGFloat { MacTheme.UIScale.factor }
     static var width: CGFloat { 3 * cardWidth + 2 * gap + 2 * inset }
     static var inset: CGFloat { 14 * scale }
-    static var gap: CGFloat { 10 * scale }
-    static var cardWidth: CGFloat { ((612 * scale - 2 * inset - 2 * gap) / 3).rounded() }
-    static var baseHeight: CGFloat { 118 * scale }
-    static var pad: CGFloat { 12 * scale }
-    static var radius: CGFloat { 16 * scale }
-    static var ball: CGFloat { 40 * scale }
-    static var hollowBall: CGFloat { 32 * scale }
+    static var gap: CGFloat { 8 * scale }
+    static var cardWidth: CGFloat { ((684 * scale - 2 * inset - 2 * gap) / 3).rounded() }
+    static var baseHeight: CGFloat { 100 * scale }
+    static var pad: CGFloat { 11 * scale }
+    static var radius: CGFloat { 14 * scale }
+    static var ball: CGFloat { 30 * scale }
+    static var hollowBall: CGFloat { 28 * scale }
     static var barWidth: CGFloat { 3 * scale }
     static var barGap: CGFloat { 2 * scale }
     static var barsSize: NSSize {
@@ -23,65 +23,72 @@ enum PartyMetrics {
     }
     static var textWidth: CGFloat { cardWidth - 2 * pad }
 
-    static var titleFont: NSFont { .systemFont(ofSize: 15 * scale, weight: .semibold) }
-    static var subtitleFont: NSFont { .systemFont(ofSize: 12 * scale) }
-    static var chordFont: NSFont { .monospacedSystemFont(ofSize: 11 * scale, weight: .regular) }
+    static var titleFont: NSFont { .systemFont(ofSize: 14 * scale, weight: .semibold) }
+    static var placeFont: NSFont { .systemFont(ofSize: 11 * scale) }
+    static var levelFont: NSFont { .systemFont(ofSize: 11 * scale, weight: .medium) }
+    static var noteFont: NSFont { .systemFont(ofSize: 10.5 * scale, weight: .semibold) }
     static var chipFont: NSFont { .systemFont(ofSize: 10.5 * scale, weight: .medium) }
-    static var slotFont: NSFont { .systemFont(ofSize: 13 * scale) }
+    static var slotFont: NSFont { .systemFont(ofSize: 12.5 * scale) }
+    static var headFont: NSFont { .systemFont(ofSize: 10 * scale, weight: .bold) }
+    static var rowFont: NSFont { .systemFont(ofSize: 13 * scale, weight: .semibold) }
 
     static func lineHeight(_ font: NSFont) -> CGFloat {
         ceil(font.ascender - font.descender + font.leading)
     }
 
-    /// The height `text` takes wrapped to `width` in `font`, never more than `maxLines` lines: a
-    /// name wraps rather than being cut, and the card is as tall as the longest of them needs.
+    /// The height `text` takes in a label `width` wide in `font`, never more than `maxLines`
+    /// lines: a name wraps rather than being cut, and the card is as tall as the longest of them
+    /// needs. A label sets its words two points in from each edge, so the words are measured in
+    /// the room they really have; measured at the label's own width, a line that only just fits
+    /// was counted as one and drawn as two, with the second cut off.
     static func height(of text: String, font: NSFont, width: CGFloat, maxLines: Int) -> CGFloat {
-        guard !text.isEmpty, width > 0 else { return 0 }
+        guard !text.isEmpty, width > 4 else { return 0 }
         let rect = (text as NSString).boundingRect(
-            with: NSSize(width: width, height: .greatestFiniteMagnitude),
+            with: NSSize(width: width - 4, height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font])
         let line = lineHeight(font)
         return min(max(ceil(rect.height), line), line * CGFloat(maxLines))
     }
 
-    static func chordText(_ slot: Int) -> String { "⌃⌥\(slot + 1)" }
+    static func width(of text: String, font: NSFont) -> CGFloat {
+        ceil((text as NSString).size(withAttributes: [.font: font]).width)
+    }
+
+    /// The key that takes a slot while the party is open. The chord that takes it from the chat
+    /// itself is longer and is the Model menu's to say; on the card it crowded the name.
+    static func chordText(_ slot: Int) -> String { "⌘\(slot + 1)" }
+
+    static func chordSize(_ slot: Int) -> NSSize {
+        KeycapView([.cap(chordText(slot), .plain)]).intrinsicContentSize
+    }
 
     /// The house colour of the model behind a card, or the quiet register for one that has none.
     static func hue(of card: PartyCard) -> NSColor {
         card.chip.map(MacTheme.Color.modelIdentity) ?? MacTheme.Color.secondaryLabel
     }
 
-    /// What a card needs at the popover's width: the ball, the name and the line under it, and the
-    /// machine's chip, each as tall as its words are when wrapped.
+    /// What a card needs at the popover's width: the name beside the ball, the place under them
+    /// across the whole card, and the level's line at the foot, each as tall as its words are
+    /// when wrapped.
     struct Measure {
         let titleHeight: CGFloat
-        let subtitleHeight: CGFloat
-        let chip: NSSize?
+        let titleWidth: CGFloat
+        let placeHeight: CGFloat
         let height: CGFloat
     }
 
-    static func chipWidth(for text: String) -> NSSize {
-        let room = textWidth - barsSize.width - 6 * scale
-        let inner = room - 12 * scale
-        let natural = ceil((text as NSString).size(withAttributes: [.font: chipFont]).width)
-        let width = min(natural, inner)
-        let height = Self.height(of: text, font: chipFont, width: width, maxLines: 2)
-        return NSSize(width: width + 12 * scale, height: height + 4 * scale)
-    }
+    static var footHeight: CGFloat { max(barsSize.height, lineHeight(levelFont)) }
 
     static func measure(_ card: PartyCard) -> Measure {
         guard !card.isHollow else {
-            return Measure(titleHeight: 0, subtitleHeight: 0, chip: nil, height: baseHeight)
+            return Measure(titleHeight: 0, titleWidth: 0, placeHeight: 0, height: baseHeight)
         }
-        let title = height(of: card.title, font: titleFont, width: textWidth, maxLines: 2)
-        let chip = card.server.map { chipWidth(for: Localized.text("on %@", $0)) }
-        let reserve = card.takesLevels && chip == nil ? barsSize.width + 6 * scale : 0
-        let subtitle = height(
-            of: card.subtitle, font: subtitleFont, width: textWidth - reserve, maxLines: 2)
-        let chipSpace = chip.map { 3 * scale + $0.height } ?? 0
-        let needed = pad + ball + 4 * scale + title + subtitle + chipSpace + pad
+        let titleWidth = textWidth - ball - 9 * scale - chordSize(card.slot).width - 8 * scale
+        let title = height(of: card.title, font: titleFont, width: titleWidth + 4, maxLines: 2)
+        let place = height(of: card.place, font: placeFont, width: textWidth + 4, maxLines: 3)
+        let needed = pad + max(ball, title) + 5 * scale + place + 6 * scale + footHeight + pad - 2 * scale
         return Measure(
-            titleHeight: title, subtitleHeight: subtitle, chip: chip,
+            titleHeight: title, titleWidth: titleWidth, placeHeight: place,
             height: max(baseHeight, ceil(needed)))
     }
 }
@@ -114,54 +121,6 @@ final class PartyBarsView: NSView {
     }
 }
 
-/// The server a slot lives on, as the small pill under the model's line, on every card and in the
-/// accent on the server in hand. It wraps rather than cutting a long name, because which machine a
-/// tap would move the work to is exactly what a person has to read.
-@MainActor
-final class PartyMachineChip: NSView {
-    private let label = NSTextField(wrappingLabelWithString: "")
-
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        wantsLayer = true
-        label.isSelectable = false
-        label.font = PartyMetrics.chipFont
-        label.textColor = MacTheme.Color.secondaryLabel
-        label.maximumNumberOfLines = 2
-        label.alignment = .center
-        addSubview(label)
-    }
-
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-    func show(server: String, here: Bool) {
-        label.stringValue = Localized.text("on %@", server)
-        label.textColor = here ? MacTheme.Color.accent : MacTheme.Color.secondaryLabel
-        toolTip = label.stringValue
-        needsLayout = true
-    }
-
-    override func layout() {
-        super.layout()
-        label.frame = bounds.insetBy(dx: 6 * PartyMetrics.scale, dy: 2 * PartyMetrics.scale)
-        layer?.cornerRadius = bounds.height / 2
-        restyle()
-    }
-
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        restyle()
-    }
-
-    private func restyle() {
-        effectiveAppearance.performAsCurrentDrawingAppearance {
-            layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.1).cgColor
-        }
-    }
-}
-
 /// The card's own surface. Flipped so its parts are placed from the top down, the way the card is
 /// read.
 private final class PartyFace: NSView {
@@ -169,25 +128,27 @@ private final class PartyFace: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
-/// What a drag of a card in edit mode reports to the grid that holds it.
+/// What a card carried by hand reports to the grid that holds it.
 enum PartyDrag {
     case began(NSPoint)
     case moved(NSPoint)
     case ended(NSPoint)
 }
 
-/// One slot of the party: a ball in the model's colour, the name a person gave it or the model's
-/// own word, the model and level under it, the level's bars, the machine when it is not this one.
+/// One slot of the party: a ball in the model's colour beside the name a person gave it or the
+/// model's own word, the slot's chord in the corner, under them where it runs (the server, its
+/// agent and the door), and at the foot the level with whatever would stop a take said opposite.
 ///
 /// It is a control in the sense that matters: one focusable thing that takes a press, answers to
-/// the arrows, Return and Space, and speaks `card.spoken`. In edit mode the same surface renames
-/// in place, steps the level from the ball's button and is carried to another slot by hand.
+/// the arrows, Return and Space, and speaks `card.spoken`. There is no mode to turn on first: a
+/// press takes it, a drag carries it to another slot, and everything else about it is on its
+/// own menu, where its name is edited in place.
 @MainActor
 final class PartyCardView: NSView {
     private(set) var card: PartyCard
-    private(set) var isEditing = false
+    /// Whether the six are being asked a question, which a press answers and a drag is no part of.
+    private(set) var isAsking = false
     var onPress: ((PartyCardView) -> Void)?
-    var onStepLevel: ((PartyCardView) -> Void)?
     var onRename: ((PartyCardView, String) -> Void)?
     var onDrag: ((PartyCardView, PartyDrag) -> Void)?
     var onKey: ((PartyCardView, NSEvent) -> Bool)?
@@ -196,12 +157,13 @@ final class PartyCardView: NSView {
 
     private let face = PartyFace()
     private let ball = PartyBallView()
-    private let chordLabel = NSTextField(labelWithString: "")
+    private var chord: KeycapView?
     private let titleField = NSTextField()
-    private let subtitleLabel = NSTextField(wrappingLabelWithString: "")
+    private let placeLabel = NSTextField(wrappingLabelWithString: "")
     private let slotLabel = NSTextField(labelWithString: "")
     private let bars = PartyBarsView()
-    private let chip = PartyMachineChip()
+    private let levelLabel = NSTextField(labelWithString: "")
+    private let noteLabel = NSTextField(labelWithString: "")
     private let dash = CAShapeLayer()
     private let underline = NSView()
     private var hovered = false
@@ -235,9 +197,6 @@ final class PartyCardView: NSView {
         dash.lineWidth = 1.5
         dash.lineDashPattern = [5, 4]
         face.layer?.addSublayer(dash)
-        chordLabel.font = PartyMetrics.chordFont
-        chordLabel.alignment = .right
-        chordLabel.lineBreakMode = .byClipping
         titleField.font = PartyMetrics.titleFont
         titleField.isBordered = false
         titleField.isBezeled = false
@@ -251,19 +210,25 @@ final class PartyCardView: NSView {
         titleField.isEditable = false
         titleField.isSelectable = false
         titleField.delegate = self
-        subtitleLabel.isSelectable = false
-        subtitleLabel.font = PartyMetrics.subtitleFont
-        subtitleLabel.maximumNumberOfLines = 2
-        subtitleLabel.textColor = MacTheme.Color.secondaryLabel
+        placeLabel.isSelectable = false
+        placeLabel.font = PartyMetrics.placeFont
+        placeLabel.maximumNumberOfLines = 3
+        placeLabel.textColor = MacTheme.Color.secondaryLabel
+        levelLabel.font = PartyMetrics.levelFont
+        levelLabel.textColor = MacTheme.Color.secondaryLabel
+        levelLabel.lineBreakMode = .byClipping
+        noteLabel.font = PartyMetrics.noteFont
+        noteLabel.alignment = .right
+        noteLabel.lineBreakMode = .byClipping
         slotLabel.font = PartyMetrics.slotFont
         slotLabel.alignment = .center
         slotLabel.textColor = MacTheme.Color.secondaryLabel
         underline.wantsLayer = true
         underline.layer?.cornerRadius = 1
         underline.isHidden = true
-        for view in [ball, chordLabel, titleField, underline, subtitleLabel, slotLabel, bars, chip]
-            as [NSView]
-        {
+        for view in [
+            ball, titleField, underline, placeLabel, slotLabel, bars, levelLabel, noteLabel,
+        ] as [NSView] {
             face.addSubview(view)
         }
         addTrackingArea(
@@ -273,7 +238,7 @@ final class PartyCardView: NSView {
         focusRingType = .exterior
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
-        apply(card, editing: false)
+        apply(card, asking: false)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -306,85 +271,106 @@ final class PartyCardView: NSView {
     /// name the moment the party changes, so what is on screen is what was saved. A reading the
     /// card already wears is dropped here, because a streaming turn used to hand every card the
     /// same fifteen writes per frame.
-    func apply(_ fresh: PartyCard, editing: Bool) {
-        guard !painted || fresh != card || editing != isEditing else { return }
+    func apply(_ fresh: PartyCard, asking: Bool) {
+        guard !painted || fresh != card || asking != isAsking else { return }
         painted = true
         card = fresh
-        isEditing = editing
+        isAsking = asking
         measured = PartyMetrics.measure(fresh)
         let hue = PartyMetrics.hue(of: fresh)
         ball.show(hue: fresh.isHollow ? nil : hue, away: fresh.isAway)
         bars.hue = hue
         bars.lit = fresh.bars
         bars.isHidden = fresh.isHollow || !fresh.takesLevels
-        chordLabel.isHidden = fresh.isHollow
-        chordLabel.stringValue =
-            fresh.isInUse
-            ? PartyMetrics.chordText(fresh.slot) + " · " + Localized.text("In use").uppercased()
-            : PartyMetrics.chordText(fresh.slot)
-        chordLabel.textColor = fresh.isInUse ? hue : MacTheme.Color.tertiaryLabel
+        showChord(fresh)
         titleField.isHidden = fresh.isHollow
-        subtitleLabel.isHidden = fresh.isHollow
+        placeLabel.isHidden = fresh.isHollow
         slotLabel.isHidden = !fresh.isHollow
-        titleField.stringValue = fresh.title
-        titleField.toolTip = fresh.title
-        titleField.isEditable = editing && !fresh.isHollow
-        titleField.isSelectable = editing && !fresh.isHollow
+        if !isRenaming { titleField.stringValue = fresh.title }
         titleField.textColor = MacTheme.Color.label
-        subtitleLabel.stringValue = fresh.subtitle
-        slotLabel.stringValue =
-            editing
-            ? Localized.text("Fill slot %d", fresh.slot + 1)
-            : Localized.text("Slot %d", fresh.slot + 1)
-        chip.isHidden = fresh.server == nil
-        if let server = fresh.server { chip.show(server: server, here: fresh.isHere) }
+        placeLabel.stringValue = fresh.place
+        levelLabel.isHidden = fresh.isHollow || fresh.level == nil
+        levelLabel.stringValue = fresh.level ?? ""
+        let note = fresh.isInUse ? Localized.text("in use") : fresh.note
+        noteLabel.isHidden = fresh.isHollow || note == nil
+        noteLabel.stringValue = note ?? ""
+        noteLabel.textColor =
+            fresh.isInUse ? hue : fresh.isAway ? MacTheme.Color.secondaryLabel : MacTheme.Color.danger
+        slotLabel.stringValue = Localized.text("Add to slot %d", fresh.slot + 1)
         setAccessibilityLabel(fresh.spoken)
-        face.alphaValue = fresh.isAway ? 0.45 : 1
-        underline.isHidden = !(editing && !fresh.isHollow)
+        face.alphaValue = fresh.isAway ? 0.55 : 1
         needsLayout = true
         restyle()
         applyBreathing()
     }
 
+    /// The slot's chord as a key, drawn once for the slot the card stands in: a card keeps its
+    /// place for as long as it lives, so the key is made again only if that ever changes.
+    private func showChord(_ fresh: PartyCard) {
+        let wanted = fresh.isHollow ? nil : PartyMetrics.chordText(fresh.slot)
+        guard wanted != chord?.accessibilityLabel() else { return }
+        chord?.removeFromSuperview()
+        chord = wanted.map { KeycapView([.cap($0, .plain)]) }
+        if let chord {
+            chord.alphaValue = 0.75
+            face.addSubview(chord)
+        }
+    }
+
+    /// The words the card shows, for a check that reads it as a person would.
+    var shownWords: [String] {
+        [titleField, placeLabel, levelLabel, noteLabel].filter { !$0.isHidden }.map(\.stringValue)
+    }
+
     override func layout() {
         super.layout()
         face.frame = bounds
+        let scale = PartyMetrics.scale
         let pad = PartyMetrics.pad
         let width = bounds.width
-        let text = PartyMetrics.textWidth
         if card.isHollow {
             let size = PartyMetrics.hollowBall
             let label = PartyMetrics.lineHeight(PartyMetrics.slotFont)
-            let top = (bounds.height - size - 6 * PartyMetrics.scale - label) / 2
+            let top = (bounds.height - size - 6 * scale - label) / 2
             ball.frame = NSRect(x: (width - size) / 2, y: top, width: size, height: size)
             slotLabel.frame = NSRect(
-                x: pad, y: top + size + 6 * PartyMetrics.scale, width: width - 2 * pad,
-                height: label)
+                x: pad, y: top + size + 6 * scale, width: width - 2 * pad, height: label)
         } else {
             let size = PartyMetrics.ball
-            ball.frame = NSRect(x: pad, y: pad, width: size, height: size)
-            let chord = PartyMetrics.lineHeight(PartyMetrics.chordFont)
-            chordLabel.frame = NSRect(
-                x: pad + size + 6 * PartyMetrics.scale, y: pad,
-                width: width - 2 * pad - size - 6 * PartyMetrics.scale, height: chord)
-            var y = pad + size + 4 * PartyMetrics.scale
-            titleField.frame = NSRect(x: pad - 2, y: y, width: text + 4, height: measured.titleHeight)
-            y += measured.titleHeight
-            underline.frame = NSRect(
-                x: pad, y: y - 1 * PartyMetrics.scale, width: text, height: 1.5 * PartyMetrics.scale)
-            let reserve = card.takesLevels && measured.chip == nil
-                ? PartyMetrics.barsSize.width + 6 * PartyMetrics.scale : 0
-            subtitleLabel.frame = NSRect(
-                x: pad, y: y, width: text - reserve, height: measured.subtitleHeight)
-            if let size = measured.chip {
-                chip.frame = NSRect(
-                    x: pad, y: bounds.height - pad - size.height, width: size.width,
-                    height: size.height)
+            let head = max(size, measured.titleHeight)
+            ball.frame = NSRect(x: pad, y: pad + (head - size) / 2, width: size, height: size)
+            if let chord {
+                let key = chord.intrinsicContentSize
+                chord.frame = NSRect(
+                    x: width - pad - key.width + 2 * scale, y: pad - 2 * scale, width: key.width,
+                    height: key.height)
             }
-            bars.frame = NSRect(
-                x: width - pad - PartyMetrics.barsSize.width,
-                y: bounds.height - pad - PartyMetrics.barsSize.height,
-                width: PartyMetrics.barsSize.width, height: PartyMetrics.barsSize.height)
+            let titleX = pad + size + 9 * scale
+            titleField.frame = NSRect(
+                x: titleX - 2, y: pad + (head - measured.titleHeight) / 2,
+                width: measured.titleWidth + 4, height: measured.titleHeight)
+            underline.frame = NSRect(
+                x: titleX, y: titleField.frame.maxY, width: measured.titleWidth, height: 1.5 * scale)
+            placeLabel.frame = NSRect(
+                x: pad - 2, y: pad + head + 5 * scale, width: PartyMetrics.textWidth + 4,
+                height: measured.placeHeight)
+            let foot = PartyMetrics.footHeight
+            let footY = bounds.height - pad + 2 * scale - foot
+            var x = pad
+            if !bars.isHidden {
+                bars.frame = NSRect(
+                    x: x, y: footY + (foot - PartyMetrics.barsSize.height) / 2,
+                    width: PartyMetrics.barsSize.width, height: PartyMetrics.barsSize.height)
+                x += PartyMetrics.barsSize.width + 6 * scale
+            }
+            let line = PartyMetrics.lineHeight(PartyMetrics.levelFont)
+            let note = noteLabel.isHidden
+                ? 0 : PartyMetrics.width(of: noteLabel.stringValue, font: PartyMetrics.noteFont) + 4
+            noteLabel.frame = NSRect(
+                x: width - pad - note, y: footY + (foot - line) / 2, width: note, height: line)
+            levelLabel.frame = NSRect(
+                x: x, y: footY + (foot - line) / 2,
+                width: max(0, width - pad - note - 6 * scale - x), height: line)
         }
         face.layer?.cornerRadius = PartyMetrics.radius
         dash.path = CGPath(
@@ -482,11 +468,22 @@ final class PartyCardView: NSView {
         face.layer?.masksToBounds = false
     }
 
+    /// The name becomes a field where it stands, selected, until Return keeps it or Escape
+    /// puts the kept one back.
     func focusRename() {
-        guard isEditing, !card.isHollow, let window else { return }
+        guard !card.isHollow, let window else { return }
         renameCancelled = false
+        titleField.isEditable = true
+        titleField.isSelectable = true
+        underline.isHidden = false
         window.makeFirstResponder(titleField)
         titleField.currentEditor()?.selectAll(nil)
+    }
+
+    private func endRename() {
+        titleField.isEditable = false
+        titleField.isSelectable = false
+        underline.isHidden = true
     }
 
     override func mouseEntered(with event: NSEvent) {
@@ -502,7 +499,7 @@ final class PartyCardView: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? {
         let local = convert(point, from: superview)
         guard bounds.contains(local) else { return nil }
-        if isEditing, !card.isHollow, titleField.frame.contains(local) { return titleField }
+        if isRenaming, titleField.frame.contains(local) { return titleField }
         return self
     }
 
@@ -514,7 +511,7 @@ final class PartyCardView: NSView {
         window?.makeFirstResponder(self)
         guard let window else { return }
         let start = event.locationInWindow
-        let canDrag = isEditing && !card.isHollow
+        let canDrag = !isAsking && !card.isHollow
         var carried = false
         pressed = true
         restyle()
@@ -543,12 +540,7 @@ final class PartyCardView: NSView {
     }
 
     private func pressUp(at point: NSPoint) {
-        guard isEditing, !card.isHollow else {
-            onPress?(self)
-            return
-        }
-        let local = ball.convert(point, from: self)
-        if ball.buttonContains(local) { onStepLevel?(self) }
+        onPress?(self)
     }
 
     override func keyDown(with event: NSEvent) {
@@ -573,11 +565,14 @@ extension PartyCardView: NSTextFieldDelegate {
 
     func controlTextDidEndEditing(_ notification: Notification) {
         defer { renameCancelled = false }
+        endRename()
         guard !renameCancelled else {
             titleField.stringValue = card.title
             return
         }
-        onRename?(self, titleField.stringValue)
+        let typed = titleField.stringValue
+        titleField.stringValue = card.title
+        onRename?(self, typed)
     }
 
     func control(

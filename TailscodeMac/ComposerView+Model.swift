@@ -187,6 +187,12 @@ extension ComposerView {
         presentModelChooser(sources: modelSources(), selected: chosenModel)
     }
 
+    /// The level this chat holds and the levels its agent offers: what the full list needs to say
+    /// the level a pick of each row would run at.
+    func chooserAim() -> ChooserAim {
+        ChooserAim(effort: displayedEffort(), agentOptions: backend?.reasoningEffortOptions ?? [])
+    }
+
     /// The chooser over a fleet that exists only as a fixture, so the surface can be looked at and
     /// measured on a desk with no servers on it — `--open models` from the command line.
     /// `script` is the sheet's own `demonstrate` steps, plus `unreachable`, which takes the last
@@ -216,7 +222,7 @@ extension ComposerView {
         let handOver: (@MainActor (MasterRow) -> Void)? = { [weak self] row in self?.onHandToMaster?(row) }
         modelSheet = ModelChooserSheet.present(
             on: host, sources: sources, selected: selected,
-            quotas: quotas ?? quotasForModels?() ?? [],
+            quotas: quotas ?? quotasForModels?() ?? [], aim: chooserAim(),
             onAddToParty: { [weak self] pick in self?.addToParty(pick) },
             masters: masters, onMaster: masters.isEmpty ? nil : handOver
         ) { [weak self] pick in
@@ -239,7 +245,7 @@ extension ComposerView {
         guard let host = window, offersBranch(from: answerID) else { return }
         modelSheet = ModelChooserSheet.present(
             on: host, sources: modelSources(), selected: chosenModel,
-            quotas: quotasForModels?() ?? [], context: .branch
+            quotas: quotasForModels?() ?? [], context: .branch, aim: chooserAim()
         ) { [weak self] pick in
             self?.modelSheet = nil
             self?.branch(from: answerID, pick: pick)
@@ -260,10 +266,12 @@ extension ComposerView {
     /// A pick's whole answer: this chat changes model, or the work moves to the machine that runs
     /// it — remembered there first (`adopt`, with the level the dial showed for it), then opened
     /// as a new chat that arrives already on it. `notice` is the dial's own sentence for a level
-    /// the pick moved, said once the pick has landed.
+    /// the pick moved, said once the pick has landed. A pick that came as a pair (a party card, or
+    /// a row whose level was set in the list's inspector) asks for its own level.
     func handleModelPick(
-        _ pick: ModelPick, effort: EffortAsk = .unchanged, notice: String? = nil
+        _ pick: ModelPick, effort asked: EffortAsk = .unchanged, notice: String? = nil
     ) {
+        let effort = asked == .unchanged ? pick.preset.map(Self.effortAsk) ?? .unchanged : asked
         guard pick.isElsewhere else {
             setModel(
                 pick.selection, effort: effort, notice: notice,
@@ -503,7 +511,7 @@ extension ComposerView {
             agentOptions: backend?.reasoningEffortOptions ?? [])
     }
 
-    private func setEffort(_ level: String?) {
+    func setEffort(_ level: String?) {
         chosenEffort = level
         if let entry {
             EffortPreferenceStore.recordPick(

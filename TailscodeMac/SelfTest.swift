@@ -154,6 +154,15 @@ enum SelfTest {
         }
 
         do {
+            let checks = try await checkChooserInspector()
+            report(
+                "chooser inspector: \(checks) claims hold — the pane reads the row in focus, climbs its level, walks its servers, and a pick leaves as a pair")
+        } catch {
+            report("\(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try await checkQuickAskParty()
             report(
                 "quick ask party: \(checks) claims hold — the pill opens it, a slot re-aims model, level and machine, the chords and the ring take slots, the chooser is the new-chat one")
@@ -799,6 +808,16 @@ enum SelfTest {
                 let failures = StudioCheck.run()
                 guard failures.isEmpty else { throw SelfTestFailure("studio: " + failures.joined(separator: " · ")) }
                 report("studio: the shelf, the stage, the chips, the folds, the keys, the sheet and the dock's presses hold")
+            case "party":
+                var claims = 0
+                try ChatChecks.party { held, claim in
+                    guard held else { throw SelfTestFailure("party: " + claim) }
+                    claims += 1
+                }
+                claims += try await checkChooserInspector()
+                report("party: \(claims) claims hold")
+            case "quickask":
+                report("quick ask party: \(try await checkQuickAskParty()) claims hold")
             case "terminal":
                 if let problem = await checkTerminal() { throw SelfTestFailure("terminal: \(problem)") }
                 report("terminal: a shell held by a server draws what is typed and what it answers")

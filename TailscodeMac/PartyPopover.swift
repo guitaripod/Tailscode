@@ -2,310 +2,118 @@ import AppKit
 import CodingAgentKit
 import TailscodeCore
 
-/// What the party's panel reads each time it draws: the six cards, the recent models, the levels a
-/// card's model takes and whether a turn is running. The owner answers from the chat it is aimed
-/// at, so the panel never knows which machine or conversation it is standing in.
+/// What the party's panel reads each time it draws: the place it was opened from, as Core reads
+/// it, and whether a turn is running there. The owner answers from the chat or the aim it stands
+/// in, so the panel never knows which server or conversation that is.
 @MainActor
 struct PartyPanelModel {
-    var cards: () -> [PartyCard]
-    var recents: () -> [PartyRecent]
-    var levels: (PartyCard) -> [String]
-    var isRunning: () -> Bool
+    var inputs: () -> PartyInputs
+    var isRunning: () -> Bool = { false }
+    /// Whether there is a conversation to bring along when a pick lands on another server.
+    var carriesChat = true
 }
 
-/// What a press on the panel asks of its owner.
+/// What a press on the panel asks of its owner. The panel has closed itself before any of them
+/// is called, except the level, which is set with the party still open.
 @MainActor
 struct PartyPanelActions {
     var take: (PartyCard) -> Void
-    var fill: (Int) -> Void
-    var replace: (Int) -> Void
-    var recent: (PartyRecent) -> Void
-    var addRecent: (PartyRecent) -> Void
-    var browse: () -> Void
+    var pick: (ModelPick) -> Void
+    /// A new chat on the pick's server, running it, with nothing carried. Nil where the surface
+    /// has no chats to open.
+    var fresh: ((ModelPick) -> Void)?
+    /// The level of the place in hand, set from the bar's ladder. Nil is the server deciding.
+    var setEffort: (String?) -> Void
+    /// The full list: aimed at one slot when a slot is being filled, at the place in hand
+    /// otherwise.
+    var browse: (Int?) -> Void
 }
 
-/// A recent model as a chip in the footer: its house colour and its word, wrapped rather than cut.
-@MainActor
-final class PartyRecentChip: NSView {
-    let recent: PartyRecent
-    var onPress: ((PartyRecent) -> Void)?
-    var onAdd: ((PartyRecent) -> Void)?
-    private let dot = CALayer()
-    private let label = NSTextField(wrappingLabelWithString: "")
-    private var hovered = false
-
-    init(recent: PartyRecent) {
-        self.recent = recent
-        super.init(frame: .zero)
-        wantsLayer = true
-        layer?.addSublayer(dot)
-        label.isSelectable = false
-        label.font = PartyMetrics.chipFont
-        label.textColor = MacTheme.Color.label
-        label.maximumNumberOfLines = 3
-        label.stringValue = recent.word + " · " + recent.place
-        label.toolTip = label.stringValue
-        addSubview(label)
-        addTrackingArea(
-            NSTrackingArea(
-                rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
-                owner: self, userInfo: nil))
-        setAccessibilityElement(true)
-        setAccessibilityRole(.button)
-        setAccessibilityLabel(
-            Localized.text("%@ on %@", recent.word, recent.place))
-        restyle()
-    }
-
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
-
-    override var acceptsFirstResponder: Bool { true }
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-    private static var dotSize: CGFloat { 9 * PartyMetrics.scale }
-    private static var sidePad: CGFloat { 9 * PartyMetrics.scale }
-
-    /// The chip as wide as its words need, up to `limit`, and as tall as they are when they wrap.
-    func fitted(limit: CGFloat) -> NSSize {
-        let text = label.stringValue
-        let room = limit - 2 * Self.sidePad - Self.dotSize - 6 * PartyMetrics.scale
-        let natural = ceil((text as NSString).size(withAttributes: [.font: PartyMetrics.chipFont]).width)
-        let width = min(natural, max(room, 40))
-        let height = PartyMetrics.height(
-            of: text, font: PartyMetrics.chipFont, width: width, maxLines: 3)
-        return NSSize(
-            width: width + 2 * Self.sidePad + Self.dotSize + 6 * PartyMetrics.scale,
-            height: max(height + 8 * PartyMetrics.scale, 26 * PartyMetrics.scale))
-    }
-
-    override func layout() {
-        super.layout()
-        let size = Self.dotSize
-        dot.frame = CGRect(
-            x: Self.sidePad, y: (bounds.height - size) / 2, width: size, height: size)
-        dot.cornerRadius = size / 2
-        let x = Self.sidePad + size + 6 * PartyMetrics.scale
-        let width = bounds.width - x - Self.sidePad
-        let height = PartyMetrics.height(
-            of: label.stringValue, font: PartyMetrics.chipFont, width: width, maxLines: 3)
-        label.frame = NSRect(x: x, y: (bounds.height - height) / 2, width: width, height: height)
-        layer?.cornerRadius = bounds.height / 2
-        restyle()
-    }
-
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        restyle()
-    }
-
-    private func restyle() {
-        effectiveAppearance.performAsCurrentDrawingAppearance {
-            let hue = recent.chip.map(MacTheme.Color.modelIdentity) ?? MacTheme.Color.secondaryLabel
-            dot.backgroundColor = hue.cgColor
-            layer?.backgroundColor =
-                NSColor.labelColor.withAlphaComponent(hovered ? 0.14 : 0.08).cgColor
-        }
-    }
-
-    override func mouseEntered(with event: NSEvent) {
-        hovered = true
-        restyle()
-    }
-
-    override func mouseExited(with event: NSEvent) {
-        hovered = false
-        restyle()
-    }
-
-    override func mouseDown(with event: NSEvent) {
-        window?.makeFirstResponder(self)
-    }
-
-    override func mouseUp(with event: NSEvent) {
-        guard bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
-        onPress?(recent)
-    }
-
-    override func keyDown(with event: NSEvent) {
-        guard event.keyCode == 36 || event.keyCode == 49 || event.keyCode == 76 else {
-            super.keyDown(with: event)
-            return
-        }
-        onPress?(recent)
-    }
-
-    override func accessibilityPerformPress() -> Bool {
-        onPress?(recent)
-        return true
-    }
-
-    override func menu(for event: NSEvent) -> NSMenu? {
-        let menu = NSMenu()
-        let item = NSMenuItem(
-            title: Localized.text("Add to party"), action: #selector(addToParty), keyEquivalent: "")
-        item.target = self
-        menu.addItem(item)
-        return menu
-    }
-
-    @objc private func addToParty() {
-        onAdd?(recent)
-    }
-}
-
-private final class PartyGridView: NSView {
+final class PartyFlippedView: NSView {
     override var isFlipped: Bool { true }
 }
 
-private final class PartyBadgeLayer: NSView {
-    override var isFlipped: Bool { true }
-
-    override func hitTest(_ point: NSPoint) -> NSView? {
-        let hit = super.hitTest(point)
-        return hit === self ? nil : hit
-    }
-}
-
-/// The release badge on a held card in edit mode: a small disc with a cross that puts the model
-/// back in the box. It stands over the card's corner, so it lives in a layer of its own above the
-/// grid and never clips to the card.
-@MainActor
-private final class PartyBadgeButton: NSButton {
-    init(slot: Int) {
-        super.init(frame: .zero)
-        isBordered = false
-        title = ""
-        imagePosition = .imageOnly
-        image = NSImage(
-            systemSymbolName: "xmark",
-            accessibilityDescription: Localized.text("Release slot %d", slot + 1))
-        symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10, weight: .bold)
-        contentTintColor = MacTheme.Color.label
-        wantsLayer = true
-        layer?.cornerRadius = PartyBadgeButton.size / 2
-        layer?.borderWidth = 1
-        setAccessibilityLabel(Localized.text("Release slot %d", slot + 1))
-        toolTip = Localized.text("Release slot %d", slot + 1)
-        restyle()
-    }
-
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
-
-    static var size: CGFloat { 24 * PartyMetrics.scale }
-
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        restyle()
-    }
-
-    private func restyle() {
-        effectiveAppearance.performAsCurrentDrawingAppearance {
-            layer?.backgroundColor = MacTheme.Color.canvasRaised.cgColor
-            layer?.borderColor = MacTheme.Color.separator.cgColor
-        }
-    }
-}
-
-/// The party as a popover's content: the title and its count, the six cards in three columns by
-/// two rows, and under them the models used lately and the way into the whole catalog.
+/// What the model pill opens, and the whole of choosing a model for most days.
 ///
-/// Everything is placed by frame from the measures of the words in it, because a card is as tall as
-/// the longest name needs and no label may be cut to keep the grid tidy. It redraws from the
-/// party's own change notification, so a rename, a release or a swap made anywhere reads at once.
+/// One field over everything: typing finds any model on any server, listed once, on the route
+/// this person actually uses. Under it, what the chat runs now with its levels as a ladder; the
+/// six they carry; and what they reached for lately. A card is taken with a press and changed
+/// from its own menu, with no mode between the two. Everything it says is Core's reading
+/// (`PartyInputs`, `PartySwitcher`); this places it by frame from the measures of the words in
+/// it, because a card is as tall as the longest name needs and no label may be cut to keep the
+/// grid tidy. A change to the party made anywhere redraws it.
 @MainActor
 final class PartyPanelView: NSView {
-    enum Mode {
+    /// What the six cards are for at this moment.
+    enum Mode: Equatable {
         case party
-        case makeRoom
+        /// A model is being chosen for one slot, from the list.
+        case fill(Int)
+        /// Six are held and one more was offered: a press on a card says which makes room.
+        case room(ModelPreset, home: String?, title: String)
     }
 
-    let mode: Mode
-    private let model: PartyPanelModel
-    private let actions: PartyPanelActions
-    private let titleLabel = NSTextField(labelWithString: "")
-    private let countLabel = NSTextField(labelWithString: "")
-    private let editButton = NSButton()
-    private let grid = PartyGridView()
-    private let badges = PartyBadgeLayer()
-    private let rule = NSView()
-    private let recentLabel = NSTextField(labelWithString: "")
-    private let browseButton = NSButton()
-    private let browseHint = NSTextField(labelWithString: "⌘K")
-    private(set) var cardViews: [PartyCardView] = []
-    private var badgeButtons: [PartyBadgeButton] = []
-    private var recentChips: [PartyRecentChip] = []
-    private var cards: [PartyCard] = []
-    private var rowHeight: CGFloat = PartyMetrics.baseHeight
-    private var recentSignature: [String] = []
-    private var dragged: PartyCardView?
-    private var dragGrab = NSPoint.zero
-    private var dropTarget: PartyCardView?
-    private(set) var isEditing = false
+    private(set) var mode: Mode
+    let model: PartyPanelModel
+    let actions: PartyPanelActions
+    var onClose: (() -> Void)?
     var onResize: ((NSSize) -> Void)?
+
+    let search = NSSearchField()
+    let nowBar = PartyNowBar()
+    let banner = PartyBannerView()
+    let grid = PartyFlippedView()
+    private let recentHead = NSTextField(labelWithString: "")
+    private(set) var recentRows: [PartyRowView] = []
+    private let scroll = NSScrollView()
+    private let list = PartyFlippedView()
+    private enum ListItem {
+        case head(NSTextField)
+        case row(PartyRowView)
+    }
+    private var listItems: [ListItem] = []
+    private(set) var rowViews: [PartyRowView] = []
+    private let emptyLabel = NSTextField(wrappingLabelWithString: "")
+    private let rule = NSView()
+    private let hint = NSTextField(wrappingLabelWithString: "")
+    private let browseButton = NSButton()
+    private let browseKey = KeycapView([.cap("⌘K", .plain)])
+    private(set) var cardViews: [PartyCardView] = []
+    private(set) var cards: [PartyCard] = []
+    private(set) var inputs: PartyInputs
+    private(set) var switcher: PartySwitcher
+    private var recents: [PartyRecent] = []
+    private var rowHeight: CGFloat = PartyMetrics.baseHeight
+    private var note: String?
+    private var noteGeneration = 0
+    private var settingSearch = false
+    var dragged: PartyCardView?
+    var dragGrab = NSPoint.zero
+    var dropTarget: PartyCardView?
     private var observer: NSObjectProtocol?
-    /// What the cards and badges were last drawn from, and the size the panel last reported: a
-    /// reload that would draw the same party is dropped before any word is measured.
-    private var drawnEditing = false
-    private var drawnRunning = false
+
+    /// What the panel was last drawn from. A refresh that would draw the same party is dropped
+    /// before any word is measured: a streaming turn asks for one per token.
+    private struct Drawn: Equatable {
+        var cards: [PartyCard]
+        var sources: [String]
+        var model: ModelSelection?
+        var effort: String?
+        var running: Bool
+        var mode: Mode
+    }
+    private var drawn: Drawn?
     private var reportedSize = NSSize.zero
 
-    init(mode: Mode, model: PartyPanelModel, actions: PartyPanelActions) {
+    init(mode: Mode = .party, model: PartyPanelModel, actions: PartyPanelActions) {
         self.mode = mode
         self.model = model
         self.actions = actions
+        let inputs = model.inputs()
+        self.inputs = inputs
+        switcher = inputs.switcher(.take, carriesChat: model.carriesChat)
         super.init(frame: .zero)
-        titleLabel.font = .systemFont(ofSize: 15 * PartyMetrics.scale, weight: .semibold)
-        titleLabel.textColor = MacTheme.Color.label
-        countLabel.font = .systemFont(ofSize: 12 * PartyMetrics.scale)
-        countLabel.textColor = MacTheme.Color.secondaryLabel
-        editButton.bezelStyle = .rounded
-        editButton.controlSize = .small
-        editButton.target = self
-        editButton.action = #selector(toggleEditing)
-        editButton.keyEquivalent = "e"
-        editButton.keyEquivalentModifierMask = .command
-        editButton.isHidden = mode == .makeRoom
-        rule.wantsLayer = true
-        recentLabel.font = .systemFont(ofSize: 12 * PartyMetrics.scale)
-        recentLabel.textColor = MacTheme.Color.secondaryLabel
-        recentLabel.stringValue = Localized.text("Recent")
-        browseButton.isBordered = false
-        browseButton.target = self
-        browseButton.action = #selector(browse)
-        browseButton.keyEquivalent = "k"
-        browseButton.keyEquivalentModifierMask = .command
-        browseButton.attributedTitle = NSAttributedString(
-            string: Localized.text("All models…"),
-            attributes: [
-                .font: NSFont.systemFont(ofSize: 12.5 * PartyMetrics.scale, weight: .medium),
-                .foregroundColor: MacTheme.Color.accent,
-            ])
-        browseHint.font = .monospacedSystemFont(ofSize: 11 * PartyMetrics.scale, weight: .regular)
-        browseHint.textColor = MacTheme.Color.tertiaryLabel
-        for view in [titleLabel, countLabel, editButton, grid, badges, rule] as [NSView] {
-            addSubview(view)
-        }
-        if mode == .party {
-            for view in [recentLabel, browseButton, browseHint] as [NSView] { addSubview(view) }
-        }
-        for slot in 0..<ModelParty.size {
-            let view = PartyCardView(card: .hollow(slot))
-            view.onPress = { [weak self] card in self?.press(card) }
-            view.onStepLevel = { [weak self] card in self?.stepLevel(card) }
-            view.onRename = { [weak self] card, name in self?.rename(card, to: name) }
-            view.onDrag = { [weak self] card, step in self?.drag(card, step) }
-            view.onKey = { [weak self] card, event in self?.key(card, event) ?? false }
-            view.onMenu = { [weak self] card in self?.menu(for: card) }
-            grid.addSubview(view)
-            cardViews.append(view)
-            let badge = PartyBadgeButton(slot: slot)
-            badge.target = self
-            badge.action = #selector(releaseBadge(_:))
-            badge.tag = slot
-            badge.isHidden = true
-            badges.addSubview(badge)
-            badgeButtons.append(badge)
-        }
+        build()
         observer = NotificationCenter.default.addObserver(
             forName: ModelParty.didChange, object: nil, queue: .main
         ) { [weak self] _ in
@@ -322,170 +130,413 @@ final class PartyPanelView: NSView {
 
     override var isFlipped: Bool { true }
 
-    /// The panel's size for what it holds now.
-    var preferredSize: NSSize { NSSize(width: PartyMetrics.width, height: height()) }
-
-    private var headerHeight: CGFloat { 28 * PartyMetrics.scale }
-
-    /// Where the Edit button stands, for the check that it sits inside the header.
-    var editFrame: NSRect { editButton.frame }
-    var recentFrames: [NSRect] { recentChips.map(\.frame) }
-    var titleFrame: NSRect { titleLabel.frame.union(countLabel.frame) }
-
-    private func footerHeight() -> CGFloat {
-        guard mode == .party else { return 0 }
-        let chips = recentChips.map { $0.fitted(limit: chipLimit).height }.max() ?? 0
-        return max(chips, 28 * PartyMetrics.scale)
+    private func build() {
+        search.font = .systemFont(ofSize: 14 * PartyMetrics.scale)
+        search.controlSize = .large
+        search.placeholderString = Localized.text("Search every model on every server")
+        search.sendsSearchStringImmediately = true
+        search.sendsWholeSearchString = false
+        search.focusRingType = .none
+        search.delegate = self
+        search.setAccessibilityLabel(Localized.text("Search models"))
+        nowBar.onLevel = { [weak self] level in
+            guard let self else { return }
+            self.actions.setEffort(level)
+            self.refresh()
+        }
+        banner.onCancel = { [weak self] in self?.leaveMode() }
+        recentHead.font = PartyMetrics.headFont
+        recentHead.textColor = MacTheme.Color.tertiaryLabel
+        recentHead.stringValue = Localized.text("Recent").uppercased()
+        scroll.drawsBackground = false
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.scrollerStyle = .overlay
+        scroll.documentView = list
+        emptyLabel.isSelectable = false
+        emptyLabel.font = .systemFont(ofSize: 13 * PartyMetrics.scale)
+        emptyLabel.textColor = MacTheme.Color.secondaryLabel
+        list.addSubview(emptyLabel)
+        rule.wantsLayer = true
+        hint.isSelectable = false
+        hint.font = hintFont
+        hint.textColor = MacTheme.Color.secondaryLabel
+        hint.maximumNumberOfLines = 3
+        browseButton.isBordered = false
+        browseButton.target = self
+        browseButton.action = #selector(browseAll)
+        browseButton.keyEquivalent = "k"
+        browseButton.keyEquivalentModifierMask = .command
+        browseButton.attributedTitle = NSAttributedString(
+            string: Localized.text("Browse all models"),
+            attributes: [
+                .font: NSFont.systemFont(ofSize: 12.5 * PartyMetrics.scale, weight: .medium),
+                .foregroundColor: MacTheme.Color.accent,
+            ])
+        for view in [
+            search, nowBar, banner, grid, recentHead, scroll, rule, hint, browseButton, browseKey,
+        ] as [NSView] {
+            addSubview(view)
+        }
+        for slot in 0..<ModelParty.size {
+            let view = PartyCardView(card: .hollow(slot))
+            view.onPress = { [weak self] card in self?.press(card.card.slot) }
+            view.onRename = { [weak self] card, name in self?.rename(card, to: name) }
+            view.onDrag = { [weak self] card, step in self?.drag(card, step) }
+            view.onKey = { [weak self] card, event in self?.key(card, event) ?? false }
+            view.onMenu = { [weak self] card in self?.menu(for: card.card) }
+            grid.addSubview(view)
+            cardViews.append(view)
+        }
     }
 
-    /// The room each recent chip has: what the footer leaves between the label and the way into
-    /// the catalog, shared by the chips there are, so a long model name wraps instead of being cut.
-    private var chipLimit: CGFloat {
-        let scale = PartyMetrics.scale
-        let label = ceil(recentLabel.intrinsicContentSize.width)
-        let browse =
-            ceil(browseButton.intrinsicContentSize.width) + 4 * scale
-            + ceil(browseHint.intrinsicContentSize.width)
-        let room = PartyMetrics.width - 2 * PartyMetrics.inset - label - 10 * scale - browse - 16 * scale
-        let count = CGFloat(max(recentChips.count, 1))
-        return max(120 * scale, (room - (count - 1) * 8 * scale) / count)
+    private static var searchHeight: CGFloat { 30 * PartyMetrics.scale }
+    private static var headGap: CGFloat { 10 * PartyMetrics.scale }
+    private static var sectionHeight: CGFloat {
+        PartyMetrics.lineHeight(PartyMetrics.headFont) + 4 * PartyMetrics.scale
+    }
+    private var contentWidth: CGFloat { PartyMetrics.width - 2 * PartyMetrics.inset }
+
+    private var headHeight: CGFloat {
+        max(nowBar.height(at: contentWidth), banner.height(at: contentWidth))
     }
 
-    private func gridHeight() -> CGFloat {
-        2 * rowHeight + PartyMetrics.gap
+    private func gridHeight() -> CGFloat { 2 * rowHeight + PartyMetrics.gap }
+
+    private func recentsHeight() -> CGFloat {
+        guard !recentRows.isEmpty else { return 0 }
+        let rows = recentRows.reduce(CGFloat(0)) { $0 + $1.height(at: contentWidth) + 1 }
+        return Self.headGap + Self.sectionHeight + rows
     }
 
-    private func height() -> CGFloat {
+    private var hintFont: NSFont { .systemFont(ofSize: 11.5 * PartyMetrics.scale) }
+
+    /// The foot is two lines tall whatever it says, so the surface keeps its size while the hint
+    /// changes under a search, and a third line is given only to a sentence that needs one.
+    private func hintHeight() -> CGFloat {
+        let width = contentWidth - browseWidth() - 16 * PartyMetrics.scale
+        return max(
+            2 * PartyMetrics.lineHeight(hintFont),
+            PartyMetrics.height(of: hint.stringValue, font: hintFont, width: width, maxLines: 3))
+    }
+
+    private func browseWidth() -> CGFloat {
+        ceil(browseButton.intrinsicContentSize.width) + 6 * PartyMetrics.scale
+            + browseKey.intrinsicContentSize.width
+    }
+
+    /// The panel's size for what it holds now. The list a search fills takes the place of the
+    /// six and the recents and no more, so typing never changes the size of the surface.
+    var preferredSize: NSSize {
         let inset = PartyMetrics.inset
-        var total = inset + headerHeight + PartyMetrics.gap + gridHeight() + inset
-        if mode == .party { total += PartyMetrics.gap + 1 + 10 * PartyMetrics.scale + footerHeight() }
-        return ceil(total)
+        let total =
+            inset + Self.searchHeight + Self.headGap + headHeight + Self.headGap + gridHeight()
+            + recentsHeight() + Self.headGap + 1 + 8 * PartyMetrics.scale + hintHeight()
+            + 10 * PartyMetrics.scale
+        return NSSize(width: PartyMetrics.width, height: ceil(total))
     }
 
-    /// Redraws from the party: the cards, the count, the edit state and the recents. A rename in
-    /// flight is dropped, because what is kept is what the cards say. The party is asked for its
-    /// cards on every refresh — a turn's frames used to arrive here one per token — and answered
-    /// by comparing them with what is drawn: six cards' worth of words are measured, six halo
-    /// animations restarted and the popover resized only when the party itself moved.
+    var showsResults: Bool {
+        if case .fill = mode { return true }
+        return switcher.isSearching
+    }
+
+    private var isAsking: Bool {
+        if case .room = mode { return true }
+        return false
+    }
+
+    /// Reads the place again and redraws what changed.
     func reload() {
-        let fresh = model.cards()
-        let editing = isEditing && mode == .party
-        let running = model.isRunning()
-        let cardsChanged = fresh != cards
-        guard cardsChanged || editing != drawnEditing || running != drawnRunning else { return }
-        cards = fresh
-        drawnEditing = editing
-        drawnRunning = running
-        if cardsChanged {
-            rowHeight = max(
-                PartyMetrics.baseHeight, cards.map { PartyMetrics.measure($0).height }.max() ?? 0)
-        }
+        let fresh = model.inputs()
+        let freshCards = fresh.cards
+        let signature = Drawn(
+            cards: freshCards,
+            sources: fresh.sources.map {
+                "\($0.profileID)|\($0.models.count)|\($0.isCurrent)|\(String(describing: $0.isReachable))"
+            },
+            model: fresh.model, effort: fresh.effort, running: model.isRunning(), mode: mode)
+        guard signature != drawn else { return }
+        drawn = signature
+        inputs = fresh
+        cards = freshCards
+        rowHeight = max(
+            PartyMetrics.baseHeight, cards.map { PartyMetrics.measure($0).height }.max() ?? 0)
         for (view, card) in zip(cardViews, cards) {
-            view.apply(card, editing: editing)
-            view.setBreathing(running)
+            view.apply(card, asking: isAsking)
+            view.setBreathing(signature.running)
         }
-        let filled = cards.filter { !$0.isHollow }.count
-        countLabel.stringValue = Localized.text("%d of %d", filled, ModelParty.size)
-        titleLabel.stringValue =
-            mode == .makeRoom
-            ? Localized.text("Which one makes room?")
-            : isEditing ? Localized.text("Edit party") : Localized.text("Party")
-        editButton.title = isEditing ? Localized.text("Done") : Localized.text("Edit")
-        countLabel.isHidden = mode == .makeRoom
-        reloadRecents()
-        for (index, badge) in badgeButtons.enumerated() {
-            badge.isHidden = !(isEditing && mode == .party && !cards[index].isHollow)
-        }
+        nowBar.show(fresh.now)
+        showRecents(fresh.recents)
+        let purpose: PartySwitcher.Purpose
+        if case .fill(let slot) = mode { purpose = .fill(slot) } else { purpose = .take }
+        var next = fresh.switcher(purpose, carriesChat: model.carriesChat)
+        next.search(switcher.query)
+        next.focus(switcher.cursor)
+        switcher = next
+        showBanner()
+        showResults()
+        showHint()
         needsLayout = true
+        report()
+    }
+
+    /// Redraws even where the reading is the one already drawn, after a change the reading does
+    /// not carry.
+    func refresh() {
+        drawn = nil
+        reload()
+    }
+
+    private func report() {
         let size = preferredSize
         guard size != reportedSize else { return }
         reportedSize = size
         onResize?(size)
     }
 
-    private func reloadRecents() {
-        guard mode == .party else { return }
-        let recents = model.recents()
-        let signature = recents.map(\.id)
-        guard signature != recentSignature else { return }
-        recentSignature = signature
-        recentChips.forEach { $0.removeFromSuperview() }
-        recentChips = recents.map { recent in
-            let chip = PartyRecentChip(recent: recent)
-            chip.onPress = { [weak self] recent in self?.actions.recent(recent) }
-            chip.onAdd = { [weak self] recent in self?.actions.addRecent(recent) }
-            addSubview(chip)
-            return chip
+    private func showBanner() {
+        switch mode {
+        case .party:
+            banner.isHidden = true
+            nowBar.isHidden = nowBar.now == nil
+        case .fill(let slot):
+            banner.show(Localized.text("Pick a model for slot %d", slot + 1))
+            banner.isHidden = false
+            nowBar.isHidden = true
+        case .room(_, _, let title):
+            banner.show(Localized.text("Which slot makes room for %@?", title))
+            banner.isHidden = false
+            nowBar.isHidden = true
         }
-        recentLabel.isHidden = recents.isEmpty
+        standRecentsBack()
+    }
+
+    /// While the six are being asked which of them makes room, the models under them are not an
+    /// answer: they dim and stop taking presses, so a stray click cannot switch the chat instead.
+    private func standRecentsBack() {
+        let dimmed = isAsking
+        recentHead.alphaValue = dimmed ? 0.4 : 1
+        recentRows.forEach { $0.alphaValue = dimmed ? 0.4 : 1 }
+    }
+
+    private static func content(of recent: PartyRecent) -> PartyRowView.Content {
+        PartyRowView.Content(
+            badge: nil, chip: recent.chip, title: recent.title, place: recent.place, others: nil,
+            level: recent.level,
+            spoken: recent.title + ", " + Localized.text("on %@", recent.server))
+    }
+
+    /// The models used lately that the party does not hold, each a row: what, where, how hard.
+    private func showRecents(_ fresh: [PartyRecent]) {
+        guard fresh != recents || recentRows.count != fresh.count else { return }
+        recents = fresh
+        recentRows.forEach { $0.removeFromSuperview() }
+        recentRows = fresh.map { recent in
+            let row = PartyRowView(content: Self.content(of: recent))
+            row.onPress = { [weak self] in
+                guard let self, !self.isAsking else { return }
+                self.onClose?()
+                self.actions.pick(recent.pick)
+            }
+            row.onMenu = { [weak self] in self?.menu(for: recent) }
+            addSubview(row)
+            return row
+        }
+        standRecentsBack()
+    }
+
+    private static func sectionLabel(_ words: String) -> NSTextField {
+        let label = NSTextField(labelWithString: words.uppercased())
+        label.font = PartyMetrics.headFont
+        label.textColor = MacTheme.Color.tertiaryLabel
+        return label
+    }
+
+    /// The answers to the search, drawn again when they change; a move of the cursor only moves
+    /// its mark.
+    private func showResults() {
+        for item in listItems {
+            switch item {
+            case .head(let label): label.removeFromSuperview()
+            case .row(let row): row.removeFromSuperview()
+            }
+        }
+        listItems = []
+        rowViews = []
+        emptyLabel.stringValue = switcher.emptyLine ?? ""
+        emptyLabel.isHidden = switcher.emptyLine == nil
+        var index = 0
+        for section in switcher.sections {
+            if !section.title.isEmpty {
+                let head = Self.sectionLabel(section.title)
+                list.addSubview(head)
+                listItems.append(.head(head))
+            }
+            for row in section.rows {
+                let at = index
+                let view = PartyRowView(
+                    content: PartyRowView.Content(
+                        badge: row.slot, chip: row.chip, title: row.title, place: row.place,
+                        others: row.others, level: row.level, spoken: row.spoken,
+                        isRunning: row.isRunning))
+                view.onPress = { [weak self] in
+                    self?.switcher.focus(at)
+                    self?.activateRow()
+                }
+                list.addSubview(view)
+                listItems.append(.row(view))
+                rowViews.append(view)
+                index += 1
+            }
+        }
+        layoutList()
+        markCursor()
+    }
+
+    private func layoutList() {
+        let width = max(0, scroll.contentSize.width)
+        guard width > 0 else { return }
+        var y: CGFloat = 0
+        for (index, item) in listItems.enumerated() {
+            switch item {
+            case .head(let label):
+                if index > 0 { y += 8 * PartyMetrics.scale }
+                label.frame = NSRect(
+                    x: 2, y: y, width: width - 4, height: PartyMetrics.lineHeight(PartyMetrics.headFont))
+                y += Self.sectionHeight
+            case .row(let row):
+                let height = row.height(at: width)
+                row.frame = NSRect(x: 0, y: y, width: width, height: height)
+                y += height + 1
+            }
+        }
+        if !emptyLabel.isHidden {
+            let tall = PartyMetrics.height(
+                of: emptyLabel.stringValue, font: emptyLabel.font ?? .systemFont(ofSize: 13),
+                width: width - 8, maxLines: 3)
+            emptyLabel.frame = NSRect(x: 4, y: 18 * PartyMetrics.scale, width: width - 8, height: tall)
+            y = emptyLabel.frame.maxY
+        }
+        list.frame = NSRect(x: 0, y: 0, width: width, height: max(y, scroll.contentSize.height))
+    }
+
+    private func markCursor() {
+        for (index, row) in rowViews.enumerated() { row.isOn = index == switcher.cursor }
+        guard rowViews.indices.contains(switcher.cursor) else { return }
+        let row = rowViews[switcher.cursor]
+        row.scrollToVisible(row.bounds)
+    }
+
+    private var restingHint: String {
+        Localized.text(
+            "Type to search. Right-click a card for its level, server and name. Drag to reorder.")
+    }
+
+    /// What the foot of the party says: what just happened, what Return would do to the row in
+    /// focus, or how the six are used.
+    private func showHint() {
+        let words: String
+        if let note {
+            words = note
+        } else if showsResults {
+            words = listHint()
+        } else if isAsking {
+            words = Localized.text("Press the card to replace. Escape keeps your six.")
+        } else {
+            words = restingHint
+        }
+        hint.stringValue = words
+        hint.textColor = note == nil ? MacTheme.Color.secondaryLabel : MacTheme.Color.accent
+        needsLayout = true
+        report()
+    }
+
+    /// What the keys do to the row in focus, said before they are pressed: Return's consequence
+    /// first, then the keys that exist for this row and no others.
+    private func listHint() -> String {
+        guard let row = switcher.focused, let consequence = switcher.consequence else { return "" }
+        var parts = [Localized.text("Return: %@", consequence)]
+        if row.routes.count > 1 { parts.append(Localized.text("Tab: its next route")) }
+        if mode == .party, row.slot == nil {
+            parts.append(Localized.text("Shift-Return: add to party"))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// The words at the foot right now, for a check that reads them as a person would.
+    var hintWords: String { hint.stringValue }
+
+    /// Says what just happened where the hint is, for a couple of seconds.
+    func announce(_ words: String) {
+        note = words
+        noteGeneration += 1
+        let generation = noteGeneration
+        showHint()
+        NSAccessibility.post(
+            element: self, notification: .announcementRequested,
+            userInfo: [.announcement: words, .priority: NSAccessibilityPriorityLevel.medium.rawValue])
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { [weak self] in
+            guard let self, self.noteGeneration == generation else { return }
+            self.note = nil
+            self.showHint()
+        }
     }
 
     override func layout() {
         super.layout()
         let inset = PartyMetrics.inset
         let width = bounds.width
-        titleLabel.sizeToFit()
-        countLabel.sizeToFit()
-        let headerMid = inset + headerHeight / 2
-        titleLabel.setFrameOrigin(
-            NSPoint(x: inset, y: headerMid - titleLabel.frame.height / 2))
-        countLabel.setFrameOrigin(
-            NSPoint(
-                x: titleLabel.frame.maxX + 8 * PartyMetrics.scale,
-                y: headerMid - countLabel.frame.height / 2))
-        editButton.sizeToFit()
-        let editWidth = max(editButton.frame.width, 56 * PartyMetrics.scale)
-        editButton.frame = NSRect(
-            x: width - inset - editWidth, y: headerMid - editButton.frame.height / 2,
-            width: editWidth, height: editButton.frame.height)
-        let gridTop = inset + headerHeight + PartyMetrics.gap
-        grid.frame = NSRect(x: inset, y: gridTop, width: width - 2 * inset, height: gridHeight())
-        badges.frame = bounds
+        let content = width - 2 * inset
+        search.frame = NSRect(x: inset, y: inset, width: content, height: Self.searchHeight)
+        let head = NSRect(
+            x: inset, y: search.frame.maxY + Self.headGap, width: content, height: headHeight)
+        nowBar.frame = head
+        banner.frame = head
+        let bodyTop = head.maxY + Self.headGap
+        let bodyHeight = gridHeight() + recentsHeight()
+        let listing = showsResults
+        grid.isHidden = listing
+        scroll.isHidden = !listing
+        recentHead.isHidden = listing || recentRows.isEmpty
+        recentRows.forEach { $0.isHidden = listing }
+        grid.frame = NSRect(x: inset, y: bodyTop, width: content, height: gridHeight())
         for (index, view) in cardViews.enumerated() where view !== dragged {
             view.frame = slotFrame(index)
         }
-        for (index, badge) in badgeButtons.enumerated() {
-            let corner = slotFrame(index).origin
-            let size = PartyBadgeButton.size
-            badge.frame = NSRect(
-                x: grid.frame.minX + corner.x - 8 * PartyMetrics.scale,
-                y: grid.frame.minY + corner.y - 8 * PartyMetrics.scale,
-                width: size, height: size)
+        var y = grid.frame.maxY + Self.headGap
+        recentHead.frame = NSRect(
+            x: inset + 2, y: y, width: content - 4,
+            height: PartyMetrics.lineHeight(PartyMetrics.headFont))
+        y += Self.sectionHeight
+        for row in recentRows {
+            let height = row.height(at: content)
+            row.frame = NSRect(x: inset, y: y, width: content, height: height)
+            y += height + 1
         }
-        guard mode == .party else {
-            rule.isHidden = true
-            return
-        }
-        let ruleY = grid.frame.maxY + PartyMetrics.gap
-        rule.isHidden = false
-        rule.frame = NSRect(x: inset, y: ruleY, width: width - 2 * inset, height: 1)
+        scroll.frame = NSRect(x: inset, y: bodyTop, width: content, height: bodyHeight)
+        layoutList()
+        let ruleY = bodyTop + bodyHeight + Self.headGap
+        rule.frame = NSRect(x: inset, y: ruleY, width: content, height: 1)
         effectiveAppearance.performAsCurrentDrawingAppearance {
             rule.layer?.backgroundColor = MacTheme.Color.separator.cgColor
         }
-        layoutFooter(top: ruleY + 1 + 10 * PartyMetrics.scale)
-    }
-
-    private func layoutFooter(top: CGFloat) {
-        let inset = PartyMetrics.inset
-        let height = footerHeight()
-        let mid = top + height / 2
+        let footTop = ruleY + 1 + 8 * PartyMetrics.scale
+        let footHeight = max(0, bounds.height - footTop - 10 * PartyMetrics.scale)
+        let mid = footTop + footHeight / 2
         browseButton.sizeToFit()
-        browseHint.sizeToFit()
-        let right = bounds.width - inset
-        browseHint.setFrameOrigin(
-            NSPoint(x: right - browseHint.frame.width, y: mid - browseHint.frame.height / 2))
+        let key = browseKey.intrinsicContentSize
+        browseKey.frame = NSRect(
+            x: width - inset - key.width, y: mid - key.height / 2, width: key.width,
+            height: key.height)
         browseButton.setFrameOrigin(
             NSPoint(
-                x: browseHint.frame.minX - 4 * PartyMetrics.scale - browseButton.frame.width,
+                x: browseKey.frame.minX - 6 * PartyMetrics.scale - browseButton.frame.width,
                 y: mid - browseButton.frame.height / 2))
-        recentLabel.sizeToFit()
-        recentLabel.setFrameOrigin(NSPoint(x: inset, y: mid - recentLabel.frame.height / 2))
-        var x = recentLabel.frame.maxX + 10 * PartyMetrics.scale
-        for chip in recentChips {
-            let size = chip.fitted(limit: chipLimit)
-            chip.frame = NSRect(x: x, y: mid - size.height / 2, width: size.width, height: size.height)
-            x += size.width + 8 * PartyMetrics.scale
-        }
+        let hintWidth = max(60, content - browseWidth() - 16 * PartyMetrics.scale)
+        let tall = PartyMetrics.height(
+            of: hint.stringValue, font: hintFont, width: hintWidth, maxLines: 3)
+        hint.frame = NSRect(x: inset + 2, y: mid - tall / 2, width: hintWidth, height: tall)
     }
 
     /// Where slot `index` stands in the grid: three columns, two rows, filled in reading order.
@@ -503,166 +554,191 @@ final class PartyPanelView: NSView {
         cardViews.map { grid.convert($0.frame, to: self) }
     }
 
+    var recentFrames: [NSRect] { recentRows.map(\.frame) }
+    var headFrame: NSRect { nowBar.frame }
+    var footFrames: [NSRect] { [hint.frame, browseButton.frame, browseKey.frame] }
+    var listFrame: NSRect { scroll.frame }
+
+    /// The field has the keyboard when the party opens: a letter searches, Down walks into the
+    /// six, and nothing has to be clicked first.
     func focusInitial() {
-        let target = cards.firstIndex(where: \.isInUse) ?? cards.firstIndex(where: { !$0.isHollow }) ?? 0
+        window?.makeFirstResponder(search)
+    }
+
+    func focusCards() {
+        let target =
+            cards.firstIndex(where: \.isInUse) ?? cards.firstIndex(where: { !$0.isHollow }) ?? 0
         window?.makeFirstResponder(cardViews[target])
     }
 
-    func setEditing(_ on: Bool) {
-        guard mode == .party, isEditing != on else { return }
-        isEditing = on
-        reload()
-        layoutSubtreeIfNeeded()
+    /// Sets the field without the field asking for a search of its own.
+    func setQuery(_ text: String) {
+        settingSearch = true
+        search.stringValue = text
+        settingSearch = false
+        searchChanged()
     }
 
-    @objc private func toggleEditing() {
-        setEditing(!isEditing)
+    private func searchChanged() {
+        switcher.search(search.stringValue)
+        showResults()
+        showHint()
+        needsLayout = true
     }
 
-    @objc private func browse() {
-        actions.browse()
+    /// A question the party starts asking is the only thing its foot says: what the last action
+    /// did stops being news the moment the six are asked something else.
+    private func dropNote() {
+        note = nil
+        noteGeneration += 1
     }
 
-    @objc private func releaseBadge(_ sender: NSButton) {
-        ModelParty.release(slot: sender.tag)
+    /// Opens the list for one slot: whatever is picked from it goes there.
+    func beginFill(_ slot: Int) {
+        dropNote()
+        mode = .fill(slot)
+        switcher.aim(at: .fill(slot))
+        settingSearch = true
+        search.stringValue = ""
+        settingSearch = false
+        switcher.search("")
+        refresh()
+        window?.makeFirstResponder(search)
     }
 
-    private func press(_ view: PartyCardView) {
-        let card = view.card
-        guard mode == .party else {
-            actions.take(card)
+    func leaveMode() {
+        mode = .party
+        switcher.aim(at: .take)
+        settingSearch = true
+        search.stringValue = ""
+        settingSearch = false
+        switcher.search("")
+        refresh()
+    }
+
+    /// Offers a model to the party: the first hollow slot takes it, and with six held the six
+    /// become the question of which one makes room.
+    func add(_ preset: ModelPreset, home: String?, title: String) {
+        switch ModelParty.place(preset, home: home) {
+        case .placed(let slot):
+            refresh()
+            announce(Localized.text("Added to slot %d", slot + 1))
+        case .full:
+            dropNote()
+            mode = .room(preset, home: home, title: title)
+            settingSearch = true
+            search.stringValue = ""
+            settingSearch = false
+            switcher.search("")
+            refresh()
+        }
+    }
+
+    /// A press on one of the six: it answers the question when one is being asked, opens the
+    /// list for a hollow slot, and otherwise takes the card.
+    func press(_ slot: Int) {
+        guard let card = cards.first(where: { $0.slot == slot }) else { return }
+        if case .room(let preset, let home, _) = mode {
+            ModelParty.replace(slot: slot, with: preset, home: home)
+            mode = .party
+            refresh()
+            announce(Localized.text("Added to slot %d", slot + 1))
             return
         }
         if card.isHollow {
-            actions.fill(card.slot)
-        } else if !isEditing {
+            beginFill(slot)
+            return
+        }
+        onClose?()
+        actions.take(card)
+    }
+
+    /// Return on the row in focus: files it in the slot being filled, or takes it. A row the
+    /// party holds is taken as its card is, level and all, unless it was turned to another route.
+    func activateRow() {
+        guard let row = switcher.focused else { return }
+        if case .fill(let slot) = mode {
+            ModelParty.replace(slot: slot, with: row.preset, home: row.route.profileID)
+            mode = .party
+            switcher.aim(at: .take)
+            settingSearch = true
+            search.stringValue = ""
+            settingSearch = false
+            switcher.search("")
+            refresh()
+            announce(Localized.text("Added to slot %d", slot + 1))
+            return
+        }
+        onClose?()
+        if let slot = row.slot, let card = cards.first(where: { $0.slot == slot }),
+            card.profileID == row.route.profileID, card.resolved?.selection == row.route.selection
+        {
             actions.take(card)
+        } else {
+            actions.pick(row.pick)
         }
     }
 
-    private func rename(_ view: PartyCardView, to name: String) {
-        ModelParty.rename(slot: view.card.slot, to: name)
+    /// Shift-Return on the row in focus: the model goes into the party, on the route the row
+    /// points at.
+    func addFocusedToParty() {
+        guard mode == .party, let row = switcher.focused else { return }
+        add(row.preset, home: row.route.profileID, title: row.title)
+    }
+
+    func moveCursor(by delta: Int) {
+        switcher.move(by: delta)
+        markCursor()
+        showHint()
+    }
+
+    /// Tab on the row in focus: its next way of running.
+    func turnRoute(by delta: Int) {
+        guard switcher.turn(by: delta) else { return }
+        showResults()
+        showHint()
+    }
+
+    @objc func browseAll() {
+        let filling: Int?
+        if case .fill(let slot) = mode { filling = slot } else { filling = nil }
+        onClose?()
+        actions.browse(filling)
+    }
+
+    /// Escape backs out one step at a time: out of a question, then out of a search, then out of
+    /// the party.
+    func escape() {
+        if mode != .party {
+            leaveMode()
+        } else if switcher.isSearching {
+            setQuery("")
+        } else {
+            onClose?()
+        }
+    }
+
+    /// Command with a digit, or the slot's own chord, takes that slot from anywhere in the party.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        if flags == .command || flags == [.control, .option],
+            let digit = event.charactersIgnoringModifiers.flatMap({ Int($0) }),
+            (1...ModelParty.size).contains(digit)
+        {
+            press(digit - 1)
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+
+    override func cancelOperation(_ sender: Any?) {
+        escape()
+    }
+
+    func rename(_ view: PartyCardView, to name: String) {
+        let typed = ModelParty.normalized(name)
+        ModelParty.rename(slot: view.card.slot, to: typed == view.card.modelWord ? nil : typed)
         reload()
-    }
-
-    /// One press of the ball's button: the next of the model's own levels, cold to hot, then the
-    /// server's own choice, then round again from the coldest.
-    func stepLevel(_ view: PartyCardView) {
-        let card = view.card
-        guard let preset = ModelParty.slot(card.slot)?.preset ?? card.preset, card.takesLevels
-        else { return }
-        let ladder = ModelDial.ascending(options: model.levels(card))
-        guard !ladder.isEmpty else { return }
-        let next: PresetEffort
-        switch preset.effort {
-        case .keep, .server:
-            next = .level(ladder[0])
-        case .level(let level):
-            let at = ladder.firstIndex { EffortVocabulary.same($0, level) }
-            if let at, at + 1 < ladder.count {
-                next = .level(ladder[at + 1])
-            } else if at != nil {
-                next = .server
-            } else {
-                next = .level(ladder[0])
-            }
-        }
-        ModelParty.setEffort(slot: card.slot, next)
-    }
-
-    private func menu(for view: PartyCardView) -> NSMenu? {
-        guard mode == .party, !view.card.isHollow else { return nil }
-        let menu = NSMenu()
-        let item = NSMenuItem(
-            title: Localized.text("Replace…"), action: #selector(replaceFromMenu(_:)),
-            keyEquivalent: "")
-        item.target = self
-        item.tag = view.card.slot
-        menu.addItem(item)
-        return menu
-    }
-
-    @objc private func replaceFromMenu(_ sender: NSMenuItem) {
-        actions.replace(sender.tag)
-    }
-
-    private func key(_ view: PartyCardView, _ event: NSEvent) -> Bool {
-        let slot = view.card.slot
-        let flags = event.modifierFlags.intersection([.command, .control, .option])
-        guard flags.isEmpty else { return false }
-        switch event.keyCode {
-        case 123: return moveFocus(from: slot, column: -1, row: 0)
-        case 124: return moveFocus(from: slot, column: 1, row: 0)
-        case 125: return moveFocus(from: slot, column: 0, row: 1)
-        case 126: return moveFocus(from: slot, column: 0, row: -1)
-        case 36, 76:
-            if isEditing, !view.card.isHollow {
-                view.focusRename()
-            } else {
-                press(view)
-            }
-            return true
-        case 49:
-            if isEditing, !view.card.isHollow {
-                stepLevel(view)
-            } else {
-                press(view)
-            }
-            return true
-        case 51, 117:
-            guard isEditing, !view.card.isHollow else { return false }
-            ModelParty.release(slot: slot)
-            return true
-        case 120:
-            if mode == .party, !view.card.isHollow {
-                setEditing(true)
-                cardViews[slot].focusRename()
-            }
-            return true
-        default:
-            return false
-        }
-    }
-
-    private func moveFocus(from slot: Int, column: Int, row: Int) -> Bool {
-        let next = slot + column + row * 3
-        let sameRow = column == 0 || next / 3 == slot / 3
-        guard cardViews.indices.contains(next), sameRow else { return true }
-        window?.makeFirstResponder(cardViews[next])
-        return true
-    }
-
-    private func drag(_ view: PartyCardView, _ step: PartyDrag) {
-        switch step {
-        case .began(let start):
-            dragged = view
-            let point = grid.convert(start, from: nil)
-            dragGrab = NSPoint(x: point.x - view.frame.minX, y: point.y - view.frame.minY)
-            view.setLifted(true)
-            grid.addSubview(view, positioned: .above, relativeTo: nil)
-        case .moved(let location):
-            let point = grid.convert(location, from: nil)
-            view.setFrameOrigin(NSPoint(x: point.x - dragGrab.x, y: point.y - dragGrab.y))
-            let over = card(under: point, excluding: view)
-            if over !== dropTarget {
-                dropTarget?.isDropTarget = false
-                dropTarget = over
-                dropTarget?.isDropTarget = true
-            }
-        case .ended(let location):
-            let target = card(under: grid.convert(location, from: nil), excluding: view)
-            dropTarget?.isDropTarget = false
-            dropTarget = nil
-            dragged = nil
-            view.setLifted(false)
-            grid.subviews = cardViews
-            view.frame = slotFrame(view.card.slot)
-            if let target { ModelParty.swap(view.card.slot, target.card.slot) }
-        }
-    }
-
-    private func card(under point: NSPoint, excluding: PartyCardView) -> PartyCardView? {
-        cardViews.first { $0 !== excluding && slotFrame($0.card.slot).contains(point) }
     }
 
     override func viewDidChangeEffectiveAppearance() {
@@ -671,8 +747,50 @@ final class PartyPanelView: NSView {
     }
 }
 
+extension PartyPanelView: NSSearchFieldDelegate {
+    func controlTextDidChange(_ notification: Notification) {
+        guard !settingSearch else { return }
+        searchChanged()
+    }
+
+    func control(
+        _ control: NSControl, textView: NSTextView, doCommandBy selector: Selector
+    ) -> Bool {
+        switch selector {
+        case #selector(NSResponder.moveDown(_:)):
+            if showsResults { moveCursor(by: 1) } else { focusCards() }
+            return true
+        case #selector(NSResponder.moveUp(_:)):
+            guard showsResults else { return false }
+            moveCursor(by: -1)
+            return true
+        case #selector(NSResponder.insertNewline(_:)):
+            guard showsResults else { return true }
+            if NSApp.currentEvent?.modifierFlags.contains(.shift) == true {
+                addFocusedToParty()
+            } else {
+                activateRow()
+            }
+            return true
+        case #selector(NSResponder.insertTab(_:)):
+            guard showsResults else { return false }
+            turnRoute(by: 1)
+            return true
+        case #selector(NSResponder.insertBacktab(_:)):
+            guard showsResults else { return false }
+            turnRoute(by: -1)
+            return true
+        case #selector(NSResponder.cancelOperation(_:)):
+            escape()
+            return true
+        default:
+            return false
+        }
+    }
+}
+
 /// The party opened from the model pill: a transient popover over `PartyPanelView`. It is the pill's
-/// click, and the chat's whole quick answer to which model and how hard.
+/// click, and the whole quick answer to which model, where and how hard.
 @MainActor
 final class PartyPopover: NSObject, NSPopoverDelegate {
     private let popover = NSPopover()
@@ -702,6 +820,7 @@ final class PartyPopover: NSObject, NSPopoverDelegate {
         self.onClosed = onClosed
         super.init()
         panel.onResize = { [weak self] size in self?.resize(to: size) }
+        panel.onClose = { [weak self] in self?.close() }
     }
 
     var isShown: Bool { popover.isShown }

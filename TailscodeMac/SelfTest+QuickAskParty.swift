@@ -225,7 +225,7 @@ extension SelfTest {
 
     private static func placement(_ expect: (Bool, String) throws -> Void) throws {
         let visible = NSRect(x: 0, y: 25, width: 1440, height: 875)
-        let content = NSSize(width: 612, height: 361)
+        let content = NSSize(width: 684, height: 420)
         let low = NSRect(x: 400, y: 60, width: 150, height: 26)
         let near = PartyPopoverPlacement.decide(
             anchor: low, content: content, visible: visible, prefers: .below)
@@ -243,7 +243,7 @@ extension SelfTest {
         let middle = NSRect(x: 1380, y: 400, width: 150, height: 26)
         let edge = top.contentFrame(anchor: middle, size: content, visible: visible)
         try expect(visible.contains(edge), "an anchor at the right edge slides the party back inside")
-        let small = NSRect(x: 0, y: 0, width: 900, height: 260)
+        let small = NSRect(x: 0, y: 0, width: 900, height: 300)
         let squeezed = PartyPopoverPlacement.decide(
             anchor: NSRect(x: 100, y: 120, width: 150, height: 26), content: content,
             visible: small, prefers: .below)
@@ -291,8 +291,12 @@ extension SelfTest {
     private static func dumpQuickAsk(
         _ panel: QuickAskPanel, _ name: String, popover: PartyPopover? = nil
     ) throws {
+        if let party = popover?.panel {
+            try ChatChecks.picture(of: party, named: name, variable: "TAILSCODE_QUICKASK_OUT")
+            return
+        }
         guard let directory = ProcessInfo.processInfo.environment["TAILSCODE_QUICKASK_OUT"],
-            let view = popover?.panel ?? panel.contentView
+            let view = panel.contentView
         else { return }
         view.layoutSubtreeIfNeeded()
         guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }

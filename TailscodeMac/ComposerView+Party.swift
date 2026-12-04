@@ -23,13 +23,15 @@ extension ComposerView {
 
     var isTurnRunning: Bool { lastState?.status == .running }
 
-    /// The six cards as they read from this chat: every machine the app knows is a place a slot
-    /// can be run, this one first.
-    func partyCards() -> [PartyCard] {
-        PartyReading.cards(
-            slots: ModelParty.slots(), sources: modelSources(), model: activeSelection,
-            effort: displayedEffort(), agentOptions: backend?.reasoningEffortOptions ?? [])
+    /// What the party reads about this chat: every server the app knows as a place a model can
+    /// be run, this one first, and the model and level the chat runs now.
+    func partyInputs() -> PartyInputs {
+        PartyInputs(
+            sources: modelSources(), model: activeSelection, effort: displayedEffort(),
+            agentOptions: backend?.reasoningEffortOptions ?? [])
     }
+
+    func partyCards() -> [PartyCard] { partyInputs().cards }
 
     #if DEBUG
         /// The party opened over the demo fleet once each machine has said what it runs, so every card
@@ -45,24 +47,43 @@ extension ComposerView {
         }
     #endif
 
-    private func partyRecents() -> [PartyRecent] {
-        PartyReading.recents(slots: ModelParty.slots(), sources: modelSources())
-    }
-
-    private func partyLevels(of card: PartyCard) -> [String] {
-        guard let preset = card.resolved ?? card.preset else { return [] }
-        let catalog = modelSources().first { $0.profileID == card.profileID }?.models ?? models
-        return ModelEffort.options(
-            models: catalog, selection: preset.selection,
-            agentOptions: backend?.reasoningEffortOptions ?? [])
-    }
-
     private func partyModel() -> PartyPanelModel {
         PartyPanelModel(
-            cards: { [weak self] in self?.partyCards() ?? [] },
-            recents: { [weak self] in self?.partyRecents() ?? [] },
-            levels: { [weak self] card in self?.partyLevels(of: card) ?? [] },
+            inputs: { [weak self] in
+                self?.partyInputs()
+                    ?? PartyInputs(sources: [], model: nil, effort: nil, agentOptions: [])
+            },
             isRunning: { [weak self] in self?.isTurnRunning ?? false })
+    }
+
+    private func partyActions() -> PartyPanelActions {
+        PartyPanelActions(
+            take: { [weak self] card in self?.takePartyCard(card) },
+            pick: { [weak self] pick in self?.handleModelPick(pick) },
+            fresh: { [weak self] pick in self?.startFresh(pick) },
+            setEffort: { [weak self] level in self?.setEffort(level) },
+            browse: { [weak self] slot in
+                if let slot {
+                    self?.openPartyChooser(slot: slot)
+                } else {
+                    self?.openModelChooser()
+                }
+            })
+    }
+
+    /// A new chat on the pick's server, running it at its own level when it has one, with nothing
+    /// carried: what "New chat with it" means, as against a take, which brings the work along.
+    func startFresh(_ pick: ModelPick) {
+        ModelFleet.adopt(pick)
+        switch pick.preset?.effort {
+        case .level(let level)?:
+            EffortPreferenceStore.recordPick(level, sessionKey: nil, contextID: pick.profileID)
+        case .server?:
+            EffortPreferenceStore.recordPick(nil, sessionKey: nil, contextID: pick.profileID)
+        case .keep?, nil:
+            break
+        }
+        onMoveToServer?(pick.profileID, nil)
     }
 
     /// The party opened on its own pill. Pressing the pill while it is open closes it, the way
@@ -75,18 +96,8 @@ extension ComposerView {
         }
         if let partyClosedAt, Date().timeIntervalSince(partyClosedAt) < 0.3 { return }
         dialPopover?.close()
-        let actions = PartyPanelActions(
-            take: { [weak self] card in self?.takePartyCard(card) },
-            fill: { [weak self] slot in self?.openPartyChooser(slot: slot) },
-            replace: { [weak self] slot in self?.openPartyChooser(slot: slot) },
-            recent: { [weak self] recent in self?.takeRecent(recent) },
-            addRecent: { [weak self] recent in self?.addRecentToParty(recent) },
-            browse: { [weak self] in
-                self?.partyPopover?.close()
-                self?.openModelChooser()
-            })
         partyPopover = PartyPopover.present(
-            from: pills.dialAnchor, model: partyModel(), actions: actions,
+            from: pills.dialAnchor, model: partyModel(), actions: partyActions(),
             onClosed: { [weak self] in
                 self?.partyPopover = nil
                 self?.partyClosedAt = Date()
@@ -97,7 +108,7 @@ extension ComposerView {
         card.machine.map { Localized.text("%@ is not answering", $0) } ?? card.subtitle
     }
 
-    private static func effortAsk(for preset: ModelPreset) -> EffortAsk {
+    static func effortAsk(for preset: ModelPreset) -> EffortAsk {
         switch preset.effort {
         case .keep: return .unchanged
         case .server: return .set(nil)
@@ -140,27 +151,6 @@ extension ComposerView {
         }
     }
 
-    private func takeRecent(_ recent: PartyRecent) {
-        partyPopover?.close()
-        let pick = ModelPick(
-            profileID: recent.profileID, selection: recent.selection,
-            isElsewhere: recent.machine != nil, serverName: recent.machine ?? "",
-            modelName: recent.word)
-        handleModelPick(pick)
-    }
-
-    /// The model at the level this chat runs, carried onto the model's own levels: what a pick of
-    /// it would run at, taken as one decision. A model that takes no levels is the server's.
-    func presetCarrying(_ selection: ModelSelection, profileID: String) -> ModelPreset {
-        let catalog = modelSources().first { $0.profileID == profileID }?.models ?? models
-        let options = ModelEffort.options(
-            models: catalog, selection: selection,
-            agentOptions: backend?.reasoningEffortOptions ?? [])
-        let carried = ModelEffort.carry(displayedEffort(), options: options)
-        return ModelPreset(
-            selection: selection, effort: carried.level.map { .level($0) } ?? .server)
-    }
-
     /// The chooser in fill mode: every pick, on any machine, goes into slot `slot` and the party
     /// opens again to show it there.
     func openPartyChooser(slot: Int) {
@@ -168,7 +158,7 @@ extension ComposerView {
         guard let host = window else { return }
         modelSheet = ModelChooserSheet.present(
             on: host, sources: modelSources(), selected: chosenModel,
-            quotas: quotasForModels?() ?? [], context: .party
+            quotas: quotasForModels?() ?? [], context: .party, aim: chooserAim()
         ) { [weak self] pick in
             self?.modelSheet = nil
             self?.fillParty(slot: slot, with: pick)
@@ -176,12 +166,11 @@ extension ComposerView {
     }
 
     private func fillParty(slot: Int, with pick: ModelPick) {
-        guard let selection = pick.selection else {
+        guard let preset = partyInputs().preset(for: pick) else {
             onDialToast?(Localized.text("A slot holds a model, not the server's choice"))
             return
         }
-        let preset = pick.preset ?? presetCarrying(selection, profileID: pick.profileID)
-        ModelParty.replace(slot: slot, with: preset)
+        ModelParty.replace(slot: slot, with: preset, home: pick.profileID)
         onDialToast?(Localized.text("Added to slot %d", slot + 1))
         DispatchQueue.main.async { [weak self] in self?.openModelParty() }
     }
@@ -190,44 +179,29 @@ extension ComposerView {
     /// which. With six full nothing moves, the chooser gives way and the party asks which one makes
     /// room; the nil answer tells the chooser there is nothing to say in its own line.
     func addToParty(_ pick: ModelPick) -> String? {
-        guard let selection = pick.selection else { return nil }
-        let preset = pick.preset ?? presetCarrying(selection, profileID: pick.profileID)
-        switch ModelParty.place(preset) {
+        guard let preset = partyInputs().preset(for: pick) else { return nil }
+        let home = pick.profileID
+        switch ModelParty.place(preset, home: home) {
         case .placed(let slot):
             return Localized.text("Added to slot %d", slot + 1)
         case .full:
+            let title = pick.modelName.isEmpty ? preset.selection.modelID : pick.modelName
             modelSheet?.onEnded = { [weak self] in
                 self?.modelSheet = nil
-                self?.presentMakeRoom(for: preset)
+                self?.presentMakeRoom(for: preset, home: home, title: title)
             }
             modelSheet?.dismiss()
             return nil
         }
     }
 
-    private func addRecentToParty(_ recent: PartyRecent) {
-        let preset = presetCarrying(recent.selection, profileID: recent.profileID)
-        switch ModelParty.place(preset) {
-        case .placed(let slot):
-            onDialToast?(Localized.text("Added to slot %d", slot + 1))
-        case .full:
-            partyPopover?.close()
-            DispatchQueue.main.async { [weak self] in self?.presentMakeRoom(for: preset) }
-        }
-    }
-
-    /// With six full, the six cards asked "which one makes room?": a press replaces that slot.
-    func presentMakeRoom(for preset: ModelPreset) {
+    /// With six full, the six cards asked which one makes room: a press replaces that slot, on
+    /// the server the model was picked on.
+    func presentMakeRoom(for preset: ModelPreset, home: String?, title: String) {
         makeRoomPopover?.close()
-        let actions = PartyPanelActions(
-            take: { [weak self] card in
-                ModelParty.replace(slot: card.slot, with: preset)
-                self?.makeRoomPopover?.close()
-                self?.onDialToast?(Localized.text("Added to slot %d", card.slot + 1))
-            },
-            fill: { _ in }, replace: { _ in }, recent: { _ in }, addRecent: { _ in }, browse: {})
         makeRoomPopover = PartyPopover.present(
-            from: pills.dialAnchor, mode: .makeRoom, model: partyModel(), actions: actions,
+            from: pills.dialAnchor, mode: .room(preset, home: home, title: title),
+            model: partyModel(), actions: partyActions(),
             onClosed: { [weak self] in self?.makeRoomPopover = nil })
     }
 

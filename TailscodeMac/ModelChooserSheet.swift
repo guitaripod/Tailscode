@@ -10,6 +10,11 @@ import TailscodeCore
 /// shared `ModelChooser` decides all of it — which machine is showing, the folding of the same
 /// model offered by two providers, the family sections, the ranking, the cursor and the keys — and
 /// this sheet draws its answer, so the Mac and the phone are the same list rendered twice.
+///
+/// Beside the list stands the inspector: the model under the cursor read out, with every server
+/// that runs it, the level a pick would run at as a ladder, and what taking it does. Walking the
+/// list with the arrows or resting the pointer on a row reads it there, so nothing has to be
+/// picked to be understood.
 @MainActor
 final class ModelChooserSheet: NSObject {
     private enum Entry {
@@ -34,6 +39,13 @@ final class ModelChooserSheet: NSObject {
     private let doorStrip = ChipFlow()
     private let consequence = FittedWrapLabel()
     private let hint = FittedWrapLabel()
+    private let inspector = ModelInspectorPane()
+    private let contextTokens: Int?
+    /// Whether the person has set a level on the inspector's ladder, after which a pick carries
+    /// the level with the model, as a pinned pair does.
+    private var setsLevel = false
+    private var hoverRow: Int?
+    private var hoverToken = 0
     private var entries: [Entry] = []
     private var monitor: Any?
     private let onAddToParty: (@MainActor (ModelPick) -> String?)?
@@ -74,13 +86,15 @@ final class ModelChooserSheet: NSObject {
     @discardableResult
     static func present(
         on host: NSWindow, sources: [ModelSource], selected: ModelSelection?,
-        quotas: [UsageQuota] = [], context: ChooserContext = .chat,
+        quotas: [UsageQuota] = [], context: ChooserContext = .chat, aim: ChooserAim? = nil,
+        contextTokens: Int? = nil,
         onAddToParty: (@MainActor (ModelPick) -> String?)? = nil,
         masters: [MasterRow] = [], onMaster: (@MainActor (MasterRow) -> Void)? = nil,
         onPick: @escaping @MainActor (ModelPick) -> Void
     ) -> ModelChooserSheet {
         let controller = ModelChooserSheet(
-            sources: sources, selected: selected, quotas: quotas, context: context,
+            sources: sources, selected: selected, quotas: quotas, context: context, aim: aim,
+            contextTokens: contextTokens,
             onAddToParty: onAddToParty, masters: masters, onMaster: onMaster, onPick: onPick)
         active.append(controller)
         host.beginSheet(controller.sheet) { _ in
@@ -96,16 +110,18 @@ final class ModelChooserSheet: NSObject {
 
     private init(
         sources: [ModelSource], selected: ModelSelection?, quotas: [UsageQuota],
-        context: ChooserContext, onAddToParty: (@MainActor (ModelPick) -> String?)?,
+        context: ChooserContext, aim: ChooserAim?, contextTokens: Int?,
+        onAddToParty: (@MainActor (ModelPick) -> String?)?,
         masters: [MasterRow], onMaster: (@MainActor (MasterRow) -> Void)?,
         onPick: @escaping @MainActor (ModelPick) -> Void
     ) {
         self.quotas = quotas
         self.context = context
+        self.contextTokens = contextTokens
         self.onAddToParty = onAddToParty
         self.masters = onMaster == nil ? [] : masters
         self.onMaster = onMaster
-        chooser = ModelChooser(sources: sources, selected: selected, quotas: quotas)
+        chooser = ModelChooser(sources: sources, selected: selected, quotas: quotas, aim: aim)
         self.onPick = onPick
         sheet = NSWindow(
             contentRect: NSRect(origin: .zero, size: Self.rememberedSize),
@@ -182,11 +198,16 @@ final class ModelChooserSheet: NSObject {
         empty.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(empty)
 
-        hint.stringValue = chooser.hint
+        hint.stringValue = hintWords
         hint.font = MacTheme.Ramp.font(.rowNote)
         hint.textColor = MacTheme.Color.tertiaryLabel
+        hint.maximumNumberOfLines = 0
         hint.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(hint)
+
+        inspector.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(inspector)
+        wireInspector()
 
         let inset = MacTheme.Spacing.l
         NSLayoutConstraint.activate([
@@ -201,7 +222,11 @@ final class ModelChooserSheet: NSObject {
             doorStrip.widthAnchor.constraint(equalTo: top.widthAnchor),
             scroll.topAnchor.constraint(equalTo: top.bottomAnchor, constant: MacTheme.Spacing.s),
             scroll.leadingAnchor.constraint(equalTo: top.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: top.trailingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
+            inspector.topAnchor.constraint(equalTo: scroll.topAnchor),
+            inspector.bottomAnchor.constraint(equalTo: scroll.bottomAnchor),
+            inspector.trailingAnchor.constraint(equalTo: top.trailingAnchor),
+            inspector.widthAnchor.constraint(equalToConstant: ModelInspectorPane.width),
             empty.leadingAnchor.constraint(
                 equalTo: scroll.leadingAnchor, constant: MacTheme.Spacing.l),
             empty.trailingAnchor.constraint(
@@ -234,16 +259,17 @@ final class ModelChooserSheet: NSObject {
     private static var smallest: NSSize {
         let room = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1_600, height: 1_000)
         let scale = MacTheme.UIScale.factor
+        let wanted = 520 * scale + ModelInspectorPane.width
         return NSSize(
-            width: min(520 * scale, max(room.width - 80, 520)),
-            height: min(420 * scale, max(room.height - 80, 420)))
+            width: min(wanted, max(room.width - 80, 520)),
+            height: min(460 * scale, max(room.height - 80, 420)))
     }
 
     /// Two hundred models read better on a tall sheet, so the sheet can be dragged bigger and
     /// opens next time at the size it was left.
     private static var rememberedSize: NSSize {
         guard let saved = UserDefaults.standard.string(forKey: sizeKey) else {
-            return NSSize(width: 620, height: 620)
+            return NSSize(width: 660 + ModelInspectorPane.width, height: 660)
         }
         let size = NSSizeFromString(saved)
         let room = NSScreen.main?.visibleFrame.size ?? size
@@ -275,7 +301,8 @@ final class ModelChooserSheet: NSObject {
         let query = chooser.query
         let machine = chooser.machine
         let door = chooser.door
-        chooser = ModelChooser(sources: sources, selected: chooser.selected, quotas: self.quotas)
+        chooser = ModelChooser(
+            sources: sources, selected: chooser.selected, quotas: self.quotas, aim: chooser.aim)
         chooser.search(query)
         chooser.setMachine(machine)
         chooser.setDoor(door)
@@ -285,7 +312,8 @@ final class ModelChooserSheet: NSObject {
     }
 
     /// ⌃→ / ⌃← open and close a folded row, and ⌃1–9 take a machine's tab. ⌘P puts the model under
-    /// the cursor in the party. AppKit hands ⌃N/⌃P
+    /// the cursor in the party, ⌥↑ and ⌥↓ climb the level a pick will run at, and ⌘R goes to the
+    /// next server that runs the model. AppKit hands ⌃N/⌃P
     /// to the field as `moveDown:`/`moveUp:` already, but the arrows and the digits with a
     /// modifier never reach `doCommandBy`. ⌘S stars whatever row the cursor is on — a chord,
     /// because a star is a decision made from the keyboard while the hand is already there.
@@ -304,6 +332,16 @@ final class ModelChooserSheet: NSObject {
             {
                 guard let row = self.chooser.focused, self.addToParty(row) else { return event }
                 return nil
+            }
+            if event.modifierFlags.contains(.command),
+                event.charactersIgnoringModifiers?.lowercased() == "r"
+            {
+                return self.turnRoute() ? nil : event
+            }
+            if event.modifierFlags.contains(.option), !event.modifierFlags.contains(.control),
+                event.keyCode == 126 || event.keyCode == 125
+            {
+                return self.stepLevel(by: event.keyCode == 126 ? 1 : -1) ? nil : event
             }
             if event.modifierFlags.contains(.option), !event.modifierFlags.contains(.control) {
                 guard let digit = self.digit(of: event), self.handled(.door(digit == 0 ? nil : digit - 1))
@@ -497,7 +535,7 @@ final class ModelChooserSheet: NSObject {
             }
         }
         summary.stringValue = chooser.summary
-        hint.stringValue = chooser.hint
+        hint.stringValue = hintWords
         summary.toolTip = chooser.summary
         empty.stringValue = chooser.emptyResult ?? ""
         empty.isHidden = chooser.emptyResult == nil
@@ -513,6 +551,11 @@ final class ModelChooserSheet: NSObject {
         }
         table.reloadData()
         syncSelection()
+        syncInspector()
+    }
+
+    private var hintWords: String {
+        chooser.hint + " · " + chooser.inspectorHint(offersParty: onAddToParty != nil, onMac: true)
     }
 
     private func syncSelection() {
@@ -537,6 +580,7 @@ final class ModelChooserSheet: NSObject {
         chooser.move(by: delta)
         syncSelection()
         revealCursor()
+        syncInspector()
     }
 
     @objc private func clicked() {
@@ -562,9 +606,147 @@ final class ModelChooserSheet: NSObject {
 
     private func pick(_ row: ModelChooserRow) {
         let handler = onPick
+        let taken = levelled(row)
         sheet.sheetParent?.endSheet(sheet)
-        handler(row.pick)
+        handler(taken)
     }
+
+    /// The pick with the level the inspector shows for it, once the person has set one there:
+    /// the model and its level leave together, as a pinned pair does, so the caller sets both.
+    /// A model that takes no level, and a pick made before the ladder was touched, go as they are.
+    private func levelled(_ row: ModelChooserRow) -> ModelPick {
+        let chosen = row.pick
+        guard setsLevel, chosen.preset == nil, let selection = chosen.selection,
+            let reading = row.reading
+        else { return chosen }
+        return ModelPick(
+            profileID: chosen.profileID, selection: selection, isElsewhere: chosen.isElsewhere,
+            serverName: chosen.serverName, modelName: chosen.modelName,
+            preset: ModelPreset(
+                selection: selection, effort: reading.level.map { .level($0) } ?? .server))
+    }
+
+    private func wireInspector() {
+        inspector.onLevel = { [weak self] level in self?.setLevel(level) }
+        inspector.onRoute = { [weak self] route in self?.reveal(route) }
+        inspector.onTake = { [weak self] in
+            guard let self, let row = self.chooser.focused else { return }
+            self.pick(row)
+        }
+        if onAddToParty != nil {
+            inspector.onParty = { [weak self] in
+                guard let self, let row = self.chooser.focused else { return }
+                self.addToParty(row)
+                self.syncInspector()
+            }
+        }
+        table.onHover = { [weak self] row in self?.pointerRests(on: row) }
+    }
+
+    private func reading() -> ModelInspector? {
+        chooser.inspector(
+            effort: chooser.aim?.effort, agentOptions: chooser.aim?.agentOptions ?? [],
+            contextTokens: contextTokens, quotas: quotas, context: context)
+    }
+
+    /// Reads the row in focus into the pane beside the list.
+    private func syncInspector() {
+        let reading = reading()
+        inspector.show(reading, verbs: verbs(for: reading), empty: emptyWords)
+    }
+
+    private var emptyWords: String {
+        guard let row = chooser.focused else {
+            return Localized.text("Walk the list to read a model here")
+        }
+        return row.isAuto
+            ? Localized.text("The server decides: it runs whichever model its own settings name")
+            : Localized.text("An id typed by hand is sent as written")
+    }
+
+    private func verbs(for reading: ModelInspector?) -> ModelInspectorPane.Verbs {
+        let running = context == .chat && reading?.isRunning == true
+        let take: String
+        switch context {
+        case .chat:
+            if running {
+                take = setsLevel ? Localized.text("Set the level") : Localized.text("In use")
+            } else {
+                take =
+                    chooser.focused?.pick.isElsewhere == true
+                    ? Localized.text("Continue there") : Localized.text("Switch to it")
+            }
+        case .composer: take = Localized.text("Use it")
+        case .serverDefault: take = Localized.text("Make it the default")
+        case .branch: take = Localized.text("Ask it instead")
+        case .party: take = Localized.text("Put it in the slot")
+        }
+        return ModelInspectorPane.Verbs(
+            take: take, canTake: !running || setsLevel,
+            party: onAddToParty == nil ? nil : Localized.text("Add to party"))
+    }
+
+    /// The level every pick now runs at, as near as each model can take it. Told to the chooser
+    /// as its aim, so each row carries the level through its own ladder.
+    private func setLevel(_ level: String?) {
+        setsLevel = true
+        chooser.setAim(ChooserAim(effort: level, agentOptions: chooser.aim?.agentOptions ?? []))
+        rebuildKeepingScroll()
+    }
+
+    private func stepLevel(by delta: Int) -> Bool {
+        guard let reading = reading(), reading.takesLevels else { return false }
+        if let rung = reading.level(stepping: delta) { setLevel(rung.level) }
+        return true
+    }
+
+    /// The list, moved to the server and door a route names with the cursor on its row.
+    private func reveal(_ route: ModelRoute) {
+        guard chooser.reveal(route) else { return }
+        field.stringValue = ""
+        rebuildMachines()
+        rebuild()
+        revealCursor()
+    }
+
+    private func turnRoute() -> Bool {
+        guard let reading = reading() else { return false }
+        if let next = chooser.nextRoute(after: reading) { reveal(next) }
+        return true
+    }
+
+    /// How long the pointer rests on a row before the inspector reads it. A hand on its way to
+    /// the pane crosses the rows between, and a pane that followed every one of them would have
+    /// changed by the time the hand arrived.
+    private static let hoverIntent = 0.11
+
+    /// The pointer resting on a row reads it, as the arrows do, without picking it.
+    private func pointerRests(on row: Int?) {
+        guard row != hoverRow else { return }
+        hoverRow = row
+        hoverToken += 1
+        guard let row, entries.indices.contains(row), case .row(_, let index) = entries[row],
+            index != chooser.cursor
+        else { return }
+        let token = hoverToken
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.hoverIntent) { [weak self] in
+            guard let self, self.hoverToken == token else { return }
+            self.chooser.focus(index)
+            self.syncSelection()
+            self.syncInspector()
+        }
+    }
+
+    /// The pane beside the list and what it reads, for a harness.
+    var inspectorPane: ModelInspectorPane { inspector }
+    var contentForPicture: NSView? { sheet.contentView }
+
+    /// One key of the sheet's own, pressed for a harness: the level a step warmer or cooler, or
+    /// the next server that runs the model in focus.
+    func demonstrateLevel(by delta: Int) -> Bool { stepLevel(by: delta) }
+    func demonstrateNextRoute() -> Bool { turnRoute() }
+    var focusedRow: ModelChooserRow? { chooser.focused }
+    var shownServer: String? { chooser.shownMachine?.profileID }
 
     /// Puts a row's model in the party and says where it went, in the line the sheet keeps for
     /// what a pick will do. A row that is not a model — the server's own choice — has nothing to
@@ -697,6 +879,30 @@ extension ModelChooserSheet: NSSearchFieldDelegate {
 @MainActor
 private final class ModelChooserTable: NSTableView {
     var menuForRow: ((Int) -> NSMenu?)?
+    /// The row the pointer is over, or nil once it has left the list.
+    var onHover: ((Int?) -> Void)?
+    private var tracking: NSTrackingArea?
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        let area = NSTrackingArea(
+            rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            owner: self, userInfo: nil)
+        addTrackingArea(area)
+        tracking = area
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        let at = row(at: convert(event.locationInWindow, from: nil))
+        onHover?(at >= 0 ? at : nil)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        onHover?(nil)
+    }
 
     override func menu(for event: NSEvent) -> NSMenu? {
         let row = row(at: convert(event.locationInWindow, from: nil))

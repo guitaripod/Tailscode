@@ -109,7 +109,8 @@ extension QuickAskPanel {
     /// quick ask's own memory — the pair's level where the dial showed one, otherwise the level
     /// already remembered, carried to the nearest cooler one the model takes — and a level that
     /// moved is said on the status line, never in the chat's composer.
-    func takePick(_ pick: ModelPick, effort: EffortAsk = .unchanged, notice: String? = nil) {
+    func takePick(_ pick: ModelPick, effort asked: EffortAsk = .unchanged, notice: String? = nil) {
+        let effort = asked == .unchanged ? pick.preset.map(effortAsk) ?? .unchanged : asked
         let profileID: String
         if pick.selection == nil, !pick.isElsewhere {
             profileID = targetServer.id

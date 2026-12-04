@@ -14,13 +14,25 @@ extension QuickAskPanel {
         }
     }
 
-    /// The six cards as they read from this aim: the aimed machine first, then every other the
-    /// panel can reach, and the one in use is the slot the aim's model and level already match.
-    func partyCards() -> [PartyCard] {
+    /// What the party reads about this aim: the aimed server first, then every other the panel
+    /// can reach, and the model and level the question would be asked with.
+    func partyInputs() -> PartyInputs {
         let server = targetServer
-        return PartyReading.cards(
-            slots: ModelParty.slots(), sources: chooserSources(for: server),
+        return PartyInputs(
+            sources: chooserSources(for: server),
             model: QuickAskDefaults.model(forProfileID: server.id),
+            effort: QuickAskDefaults.effort(forProfileID: server.id),
+            agentOptions: agentOptions(forProfileID: server.id))
+    }
+
+    /// The six cards as they read from this aim; the one in use is the slot the aim's model and
+    /// level already match.
+    func partyCards() -> [PartyCard] { partyInputs().cards }
+
+    /// The level this aim holds and the levels its agent offers, for the full list.
+    func chooserAim() -> ChooserAim {
+        let server = targetServer
+        return ChooserAim(
             effort: QuickAskDefaults.effort(forProfileID: server.id),
             agentOptions: agentOptions(forProfileID: server.id))
     }
@@ -30,27 +42,35 @@ extension QuickAskPanel {
             .flatMap { ServerDirectory.shared.backend(for: $0)?.reasoningEffortOptions } ?? []
     }
 
-    private func partyRecents() -> [PartyRecent] {
-        PartyReading.recents(
-            slots: ModelParty.slots(), sources: chooserSources(for: targetServer))
-    }
-
-    private func partyLevels(of card: PartyCard) -> [String] {
-        guard let preset = card.resolved ?? card.preset else { return [] }
-        let catalog =
-            chooserSources(for: targetServer).first { $0.profileID == card.profileID }?.models
-            ?? ModelCatalogStore.cached(targetServer.id)
-        return ModelEffort.options(
-            models: catalog, selection: preset.selection,
-            agentOptions: agentOptions(forProfileID: card.profileID ?? targetServer.id))
-    }
-
     private func partyModel() -> PartyPanelModel {
         PartyPanelModel(
-            cards: { [weak self] in self?.partyCards() ?? [] },
-            recents: { [weak self] in self?.partyRecents() ?? [] },
-            levels: { [weak self] card in self?.partyLevels(of: card) ?? [] },
-            isRunning: { false })
+            inputs: { [weak self] in
+                self?.partyInputs()
+                    ?? PartyInputs(sources: [], model: nil, effort: nil, agentOptions: [])
+            },
+            carriesChat: false)
+    }
+
+    /// There is no chat here to switch or to open, so a pick only aims the question, and the
+    /// bar's ladder sets the level the question is asked at.
+    private func partyActions() -> PartyPanelActions {
+        PartyPanelActions(
+            take: { [weak self] card in self?.takePartyCard(card) },
+            pick: { [weak self] pick in self?.takePick(pick) },
+            fresh: nil,
+            setEffort: { [weak self] level in self?.setAimEffort(level) },
+            browse: { [weak self] slot in
+                if let slot {
+                    self?.openPartyChooser(slot: slot)
+                } else {
+                    self?.openModelDirectoryNow()
+                }
+            })
+    }
+
+    private func setAimEffort(_ level: String?) {
+        QuickAskDefaults.recordEffort(level, forProfileID: targetServer.id)
+        refreshAim()
     }
 
     /// The party opened on the model pill, below it where there is room and above where there is
@@ -66,18 +86,8 @@ extension QuickAskPanel {
         }
         if let partyClosedAt, Date().timeIntervalSince(partyClosedAt) < 0.3 { return }
         dialPopover?.close()
-        let actions = PartyPanelActions(
-            take: { [weak self] card in self?.takePartyCard(card) },
-            fill: { [weak self] slot in self?.openPartyChooser(slot: slot) },
-            replace: { [weak self] slot in self?.openPartyChooser(slot: slot) },
-            recent: { [weak self] recent in self?.takeRecent(recent) },
-            addRecent: { [weak self] recent in self?.addRecentToParty(recent) },
-            browse: { [weak self] in
-                self?.partyPopover?.close()
-                self?.openModelDirectoryNow()
-            })
         partyPopover = PartyPopover.present(
-            from: dialPill, prefers: .below, model: partyModel(), actions: actions,
+            from: dialPill, prefers: .below, model: partyModel(), actions: partyActions(),
             onClosed: { [weak self] in
                 self?.partyPopover = nil
                 self?.partyClosedAt = Date()
@@ -189,15 +199,6 @@ extension QuickAskPanel {
         takePick(pick, effort: effortAsk(for: pair))
     }
 
-    private func takeRecent(_ recent: PartyRecent) {
-        partyPopover?.close()
-        let pick = ModelPick(
-            profileID: recent.profileID, selection: recent.selection,
-            isElsewhere: recent.profileID != targetServer.id, serverName: recent.machine ?? "",
-            modelName: recent.word)
-        takePick(pick)
-    }
-
     /// The chord the shortcut set binds to a slot or to the ring, when the key is one of them. The
     /// panel is not the window the registry serves, so it asks the registry rather than reading
     /// keys of its own, and a chord a person rebound is the chord that works here.
@@ -229,7 +230,7 @@ extension QuickAskPanel {
         let sheet = ModelChooserSheet.present(
             on: self, sources: chooserSources(for: server),
             selected: QuickAskDefaults.model(forProfileID: server.id), context: context,
-            onAddToParty: adding
+            aim: chooserAim(), onAddToParty: adding
         ) { [weak self] pick in
             self?.modelSheet = nil
             onPick(pick)
@@ -250,28 +251,12 @@ extension QuickAskPanel {
         }
     }
 
-    /// The model at the level this aim holds, carried onto the model's own levels: what a pick of
-    /// it would run at, taken as one decision. A model that takes no levels is the server's.
-    private func presetCarrying(_ selection: ModelSelection, profileID: String) -> ModelPreset {
-        let catalog =
-            chooserSources(for: targetServer).first { $0.profileID == profileID }?.models
-            ?? ModelCatalogStore.cached(profileID)
-        let options = ModelEffort.options(
-            models: catalog, selection: selection,
-            agentOptions: agentOptions(forProfileID: profileID))
-        let carried = ModelEffort.carry(
-            QuickAskDefaults.effort(forProfileID: targetServer.id), options: options)
-        return ModelPreset(
-            selection: selection, effort: carried.level.map { .level($0) } ?? .server)
-    }
-
     private func fillParty(slot: Int, with pick: ModelPick) {
-        guard let selection = pick.selection else {
+        guard let preset = partyInputs().preset(for: pick) else {
             setStatus(Localized.text("A slot holds a model, not the server's choice"), tone: .failure)
             return
         }
-        let preset = pick.preset ?? presetCarrying(selection, profileID: pick.profileID)
-        ModelParty.replace(slot: slot, with: preset)
+        ModelParty.replace(slot: slot, with: preset, home: pick.profileID)
         setStatus(Localized.text("Added to slot %d", slot + 1))
         partyClosedAt = nil
         DispatchQueue.main.async { [weak self] in self?.openModelParty() }
@@ -281,46 +266,30 @@ extension QuickAskPanel {
     /// which. With six full nothing moves, the chooser gives way and the party asks which one makes
     /// room; the nil answer tells the chooser there is nothing to say in its own line.
     private func addToParty(_ pick: ModelPick) -> String? {
-        guard let selection = pick.selection else { return nil }
-        let preset = pick.preset ?? presetCarrying(selection, profileID: pick.profileID)
-        switch ModelParty.place(preset) {
+        guard let preset = partyInputs().preset(for: pick) else { return nil }
+        let home = pick.profileID
+        switch ModelParty.place(preset, home: home) {
         case .placed(let slot):
             return Localized.text("Added to slot %d", slot + 1)
         case .full:
+            let title = pick.modelName.isEmpty ? preset.selection.modelID : pick.modelName
             modelSheet?.onEnded = { [weak self] in
                 self?.modelSheet = nil
-                self?.presentMakeRoom(for: preset)
+                self?.presentMakeRoom(for: preset, home: home, title: title)
             }
             modelSheet?.dismiss()
             return nil
         }
     }
 
-    private func addRecentToParty(_ recent: PartyRecent) {
-        let preset = presetCarrying(recent.selection, profileID: recent.profileID)
-        switch ModelParty.place(preset) {
-        case .placed(let slot):
-            setStatus(Localized.text("Added to slot %d", slot + 1))
-        case .full:
-            partyPopover?.close()
-            DispatchQueue.main.async { [weak self] in self?.presentMakeRoom(for: preset) }
-        }
-    }
-
-    /// With six full, the six cards asked "which one makes room?": a press replaces that slot.
-    func presentMakeRoom(for preset: ModelPreset) {
+    /// With six full, the six cards asked which one makes room: a press replaces that slot, on
+    /// the server the model was picked on.
+    func presentMakeRoom(for preset: ModelPreset, home: String?, title: String) {
         MacAgent.claim()
         makeRoomPopover?.close()
-        let actions = PartyPanelActions(
-            take: { [weak self] card in
-                ModelParty.replace(slot: card.slot, with: preset)
-                self?.makeRoomPopover?.close()
-                self?.setStatus(Localized.text("Added to slot %d", card.slot + 1))
-            },
-            fill: { _ in }, replace: { _ in }, recent: { _ in }, addRecent: { _ in }, browse: {})
         makeRoomPopover = PartyPopover.present(
-            from: dialPill, mode: .makeRoom, prefers: .below, model: partyModel(),
-            actions: actions,
+            from: dialPill, mode: .room(preset, home: home, title: title), prefers: .below,
+            model: partyModel(), actions: partyActions(),
             onClosed: { [weak self] in
                 self?.makeRoomPopover = nil
                 self?.editor.focus()

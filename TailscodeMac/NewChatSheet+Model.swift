@@ -133,7 +133,9 @@ extension NewChatSheet {
         dialPopover?.close()
         ModelChooserSheet.present(
             on: sheet, sources: ModelFleet.sources(profiles: profiles, current: server.profileID),
-            selected: chooser.defaults?.model, context: .composer
+            selected: chooser.defaults?.model, context: .composer,
+            aim: ChooserAim(
+                effort: chooser.defaults?.effort, agentOptions: server.agentEfforts ?? [])
         ) { [weak self] pick in
             self?.take(pick, effort: .unchanged, notice: nil)
         }
