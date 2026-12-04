@@ -304,7 +304,7 @@ final class CommandBlockView: UIView {
 
         label.attributedText = Self.render(command)
         label.numberOfLines = 0
-        label.lineBreakMode = .byCharWrapping
+        label.lineBreakMode = .byWordWrapping
         label.adjustsFontForContentSizeCategory = true
         label.translatesAutoresizingMaskIntoConstraints = false
         label.accessibilityAttributedLabel = NSAttributedString(
