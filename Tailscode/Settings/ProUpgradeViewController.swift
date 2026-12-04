@@ -8,8 +8,10 @@ import UIKit
 /// It leads with the person (`ProPersonalDetails`) and lists what they get; nothing on it asks for anything. A copy that
 /// never had a Pro week is offered one here, as the primary action, with the purchase beside it; whichever the person
 /// takes, the thing that brought them here carries on. Its top is the stage every Midgar app shares, dressed by
-/// `ProStage`: it swells when the person reaches for the purchase or a restore and celebrates when Pro arrives, and the
-/// sheet lets that be watched before it closes itself.
+/// `ProStage` as a tour of Pro: a card for each perk, the one a gate sells in front, with a line under the headline
+/// that names the card in front and a list whose rows bring their cards. The purchase stays in place at the foot of
+/// the sheet with its price on the button. The stage swells when the person reaches for the purchase or a restore and
+/// celebrates when Pro arrives, and the sheet lets that be watched before it closes itself.
 @MainActor
 final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
     private let scroll = UIScrollView()
@@ -32,6 +34,13 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
     /// run it twice.
     private var hasCarriedOn = false
     private lazy var hero = ProHero(heroSubject, inks: ProStage.Inks(traitCollection))
+    private lazy var perks = ProPersonalDetails.perks(
+        facts, liveActivities: true, steering: ProAccess.shared.steeringIsPro, activityFirst: lead.leadsWithActivities)
+    private lazy var caption = ProTourCaption(stops: tourStops)
+    private lazy var perkList = ProPerkList(perks.map { ($0.symbol, $0.text) })
+    private lazy var bar = ProPurchaseBar([priceNoteLabel, purchaseButton, restoreButton, statusLabel])
+    private var scrollEndsAtBar: NSLayoutConstraint?
+    private var scrollEndsAtFoot: NSLayoutConstraint?
     /// What still has to run once the sheet has gone, from Pro arriving until it has.
     private var owed: (() -> Void)?
     private var farewell: Task<Void, Never>?
@@ -64,6 +73,16 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
             if case .activities = self { return true }
             return false
         }
+
+        /// What the gate that opened the sheet sells, whose card the hero's tour starts on.
+        var benefit: ProStage.Benefit? {
+            switch self {
+            case .general: nil
+            case .delegate: .delegate
+            case .steer, .decision: .steering
+            case .activities: .activities
+            }
+        }
     }
 
     /// - Parameters:
@@ -92,9 +111,21 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         if let sheet = nav.sheetPresentationController {
             sheet.detents = [.medium(), .large()]
             sheet.prefersGrabberVisible = true
-            if ProAccess.shared.canStartProWeek || lead.asksForAction { sheet.selectedDetentIdentifier = .large }
+            if Self.opensTall(lead: lead) { sheet.selectedDetentIdentifier = .large }
         }
         presenter.present(nav, animated: true)
+    }
+
+    /// Whether the sheet opens at its full height: whenever there is something to take, so the tour, the price and
+    /// the purchase are all in the first screenful. A copy that holds Pro is shown what it has on a half sheet.
+    static func opensTall(lead: Lead) -> Bool {
+        !ProAccess.shared.isPro || ProAccess.shared.canStartProWeek || lead.asksForAction
+    }
+
+    /// The purchase button's words: with the store's price once it is known.
+    static func purchaseTitle(price: String?) -> String {
+        guard let price else { return String(localized: "Unlock Pro") }
+        return String(localized: "Unlock Pro · \(price)")
     }
 
     override func viewDidLoad() {
@@ -159,22 +190,69 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         purchaseButton.isHidden = true
         restoreButton.isHidden = true
         weekButton.isEnabled = false
-        statusLabel.text = nil
+        say(nil)
+        showBar(false)
     }
 
-    /// The symbol of the gate that opened the sheet. Opened by hand it has none, and the person's machines hang.
-    private var gateSymbol: String? {
-        switch lead {
-        case .general: nil
-        case .delegate: DelegateEntryPoint.symbol
-        case .steer: ProSteering.perk.symbol
-        case .activities: ProOffer.activitySymbol
-        case .decision: "checkmark.shield"
+    /// A tour of the perks the sheet lists, in their order, on the card of what the gate that opened it sells.
+    private var heroSubject: ProStage.Subject {
+        ProStage.tour(
+            of: perks.map(\.symbol), leading: lead.benefit, machines: ProStage.Machine.saved(in: traitCollection))
+    }
+
+    /// The tour's cards as the caption names them, in the order they hang.
+    private var tourStops: [ProTourCaption.Stop] {
+        guard case .tour(let tour) = heroSubject else { return [] }
+        return tour.stops.compactMap { benefit in
+            perks.first { ProStage.Benefit(perkSymbol: $0.symbol) == benefit }
+                .map { ProTourCaption.Stop(benefit: benefit, symbol: $0.symbol, text: $0.text) }
         }
     }
 
-    private var heroSubject: ProStage.Subject {
-        ProStage.subject(gate: gateSymbol, machines: ProStage.Machine.saved(in: traitCollection))
+    /// Ties the caption and the list to the hero: both follow the card in front, a tap on the caption moves the hand
+    /// on and a tap on a row brings its card and scrolls back up to it. A hero that cannot draw leaves the caption to
+    /// step through the perks by itself.
+    private func joinTour() {
+        perkList.mark(tourStops.first?.benefit)
+        hero.onFront = { [weak self] benefit in
+            self?.caption.show(benefit)
+            self?.perkList.mark(benefit)
+        }
+        caption.addTarget(self, action: #selector(captionTapped), for: .touchUpInside)
+        caption.onStepBack = { [weak self] benefit in self?.turn(to: benefit) }
+        perkList.onPick = { [weak self] benefit in
+            guard let self else { return }
+            Theme.Haptics.tap()
+            turn(to: benefit)
+            scroll.setContentOffset(CGPoint(x: 0, y: -scroll.adjustedContentInset.top), animated: true)
+        }
+    }
+
+    @objc private func captionTapped() {
+        Theme.Haptics.tap()
+        if hero.view.isRunning {
+            hero.advance()
+        } else if let next = caption.following {
+            turn(to: next)
+        }
+    }
+
+    private func turn(to benefit: ProStage.Benefit) {
+        guard hero.view.isRunning else {
+            caption.show(benefit)
+            perkList.mark(benefit)
+            return
+        }
+        hero.bring(benefit)
+    }
+
+    /// Keeps the purchase bar at the foot of the sheet, or takes it away where there is nothing left to buy and lets
+    /// what scrolls reach the foot.
+    private func showBar(_ shows: Bool) {
+        bar.isHidden = !shows
+        scrollEndsAtFoot?.isActive = false
+        scrollEndsAtBar?.isActive = false
+        (shows ? scrollEndsAtBar : scrollEndsAtFoot)?.isActive = true
     }
 
     /// Dresses the hero in the theme and the appearance the sheet wears now.
@@ -240,7 +318,7 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         stage.bleed = UIEdgeInsets(
             top: Theme.Spacing.l, left: Theme.Spacing.l, bottom: MidgarHeroView.standardBleed.bottom,
             right: Theme.Spacing.l)
-        stage.heightAnchor.constraint(equalToConstant: ProStage.height).isActive = true
+        stage.heightAnchor.constraint(equalToConstant: tourStops.isEmpty ? ProStage.height : ProStage.tourHeight).isActive = true
 
         let heroTitle = UILabel()
         let isPro = ProAccess.shared.isPro
@@ -260,6 +338,11 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         let heroStack = UIStackView(arrangedSubviews: [stage, heroTitle, heroBody] + [waitingPlate].compactMap { $0 })
         heroStack.axis = .vertical
         heroStack.spacing = Theme.Spacing.s
+        if !tourStops.isEmpty, let last = heroStack.arrangedSubviews.last {
+            heroStack.setCustomSpacing(Theme.Spacing.l, after: last)
+            heroStack.addArrangedSubview(caption)
+            joinTour()
+        }
 
         stack.axis = .vertical
         stack.spacing = Theme.Spacing.m
@@ -279,50 +362,47 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
             stack.setCustomSpacing(Theme.Spacing.xl, after: running)
         }
 
-        for perk in ProPersonalDetails.perks(
-            facts, liveActivities: true, steering: ProAccess.shared.steeringIsPro,
-            activityFirst: lead.leadsWithActivities)
-        {
-            stack.addArrangedSubview(featureRow(symbol: perk.symbol, text: perk.text))
-        }
-
-        purchaseButton.addTarget(self, action: #selector(purchaseTapped), for: .touchUpInside)
-        stack.setCustomSpacing(Theme.Spacing.xl, after: stack.arrangedSubviews.last!)
         if offersWeek {
             let card = weekCard()
             stack.addArrangedSubview(card)
-            stack.setCustomSpacing(Theme.Spacing.m, after: card)
+            stack.setCustomSpacing(Theme.Spacing.xl, after: card)
         }
+        stack.addArrangedSubview(perkList)
+
+        purchaseButton.addTarget(self, action: #selector(purchaseTapped), for: .touchUpInside)
         priceNoteLabel.font = Theme.Ramp.font(.panelLabel)
         priceNoteLabel.textColor = Theme.Color.accent
         priceNoteLabel.textAlignment = .center
         priceNoteLabel.numberOfLines = 0
         priceNoteLabel.isHidden = true
-        stack.addArrangedSubview(priceNoteLabel)
-        stack.addArrangedSubview(purchaseButton)
 
         restoreButton.setTitle(String(localized: "Restore purchases"), for: .normal)
         restoreButton.titleLabel?.font = Theme.Ramp.font(.panelFootnote)
         restoreButton.addTarget(self, action: #selector(restoreTapped), for: .touchUpInside)
         restoreButton.isHidden = ProAccess.shared.isPro
-        stack.addArrangedSubview(restoreButton)
 
         statusLabel.font = Theme.Ramp.font(.panelFootnote)
         statusLabel.textColor = Theme.Color.secondaryLabel
         statusLabel.textAlignment = .center
         statusLabel.numberOfLines = 0
-        stack.addArrangedSubview(statusLabel)
+        statusLabel.isHidden = true
 
         scroll.translatesAutoresizingMaskIntoConstraints = false
         scroll.delegate = self
         scroll.contentInsetAdjustmentBehavior = .always
         scroll.addSubview(stack)
         view.addSubview(scroll)
+        view.addSubview(bar)
+        scrollEndsAtBar = scroll.bottomAnchor.constraint(equalTo: bar.topAnchor)
+        scrollEndsAtFoot = scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        showBar(!ProAccess.shared.isPro)
         NSLayoutConstraint.activate([
+            bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            bar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             scroll.topAnchor.constraint(equalTo: view.topAnchor),
             scroll.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-            scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: Theme.Spacing.l),
             stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -Theme.Spacing.xl),
             stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: Theme.Spacing.l),
@@ -377,6 +457,7 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         hasCarriedOn = true
         owed = onAccess
         stack.isUserInteractionEnabled = false
+        bar.isUserInteractionEnabled = false
         let watched = hero.celebrate()
         farewell = Task { [weak self] in
             if let watched { try? await Task.sleep(for: watched) }
@@ -397,29 +478,6 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         owed?()
     }
 
-    private func featureRow(symbol: String, text: String) -> UIView {
-        let icon = UIImageView(
-            image: UIImage(
-                systemName: symbol,
-                withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .medium)))
-        icon.tintColor = Theme.Color.accent
-        icon.contentMode = .scaleAspectFit
-        icon.translatesAutoresizingMaskIntoConstraints = false
-        icon.setContentHuggingPriority(.required, for: .horizontal)
-
-        let label = UILabel()
-        label.text = text
-        label.font = Theme.Ramp.font(.panelLabel)
-        label.numberOfLines = 0
-
-        let row = UIStackView(arrangedSubviews: [icon, label])
-        row.axis = .horizontal
-        row.spacing = Theme.Spacing.m
-        row.alignment = .top
-        NSLayoutConstraint.activate([icon.widthAnchor.constraint(equalToConstant: 26)])
-        return row
-    }
-
     private func load() async {
         if ProAccess.shared.isPro {
             purchaseButton.isHidden = true
@@ -433,19 +491,28 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
             purchaseButton.setLoading(false)
             if let pro {
                 purchaseButton.isEnabled = true
-                purchaseButton.setTitle(String(localized: "Unlock Pro · \(pro.displayPrice)"))
-                statusLabel.text = nil
+                purchaseButton.setTitle(Self.purchaseTitle(price: pro.displayPrice))
+                say(nil)
                 showPriceNote(price: pro.displayPrice)
             } else {
-                #if DEBUG
-                if let price = ProcessInfo.processInfo.environment["TAILSCODE_DEBUG_PRICE"] { showPriceNote(price: price) }
-                #endif
                 purchaseButton.isEnabled = true
+                #if DEBUG
+                if let price = ProcessInfo.processInfo.environment["TAILSCODE_DEBUG_PRICE"] {
+                    showPriceNote(price: price)
+                    purchaseButton.setTitle(Self.purchaseTitle(price: price))
+                    return
+                }
+                #endif
                 purchaseButton.setTitle(String(localized: "Store unavailable — tap to retry"))
-                statusLabel.text = String(
-                    localized: "Couldn't reach the App Store. Check your connection and try again.")
+                say(String(localized: "Couldn't reach the App Store. Check your connection and try again."))
             }
         }
+    }
+
+    /// What the store last said, under the restore. With nothing to say the line gives up its room in the bar.
+    private func say(_ words: String?) {
+        statusLabel.text = words
+        statusLabel.isHidden = words == nil
     }
 
     /// Says beside the button that Pro's price goes up, while that is true (`ProPriceNote`).
@@ -458,7 +525,7 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
     @objc private func purchaseTapped() {
         guard let proProduct else {
             Theme.Haptics.tap()
-            statusLabel.text = nil
+            say(nil)
             Task { await load() }
             return
         }
@@ -473,17 +540,15 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
                     Theme.Haptics.success()
                     finishWithAccess()
                 case .pending:
-                    statusLabel.text = String(
-                        localized: "Waiting for approval — Pro unlocks automatically once approved.")
+                    say(String(localized: "Waiting for approval — Pro unlocks automatically once approved."))
                 case .unverified:
-                    statusLabel.text = String(
-                        localized: "Purchase couldn't be verified — try Restore purchases later.")
+                    say(String(localized: "Purchase couldn't be verified — try Restore purchases later."))
                     Theme.Haptics.error()
                 case .cancelled:
                     break
                 }
             } catch {
-                statusLabel.text = error.localizedDescription
+                say(error.localizedDescription)
                 Theme.Haptics.error()
             }
         }
@@ -493,7 +558,7 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         Theme.Haptics.tap()
         hero.pulse()
         restoreButton.isEnabled = false
-        statusLabel.text = String(localized: "Restoring…")
+        say(String(localized: "Restoring…"))
         Task {
             defer { restoreButton.isEnabled = true }
             do {
@@ -502,12 +567,12 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
                     Theme.Haptics.success()
                     finishWithAccess()
                 case .nothingFound:
-                    statusLabel.text = String(localized: "No previous purchase found for this Apple ID.")
+                    say(String(localized: "No previous purchase found for this Apple ID."))
                 case .cancelled:
-                    statusLabel.text = nil
+                    say(nil)
                 }
             } catch {
-                statusLabel.text = error.localizedDescription
+                say(error.localizedDescription)
             }
         }
     }

@@ -1,5 +1,6 @@
 import CoreGraphics
 import MidgarStage
+import TailscodeCore
 import Testing
 import UIKit
 
@@ -90,6 +91,86 @@ struct ProStageTests {
     @Test func theInksFollowTheSheetsOwnLightOrDark() {
         let inks = ProStage.Inks(UITraitCollection(userInterfaceStyle: .dark))
         #expect(inks != ProStage.Inks(UITraitCollection(userInterfaceStyle: .light)))
+    }
+
+    // MARK: The tour
+
+    private let listed = ["server.rack", "bolt.badge.clock", "macbook.and.iphone", "arrow.triangle.branch"]
+
+    private func tour(_ symbols: [String], leading: ProStage.Benefit? = nil, machines count: Int = 1) -> ProStage.Tour? {
+        guard case .tour(let tour) = ProStage.tour(of: symbols, leading: leading, machines: machines(count)) else { return nil }
+        return tour
+    }
+
+    @Test func everyPerkTheSheetListsHasACardNamedAfterIt() {
+        let perks = ProPersonalDetails.perks(ProPersonalDetails.Facts(), liveActivities: true, steering: true)
+        #expect(perks.map { ProStage.Benefit(perkSymbol: $0.symbol) } == [.steering, .servers, .activities, .devices, .delegate])
+        #expect(ProStage.Benefit(perkSymbol: "sparkles") == nil)
+        #expect(Set(ProStage.Benefit.allCases.map(\.rawValue)).count == ProStage.Benefit.allCases.count)
+    }
+
+    @Test func theTourHangsItsCardsInTheOrderOfTheList() throws {
+        let tour = try #require(tour(listed))
+        #expect(tour.stops == [.servers, .activities, .devices, .delegate])
+        #expect(ProStage.look(dark, for: .tour(tour)).arrangement == .fan)
+    }
+
+    @Test func aGatesOwnCardLeadsAndTheOthersKeepTheirNeighbours() throws {
+        #expect(try #require(tour(listed, leading: .delegate)).stops == [.delegate, .servers, .activities, .devices])
+        #expect(try #require(tour(listed, leading: .activities)).stops == [.activities, .devices, .delegate, .servers])
+        #expect(try #require(tour(listed, leading: .steering)).stops == [.servers, .activities, .devices, .delegate])
+    }
+
+    @Test func aListWithNothingToTourFallsBackToTheMachines() {
+        #expect(ProStage.tour(of: ["sparkles"], leading: nil, machines: machines(2)) == .machines(machines(2)))
+        #expect(ProStage.tour(of: [], leading: .delegate, machines: []) == .symbol(ProStage.proSymbol))
+    }
+
+    @Test func everyTourCardIsPaintedAndItsIdNamesItsBenefit() async throws {
+        let tour = try #require(tour(["paperplane"] + listed, machines: 2))
+        let cards = await ProStage.cards(for: .tour(tour), inks: dark)
+        #expect(cards.map { ProStage.Benefit(cardID: $0.id) } == [.steering, .servers, .activities, .devices, .delegate])
+        #expect(Set(cards.map(\.id)).count == 5)
+        #expect(await ProStage.cards(for: .tour(tour), inks: dark).map(\.id) == cards.map(\.id))
+        #expect(await ProStage.cards(for: .tour(tour), inks: light).map(\.id) != cards.map(\.id))
+        var renamed = tour
+        renamed.machines[0].name = "forge"
+        #expect(await ProStage.cards(for: .tour(renamed), inks: dark).map(\.id) != cards.map(\.id))
+        #expect(ProStage.Benefit(cardID: "nonsense|x") == nil)
+    }
+
+    @Test func aTourCardIsDrawnOnTheThemesSurfaceAndAScreenOnADeeperOne() throws {
+        let list = try #require(ProTourCards.card(for: .servers, machines: machines(1), inks: dark))
+        #expect(list.width == 400 && list.height == 500)
+        #expect(try pixel(of: list, x: 4, fromTop: 496) == [0x2C, 0x2C, 0x2E])
+        let lockScreen = try #require(ProTourCards.card(for: .activities, machines: [], inks: dark))
+        #expect(lockScreen.height > lockScreen.width)
+        #expect(try pixel(of: lockScreen, x: 4, fromTop: 596)[0] < 0x2C)
+        let deep = ProTourCards.deepened(light)
+        #expect(deep.red < light.surface.red && deep.red > 0.9)
+    }
+
+    @Test func thePurchaseButtonNamesTheStoresPriceOnceItIsKnown() {
+        let priced = ProUpgradeViewController.purchaseTitle(price: "19,99 €")
+        #expect(priced.contains("19,99 €"))
+        #expect(priced != ProUpgradeViewController.purchaseTitle(price: nil))
+        #expect(!ProUpgradeViewController.purchaseTitle(price: nil).isEmpty)
+    }
+
+    @Test func theCaptionNamesTheCardInFrontAndTheOneAfterIt() {
+        let stops = [
+            ProTourCaption.Stop(benefit: .servers, symbol: "server.rack", text: "Servers"),
+            ProTourCaption.Stop(benefit: .delegate, symbol: "arrow.triangle.branch", text: "Delegate"),
+        ]
+        let caption = ProTourCaption(stops: stops)
+        #expect(caption.accessibilityLabel == "Servers")
+        #expect(caption.following == .delegate)
+        caption.show(.delegate)
+        #expect(caption.accessibilityLabel == "Delegate")
+        #expect(caption.accessibilityValue == "2/2")
+        #expect(caption.following == .servers)
+        caption.show(.activities)
+        #expect(caption.accessibilityLabel == "Delegate")
     }
 
     private func pixel(of image: CGImage, x: Int, fromTop y: Int) throws -> [UInt8] {

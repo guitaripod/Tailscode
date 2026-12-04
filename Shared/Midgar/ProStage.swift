@@ -12,7 +12,8 @@ import MidgarStage
 /// How Tailscode's Pro screens look on the stage every Midgar app shares (`MidgarHeroView`): an aurora in the theme's
 /// own colours behind the machines this copy has saved, each a card with the mark of the agent it runs over the name
 /// it goes by. Both are on the device already, so the hero never waits for a network. A gate hangs its own symbol
-/// alone, as does a copy with no machine saved yet.
+/// alone, as does a copy with no machine saved yet. The iPhone's sheet hangs a tour of Pro instead, a card for each
+/// thing Pro adds (`ProStage.Tour`).
 enum ProStage {
     /// The theme's colours as the screen wears them now. They light the stage and paint its cards.
     struct Inks: Sendable, Hashable {
@@ -37,6 +38,8 @@ enum ProStage {
         case machines([Machine])
         /// One symbol alone: what a gate stands for, or Pro itself before a machine is saved.
         case symbol(String)
+        /// A card for each thing Pro adds, in the order the screen lists them.
+        case tour(Tour)
     }
 
     /// The hero's height: room for the hand and its light, with the headline and the first perks still on a half sheet.
@@ -65,6 +68,9 @@ enum ProStage {
         case .symbol:
             arrangement = .spotlight
             cardHeight = symbolHeight
+        case .tour(let tour):
+            arrangement = tour.stops.count > 1 ? .fan : .spotlight
+            cardHeight = tourCardHeight
         }
         return MidgarHeroLook(
             atmosphere: .aurora,
@@ -90,6 +96,8 @@ enum ProStage {
             let ink = symbolInk(inks)
             guard let drawn = glyph(name, color: ink, pointSize: symbolPointSize) else { return [] }
             return [MidgarHeroCard(id: "symbol.\(name).\(hex(ink))", image: drawn, corner: 0, isCutout: true)]
+        case .tour(let tour):
+            return ProTourCards.cards(for: tour, inks: inks)
         }
     }
 
@@ -152,7 +160,7 @@ enum ProStage {
         CTLineDraw(line, context)
     }
 
-    private static func nameLine(_ text: String, size: CGFloat, ink: MidgarHeroColor) -> CTLine {
+    static func nameLine(_ text: String, size: CGFloat, ink: MidgarHeroColor) -> CTLine {
         let font =
             CTFontCreateUIFontForLanguage(.emphasizedSystem, size, nil)
             ?? CTFontCreateWithName("Helvetica-Bold" as CFString, size, nil)
@@ -163,12 +171,12 @@ enum ProStage {
         return CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
     }
 
-    private static func width(of line: CTLine) -> CGFloat {
+    static func width(of line: CTLine) -> CGFloat {
         CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
     }
 
     /// An SF Symbol in one colour on a clear ground, two pixels to the point.
-    private static func glyph(_ name: String, color ink: MidgarHeroColor, pointSize: CGFloat) -> CGImage? {
+    static func glyph(_ name: String, color ink: MidgarHeroColor, pointSize: CGFloat) -> CGImage? {
         #if canImport(UIKit)
             let configuration = UIImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold)
             let tint = UIColor(red: ink.red, green: ink.green, blue: ink.blue, alpha: 1)
@@ -194,27 +202,28 @@ enum ProStage {
         #endif
     }
 
-    private static func fitted(_ size: CGSize, in box: CGRect) -> CGRect {
+    static func fitted(_ size: CGSize, in box: CGRect) -> CGRect {
         let scale = min(box.width / size.width, box.height / size.height)
         let fit = CGSize(width: size.width * scale, height: size.height * scale)
         return CGRect(x: box.midX - fit.width / 2, y: box.midY - fit.height / 2, width: fit.width, height: fit.height)
     }
 
-    private static func color(_ ink: MidgarHeroColor, alpha: CGFloat = 1) -> CGColor {
+    static func color(_ ink: MidgarHeroColor, alpha: CGFloat = 1) -> CGColor {
         let parts = [CGFloat(ink.red), CGFloat(ink.green), CGFloat(ink.blue), alpha]
         return CGColor(colorSpace: colorSpace, components: parts) ?? CGColor(gray: 0.5, alpha: alpha)
     }
 
-    private static func hex(_ ink: MidgarHeroColor) -> String {
+    static func hex(_ ink: MidgarHeroColor) -> String {
         [ink.red, ink.green, ink.blue]
             .map { String(format: "%02X", Int((min(max($0, 0), 1) * 255).rounded())) }
             .joined()
     }
 
-    private static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+    static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
     private static let starCount = 40
     private static let tileHeight = 0.74
     private static let symbolHeight = 0.56
+    private static let tourCardHeight = 0.9
     private static let symbolPointSize: CGFloat = 220
     private static let tileSize = CGSize(width: 400, height: 500)
     private static let tileCorner = 0.09

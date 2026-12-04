@@ -9,6 +9,11 @@ final class ProHero {
     private var dress: Dress
     private var hanging: Task<Void, Never>?
     private var celebratedAt: ContinuousClock.Instant?
+    /// The ids of the cards that hang or are on their way.
+    private var hung: [String] = []
+
+    /// Called whenever another benefit's card takes the front of a tour or sets out for it.
+    var onFront: ((ProStage.Benefit) -> Void)?
 
     private struct Dress: Equatable {
         var subject: ProStage.Subject
@@ -22,7 +27,22 @@ final class ProHero {
     init(_ subject: ProStage.Subject, inks: ProStage.Inks) {
         dress = Dress(subject: subject, inks: inks)
         view = MidgarHeroView(label: "Pro hero", look: ProStage.look(inks, for: subject))
+        view.onFront = { [weak self] id in
+            guard let benefit = ProStage.Benefit(cardID: id) else { return }
+            self?.onFront?(benefit)
+        }
         hang()
+    }
+
+    /// Moves a tour along by one card.
+    func advance() {
+        view.advance()
+    }
+
+    /// Brings `benefit`'s card to the front of a tour.
+    func bring(_ benefit: ProStage.Benefit) {
+        guard let id = hung.first(where: { ProStage.Benefit(cardID: $0) == benefit }) else { return }
+        view.bring(id)
     }
 
     /// Lights the stage and hangs the cards anew once the theme or the machines are no longer what it shows.
@@ -62,8 +82,9 @@ final class ProHero {
         hanging?.cancel()
         hanging = Task { [weak self] in
             let cards = await ProStage.cards(for: dress.subject, inks: dress.inks)
-            guard !Task.isCancelled else { return }
-            self?.view.show(cards)
+            guard !Task.isCancelled, let self else { return }
+            hung = cards.map(\.id)
+            view.show(cards)
         }
     }
 }
