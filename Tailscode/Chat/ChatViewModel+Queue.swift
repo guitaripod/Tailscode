@@ -78,6 +78,31 @@ extension ChatViewModel {
         onPending?()
     }
 
+    /// The levels the model a waiting message goes to can run: its own model's where it names
+    /// one, the chat's otherwise.
+    func queuedEffortOptions(_ row: QueueRow) -> [String] {
+        guard let modelID = row.modelID else { return reasoningEffortOptions }
+        return ModelEffort.options(
+            models: knownModels, modelID: modelID, agentOptions: backend.reasoningEffortOptions)
+    }
+
+    /// The level chip under a waiting message, or nil where it draws no chip.
+    func queuedLevelFace(_ row: QueueRow) -> QueueLevelFace? {
+        QueueReading.levelFace(row, options: queuedEffortOptions(row))
+    }
+
+    /// Moves one waiting message to another level. The row redraws at once, before the server
+    /// has heard; a refusal puts the server's level back and says why.
+    func changeQueuedEffort(_ row: QueueRow, to effort: String?) {
+        MidgarLog.info(
+            "queue effort session=\(session.id) holder=\(row.holder) level=\(effort ?? "server")",
+            category: .chat)
+        queue.changeEffort(row, to: effort, through: conversation) { [weak self] outcome in
+            Task { @MainActor in self?.report(outcome) }
+        }
+        onPending?()
+    }
+
     /// Lifts the pause a Stop left on the server's queue.
     func resumeQueue() {
         Task { [weak self] in

@@ -75,6 +75,10 @@ extension TranscriptViewController {
         cascade.onStalled = { [weak self] in self?.giveUpCascade() }
         context.editQueued = { [weak self] id in self?.editQueued(id) }
         context.resumeQueue = { [weak self] in self?.resumeQueue() }
+        context.queuedLevel = { [weak self] row in self?.queuedLevelFace(row) }
+        context.changeQueuedEffort = { [weak self] row, level in
+            self?.changeQueuedEffort(row, to: level)
+        }
         context.pendingAct = { [weak self] id, act in self?.actOnPending(id, act) }
         context.resumeAct = { [weak self] id, act in self?.actOnResume(id, act) }
         composer.onTakeBackQueued = { [weak self] in self?.takeBackLastQueued() ?? false }

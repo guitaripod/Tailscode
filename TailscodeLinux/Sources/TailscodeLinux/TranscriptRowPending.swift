@@ -9,6 +9,45 @@ extension TranscriptRow {
     /// accent rule, same words — but dimmed, marked, and pressable, because it is the one row in
     /// the transcript that is still the reader's to change. Nothing about it may read as sent.
     static func queuedSend(
+        _ queued: QueueRow, position: Int, of total: Int, level: QueueLevelFace?,
+        context: TranscriptContext
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        let words = queuedWords(queued, position: position, of: total, context: context)
+        guard let level, let change = context.changeQueuedEffort else { return words }
+        let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+        gtk_widget_set_hexpand(words, 1)
+        gtk_box_append(ptr(line), words)
+        gtk_box_append(ptr(line), queuedLevelChip(queued, face: level, change: change))
+        return line
+    }
+
+    /// The level a waiting message goes with, as a quiet chip beside its words that opens the
+    /// model's ladder; a pick changes that message alone and the row redraws with it at once.
+    private static func queuedLevelChip(
+        _ queued: QueueRow, face: QueueLevelFace,
+        change: @escaping @Sendable (QueueRow, String?) -> Void
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        let rungs = face.rungs
+        let chip = Gtk.menuButton(face.label, css: ["flat", "queued-level"]) {
+            [
+                Gtk.MenuSection(
+                    heading: QueueReading.effortMenuTitle,
+                    rows: rungs.map { item in
+                        let level = item.rung.level
+                        let held = item.held
+                        return Gtk.MenuRow(
+                            title: item.rung.title, detail: item.rung.caption, on: held,
+                            action: { if !held { change(queued, level) } })
+                    })
+            ]
+        }
+        gtk_widget_set_valign(chip, GTK_ALIGN_END)
+        Tip.set(chip, QueueReading.effortMenuTitle)
+        tailscode_set_accessible_label(chip, face.spoken)
+        return chip
+    }
+
+    private static func queuedWords(
         _ queued: QueueRow, position: Int, of total: Int, context: TranscriptContext
     ) -> UnsafeMutablePointer<GtkWidget> {
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)

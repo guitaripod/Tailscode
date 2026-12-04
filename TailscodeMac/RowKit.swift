@@ -333,19 +333,36 @@ enum RowKit {
     /// A click on a plain view, carrying the closure it should run. AppKit's gesture recognizers
     /// take a target and a selector, and a row built in a static function has neither — so the
     /// gesture is its own target and holds the closure itself.
-    final class PressGesture: NSClickGestureRecognizer {
+    final class PressGesture: NSClickGestureRecognizer, NSGestureRecognizerDelegate {
         private let handler: () -> Void
+        private let sparingControls: Bool
 
-        init(_ handler: @escaping () -> Void) {
+        /// `sparingControls` leaves a click on a button inside the row to that button, so a row
+        /// that opens on a press can still carry a control of its own.
+        init(sparingControls: Bool = false, _ handler: @escaping () -> Void) {
             self.handler = handler
+            self.sparingControls = sparingControls
             super.init(target: nil, action: nil)
             self.target = self
             self.action = #selector(fire)
+            if sparingControls { delegate = self }
         }
 
         @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
         @objc private func fire() { handler() }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: NSGestureRecognizer, shouldAttemptToRecognizeWith event: NSEvent
+        ) -> Bool {
+            guard sparingControls, let host = view, let frame = host.superview else { return true }
+            var hit = host.hitTest(frame.convert(event.locationInWindow, from: nil))
+            while let current = hit, current !== host {
+                if current is NSControl { return false }
+                hit = current.superview
+            }
+            return true
+        }
     }
 
     /// A flat little button. `enabled` is for the ones that stay on screen having already been

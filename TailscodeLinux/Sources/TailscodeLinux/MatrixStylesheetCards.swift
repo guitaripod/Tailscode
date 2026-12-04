@@ -83,6 +83,8 @@ extension MatrixStylesheet {
                 to bottom, \(dimInk) 0px, \(dimInk) 4px, transparent 4px, transparent 8px);
         }
         .queued-hint { color: \(dimInk); \(t(.hint)) }
+        .queued-level > button { color: \(dimInk); \(t(.hint)) min-height: 0; padding: 2px 8px; border-radius: 999px; }
+        .queued-level > button:hover { color: \(accent); background-color: alpha(\(accent), 0.07); }
         .response-stat-glyph { color: \(dimInk); \(t(.responseStat)) }
         .response-stat-value { color: \(dimInk); \(t(.responseStat)) }
         .card-interrupted { border-left: 2px solid \(warn); }

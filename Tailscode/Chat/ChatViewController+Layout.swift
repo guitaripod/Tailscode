@@ -93,6 +93,8 @@ extension ChatViewController {
             FailedTurnCell.self, forCellWithReuseIdentifier: FailedTurnCell.reuseID)
         collectionView.register(
             QueuePausedCell.self, forCellWithReuseIdentifier: QueuePausedCell.reuseID)
+        collectionView.register(
+            QueuedLevelCell.self, forCellWithReuseIdentifier: QueuedLevelCell.reuseID)
 
         collectionView.translatesAutoresizingMaskIntoConstraints = false
         skyView.translatesAutoresizingMaskIntoConstraints = false

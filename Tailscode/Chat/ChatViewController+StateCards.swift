@@ -163,6 +163,29 @@ extension ChatViewController {
         id.hasPrefix("pending:") && id.hasSuffix(":status")
     }
 
+    /// The row under a waiting message that names its level and opens the ladder.
+    static func queuedLevelID(_ row: QueueRow) -> String { "queuelevel:\(row.id)" }
+
+    static func isQueuedLevel(_ id: String) -> Bool { id.hasPrefix("queuelevel:") }
+
+    /// The ladder a waiting message's level chip opens: the levels its model runs, hottest first,
+    /// the one it holds ticked, each pick changing that message alone.
+    func queuedLevelMenu(_ row: QueueRow, face: QueueLevelFace) -> UIMenu {
+        let actions = face.rungs.map { item in
+            UIAction(
+                title: item.rung.title, subtitle: item.rung.caption,
+                state: item.held ? .on : .off
+            ) { [weak self] _ in
+                guard !item.held else { return }
+                Theme.Haptics.notch()
+                self?.viewModel.changeQueuedEffort(row, to: item.rung.level)
+            }
+        }
+        return UIMenu(
+            title: QueueReading.effortMenuTitle, image: UIImage(systemName: "slider.horizontal.3"),
+            children: actions)
+    }
+
     /// A status row arriving under a bubble — a failure, a send held for the connection, a wait
     /// that has become news — eases in under the words it is about, and then holds still.
     func easeInStatusRows(_ ids: [String]) {

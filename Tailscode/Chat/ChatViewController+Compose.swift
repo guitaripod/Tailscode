@@ -18,7 +18,14 @@ extension ChatViewController {
         let pendingIDs = layOutPendingRows()
         ids.append(contentsOf: pendingIDs)
         let queueDisplay = viewModel.queueDisplay
-        for message in queueDisplay.rows { ids.append(message.key) }
+        var levelIDs: [String] = []
+        for message in queueDisplay.rows {
+            ids.append(message.key)
+            guard viewModel.queuedLevelFace(message) != nil else { continue }
+            let level = Self.queuedLevelID(message)
+            ids.append(level)
+            levelIDs.append(level)
+        }
         if queueDisplay.paused { ids.append(Self.queuePausedRowID) }
         revertBanner = RevertReading.read(state.revert, setAside: state.revertedMessages)
         fillComposerAfterRevert(state)
@@ -66,7 +73,7 @@ extension ChatViewController {
                     && !Self.isPendingStatus($0)
             } : []
         let arrivingStatus = uniqueIDs.filter {
-            Self.isPendingStatus($0) && !lastRenderedIDs.contains($0)
+            (Self.isPendingStatus($0) || Self.isQueuedLevel($0)) && !lastRenderedIDs.contains($0)
         }
         let entranceThinking =
             entranceEligible && uniqueIDs.contains("thinking")
@@ -120,7 +127,7 @@ extension ChatViewController {
         // sent becomes not-sent, and a queue renumbers itself when one of its messages goes. Only
         // rows that were already on screen are repainted; the ones this pass is adding arrive
         // drawn.
-        for id in pendingIDs + queueDisplay.rows.map(\.key) + [Self.queuePausedRowID]
+        for id in pendingIDs + queueDisplay.rows.map(\.key) + levelIDs + [Self.queuePausedRowID]
         where lastRenderedIDs.contains(id) && !changed.contains(id) {
             changed.append(id)
         }

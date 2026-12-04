@@ -130,6 +130,15 @@ public struct SendQueue: Sendable, Hashable {
         return true
     }
 
+    /// Sets the reasoning level one waiting message goes with, keeping its words and its place.
+    /// Nil hands it back to the chat's own level. False when the message is no longer waiting.
+    @discardableResult
+    public mutating func setEffort(id: UUID, effort: String?) -> Bool {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return false }
+        items[index].effort = effort
+        return true
+    }
+
     public mutating func removeAll() {
         items.removeAll()
     }

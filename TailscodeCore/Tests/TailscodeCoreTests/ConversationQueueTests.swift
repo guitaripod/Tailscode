@@ -13,7 +13,8 @@ private final class QueueServer: CodingAgentBackend, @unchecked Sendable {
     let capabilities = BackendCapabilities(
         supportsFileBrowsing: false, supportsDiffs: false, supportsPermissions: false,
         supportsMultipleSessions: true, supportsModelSelection: false, supportsAttachments: false,
-        supportsAbort: true, supportsServerQueue: true, supportsQueueEdit: true)
+        supportsAbort: true, supportsServerQueue: true, supportsQueueEdit: true,
+        supportsQueueEffortEdit: true)
 
     private let lock = NSLock()
     private var served = QueueSnapshot()
@@ -22,6 +23,8 @@ private final class QueueServer: CodingAgentBackend, @unchecked Sendable {
     private var refusesCommands = false
     private var delay: Duration = .zero
     private var cancelDelay: Duration = .zero
+    private var editDelay: Duration = .zero
+    private var edits: [QueuedPromptEdit] = []
     private var calls: [EnqueuePrompt] = []
     private var cancels: [String] = []
     private var resumes = 0
@@ -48,6 +51,8 @@ private final class QueueServer: CodingAgentBackend, @unchecked Sendable {
     func refuseCommands() { lock.withLock { refusesCommands = true } }
     func delayEnqueues(by value: Duration) { lock.withLock { delay = value } }
     func delayCancels(by value: Duration) { lock.withLock { cancelDelay = value } }
+    func delayEdits(by value: Duration) { lock.withLock { editDelay = value } }
+    var editCalls: [QueuedPromptEdit] { lock.withLock { edits } }
     func hold(_ snapshot: QueueSnapshot) { lock.withLock { served = snapshot } }
     func markStarted(_ id: String) {
         lock.withLock {
@@ -103,11 +108,17 @@ private final class QueueServer: CodingAgentBackend, @unchecked Sendable {
     func editQueued(sessionID: String, id: String, edit: QueuedPromptEdit) async throws
         -> QueueSnapshot
     {
-        try lock.withLock {
+        let pause = lock.withLock { editDelay }
+        if pause > .zero { try await Task.sleep(for: pause) }
+        return try lock.withLock {
+            edits.append(edit)
             guard let index = served.items.firstIndex(where: { $0.id == id }) else {
                 throw QueueError.alreadyStarted
             }
             if let text = edit.text { served.items[index].text = text }
+            if let effort = edit.reasoningEffort {
+                served.items[index].effort = effort.isEmpty ? nil : effort
+            }
             return served
         }
     }
@@ -472,5 +483,116 @@ extension SendQueueStoreTests {
         #expect(QueueReading.spoken(device, position: 1, of: 2).contains(QueueReading.badge(device)))
         #expect(!QueueReading.spoken(server, position: 1, of: 2).contains(QueueReading.badge(device)))
         #expect(QueueReading.hint(device) != QueueReading.hint(server))
+    }
+
+    @Test("A level picked for a message held here changes it at once and keeps its words and place")
+    func effortOnADeviceRow() {
+        let queue = fresh("effort-device")
+        defer { SendQueueStore.clear(profileID: "effort-device") }
+        let first = QueuedSend(text: "one", effort: "low")
+        let second = QueuedSend(text: "two")
+        queue.append(first)
+        queue.append(second)
+        let row = queue.display(nil, routing: .device).rows[1]
+        #expect(row.canChangeEffort)
+        #expect(row.effort == nil)
+
+        let settled = SettledFlag()
+        queue.changeEffort(row, to: "high", through: nil) { _ in settled.set() }
+
+        #expect(settled.isSet)
+        let rows = queue.display(nil, routing: .device).rows
+        #expect(rows.map(\.text) == ["one", "two"])
+        #expect(rows.map(\.effort) == ["low", "high"])
+        #expect(SendQueueStore.queue(profileID: "effort-device", sessionID: "s").items[1].effort == "high")
+
+        queue.changeEffort(rows[0], to: nil, through: nil) { _ in }
+        #expect(queue.local.items[0].effort == nil)
+    }
+
+    @Test("A level picked for a message the server holds shows before the server answers, then is the server's")
+    func effortOnAServerRowShowsAtOnce() async throws {
+        let queue = fresh("effort-server")
+        defer { SendQueueStore.clear(profileID: "effort-server") }
+        let server = QueueServer()
+        server.hold(
+            QueueSnapshot(items: [QueuedPrompt(id: "a", text: "x", effort: "low", createdAt: Date())]))
+        server.delayEdits(by: .milliseconds(300))
+        let talking = conversation(server)
+        let routing = QueueRouting(serverQueue: true, canEdit: true, canChangeEffort: true)
+        var state = ConversationState(status: .running)
+        state.queue = server.held.items
+        let row = try #require(queue.display(state, routing: routing).rows.first)
+        #expect(row.canChangeEffort)
+        #expect(row.effort == "low")
+
+        let settled = SettledFlag()
+        queue.changeEffort(row, to: "xhigh", through: talking) { _ in settled.set() }
+
+        #expect(!settled.isSet)
+        #expect(queue.display(state, routing: routing).rows.first?.effort == "xhigh")
+        #expect(await queue.changeEffort(row, to: "max", through: talking) == .done)
+        while !settled.isSet { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(server.held.items.first?.effort == "max")
+        #expect(QueueMemory.pickedEfforts(conversation: "effort-server/s").isEmpty)
+        state.queue = server.held.items
+        #expect(queue.display(state, routing: routing).rows.first?.effort == "max")
+    }
+
+    @Test("Handing a server row back to the chat's level clears its own, and a started one says so")
+    func effortClearedAndStarted() async throws {
+        let queue = fresh("effort-clear")
+        defer { SendQueueStore.clear(profileID: "effort-clear") }
+        let server = QueueServer()
+        server.hold(
+            QueueSnapshot(items: [QueuedPrompt(id: "a", text: "x", effort: "high", createdAt: Date())]))
+        let talking = conversation(server)
+        let row = QueueRow(
+            id: "a", text: "x", isCommand: false, attachmentCount: 0, holder: .server,
+            canEdit: true, effort: "high", canChangeEffort: true)
+
+        #expect(await queue.changeEffort(row, to: nil, through: talking) == .done)
+        #expect(server.editCalls.last?.reasoningEffort == "")
+        #expect(server.held.items.first?.effort == nil)
+
+        server.markStarted("a")
+        #expect(await queue.changeEffort(row, to: "low", through: talking) == .alreadyStarted)
+        #expect(QueueMemory.pickedEfforts(conversation: "effort-clear/s").isEmpty)
+    }
+
+    @Test("Only a server that keeps a level per message offers to change one, and never on a command")
+    func effortNeedsTheCapability() {
+        var state = ConversationState(status: .running)
+        state.queue = [
+            QueuedPrompt(id: "a", text: "x", createdAt: Date()),
+            QueuedPrompt(id: "b", text: "/compact", kind: .command, createdAt: Date()),
+        ]
+        let words = QueueDisplay.make(
+            state: state, local: SendQueue(items: [QueuedSend(text: "/x", kind: .command(name: "x", arguments: ""))]),
+            routing: QueueRouting(serverQueue: true, canEdit: true))
+        #expect(words.rows.map(\.canChangeEffort) == [false, false, false])
+        let levels = QueueDisplay.make(
+            state: state, local: SendQueue(),
+            routing: QueueRouting(serverQueue: true, canEdit: true, canChangeEffort: true))
+        #expect(levels.rows.map(\.canChangeEffort) == [true, false])
+    }
+
+    @Test("The level chip names the message's own level or the server deciding, and never offers ultracode")
+    func effortChipReading() {
+        let options = ["low", "medium", "high", Ultracode.effortLevel]
+        var row = QueueRow(
+            id: "a", text: "x", isCommand: false, attachmentCount: 0, holder: .device,
+            canEdit: true, canChangeEffort: true)
+        #expect(QueueReading.effortChoices(options) == ["low", "medium", "high"])
+        #expect(QueueReading.effortLabel(row, options: options) == ModelEffort.label(nil, options: options))
+        #expect(QueueReading.effortRungs(row, options: options).filter(\.held).map(\.rung.level) == [nil])
+        row.effort = "HIGH"
+        #expect(QueueReading.effortLabel(row, options: options) == "high")
+        #expect(QueueReading.effortRungs(row, options: options).map(\.rung.level) == ["high", "medium", "low", nil])
+        #expect(QueueReading.effortRungs(row, options: options).filter(\.held).map(\.rung.level) == ["high"])
+        #expect(QueueReading.effortLabel(row, options: []) == nil)
+        #expect(QueueReading.effortLabel(row, options: [Ultracode.effortLevel]) == nil)
+        row.canChangeEffort = false
+        #expect(QueueReading.effortLabel(row, options: options) == nil)
     }
 }

@@ -71,6 +71,27 @@ extension ChatPane {
         if let message = outcome.message { setNotice(message) }
     }
 
+    /// The level chip a waiting message wears: the ladder of the model it names, or of the
+    /// conversation's where it names none.
+    func queuedLevelFace(_ row: QueueRow) -> QueueLevelFace? {
+        let options =
+            row.modelID.map {
+                ModelEffort.options(
+                    models: models, modelID: $0, agentOptions: backend?.reasoningEffortOptions ?? [])
+            } ?? effortOptions()
+        return QueueReading.levelFace(row, options: options)
+    }
+
+    /// Moves one waiting message to another level. The row redraws at once, before the server
+    /// holding it has heard; a refusal puts the server's level back and says why.
+    func changeQueuedEffort(_ row: QueueRow, to level: String?) {
+        guard let queue else { return }
+        queue.changeEffort(row, to: level, through: conversation) { [weak self] outcome in
+            Gtk.onMain { [weak self] in self?.report(outcome) }
+        }
+        redrawPending()
+    }
+
     func resumeQueue() {
         guard let queue, let conversation else { return }
         Task { [weak self] in

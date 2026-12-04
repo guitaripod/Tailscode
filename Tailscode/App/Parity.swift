@@ -116,6 +116,7 @@ enum ParityManifest {
         case .drafts: return .implemented("draftScope")
         case .sendQueue: return .implemented("editQueued")
         case .sharedQueue: return .implemented("QueuePausedCell")
+        case .queuedEffort: return .implemented("QueuedLevelCell")
         case .modelEffortPicker: return .implemented("presentParty")
         case .modelEffortDial: return .implemented("EffortRailPresenter")
         case .modelPresets: return .implemented("ModelPresetStore")

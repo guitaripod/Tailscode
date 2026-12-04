@@ -283,7 +283,7 @@ extension ChatViewController {
     ) -> CGFloat {
         guard order.indices.contains(index) else { return 0 }
         let id = order[index]
-        if Self.isPendingStatus(id) { return Self.statusGap }
+        if Self.isPendingStatus(id) || Self.isQueuedLevel(id) { return Self.statusGap }
         let previous = index > 0 ? order[index - 1] : nil
         return ChatSpacing.gap(
             from: previous.map(rowClass(ofID:)), to: rowClass(ofID: id),
@@ -318,7 +318,7 @@ extension ChatViewController {
         if let row = rowsByID[id] { return ChatSpacing.rowClass(of: row) }
         if let row = pendingRowsByID[id] { return ChatSpacing.rowClass(of: row) }
         if id.hasPrefix("pending:") { return id.contains(":img") ? .picture : .prompt }
-        if id.hasPrefix("queued:") { return .prompt }
+        if id.hasPrefix("queued:") || Self.isQueuedLevel(id) { return .prompt }
         if id == Self.liveCompactionID { return .seam }
         if id == "thinking" { return .furniture }
         return .code

@@ -96,6 +96,8 @@ final class TranscriptContext: @unchecked Sendable {
     var editQueued: (@Sendable (String) -> Void)?
     /// Lifts the pause a Stop left on the queue, which is the queue's and not any one message's.
     var resumeQueue: (@Sendable () -> Void)?
+    /// Moves one waiting message to another level; nil is the server deciding.
+    var changeQueuedEffort: (@Sendable (QueueRow, String?) -> Void)?
     var pendingAct: (@Sendable (UUID, PendingSend.Act) -> Void)?
     /// A message being held for a provider's window: sent into it now anyway, opened for
     /// rewriting, or let out of the wait. The pane owns all three because only it knows what the
@@ -449,7 +451,7 @@ struct TranscriptRow: Hashable {
         /// What the answer above it took, drawn only where the reader asked for it.
         case responseStats(ResponseStats)
         /// Written, not sent: a prompt waiting behind the turn that is running.
-        case queuedSend(QueueRow, position: Int, of: Int)
+        case queuedSend(QueueRow, position: Int, of: Int, level: QueueLevelFace?)
         /// The queue a Stop paused, with something in it: nothing goes until it is resumed.
         case queuePaused(count: Int)
         case pendingSend(PendingSend, ResumePlan?)

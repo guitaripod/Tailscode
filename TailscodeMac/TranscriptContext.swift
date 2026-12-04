@@ -84,6 +84,10 @@ final class TranscriptContext {
     var editQueued: ((String) -> Void)?
     /// Lifts the pause a Stop left on the queue, which is the queue's and not any one message's.
     var resumeQueue: (() -> Void)?
+    /// The level chip a waiting message wears, or nil where it can no longer change its level.
+    var queuedLevel: ((QueueRow) -> QueueLevelFace?)?
+    /// Moves one waiting message to another level; nil is the server deciding.
+    var changeQueuedEffort: ((QueueRow, String?) -> Void)?
     var pendingAct: ((UUID, PendingSend.Act) -> Void)?
     /// A message being held for a provider's window: sent into it now anyway, opened for
     /// rewriting, or let out of the wait.

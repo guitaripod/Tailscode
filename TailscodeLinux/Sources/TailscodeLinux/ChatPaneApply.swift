@@ -84,7 +84,9 @@ extension ChatPane {
         for (index, row) in waiting.rows.enumerated() {
             rows.append(
                 TranscriptRow(
-                    key: row.key, kind: .queuedSend(row, position: index + 1, of: waiting.count)))
+                    key: row.key,
+                    kind: .queuedSend(
+                        row, position: index + 1, of: waiting.count, level: queuedLevelFace(row))))
         }
         if waiting.paused {
             rows.append(TranscriptRow(key: "queue-paused", kind: .queuePaused(count: waiting.count)))

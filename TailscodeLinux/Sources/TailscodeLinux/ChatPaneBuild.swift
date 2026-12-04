@@ -633,6 +633,9 @@ extension ChatPane {
         context.resumeQueue = { [weak self] in
             Gtk.onMain { [weak self] in self?.resumeQueue() }
         }
+        context.changeQueuedEffort = { [weak self] row, level in
+            Gtk.onMain { [weak self] in self?.changeQueuedEffort(row, to: level) }
+        }
         context.pendingAct = { [weak self] id, act in
             Gtk.onMain { [weak self] in self?.actOnPending(id, act) }
         }

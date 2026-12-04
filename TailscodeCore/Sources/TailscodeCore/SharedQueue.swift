@@ -20,11 +20,18 @@ public enum QueueHolder: Sendable, Hashable {
 public struct QueueRouting: Sendable, Hashable {
     public var serverQueue: Bool
     public var canEdit: Bool
+    /// Whether a message the server holds keeps a level of its own that can still be changed.
+    /// opencode 2's inbox holds words alone, so there a waiting message's level is the session's.
+    public var canChangeEffort: Bool
     public var commandsRefused: Bool
 
-    public init(serverQueue: Bool, canEdit: Bool, commandsRefused: Bool = false) {
+    public init(
+        serverQueue: Bool, canEdit: Bool, canChangeEffort: Bool = false,
+        commandsRefused: Bool = false
+    ) {
         self.serverQueue = serverQueue
         self.canEdit = canEdit
+        self.canChangeEffort = canChangeEffort
         self.commandsRefused = commandsRefused
     }
 
@@ -32,6 +39,7 @@ public struct QueueRouting: Sendable, Hashable {
         self.init(
             serverQueue: capabilities.supportsServerQueue,
             canEdit: capabilities.supportsQueueEdit,
+            canChangeEffort: capabilities.supportsQueueEffortEdit,
             commandsRefused: QueueMemory.refusesCommands(profileID: profileID))
     }
 
@@ -73,12 +81,19 @@ public struct QueueRow: Sendable, Hashable, Identifiable {
     public var attachmentCount: Int
     public var holder: Holder
     public var canEdit: Bool
+    /// The level this message goes with; nil is the chat's own when it goes.
+    public var effort: String?
+    /// The model it starts with, by id, where it names one; nil is the chat's.
+    public var modelID: String?
+    /// Whether its level can still be changed where it waits.
+    public var canChangeEffort: Bool
     /// The message itself where this device holds it, with its attachments.
     public var local: QueuedSend?
 
     public init(
         id: String, text: String, isCommand: Bool, attachmentCount: Int, holder: Holder,
-        canEdit: Bool, local: QueuedSend? = nil
+        canEdit: Bool, effort: String? = nil, modelID: String? = nil,
+        canChangeEffort: Bool = false, local: QueuedSend? = nil
     ) {
         self.id = id
         self.text = text
@@ -86,6 +101,9 @@ public struct QueueRow: Sendable, Hashable, Identifiable {
         self.attachmentCount = attachmentCount
         self.holder = holder
         self.canEdit = canEdit
+        self.effort = effort
+        self.modelID = modelID
+        self.canChangeEffort = canChangeEffort
         self.local = local
     }
 
@@ -134,19 +152,24 @@ public struct QueueDisplay: Sendable, Hashable {
     /// the ones a request is carrying to the server right now, and whether the last hand-over
     /// failed. A message bound for the server reads as unsent only once the server has failed to
     /// take it, so one that is simply on its way does not flash a warning. A message the server
-    /// already lists is drawn once, as the server's.
+    /// already lists is drawn once, as the server's. `efforts` are levels picked for messages the
+    /// server holds and has not yet confirmed, drawn at once so a pick never waits on the network
+    /// to show.
     public static func make(
         state: ConversationState?, local: SendQueue, routing: QueueRouting,
-        sending: Set<String> = [], failing: Bool = false
+        sending: Set<String> = [], failing: Bool = false, efforts: [String: String?] = [:]
     ) -> QueueDisplay {
         var rows: [QueueRow] = []
         let items = routing.serverQueue ? (state?.queue ?? []) : []
         for item in items {
+            let picked = efforts[item.id]
             rows.append(
                 QueueRow(
                     id: item.id, text: item.text, isCommand: item.kind == .command,
                     attachmentCount: item.attachments.count, holder: .server,
-                    canEdit: routing.canEdit && item.kind == .prompt))
+                    canEdit: routing.canEdit && item.kind == .prompt,
+                    effort: picked ?? item.effort, modelID: item.model,
+                    canChangeEffort: routing.canChangeEffort && item.kind == .prompt))
         }
         let known = Set(items.map { $0.id.lowercased() })
         for send in local.items where !known.contains(send.id.uuidString.lowercased()) {
@@ -161,7 +184,9 @@ public struct QueueDisplay: Sendable, Hashable {
                 QueueRow(
                     id: id, text: SendQueueReading.rowTitle(send), isCommand: send.isCommand,
                     attachmentCount: send.attachments.count, holder: holder,
-                    canEdit: !send.isCommand && !carried, local: send))
+                    canEdit: !send.isCommand && !carried, effort: send.effort,
+                    modelID: send.model?.modelID,
+                    canChangeEffort: !send.isCommand && !carried, local: send))
         }
         let paused = routing.serverQueue && state?.queuePaused == true && !items.isEmpty
         return QueueDisplay(rows: rows, paused: paused)
@@ -198,6 +223,9 @@ enum QueueMemory {
         var failedAt: [String: Date] = [:]
         var failures: [String: Int] = [:]
         var retrying: Set<String> = []
+        var efforts: [String: (effort: String?, turn: Int)] = [:]
+        var effortTurn = 0
+        var effortWaiters: [String: [@Sendable (QueueOutcome) -> Void]] = [:]
     }
 
     static let state = Mutex(State())
@@ -218,6 +246,18 @@ enum QueueMemory {
         let prefix = conversation + "#"
         return state.withLock { state in
             Set(state.sending.filter { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) })
+        }
+    }
+
+    /// Levels picked for messages the server holds whose change it has not answered yet, by id.
+    static func pickedEfforts(conversation: String) -> [String: String?] {
+        let prefix = conversation + "#"
+        return QueueMemory.state.withLock { state in
+            var picked: [String: String?] = [:]
+            for (key, value) in state.efforts where key.hasPrefix(prefix) {
+                picked[String(key.dropFirst(prefix.count))] = value.effort
+            }
+            return picked
         }
     }
 
@@ -308,6 +348,11 @@ public final class ConversationQueue: @unchecked Sendable {
         change { $0.replace(id: id, text: text, attachments: attachments) }
     }
 
+    @discardableResult
+    public func setEffort(id: UUID, effort: String?) -> Bool {
+        change { $0.setEffort(id: id, effort: effort) }
+    }
+
     /// Takes the head the device itself drains, atomically; nil when the head belongs to the
     /// server's queue or nothing is waiting.
     public func takeDeviceHead(routing: QueueRouting) -> QueuedSend? {
@@ -331,7 +376,8 @@ public final class ConversationQueue: @unchecked Sendable {
         QueueDisplay.make(
             state: state, local: local, routing: routing,
             sending: QueueMemory.sendingIDs(conversation: conversationKey),
-            failing: QueueMemory.isFailing(conversation: conversationKey))
+            failing: QueueMemory.isFailing(conversation: conversationKey),
+            efforts: QueueMemory.pickedEfforts(conversation: conversationKey))
     }
 
     /// Writes a message behind a running turn. Where the server keeps the queue it is handed over
@@ -430,6 +476,7 @@ public final class ConversationQueue: @unchecked Sendable {
         let stored = SendQueueStore.queue(profileID: profileID, sessionID: sessionID)
         let current = QueueRouting(
             serverQueue: routing.serverQueue, canEdit: routing.canEdit,
+            canChangeEffort: routing.canChangeEffort,
             commandsRefused: QueueMemory.refusesCommands(profileID: profileID))
         return stored.items.first { !attempted.contains($0.id) && current.holder(of: $0) == .server }
     }
@@ -559,6 +606,72 @@ public final class ConversationQueue: @unchecked Sendable {
         }
     }
 
+    /// Changes the level one waiting message goes with, keeping its words and its place; nil hands
+    /// it back to the chat's own. A message this device holds changes before this returns. One the
+    /// server holds draws its new level at once (``display(_:routing:)``) and keeps drawing it
+    /// until the server has answered, so the pick never waits on the network to show; a refusal
+    /// puts the level the server still holds back on the row and `settled` says why. Only the
+    /// latest of several quick picks on one message is drawn, and one request at a time carries
+    /// them, so the level the server ends on is the last one picked whatever order answers arrive.
+    public func changeEffort(
+        _ row: QueueRow, to effort: String?, through conversation: AgentConversation?,
+        settled: @escaping @Sendable (QueueOutcome) -> Void
+    ) {
+        guard row.canChangeEffort else { return settled(.done) }
+        guard row.holder == .server else {
+            if let id = UUID(uuidString: row.id) { setEffort(id: id, effort: effort) }
+            return settled(.done)
+        }
+        guard let conversation else { return settled(.done) }
+        let key = itemKey(row.id)
+        let starts = QueueMemory.state.withLock { state -> Bool in
+            state.effortTurn += 1
+            let carrying = state.efforts[key] != nil
+            state.efforts[key] = (effort, state.effortTurn)
+            state.effortWaiters[key, default: []].append(settled)
+            return !carrying
+        }
+        guard starts else { return }
+        let id = row.id
+        Task { await Self.carryEfforts(key: key, id: id, through: conversation) }
+    }
+
+    /// Sends the latest level picked for one message until the server holds it or refuses, then
+    /// tells everyone who picked one on the way what came of it.
+    private static func carryEfforts(
+        key: String, id: String, through conversation: AgentConversation
+    ) async {
+        var outcome = QueueOutcome.done
+        while let wanted = QueueMemory.state.withLock({ $0.efforts[key] }) {
+            do {
+                try await conversation.editQueued(id: id, reasoningEffort: wanted.effort ?? "")
+                outcome = .done
+            } catch QueueError.alreadyStarted {
+                outcome = .alreadyStarted
+            } catch {
+                outcome = .failed(AgentErrorText.readable(error))
+            }
+            let finished = QueueMemory.state.withLock { state -> Bool in
+                guard outcome != .done || state.efforts[key]?.turn == wanted.turn else { return false }
+                state.efforts[key] = nil
+                return true
+            }
+            if finished { break }
+        }
+        let waiters = QueueMemory.state.withLock { $0.effortWaiters.removeValue(forKey: key) ?? [] }
+        for waiter in waiters { waiter(outcome) }
+    }
+
+    public func changeEffort(
+        _ row: QueueRow, to effort: String?, through conversation: AgentConversation?
+    ) async -> QueueOutcome {
+        await withCheckedContinuation { continuation in
+            changeEffort(row, to: effort, through: conversation) {
+                continuation.resume(returning: $0)
+            }
+        }
+    }
+
     /// Lifts the pause a Stop left on the server's queue.
     public func resume(through conversation: AgentConversation) async -> QueueOutcome {
         do {
@@ -568,6 +681,20 @@ public final class ConversationQueue: @unchecked Sendable {
             return .failed(AgentErrorText.readable(error))
         }
     }
+}
+
+/// One level on the ladder a waiting message's chip opens, ticked when the message holds it.
+public struct QueueLevelRung: Sendable, Hashable {
+    public let rung: EffortRung
+    public let held: Bool
+}
+
+/// The level chip of one waiting message: the word it shows, what a screen reader says, and the
+/// ladder it opens.
+public struct QueueLevelFace: Sendable, Hashable {
+    public let label: String
+    public let spoken: String
+    public let rungs: [QueueLevelRung]
 }
 
 /// Everything a client says about where a queued message is held, written once so three clients
@@ -629,6 +756,50 @@ public enum QueueReading {
         case .unsent: return Localized.text("not sent")
         case .device: return Localized.text("on this device")
         }
+    }
+
+    /// The levels a waiting message can be moved to: the levels of the model it goes to, without
+    /// ultracode, which is a word in the prompt rather than a level the message can carry.
+    public static func effortChoices(_ options: [String]) -> [String] {
+        options.filter { $0 != Ultracode.effortLevel }
+    }
+
+    /// The level a waiting message goes with, in the model's own spelling where the model takes
+    /// it; nil is the server deciding, which is what a message with no level of its own is sent as.
+    public static func effort(_ row: QueueRow, options: [String]) -> String? {
+        guard let level = row.effort, !level.isEmpty else { return nil }
+        return ModelEffort.surviving(level, options: effortChoices(options)) ?? level
+    }
+
+    /// What the level chip on a waiting row says: the level, or the server deciding. Nil where
+    /// there is nothing to change, so the row draws no chip.
+    public static func effortLabel(_ row: QueueRow, options: [String]) -> String? {
+        guard row.canChangeEffort, !effortChoices(options).isEmpty else { return nil }
+        return ModelEffort.label(effort(row, options: options), options: options)
+    }
+
+    /// The ladder a chip opens, hottest first and the server deciding last, each rung ticked when
+    /// it is the level the message goes with.
+    public static func effortRungs(_ row: QueueRow, options: [String]) -> [QueueLevelRung] {
+        let held = effort(row, options: options).map(EffortVocabulary.key)
+        return ModelDial.rungs(options: effortChoices(options)).map { rung in
+            QueueLevelRung(rung: rung, held: rung.level.map(EffortVocabulary.key) == held)
+        }
+    }
+
+    /// Everything a client draws for a waiting message's level, or nil where it draws no chip.
+    public static func levelFace(_ row: QueueRow, options: [String]) -> QueueLevelFace? {
+        guard let label = effortLabel(row, options: options) else { return nil }
+        return QueueLevelFace(
+            label: label, spoken: effortSpoken(effort(row, options: options)),
+            rungs: effortRungs(row, options: options))
+    }
+
+    public static var effortMenuTitle: String { Localized.text("Effort for this message") }
+
+    public static func effortSpoken(_ level: String?) -> String {
+        guard let level, !level.isEmpty else { return Localized.text("Effort: server effort") }
+        return Localized.text("Effort: %@", level)
     }
 
     public static func spoken(_ row: QueueRow, position: Int, of total: Int) -> String {

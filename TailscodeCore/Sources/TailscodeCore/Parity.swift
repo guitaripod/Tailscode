@@ -123,6 +123,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case drafts
     case sendQueue
     case sharedQueue
+    case queuedEffort
     case modelEffortPicker
     case modelEffortDial
     case modelPresets

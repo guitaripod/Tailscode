@@ -338,17 +338,26 @@ extension TranscriptRow {
             QueueReading.symbol(row), row.title,
             font: MacTheme.Ramp.font(.prompt), color: MacTheme.Color.secondaryLabel)
         column.addArrangedSubview(title)
-        column.addArrangedSubview(
-            RowKit.label(
-                QueueReading.hint(row), font: MacTheme.Ramp.font(.hint),
-                color: MacTheme.Color.secondaryLabel))
+        let hint = RowKit.label(
+            QueueReading.hint(row), font: MacTheme.Ramp.font(.hint),
+            color: MacTheme.Color.secondaryLabel)
+        if let face = context.queuedLevel?(row), let change = context.changeQueuedEffort {
+            let chip = QueuedLevelChip(face: face) { change(row, $0) }
+            let footer = NSStackView(views: [chip, hint])
+            footer.orientation = .horizontal
+            footer.alignment = .firstBaseline
+            footer.spacing = MacTheme.Spacing.m
+            column.addArrangedSubview(footer)
+        } else {
+            column.addArrangedSubview(hint)
+        }
         column.setAccessibilityElement(true)
         column.setAccessibilityRole(.group)
         column.setAccessibilityLabel(QueueReading.spoken(row, position: position, of: total))
         column.toolTip = QueueReading.hint(row)
         guard row.canEdit, let edit = context.editQueued else { return column }
         let id = row.id
-        column.addGestureRecognizer(RowKit.PressGesture { edit(id) })
+        column.addGestureRecognizer(RowKit.PressGesture(sparingControls: true) { edit(id) })
         HoverPlate.attach(to: column)
         return column
     }

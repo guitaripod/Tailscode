@@ -61,6 +61,28 @@ extension TranscriptViewController {
         }
     }
 
+    /// The level chip a waiting message wears: the ladder of the model it names, or of the
+    /// conversation's where it names none.
+    func queuedLevelFace(_ row: QueueRow) -> QueueLevelFace? {
+        let options =
+            row.modelID.map {
+                ModelEffort.options(
+                    models: composer.models, modelID: $0,
+                    agentOptions: backend?.reasoningEffortOptions ?? [])
+            } ?? composer.effortOptions()
+        return QueueReading.levelFace(row, options: options)
+    }
+
+    /// Moves one waiting message to another level. The row redraws at once, before the server
+    /// holding it has heard; a refusal puts the server's level back and says why.
+    func changeQueuedEffort(_ row: QueueRow, to level: String?) {
+        guard let queue else { return }
+        queue.changeEffort(row, to: level, through: conversation) { [weak self] outcome in
+            Task { @MainActor in self?.report(outcome) }
+        }
+        redrawPending()
+    }
+
     /// A prompt written while a turn runs is held here, not handed over: a message you can still
     /// change is worth more than a message one place further along.
     private var holdsWhatIsWritten: Bool {

@@ -55,6 +55,10 @@ extension ChatViewController: UICollectionViewDelegate {
                             self?.editQueued(message)
                         })
                 }
+                var menus: [UIMenuElement] = []
+                if let self, let face = self.viewModel.queuedLevelFace(message) {
+                    menus.append(self.queuedLevelMenu(message, face: face))
+                }
                 actions.append(
                     UIAction(
                         title: String(localized: "Remove from queue"),
@@ -64,7 +68,7 @@ extension ChatViewController: UICollectionViewDelegate {
                         Theme.Haptics.warning()
                         self?.viewModel.removeQueued(message)
                     })
-                return UIMenu(children: actions)
+                return UIMenu(children: menus + actions)
             }
         }
         guard let text = messageText(for: id), !text.isEmpty else { return nil }

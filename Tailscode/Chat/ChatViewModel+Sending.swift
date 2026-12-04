@@ -26,6 +26,15 @@ extension ChatViewModel {
         Task { await conversation.reconnect() }
     }
 
+    /// The level a message written behind a turn is held at: the one it would go with if sent
+    /// now, settled here rather than when it goes, so the chip under it names the level it will
+    /// carry and the server that holds it is handed that level rather than its own.
+    private func heldEffort(_ effort: String?) -> String? {
+        UltracodeSwitch.sending(
+            ModelEffort.surviving(effort ?? currentEffort, options: reasoningEffortOptions),
+            options: reasoningEffortOptions)
+    }
+
     func send(
         _ text: String, model: ModelSelection? = nil, effort: String? = nil,
         attachments: [PromptAttachment] = []
@@ -42,7 +51,10 @@ extension ChatViewModel {
             MidgarLog.info(
                 "send queued session=\(session.id) queue=\(queue.count + 1) waiting=\(pending.waiting.count)",
                 category: .chat)
-            hold(QueuedSend(text: text, model: model, effort: effort, attachments: attachments))
+            hold(
+                QueuedSend(
+                    text: text, model: model ?? selectedModel, effort: heldEffort(effort),
+                    attachments: attachments))
             return
         }
         deliver(text, model: model, effort: effort, attachments: attachments)

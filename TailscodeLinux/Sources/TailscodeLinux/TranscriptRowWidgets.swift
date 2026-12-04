@@ -119,7 +119,7 @@ extension TranscriptRow {
             return members.map { Self.searchText(for: $0.call) }.joined(separator: " ")
         case .responseStats(let stats):
             return stats.spoken
-        case .queuedSend(let row, _, _):
+        case .queuedSend(let row, _, _, _):
             return row.title
         case .queuePaused(let count):
             return QueueReading.pausedLine(count: count)
@@ -210,8 +210,8 @@ extension TranscriptRow {
             return SubagentRowView.makeGroup(members, key: key, context: context)
         case .responseStats(let stats):
             return Self.responseStats(stats)
-        case .queuedSend(let row, let position, let total):
-            return Self.queuedSend(row, position: position, of: total, context: context)
+        case .queuedSend(let row, let position, let total, let level):
+            return Self.queuedSend(row, position: position, of: total, level: level, context: context)
         case .queuePaused(let count):
             return Self.queuePaused(count: count, context: context)
         case .pendingSend(let send, let plan):

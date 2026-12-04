@@ -55,6 +55,18 @@ extension ChatViewController {
                 actions: actions)
             return cell
         }
+        if Self.isQueuedLevel(id),
+            let message = display.rows.first(where: { Self.queuedLevelID($0) == id }),
+            let face = self.viewModel.queuedLevelFace(message)
+        {
+            let cell = collectionView.dequeueReusableCell(
+                withReuseIdentifier: QueuedLevelCell.reuseID, for: indexPath) as! QueuedLevelCell
+            cell.configure(
+                rowID: message.id, title: face.label, spoken: face.spoken,
+                menu: self.queuedLevelMenu(message, face: face),
+                dimmed: self.editingQueued == message.id)
+            return cell
+        }
         if id == Self.queuePausedRowID, display.paused {
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: QueuePausedCell.reuseID, for: indexPath) as! QueuePausedCell
