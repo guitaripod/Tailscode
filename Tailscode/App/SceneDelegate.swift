@@ -122,6 +122,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         NotificationManager.syncBadge()
         coordinator?.handleControlRouteIfNeeded()
         coordinator?.collectWaitingHandoff()
+        coordinator?.showMovingDayIfDue()
         PushRegistrar.reregisterIfNeeded()
         BridgeMoveDesk.shared.look()
         UpdateMonitor.checkIfDue()

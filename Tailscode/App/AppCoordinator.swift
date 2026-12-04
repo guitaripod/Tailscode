@@ -91,6 +91,7 @@ final class AppCoordinator: NSObject {
         DispatchQueue.main.async { [weak self] in
             self?.isStanding = true
             self?.deliverParkedConnectLink()
+            self?.showMovingDayIfDue()
         }
         SessionMarkSync.shared.configure { profileID in
             await MainActor.run {
@@ -645,6 +646,13 @@ final class AppCoordinator: NSObject {
         case .link(let link): offerAddition(of: link, from: url)
         case .rejected(let rejection): presentRejection(rejection)
         }
+    }
+
+    /// The moving day, when it is owed and the app has a screen to put it on: at launch, and
+    /// again each time the app comes forward until it has been answered.
+    func showMovingDayIfDue() {
+        guard isStanding else { return }
+        MovingDayViewController.presentIfDue(from: window.rootViewController)
     }
 
     private func deliverParkedConnectLink() {

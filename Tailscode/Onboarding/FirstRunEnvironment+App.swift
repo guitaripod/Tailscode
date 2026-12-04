@@ -34,13 +34,16 @@ extension FirstRunEnvironment {
 extension BridgeMoveDesk {
     /// Called once at launch, before the first listing. `TAILSCODE_MOVE_FIXTURE=<name>` in a
     /// debug build stands the desk on one state of `BridgeMoveFixtures` instead, so Home's card
-    /// can be looked at with no machine to move.
+    /// can be looked at with no machine to move, and `TAILSCODE_MOVING_DAY_FIXTURE=<name>` stands
+    /// the moving day on one of `MovingDayFixtures`.
     @MainActor
     func startForApp() {
         #if DEBUG
-            if let board = ProcessInfo.processInfo.environment["TAILSCODE_MOVE_FIXTURE"]
-                .flatMap(BridgeMoveFixtures.board)
-            {
+            let staged = ProcessInfo.processInfo.environment
+            if let day = staged["TAILSCODE_MOVING_DAY_FIXTURE"].flatMap(MovingDayFixtures.day) {
+                MovingDayDesk.shared.stand(on: day)
+            }
+            if let board = staged["TAILSCODE_MOVE_FIXTURE"].flatMap(BridgeMoveFixtures.board) {
                 return stand(on: board)
             }
         #endif
@@ -55,14 +58,7 @@ extension BridgeMoveEnvironment {
     @MainActor
     static func app() -> BridgeMoveEnvironment {
         BridgeMoveEnvironment(
-            servers: {
-                await MainActor.run {
-                    let controller = ConnectionController.shared
-                    return controller.savedProfiles.map {
-                        BridgeMoveEnvironment.Server(profile: $0, resting: controller.isResting($0.id))
-                    }
-                }
-            },
+            servers: { await MainActor.run { ConnectionController.shared.moveServers } },
             password: { id in await MainActor.run { ConnectionController.shared.password(for: id) } },
             replace: { profile, password in
                 try await MainActor.run {
@@ -72,6 +68,7 @@ extension BridgeMoveEnvironment {
             remove: { id, survivor in
                 try await MainActor.run { try ConnectionController.shared.retire(id, survivor: survivor) }
             },
+            update: BridgeMoveEnvironment.updating(through: UpdateMonitor.driver),
             changed: { _ in
                 DispatchQueue.main.async { MachineDesk.shared.moveBoardChanged() }
             },
@@ -79,6 +76,13 @@ extension BridgeMoveEnvironment {
                 DispatchQueue.main.async { MachineRouter.home?.reopen(after: move) }
             },
             log: { MidgarLog.info($0, category: .connection) })
+    }
+}
+
+extension ConnectionController {
+    /// Every saved server as the move to one server reads it.
+    var moveServers: [BridgeMoveEnvironment.Server] {
+        savedProfiles.map { BridgeMoveEnvironment.Server(profile: $0, resting: isResting($0.id)) }
     }
 }
 
