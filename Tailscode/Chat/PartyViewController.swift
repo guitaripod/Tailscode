@@ -440,7 +440,7 @@ extension PartyViewController {
         let preset = Self.carried(
             recent.selection, profileID: recent.profileID, sources: currentSources, aim: aim())
         PartyAdding.add(
-            preset, cards: { [weak self] in self?.cards ?? [] }, from: self,
+            preset, home: recent.profileID, cards: { [weak self] in self?.cards ?? [] }, from: self,
             say: { [weak self] in self?.toast($0) })
     }
 
@@ -457,7 +457,7 @@ extension PartyViewController {
         let preset =
             pick.preset
             ?? Self.carried(selection, profileID: pick.profileID, sources: sources(), aim: aim())
-        ModelParty.replace(slot: slot, with: preset)
+        ModelParty.replace(slot: slot, with: preset, home: pick.profileID)
         Theme.Haptics.success()
     }
 

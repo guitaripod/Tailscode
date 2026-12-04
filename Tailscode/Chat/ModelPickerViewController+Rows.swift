@@ -325,7 +325,7 @@ extension ModelPickerViewController {
     func addToParty(_ row: ModelChooserRow) {
         guard let preset = row.pinning.preset else { return }
         PartyAdding.add(
-            preset,
+            preset, home: row.profileID,
             cards: { [weak self] in
                 guard let self else { return [] }
                 return PartyReading.cards(

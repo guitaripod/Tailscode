@@ -2,21 +2,22 @@ import TailscodeCore
 import UIKit
 
 /// Putting a model in the party from anywhere: the first hollow slot takes it and a toast says
-/// which; with six full nothing moves until the person says which one makes room.
+/// which; with six full nothing moves until the person says which one makes room. `home` is the
+/// server the model was picked on, which is where the slot is filed and stays.
 @MainActor
 enum PartyAdding {
     static func add(
-        _ preset: ModelPreset, cards: () -> [PartyCard], from presenter: UIViewController,
-        say: @escaping (String) -> Void
+        _ preset: ModelPreset, home: String?, cards: () -> [PartyCard],
+        from presenter: UIViewController, say: @escaping (String) -> Void
     ) {
-        switch ModelParty.place(preset) {
+        switch ModelParty.place(preset, home: home) {
         case .placed(let slot):
             Theme.Haptics.success()
             say(String(localized: "Added to slot \(slot + 1)"))
         case .full:
             Theme.Haptics.tap()
             let room = PartyRoomViewController(cards: cards()) { slot in
-                ModelParty.replace(slot: slot, with: preset)
+                ModelParty.replace(slot: slot, with: preset, home: home)
                 Theme.Haptics.success()
                 say(String(localized: "Added to slot \(slot + 1)"))
             }

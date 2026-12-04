@@ -35,6 +35,7 @@ extension PartyViewController {
             ) { [weak self] _ in self?.take(card) }
         ]
         if let levels = levelMenu(for: slot) { primary.append(levels) }
+        if let routes = routesMenu(for: slot) { primary.append(routes) }
         let arrange: [UIMenuElement] = [
             UIAction(
                 title: String(localized: "Replace…"),
@@ -86,6 +87,41 @@ extension PartyViewController {
         return UIMenu(
             title: String(localized: "Level"), image: UIImage(systemName: "slider.horizontal.3"),
             children: children)
+    }
+
+    /// Every server that runs the slot's model, each with the door it goes through and how much
+    /// it has been used, the one the slot is filed on ticked; then the answer that files it
+    /// nowhere and lets it follow where the model is used. This is how a person tells one
+    /// agent's model from the same model on another agent that happens to offer it.
+    private func routesMenu(for slot: Int) -> UIMenu? {
+        let card = cards[slot]
+        guard card.hasRoutes else { return nil }
+        let servers = card.routes.map { route -> UIAction in
+            let runsHere = route.profileID == card.profileID
+            return UIAction(
+                title: route.server,
+                subtitle: runsHere && card.home == nil
+                    ? route.detail + " · " + String(localized: "now") : route.detail,
+                state: runsHere && card.home != nil ? .on : .off
+            ) { _ in
+                ModelParty.setHome(slot: slot, route.profileID)
+                Theme.Haptics.notch()
+            }
+        }
+        let follow = UIAction(
+            title: String(localized: "Wherever I use it most"),
+            subtitle: String(localized: "follows your chats, and stays in this chat when it can"),
+            state: card.home == nil ? .on : .off
+        ) { _ in
+            ModelParty.setHome(slot: slot, nil)
+            Theme.Haptics.notch()
+        }
+        return UIMenu(
+            title: String(localized: "Runs on"), image: UIImage(systemName: "server.rack"),
+            children: [
+                UIMenu(options: .displayInline, children: servers),
+                UIMenu(options: .displayInline, children: [follow]),
+            ])
     }
 
     private static func holds(_ effort: PresetEffort, rung: EffortRung) -> Bool {
@@ -194,7 +230,7 @@ extension PartyViewController: UIDropInteractionDelegate {
         else { return }
         let preset = Self.carried(
             recent.selection, profileID: recent.profileID, sources: currentSources, aim: aim())
-        ModelParty.replace(slot: card.slot, with: preset)
+        ModelParty.replace(slot: card.slot, with: preset, home: recent.profileID)
         Theme.Haptics.success()
         toast(String(localized: "\(recent.word) is in slot \(card.slot + 1)"))
     }
