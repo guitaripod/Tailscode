@@ -40,6 +40,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         ShortcutSet.unavailable = ShortcutRegistry.appActionIDs
         TailscodeMidgar.shared.start()
         ProAccess.shared.start()
+        ProStage.prepare(sellsPro: ProAccess.shared.sellsPro, isPro: ProAccess.shared.isPro)
         GameCenterCoordinator.shared.startWhenIdle()
         NotificationManager.registerCategories()
         NotificationManager.syncBadge()

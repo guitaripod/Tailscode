@@ -62,6 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MacGameCenter.shared.start()
         TailscodeMidgar.shared.start()
         ProAccess.shared.start()
+        ProStage.prepare(sellsPro: ProAccess.shared.sellsPro, isPro: ProAccess.shared.isPro)
         proWeekObserver = NotificationCenter.default.addObserver(
             forName: ProAccess.didChange, object: nil, queue: .main
         ) { [weak self] _ in

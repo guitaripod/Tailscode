@@ -1,13 +1,17 @@
 import AppKit
 import MidgarCommerce
 import MidgarCore
+import MidgarStage
 import TailscodeCore
 
 /// The Pro window, opened by hand — from the menu, or from the one gate in the app when somebody
 /// reaches for a second machine. Never on launch, never on a timer, and never in front of work: an
 /// open-source app that nags is a fork waiting to happen. It leads with the person
 /// (`ProPersonalDetails`) and lists what they get; nothing on it asks for anything. A copy that never
-/// had a Pro week is offered one here as the default button, with the purchase beside it.
+/// had a Pro week is offered one here as the default button, with the purchase beside it. Its top is
+/// the stage every Midgar app shares, dressed by `ProStage`: it swells when the person reaches for the
+/// purchase or a restore and celebrates when Pro arrives, and a window that closes itself lets that
+/// be watched first.
 @MainActor
 final class ProWindowController: NSWindowController {
     private static let openingWidth: CGFloat = 460
@@ -28,6 +32,13 @@ final class ProWindowController: NSWindowController {
     private var hasChosenSize = false
     private var sizedToPage: CGFloat?
     private var isLoading = false
+    private let hero = ProHero(ProStage.Subject.onThisMac, inks: ProStage.Inks(ThemePalette.appearance))
+    /// What still has to run once the window has gone, from Pro arriving until it has.
+    private var owed: (@MainActor () -> Void)?
+    private var farewell: Task<Void, Never>?
+    /// Whether Pro was held when the store last had news, so only its arrival is celebrated.
+    private var heldPro = ProAccess.shared.isPro
+    private var appearanceWatch: NSKeyValueObservation?
 
     init() {
         let window = NSWindow(
@@ -38,6 +49,13 @@ final class ProWindowController: NSWindowController {
         window.contentMinSize = Self.smallestContent
         MacTheme.Chrome.adopt(window)
         super.init(window: window)
+        hero.view.bleed = NSEdgeInsets(
+            top: MacTheme.Spacing.l, left: MacTheme.Spacing.l, bottom: MidgarHeroView.standardBleed.bottom,
+            right: MacTheme.Spacing.l)
+        hero.view.heightAnchor.constraint(equalToConstant: ProStage.height).isActive = true
+        appearanceWatch = window.observe(\.effectiveAppearance) { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.dressHero() }
+        }
         window.contentView = makeContent()
         window.center()
         hasChosenSize = window.rememberFrame(as: Self.frameName)
@@ -56,6 +74,24 @@ final class ProWindowController: NSWindowController {
     @objc private func closed() {
         onAccess = nil
         noteDeclinedGateIfNeeded()
+        farewell?.cancel()
+        farewell = nil
+        guard let owed else { return }
+        self.owed = nil
+        Task { @MainActor in owed() }
+    }
+
+    /// Dresses the hero in the theme and the appearance the window wears now, with the machines saved now.
+    private func dressHero() {
+        guard let window else { return }
+        hero.show(ProStage.Subject.onThisMac, inks: ProStage.Inks(window.effectiveAppearance))
+    }
+
+    /// A hero that has scrolled away, its light with it, holds its frame until it is back.
+    @objc private func scrolled() {
+        let stage = hero.view
+        let clip = scroll.contentView
+        stage.isOutOfSight = stage.convert(stage.bounds, to: clip).maxY + stage.bleed.bottom < clip.bounds.minY
     }
 
     /// A window that a limit or a feature opened, closed without Pro, holds the review ask for this run
@@ -93,6 +129,8 @@ final class ProWindowController: NSWindowController {
     func present(placement: MidgarSignal.Placement, onAccess: (@MainActor () -> Void)? = nil) {
         self.onAccess = onAccess
         self.placement = placement
+        heldPro = ProAccess.shared.isPro
+        dressHero()
         if window?.isVisible != true {
             MidgarPaywallMoments.noteShown(placement: placement)
             fitToPage()
@@ -147,6 +185,8 @@ final class ProWindowController: NSWindowController {
 
         let facts = ProPersonalDetails.Facts.onThisMac
         let isPro = ProAccess.shared.isPro
+        dressHero()
+        column.addArrangedSubview(hero.view)
         column.addArrangedSubview(
             RowKit.wrapping(
                 ProPersonalDetails.headline(facts, isPro: isPro), font: MacTheme.Ramp.font(.cardTitle),
@@ -163,6 +203,9 @@ final class ProWindowController: NSWindowController {
 
         let clip = RowKit.FlippedClip()
         clip.drawsBackground = false
+        clip.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: clip)
         scroll.contentView = clip
         scroll.documentView = column
         scroll.hasVerticalScroller = true
@@ -249,24 +292,42 @@ final class ProWindowController: NSWindowController {
     /// Starts the week with as many servers kept afterwards as are saved now, then carries on with
     /// what brought the person here, or redraws the page around the week.
     private func startWeek() {
+        guard owed == nil else { return }
         let servers = ServerDirectory.shared.savedProfiles.filter { !$0.id.hasPrefix(DemoWorld.profilePrefix) }.count
         guard ProAccess.shared.startProWeek(servers: servers) else { return }
         if !carryOn() { repaint() }
     }
 
-    /// Closes the window and runs what brought the person here, once. Whether anything did.
+    /// Celebrates Pro arriving, then closes the window once that has been watched and runs what
+    /// brought the person here, once. Whether anything did. A window the person closes first runs it
+    /// at once (`closed`).
     @discardableResult
     private func carryOn() -> Bool {
+        let watched = hero.celebrate()
         guard let onAccess else { return false }
         self.onAccess = nil
-        window?.close()
-        onAccess()
+        owed = onAccess
+        farewell = Task { [weak self] in
+            if let watched { try? await Task.sleep(for: watched) }
+            guard !Task.isCancelled else { return }
+            self?.leave()
+        }
         return true
     }
 
+    private func leave() {
+        guard let owed else { return }
+        self.owed = nil
+        farewell = nil
+        window?.close()
+        owed()
+    }
+
     @objc private func proChanged() {
-        guard ProAccess.shared.isPro else { return }
-        if !carryOn() { repaint() }
+        let arrived = !heldPro
+        heldPro = ProAccess.shared.isPro
+        guard heldPro else { return }
+        if !(arrived && carryOn()) { repaint() }
         say("")
     }
 
@@ -311,6 +372,8 @@ final class ProWindowController: NSWindowController {
     }
 
     private func buy(_ product: StoreProduct) {
+        guard owed == nil else { return }
+        hero.pulse()
         say("")
         setBusy(true)
         Task {
@@ -333,6 +396,8 @@ final class ProWindowController: NSWindowController {
     }
 
     private func restorePurchases() {
+        guard owed == nil else { return }
+        hero.pulse()
         say(Localized.text("Checking…"))
         setBusy(true)
         Task {

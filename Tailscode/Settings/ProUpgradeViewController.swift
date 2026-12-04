@@ -1,14 +1,17 @@
 import MidgarCommerce
 import MidgarCore
+import MidgarStage
 import TailscodeCore
 import UIKit
 
 /// The Pro sheet. Shown only when a gate is touched or the Settings row is tapped — never on launch, never on a timer.
 /// It leads with the person (`ProPersonalDetails`) and lists what they get; nothing on it asks for anything. A copy that
 /// never had a Pro week is offered one here, as the primary action, with the purchase beside it; whichever the person
-/// takes, the thing that brought them here carries on.
+/// takes, the thing that brought them here carries on. Its top is the stage every Midgar app shares, dressed by
+/// `ProStage`: it swells when the person reaches for the purchase or a restore and celebrates when Pro arrives, and the
+/// sheet lets that be watched before it closes itself.
 @MainActor
-final class ProUpgradeViewController: UIViewController {
+final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
     private let scroll = UIScrollView()
     private let stack = UIStackView()
     private let offersWeek = ProAccess.shared.canStartProWeek
@@ -28,6 +31,12 @@ final class ProUpgradeViewController: UIViewController {
     /// Set once what brought the person here has been carried on, so a purchase and the store's own news of it never
     /// run it twice.
     private var hasCarriedOn = false
+    private lazy var hero = ProHero(heroSubject, inks: ProStage.Inks(traitCollection))
+    /// What still has to run once the sheet has gone, from Pro arriving until it has.
+    private var owed: (() -> Void)?
+    private var farewell: Task<Void, Never>?
+    /// Whether Pro was held when the store last had news, so only its arrival is celebrated.
+    private var heldPro = ProAccess.shared.isPro
 
     /// Which perk brought somebody here, so the sheet leads with the thing they touched rather than
     /// the general case.
@@ -97,7 +106,15 @@ final class ProUpgradeViewController: UIViewController {
         build()
         NotificationCenter.default.addObserver(
             self, selector: #selector(proStateChanged), name: ProAccess.didChange, object: nil)
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
+            (sheet: ProUpgradeViewController, _) in sheet.dressHero()
+        }
         Task { await load() }
+    }
+
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        dressHero()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -110,6 +127,8 @@ final class ProUpgradeViewController: UIViewController {
         super.viewDidDisappear(animated)
         guard navigationController?.isBeingDismissed == true || isBeingDismissed else { return }
         noteDeclinedGateIfNeeded()
+        farewell?.cancel()
+        payOwed()
     }
 
     /// A sheet that a limit or a feature opened, closed without Pro, holds the review ask for this run
@@ -128,11 +147,14 @@ final class ProUpgradeViewController: UIViewController {
     }
 
     @objc private func proStateChanged() {
-        guard ProAccess.shared.isPro else { return }
+        let arrived = !heldPro
+        heldPro = ProAccess.shared.isPro
+        guard heldPro else { return }
         if onAccess != nil, !hasCarriedOn, presentingViewController != nil {
             finishWithAccess()
             return
         }
+        if arrived { hero.celebrate() }
         priceNoteLabel.isHidden = true
         purchaseButton.isHidden = true
         restoreButton.isHidden = true
@@ -140,14 +162,31 @@ final class ProUpgradeViewController: UIViewController {
         statusLabel.text = nil
     }
 
-    private var heroSymbol: String {
+    /// The symbol of the gate that opened the sheet. Opened by hand it has none, and the person's machines hang.
+    private var gateSymbol: String? {
         switch lead {
-        case .general: "sparkles"
+        case .general: nil
         case .delegate: DelegateEntryPoint.symbol
         case .steer: ProSteering.perk.symbol
         case .activities: ProOffer.activitySymbol
         case .decision: "checkmark.shield"
         }
+    }
+
+    private var heroSubject: ProStage.Subject {
+        ProStage.subject(gate: gateSymbol, machines: ProStage.Machine.saved(in: traitCollection))
+    }
+
+    /// Dresses the hero in the theme and the appearance the sheet wears now.
+    private func dressHero() {
+        hero.show(heroSubject, inks: ProStage.Inks(traitCollection))
+    }
+
+    /// A hero that has scrolled away, its light with it, holds its frame until it is back.
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        let stage = hero.view
+        let lightEnds = stage.convert(stage.bounds, to: scrollView).maxY + stage.bleed.bottom
+        stage.isOutOfSight = lightEnds < scrollView.bounds.minY
     }
 
     private func heroTitleText(isPro: Bool) -> String {
@@ -197,19 +236,11 @@ final class ProUpgradeViewController: UIViewController {
     }
 
     private func build() {
-        let hero = Theme.Glass.view()
-        hero.layer.cornerRadius = Theme.Radius.card
-        hero.layer.cornerCurve = .continuous
-        hero.clipsToBounds = true
-        hero.isUserInteractionEnabled = false
-        hero.translatesAutoresizingMaskIntoConstraints = false
-
-        let heroIcon = UIImageView(
-            image: UIImage(
-                systemName: heroSymbol,
-                withConfiguration: UIImage.SymbolConfiguration(pointSize: 34, weight: .medium)))
-        heroIcon.tintColor = Theme.Color.accent
-        heroIcon.contentMode = .scaleAspectFit
+        let stage = hero.view
+        stage.bleed = UIEdgeInsets(
+            top: Theme.Spacing.l, left: Theme.Spacing.l, bottom: MidgarHeroView.standardBleed.bottom,
+            right: Theme.Spacing.l)
+        stage.heightAnchor.constraint(equalToConstant: ProStage.height).isActive = true
 
         let heroTitle = UILabel()
         let isPro = ProAccess.shared.isPro
@@ -226,31 +257,15 @@ final class ProUpgradeViewController: UIViewController {
         heroBody.textAlignment = .center
         heroBody.numberOfLines = 0
 
-        let heroStack = UIStackView(arrangedSubviews: [heroIcon, heroTitle, heroBody] + [waitingPlate].compactMap { $0 })
+        let heroStack = UIStackView(arrangedSubviews: [stage, heroTitle, heroBody] + [waitingPlate].compactMap { $0 })
         heroStack.axis = .vertical
         heroStack.spacing = Theme.Spacing.s
-        heroStack.translatesAutoresizingMaskIntoConstraints = false
-
-        let heroContainer = UIView()
-        heroContainer.translatesAutoresizingMaskIntoConstraints = false
-        heroContainer.addSubview(hero)
-        heroContainer.addSubview(heroStack)
-        NSLayoutConstraint.activate([
-            hero.topAnchor.constraint(equalTo: heroContainer.topAnchor),
-            hero.bottomAnchor.constraint(equalTo: heroContainer.bottomAnchor),
-            hero.leadingAnchor.constraint(equalTo: heroContainer.leadingAnchor),
-            hero.trailingAnchor.constraint(equalTo: heroContainer.trailingAnchor),
-            heroStack.topAnchor.constraint(equalTo: heroContainer.topAnchor, constant: Theme.Spacing.l),
-            heroStack.bottomAnchor.constraint(equalTo: heroContainer.bottomAnchor, constant: -Theme.Spacing.l),
-            heroStack.leadingAnchor.constraint(equalTo: heroContainer.leadingAnchor, constant: Theme.Spacing.l),
-            heroStack.trailingAnchor.constraint(equalTo: heroContainer.trailingAnchor, constant: -Theme.Spacing.l),
-        ])
 
         stack.axis = .vertical
         stack.spacing = Theme.Spacing.m
         stack.translatesAutoresizingMaskIntoConstraints = false
-        stack.addArrangedSubview(heroContainer)
-        stack.setCustomSpacing(Theme.Spacing.xl, after: heroContainer)
+        stack.addArrangedSubview(heroStack)
+        stack.setCustomSpacing(Theme.Spacing.xl, after: heroStack)
         if let endsAt = ProAccess.shared.proWeekEndsAt {
             let running = UILabel()
             running.text =
@@ -299,10 +314,12 @@ final class ProUpgradeViewController: UIViewController {
         stack.addArrangedSubview(statusLabel)
 
         scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.delegate = self
+        scroll.contentInsetAdjustmentBehavior = .always
         scroll.addSubview(stack)
         view.addSubview(scroll)
         NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            scroll.topAnchor.constraint(equalTo: view.topAnchor),
             scroll.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -353,12 +370,31 @@ final class ProUpgradeViewController: UIViewController {
         finishWithAccess()
     }
 
-    /// Closes the sheet and carries on with whatever brought the person here.
+    /// Celebrates, then closes the sheet and carries on with whatever brought the person here. The offer answers no
+    /// more presses while the celebration is watched; the close button and a swipe still close at once.
     private func finishWithAccess() {
         guard !hasCarriedOn else { return }
         hasCarriedOn = true
-        let onAccess = onAccess
-        dismiss(animated: true) { onAccess?() }
+        owed = onAccess
+        stack.isUserInteractionEnabled = false
+        let watched = hero.celebrate()
+        farewell = Task { [weak self] in
+            if let watched { try? await Task.sleep(for: watched) }
+            guard !Task.isCancelled else { return }
+            self?.leave()
+        }
+    }
+
+    /// Closes the sheet and then runs what is owed, whoever closed it.
+    private func leave() {
+        farewell?.cancel()
+        dismiss(animated: true) { self.payOwed() }
+    }
+
+    private func payOwed() {
+        let owed = owed
+        self.owed = nil
+        owed?()
     }
 
     private func featureRow(symbol: String, text: String) -> UIView {
@@ -427,6 +463,7 @@ final class ProUpgradeViewController: UIViewController {
             return
         }
         Theme.Haptics.tap()
+        hero.pulse()
         purchaseButton.setLoading(true)
         Task {
             defer { purchaseButton.setLoading(false) }
@@ -454,6 +491,7 @@ final class ProUpgradeViewController: UIViewController {
 
     @objc private func restoreTapped() {
         Theme.Haptics.tap()
+        hero.pulse()
         restoreButton.isEnabled = false
         statusLabel.text = String(localized: "Restoring…")
         Task {
@@ -474,7 +512,7 @@ final class ProUpgradeViewController: UIViewController {
         }
     }
 
-    @objc private func close() { dismiss(animated: true) }
+    @objc private func close() { leave() }
 }
 
 /// A button that can show it is working and change its title, whichever style it is drawn in.

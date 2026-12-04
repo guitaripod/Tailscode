@@ -14,7 +14,7 @@ packages:
     path: TailscodeMetal
   MidgarKit:
     url: https://github.com/guitaripod/MidgarKit
-    exactVersion: 4.9.2
+    exactVersion: 4.10.1
 targetTemplates:
   MacApp:
     type: application
@@ -60,6 +60,8 @@ targetTemplates:
         product: MidgarUI
       - package: MidgarKit
         product: MidgarPortal
+      - package: MidgarKit
+        product: MidgarStage
     info:
       path: TailscodeMac/Info.plist
       properties:
@@ -175,6 +177,8 @@ targets:
         product: MidgarUI
       - package: MidgarKit
         product: MidgarPortal
+      - package: MidgarKit
+        product: MidgarStage
       - target: TailscodeWidget
         embed: true
       - target: TailscodeNSE
