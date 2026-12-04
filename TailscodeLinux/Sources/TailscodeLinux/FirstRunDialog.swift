@@ -19,7 +19,9 @@ final class FirstRunDialog: @unchecked Sendable {
         let parentHold = parent.map { Gtk.WeakWidget($0) }
         Task {
             await ServerDirectory.shared.reload()
-            guard await ServerDirectory.shared.profiles().isEmpty else { return }
+            guard await ServerDirectory.shared.profiles().isEmpty,
+                await !ServerDirectory.shared.waitsForTheMove()
+            else { return }
             Gtk.onMain {
                 guard current == nil else { return }
                 begin(

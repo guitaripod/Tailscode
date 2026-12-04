@@ -32,7 +32,7 @@ extension MainWindowController {
             return
         }
         drawWelcome(in: pane)
-        if welcomeFixture == nil { readTailscaleForWelcome() }
+        if welcomeFixture == nil, !ServerDirectory.shared.waitsForTheMove { readTailscaleForWelcome() }
     }
 
     /// `--open servers:failed:<cause>`: the servers window the moment a probe has failed, with the
@@ -56,8 +56,19 @@ extension MainWindowController {
     }
 
     /// `--open welcome[:state]`: the main pane's welcome in one of the checklist's states, so what
-    /// it says while Tailscale is down or Claude is signed out can be looked at without either.
+    /// it says while Tailscale is down or Claude is signed out can be looked at without either. A
+    /// state of `BridgeMoveFixtures` draws the move to one server there instead, the way a person
+    /// whose only saved server is a former one meets it; the desk stands on the fixture, so a
+    /// press changes nothing.
     func presentWelcomeFixture(_ name: String) {
+        if let board = BridgeMoveFixtures.board(named: name), var offer = EmptyWelcome.standingOffer(board) {
+            offer.canWait = false
+            BridgeMoveDesk.shared.stand(on: board)
+            transcript.showWelcome(EmptyWelcome.make(moving: offer)) { [weak self] in
+                self?.answerWelcome($0)
+            }
+            return
+        }
         guard let state = FirstRunFixtures.state(named: name, platform: .mac) else {
             FileHandle.standardError.write(Data("welcome: no state \(name)\n".utf8))
             return
@@ -67,6 +78,10 @@ extension MainWindowController {
     }
 
     private func drawWelcome(in pane: TranscriptViewController) {
+        if welcomeFixture == nil, ServerDirectory.shared.waitsForTheMove {
+            drawMove(in: pane)
+            return
+        }
         var state = FirstRunState(platform: .mac)
         state.tailscale = welcomeTailscale
         if let welcomeFixture { state = welcomeFixture }
@@ -74,6 +89,16 @@ extension MainWindowController {
         pane.showWelcome(EmptyWelcome.make(state, demoActive: demoActive)) { [weak self] in
             self?.answerWelcome($0)
         }
+    }
+
+    /// A person whose only saved servers are former ones is shown the move to one server where a
+    /// stranger is shown the welcome. Until the move has looked there is nothing to say yet.
+    private func drawMove(in pane: TranscriptViewController) {
+        guard let moving = EmptyWelcome.moving(BridgeMoveDesk.shared.board) else {
+            pane.clearWelcome()
+            return
+        }
+        pane.showWelcome(moving) { [weak self] in self?.answerWelcome($0) }
     }
 
     private func readTailscaleForWelcome() {
@@ -97,6 +122,13 @@ extension MainWindowController {
         case .tryDemo: FirstRunWindow.enterDemoMode()
         case .openTailscale: openTailscaleFromWelcome()
         case .signIn: presentServers()
+        case .move:
+            guard let offer = transcript.shownWelcome?.moving else { return }
+            BridgeMoveDesk.shared.take(offer)
+        case .copyCommand:
+            guard let command = transcript.shownWelcome?.step.command else { return }
+            RowKit.copyToClipboard(command)
+            toast(Localized.text("Command copied"))
         }
     }
 

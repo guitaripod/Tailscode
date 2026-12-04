@@ -198,7 +198,7 @@ enum FirstRunChecks {
         _ = pane.view
         try expect(pane.shownWelcome == nil, "a pane starts without a welcome")
         pane.showWelcome(EmptyWelcome.make(try welcomeState("installing"))) { _ in }
-        try expect(pane.shownWelcome?.primary.title == "Set up a machine", "an empty pane draws the welcome")
+        try expect(pane.shownWelcome?.primary?.title == "Set up a machine", "an empty pane draws the welcome")
         pane.view.frame = NSRect(x: 0, y: 0, width: 900, height: 640)
         pane.view.layoutSubtreeIfNeeded()
         SelfTest.picture(MacShot.png(of: pane.view, over: .windowBackgroundColor), named: "welcome")

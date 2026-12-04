@@ -174,7 +174,18 @@ final class ConnectionController {
         return all.first { $0.id == activeProfileID } ?? all.first
     }
 
-    var hasConnection: Bool { activeProfile != nil }
+    /// Whether this copy has a server of the person's own: one it connects, or one that waits for the move to one
+    /// server. Only a copy with neither is a newcomer's and meets the welcome.
+    var hasConnection: Bool { activeProfile != nil || waitsForTheMove }
+
+    /// Whether a saved server still names a former server, so the move has something to offer.
+    var waitsForTheMove: Bool { savedProfiles.contains { $0.isFormer } }
+
+    /// The person's own servers that Pro counts: every saved one this copy connects or rests, so neither the demo
+    /// world's nor one that waits for the move to one server.
+    var countedProfiles: [ConnectionProfile] {
+        savedProfiles.filter { !$0.isFormer && !$0.id.hasPrefix(DemoWorld.profilePrefix) }
+    }
 
     /// Backstop for the Pro gate: the UI gates the entry points, this catches
     /// any path that slips through. First profile and re-saves are always free.
@@ -294,7 +305,7 @@ final class ConnectionController {
     }
 
     private func computeResting(_ saved: [ConnectionProfile]) -> Set<String> {
-        let ids = saved.filter { !$0.isFormer }.map(\.id).filter { !$0.hasPrefix(DemoWorld.profilePrefix) }
+        let ids = saved.filter { !$0.isFormer && !$0.id.hasPrefix(DemoWorld.profilePrefix) }.map(\.id)
         return ProAccess.shared.restingServerIDs(saved: ids)
     }
 

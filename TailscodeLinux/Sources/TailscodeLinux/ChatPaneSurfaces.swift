@@ -209,6 +209,14 @@ extension ChatPane {
         Gtk.addClass(card, "welcome-step")
         gtk_box_append(ptr(card), Gtk.label(step.title, css: "row-title", selectable: false))
         gtk_box_append(ptr(card), welcomeText(step.detail, css: "fr-prose"))
+        if let command = step.command {
+            let line = Gtk.label(command, css: "tool-line", wrap: true, selectable: true)
+            Gtk.addClass(line, "fr-command")
+            gtk_label_set_wrap_mode(op(line), PANGO_WRAP_WORD_CHAR)
+            gtk_label_set_max_width_chars(op(line), 64)
+            gtk_label_set_xalign(op(line), 0)
+            gtk_box_append(ptr(card), line)
+        }
         if let fix = step.fix {
             let button = welcomeButton(fix, css: ["flat"], onAction: onAction)
             gtk_widget_set_halign(button, GTK_ALIGN_START)
@@ -221,7 +229,9 @@ extension ChatPane {
         _ welcome: EmptyWelcome, onAction: @escaping @Sendable (EmptyWelcome.Intent) -> Void
     ) -> UnsafeMutablePointer<GtkWidget> {
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-        gtk_box_append(ptr(row), welcomeButton(welcome.primary, css: ["suggested-action"], onAction: onAction))
+        if let primary = welcome.primary {
+            gtk_box_append(ptr(row), welcomeButton(primary, css: ["suggested-action"], onAction: onAction))
+        }
         for action in welcome.secondary {
             gtk_box_append(ptr(row), welcomeButton(action, css: ["flat"], onAction: onAction))
         }

@@ -52,6 +52,33 @@ extension SettingsViewController {
                 self?.removeProfile(profile)
             })
         sheet.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        present(sheet, fromRowAt: indexPath)
+    }
+
+    /// What a saved server that waits for the move to one server offers: the move itself, which Home draws, and
+    /// forgetting the server.
+    func presentFormerChoices(for profile: ConnectionProfile, at indexPath: IndexPath) {
+        let sheet = UIAlertController(
+            title: profile.name, message: BridgeMoveReading.formerLine, preferredStyle: .actionSheet)
+        if let offer = BridgeMoveDesk.shared.board.offer(for: profile.id) {
+            sheet.addAction(
+                UIAlertAction(title: BridgeMoveReading.title(offer), style: .default) { [weak self] _ in
+                    guard let self else { return }
+                    Theme.Haptics.tap()
+                    BridgeMoveDesk.shared.reoffer(profile.id)
+                    MachineRouter.showHome(from: self)
+                })
+        }
+        sheet.addAction(
+            UIAlertAction(title: String(localized: "Remove"), style: .destructive) { [weak self] _ in
+                self?.removeProfile(profile)
+            })
+        sheet.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        present(sheet, fromRowAt: indexPath)
+    }
+
+    /// Shows an action sheet, hung from the row it is about where a sheet is a popover.
+    private func present(_ sheet: UIAlertController, fromRowAt indexPath: IndexPath) {
         if let popover = sheet.popoverPresentationController {
             let cell = collectionView.cellForItem(at: indexPath)
             popover.sourceView = cell ?? view

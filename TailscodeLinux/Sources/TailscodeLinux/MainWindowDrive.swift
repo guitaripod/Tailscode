@@ -50,7 +50,7 @@ extension MainWindow {
             FirstRunDialog.drive(verb, argument)
         case "frwelcome":
             self.stageWelcome(argument)
-        case "movenews", "movedialog":
+        case "movenews", "movedialog", "movewelcome":
             self.driveMove(verb, argument)
         case "notice":
             if argument == "test" || argument.isEmpty {

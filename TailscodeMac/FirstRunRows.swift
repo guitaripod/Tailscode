@@ -261,15 +261,21 @@ enum FirstRunBlocks {
         FirstRunChoiceRow(way: way) { intents.choose(way.kind) }
     }
 
-    private static func command(_ card: FirstRunPlan.CommandCard) -> [NSView] {
+    /// A line to run on a machine, on the ground code is read on.
+    static func commandLine(_ command: String) -> NSView {
         let line = RowKit.wrapping(
-            card.command, font: MacTheme.Ramp.font(.code), color: MacTheme.Color.label)
+            command, font: MacTheme.Ramp.font(.code), color: MacTheme.Color.label)
         let box = FillingStack(topDown: true)
         box.edgeInsets = NSEdgeInsets(top: 8, left: 10, bottom: 8, right: 10)
         RowKit.ground(
             behind: box, fill: MacTheme.Color.codeBackground, stroke: MacTheme.Color.separator,
             radius: 8)
         box.addArrangedSubview(line)
+        return box
+    }
+
+    private static func command(_ card: FirstRunPlan.CommandCard) -> [NSView] {
+        let box = commandLine(card.command)
         var views: [NSView] = [
             RowKit.wrapping(
                 card.title, font: MacTheme.Ramp.font(.panelLabel), color: MacTheme.Color.label),

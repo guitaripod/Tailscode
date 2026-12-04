@@ -66,6 +66,10 @@ final class ServerDirectory {
 
     func isResting(_ id: String) -> Bool { restingIDs.contains(id) }
 
+    /// Whether nothing of the person's own is connected while a saved server waits for the move to
+    /// one server: the move then stands where the welcome and the first run would.
+    var waitsForTheMove: Bool { EmptyWelcome.waitsForTheMove(connected: profiles, saved: savedProfiles) }
+
     /// Keeps a resting server connected in place of `replacing`, which rests instead.
     func keepConnected(_ id: String, replacing: String) {
         let connected = profiles.filter { !$0.id.hasPrefix(DemoWorld.profilePrefix) }.map(\.id)

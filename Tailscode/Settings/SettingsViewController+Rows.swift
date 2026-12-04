@@ -335,6 +335,13 @@ extension SettingsViewController {
             content.secondaryText = ProWeek.restingDetail
             content.image = tile(SettingsTile("moon.zzz.fill", .gray))
             cell.accessories = [.disclosureIndicator()]
+        case .profile(let profile) where profile.isFormer:
+            content = quiet(.subtitleCell())
+            content.text = profile.name
+            content.textProperties.color = secondary
+            content.secondaryText = BridgeMoveReading.formerLine
+            content.image = tile(SettingsTile("arrow.triangle.merge", .gray))
+            cell.accessories = [.disclosureIndicator()]
         case .profile(let profile):
             content = quiet(.subtitleCell())
             content.text = profile.name

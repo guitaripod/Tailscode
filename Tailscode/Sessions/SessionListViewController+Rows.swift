@@ -640,6 +640,12 @@ extension SessionListViewController {
             config.secondaryText = String(
                 localized: "Live sessions show up here the moment an agent starts working.")
             contentUnavailableConfiguration = config
+        } else if viewModel.isEmptyOfServers, let waiting = ConnectionController.shared.savedProfiles.first(where: \.isFormer) {
+            var config = UIContentUnavailableConfiguration.empty()
+            config.image = UIImage(systemName: "arrow.triangle.merge")
+            config.text = waiting.name
+            config.secondaryText = BridgeMoveReading.formerLine
+            contentUnavailableConfiguration = config
         } else if viewModel.isEmptyOfServers {
             var config = UIContentUnavailableConfiguration.empty()
             config.image = UIImage(systemName: "server.rack")

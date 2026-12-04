@@ -22,7 +22,8 @@ struct MoveNewsLine {
 /// The move to one server on a machine (`BridgeMove`), over the servers this desktop saved. It
 /// says one thing at a time in a toast that stays until it is answered; an offer's toast opens a
 /// dialog with the whole sentence, the line to run where the person has to run one, and the two
-/// answers.
+/// answers. An offer that cannot be put off, because the server it is about is all the app has,
+/// is drawn by the empty pane's welcome instead and comes back when its toast is closed.
 extension MainWindow {
     /// Started with the window. A harness stands on a fixture or on the one server its
     /// environment names, where nothing is saved and so nothing is moved.
@@ -70,7 +71,13 @@ extension MainWindow {
             },
             remove: { id, _ in try await ServerDirectory.shared.retire(id) },
             changed: { [weak self] board in
-                Gtk.onMain { [weak self] in self?.sayMoveNews(MachineNews.first(board: board)) }
+                Gtk.onMain { [weak self] in
+                    guard let self else { return }
+                    self.refreshWelcome()
+                    self.lastSidebar = nil
+                    self.renderSidebar()
+                    self.sayMoveNews(MachineNews.first(board: board))
+                }
             },
             moved: { [weak self] _ in
                 Task { [weak self] in await self?.refresh() }
@@ -81,6 +88,7 @@ extension MainWindow {
     /// One toast for the one thing to say. A toast this window replaces is not an answer; one
     /// the person closes says "Not now" to an offer and "OK" to a move already made.
     func sayMoveNews(_ news: MachineNews?) {
+        let news = news.flatMap { $0.staysUntilAnswered && activePane.shownWelcome?.moving != nil ? nil : $0 }
         guard news != moveNews.said else { return }
         moveNews.said = news
         moveNews.generation += 1
@@ -125,15 +133,25 @@ extension MainWindow {
         }
     }
 
-    /// `movenews=<fixture>` says one state of `BridgeMoveFixtures` in the toast and
-    /// `movedialog=<fixture>` opens it in the dialog, so each face of the move can be looked at
-    /// with no machine to move. The desk stands on the fixture, so a press changes nothing.
+    /// `movenews=<fixture>` says one state of `BridgeMoveFixtures` in the toast,
+    /// `movedialog=<fixture>` opens it in the dialog and `movewelcome=<fixture>` draws it as the
+    /// empty pane's welcome, the way a person whose only saved server is a former one meets it, so
+    /// each face of the move can be looked at with no machine to move. The desk stands on the
+    /// fixture, so a press changes nothing.
     func driveMove(_ verb: String, _ argument: String) {
         guard let board = BridgeMoveFixtures.board(named: argument) else {
             FileHandle.standardError.write(Data("move: no state \(argument)\n".utf8))
             return
         }
         BridgeMoveDesk.shared.stand(on: board)
+        if verb == "movewelcome" {
+            guard var offer = EmptyWelcome.standingOffer(board) else { return }
+            offer.canWait = false
+            activePane.showWelcome(EmptyWelcome.make(moving: offer)) { [weak self] intent in
+                self?.answerWelcome(intent)
+            }
+            return
+        }
         guard let news = MachineNews.first(board: board) else { return }
         if verb == "movedialog" {
             MoveDialog.present(news, parent: window) {}
@@ -146,6 +164,11 @@ extension MainWindow {
         guard generation == moveNews.generation else { return }
         moveNews.generation += 1
         moveNews.toast = nil
+        guard !news.staysUntilAnswered else {
+            moveNews.said = nil
+            sayMoveNews(MachineNews.first(board: BridgeMoveDesk.shared.board))
+            return
+        }
         BridgeMoveDesk.shared.secondary(news)
     }
 }

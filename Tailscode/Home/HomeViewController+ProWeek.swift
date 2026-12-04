@@ -10,7 +10,7 @@ extension HomeViewController {
         guard ProAccess.shared.isProWeekEndNoticeDue, view.window != nil,
             (navigationController ?? self).presentedViewController == nil
         else { return }
-        let saved = ConnectionController.shared.savedProfiles.filter { !$0.id.hasPrefix(DemoWorld.profilePrefix) }
+        let saved = ConnectionController.shared.countedProfiles
         let resting = saved.filter { ConnectionController.shared.isResting($0.id) }
         let kept = saved.filter { !ConnectionController.shared.isResting($0.id) }
         ProAccess.shared.markProWeekEndNoticeShown()

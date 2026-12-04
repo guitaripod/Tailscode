@@ -352,7 +352,7 @@ extension SidebarViewController {
         if showingArchive { next.append(.backLink) }
         if visible.isEmpty {
             next.append(.empty(emptyReading()))
-            if ServerDirectory.shared.profiles.isEmpty {
+            if ServerDirectory.shared.profiles.isEmpty, !ServerDirectory.shared.waitsForTheMove {
                 next.append(.addMachine(EmptyWelcome.setUpTitle))
             }
         } else {
@@ -553,6 +553,11 @@ extension SidebarViewController {
     /// chats *because* it has no servers, and "No conversations yet" blames the wrong thing on the
     /// one morning the sentence is the only thing in the window.
     private func emptyReading() -> String {
+        if ServerDirectory.shared.waitsForTheMove,
+            let line = EmptyWelcome.sidebarLine(moving: BridgeMoveDesk.shared.board)
+        {
+            return line
+        }
         if ServerDirectory.shared.profiles.isEmpty {
             return EmptyWelcome.sidebarLine
         }

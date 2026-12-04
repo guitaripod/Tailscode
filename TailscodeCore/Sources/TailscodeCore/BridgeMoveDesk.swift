@@ -79,6 +79,11 @@ public final class BridgeMoveDesk: @unchecked Sendable {
         return true
     }
 
+    /// The empty window's welcome was answered with the move's own press (`EmptyWelcome.Intent.move`).
+    public func take(_ offer: BridgeMoveOffer) {
+        send { await $0.take(offer.id) }
+    }
+
     /// The server's own settings bring a put-off offer back to where it is drawn.
     public func reoffer(_ profileID: String) {
         send { await $0.reoffer(profileID) }

@@ -50,6 +50,7 @@ final class MachineNewsView: NSView {
     private let commandRow = NSStackView()
     private let buttons = NSStackView()
     private var showing: MachineNews?
+    var isDrawnByTheWelcome: (() -> Bool)?
     var onAdded: ((String) -> Void)?
     var onCopied: (() -> Void)?
 
@@ -144,8 +145,11 @@ final class MachineNewsView: NSView {
         layer?.backgroundColor = MacTheme.Color.accent.withAlphaComponent(0.10).cgColor
     }
 
+    /// An offer that cannot be put off is drawn by the empty window's welcome when there is one,
+    /// and is not said a second time beside it.
     func render() {
-        show(MachineDesk.shared.newsCard)
+        let news = MachineDesk.shared.newsCard
+        show(news.flatMap { $0.staysUntilAnswered && isDrawnByTheWelcome?() == true ? nil : $0 })
     }
 
     func show(_ news: MachineNews?) {

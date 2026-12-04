@@ -29,7 +29,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
 
     static func presentIfNeeded() {
         ServerDirectory.shared.reload()
-        guard realProfiles.isEmpty else { return }
+        guard realProfiles.isEmpty, !ServerDirectory.shared.waitsForTheMove else { return }
         present(way: nil)
     }
 

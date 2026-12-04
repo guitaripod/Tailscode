@@ -105,6 +105,9 @@ extension MainWindowController {
         sidebar.onAddMachine = { FirstRunWindow.present(way: nil) }
         sidebar.onOpenAgents = { [weak self] in self?.presentAgents() }
         sidebar.onOpenScheduled = { [weak self] in self?.presentScheduled() }
+        sidebar.machineNews.isDrawnByTheWelcome = { [weak self] in
+            self?.transcript.shownWelcome?.moving != nil
+        }
         sidebar.onOpenMasters = { [weak self] row in self?.presentMasters(selecting: row?.id) }
         sidebar.onNewMasterTask = { [weak self] row in self?.presentMasterTask(row) }
         sidebar.onEntriesChanged = { [weak self] in

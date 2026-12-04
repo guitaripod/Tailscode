@@ -43,8 +43,8 @@ struct EmptyWelcomeTests {
         #expect(welcome.step.title == "Your machine")
         #expect(welcome.step.detail == FirstRunReading.whatAMachineIs)
         #expect(welcome.step.fix == nil)
-        #expect(welcome.primary.intent == .setUpMachine)
-        #expect(welcome.primary.title == "Set up a machine")
+        #expect(welcome.primary?.intent == .setUpMachine)
+        #expect(welcome.primary?.title == "Set up a machine")
         #expect(welcome.secondary.map(\.intent) == [.pasteLink, .tryDemo])
         #expect(welcome.secondary.map(\.title) == ["Paste a link", "Try the demo"])
         #expect(welcome.actions.count == 3)
@@ -56,7 +56,7 @@ struct EmptyWelcomeTests {
     func demoOnlyOnce() {
         let welcome = EmptyWelcome.make(state(), demoActive: true)
         #expect(welcome.secondary.map(\.intent) == [.pasteLink])
-        #expect(welcome.primary.intent == .setUpMachine)
+        #expect(welcome.primary?.intent == .setUpMachine)
     }
 
     @Test("Tailscale not running is the step, in the Tailscale row's own words and remedy")
@@ -68,7 +68,7 @@ struct EmptyWelcomeTests {
             let fix = try #require(welcome.step.fix)
             #expect(fix.intent == .openTailscale)
             #expect(fix.title == reading.actionTitle)
-            #expect(welcome.primary.intent == .setUpMachine)
+            #expect(welcome.primary?.intent == .setUpMachine)
             #expect(welcome.agents.isEmpty)
         }
     }
@@ -86,8 +86,8 @@ struct EmptyWelcomeTests {
         signedOut.connection = .saved(name: "Studio")
         signedOut.claude = .signedOut
         let welcome = EmptyWelcome.make(signedOut)
-        #expect(welcome.primary.intent == .signIn)
-        #expect(welcome.primary.title == "Sign in to Claude")
+        #expect(welcome.primary?.intent == .signIn)
+        #expect(welcome.primary?.title == "Sign in to Claude")
         #expect(welcome.secondary.isEmpty)
         #expect(welcome.step.fix == nil)
         #expect(welcome.step.title == "Claude is signed out on Studio")
@@ -97,7 +97,7 @@ struct EmptyWelcomeTests {
     @Test("the sidebar says the same thing about an empty list on every desk")
     func sidebar() {
         #expect(EmptyWelcome.sidebarLine == "No servers yet — add the machine your agent runs on")
-        #expect(EmptyWelcome.setUpTitle == EmptyWelcome.make(state()).primary.title)
+        #expect(EmptyWelcome.setUpTitle == EmptyWelcome.make(state()).primary?.title)
     }
 }
 

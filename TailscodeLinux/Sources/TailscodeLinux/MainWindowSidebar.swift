@@ -387,6 +387,10 @@ extension MainWindow {
             // that never finished, and the only screen that could finish it has been dismissed.
             // Pressing Later used to leave a window with no visible road anywhere.
             if !showingArchive, filter.isEmpty, projectScope == nil, knownProfiles.isEmpty {
+                if waitsForTheMove, let line = EmptyWelcome.sidebarLine(moving: BridgeMoveDesk.shared.board) {
+                    gtk_box_append(ptr(sidebarList), SidebarRow.empty(line))
+                    return
+                }
                 gtk_box_append(ptr(sidebarList), SidebarRow.empty(EmptyWelcome.sidebarLine))
                 gtk_box_append(
                     ptr(sidebarList),

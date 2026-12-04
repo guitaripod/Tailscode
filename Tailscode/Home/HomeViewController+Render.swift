@@ -162,6 +162,9 @@ extension HomeViewController {
                 snapshot.appendSections([.machineNews])
                 snapshot.appendItems([.machineNews(news)], toSection: .machineNews)
             }
+        } else if servers.isEmpty, let news = machineNews {
+            snapshot.appendSections([.machineNews])
+            snapshot.appendItems([.machineNews(news)], toSection: .machineNews)
         }
         mark("status")
         appendShelf(to: &snapshot, masters: hasLoadedOnce && !servers.isEmpty ? masterShelf : nil)
@@ -490,10 +493,13 @@ extension HomeViewController {
     }
 
     private func updateEmptyState(itemCount: Int) {
-        let working = itemCount == 0 && !viewModel.isEmptyOfServers && !hasLoadedOnce
+        let waitsForTheMove = viewModel.isEmptyOfServers && ConnectionController.shared.waitsForTheMove
+        let working =
+            itemCount == 0
+            && (waitsForTheMove ? machineNews == nil : !viewModel.isEmptyOfServers && !hasLoadedOnce)
         collectionView.backgroundView = nil
         collectionView.showsWork(working)
-        if viewModel.isEmptyOfServers {
+        if viewModel.isEmptyOfServers, !waitsForTheMove {
             var config = UIContentUnavailableConfiguration.empty()
             config.image = UIImage(systemName: "server.rack")
             config.text = String(localized: "No servers connected")

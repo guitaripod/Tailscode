@@ -159,6 +159,12 @@ public actor ServerDirectory {
     /// moved.
     public func savedProfiles() -> [ConnectionProfile] { saved }
 
+    /// Whether nothing of the person's own is connected while a saved server waits for the move to
+    /// one server: the move then stands where the welcome and the first run would.
+    public func waitsForTheMove() -> Bool {
+        EmptyWelcome.waitsForTheMove(connected: cached, saved: saved)
+    }
+
     public func delete(id: String) {
         forgetBackend(id: id)
         if id.hasPrefix(DemoWorld.profilePrefix) {

@@ -230,7 +230,23 @@ extension MainWindow {
         }
         drawWelcome(in: pane)
         standTerminalDown(knownProfiles.isEmpty)
-        if welcomeFixture == nil { readTailscaleForWelcome() }
+        if welcomeFixture == nil, !waitsForTheMove { readTailscaleForWelcome() }
+    }
+
+    /// Whether nothing of the person's own is connected while a saved server waits for the move
+    /// to one server, as the last listing read it.
+    var waitsForTheMove: Bool {
+        EmptyWelcome.waitsForTheMove(connected: knownProfiles, saved: moveNews.looked)
+    }
+
+    /// A person whose only saved servers are former ones is shown the move to one server where a
+    /// stranger is shown the welcome. Until the move has looked there is nothing to say yet.
+    private func drawMove(in pane: ChatPane) {
+        guard let moving = EmptyWelcome.moving(BridgeMoveDesk.shared.board) else {
+            pane.clearWelcome()
+            return
+        }
+        pane.showWelcome(moving) { [weak self] intent in self?.answerWelcome(intent) }
     }
 
     private func standTerminalDown(_ down: Bool) {
@@ -240,6 +256,10 @@ extension MainWindow {
     }
 
     func drawWelcome(in pane: ChatPane) {
+        if welcomeFixture == nil, waitsForTheMove {
+            drawMove(in: pane)
+            return
+        }
         var state = FirstRunState(platform: .linux)
         state.tailscale = welcomeTailscale
         if let welcomeFixture { state = welcomeFixture }
@@ -275,6 +295,12 @@ extension MainWindow {
                 await self?.refresh()
             }
         case .signIn: presentServers()
+        case .move:
+            guard let offer = activePane.shownWelcome?.moving else { return }
+            BridgeMoveDesk.shared.take(offer)
+        case .copyCommand:
+            guard let command = activePane.shownWelcome?.step.command else { return }
+            Gtk.copyToClipboard(command)
         }
     }
 

@@ -64,6 +64,8 @@ extension SettingsViewController: UICollectionViewDelegate {
             }
         case .profile(let profile) where facts.resting.contains(profile.id):
             presentRestingChoices(for: profile, at: indexPath)
+        case .profile(let profile) where profile.isFormer:
+            presentFormerChoices(for: profile, at: indexPath)
         case .profile(let profile):
             let detail = ServerDetailViewController(profile: profile)
             navigationController?.pushViewController(detail, animated: true)

@@ -14,6 +14,9 @@ public struct EmptyWelcome: Sendable, Equatable {
         case tryDemo
         case openTailscale
         case signIn
+        /// The move to one server's own answer, where the move stands in for the welcome.
+        case move
+        case copyCommand
     }
 
     public struct Action: Sendable, Equatable, Identifiable {
@@ -29,6 +32,8 @@ public struct EmptyWelcome: Sendable, Equatable {
         public let title: String
         public let detail: String
         public let fix: Action?
+        /// A line the person runs on the machine themselves, drawn to be read and copied.
+        public var command: String?
     }
 
     public let title: String
@@ -37,10 +42,13 @@ public struct EmptyWelcome: Sendable, Equatable {
     /// the machine itself. None while something else stands in the way and has the floor.
     public let agents: [FirstRunPlan.AgentMark]
     public let step: Step
-    public let primary: Action
+    /// The press that takes the next step. None while work is under way and there is nothing to press.
+    public let primary: Action?
     public let secondary: [Action]
+    /// The offer of the move to one server this welcome stands for, where it stands for one.
+    public var moving: BridgeMoveOffer?
 
-    public var actions: [Action] { [primary] + secondary }
+    public var actions: [Action] { (primary.map { [$0] } ?? []) + secondary }
 
     /// Whether the app has nothing of the person's own to show: demo servers are a place to look
     /// around, not a machine, and do not stop the welcome.
@@ -61,9 +69,7 @@ public struct EmptyWelcome: Sendable, Equatable {
         let setUp = Action(
             intent: .setUpMachine, title: setUpTitle,
             help: Localized.text("Checks Tailscale, then connects your computer's agents with one command."))
-        let paste = Action(
-            intent: .pasteLink, title: Localized.text("Paste a link"),
-            help: Localized.text("Paste the link your machine printed when its install finished."))
+        let paste = pasteLink
         let demo = demoActive ? nil : plan.demo.map {
             Action(intent: .tryDemo, title: $0.title, help: $0.detail)
         }
@@ -76,6 +82,12 @@ public struct EmptyWelcome: Sendable, Equatable {
         return EmptyWelcome(
             title: welcomeTitle, detail: intro, agents: step.fix == nil ? FirstRunPlan.agentMarks : [],
             step: step, primary: setUp, secondary: [paste] + (demo.map { [$0] } ?? []))
+    }
+
+    static var pasteLink: Action {
+        Action(
+            intent: .pasteLink, title: Localized.text("Paste a link"),
+            help: Localized.text("Paste the link your machine printed when its install finished."))
     }
 
     private static var welcomeTitle: String { Localized.text("Welcome to Tailscode") }

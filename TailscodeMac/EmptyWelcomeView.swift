@@ -90,10 +90,11 @@ final class EmptyWelcomeView: NSView {
     }
 
     private func step(_ step: EmptyWelcome.Step) -> NSView {
-        let blocked = step.fix != nil
+        let blocked = step.fix != nil && step.command == nil
         let card = RowKit.card(
             symbol: blocked ? "exclamationmark.triangle" : "desktopcomputer", title: step.title,
             detail: step.detail, tint: blocked ? MacTheme.Color.warning : MacTheme.Color.accent)
+        if let command = step.command { card.addArrangedSubview(FirstRunBlocks.commandLine(command)) }
         if let fix = step.fix {
             card.addArrangedSubview(
                 FirstRunBlocks.buttonRow([button(fix, primary: false)]))
@@ -104,7 +105,7 @@ final class EmptyWelcomeView: NSView {
 
     private func buttons(_ welcome: EmptyWelcome) -> NSView {
         let row = NSStackView(
-            views: [button(welcome.primary, primary: true)]
+            views: (welcome.primary.map { [button($0, primary: true)] } ?? [])
                 + welcome.secondary.map { button($0, primary: false) })
         row.orientation = .horizontal
         row.spacing = MacTheme.Spacing.s

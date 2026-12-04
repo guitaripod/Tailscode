@@ -49,7 +49,12 @@ enum MacBridgeMove {
                 try await MainActor.run { try ServerDirectory.shared.retire(id, survivor: survivor) }
             },
             changed: { _ in
-                DispatchQueue.main.async { MachineDesk.shared.moveBoardChanged() }
+                DispatchQueue.main.async {
+                    let main = (NSApp.delegate as? AppDelegate)?.main
+                    main?.refreshWelcome()
+                    MachineDesk.shared.moveBoardChanged()
+                    main?.sidebar.render()
+                }
             },
             moved: { move in
                 DispatchQueue.main.async {
