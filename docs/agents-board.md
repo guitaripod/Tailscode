@@ -63,7 +63,7 @@ Entry points: Home's status header (always there) and the Working band's header,
 - **Watching is the cost, so it is capped.** The board attaches up to six running sessions (needs-you first, then the most recent) and releases them when it closes; past six a row says *listed* and offers to swap it in. A conversation the app already holds is reused.
 - **Time is only what the server stamped.** A tool call carries no duration, so a step's age is when this device first saw it, and Hour hatches what it did not.
 - **A machine that stops answering keeps its rows**, dimmed, with when they were last seen.
-- **Backends differ and the board says so.** claude-bridge and omp-bridge report agents, background work and interruptions; opencode 2.x agents and interruptions; opencode 1.x agents as child sessions and nothing else. A section a backend cannot fill is never drawn for it.
+- **Servers differ and the board says so.** A bridge reports agents, background work and interruptions; an older one may report fewer. A section a server cannot fill is never drawn for it.
 - **Answers keep their paths.** An approval is the shared `PermissionAnswer`; the phone asks Face ID or the passcode first (`AgentsApprovalGate`), the desktops answer the way their notification does, with no gate; a question with a side channel is answered in place, and a Claude `AskUserQuestion` opens its chat, because `ChatViewModel.send` is its only road; a subagent is read inline, never opened as a chat of its own.
 - **Money is an estimate.** API-equivalent, marked as such, never a bill.
 

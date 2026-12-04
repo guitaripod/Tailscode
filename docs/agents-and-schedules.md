@@ -106,7 +106,7 @@ Google's CLI runs its own ACP server from 1.5.0 (`agy acp`), and that is what th
 - **The chat list** marks a schedule's conversation with a clock beside its title.
 - **The desktop's own "later"** (`QuickAskLater`) hands a question to its machine when the machine keeps schedules, and keeps it on the computer, as today and saying so, only for a machine that cannot (opencode).
 
-### 4.2 On the wire (claude-bridge and omp-bridge, the same shape)
+### 4.2 On the wire
 
 - `/status` gains `schedules: 1`.
 - `GET /schedules` → `[Schedule]`. `Schedule`: `id`, `text`, `title`, `model?`, `effort?`, `directory?`, `rule` (`{"kind":"once","at":ISO}` · `{"kind":"daily","hour","minute"}` · `{"kind":"weekdays","hour","minute"}` · `{"kind":"weekly","weekday","hour","minute"}` (1 = Sunday) · `{"kind":"hours","every","minute"}`), `timeZone` (the maker's), `next?`, `paused`, `thread` (`continue` · `fresh`), `quiet`, `sessionID?` (the continuing chat), `createdAt`, `createdBy?` (the device's name), `runs` (newest first, at most 30: `{id, scheduledFor, startedAt?, endedAt?, sessionID?, outcome: running|answered|quiet|failed|missed|caughtUp, missed, failure?}`).

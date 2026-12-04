@@ -16,7 +16,7 @@ if [[ "${HOSTNAME:-$(uname -n)}" != macbook* ]]; then
     rsync -az --delete "${RSYNC_EXCLUDES[@]}" ~/Dev/iOS/Tailscode/ macbook:Dev/iOS/Tailscode/
 fi
 
-ssh macbook "TAILSCODE_HOST=$(printf %q "${TAILSCODE_HOST:-}") TAILSCODE_PASSWORD=$(printf %q "${TAILSCODE_PASSWORD:-}") TAILSCODE_BACKEND=$(printf %q "${TAILSCODE_BACKEND:-claude}") LAUNCH=$LAUNCH bash -l" <<'REMOTE'
+ssh macbook "TAILSCODE_HOST=$(printf %q "${TAILSCODE_HOST:-}") TAILSCODE_PASSWORD=$(printf %q "${TAILSCODE_PASSWORD:-}") LAUNCH=$LAUNCH bash -l" <<'REMOTE'
 set -e
 cd ~/Dev/iOS/Tailscode
 xcodegen generate >/dev/null
@@ -35,7 +35,7 @@ fi
 if [ "$LAUNCH" = "yes" ]; then
     pkill -f "TailscodeMac.app/Contents/MacOS/TailscodeMac" 2>/dev/null || true
     open -n "$APP" --env TAILSCODE_HOST="$TAILSCODE_HOST" \
-        --env TAILSCODE_PASSWORD="$TAILSCODE_PASSWORD" --env TAILSCODE_BACKEND="$TAILSCODE_BACKEND"
+        --env TAILSCODE_PASSWORD="$TAILSCODE_PASSWORD"
     sleep 4
     pgrep -fl "TailscodeMac.app/Contents/MacOS/TailscodeMac" | head -1
 fi

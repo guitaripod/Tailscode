@@ -53,7 +53,7 @@ Free is the whole core with one server; **Pro** is a one-time $14.99 purchase fo
     ```
 
   The bridge runs Claude Code, hosts opencode, [Oh My Pi](https://github.com/can1357/oh-my-pi), Hermes and any ACP agent beside it, keeps schedules, and is what makes Live Activity pushes possible.
-- A machine still set up the older way keeps working: `opencode serve` (port 4096, opencode 1.18 or 2) and [omp-bridge](https://github.com/guitaripod/omp-bridge) (port 4099) are reached as before, and the app offers to move such a machine onto the bridge with its chats, pins and drafts.
+- A machine still set up the older way is moved, not left behind: where the app has a server saved for `opencode serve` or omp-bridge, it moves that machine onto the bridge with its chats, pins and drafts, in one press or none. The old server is never stopped, so a device still on an older version keeps working.
 - Optional: **ComfyUI** (port 8188) on the tailnet for image and video generation.
 
 ## Install
@@ -129,10 +129,9 @@ Exhaustiveness forces disclosure, not implementation — `.gap("later")` compile
 
 | Repo | What |
 |---|---|
-| [CodingAgentKit](https://github.com/guitaripod/CodingAgentKit) | The engine: Swift 6 package, Linux + Apple, one client over opencode 1.x/2.x, claude-bridge and omp-bridge, SSE streaming, `MessageReducer`, mockable backends, a CLI |
+| [CodingAgentKit](https://github.com/guitaripod/CodingAgentKit) | The engine: Swift 6 package, Linux + Apple, one client for claude-bridge and the agents it hosts, SSE streaming, `MessageReducer`, mockable backends, a CLI |
 | [claude-bridge](https://github.com/guitaripod/claude-bridge) | Exposes Claude Code (`claude -p` stream-json) as HTTP sessions with SSE, subagents, compaction, spend, analytics, git and APNs pushes |
 | [claude-bridge](https://github.com/guitaripod/claude-bridge) agents | Hermes, Antigravity, Gemini CLI, Codex and any ACP agent on the same port, and schedules the machine asks itself |
-| [omp-bridge](https://github.com/guitaripod/omp-bridge) | The same wire protocol over Oh My Pi, schedules included |
 | [voice-bridge](https://github.com/guitaripod/voice-bridge) | The voice gateway: Nemotron VoiceChat on your own NVIDIA GPU, used as an ear that transcribes live and dispatches to the agent |
 | [delegate](https://github.com/guitaripod/delegate) | The daemon that runs packets down a ladder of cheaper models |
 

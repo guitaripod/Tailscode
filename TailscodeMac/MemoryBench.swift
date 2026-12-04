@@ -71,7 +71,7 @@ enum MemoryBench {
 
     private static func bench(sessions: [String], settle: Double, hold: Double) async {
         guard ProcessInfo.processInfo.environment["TAILSCODE_HOST"] != nil, !sessions.isEmpty else {
-            print("memory: set TAILSCODE_HOST (and TAILSCODE_PASSWORD, TAILSCODE_BACKEND) and name the chats to open")
+            print("memory: set TAILSCODE_HOST (and TAILSCODE_PASSWORD) and name the chats to open")
             return
         }
         let listed = await ServerDirectory.shared.entries().entries

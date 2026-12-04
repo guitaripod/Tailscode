@@ -51,7 +51,7 @@ News, in the order it is decided (`ChatRowNews.reading`):
 
 ## What the agent said
 
-`lastWords` is one optional string on a listing row: the first sentence or so of the last answer of a turn that has closed, markdown stripped, cut at 200 characters. claude-bridge reads it from the transcript's tail when the file changes (the same pass that reads the model and whether the turn is closed), so a listing costs nothing more per request. omp-bridge 0.15.0 sends the same field from the conversation it holds in memory. It is absent while a turn is open and on a server that cannot say (opencode, an older bridge, an omp-bridge chat it has not opened since it started), where the row says "Finished". The Kit carries it as `AgentSession.lastWords`.
+`lastWords` is one optional string on a listing row: the first sentence or so of the last answer of a turn that has closed, markdown stripped, cut at 200 characters. claude-bridge reads it from the transcript's tail when the file changes (the same pass that reads the model and whether the turn is closed), so a listing costs nothing more per request. It is absent while a turn is open and on a server that cannot say (an older bridge), where the row says "Finished". The Kit carries it as `AgentSession.lastWords`.
 
 ## Sections
 

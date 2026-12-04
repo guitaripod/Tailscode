@@ -80,32 +80,31 @@ def specifier_shape(text: str):
     return sorted(re.sub(r"ll|l|hh|h", "", s) for s in found)
 
 
+def literals(text: str):
+    return {key for key in (unescape(match.group(1)) for match in LITERAL.finditer(text)) if key}
+
+
 def keys_since(rev: str):
-    diff = subprocess.run(
-        ["git", "-C", str(ROOT), "diff", "--unified=0", rev, "--", "*.swift"],
-        capture_output=True, text=True, check=True,
-    ).stdout
+    """The keys the changed Swift files use now and did not use at REV. Each file is read whole on
+    both sides, so a literal edited on a line of its own, under a `Localized.text(` that did not
+    change, counts as the new key it is."""
+    def git(*arguments):
+        return subprocess.run(["git", "-C", str(ROOT), *arguments], capture_output=True, text=True)
+
+    changed = [name for name in git("diff", "--name-only", rev, "--", "*.swift").stdout.splitlines() if name]
+    before = set()
+    for name in changed:
+        old = git("show", f"{rev}:{name}")
+        if old.returncode == 0:
+            before |= literals(old.stdout)
     keys = {}
-    for block in added_blocks(diff):
-        for match in LITERAL.finditer(block):
-            key = unescape(match.group(1))
-            if key:
-                keys[key] = rev
+    for name in changed:
+        path = ROOT / name
+        if not path.exists():
+            continue
+        for key in sorted(literals(path.read_text(encoding="utf-8", errors="replace")) - before):
+            keys.setdefault(key, name)
     return keys
-
-
-def added_blocks(diff: str):
-    """Each run of added lines as one text, so a call whose literal sits on the line after its
-    opening parenthesis is still read as one key."""
-    block = []
-    for line in diff.splitlines():
-        if line.startswith("+") and not line.startswith("+++"):
-            block.append(line[1:])
-        elif block:
-            yield "\n".join(block)
-            block = []
-    if block:
-        yield "\n".join(block)
 
 
 def check(strict: bool, since: str = None):

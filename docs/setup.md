@@ -183,8 +183,9 @@ door; it writes no sentence of its own, so the three clients cannot drift.
 - **No password in the command.** The bridge admits a node signed into the machine's own Tailscale
   account (`BRIDGE_TAILNET_AUTH=same-user`), so first run shows no password field until a server
   says it wants one. For any other device the installer mints a password itself and prints it
-  inside the pairing link and the code. A server of an agent's own that somebody still runs
-  (`opencode serve`, omp-bridge) is reached with its password exactly as before.
+  inside the pairing link and the code. A server of an agent's own that somebody saved
+  (`opencode serve`, omp-bridge) is never connected to: its entry shows the move to the one
+  server (`docs/one-bridge.md`).
 - **The agents are read, not asked for.** After the save the Connected row says "Reading which
   agents it runs", then names each agent the bridge found beside Claude Code, in its own colour,
   and adds them. An agent that wants a key or a sign-in says so there and is set up from the

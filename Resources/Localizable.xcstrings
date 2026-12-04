@@ -4647,208 +4647,6 @@
         }
       }
     },
-    "%@ is reachable, but not an opencode, claude-bridge, or omp-bridge server.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ ist erreichbar, aber kein opencode-, claude-bridge- oder omp-bridge-Server."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ is reachable, but not an opencode, claude-bridge, or omp-bridge server."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se puede acceder a %1$@, pero no es un servidor de opencode, de claude-bridge ni de omp-bridge."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ est joignable, mais ce n’est pas un serveur opencode, claude-bridge ou omp-bridge."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ è raggiungibile, ma non è un server opencode, claude-bridge o omp-bridge."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ には到達できますが、opencode、claude-bridge または omp-bridge のサーバではありません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@에 연결할 수 있지만 opencode, claude-bridge 또는 omp-bridge 서버가 아닙니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ está acessível, mas não é um servidor opencode, claude-bridge ou omp-bridge."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "可以访问 %1$@，但它不是 opencode、claude-bridge 或 omp-bridge 服务器。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "可以連線到 %1$@，但它不是 opencode、claude-bridge 或 omp-bridge 伺服器。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ jest dostępny, ale to nie jest serwer opencode, claude-bridge ani omp-bridge."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ kan nås, men er ikke en opencode-, claude-bridge- eller omp-bridge-server."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ on tavoitettavissa, mutta ei ole opencode-, claude-bridge- tai omp-bridge-palvelin."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ svarar, en er ekki opencode-, claude-bridge- eða omp-bridge-netþjónn."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ kan nås, men er ikke en opencode-, claude-bridge- eller omp-bridge-server."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ svarar, men är inte en opencode-, claude-bridge- eller omp-bridge-server."
-          }
-        }
-      }
-    },
-    "%@ is restarting with its new setup.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ startet mit seiner neuen Einrichtung neu."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ is restarting with its new setup."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ se está reiniciando con su nueva configuración."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ redémarre avec sa nouvelle configuration."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ si sta riavviando con la nuova configurazione."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ が新しい設定で再起動しています。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@이(가) 새 설정으로 재시동하고 있습니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ está reiniciando com a nova configuração."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 正在以新设置重新启动。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 正在以新設定重新開機。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ uruchamia się ponownie z nową konfiguracją."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ genstarter med sin nye opsætning."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ käynnistyy uudelleen uudella asetuksellaan."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ endurræsist með nýju uppsetningunni sinni."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ starter på nytt med det nye oppsettet."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ startar om med sin nya konfiguration."
-          }
-        }
-      }
-    },
     "%@ is restarting — back in a few seconds": {
       "extractionState": "manual",
       "localizations": {
@@ -77646,107 +77444,6 @@
         }
       }
     },
-    "Enter a valid URL like http://100.x.y.z:4096": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gib eine gültige URL ein, z. B. http://100.x.y.z:4096"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter a valid URL like http://100.x.y.z:4096"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Introduce una URL válida como http://100.x.y.z:4096"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saisissez une URL valide, par exemple http://100.x.y.z:4096"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inserisci un URL valido come http://100.x.y.z:4096"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "http://100.x.y.z:4096 のような有効な URL を入力してください"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "http://100.x.y.z:4096 형식의 올바른 URL을 입력하세요"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Digite uma URL válida como http://100.x.y.z:4096"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请输入有效的 URL，例如 http://100.x.y.z:4096"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "請輸入有效的 URL，例如 http://100.x.y.z:4096"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wpisz prawidłowy adres URL, np. http://100.x.y.z:4096"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Indtast en gyldig URL, f.eks. http://100.x.y.z:4096"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Syötä kelvollinen URL-osoite, esim. http://100.x.y.z:4096"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Settu inn gilda vefslóð, til dæmis http://100.x.y.z:4096"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skriv inn en gyldig URL, for eksempel http://100.x.y.z:4096"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ange en giltig URL, till exempel http://100.x.y.z:4096"
-          }
-        }
-      }
-    },
     "Enter path…": {
       "extractionState": "manual",
       "localizations": {
@@ -83436,107 +83133,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mål nått – %@"
-          }
-        }
-      }
-    },
-    "Good news: something is answering at %@. Enter the password it was started with — BRIDGE_PASSWORD for claude-bridge and omp-bridge, OPENCODE_SERVER_PASSWORD for opencode 2, or the one opencode printed when it started.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Good news: something is answering at %@. Enter the password it was started with — BRIDGE_PASSWORD for claude-bridge and omp-bridge, OPENCODE_SERVER_PASSWORD for opencode 2, or the one opencode printed when it started."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gute Nachricht: Unter %@ antwortet etwas. Gib das Passwort ein, mit dem es gestartet wurde – BRIDGE_PASSWORD bei claude-bridge und omp-bridge, OPENCODE_SERVER_PASSWORD bei opencode 2, oder das Passwort, das opencode beim Start ausgegeben hat."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buenas noticias: algo responde en %@. Introduce la contraseña con la que se inició: BRIDGE_PASSWORD en claude-bridge y omp-bridge, OPENCODE_SERVER_PASSWORD en opencode 2, o la que opencode mostró al iniciarse."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bonne nouvelle : quelque chose répond à %@. Saisissez le mot de passe avec lequel il a été démarré — BRIDGE_PASSWORD pour claude-bridge et omp-bridge, OPENCODE_SERVER_PASSWORD pour opencode 2, ou celui affiché par opencode à son démarrage."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buone notizie: qualcosa risponde su %@. Inserisci la password con cui è stato avviato — BRIDGE_PASSWORD per claude-bridge e omp-bridge, OPENCODE_SERVER_PASSWORD per opencode 2, oppure quella stampata da opencode all’avvio."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "幸い、%@ で何かが応答しています。起動時に指定したパスワードを入力してください。claude-bridge と omp-bridge なら BRIDGE_PASSWORD、opencode 2 なら OPENCODE_SERVER_PASSWORD、それ以外は opencode が起動時に表示したパスワードです。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "좋은 소식입니다. %@에서 무언가 응답하고 있습니다. 실행할 때 지정한 암호를 입력하세요 — claude-bridge와 omp-bridge에서는 BRIDGE_PASSWORD, opencode 2에서는 OPENCODE_SERVER_PASSWORD, 그 외에는 opencode가 시작할 때 출력한 암호입니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Boa notícia: algo está respondendo em %@. Digite a senha com que ele foi iniciado — BRIDGE_PASSWORD no claude-bridge e no omp-bridge, OPENCODE_SERVER_PASSWORD no opencode 2, ou a que o opencode exibiu ao iniciar."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "好消息：%@ 上有程序在响应。请输入它启动时使用的密码 — claude-bridge 和 omp-bridge 是 BRIDGE_PASSWORD，opencode 2 是 OPENCODE_SERVER_PASSWORD，其他情况则是 opencode 启动时打印的密码。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "好消息：%@ 上有東西在回應。請輸入它啟動時使用的密碼 — claude-bridge 和 omp-bridge 是 BRIDGE_PASSWORD，opencode 2 是 OPENCODE_SERVER_PASSWORD，其餘情況則是 opencode 啟動時顯示的密碼。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dobra wiadomość: coś odpowiada pod adresem %@. Wpisz hasło, z którym zostało uruchomione — BRIDGE_PASSWORD dla claude-bridge i omp-bridge, OPENCODE_SERVER_PASSWORD dla opencode 2, albo to, które opencode wypisało przy starcie."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gode nyheder: noget svarer på %@. Indtast den adgangskode, det blev startet med – BRIDGE_PASSWORD for claude-bridge og omp-bridge, OPENCODE_SERVER_PASSWORD for opencode 2, eller den, opencode udskrev, da den startede."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hyvä uutinen: jokin vastaa osoitteessa %@. Anna salasana, jolla se käynnistettiin – BRIDGE_PASSWORD claude-bridgelle ja omp-bridgelle, OPENCODE_SERVER_PASSWORD opencode 2:lle tai salasana, jonka opencode tulosti käynnistyessään."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Góðu fréttirnar: eitthvað svarar á %@. Sláðu inn lykilorðið sem það var ræst með – BRIDGE_PASSWORD fyrir claude-bridge og omp-bridge, OPENCODE_SERVER_PASSWORD fyrir opencode 2, eða lykilorðið sem opencode birti þegar það var ræst."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gode nyheter: noe svarer på %@. Skriv inn passordet det ble startet med: BRIDGE_PASSWORD for claude-bridge og omp-bridge, OPENCODE_SERVER_PASSWORD for opencode 2, eller passordet opencode skrev ut ved oppstart."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Goda nyheter: något svarar på %@. Ange lösenordet som det startades med – BRIDGE_PASSWORD för claude-bridge och omp-bridge, OPENCODE_SERVER_PASSWORD för opencode 2, eller lösenordet som opencode skrev ut när den startade."
           }
         }
       }
@@ -120304,107 +119900,6 @@
         }
       }
     },
-    "No opencode, Claude Code, or Oh My Pi servers found.\nMake sure the servers are running and listening on ports 4096/4098/4099.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keine opencode-, Claude-Code- oder Oh-My-Pi-Server gefunden.\nStelle sicher, dass die Server laufen und auf Port 4096/4098/4099 lauschen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No opencode, Claude Code, or Oh My Pi servers found.\nMake sure the servers are running and listening on ports 4096/4098/4099."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se encontraron servidores de opencode, Claude Code ni Oh My Pi.\nAsegúrate de que los servidores estén activos y escuchando en los puertos 4096/4098/4099."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun serveur opencode, Claude Code ou Oh My Pi trouvé.\nVérifiez que les serveurs tournent et écoutent sur les ports 4096/4098/4099."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nessun server opencode, Claude Code o Oh My Pi trovato.\nAssicurati che i server siano in esecuzione e in ascolto sulle porte 4096/4098/4099."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode、Claude Code または Oh My Pi のサーバが見つかりません。\nサーバが起動し、ポート 4096/4098/4099 で待ち受けているか確認してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode, Claude Code 또는 Oh My Pi 서버를 찾지 못했습니다.\n서버가 실행 중이며 4096/4098/4099 포트에서 대기하는지 확인하세요."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nenhum servidor opencode, Claude Code ou Oh My Pi encontrado.\nVerifique se os servidores estão rodando e escutando nas portas 4096/4098/4099."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未找到 opencode、Claude Code 或 Oh My Pi 服务器。\n请确认服务器正在运行并监听 4096/4098/4099 端口。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "找不到 opencode、Claude Code 或 Oh My Pi 伺服器。\n請確認伺服器正在執行並監聽 4096/4098/4099 連接埠。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nie znaleziono serwerów opencode, Claude Code ani Oh My Pi.\nUpewnij się, że serwery działają i nasłuchują na portach 4096/4098/4099."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ingen opencode-, Claude Code- eller Oh My Pi-servere fundet.\nSørg for, at serverne kører og lytter på portene 4096/4098/4099."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ei löytynyt yhtään opencode-, Claude Code- tai Oh My Pi -palvelinta.\nVarmista, että palvelimet ovat käynnissä ja kuuntelevat portteja 4096/4098/4099."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Engir netþjónar opencode, Claude Code eða Oh My Pi fundust.\nGakktu úr skugga um að netþjónarnir séu í gangi og hlusti á gáttum 4096/4098/4099."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fant ingen opencode-, Claude Code- eller Oh My Pi-servere.\nSjekk at serverne kjører og lytter på portene 4096/4098/4099."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inga opencode-, Claude Code- eller Oh My Pi-servrar hittades.\nKontrollera att servrarna körs och lyssnar på portarna 4096/4098/4099."
-          }
-        }
-      }
-    },
     "No previous purchase found for this Apple ID.": {
       "extractionState": "manual",
       "localizations": {
@@ -129427,107 +128922,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nåbar"
-          }
-        }
-      }
-    },
-    "Reachable, but not an opencode, claude-bridge, or omp-bridge server.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erreichbar, aber kein opencode-, claude-bridge- oder omp-bridge-Server."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reachable, but not an opencode, claude-bridge, or omp-bridge server."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Accesible, pero no es un servidor de opencode, de claude-bridge ni de omp-bridge."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Joignable, mais ce n’est pas un serveur opencode, claude-bridge ou omp-bridge."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Raggiungibile, ma non è un server opencode, claude-bridge o omp-bridge."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "到達できますが、opencode、claude-bridge または omp-bridge のサーバではありません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "연결은 되지만 opencode, claude-bridge 또는 omp-bridge 서버가 아닙니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Acessível, mas não é um servidor opencode, claude-bridge ou omp-bridge."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "可以访问，但不是 opencode、claude-bridge 或 omp-bridge 服务器。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "可以連線，但不是 opencode、claude-bridge 或 omp-bridge 伺服器。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dostępny, ale to nie jest serwer opencode, claude-bridge ani omp-bridge."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kan nås, men ikke en opencode-, claude-bridge- eller omp-bridge-server."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tavoitettavissa, mutta ei opencode-, claude-bridge- tai omp-bridge-palvelin."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hægt að ná sambandi, en ekki netþjónn fyrir opencode, claude-bridge eða omp-bridge."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kan nås, men er ikke en opencode-, claude-bridge- eller omp-bridge-server."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nåbar, men inte en opencode-, claude-bridge- eller omp-bridge-server."
           }
         }
       }
@@ -143352,107 +142746,6 @@
         }
       }
     },
-    "Tailscale is up, so the agent processes are the likely problem. Check that opencode, claude-bridge, or omp-bridge is still running.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscale läuft, also liegt es wahrscheinlich an den Agent-Prozessen. Prüfe, ob opencode, claude-bridge oder omp-bridge noch läuft."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscale is up, so the agent processes are the likely problem. Check that opencode, claude-bridge, or omp-bridge is still running."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscale funciona, así que el problema seguramente esté en los procesos del agente. Comprueba que opencode, claude-bridge u omp-bridge sigan en marcha."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscale fonctionne : le problème vient probablement des processus de l’agent. Vérifiez qu’opencode, claude-bridge ou omp-bridge tourne toujours."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscale è attivo, quindi il problema è probabilmente nei processi dell’agente. Verifica che opencode, claude-bridge o omp-bridge siano ancora in esecuzione."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscale は稼働しているので、原因はエージェントのプロセスの可能性が高いです。opencode、claude-bridge または omp-bridge がまだ動いているか確認してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscale는 정상이므로 에이전트 프로세스가 원인일 가능성이 큽니다. opencode, claude-bridge 또는 omp-bridge가 아직 실행 중인지 확인하세요."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Tailscale está no ar, então o problema provavelmente está nos processos do agente. Verifique se o opencode, o claude-bridge ou o omp-bridge ainda estão rodando."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscale 正常，问题很可能出在智能体进程上。请检查 opencode、claude-bridge 或 omp-bridge 是否仍在运行。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscale 正常，問題很可能出在代理程式上。請檢查 opencode、claude-bridge 或 omp-bridge 是否仍在執行。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscale działa, więc problem prawdopodobnie leży w procesach agenta. Sprawdź, czy opencode, claude-bridge lub omp-bridge nadal działa."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscale er oppe, så agentprocesserne er sandsynligvis problemet. Tjek, at opencode, claude-bridge eller omp-bridge stadig kører."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscale on käynnissä, joten agenttiprosessit ovat todennäköisin ongelma. Tarkista, että opencode, claude-bridge tai omp-bridge on yhä käynnissä."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscale er í gangi, svo líklega eru það agent-ferlarnir sem valda vandanum. Athugaðu hvort opencode, claude-bridge eða omp-bridge er enn í gangi."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscale er oppe, så agentprosessene er sannsynligvis problemet. Sjekk at opencode, claude-bridge eller omp-bridge fortsatt kjører."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscale är igång, så agentprocesserna är troligen problemet. Kontrollera att opencode, claude-bridge eller omp-bridge fortfarande körs."
-          }
-        }
-      }
-    },
     "Tailscale looks disconnected": {
       "extractionState": "manual",
       "localizations": {
@@ -150620,107 +149913,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Den sparade adressen och lösenordet försvinner. Konversationerna stannar kvar på servern."
-          }
-        }
-      }
-    },
-    "The server answered, so the address is right. claude-bridge and omp-bridge want the password you passed as BRIDGE_PASSWORD; opencode 2 always has one — OPENCODE_SERVER_PASSWORD, or the one it printed when it started — and opencode 1 needs none unless you set one.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The server answered, so the address is right. claude-bridge and omp-bridge want the password you passed as BRIDGE_PASSWORD; opencode 2 always has one — OPENCODE_SERVER_PASSWORD, or the one it printed when it started — and opencode 1 needs none unless you set one."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Server hat geantwortet, die Adresse stimmt also. claude-bridge und omp-bridge wollen das Passwort, das du als BRIDGE_PASSWORD übergeben hast; opencode 2 hat immer eins – OPENCODE_SERVER_PASSWORD, oder das, das beim Start ausgegeben wurde – und opencode 1 braucht keins, außer du hast eins gesetzt."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servidor respondió, así que la dirección es correcta. claude-bridge y omp-bridge piden la contraseña que pasaste como BRIDGE_PASSWORD; opencode 2 siempre tiene una: OPENCODE_SERVER_PASSWORD, o la que mostró al iniciarse; y opencode 1 no necesita ninguna salvo que la hayas configurado."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le serveur a répondu, donc l’adresse est bonne. claude-bridge et omp-bridge attendent le mot de passe passé dans BRIDGE_PASSWORD ; opencode 2 en a toujours un : OPENCODE_SERVER_PASSWORD, ou celui qu’il a affiché au démarrage ; et opencode 1 n’en a pas besoin, sauf si vous en avez défini un."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il server ha risposto, quindi l’indirizzo è corretto. claude-bridge e omp-bridge vogliono la password che hai passato come BRIDGE_PASSWORD; opencode 2 ne ha sempre una: OPENCODE_SERVER_PASSWORD, oppure quella stampata all’avvio; e opencode 1 non ne richiede nessuna, a meno che tu non l’abbia impostata."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サーバが応答したので、アドレスは正しいです。claude-bridge と omp-bridge には BRIDGE_PASSWORD に渡したパスワードが必要です。opencode 2 には常にパスワードがあります — OPENCODE_SERVER_PASSWORD か、起動時に表示されたものです — opencode 1 は自分で設定していなければ不要です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "서버가 응답했으므로 주소는 맞습니다. claude-bridge와 omp-bridge는 BRIDGE_PASSWORD로 전달한 암호를 요구하고, opencode 2는 항상 암호가 있습니다 — OPENCODE_SERVER_PASSWORD이거나 시작할 때 출력된 것입니다 — opencode 1은 따로 설정하지 않았다면 암호가 필요 없습니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O servidor respondeu, então o endereço está certo. O claude-bridge e o omp-bridge querem a senha que você passou em BRIDGE_PASSWORD; o opencode 2 sempre tem uma — OPENCODE_SERVER_PASSWORD, ou a que ele imprimiu ao iniciar — e o opencode 1 não precisa de nenhuma, a menos que você defina uma."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "服务器有响应，说明地址没错。claude-bridge 和 omp-bridge 需要你通过 BRIDGE_PASSWORD 传入的密码；opencode 2 总是有密码——OPENCODE_SERVER_PASSWORD，或者它启动时打印的那个——opencode 1 除非你设置过，否则不需要密码。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "伺服器有回應，所以位址是對的。claude-bridge 和 omp-bridge 需要你以 BRIDGE_PASSWORD 傳入的密碼；opencode 2 一定有密碼——OPENCODE_SERVER_PASSWORD，或它啟動時印出的那組——opencode 1 除非你自己設定，否則不需要密碼。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Serwer odpowiedział, więc adres jest poprawny. claude-bridge i omp-bridge oczekują hasła przekazanego jako BRIDGE_PASSWORD; opencode 2 zawsze je ma — OPENCODE_SERVER_PASSWORD albo to wypisane przy starcie — a opencode 1 nie potrzebuje żadnego, chyba że je ustawiono."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Serveren svarede, så adressen er rigtig. claude-bridge og omp-bridge vil have den adgangskode, du angav som BRIDGE_PASSWORD; opencode 2 har altid en – OPENCODE_SERVER_PASSWORD, eller den, der blev udskrevet ved start – og opencode 1 behøver ingen, medmindre du har sat en."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Palvelin vastasi, joten osoite on oikein. claude-bridge ja omp-bridge vaativat salasanan, jonka annoit BRIDGE_PASSWORD-muuttujana. opencode 2 vaatii aina salasanan – OPENCODE_SERVER_PASSWORD tai se, jonka se tulosti käynnistyessään – kun taas opencode 1 ei tarvitse sellaista, ellet ole asettanut sitä itse."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Netþjónninn svaraði, svo vistfangið er rétt. claude-bridge og omp-bridge vilja lykilorðið sem þú settir sem BRIDGE_PASSWORD; opencode 2 er alltaf með eitt – OPENCODE_SERVER_PASSWORD, eða það sem var prentað þegar hann ræsti – og opencode 1 þarf ekkert nema þú hafir sett eitt."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Serveren svarte, så adressen stemmer. claude-bridge og omp-bridge vil ha passordet du satte som BRIDGE_PASSWORD. opencode 2 har alltid ett (OPENCODE_SERVER_PASSWORD, eller det den skrev ut da den startet), og opencode 1 trenger ingen med mindre du har satt en."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Servern svarade, så adressen stämmer. claude-bridge och omp-bridge vill ha lösenordet du angav som BRIDGE_PASSWORD. opencode 2 har alltid ett (OPENCODE_SERVER_PASSWORD eller det som skrevs ut när den startade), och opencode 1 behöver inget om du inte har satt ett."
           }
         }
       }
@@ -173958,107 +173150,6 @@
         }
       }
     },
-    "omp-bridge always needs a password — the one in the command above.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "omp-bridge always needs a password — the one in the command above."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "omp-bridge braucht immer ein Passwort – das aus dem Befehl oben."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "omp-bridge siempre necesita una contraseña: la del comando de arriba."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "omp-bridge exige toujours un mot de passe — celui de la commande ci-dessus."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "omp-bridge richiede sempre una password — quella nel comando qui sopra."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "omp-bridge には必ずパスワードが必要です。上のコマンドで指定したものです。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "omp-bridge에는 항상 암호가 필요합니다 — 위 명령에 있는 그 암호입니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O omp-bridge sempre precisa de uma senha — a do comando acima."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "omp-bridge 始终需要密码 — 就是上面命令中的那个。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "omp-bridge 一律需要密碼 — 就是上面命令中的那一組。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "omp-bridge zawsze wymaga hasła — tego z polecenia powyżej."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "omp-bridge kræver altid en adgangskode – den fra kommandoen ovenfor."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "omp-bridge tarvitsee aina salasanan: sen, joka on yllä olevassa komennossa."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "omp-bridge þarf alltaf lykilorð – það sem er í skipuninni hér fyrir ofan."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "omp-bridge krever alltid et passord – det i kommandoen over."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "omp-bridge behöver alltid ett lösenord – det i kommandot ovan."
-          }
-        }
-      }
-    },
     "claude-bridge fronts your logged-in Claude Code CLI. Build it once, then run it with a password.": {
       "extractionState": "manual",
       "localizations": {
@@ -182097,208 +181188,6 @@
         }
       }
     },
-    "Oh My Pi server": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi server"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh-My-Pi-Server"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Servidor Oh My Pi"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Serveur Oh My Pi"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Server Oh My Pi"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi サーバ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi 서버"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Servidor Oh My Pi"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi 服务器"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi 伺服器"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Serwer Oh My Pi"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi-server"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi -palvelin"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi netþjónn"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi-server"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi-server"
-          }
-        }
-      }
-    },
-    "opencode server": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode server"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode-Server"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Servidor opencode"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Serveur opencode"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Server opencode"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode サーバ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 서버"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Servidor opencode"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 服务器"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 伺服器"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Serwer opencode"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode-server"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode-palvelin"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode netþjónn"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode-server"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode-server"
-          }
-        }
-      }
-    },
     "Claude Code server": {
       "extractionState": "manual",
       "localizations": {
@@ -182396,309 +181285,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code-server"
-          }
-        }
-      }
-    },
-    "Oh My Pi lists the providers its own configuration reaches. A model missing here is missing from that machine's setup.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi lists the providers its own configuration reaches. A model missing here is missing from that machine's setup."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi zeigt die Anbieter, die seine eigene Konfiguration erreicht. Ein Modell, das hier fehlt, fehlt in der Einrichtung dieses Rechners."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi muestra los proveedores a los que llega su propia configuración. Un modelo que falte aquí falta en la configuración de esa máquina."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi liste les fournisseurs que sa propre configuration atteint. Un modèle absent ici est absent de la configuration de cette machine."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi elenca i provider raggiunti dalla sua configurazione. Un modello assente qui è assente dalla configurazione di quella macchina."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi は自身の設定から到達できるプロバイダを一覧します。ここにないモデルは、そのマシンの設定にないということです。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi는 자체 설정이 닿는 제공자를 나열합니다. 여기에 없는 모델은 그 컴퓨터의 설정에 없는 것입니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Oh My Pi lista os provedores que a própria configuração dele alcança. Um modelo que falta aqui falta na configuração daquela máquina."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi 列出其自身配置能触达的提供方。这里缺少的模型，是那台电脑的配置里没有。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi 會列出其自身設定能觸及的提供者。這裡沒有的模型，就是那台電腦的設定裡沒有。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi wyświetla dostawców, do których dociera jego własna konfiguracja. Model, którego tu brakuje, brakuje w konfiguracji tego komputera."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi viser de udbydere, som dens egen konfiguration når. En model, der mangler her, mangler i opsætningen på den computer."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi listaa palveluntarjoajat, joihin sen oma asetus yltää. Jos malli puuttuu täältä, se puuttuu myös sen tietokoneen asetuksista."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi sýnir veitendurna sem eigin stillingar ná til. Líkan sem vantar hér vantar í uppsetningu þeirrar tölvu."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi viser leverandørene som oppsettet selv når frem til. En modell som mangler her, mangler i oppsettet på maskinen."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oh My Pi visar leverantörerna som dess egen konfiguration når. En modell som saknas här saknas i den datorns installation."
-          }
-        }
-      }
-    },
-    "opencode 2 always needs a password — the one in the command above. opencode 1 needs one only if you set it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 2 braucht immer ein Passwort – das aus dem Befehl oben. opencode 1 braucht eines nur, wenn du eines festgelegt hast."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 2 always needs a password — the one in the command above. opencode 1 needs one only if you set it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 2 siempre necesita una contraseña: la del comando de arriba. opencode 1 solo la necesita si has configurado una."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 2 exige toujours un mot de passe — celui de la commande ci-dessus. opencode 1 n’en a besoin que si vous en avez défini un."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 2 richiede sempre una password — quella nel comando qui sopra. opencode 1 la richiede solo se ne hai impostata una."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 2 には必ずパスワードが必要です。上のコマンドで指定したものです。opencode 1 は設定した場合のみ必要です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 2에는 항상 암호가 필요합니다 — 위 명령에 있는 그 암호입니다. opencode 1은 설정한 경우에만 필요합니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O opencode 2 sempre precisa de uma senha — a do comando acima. O opencode 1 só precisa se você tiver definido uma."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 2 始终需要密码 — 就是上面命令中的那个。opencode 1 只有在你设置过密码时才需要。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 2 一律需要密碼 — 就是上面命令中的那一組。opencode 1 只有在你設定過密碼時才需要。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 2 zawsze wymaga hasła — tego z polecenia powyżej. opencode 1 wymaga go tylko, jeśli je ustawiono."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 2 kræver altid en adgangskode – den fra kommandoen ovenfor. opencode 1 kræver kun en, hvis du har angivet en."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 2 tarvitsee aina salasanan: sen, joka on yllä olevassa komennossa. opencode 1 tarvitsee sellaisen vain, jos asetit sen."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 2 þarf alltaf lykilorð – það sem er í skipuninni hér fyrir ofan. opencode 1 þarf það aðeins ef þú stillir það."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 2 krever alltid et passord – det i kommandoen over. opencode 1 krever bare ett hvis du har satt et."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 2 behöver alltid ett lösenord – det i kommandot ovan. opencode 1 behöver bara ett om du har angett ett."
-          }
-        }
-      }
-    },
-    "claude-bridge, omp-bridge and opencode 2 always want one — BRIDGE_PASSWORD, OMP_PASSWORD, OPENCODE_SERVER_PASSWORD or the one opencode printed when it started. opencode 1 only if you set one.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge, omp-bridge und opencode 2 wollen immer eins – BRIDGE_PASSWORD, OMP_PASSWORD, OPENCODE_SERVER_PASSWORD oder das, das opencode beim Start ausgegeben hat. opencode 1 nur, wenn du eins gesetzt hast."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge, omp-bridge and opencode 2 always want one — BRIDGE_PASSWORD, OMP_PASSWORD, OPENCODE_SERVER_PASSWORD or the one opencode printed when it started. opencode 1 only if you set one."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge, omp-bridge y opencode 2 siempre piden una: BRIDGE_PASSWORD, OMP_PASSWORD, OPENCODE_SERVER_PASSWORD o la que opencode mostró al iniciarse. opencode 1 solo si has configurado una."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge, omp-bridge et opencode 2 en veulent toujours un — BRIDGE_PASSWORD, OMP_PASSWORD, OPENCODE_SERVER_PASSWORD ou celui affiché par opencode à son démarrage. opencode 1 seulement si vous en avez défini un."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge, omp-bridge e opencode 2 ne vogliono sempre una — BRIDGE_PASSWORD, OMP_PASSWORD, OPENCODE_SERVER_PASSWORD oppure quella stampata da opencode all’avvio. opencode 1 solo se ne hai impostata una."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge、omp-bridge、opencode 2 には常にパスワードが必要です — BRIDGE_PASSWORD、OMP_PASSWORD、OPENCODE_SERVER_PASSWORD、または opencode が起動時に表示したパスワードです。opencode 1 は自分で設定した場合のみ必要です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge, omp-bridge, opencode 2는 항상 암호를 요구합니다 — BRIDGE_PASSWORD, OMP_PASSWORD, OPENCODE_SERVER_PASSWORD, 또는 opencode가 시작할 때 출력한 암호입니다. opencode 1은 설정한 경우에만 필요합니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge, omp-bridge e opencode 2 sempre querem uma — BRIDGE_PASSWORD, OMP_PASSWORD, OPENCODE_SERVER_PASSWORD ou a que o opencode exibiu ao iniciar. opencode 1 só se você tiver definido uma."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge、omp-bridge 和 opencode 2 始终需要密码 — BRIDGE_PASSWORD、OMP_PASSWORD、OPENCODE_SERVER_PASSWORD，或者 opencode 启动时打印的那个。opencode 1 只有在你设置过时才需要。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge、omp-bridge 和 opencode 2 一律需要密碼 — BRIDGE_PASSWORD、OMP_PASSWORD、OPENCODE_SERVER_PASSWORD，或 opencode 啟動時顯示的那組。opencode 1 只有在你自行設定時才需要。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge, omp-bridge i opencode 2 zawsze go oczekują — BRIDGE_PASSWORD, OMP_PASSWORD, OPENCODE_SERVER_PASSWORD albo tego, który opencode wypisał przy starcie. opencode 1 tylko, jeśli je ustawiono."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge, omp-bridge og opencode 2 kræver altid en – BRIDGE_PASSWORD, OMP_PASSWORD, OPENCODE_SERVER_PASSWORD eller den, som opencode udskrev, da den startede. opencode 1 kræver kun en, hvis du har angivet en."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge, omp-bridge ja opencode 2 vaativat aina salasanan: BRIDGE_PASSWORD, OMP_PASSWORD, OPENCODE_SERVER_PASSWORD tai sen, jonka opencode tulosti käynnistyessään. opencode 1 vain, jos asetit sellaisen."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge, omp-bridge og opencode 2 vilja alltaf eitt – BRIDGE_PASSWORD, OMP_PASSWORD, OPENCODE_SERVER_PASSWORD eða það sem opencode prentaði þegar það ræstist. opencode 1 aðeins ef þú stillir eitt."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge, omp-bridge og opencode 2 vil alltid ha ett – BRIDGE_PASSWORD, OMP_PASSWORD, OPENCODE_SERVER_PASSWORD, eller det opencode skrev ut da den startet. opencode 1 bare hvis du har satt ett."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge, omp-bridge och opencode 2 behöver alltid ett – BRIDGE_PASSWORD, OMP_PASSWORD, OPENCODE_SERVER_PASSWORD eller det som opencode skrev ut när den startade. opencode 1 behöver bara ett om du har angett ett."
           }
         }
       }
@@ -282427,309 +281013,6 @@
         }
       }
     },
-    "Claude Code, through claude-bridge": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code, über claude-bridge"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code, through claude-bridge"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code, a través de claude-bridge"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code, via claude-bridge"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code, tramite claude-bridge"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge 経由の Claude Code"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude-bridge를 통한 Claude Code"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code, via claude-bridge"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code，通过 claude-bridge"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code，透過 claude-bridge"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code, przez claude-bridge"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code, via claude-bridge"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code, claude-bridgen kautta"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code, um claude-bridge"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code, via claude-bridge"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code, via claude-bridge"
-          }
-        }
-      }
-    },
-    "opencode lists every provider configured on that machine — its opencode.json, the keys in its environment, and any local runtime it found — and every model each of them offers. A model missing here is missing from that machine's configuration, not from Tailscode.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode listet jeden auf diesem Rechner konfigurierten Anbieter – seine opencode.json, die Schlüssel in seiner Umgebung und jede gefundene lokale Laufzeitumgebung – sowie jedes Modell, das jeder von ihnen anbietet. Fehlt hier ein Modell, fehlt es in der Konfiguration dieses Rechners, nicht in Tailscode."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode lists every provider configured on that machine — its opencode.json, the keys in its environment, and any local runtime it found — and every model each of them offers. A model missing here is missing from that machine's configuration, not from Tailscode."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode lista todos los proveedores configurados en esa máquina —su opencode.json, las claves en su entorno y cualquier runtime local que haya encontrado— y todos los modelos que cada uno ofrece. Si falta un modelo aquí, falta en la configuración de esa máquina, no en Tailscode."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode liste tous les fournisseurs configurés sur cette machine — son opencode.json, les clés de son environnement, et tout runtime local trouvé — ainsi que chaque modèle que chacun propose. Un modèle absent ici manque dans la configuration de cette machine, pas dans Tailscode."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode elenca ogni fornitore configurato su quella macchina — il suo opencode.json, le chiavi nel suo ambiente e qualsiasi runtime locale trovato — e ogni modello offerto da ciascuno di essi. Un modello mancante qui manca dalla configurazione di quella macchina, non da Tailscode."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode は、そのマシン上で設定されているすべてのプロバイダ（opencode.json、環境変数内のキー、見つかったローカルランタイム）と、それぞれが提供するすべてのモデルを一覧にします。ここにないモデルは、そのマシンの設定に無いのであって、Tailscode にないわけではありません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode는 해당 컴퓨터에 설정된 모든 제공자(opencode.json, 환경 변수의 키, 발견된 모든 로컬 런타임)와 그 각각이 제공하는 모든 모델을 나열합니다. 여기에 없는 모델은 그 컴퓨터의 설정에 없는 것이지, Tailscode에 없는 것이 아닙니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O opencode lista todo provedor configurado naquela máquina — seu opencode.json, as chaves no ambiente dela e qualquer runtime local encontrado — e todo modelo que cada um deles oferece. Um modelo que falte aqui está faltando na configuração daquela máquina, não no Tailscode."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 会列出那台机器上配置的每一个提供方——它的 opencode.json、环境变量中的密钥，以及找到的任何本地运行时——以及它们各自提供的每一个模型。这里缺少的模型，是缺在那台机器的配置里，而不是缺在 Tailscode 里。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 會列出那台機器上設定的每一個供應商——它的 opencode.json、環境變數中的金鑰，以及找到的任何本機執行環境——以及它們各自提供的每一個模型。這裡缺少的模型，是缺在那台機器的設定裡，而不是缺在 Tailscode 裡。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode wymienia każdego dostawcę skonfigurowanego na tym komputerze — jego opencode.json, klucze w jego środowisku i każdy znaleziony lokalny runtime — oraz każdy model, jaki każdy z nich oferuje. Model, którego tu brakuje, brakuje w konfiguracji tego komputera, a nie w Tailscode."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode lister hver udbyder, der er konfigureret på denne computer – dens opencode.json, nøglerne i dens miljø og enhver lokal runtime, den fandt – samt hver model, de hver især tilbyder. En model, der mangler her, mangler i denne computers konfiguration, ikke i Tailscode."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode listaa jokaisen tällä tietokoneella määritellyn palveluntarjoajan – sen opencode.json, sen ympäristön avaimet ja jokaisen löydetyn paikallisen ajoympäristön – sekä jokaisen mallin, jonka ne tarjoavat. Jos malli puuttuu täältä, se puuttuu tämän tietokoneen asetuksista, ei Tailscodesta."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode listar hvern veitanda sem er stilltur á þessari tölvu – opencode.json, lyklana í umhverfinu hennar og hvaða staðbundna keyrsluumhverfi sem fannst – og hvert líkan sem hver þeirra býður. Líkan sem vantar hér vantar í stillingar þessarar tölvu, ekki í Tailscode."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode lister hver leverandør som er konfigurert på denne maskinen (opencode.json, nøklene i miljøet og enhver lokal kjøretid den fant) og hver modell hver av dem tilbyr. Hvis en modell mangler her, mangler den i maskinens konfigurasjon, ikke i Tailscode."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode listar varje leverantör som är konfigurerad på den här datorn – dess opencode.json, nycklarna i dess miljö och all lokal körmiljö den hittade – samt alla modeller de erbjuder. Saknas en modell här, saknas den i datorns konfiguration, inte i Tailscode."
-          }
-        }
-      }
-    },
-    "Claude Code answers to one account, so the catalog is a shortlist of Anthropic's models rather than every legal answer: the CLI runs whatever --model it is handed, and a model id typed into the search is offered as-is.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code ist einem einzigen Konto zugeordnet, daher ist der Katalog eine Kurzliste der Modelle von Anthropic statt jeder gültigen Antwort: Die CLI führt aus, was auch immer ihr als --model übergeben wird, und eine in die Suche eingetippte Modell-ID wird unverändert angeboten."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code answers to one account, so the catalog is a shortlist of Anthropic's models rather than every legal answer: the CLI runs whatever --model it is handed, and a model id typed into the search is offered as-is."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code responde a una sola cuenta, así que el catálogo es una lista breve de los modelos de Anthropic y no todas las respuestas válidas: la CLI ejecuta lo que sea que se le pase como --model, y un id de modelo escrito en la búsqueda se ofrece tal cual."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code répond à un seul compte, donc le catalogue est une liste restreinte des modèles d’Anthropic plutôt que toutes les réponses valides : la CLI exécute ce qui lui est passé en --model, et un identifiant de modèle saisi dans la recherche est proposé tel quel."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code risponde a un solo account, quindi il catalogo è un elenco ristretto dei modelli di Anthropic, non ogni risposta valida: la CLI esegue qualunque cosa le venga passata come --model, e un ID modello digitato nella ricerca viene offerto così com’è."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code は 1 つのアカウントに紐づくため、カタログは正当な選択肢すべてではなく Anthropic のモデルの短いリストです。CLI は渡された --model をそのまま実行し、検索欄に入力されたモデル ID もそのまま提示されます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code는 하나의 계정에 연결되므로, 카탈로그는 가능한 모든 정당한 답이 아니라 Anthropic 모델의 짧은 목록입니다. CLI는 전달받은 --model을 그대로 실행하며, 검색창에 입력한 모델 ID도 그대로 제시됩니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Claude Code responde a uma única conta, então o catálogo é uma lista curta dos modelos da Anthropic, e não toda resposta válida: a CLI executa o que for passado como --model, e um id de modelo digitado na busca é oferecido como está."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code 只对应一个账户，因此目录只是 Anthropic 模型的一份精简列表，而非所有合法答案：CLI 会运行传给它的任何 --model 参数，搜索框中输入的模型 id 也会按原样提供。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code 只對應一個帳戶，因此目錄只是 Anthropic 模型的一份精簡清單，而非所有合法答案：CLI 會執行傳給它的任何 --model 參數，搜尋欄中輸入的模型 id 也會按原樣提供。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code odpowiada przed jednym kontem, więc katalog to skrócona lista modeli Anthropic, a nie każda dopuszczalna odpowiedź: CLI uruchamia to, co dostanie jako --model, a identyfikator modelu wpisany w wyszukiwarce jest oferowany bez zmian."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code er knyttet til én konto, så kataloget er en kortliste over Anthropics modeller og ikke alle mulige navne: CLI'en kører det, den får som --model, og et modelnavn skrevet ind i søgningen tilbydes uændret."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code on yhden tilin takana, joten katalogi on lyhyt lista Anthropicin malleista eikä kaikista mahdollisista malleista: CLI ajaa sille annetun --model-arvon, ja hakuun kirjoitettu mallitunnus tarjotaan sellaisenaan."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code notar einn reikning, þannig að listinn er stuttlisti yfir líkön Anthropic en ekki allt sem gilt er: skipanalínan keyrir hvaða --model sem henni er gefið, og líkanakenni sem er slegið inn í leitina er boðið óbreytt."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code er knyttet til én konto, så katalogen er en kortliste over Anthropics modeller og ikke alle gyldige modell-ID-er: CLI-en kjører det den får som --model, og en modell-ID skrevet inn i søket tilbys uendret."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code är knutet till ett enda konto, så katalogen är en kortlista över Anthropics modeller snarare än allt som går att köra: CLI:t kör vilken modell som helst som anges med --model, och ett modell-ID som skrivs in i sökningen erbjuds som det är."
-          }
-        }
-      }
-    },
     "This server also runs model ids it never listed — type one into the search and it is offered as-is.": {
       "extractionState": "manual",
       "localizations": {
@@ -288281,107 +286564,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ avvisade enhetens lösenord"
-          }
-        }
-      }
-    },
-    "The address is right — something answered. claude-bridge wants the password it was started with as BRIDGE_PASSWORD; opencode wants none unless you set one.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Adresse stimmt – etwas hat geantwortet. claude-bridge erwartet das Passwort, mit dem es gestartet wurde, als BRIDGE_PASSWORD; opencode erwartet keines, außer du hast eines festgelegt."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The address is right — something answered. claude-bridge wants the password it was started with as BRIDGE_PASSWORD; opencode wants none unless you set one."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La dirección es correcta: algo respondió. claude-bridge quiere la contraseña con la que se inició, como BRIDGE_PASSWORD; opencode no quiere ninguna a menos que hayas configurado una."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’adresse est correcte — quelque chose a répondu. claude-bridge attend le mot de passe avec lequel il a été démarré, sous la forme BRIDGE_PASSWORD ; opencode n’en attend aucun, sauf si vous en avez défini un."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’indirizzo è corretto — qualcosa ha risposto. claude-bridge vuole la password con cui è stato avviato, come BRIDGE_PASSWORD; opencode non ne vuole nessuna a meno che tu non ne abbia impostata una."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "アドレスは正しく、何かが応答しました。claude-bridge は起動時に指定したパスワードを BRIDGE_PASSWORD として求めます。opencode は、設定していない限りパスワードを必要としません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "주소는 맞습니다 — 무언가 응답했습니다. claude-bridge는 시작할 때 지정한 암호를 BRIDGE_PASSWORD로 요구합니다. opencode는 따로 설정하지 않았다면 암호가 필요 없습니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O endereço está certo — algo respondeu. O claude-bridge quer a senha com que foi iniciado, como BRIDGE_PASSWORD; o opencode não quer nenhuma, a menos que você tenha definido uma."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "地址是对的——有东西响应了。claude-bridge 需要它启动时使用的密码，作为 BRIDGE_PASSWORD；opencode 除非你自己设置过，否则不需要密码。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "位址是對的——有東西回應了。claude-bridge 需要它啟動時使用的密碼，作為 BRIDGE_PASSWORD；opencode 除非你自己設定過，否則不需要密碼。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adres jest prawidłowy — coś odpowiedziało. claude-bridge oczekuje hasła, z którym został uruchomiony, jako BRIDGE_PASSWORD; opencode nie oczekuje żadnego, chyba że jakieś ustawisz."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adressen er rigtig – noget har svaret. claude-bridge kræver den adgangskode, den blev startet med, som BRIDGE_PASSWORD. opencode kræver ingen, medmindre du har angivet en."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Osoite on oikein, sillä jokin vastasi. claude-bridge vaatii sen salasanan, jolla se käynnistettiin (ympäristömuuttuja BRIDGE_PASSWORD). opencode ei vaadi mitään, ellet ole asettanut salasanaa."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vistfangið er rétt, eitthvað svaraði. claude-bridge vill lykilorðið sem það var ræst með sem BRIDGE_PASSWORD; opencode vill ekkert, nema þú hafir sett eitt."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adressen er riktig, siden noe svarte. claude-bridge vil ha passordet den ble startet med, som BRIDGE_PASSWORD. opencode vil ikke ha noe, med mindre du har satt et."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adressen är rätt, något svarade. claude-bridge vill ha lösenordet den startades med som BRIDGE_PASSWORD. opencode vill inte ha något, om du inte har angett ett."
           }
         }
       }
@@ -304845,814 +303027,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Läser in nya modeller, konfiguration och plugins"
-          }
-        }
-      }
-    },
-    "The server stops answering for a few seconds and comes back with everything it reads at startup — models, config, plugins.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Server antwortet für ein paar Sekunden nicht und kommt danach mit allem zurück, was er beim Start einliest — Modelle, Konfiguration, Plugins."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The server stops answering for a few seconds and comes back with everything it reads at startup — models, config, plugins."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servidor deja de responder durante unos segundos y vuelve con todo lo que lee al iniciar — modelos, configuración, complementos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le serveur cesse de répondre pendant quelques secondes, puis revient avec tout ce qu’il lit au démarrage — modèles, configuration, extensions."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il server smette di rispondere per qualche secondo e torna con tutto ciò che legge all’avvio — modelli, configurazione, plugin."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サーバは数秒間応答を停止し、その後、起動時に読み込むすべて — モデル、設定、プラグイン — を反映して復帰します。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "서버가 몇 초간 응답을 멈췄다가, 시작할 때 읽어들이는 모든 것 — 모델, 설정, 플러그인 — 을 반영해 돌아옵니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O servidor para de responder por alguns segundos e volta com tudo o que lê na inicialização — modelos, configuração, plugins."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "服务器会停止响应几秒钟，然后带着它启动时读取的一切重新上线 — 模型、配置、插件。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "伺服器會停止回應幾秒鐘，然後帶著它啟動時讀取的一切重新上線 — 模型、設定、外掛。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Serwer przestaje odpowiadać na kilka sekund, a potem wraca ze wszystkim, co wczytuje przy starcie — modelami, konfiguracją, wtyczkami."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Serveren svarer ikke i et par sekunder og kommer tilbage med alt, den læser ved opstart – modeller, konfiguration, plugins."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Palvelin lakkaa vastaamasta muutamaksi sekunniksi ja palaa lukien uudelleen kaiken, minkä se lukee käynnistyessään: mallit, asetukset ja liitännäiset."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Netþjónninn hættir að svara í nokkrar sekúndur og kemur aftur með öllu sem hann les við ræsingu – líkönum, stillingum, viðbótum."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Serveren slutter å svare i noen sekunder og kommer tilbake med alt den leser ved oppstart: modeller, konfigurasjon, plugins."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Servern slutar svara i några sekunder och kommer tillbaka med allt den läser vid start – modeller, konfiguration, plugins."
-          }
-        }
-      }
-    },
-    "A turn is running on it. Restarting stops it where it stands.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auf ihm läuft gerade ein Zug. Ein Neustart stoppt ihn genau dort, wo er steht."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A turn is running on it. Restarting stops it where it stands."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hay un turno en curso en él. Reiniciar lo detiene justo donde está."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un tour est en cours dessus. Le redémarrage l’arrête là où il en est."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "C’è un turno in corso su di esso. Il riavvio lo interrompe esattamente dove si trova."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "そこでは 1 件のターンが実行中です。再起動すると、その時点で止まります。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "그 위에서 턴 1개가 실행 중입니다. 재시동하면 지금 상태 그대로 멈춥니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Há um turno em execução nele. Reiniciar o interrompe onde estiver."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上面正在运行一个回合。重新启动会让它停在当前位置。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上面正在執行一個回合。重新開機會讓它停在目前位置。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Działa na nim tura. Ponowne uruchomienie zatrzyma ją w miejscu."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der kører en tur på den. Genstart stopper den, hvor den står."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Palvelimella on käynnissä vuoro. Uudelleenkäynnistys pysäyttää sen siihen paikkaan, jossa se on."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Umferð er í gangi á honum. Endurræsing stöðvar hana þar sem hún stendur."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En tur kjører på den. Omstart stopper den der den står."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En tur körs på den. Omstart stoppar den där den står."
-          }
-        }
-      }
-    },
-    "%lld turns are running on it. Restarting stops them where they stand.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Züge laufen gerade darauf. Ein Neustart stoppt sie genau dort, wo sie stehen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld turns are running on it. Restarting stops them where they stand."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hay %lld turnos en curso en él. Reiniciar los detiene justo donde están."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld tours sont en cours dessus. Le redémarrage les arrête là où ils en sont."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ci sono %lld turni in corso su di esso. Il riavvio li interrompe esattamente dove si trovano."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "そこでは %lld 件のターンが実行中です。再起動すると、その時点で止まります。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "그 위에서 턴 %lld개가 실행 중입니다. 재시동하면 지금 상태 그대로 멈춥니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Há %lld turnos em execução nele. Reiniciar os interrompe onde estiverem."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上面正在运行 %lld 个回合。重新启动会让它们都停在当前位置。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上面正在執行 %lld 個回合。重新開機會讓它們都停在目前位置。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Działa na nim %lld tur. Ponowne uruchomienie zatrzyma je w miejscu."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld ture kører på den. Genstart stopper dem, hvor de står."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Palvelimella on käynnissä %lld vuoroa. Uudelleenkäynnistys pysäyttää ne siihen paikkaan, jossa ne ovat."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld umferðir eru í gangi á honum. Endurræsing stöðvar þær þar sem þær standa."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld turer kjører på den. Omstart stopper dem der de står."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld turer körs på den. Omstart stoppar dem där de står."
-          }
-        }
-      }
-    },
-    "Set up this server": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diesen Server einrichten"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set up this server"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurar este servidor"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurer ce serveur"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configura questo server"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このサーバをセットアップ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 서버 설정하기"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurar este servidor"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "设置这台服务器"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "設定這台伺服器"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skonfiguruj ten serwer"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opsæt denne server"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Määritä tämä palvelin"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Setja upp þennan netþjón"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sett opp denne serveren"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Konfigurera den här servern"
-          }
-        }
-      }
-    },
-    "This server was started by hand, so nothing on it can restart it. One press installs the managed service that keeps its model list current and lets every device restart it — no terminal needed on that machine.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieser Server wurde von Hand gestartet, daher kann nichts auf ihm ihn neu starten. Ein Tastendruck installiert den verwalteten Dienst, der seine Modellliste aktuell hält und jedem Gerät erlaubt, ihn neu zu starten — kein Terminal auf diesem Rechner nötig."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This server was started by hand, so nothing on it can restart it. One press installs the managed service that keeps its model list current and lets every device restart it — no terminal needed on that machine."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este servidor se inició manualmente, así que nada en él puede reiniciarlo. Una sola pulsación instala el servicio gestionado que mantiene su lista de modelos al día y permite que cualquier dispositivo lo reinicie — sin necesidad de terminal en esa máquina."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce serveur a été démarré manuellement, donc rien dessus ne peut le redémarrer. Une seule pression installe le service géré qui tient sa liste de modèles à jour et permet à tout appareil de le redémarrer — sans terminal nécessaire sur cette machine."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questo server è stato avviato manualmente, quindi nulla su di esso può riavviarlo. Una sola pressione installa il servizio gestito che mantiene aggiornato il suo elenco di modelli e consente a qualsiasi dispositivo di riavviarlo — senza bisogno di un terminale su quella macchina."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このサーバは手動で起動されたため、サーバ側の仕組みでは再起動できません。ワンタップで管理サービスをインストールすると、モデル一覧が常に最新に保たれ、どのデバイスからでも再起動できるようになります — そのマシンでターミナルを開く必要はありません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 서버는 수동으로 시작되어, 서버 자체에서는 재시동할 방법이 없습니다. 한 번만 누르면 모델 목록을 최신 상태로 유지하고 어떤 기기에서든 재시동할 수 있게 해주는 관리형 서비스가 설치됩니다 — 그 컴퓨터에서 터미널을 열 필요가 없습니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este servidor foi iniciado manualmente, então nada nele consegue reiniciá-lo. Um único toque instala o serviço gerenciado que mantém a lista de modelos atualizada e permite que qualquer dispositivo o reinicie — sem precisar de terminal naquela máquina."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这台服务器是手动启动的，所以它自己没办法重新启动。轻点一下即可安装受管理的服务，让它的模型列表保持最新，并允许任何设备将它重新启动 — 不需要在那台机器上打开终端。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這台伺服器是手動啟動的，所以它自己沒辦法重新開機。輕點一下即可安裝受管理的服務，讓它的模型清單保持最新，並允許任何裝置將它重新開機 — 不需要在那台機器上開啟終端機。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ten serwer został uruchomiony ręcznie, więc nic na nim nie może go zrestartować. Jedno naciśnięcie instaluje zarządzaną usługę, która aktualizuje jego listę modeli i pozwala każdemu urządzeniu go zrestartować — bez potrzeby terminala na tym komputerze."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Denne server blev startet manuelt, så intet på den kan genstarte den. Ét tryk installerer den administrerede tjeneste, der holder modellisten opdateret og lader alle enheder genstarte den – ingen terminal er nødvendig på den computer."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tämä palvelin käynnistettiin käsin, joten mikään ei voi käynnistää sitä uudelleen. Yksi painallus asentaa hallitun palvelun, joka pitää mallilistan ajan tasalla ja antaa jokaisen laitteen käynnistää palvelimen uudelleen. Tällä koneella ei tarvita päätettä."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Þessi netþjónn var ræstur handvirkt, svo ekkert á honum getur endurræst hann. Einn smellur setur upp stýrða þjónustu sem heldur líkanalistanum uppfærðum og leyfir hverju tæki að endurræsa hann – engin skipanalína þarf á þeirri tölvu."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Denne serveren ble startet manuelt, så ingenting på den kan starte den på nytt. Ett trykk installerer den administrerte tjenesten som holder modelllisten oppdatert og lar alle enheter starte den på nytt, uten at du trenger terminal på den maskinen."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Den här servern startades för hand, så ingenting på den kan starta om den. Ett tryck installerar den hanterade tjänsten som håller modelllistan aktuell och låter varje enhet starta om den – ingen terminal behövs på den datorn."
-          }
-        }
-      }
-    },
-    "Setting up…": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wird eingerichtet …"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Setting up…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurando…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configuration en cours…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurazione in corso…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "セットアップ中…"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "설정하는 중…"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurando…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在设置…"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在設定…"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Konfiguruje się…"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opsætter…"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Määritetään…"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verið er að setja upp…"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Setter opp…"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Konfigurerar…"
-          }
-        }
-      }
-    },
-    "Setup did not take": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einrichtung hat nicht funktioniert"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Setup did not take"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La configuración no surtió efecto"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La configuration n’a pas pris"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La configurazione non ha avuto effetto"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "セットアップが反映されませんでした"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "설정이 적용되지 않았습니다"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A configuração não teve efeito"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "设置未生效"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "設定未生效"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Konfiguracja się nie przyjęła"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opsætningen lykkedes ikke"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Määritys ei onnistunut"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uppsetningin tókst ekki"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oppsettet lyktes ikke"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Konfigurationen misslyckades"
-          }
-        }
-      }
-    },
-    "The install ran but the machine does not restart cleanly. Run the opencode setup command on it by hand, then try again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Installation lief durch, aber der Rechner startet nicht sauber neu. Führe den opencode-Setup-Befehl von Hand auf ihm aus und versuch es dann erneut."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The install ran but the machine does not restart cleanly. Run the opencode setup command on it by hand, then try again."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La instalación se ejecutó, pero la máquina no se reinicia correctamente. Ejecuta en ella el comando de configuración de opencode a mano y vuelve a intentarlo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’installation s’est déroulée, mais la machine ne redémarre pas proprement. Exécutez-y manuellement la commande de configuration d’opencode, puis réessayez."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’installazione è andata a buon fine, ma la macchina non si riavvia correttamente. Esegui su di essa manualmente il comando di configurazione di opencode, poi riprova."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "インストールは実行されましたが、このマシンは正常に再起動しません。そのマシン上で opencode のセットアップコマンドを手動で実行し、もう一度お試しください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "설치는 실행되었지만, 이 컴퓨터가 깔끔하게 재시동되지 않습니다. 그 컴퓨터에서 opencode 설정 명령을 직접 실행한 다음 다시 시도하세요."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A instalação rodou, mas a máquina não reinicia corretamente. Execute manualmente o comando de configuração do opencode nela e tente novamente."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "安装已经执行，但这台机器无法正常重新启动。请在这台机器上手动运行 opencode 的设置命令，然后再试一次。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "安裝已經執行，但這台機器無法正常重新開機。請在這台機器上手動執行 opencode 的設定指令，然後再試一次。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Instalacja przebiegła, ale komputer nie uruchamia się ponownie poprawnie. Uruchom na nim ręcznie polecenie konfiguracji opencode, a potem spróbuj ponownie."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installationen kørte, men computeren genstarter ikke rent. Kør opencode-opsætningskommandoen på den manuelt, og prøv igen."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Asennus suoritettiin, mutta kone ei käynnisty uudelleen puhtaasti. Suorita koneella käsin opencode-määrityskomento ja yritä sitten uudelleen."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uppsetningin keyrði en tölvan endurræsir sig ekki rétt. Keyrðu opencode-uppsetningarskipunina á henni handvirkt og reyndu síðan aftur."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installasjonen kjørte, men maskinen starter ikke rent på nytt. Kjør opencode-oppsettkommandoen på den manuelt, og prøv igjen."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installationen kördes, men datorn startar inte om rent. Kör opencode-installationskommandot på den för hand och försök sedan igen."
           }
         }
       }
@@ -382771,107 +380145,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uppdatera %@ för att få veta när en tur är klar medan Tailscode är stängd."
-          }
-        }
-      }
-    },
-    "opencode 1.x can't be waited on. opencode 2 can.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auf opencode 1.x kann nicht gewartet werden. Auf opencode 2 schon."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 1.x can't be waited on. opencode 2 can."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se puede esperar en opencode 1.x. En opencode 2, sí."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible d'attendre sur opencode 1.x. Sur opencode 2, oui."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non è possibile attendere su opencode 1.x. Su opencode 2 sì."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 1.x では待機できません。opencode 2 なら可能です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 1.x는 기다릴 수 없습니다. opencode 2는 가능합니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não é possível aguardar no opencode 1.x. No opencode 2, sim."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 1.x 无法等待。opencode 2 可以。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 1.x 無法等待。opencode 2 可以。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Na opencode 1.x nie da się czekać. Na opencode 2 tak."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Man kan ikke vente på opencode 1.x. Det kan man på opencode 2."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 1.x:n kanssa ei voi odottaa. opencode 2:n kanssa voi."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ekki er hægt að bíða eftir umferð í opencode 1.x. Það er hægt í opencode 2."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 1.x kan ikke ventes på. opencode 2 kan det."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Det går inte att vänta på opencode 1.x. Det går på opencode 2."
           }
         }
       }
@@ -571279,309 +568552,6 @@
         }
       }
     },
-    "opencode cannot wait, so it restarts at once and stops the %lld turns it is running.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode cannot wait, so it restarts at once and stops the %lld turns it is running."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode kann nicht warten, deshalb startet es sofort neu und stoppt die %lld Züge, die es gerade ausführt."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode no puede esperar, así que se reinicia de inmediato y detiene los %lld turnos que está ejecutando."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode ne peut pas attendre : il redémarre aussitôt et arrête les %lld tours qu’il exécute."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode non può attendere, quindi riavvia subito e interrompe i %lld turni che sta eseguendo."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode は待機できないため、すぐに再起動し、実行中の %lld 件のターンを停止します。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode는 기다릴 수 없으므로 바로 재시동하고, 실행 중인 턴 %lld개를 멈춥니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode nie może czekać, więc uruchamia się ponownie od razu i zatrzymuje %lld działających tur."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O opencode não consegue esperar, então reinicia de imediato e interrompe os %lld turnos em execução."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 无法等待，因此会立即重新启动，并停止它正在运行的 %lld 个回合。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 無法等待，因此會立即重新開機，並停止它正在執行的 %lld 個回合。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode kan ikke vente, så den genstarter straks og stopper de %lld ture, den kører."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode ei voi odottaa, joten se käynnistyy heti uudelleen ja pysäyttää käynnissä olevat %lld vuoroa."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode getur ekki beðið, svo það endurræsist strax og stöðvar þær %lld umferðir sem eru í gangi."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode kan ikke vente, så den starter straks på nytt og stopper de %lld turene den kjører."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode kan inte vänta, så den startar om direkt och stoppar de %lld turerna den kör."
-          }
-        }
-      }
-    },
-    "opencode cannot wait, so it restarts at once and stops the turn it is running.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode cannot wait, so it restarts at once and stops the turn it is running."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode kann nicht warten, deshalb startet es sofort neu und stoppt den Zug, den es gerade ausführt."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode no puede esperar, así que se reinicia de inmediato y detiene el turno que está ejecutando."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode ne peut pas attendre : il redémarre aussitôt et arrête le tour qu’il exécute."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode non può attendere, quindi riavvia subito e interrompe il turno che sta eseguendo."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode は待機できないため、すぐに再起動し、実行中のターンを停止します。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode는 기다릴 수 없으므로 바로 재시동하고, 실행 중인 턴을 멈춥니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode nie może czekać, więc uruchamia się ponownie od razu i zatrzymuje działającą turę."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O opencode não consegue esperar, então reinicia de imediato e interrompe o turno em execução."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 无法等待，因此会立即重新启动，并停止它正在运行的回合。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 無法等待，因此會立即重新開機，並停止它正在執行的回合。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode kan ikke vente, så den genstarter straks og stopper turen, den kører."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode ei voi odottaa, joten se käynnistyy heti uudelleen ja pysäyttää käynnissä olevan vuoron."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode getur ekki beðið, svo það endurræsist strax og stöðvar umferðina sem er í gangi."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode kan ikke vente, så den starter straks på nytt og stopper turen den kjører."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode kan inte vänta, så den startar om direkt och stoppar turen den kör."
-          }
-        }
-      }
-    },
-    "opencode cannot wait, so it restarts at once.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode cannot wait, so it restarts at once."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode kann nicht warten, deshalb startet es sofort neu."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode no puede esperar, así que se reinicia de inmediato."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode ne peut pas attendre : il redémarre aussitôt."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode non può attendere, quindi riavvia subito."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode は待機できないため、すぐに再起動します。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode는 기다릴 수 없으므로 바로 재시동합니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode nie może czekać, więc uruchamia się ponownie od razu."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O opencode não consegue esperar, então reinicia de imediato."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 无法等待，因此会立即重新启动。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode 無法等待，因此會立即重新開機。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode kan ikke vente, så den genstarter straks."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode ei voi odottaa, joten se käynnistyy heti uudelleen."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode getur ekki beðið, svo það endurræsist strax."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode kan ikke vente, så den starter straks på nytt."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "opencode kan inte vänta, så den startar om direkt."
-          }
-        }
-      }
-    },
     "%@ in the last hour": {
       "extractionState": "manual",
       "localizations": {
@@ -609150,107 +606120,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fråga med en åtgärd"
-          }
-        }
-      }
-    },
-    "%@ cannot keep a schedule. Schedules need a machine running claude-bridge or omp-bridge.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ cannot keep a schedule. Schedules need a machine running claude-bridge or omp-bridge."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ kann keinen Zeitplan halten. Zeitpläne brauchen einen Rechner mit laufendem claude-bridge oder omp-bridge."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ no puede mantener una programación. Las programaciones necesitan una máquina que ejecute claude-bridge u omp-bridge."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ne peut pas garder de planification. Les planifications nécessitent une machine qui exécute claude-bridge ou omp-bridge."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ non può mantenere una pianificazione. Le pianificazioni richiedono una macchina che esegue claude-bridge o omp-bridge."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ はスケジュールを保持できません。スケジュールには claude-bridge または omp-bridge を実行しているマシンが必要です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@은(는) 일정을 유지할 수 없습니다. 일정에는 claude-bridge 또는 omp-bridge가 실행 중인 기기가 필요합니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ nie może przechowywać harmonogramu. Harmonogramy wymagają komputera z uruchomionym claude-bridge lub omp-bridge."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ não pode manter uma agenda. As agendas precisam de uma máquina com claude-bridge ou omp-bridge em execução."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 无法保留日程。日程需要一台运行 claude-bridge 或 omp-bridge 的机器。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 無法保留排程。排程需要一台執行 claude-bridge 或 omp-bridge 的機器。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ kan ikke køre efter en tidsplan. Tidsplaner kræver en computer med claude-bridge eller omp-bridge kørende."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ei voi ylläpitää aikataulua. Aikataulut vaativat tietokoneen, jolla on käynnissä claude-bridge tai omp-bridge."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ getur ekki haldið áætlun. Áætlanir þurfa tölvu þar sem claude-bridge eða omp-bridge keyrir."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ kan ikke holde en tidsplan. Tidsplaner krever en maskin som kjører claude-bridge eller omp-bridge."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ kan inte hålla ett schema. Scheman kräver en dator som kör claude-bridge eller omp-bridge."
           }
         }
       }
@@ -651069,107 +647938,6 @@
         }
       }
     },
-    "Needs claude-bridge or omp-bridge on one of your machines": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needs claude-bridge or omp-bridge on one of your machines"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erfordert claude-bridge oder omp-bridge auf einem deiner Geräte"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Necesita claude-bridge u omp-bridge en una de tus máquinas"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nécessite claude-bridge ou omp-bridge sur l’une de vos machines"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Richiede claude-bridge o omp-bridge su una delle tue macchine"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "お使いのマシンのいずれかで claude-bridge または omp-bridge が必要です"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "내 기기 중 하나에 claude-bridge 또는 omp-bridge가 필요합니다"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wymaga claude-bridge lub omp-bridge na jednej z twoich maszyn"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Precisa de claude-bridge ou omp-bridge em uma das suas máquinas"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "需要你的某台机器上运行 claude-bridge 或 omp-bridge"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "需要你的某台機器上執行 claude-bridge 或 omp-bridge"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kräver claude-bridge eller omp-bridge på en av dina maskiner"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kræver claude-bridge eller omp-bridge på en af dine maskiner"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Krever claude-bridge eller omp-bridge på en av maskinene dine"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vaatii claude-bridgen tai omp-bridgen yhdellä koneistasi"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Krefst claude-bridge eða omp-bridge á einni af vélunum þínum"
-          }
-        }
-      }
-    },
     "No computer is running Tailscode right now": {
       "extractionState": "manual",
       "localizations": {
@@ -651469,107 +648237,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Engin þögguð spjall"
-          }
-        }
-      }
-    },
-    "No server here keeps track yet. Update claude-bridge or omp-bridge.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No server here keeps track yet. Update claude-bridge or omp-bridge."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hier führt noch kein Server Buch. Aktualisiere claude-bridge oder omp-bridge."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ningún servidor aquí lleva la cuenta todavía. Actualiza claude-bridge u omp-bridge."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun serveur ici ne suit encore cela. Mettez à jour claude-bridge ou omp-bridge."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nessun server qui tiene ancora traccia. Aggiorna claude-bridge o omp-bridge."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ここのサーバーはまだ記録していません。claude-bridge または omp-bridge を更新してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "여기 서버는 아직 기록하지 않습니다. claude-bridge 또는 omp-bridge를 업데이트하세요."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Żaden serwer tu jeszcze tego nie śledzi. Zaktualizuj claude-bridge lub omp-bridge."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nenhum servidor aqui acompanha isso ainda. Atualize claude-bridge ou omp-bridge."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这里的服务器还不记录此项。请更新 claude-bridge 或 omp-bridge。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這裡的伺服器還不記錄此項。請更新 claude-bridge 或 omp-bridge。"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ingen server här håller koll på detta än. Uppdatera claude-bridge eller omp-bridge."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ingen server her holder styr endnu. Opdater claude-bridge eller omp-bridge."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ingen server her holder styr på dette ennå. Oppdater claude-bridge eller omp-bridge."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mikään palvelin ei vielä seuraa tätä. Päivitä claude-bridge tai omp-bridge."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enginn þjónn hér heldur utan um þetta enn. Uppfærðu claude-bridge eða omp-bridge."
           }
         }
       }
@@ -658741,107 +655408,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "skel"
-          }
-        }
-      }
-    },
-    "%@ does not hold a terminal. A shell opens beside a chat on a claude-bridge or omp-bridge server.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ does not hold a terminal. A shell opens beside a chat on a claude-bridge or omp-bridge server."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ hält kein Terminal bereit. Eine Shell öffnet sich neben einem Chat auf einem claude-bridge- oder omp-bridge-Server."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ no ofrece terminal. Un shell se abre junto a un chat en un servidor claude-bridge u omp-bridge."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ne propose pas de terminal. Un shell s’ouvre à côté d’une discussion sur un serveur claude-bridge ou omp-bridge."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ non offre un terminale. Una shell si apre accanto a una chat su un server claude-bridge o omp-bridge."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ はターミナルを提供していません。シェルは claude-bridge または omp-bridge サーバのチャットの横に開きます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 서버는 터미널을 제공하지 않습니다. 셸은 claude-bridge 또는 omp-bridge 서버의 채팅 옆에 열립니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ nie udostępnia terminala. Powłoka otwiera się obok czatu na serwerze claude-bridge lub omp-bridge."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ não oferece terminal. Um shell se abre ao lado de um chat em um servidor claude-bridge ou omp-bridge."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 不提供终端。shell 会在 claude-bridge 或 omp-bridge 服务器上的聊天旁打开。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 不提供終端機。shell 會在 claude-bridge 或 omp-bridge 伺服器上的聊天旁開啟。"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ har ingen terminal. Ett skal öppnas bredvid en chatt på en claude-bridge- eller omp-bridge-server."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ har ingen terminal. En shell åbner ved siden af en chat på en claude-bridge- eller omp-bridge-server."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ har ingen terminal. Et skall åpnes ved siden av en chat på en claude-bridge- eller omp-bridge-server."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ei tarjoa päätettä. Komentotulkki avautuu keskustelun viereen claude-bridge- tai omp-bridge-palvelimella."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ býður ekki upp á Terminal. Skel opnast við hlið spjalls á claude-bridge- eða omp-bridge-netþjóni."
           }
         }
       }
@@ -707851,6 +704417,1622 @@
           "stringUnit": {
             "state": "translated",
             "value": "Þitt val"
+          }
+        }
+      }
+    },
+    "%@ cannot keep a schedule yet. Update its server and it can.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ cannot keep a schedule yet. Update its server and it can."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kann noch keinen Zeitplan halten. Aktualisiere seinen Server, dann geht es."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ todavía no puede mantener una programación. Actualiza su servidor y podrá."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ne peut pas encore garder de planification. Mettez à jour son serveur et il le pourra."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non può ancora mantenere una pianificazione. Aggiorna il suo server e potrà."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ はまだスケジュールを保持できません。そのサーバを更新すれば可能になります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@은(는) 아직 일정을 유지할 수 없습니다. 서버를 업데이트하면 가능합니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nie może jeszcze przechowywać harmonogramu. Zaktualizuj jego serwer, a będzie mógł."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ainda não pode manter uma agenda. Atualize o servidor dele e ele poderá."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 还无法保留日程。更新它的服务器即可。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 還無法保留排程。更新它的伺服器即可。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kan ännu inte hålla ett schema. Uppdatera dess server så kan den det."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kan endnu ikke køre efter en tidsplan. Opdater dens server, så kan den."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kan ennå ikke holde en tidsplan. Oppdater serveren så kan den."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ei vielä voi ylläpitää aikataulua. Päivitä sen palvelin, niin se onnistuu."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ getur ekki haldið áætlun ennþá. Uppfærðu netþjóninn þess og þá getur það."
+          }
+        }
+      }
+    },
+    "An agent this server hosts. It runs these models through the providers set up in its own configuration, and each request is billed the way that provider bills.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An agent this server hosts. It runs these models through the providers set up in its own configuration, and each request is billed the way that provider bills."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Agent, den dieser Server betreibt. Er führt diese Modelle über die Anbieter aus, die in seiner eigenen Konfiguration eingerichtet sind, und jede Anfrage wird so abgerechnet, wie dieser Anbieter abrechnet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un agente que aloja este servidor. Ejecuta estos modelos a través de los proveedores configurados en su propia configuración, y cada solicitud se factura como factura ese proveedor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un agent hébergé par ce serveur. Il exécute ces modèles via les fournisseurs configurés dans sa propre configuration, et chaque requête est facturée selon les règles de ce fournisseur."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un agente ospitato da questo server. Esegue questi modelli tramite i fornitori configurati nella sua configurazione, e ogni richiesta viene fatturata secondo le modalità di quel fornitore."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサーバがホストするエージェントです。その設定で構成されたプロバイダを通じてこれらのモデルを実行し、各リクエストはそのプロバイダの課金方式で請求されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 서버가 호스팅하는 에이전트입니다. 에이전트는 자체 설정에 구성된 제공자를 통해 이 모델들을 실행하며, 각 요청은 해당 제공자의 과금 방식대로 청구됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent hostowany przez ten serwer. Uruchamia te modele przez dostawców skonfigurowanych w jego własnej konfiguracji, a każde zapytanie jest rozliczane tak, jak rozlicza dany dostawca."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um agente hospedado por este servidor. Ele executa estes modelos pelos provedores configurados na própria configuração dele, e cada solicitação é cobrada do jeito que esse provedor cobra."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由此服务器托管的一个智能体。它通过其自身配置中设置的提供方运行这些模型，每次请求的计费方式与该提供方一致。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由此伺服器託管的一個代理。它透過其自身設定中配置的供應商執行這些模型，每次請求的計費方式與該供應商一致。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En agent som den här servern är värd för. Den kör modellerna via de leverantörer som är inställda i dess egen konfiguration, och varje förfrågan debiteras på samma sätt som leverantören debiterar."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En agent, denne server hoster. Den kører modellerne gennem de udbydere, der er sat op i dens egen konfiguration, og hver anmodning faktureres, som udbyderen fakturerer."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En agent som denne serveren er vert for. Den kjører disse modellene gjennom leverandørene som er satt opp i sin egen konfigurasjon, og hver forespørsel faktureres slik leverandøren fakturerer."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agentti, jota tämä palvelin isännöi. Se ajaa näitä malleja sen omassa asetuksessa määritettyjen palveluntarjoajien kautta, ja jokainen pyyntö veloitetaan palveluntarjoajan laskutustavan mukaan."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent sem þessi þjónn hýsir. Hann keyrir þessi líkön í gegnum veitendurna sem eru settir upp í eigin stillingum, og hver beiðni er rukkuð eins og veitandinn rukkar."
+          }
+        }
+      }
+    },
+    "Claude Code answers to one account, so its part of the catalog is a shortlist of Anthropic's models rather than every legal answer: the CLI runs whatever --model it is handed, and a model id typed into the search is offered as-is. opencode and Oh My Pi list the providers their own configuration on that machine reaches, so a model of theirs missing here is missing from that machine's setup.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code answers to one account, so its part of the catalog is a shortlist of Anthropic's models rather than every legal answer: the CLI runs whatever --model it is handed, and a model id typed into the search is offered as-is. opencode and Oh My Pi list the providers their own configuration on that machine reaches, so a model of theirs missing here is missing from that machine's setup."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code ist einem einzigen Konto zugeordnet, daher ist sein Teil des Katalogs eine Kurzliste der Modelle von Anthropic statt jeder gültigen Antwort: Die CLI führt aus, was auch immer ihr als --model übergeben wird, und eine in die Suche eingetippte Modell-ID wird unverändert angeboten. opencode und Oh My Pi listen die Anbieter auf, die ihre eigene Konfiguration auf diesem Rechner erreicht, daher fehlt ein Modell davon hier nur, wenn es auf diesem Rechner nicht eingerichtet ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code responde a una sola cuenta, así que su parte del catálogo es una lista breve de los modelos de Anthropic y no todas las respuestas válidas: la CLI ejecuta lo que se le pase como --model, y un id de modelo escrito en la búsqueda se ofrece tal cual. opencode y Oh My Pi muestran los proveedores que su propia configuración de esa máquina permite usar, así que si un modelo suyo no aparece aquí, es que falta en la configuración de esa máquina."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code répond à un seul compte, donc sa part du catalogue est une liste restreinte des modèles d’Anthropic plutôt que toutes les réponses valides : la CLI exécute ce qui lui est passé en --model, et un identifiant de modèle saisi dans la recherche est proposé tel quel. opencode et Oh My Pi listent les fournisseurs auxquels leur propre configuration sur cette machine donne accès, donc un de leurs modèles absent ici manque à la configuration de cette machine."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code risponde a un solo account, quindi la sua parte del catalogo è un elenco ristretto dei modelli di Anthropic, non ogni risposta valida: la CLI esegue qualunque cosa le venga passata come --model, e un ID modello digitato nella ricerca viene offerto così com’è. opencode e Oh My Pi elencano i fornitori raggiunti dalla loro configurazione su quella macchina, quindi un loro modello che manca qui manca nella configurazione di quella macchina."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code は 1 つのアカウントに紐づくため、カタログのうち Claude Code の部分は、考えうるすべての正解ではなく Anthropic のモデルの短いリストです。CLI は渡された --model をそのまま実行し、検索欄に入力されたモデル ID もそのまま提示されます。opencode と Oh My Pi は、そのマシン上の各自の設定で利用できるプロバイダを一覧表示するため、ここにないモデルは、そのマシンの設定に含まれていないということです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code는 하나의 계정에 연결되므로, 카탈로그에서 Claude Code 몫은 가능한 모든 답이 아니라 Anthropic 모델의 짧은 목록입니다. CLI는 전달받은 --model을 그대로 실행하며, 검색창에 입력한 모델 ID도 그대로 제시됩니다. opencode와 Oh My Pi는 그 머신에서 각자의 설정이 닿는 제공자를 나열하므로, 여기 없는 모델은 그 머신의 설정에 없는 것입니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code odpowiada przed jednym kontem, więc jego część katalogu to skrócona lista modeli Anthropic, a nie każda dopuszczalna odpowiedź: CLI uruchamia to, co dostanie jako --model, a identyfikator modelu wpisany w wyszukiwarce jest oferowany bez zmian. opencode i Oh My Pi wyświetlają dostawców, do których dociera ich własna konfiguracja na tym komputerze, więc brakujący tutaj model jest brakiem w konfiguracji tego komputera."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Claude Code responde a uma única conta, então a parte dele no catálogo é uma lista curta dos modelos da Anthropic, e não toda resposta válida: a CLI executa o que for passado em --model, e um id de modelo digitado na busca é oferecido como está. opencode e Oh My Pi listam os provedores que a própria configuração deles alcança nessa máquina, então um modelo deles que não aparece aqui está faltando na configuração daquela máquina."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 只对应一个账户，因此目录中它的部分只是 Anthropic 模型的一份精简列表，而非所有合法答案：CLI 会运行传给它的任何 --model 参数，搜索框中输入的模型 id 也会按原样提供。opencode 和 Oh My Pi 会列出该机器上各自配置可以连接的提供方，因此这里缺少的它们的模型，就是该机器的配置中缺少的。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 只對應一個帳戶，因此目錄中它的部分只是 Anthropic 模型的一份精簡清單，而非所有合法答案：CLI 會執行傳給它的任何 --model 參數，搜尋欄中輸入的模型 id 也會按原樣提供。opencode 和 Oh My Pi 會列出該機器上各自設定可以連線的供應商，因此這裡缺少的它們的模型，就是該機器的設定中缺少的。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code är knutet till ett enda konto, så dess del av katalogen är en kortlista över Anthropics modeller snarare än alla giltiga svar: CLI:t kör vad som än anges med --model, och ett modell-ID som skrivs in i sökningen erbjuds som det är. opencode och Oh My Pi listar de leverantörer som deras egna inställningar på den här datorn når, så en modell från dem som saknas här saknas i den datorns inställningar."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code er knyttet til en enkelt konto, så dens del af kataloget er en kortliste over Anthropics modeller frem for alle gyldige svar: CLI'en kører det, den får som --model, og et modelnavn skrevet ind i søgningen tilbydes uændret. opencode og Oh My Pi viser de udbydere, deres egne indstillinger på den computer kan nå, så en model fra dem, der mangler her, mangler i den computers opsætning."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code er knyttet til en enkelt konto, så katalogens del for den er en kortliste over Anthropics modeller og ikke alle gyldige svar: CLI-en kjører det den får som --model, og en modell-ID skrevet inn i søket tilbys uendret. opencode og Oh My Pi viser leverandørene som konfigurasjonen deres på den maskinen når, så en modell fra dem som mangler her, mangler i den maskinens oppsett."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code on sidottu yhteen tiliin, joten sen osa katalogista on lyhyt lista Anthropicin malleista eikä kaikki pätevät vastaukset: CLI ajaa sille annetun --model-arvon, ja hakuun kirjoitettu mallitunnus tarjotaan sellaisenaan. opencode ja Oh My Pi listaavat palveluntarjoajat, joihin niiden oma asetus tällä tietokoneella ulottuu, joten niiden malli, joka puuttuu täältä, puuttuu tämän tietokoneen asetuksista."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code notar einn reikning, þannig að sá hluti listans er stuttlisti yfir líkön Anthropic en ekki allt sem gilt er: skipanalínan keyrir hvaða --model sem henni er gefið, og líkanakenni sem er slegið inn í leitina er boðið óbreytt. opencode og Oh My Pi sýna þá veitendur sem eigin stillingar á þessari tölvu ná til, þannig að líkan frá þeim sem vantar hér vantar í uppsetningu tölvunnar."
+          }
+        }
+      }
+    },
+    "Its chats show once it has moved to one server.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its chats show once it has moved to one server."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seine Chats erscheinen, sobald er auf einen Server umgezogen ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sus chats se muestran en cuanto haya pasado a un solo servidor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses discussions s’affichent une fois qu’il a migré vers un seul serveur."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le sue chat compaiono dopo il passaggio a un solo server."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1つのサーバに移行すると、そのチャットが表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하나의 서버로 옮기면 그 대화가 보입니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jego rozmowy pojawią się, gdy przeniesie się na jeden serwer."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As conversas dele aparecem quando ele passar para um único servidor."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "迁移到一个服务器后，它的对话会显示出来。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遷移到一個伺服器後，它的對話就會顯示出來。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dess chattar visas när den har flyttats över till en enda server."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dens chats vises, når den er flyttet over til én server."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chattene til den vises når den har flyttet til én server."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sen keskustelut näkyvät, kun se on siirtynyt yhteen palvelimeen."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spjöll hennar birtast þegar hún hefur fært sig yfir á einn netþjón."
+          }
+        }
+      }
+    },
+    "Needs an up-to-date server on one of your machines": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs an up-to-date server on one of your machines"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braucht einen aktuellen Server auf einem deiner Rechner"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita un servidor actualizado en una de tus máquinas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nécessite un serveur à jour sur l’une de vos machines"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Richiede un server aggiornato su una delle tue macchine"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お使いのマシンのいずれかで最新のサーバが必要です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 머신 중 하나에 최신 서버가 필요합니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wymaga aktualnego serwera na jednej z twoich maszyn"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Precisa de um servidor atualizado em uma das suas máquinas"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要你的某台机器上有最新版服务器"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要你的某台機器上有最新版伺服器"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kräver en uppdaterad server på en av dina datorer"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kræver en opdateret server på en af dine computere"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krever en oppdatert server på en av maskinene dine"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaatii ajantasaisen palvelimen yhdellä tietokoneistasi"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krefst uppfærðs netþjóns á einni af tölvunum þínum"
+          }
+        }
+      }
+    },
+    "No server here keeps track yet. Update your servers.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No server here keeps track yet. Update your servers."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier führt noch kein Server Buch. Aktualisiere deine Server."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún servidor aquí lleva la cuenta todavía. Actualiza tus servidores."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun serveur ici ne suit encore cela. Mettez à jour vos serveurs."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun server qui tiene ancora traccia. Aggiorna i tuoi server."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここのサーバはまだ記録していません。サーバを更新してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여기 서버는 아직 기록하지 않습니다. 서버를 업데이트하세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żaden serwer tu jeszcze tego nie śledzi. Zaktualizuj swoje serwery."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum servidor aqui acompanha isso ainda. Atualize seus servidores."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里的服务器还不记录此项。请更新你的服务器。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這裡的伺服器還不記錄此項。請更新你的伺服器。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen server här håller koll på detta än. Uppdatera dina servrar."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen server her holder styr endnu. Opdater dine servere."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen server her holder styr på dette ennå. Oppdater serverne dine."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikään palvelin ei vielä seuraa tätä. Päivitä palvelimesi."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enginn þjónn hér heldur utan um þetta enn. Uppfærðu netþjónana þína."
+          }
+        }
+      }
+    },
+    "The agents on this machine, through claude-bridge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agents on this machine, through claude-bridge"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Agenten auf diesem Rechner über claude-bridge"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los agentes de esta máquina, a través de claude-bridge"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les agents de cette machine, via claude-bridge"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli agenti di questa macchina, tramite claude-bridge"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude-bridge 経由の、このマシン上のエージェント"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude-bridge를 통해 이 머신의 에이전트"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenty na tym komputerze, przez claude-bridge"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os agentes desta máquina, pelo claude-bridge"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此机器上的智能体，通过 claude-bridge"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此機器上的代理，透過 claude-bridge"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenterna på den här datorn, via claude-bridge"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenterne på denne computer, via claude-bridge"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agentene på denne maskinen, via claude-bridge"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tämän tietokoneen agentit claude-bridgen kautta"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agentar á þessari tölvu, í gegnum claude-bridge"
+          }
+        }
+      }
+    },
+    "claude-bridge always wants one: the password in the command that installed it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude-bridge always wants one: the password in the command that installed it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude-bridge verlangt immer ein Passwort: das aus dem Befehl, mit dem du es installiert hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude-bridge siempre pide una: la contraseña del comando que lo instaló."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude-bridge en exige toujours un : le mot de passe de la commande qui l’a installé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude-bridge richiede sempre una password: quella del comando che lo ha installato."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude-bridge には必ずパスワードが必要です。インストールしたコマンドに書かれているパスワードです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude-bridge에는 항상 암호가 필요합니다. 설치할 때 사용한 명령어에 있는 암호입니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude-bridge zawsze go wymaga: hasła z polecenia, którym go zainstalowano."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O claude-bridge sempre exige uma: a senha do comando que o instalou."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude-bridge 始终需要一个密码：就是安装它时所用命令中的那个密码。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude-bridge 始終需要一個密碼：就是安裝它時所用指令中的那個密碼。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude-bridge kräver alltid ett lösenord: det i kommandot som installerade den."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude-bridge kræver altid en adgangskode: den i kommandoen, der installerede den."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude-bridge krever alltid ett passord: passordet i kommandoen som installerte den."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude-bridge vaatii aina salasanan: sen, joka on siinä komennossa, jolla se asennettiin."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude-bridge krefst alltaf lykilorðs: þess sem er í skipuninni sem setti það upp."
+          }
+        }
+      }
+    },
+    "Enter a valid URL like http://100.x.y.z:4098": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid URL like http://100.x.y.z:4098"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib eine gültige URL ein, z. B. http://100.x.y.z:4098"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce una URL válida como http://100.x.y.z:4098"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez une URL valide, par exemple http://100.x.y.z:4098"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inserisci un URL valido come http://100.x.y.z:4098"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://100.x.y.z:4098 のような有効な URL を入力してください"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "http://100.x.y.z:4098 형식의 올바른 URL을 입력하세요"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpisz prawidłowy adres URL, np. http://100.x.y.z:4098"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digite uma URL válida como http://100.x.y.z:4098"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入有效的 URL，例如 http://100.x.y.z:4098"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入有效的 URL，例如 http://100.x.y.z:4098"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ange en giltig URL, till exempel http://100.x.y.z:4098"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indtast en gyldig URL, f.eks. http://100.x.y.z:4098"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv inn en gyldig URL, for eksempel http://100.x.y.z:4098"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syötä kelvollinen URL-osoite, esim. http://100.x.y.z:4098"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settu inn gilda vefslóð, til dæmis http://100.x.y.z:4098"
+          }
+        }
+      }
+    },
+    "Reachable, but no claude-bridge answers there.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachable, but no claude-bridge answers there."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erreichbar, aber dort antwortet kein claude-bridge."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accesible, pero allí no responde ningún claude-bridge."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joignable, mais aucun claude-bridge ne répond là-bas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raggiungibile, ma lì non risponde nessun claude-bridge."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到達できますが、そこでは claude-bridge が応答していません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결은 되지만 거기서는 claude-bridge가 응답하지 않습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dostępny, ale nie odpowiada tam żaden claude-bridge."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acessível, mas nenhum claude-bridge responde ali."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以访问，但那里没有 claude-bridge 在响应。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以連線，但那裡沒有 claude-bridge 在回應。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nåbar, men ingen claude-bridge svarar där."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kan nås, men ingen claude-bridge svarer der."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kan nås, men ingen claude-bridge svarer der."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavoitettavissa, mutta siellä ei vastaa mikään claude-bridge."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hægt að ná sambandi, en enginn claude-bridge svarar þar."
+          }
+        }
+      }
+    },
+    "No server found on these devices.\nMake sure the machine is awake and its server is running.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No server found on these devices.\nMake sure the machine is awake and its server is running."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesen Rechnern wurde kein Server gefunden.\nStelle sicher, dass der Rechner wach ist und sein Server läuft."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró ningún servidor en estos dispositivos.\nAsegúrate de que la máquina esté despierta y de que su servidor esté en marcha."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun serveur trouvé sur ces appareils.\nVérifiez que la machine est réveillée et que son serveur tourne."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun server trovato su questi dispositivi.\nAssicurati che la macchina sia sveglia e che il suo server sia in esecuzione."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これらのデバイスでサーバが見つかりませんでした。\nマシンがスリープ解除されていて、サーバが実行中であることを確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기들에서 서버를 찾을 수 없습니다.\n머신이 깨어 있고 서버가 실행 중인지 확인하세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na tych urządzeniach nie znaleziono serwera.\nUpewnij się, że komputer nie śpi i że jego serwer działa."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum servidor encontrado nestes dispositivos.\nVerifique se a máquina está acordada e se o servidor dela está em execução."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这些设备上未找到服务器。\n请确保机器处于唤醒状态，并且其服务器正在运行。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在這些裝置上找不到伺服器。\n請確認機器已喚醒，且其伺服器正在執行。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen server hittades på de här enheterna.\nKontrollera att datorn är vaken och att dess server körs."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen server fundet på disse enheder.\nSørg for, at computeren er vågen, og at dens server kører."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fant ingen server på disse enhetene.\nSørg for at maskinen er våken og at serveren kjører."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Näistä laitteista ei löytynyt palvelinta.\nVarmista, että tietokone on hereillä ja että sen palvelin on käynnissä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enginn þjónn fannst á þessum tækjum.\nGakktu úr skugga um að tölvan sé vakandi og að netþjónninn hennar sé í gangi."
+          }
+        }
+      }
+    },
+    "Tailscale is up, so the server on your machine is the likely problem. Check that claude-bridge is still running there.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale is up, so the server on your machine is the likely problem. Check that claude-bridge is still running there."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale läuft, also liegt das Problem wahrscheinlich am Server auf deinem Rechner. Prüfe, ob claude-bridge dort noch läuft."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale funciona, así que lo más probable es que el problema esté en el servidor de tu máquina. Comprueba que claude-bridge siga en marcha allí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale fonctionne, donc le problème vient probablement du serveur de votre machine. Vérifiez que claude-bridge tourne toujours là-bas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale è attivo, quindi il problema è probabilmente il server sulla tua macchina. Verifica che claude-bridge sia ancora in esecuzione lì."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale は稼働しているので、問題はおそらくお使いのマシン上のサーバです。そこで claude-bridge がまだ動いているか確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale은 정상이므로 내 머신의 서버가 문제일 가능성이 큽니다. 그곳에서 claude-bridge가 아직 실행 중인지 확인하세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale działa, więc prawdopodobnie problem leży w serwerze na twoim komputerze. Sprawdź, czy claude-bridge nadal tam działa."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Tailscale está no ar, então o problema provavelmente está no servidor da sua máquina. Verifique se o claude-bridge ainda está rodando ali."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale 正常，问题很可能出在你机器上的服务器。请检查那里的 claude-bridge 是否仍在运行。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale 正常，問題很可能出在你機器上的伺服器。請檢查那裡的 claude-bridge 是否仍在執行。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale är igång, så det troliga problemet är servern på din dator. Kontrollera att claude-bridge fortfarande körs där."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale er oppe, så det er sandsynligvis serveren på din computer, der er problemet. Tjek, at claude-bridge stadig kører der."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale er oppe, så det er sannsynligvis serveren på maskinen din som er problemet. Sjekk at claude-bridge fortsatt kjører der."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale on käynnissä, joten todennäköisin ongelma on tietokoneesi palvelin. Tarkista, että claude-bridge on yhä käynnissä siellä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale er í gangi, þannig að netþjónninn á tölvunni þinni er líklega vandamálið. Athugaðu hvort claude-bridge sé enn í gangi þar."
+          }
+        }
+      }
+    },
+    "%@ is reachable, but no claude-bridge answers there.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is reachable, but no claude-bridge answers there."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist erreichbar, aber dort antwortet kein claude-bridge."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se puede acceder a %@, pero allí no responde ningún claude-bridge."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est joignable, mais aucun claude-bridge ne répond là-bas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ è raggiungibile, ma lì non risponde nessun claude-bridge."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ には到達できますが、そこでは claude-bridge が応答していません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 연결할 수 있지만 거기서는 claude-bridge가 응답하지 않습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ jest dostępny, ale nie odpowiada tam żaden claude-bridge."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está acessível, mas nenhum claude-bridge responde ali."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以访问 %@，但那里没有 claude-bridge 在响应。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以連線到 %@，但那裡沒有 claude-bridge 在回應。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ svarar, men ingen claude-bridge svarar där."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kan nås, men ingen claude-bridge svarer der."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kan nås, men ingen claude-bridge svarer der."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ on tavoitettavissa, mutta siellä ei vastaa mikään claude-bridge."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ svarar, en enginn claude-bridge svarar þar."
+          }
+        }
+      }
+    },
+    "Good news: something is answering at %@. Enter the password it was started with, the one you set as BRIDGE_PASSWORD.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good news: something is answering at %@. Enter the password it was started with, the one you set as BRIDGE_PASSWORD."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gute Nachricht: Unter %@ antwortet etwas. Gib das Passwort ein, mit dem es gestartet wurde, also das, das du als BRIDGE_PASSWORD gesetzt hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buenas noticias: algo responde en %@. Introduce la contraseña con la que se inició, la que definiste como BRIDGE_PASSWORD."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bonne nouvelle : quelque chose répond à %@. Saisissez le mot de passe avec lequel il a été démarré, celui que vous avez défini dans BRIDGE_PASSWORD."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buone notizie: qualcosa risponde su %@. Inserisci la password con cui è stato avviato, quella che hai impostato come BRIDGE_PASSWORD."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "幸い、%@ で何かが応答しています。起動時に指定したパスワード、つまり BRIDGE_PASSWORD に設定したものを入力してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "좋은 소식입니다. %@에서 무언가 응답하고 있습니다. 실행할 때 지정한 암호, 즉 BRIDGE_PASSWORD로 설정한 암호를 입력하세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dobra wiadomość: coś odpowiada pod adresem %@. Wpisz hasło, z którym zostało uruchomione, czyli to ustawione jako BRIDGE_PASSWORD."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boa notícia: algo está respondendo em %@. Digite a senha com que ele foi iniciado, a que você definiu como BRIDGE_PASSWORD."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好消息：%@ 上有程序在响应。请输入它启动时使用的密码，也就是你设置为 BRIDGE_PASSWORD 的那个。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好消息：%@ 上有東西在回應。請輸入它啟動時使用的密碼，也就是你設定為 BRIDGE_PASSWORD 的那組。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goda nyheter: något svarar på %@. Ange lösenordet som det startades med, det du angav som BRIDGE_PASSWORD."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gode nyheder: noget svarer på %@. Indtast den adgangskode, det blev startet med, den du angav som BRIDGE_PASSWORD."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gode nyheter: noe svarer på %@. Skriv inn passordet det ble startet med, det du satte som BRIDGE_PASSWORD."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hyvä uutinen: jokin vastaa osoitteessa %@. Anna salasana, jolla se käynnistettiin, eli se, jonka asetit BRIDGE_PASSWORD-muuttujaan."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Góðu fréttirnar: eitthvað svarar á %@. Sláðu inn lykilorðið sem það var ræst með, það sem þú settir sem BRIDGE_PASSWORD."
+          }
+        }
+      }
+    },
+    "The server answered, so the address is right. claude-bridge wants the password you passed as BRIDGE_PASSWORD.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server answered, so the address is right. claude-bridge wants the password you passed as BRIDGE_PASSWORD."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server hat geantwortet, die Adresse stimmt also. claude-bridge will das Passwort, das du als BRIDGE_PASSWORD übergeben hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor respondió, así que la dirección es correcta. claude-bridge pide la contraseña que pasaste como BRIDGE_PASSWORD."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur a répondu, donc l’adresse est bonne. claude-bridge attend le mot de passe passé dans BRIDGE_PASSWORD."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il server ha risposto, quindi l’indirizzo è corretto. claude-bridge vuole la password che hai passato come BRIDGE_PASSWORD."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバが応答したので、アドレスは正しいです。claude-bridge には BRIDGE_PASSWORD に渡したパスワードが必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서버가 응답했으므로 주소는 맞습니다. claude-bridge는 BRIDGE_PASSWORD로 전달한 암호를 요구합니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serwer odpowiedział, więc adres jest poprawny. claude-bridge oczekuje hasła przekazanego jako BRIDGE_PASSWORD."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor respondeu, então o endereço está certo. O claude-bridge quer a senha que você passou em BRIDGE_PASSWORD."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器有响应，说明地址没错。claude-bridge 需要你通过 BRIDGE_PASSWORD 传入的密码。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器有回應，所以位址是對的。claude-bridge 需要你以 BRIDGE_PASSWORD 傳入的密碼。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servern svarade, så adressen stämmer. claude-bridge vill ha lösenordet du angav som BRIDGE_PASSWORD."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveren svarede, så adressen er rigtig. claude-bridge vil have den adgangskode, du angav som BRIDGE_PASSWORD."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveren svarte, så adressen stemmer. claude-bridge vil ha passordet du satte som BRIDGE_PASSWORD."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palvelin vastasi, joten osoite on oikein. claude-bridge vaatii salasanan, jonka annoit BRIDGE_PASSWORD-muuttujana."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Netþjónninn svaraði, svo vistfangið er rétt. claude-bridge vill lykilorðið sem þú settir sem BRIDGE_PASSWORD."
+          }
+        }
+      }
+    },
+    "The address is right: something answered. claude-bridge wants the password it was started with as BRIDGE_PASSWORD.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The address is right: something answered. claude-bridge wants the password it was started with as BRIDGE_PASSWORD."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Adresse stimmt: Etwas hat geantwortet. claude-bridge erwartet das Passwort, mit dem es gestartet wurde, als BRIDGE_PASSWORD."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dirección es correcta: algo respondió. claude-bridge quiere la contraseña con la que se inició, como BRIDGE_PASSWORD."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’adresse est correcte : quelque chose a répondu. claude-bridge attend le mot de passe avec lequel il a été démarré, sous la forme BRIDGE_PASSWORD."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’indirizzo è corretto: qualcosa ha risposto. claude-bridge vuole la password con cui è stato avviato, come BRIDGE_PASSWORD."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アドレスは正しく、何かが応答しました。claude-bridge は起動時に指定したパスワードを BRIDGE_PASSWORD として求めます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주소는 맞습니다. 무언가 응답했습니다. claude-bridge는 시작할 때 지정한 암호를 BRIDGE_PASSWORD로 요구합니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adres jest prawidłowy: coś odpowiedziało. claude-bridge oczekuje hasła, z którym został uruchomiony, jako BRIDGE_PASSWORD."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O endereço está certo: algo respondeu. O claude-bridge quer a senha com que foi iniciado, como BRIDGE_PASSWORD."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地址是对的，有东西响应了。claude-bridge 需要它启动时使用的密码，作为 BRIDGE_PASSWORD。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位址是對的，有東西回應了。claude-bridge 需要它啟動時使用的密碼，作為 BRIDGE_PASSWORD。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adressen är rätt, något svarade. claude-bridge vill ha lösenordet den startades med som BRIDGE_PASSWORD."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adressen er rigtig: noget har svaret. claude-bridge kræver den adgangskode, den blev startet med, som BRIDGE_PASSWORD."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adressen er riktig, siden noe svarte. claude-bridge vil ha passordet den ble startet med, som BRIDGE_PASSWORD."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osoite on oikein, sillä jokin vastasi. claude-bridge vaatii sen salasanan, jolla se käynnistettiin (ympäristömuuttuja BRIDGE_PASSWORD)."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vistfangið er rétt, eitthvað svaraði. claude-bridge vill lykilorðið sem það var ræst með sem BRIDGE_PASSWORD."
           }
         }
       }

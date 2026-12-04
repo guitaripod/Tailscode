@@ -44,7 +44,6 @@ fi
 
 HOST=${TAILSCODE_HOST:-100.91.211.44:4098}
 PASSWORD=${TAILSCODE_PASSWORD:-tailscode}
-BACKEND=${TAILSCODE_BACKEND:-claude}
 EXCLUDES=(--exclude .git --exclude .build --exclude 'build' --exclude 'build-*' --exclude DerivedData --exclude '*.xcodeproj')
 TREE=$(cd "$(dirname "$0")/.." && pwd)
 KIT=$(cd "$TREE/../../swift/CodingAgentKit" && pwd)
@@ -54,8 +53,7 @@ rsync -az --delete "${EXCLUDES[@]}" "$KIT/" "macbook:$REMOTE_BASE/Dev/swift/Codi
 rsync -az --delete "${EXCLUDES[@]}" "$TREE/" "macbook:$REMOTE_BASE/Dev/iOS/Tailscode/"
 
 ssh macbook "ROOT_DIR=$REMOTE_BASE CONFIG=$CONFIG SCHEME=$SCHEME SELFTEST=$SELFTEST RUN_ARGS=$(printf %q "$RUN_ARGS") \
-    TAILSCODE_HOST=$(printf %q "$HOST") TAILSCODE_PASSWORD=$(printf %q "$PASSWORD") \
-    TAILSCODE_BACKEND=$(printf %q "$BACKEND") bash -l" <<'REMOTE'
+    TAILSCODE_HOST=$(printf %q "$HOST") TAILSCODE_PASSWORD=$(printf %q "$PASSWORD") bash -l" <<'REMOTE'
 set -e
 LOG=/tmp/tsmac-isolated-$(basename "$ROOT_DIR")-$SCHEME.log
 DEST="platform=macOS"
@@ -75,7 +73,7 @@ fi
 APP=~/$ROOT_DIR/Dev/iOS/Tailscode/build-iso-$SCHEME/Build/Products/$CONFIG/TailscodeMac.app/Contents/MacOS/TailscodeMac
 echo "binary: $APP"
 if [ "$SELFTEST" = yes ]; then
-    TAILSCODE_HOST="$TAILSCODE_HOST" TAILSCODE_PASSWORD="$TAILSCODE_PASSWORD" TAILSCODE_BACKEND="$TAILSCODE_BACKEND" "$APP" --selftest
+    TAILSCODE_HOST="$TAILSCODE_HOST" TAILSCODE_PASSWORD="$TAILSCODE_PASSWORD" "$APP" --selftest
 fi
 if [ -n "$RUN_ARGS" ]; then
     "$APP" $RUN_ARGS

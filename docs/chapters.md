@@ -83,12 +83,12 @@ Rules, in `SessionStore`:
 
 **The gist.** One `haiku` call per closed chapter (rare: only when the topic moves): the title, the person's messages in the chapter (each cut to 240 characters, at most the first and last seven), its last answer (600), asking for one past-tense sentence of at most 16 words. A failure leaves the gist empty; nothing retries.
 
-opencode keeps no chapters and is not changed; the Kit reads their absence as `nil`. omp-bridge 0.13.0 serves the same wire (§ 8).
+A bridge older than chapters sends none; the Kit reads their absence as `nil`.
 
 ## 4. Kit (0.51.0)
 
 - `ConversationChapter` (AgentCore): `title`, `turn`, `messageID?`, `startedAt`, `gist?`, `namedBy: ChapterNamer` (unknown words → `.model`).
-- `TranscriptSnapshot.chapters: [ConversationChapter]?`, filled by `ClaudeCodeBackend.transcript` from `BRSession.chapters`.
+- `TranscriptSnapshot.chapters: [ConversationChapter]?`, filled by `BridgeBackend.transcript` from `BRSession.chapters`.
 - `BackendEvent.chapters([ConversationChapter])`, decoded by `BridgeEventDecoder`.
 - `ConversationState.chapters: [ConversationChapter]` (empty when none), adopted from every transcript read and every frame — whichever is newer wins by being last, both being whole lists.
 - `MockBackend` takes `chapters:` so demos and selftests can draw them.
@@ -129,7 +129,9 @@ Before building, three critics read this doc against the code; after, a reviewer
 
 ## 8. omp-bridge (0.13.0)
 
-The same wire, rules and verdict grammar as claude-bridge, in omp-bridge's own `Chapters.swift` and `Titler`. What differs:
+omp-bridge is retired: Oh My Pi runs through claude-bridge (`docs/one-bridge.md`), which keeps chapters for its chats as for any other. This section is the record of what omp-bridge served.
+
+The same wire, rules and verdict grammar as claude-bridge, in omp-bridge's own `Chapters.swift` and `Titler`. What differed:
 
 - **A chapter is kept by turn, not message id.** oh-my-pi's transcript names a message `u-<entry id>` while the live turn that wrote it was `u-<random>`, so a stored id is wrong after any restart. The store keeps `turn` and `startedAt`; every read and frame works `messageID` out again from the turn (`ChapterBook.resolved`).
 - **Reading the transcript back recounts.** A slash command oh-my-pi answers itself is a message live and none on disk, so turn numbers can shift. `ChapterBook.reanchored` moves each chapter to the person's message nearest when it began (within 30 s) and never at or before the chapter ahead of it; a gist finds its chapter by `startedAt`.

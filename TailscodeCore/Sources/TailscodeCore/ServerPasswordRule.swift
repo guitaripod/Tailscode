@@ -19,7 +19,7 @@ public enum ServerPasswordRule {
     /// What a server that answered and refused is asking for, and where to look for it.
     public static func refusalDetail(host: String) -> String {
         Localized.text(
-            "Good news: something is answering at %@. Enter the password it was started with — the one you set as BRIDGE_PASSWORD.",
+            "Good news: something is answering at %@. Enter the password it was started with, the one you set as BRIDGE_PASSWORD.",
             host)
     }
 }
