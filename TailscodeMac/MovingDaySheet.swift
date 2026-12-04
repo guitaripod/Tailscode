@@ -11,8 +11,9 @@ import TailscodeCore
 final class MovingDaySheet: NSObject {
     private static var open: MovingDaySheet?
 
-    /// Hangs the sheet on the main window when it is owed. `TAILSCODE_MOVING_DAY_FIXTURE=<name>`
-    /// in a debug build stands it on one of `MovingDayFixtures` first.
+    /// Hangs the sheet on the main window when it is owed, the window is on screen and nothing
+    /// else hangs on it. `TAILSCODE_MOVING_DAY_FIXTURE=<name>` in a debug build stands it on one
+    /// of `MovingDayFixtures` first.
     static func presentIfDue(on parent: NSWindow?) {
         #if DEBUG
             if let day = ProcessInfo.processInfo.environment["TAILSCODE_MOVING_DAY_FIXTURE"]
@@ -21,7 +22,8 @@ final class MovingDaySheet: NSObject {
                 MovingDayDesk.shared.stand(on: day)
             }
         #endif
-        guard open == nil, let parent, MovingDayDesk.shared.isDue(servers: ServerDirectory.shared.moveServers)
+        guard open == nil, let parent, parent.isVisible, parent.attachedSheet == nil,
+            MovingDayDesk.shared.isDue(servers: ServerDirectory.shared.moveServers)
         else { return }
         let sheet = MovingDaySheet()
         open = sheet

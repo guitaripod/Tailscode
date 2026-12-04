@@ -1,5 +1,5 @@
 {
-  "originHash" : "e46a25d320cbccd740f60acf403ec0153d4ab6e7162a8083df6f784c8fc2e9f5",
+  "originHash" : "07a2aa5acaffd150bc51cd5d67d3f67c464248ccfe54594d9ed6672974ba9779",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "4c005f955e83f888d5616e579717a36d2dfc6301",
         "version" : "1.36.2"
+      }
+    },
+    {
+      "identity" : "midgarkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/guitaripod/MidgarKit",
+      "state" : {
+        "revision" : "e4d9edb37414f7fcc37294ed94e35cf94aecb153",
+        "version" : "4.10.3"
       }
     },
     {
@@ -98,6 +107,24 @@
       "state" : {
         "revision" : "297b5b9c82a5631e3199ce3ec0993a3cfb0fbb84",
         "version" : "1.7.2"
+      }
+    },
+    {
+      "identity" : "swift-docc-plugin",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-docc-plugin.git",
+      "state" : {
+        "revision" : "647c708be89f834fa6a6d4945442793a77ddf5b6",
+        "version" : "1.5.0"
+      }
+    },
+    {
+      "identity" : "swift-docc-symbolkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swiftlang/swift-docc-symbolkit",
+      "state" : {
+        "revision" : "b45d1f2ed151d057b54504d653e0da5552844e34",
+        "version" : "1.0.0"
       }
     },
     {

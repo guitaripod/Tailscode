@@ -29,6 +29,11 @@ extension MainWindow {
     /// environment names, where nothing is saved and so nothing is moved.
     func startBridgeMove() {
         guard !DesktopGuard.isHarnessed else { return }
+        if let window {
+            Gtk.connect(UnsafeMutableRawPointer(window), "map") { [weak self] in
+                Gtk.onMain { [weak self] in self?.presentMovingDay() }
+            }
+        }
         Task { [weak self] in
             await ServerDirectory.shared.reload()
             let saved = await ServerDirectory.shared.savedProfiles()
@@ -93,8 +98,10 @@ extension MainWindow {
         moveNews.looked.map { BridgeMoveEnvironment.Server(profile: $0) }
     }
 
-    /// The moving day, once, over the window, when a former server is saved.
+    /// The moving day, once, over the window, when a former server is saved and the window is
+    /// on screen: a copy started in the background gets to it when its window is first shown.
     private func presentMovingDay() {
+        guard let window, gtk_widget_get_mapped(window) != 0 else { return }
         MovingDayDialog.presentIfDue(servers: moveServers, parent: window) { [weak self] in
             Gtk.onMain { [weak self] in self?.presentAddMachine(way: .link) }
         }

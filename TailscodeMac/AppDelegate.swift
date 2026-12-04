@@ -99,9 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             })
         if !MacShot.staysInTheChatWindow, !holdsFirstRunBack, !MacAgent.shared.launchedAtLogin {
             FirstRunWindow.presentIfNeeded()
-            DispatchQueue.main.async { [weak controller] in
-                MovingDaySheet.presentIfDue(on: controller?.window)
-            }
+            DispatchQueue.main.async { [weak self] in self?.showMovingDayIfDue() }
         }
         openPendingLinks()
         guard !MacAgent.shared.launchedAtLogin else {
@@ -230,7 +228,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ProAccess.shared.refreshProWeek()
         main?.handleDidBecomeActive()
         main?.presentProWeekEndIfDue()
+        showMovingDayIfDue()
         MacReviewPrompt.shared.appDidBecomeActive()
+    }
+
+    /// The moving day, when it is owed and the main window is there to hang it on: after launch,
+    /// and again each time the app comes forward until it has been answered, which is how a copy
+    /// started hidden at login gets to it.
+    private func showMovingDayIfDue() {
+        guard !MacShot.staysInTheChatWindow, !holdsFirstRunBack else { return }
+        MovingDaySheet.presentIfDue(on: main?.window)
     }
 
     /// Switching away is the ordinary way this app stops being asked, and the one people do
