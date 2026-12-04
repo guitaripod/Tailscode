@@ -135,6 +135,7 @@ if TranscriptBench.isRequested {
     NeuralGistDesk.shared.isMuted = true
     NeuralListStart.override = .everything
     Money.speaksDollarsOnly = true
+    ModelNews.isMuted = true
     TranscriptBench.run()
 }
 

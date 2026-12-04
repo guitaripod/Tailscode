@@ -241,3 +241,31 @@ extension PartyPanelView {
         cardViews.first { $0 !== excluding && slotFrame($0.card.slot).contains(point) }
     }
 }
+
+extension PartyPanelView {
+    /// Redraws the news strip alone, and the panel's size with it.
+    func showNews() {
+        refresh()
+    }
+
+    /// What a press on a news line does. A swap and a refill are dealt with once pressed, so the
+    /// line goes; a take leaves it to the model being used, which retires it, so a move to
+    /// another server that is cancelled keeps the news.
+    func pressNews(_ line: ModelNewsLine, _ action: ModelNewsLine.Action) {
+        switch action {
+        case .take(let pick):
+            onClose?()
+            actions.pick(pick)
+        case .swap(let slot, _, _):
+            action.applyToParty()
+            ModelNews.dismiss(line.id)
+            announce(Localized.text("%@ is in slot %lld", line.title, slot + 1))
+        case .place(let preset, let home):
+            ModelNews.dismiss(line.id)
+            add(preset, home: home, title: line.title)
+        case .refill(let slot):
+            ModelNews.dismiss(line.id)
+            beginFill(slot)
+        }
+    }
+}

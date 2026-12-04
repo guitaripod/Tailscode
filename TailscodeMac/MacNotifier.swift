@@ -12,6 +12,8 @@ final class MacNotifier: NSObject {
 
     var onOpen: ((String) -> Void)?
     var onOpenUsage: (() -> Void)?
+    /// What a click on a model's news does: the window, with the party open on its strip.
+    var onOpenParty: (() -> Void)?
     private var watch = ActivityWatch(rules: MacNotifier.rules)
     private var dueTimer: Timer?
 
@@ -234,6 +236,21 @@ final class MacNotifier: NSObject {
                 identifier: "range:\(notice.id)", content: content, trigger: nil))
     }
 
+    /// A model a server just published on a line the person uses, or one they hold that it stopped
+    /// offering. It answers to neither notification switch: it is raised once per line, only while
+    /// the app is not in front, and a click opens the party on the line.
+    func raiseModelNews(_ item: ModelNewsItem, server: String) {
+        guard !NSApp.isActive else { return }
+        let words = item.notice(server: server)
+        let content = UNMutableNotificationContent()
+        content.title = words.title
+        content.body = words.body
+        content.sound = .default
+        content.threadIdentifier = "modelnews"
+        content.userInfo = ["opens": "party"]
+        deliver(UNNotificationRequest(identifier: "modelnews:\(item.id)", content: content, trigger: nil))
+    }
+
     /// A time the person asked to be told about. It answers to neither notification switch and is
     /// raised with the app in front too: the person set it for that minute, and a banner they did
     /// not get is the alarm not having rung.
@@ -389,6 +406,7 @@ extension MacNotifier: UNUserNotificationCenterDelegate {
         let profileID = content.userInfo["profileID"] as? String
         let sessionID = content.userInfo["sessionID"] as? String
         let opensUsage = content.userInfo["opens"] as? String == "usage"
+        let opensParty = content.userInfo["opens"] as? String == "party"
         let identifier = response.notification.request.identifier
         let action = response.actionIdentifier
         nonisolated(unsafe) let complete = completionHandler
@@ -411,6 +429,9 @@ extension MacNotifier: UNUserNotificationCenterDelegate {
                 } else if opensUsage {
                     NSApp.activate(ignoringOtherApps: true)
                     MacNotifier.shared.onOpenUsage?()
+                } else if opensParty {
+                    NSApp.activate(ignoringOtherApps: true)
+                    MacNotifier.shared.onOpenParty?()
                 }
             }
             complete()

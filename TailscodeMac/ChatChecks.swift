@@ -135,6 +135,7 @@ enum ChatChecks {
         try carrying(expect)
         try pasting(expect)
         try party(expect)
+        try partyNews(expect)
         return checks
     }
 

@@ -141,6 +141,8 @@ enum ParityManifest {
         case .partyHold: return .partial("routesMenu", missing: "a recent model is put in the party from its own menu, not dragged onto a slot, and the model's id is copied from the chooser's pane, not from the card's menu")
         case .modelRoutes: return .implemented("routesMenu")
         case .chooserInspector: return .implemented("ModelInspectorPane")
+        case .modelNews: return .implemented("PartyNewsView")
+        case .modelNewsAlert: return .implemented("raiseModelNews")
         case .partySpoken: return .gap("macOS has App Intents too, but TailscodeMac declares no App Shortcuts yet; a PartySlotEntity over the same ModelParty would serve it")
         case .agentsBoard: return .implemented("AgentsBoardViewController")
         case .agentPeek: return .implemented("AgentPeekViewController")

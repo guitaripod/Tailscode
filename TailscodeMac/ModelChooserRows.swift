@@ -102,6 +102,12 @@ final class ModelChooserRowView: NSTableCellView {
         line.orientation = .horizontal
         line.distribution = .fill
 
+        if row.isNew {
+            line.addArrangedSubview(
+                Self.pill(
+                    text: Localized.text("New").uppercased(), tint: MacTheme.Color.accent,
+                    tooltip: Localized.text("Newer than models you use")))
+        }
         if let wall = row.wall {
             let note = NSTextField(labelWithString: QuotaSurface.rowNote(wall))
             note.font = MacTheme.Ramp.font(.gaugeCaption)

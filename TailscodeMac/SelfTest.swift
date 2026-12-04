@@ -24,6 +24,7 @@ enum SelfTest {
         NeuralGistDesk.shared.isMuted = true
         NeuralListStart.override = .everything
         Money.speaksDollarsOnly = true
+        ModelNews.isMuted = true
         startWatchdog()
         if let only = ProcessInfo.processInfo.environment["TAILSCODE_SELFTEST_ONLY"] { await runOnly(only) }
         var failures = 0
@@ -812,6 +813,10 @@ enum SelfTest {
                 var claims = 0
                 try ChatChecks.party { held, claim in
                     guard held else { throw SelfTestFailure("party: " + claim) }
+                    claims += 1
+                }
+                try ChatChecks.partyNews { held, claim in
+                    guard held else { throw SelfTestFailure("party news: " + claim) }
                     claims += 1
                 }
                 claims += try await checkChooserInspector()

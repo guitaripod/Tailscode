@@ -360,6 +360,9 @@ final class DialPill: ChipButton {
     private let effortWord = EffortWordView()
     private let meter = EffortMeterView()
     private let content = NSStackView()
+    /// A spark on the pill while a server has news about a model no surface has shown yet
+    /// (`ModelNews.hasUnseen`); opening the party shows it and puts the spark out.
+    private let spark = NSView()
     private var face: DialFace?
     private var modelTint: NSColor?
     /// Wheel travel since the last notch. A precise trackpad reports in points and a notched
@@ -391,6 +394,7 @@ final class DialPill: ChipButton {
         content.setViews([dot, modelLabel, separator, effortWord, meter], in: .center)
         content.setCustomSpacing(0, after: effortWord)
         install(content: content, trailing: padding - EffortMeterView.glowInset)
+        installSpark()
         NotificationCenter.default.addObserver(
             self, selector: #selector(motionPreferenceChanged),
             name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
@@ -399,6 +403,36 @@ final class DialPill: ChipButton {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    private func installSpark() {
+        spark.wantsLayer = true
+        spark.translatesAutoresizingMaskIntoConstraints = false
+        spark.isHidden = true
+        addSubview(spark)
+        NSLayoutConstraint.activate([
+            spark.widthAnchor.constraint(equalToConstant: 7),
+            spark.heightAnchor.constraint(equalToConstant: 7),
+            spark.topAnchor.constraint(equalTo: topAnchor, constant: 2),
+            spark.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -3),
+        ])
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(newsChanged), name: ModelNews.didChange, object: nil)
+        newsChanged()
+    }
+
+    @objc private func newsChanged() {
+        spark.isHidden = !ModelNews.hasUnseen()
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            spark.layer?.cornerRadius = 3.5
+            spark.layer?.backgroundColor = MacTheme.Color.accent.cgColor
+            spark.layer?.shadowColor = MacTheme.Color.accent.cgColor
+            spark.layer?.shadowOpacity = 0.8
+            spark.layer?.shadowRadius = 3
+            spark.layer?.shadowOffset = .zero
+        }
+        spark.setAccessibilityElement(!spark.isHidden)
+        spark.setAccessibilityLabel(Localized.text("A server has news about your models"))
+    }
 
     /// A clock that ticks for a pill nobody can see is a clock for nothing: the shimmer follows
     /// the window in and out, and in and out of sight — a window in the Dock, closed away or
@@ -420,6 +454,7 @@ final class DialPill: ChipButton {
     }
 
     func restyle() {
+        newsChanged()
         let font = MacTheme.Ramp.font(ChatChrome.chipRole)
         for label in [dot, modelLabel, separator] { label.font = font }
         effortWord.font = font

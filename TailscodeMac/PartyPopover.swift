@@ -62,6 +62,8 @@ final class PartyPanelView: NSView {
     let search = NSSearchField()
     let nowBar = PartyNowBar()
     let banner = PartyBannerView()
+    let news = PartyNewsView()
+    private var newsObserver: NSObjectProtocol?
     let grid = PartyFlippedView()
     private let recentHead = NSTextField(labelWithString: "")
     private(set) var recentRows: [PartyRowView] = []
@@ -119,6 +121,12 @@ final class PartyPanelView: NSView {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.reload() }
         }
+        newsObserver = NotificationCenter.default.addObserver(
+            forName: ModelNews.didChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.showNews() }
+        }
+        ModelNews.markSeen()
         reload()
     }
 
@@ -126,6 +134,7 @@ final class PartyPanelView: NSView {
 
     isolated deinit {
         if let observer { NotificationCenter.default.removeObserver(observer) }
+        if let newsObserver { NotificationCenter.default.removeObserver(newsObserver) }
     }
 
     override var isFlipped: Bool { true }
@@ -145,6 +154,7 @@ final class PartyPanelView: NSView {
             self.refresh()
         }
         banner.onCancel = { [weak self] in self?.leaveMode() }
+        news.onPress = { [weak self] line, action in self?.pressNews(line, action) }
         recentHead.font = PartyMetrics.headFont
         recentHead.textColor = MacTheme.Color.tertiaryLabel
         recentHead.stringValue = Localized.text("Recent").uppercased()
@@ -174,7 +184,7 @@ final class PartyPanelView: NSView {
                 .foregroundColor: MacTheme.Color.accent,
             ])
         for view in [
-            search, nowBar, banner, grid, recentHead, scroll, rule, hint, browseButton, browseKey,
+            search, nowBar, banner, news, grid, recentHead, scroll, rule, hint, browseButton, browseKey,
         ] as [NSView] {
             addSubview(view)
         }
@@ -203,6 +213,11 @@ final class PartyPanelView: NSView {
 
     private func gridHeight() -> CGFloat { 2 * rowHeight + PartyMetrics.gap }
 
+    /// The news strip and the gap under it, or nothing when there is no news.
+    private var newsBlock: CGFloat {
+        news.lines.isEmpty ? 0 : news.height(at: contentWidth) + Self.headGap
+    }
+
     private func recentsHeight() -> CGFloat {
         guard !recentRows.isEmpty else { return 0 }
         let rows = recentRows.reduce(CGFloat(0)) { $0 + $1.height(at: contentWidth) + 1 }
@@ -230,7 +245,7 @@ final class PartyPanelView: NSView {
     var preferredSize: NSSize {
         let inset = PartyMetrics.inset
         let total =
-            inset + Self.searchHeight + Self.headGap + headHeight + Self.headGap + gridHeight()
+            inset + Self.searchHeight + Self.headGap + headHeight + Self.headGap + newsBlock + gridHeight()
             + recentsHeight() + Self.headGap + 1 + 8 * PartyMetrics.scale + hintHeight()
             + 10 * PartyMetrics.scale
         return NSSize(width: PartyMetrics.width, height: ceil(total))
@@ -267,6 +282,7 @@ final class PartyPanelView: NSView {
             view.setBreathing(signature.running)
         }
         nowBar.show(fresh.now)
+        news.show(fresh.news())
         showRecents(fresh.recents)
         let purpose: PartySwitcher.Purpose
         if case .fill(let slot) = mode { purpose = .fill(slot) } else { purpose = .take }
@@ -493,7 +509,9 @@ final class PartyPanelView: NSView {
             x: inset, y: search.frame.maxY + Self.headGap, width: content, height: headHeight)
         nowBar.frame = head
         banner.frame = head
-        let bodyTop = head.maxY + Self.headGap
+        news.frame = NSRect(
+            x: inset, y: head.maxY + Self.headGap, width: content, height: news.height(at: content))
+        let bodyTop = head.maxY + Self.headGap + newsBlock
         let bodyHeight = gridHeight() + recentsHeight()
         let listing = showsResults
         grid.isHidden = listing

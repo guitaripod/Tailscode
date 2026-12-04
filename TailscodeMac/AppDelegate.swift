@@ -77,6 +77,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             controller?.openSession(withID: sessionID)
         }
         MacNotifier.shared.onOpenUsage = { [weak controller] in controller?.presentUsageWindow() }
+        if !MacShot.staysInTheChatWindow {
+            MacModelNews.shared.start { [weak controller] in
+                controller?.window?.makeKeyAndOrderFront(nil)
+                controller?.transcript.composer.openModelParty()
+            }
+        }
         MacDeskSense.start()
         FirstRunWindow.hooks = FirstRunWindow.Hooks(
             saved: { [weak controller] in
