@@ -44,6 +44,7 @@ final class YourModelSetupSheet: NSWindowController, NSTextFieldDelegate {
             sheet.setup.cancelFetch()
             active = nil
         }
+        MidgarSignals.noteScreen("model_setup", feature: true)
         sheet.look()
     }
 
@@ -131,6 +132,7 @@ final class YourModelSetupSheet: NSWindowController, NSTextFieldDelegate {
         case .manual: drawManual(state)
         case .trying: drawTrying(state)
         case .done:
+            MidgarSignals.noteScreen("model_setup_done")
             end()
             return
         }

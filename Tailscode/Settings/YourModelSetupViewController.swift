@@ -44,6 +44,11 @@ final class YourModelSetupViewController: UIViewController, UITextFieldDelegate 
         look()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        MidgarSignals.noteScreen("model_setup", feature: true)
+    }
+
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         guard isBeingDismissed || navigationController?.isBeingDismissed == true else { return }
@@ -123,6 +128,7 @@ final class YourModelSetupViewController: UIViewController, UITextFieldDelegate 
         case .manual: drawManual(state)
         case .trying: drawTrying(state)
         case .done:
+            MidgarSignals.noteScreen("model_setup_done")
             Theme.Haptics.tap()
             close()
         }
