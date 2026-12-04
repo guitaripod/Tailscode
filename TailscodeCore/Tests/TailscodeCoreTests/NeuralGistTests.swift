@@ -50,6 +50,7 @@ final class GistTransport: NeuralGistTransport, @unchecked Sendable {
     private var bodies: [Data] = []
     var answer = GistFixtures.completion(GistFixtures.written)
     var fails = false
+    var fitsUnder: Int?
 
     var asked: [String] {
         lock.withLock {
@@ -64,6 +65,7 @@ final class GistTransport: NeuralGistTransport, @unchecked Sendable {
     func post(_ url: URL, body: Data) async throws -> Data {
         lock.withLock { bodies.append(body) }
         if fails { throw URLError(.cannotConnectToHost) }
+        if let fitsUnder, let last = asked.last, last.count > fitsUnder { throw NeuralGistTooLong() }
         return answer
     }
 }
@@ -388,6 +390,42 @@ struct NeuralGistTests {
         try? await Task.sleep(for: .milliseconds(60))
         #expect(memory.looked == 2)
         #expect(desk.requests == 1)
+    }
+
+    @Test func aModelWhoseContextIsFullIsAskedAgainWithAShorterLog() async {
+        let transport = GistTransport()
+        transport.fitsUnder = 7_200
+        let desk = desk(transport, GistClock())
+        desk.want(key: "a", model: G.model(rounds: 120))
+        #expect(await eventually { desk.reading(for: "a").gist?.isModelWritten == true })
+        let asked = transport.asked
+        #expect(asked.count == 2)
+        #expect(asked.first.map { $0.count > 7_200 } == true)
+        #expect(asked.last.map { $0.count <= 7_200 } == true)
+        #expect(desk.requests == 2)
+    }
+
+    @Test func aContextThatNeverFitsGivesUpAtTheSmallestLog() async {
+        let transport = GistTransport()
+        transport.fitsUnder = 100
+        let desk = desk(transport, GistClock())
+        desk.want(key: "a", model: G.model(rounds: 120))
+        #expect(await eventually { !desk.reading(for: "a").refreshing && desk.requests == 3 })
+        try? await Task.sleep(for: .milliseconds(60))
+        #expect(transport.asked.count == 3)
+        #expect(desk.reading(for: "a").gist?.isModelWritten == false)
+    }
+
+    @Test func serversSayingTheirContextIsFullAreToldApartFromOtherErrors() {
+        let full = [
+            #"{"error":{"code":500,"message":"Context size has been exceeded.","type":"server_error"}}"#,
+            #"{"error":{"code":400,"message":"the request exceeds the available context size, try increasing it","type":"exceed_context_size_error"}}"#,
+            #"{"object":"error","message":"This model's maximum context length is 8192 tokens. However, you requested 9000 tokens."}"#,
+            #"{"object":"error","message":"The input (9000 tokens) is longer than the model's context length (8192 tokens)."}"#,
+        ]
+        for body in full { #expect(NeuralGistTooLong.says(Data(body.utf8)), "\(body)") }
+        #expect(!NeuralGistTooLong.says(Data(#"{"error":{"message":"Loading model"}}"#.utf8)))
+        #expect(!NeuralGistTooLong.says(Data("upstream command exited prematurely".utf8)))
     }
 
     @Test func theSwitchOffAsksNothing() async {

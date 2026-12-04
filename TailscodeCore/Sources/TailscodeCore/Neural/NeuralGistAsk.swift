@@ -13,6 +13,8 @@ import Foundation
 public struct NeuralGistAsk: Sendable, Equatable {
     /// The longest log sent, in characters. A model on a laptop holds a few thousand tokens.
     public static let logBudget = 14_000
+    /// The shortest log a model that keeps saying its context is full is sent before it is left be.
+    public static let smallestBudget = 3_000
     static let noteLimits = [280, 180, 110, 70]
     static let titleLimit = 64
     static let nowLimit = 150
@@ -47,7 +49,7 @@ public struct NeuralGistAsk: Sendable, Equatable {
     /// or one with nothing in it a model could read.
     public static func make(
         account: NeuralAccount, stepCount: Int, running: Bool, prompt: String?, answer: String?,
-        told: NeuralGist?, language: String? = NeuralGistAsk.appLanguage
+        told: NeuralGist?, language: String? = NeuralGistAsk.appLanguage, budget: Int = NeuralGistAsk.logBudget
     ) -> NeuralGistAsk? {
         guard NeuralGistPolicy.worthTelling(stepCount: stepCount) else { return nil }
         var ends: [Int] = []
@@ -59,9 +61,9 @@ public struct NeuralGistAsk: Sendable, Equatable {
         var lines: [String] = []
         for limit in noteLimits {
             lines = log(account.items, stepCount: stepCount, noteLimit: limit)
-            if lines.reduce(0, { $0 + $1.count + 1 }) <= logBudget { break }
+            if lines.reduce(0, { $0 + $1.count + 1 }) <= budget { break }
         }
-        lines = trimmed(lines)
+        lines = trimmed(lines, budget: budget)
         guard !lines.isEmpty else { return nil }
         let bounds = NeuralGistPolicy.stageBounds(stepCount: stepCount)
         var user = ""
@@ -216,19 +218,19 @@ public struct NeuralGistAsk: Sendable, Equatable {
 
     /// A log still over the budget with its notes at their shortest keeps its first third and its
     /// newest lines, and says how much was left out between them.
-    static func trimmed(_ lines: [String]) -> [String] {
+    static func trimmed(_ lines: [String], budget: Int = logBudget) -> [String] {
         let total = lines.reduce(0) { $0 + $1.count + 1 }
-        guard total > logBudget else { return lines }
+        guard total > budget else { return lines }
         var head: [String] = []
         var used = 0
         for line in lines {
-            guard used + line.count + 1 <= logBudget / 3 else { break }
+            guard used + line.count + 1 <= budget / 3 else { break }
             head.append(line)
             used += line.count + 1
         }
         var tail: [String] = []
         for line in lines.dropFirst(head.count).reversed() {
-            guard used + line.count + 1 <= logBudget else { break }
+            guard used + line.count + 1 <= budget else { break }
             tail.append(line)
             used += line.count + 1
         }

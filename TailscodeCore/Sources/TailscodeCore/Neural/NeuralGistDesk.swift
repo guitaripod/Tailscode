@@ -4,6 +4,20 @@ import Foundation
     import FoundationNetworking
 #endif
 
+/// The model's server said the ask does not fit in its context, so a shorter log may.
+public struct NeuralGistTooLong: Error, Equatable {
+    public init() {}
+
+    /// Whether an error body is a server's way of saying the context is full: llama.cpp's "Context
+    /// size has been exceeded" or "exceeds the available context size", vLLM's "maximum context
+    /// length", SGLang's "longer than the model's context length".
+    public static func says(_ body: Data) -> Bool {
+        let text = String(decoding: body.prefix(2_000), as: UTF8.self).lowercased()
+        guard text.contains("context") else { return false }
+        return ["exceed", "maximum context", "longer than"].contains { text.contains($0) }
+    }
+}
+
 /// The one request a telling makes, behind a seam so a check answers it without a network.
 public protocol NeuralGistTransport: Sendable {
     func post(_ url: URL, body: Data) async throws -> Data
@@ -50,7 +64,7 @@ public final class NeuralGistURLTransport: NSObject, NeuralGistTransport, URLSes
         request.httpBody = body
         let (data, response) = try await session.data(for: request)
         guard let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status) else {
-            throw URLError(.badServerResponse)
+            throw NeuralGistTooLong.says(data) ? NeuralGistTooLong() as Error : URLError(.badServerResponse)
         }
         return data
     }
@@ -585,7 +599,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
     }
 
     private func write(_ key: String) async -> NeuralGist? {
-        guard let helper = writer, await ready(helper), let ask = ask(for: key),
+        guard let helper = writer, await ready(helper), let ask = ask(for: key, budget: NeuralGistAsk.logBudget),
             let url = URL(string: helper.address + "/v1/chat/completions")
         else { return nil }
         lock.withLock {
@@ -593,16 +607,40 @@ public final class NeuralGistDesk: @unchecked Sendable {
             entries[key]?.asking = true
         }
         StoreNotice.post(Self.didChange, object: Change(key))
-        guard let data = try? await transport.post(url, body: ask.body(model: helper.model)) else { return nil }
-        return ask.read(
+        guard let (answered, data) = await send(ask, key: key, to: url, helper: helper) else { return nil }
+        return answered.read(
             completion: data, writer: helper.label ?? helper.model,
             place: YourModelWords.inSentence(YourModelWords.machine(of: helper)), at: clock())
+    }
+
+    /// The ask sent, and sent again with half the log each time the model's server says its
+    /// context is full, down to `NeuralGistAsk.smallestBudget`. Every ask starts whole: a context
+    /// shared with other clients is full only for a while, and a server refuses an ask that does
+    /// not fit before it spends anything on it. Gives back the ask that was answered with its answer.
+    private func send(
+        _ first: NeuralGistAsk, key: String, to url: URL, helper: ImageGenHelper
+    ) async -> (NeuralGistAsk, Data)? {
+        var ask = first
+        var budget = NeuralGistAsk.logBudget
+        while true {
+            do {
+                return (ask, try await transport.post(url, body: ask.body(model: helper.model)))
+            } catch is NeuralGistTooLong {
+                budget /= 2
+                guard budget >= NeuralGistAsk.smallestBudget, let shorter = self.ask(for: key, budget: budget)
+                else { return nil }
+                lock.withLock { sent += 1 }
+                ask = shorter
+            } catch {
+                return nil
+            }
+        }
     }
 
     /// What the model is asked for a turn as it was last shown. The turn's model is read here and
     /// let go of before the request is out, so nothing of the transcript is held while a slow
     /// model writes.
-    private func ask(for key: String) -> NeuralGistAsk? {
+    private func ask(for key: String, budget: Int) -> NeuralGistAsk? {
         let held = lock.withLock { () -> (wanted: Wanted, told: NeuralGist?)? in
             entries[key].map { ($0.wanted, $0.gist) }
         }
@@ -610,7 +648,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
         return NeuralGistAsk.make(
             account: model.account(answer: held.wanted.answer, prompt: held.wanted.prompt),
             stepCount: held.wanted.stepCount, running: held.wanted.running, prompt: held.wanted.prompt,
-            answer: held.wanted.answer, told: held.told)
+            answer: held.wanted.answer, told: held.told, budget: budget)
     }
 
     /// Whether the model may be asked now. A model found out of memory is not looked for again for
