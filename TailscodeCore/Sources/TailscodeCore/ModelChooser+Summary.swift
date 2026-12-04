@@ -85,6 +85,30 @@ extension ModelChooser {
         return parts.joined(separator: " · ")
     }
 
+    /// The keys of the pane beside the list, said after the list's own on a client that draws
+    /// one: the level a pick runs at, the next server that runs the model, and the party. A Mac
+    /// keeps Control with an arrow for its own desktops, so there the same three are on Option
+    /// and Command.
+    public func inspectorHint(offersParty: Bool, onMac: Bool = false) -> String {
+        var parts =
+            onMac
+            ? [Localized.text("⌥↑↓ level"), Localized.text("⌘R next route")]
+            : [Localized.text("⌃↑↓ level"), Localized.text("⌃R next route")]
+        if offersParty {
+            parts.append(
+                onMac ? Localized.text("⌘P adds to party") : Localized.text("⌃enter adds to party"))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// The next way to run the model in focus after the row's own, wrapping, so one key walks
+    /// every server that offers it. Nil where there is only the one.
+    public func nextRoute(after inspector: ModelInspector) -> ModelRoute? {
+        guard inspector.routes.count > 1 else { return nil }
+        let at = inspector.routes.firstIndex { $0.id == inspector.route } ?? -1
+        return inspector.routes[(at + 1) % inspector.routes.count]
+    }
+
     /// Said when nothing survived, naming the machine as well as the word — a reader who forgot
     /// which tab is showing would otherwise read an empty list as a catalog that lost a model.
     ///

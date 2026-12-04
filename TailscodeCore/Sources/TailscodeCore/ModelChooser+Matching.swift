@@ -4,8 +4,12 @@ import Foundation
 extension ModelChooser {
     /// The given candidates ordered by how well each name answers the query. Ties inside a tier
     /// break on what the person picked recently, then alphabetically, so the list never reshuffles
-    /// itself for reasons nobody can see.
-    func matches(in candidates: [ModelCandidate]) -> [(ModelCandidate, [Int])] {
+    /// itself for reasons nobody can see. `asking` reads another query over the same catalog, for a
+    /// surface that searches every machine at once without moving this list.
+    func matches(
+        in candidates: [ModelCandidate], asking: String? = nil
+    ) -> [(ModelCandidate, [Int])] {
+        let query = asking ?? self.query
         let recency = Dictionary(
             uniqueKeysWithValues: recents.enumerated().map { ($0.element, $0.offset) })
         func rank(_ candidate: ModelCandidate) -> Int {

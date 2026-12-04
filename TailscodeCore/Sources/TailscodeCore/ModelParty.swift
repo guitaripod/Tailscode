@@ -1,15 +1,22 @@
 import CodingAgentKit
 import Foundation
 
-/// One of the six places a person keeps a model: the model at a level, taken as one decision, and a
-/// name if they gave it one.
+/// One of the six places a person keeps a model: the model at a level, taken as one decision, a
+/// name if they gave it one, and the server it was filed on.
 public struct PartySlot: Sendable, Hashable {
     public var preset: ModelPreset
     public var name: String?
+    /// The server this slot runs on, by profile id. The same model through the same door is often
+    /// offered by several servers, and which one a slot means is the person's to say: it is the
+    /// server the model was picked on, or the one they chose since. Nil is a slot that follows
+    /// their use (`ModelRoutes.choose`), which is what every slot filed before servers were kept
+    /// is.
+    public var home: String?
 
-    public init(preset: ModelPreset, name: String? = nil) {
+    public init(preset: ModelPreset, name: String? = nil, home: String? = nil) {
         self.preset = preset
         self.name = name
+        self.home = home
     }
 }
 
@@ -36,6 +43,7 @@ public enum ModelParty {
         let model: String
         let effort: String
         let name: String?
+        let home: String?
     }
 
     public static func slots() -> [PartySlot?] {
@@ -55,7 +63,9 @@ public enum ModelParty {
                 let selection = ModelSelection(string: entry.model),
                 let effort = PresetEffort(raw: entry.effort)
             else { return nil }
-            return PartySlot(preset: ModelPreset(selection: selection, effort: effort), name: entry.name)
+            return PartySlot(
+                preset: ModelPreset(selection: selection, effort: effort), name: entry.name,
+                home: entry.home)
         }
     }
 
@@ -96,23 +106,56 @@ public enum ModelParty {
         slots().firstIndex { $0?.preset.matches(model: model, effort: effort) ?? false }
     }
 
-    /// Puts a model in the first hollow slot. The same model at the same level is never placed
-    /// twice; and with six full nothing moves, so the surface can ask which one makes room.
+    /// Puts a model in the first hollow slot. The same model at the same level on the same server
+    /// is never placed twice; and with six full nothing moves, so the surface can ask which one
+    /// makes room. `home` is the server the model was picked on.
     @discardableResult
-    public static func place(_ preset: ModelPreset, name: String? = nil) -> PartyPlacement {
+    public static func place(
+        _ preset: ModelPreset, name: String? = nil, home: String? = nil
+    ) -> PartyPlacement {
         var all = slots()
-        if let existing = all.firstIndex(where: { $0?.preset == preset }) { return .placed(existing) }
+        if let existing = all.firstIndex(where: {
+            $0?.preset == preset && ($0?.home == home || $0?.home == nil || home == nil)
+        }) {
+            return .placed(existing)
+        }
         guard let hollow = all.firstIndex(where: { $0 == nil }) else { return .full }
-        all[hollow] = PartySlot(preset: preset, name: normalized(name))
+        all[hollow] = PartySlot(preset: preset, name: normalized(name), home: filed(home))
         write(all)
         return .placed(hollow)
     }
 
-    public static func replace(slot: Int, with preset: ModelPreset, name: String? = nil) {
+    public static func replace(
+        slot: Int, with preset: ModelPreset, name: String? = nil, home: String? = nil
+    ) {
         var all = slots()
         guard all.indices.contains(slot) else { return }
-        all[slot] = PartySlot(preset: preset, name: normalized(name))
+        all[slot] = PartySlot(preset: preset, name: normalized(name), home: filed(home))
         write(all)
+    }
+
+    /// Files a slot on a server, or with nil lets it follow the person's use again.
+    public static func setHome(slot: Int, _ profileID: String?) {
+        var all = slots()
+        guard all.indices.contains(slot), var held = all[slot] else { return }
+        held.home = filed(profileID)
+        all[slot] = held
+        write(all)
+    }
+
+    /// Moves a slot to another place, the ones between closing up behind it: slot two dragged
+    /// onto slot five leaves three, four and five one place earlier.
+    public static func move(_ from: Int, to: Int) {
+        var all = slots()
+        guard all.indices.contains(from), all.indices.contains(to), from != to else { return }
+        let held = all.remove(at: from)
+        all.insert(held, at: to)
+        write(all)
+    }
+
+    private static func filed(_ profileID: String?) -> String? {
+        guard let profileID, !profileID.isEmpty else { return nil }
+        return profileID
     }
 
     public static func release(slot: Int) {
@@ -134,6 +177,15 @@ public enum ModelParty {
         var all = slots()
         guard all.indices.contains(slot), var held = all[slot] else { return }
         held.preset = ModelPreset(selection: held.preset.selection, effort: effort)
+        all[slot] = held
+        write(all)
+    }
+
+    /// Changes the door a slot goes through, keeping its level, its name and its server.
+    public static func setSelection(slot: Int, _ selection: ModelSelection) {
+        var all = slots()
+        guard all.indices.contains(slot), var held = all[slot] else { return }
+        held.preset = ModelPreset(selection: selection, effort: held.preset.effort)
         all[slot] = held
         write(all)
     }
@@ -163,7 +215,7 @@ public enum ModelParty {
             slot.map {
                 Entry(
                     model: $0.preset.selection.rawValue, effort: $0.preset.effort.raw,
-                    name: $0.name)
+                    name: $0.name, home: $0.home)
             }
         }
         guard let data = try? JSONEncoder().encode(entries),

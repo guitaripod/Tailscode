@@ -265,8 +265,8 @@ extension DeviceStores {
             let recents = PartyReading.recents(
                 slots: [nil, nil, nil, nil, nil, nil], sources: [claude, opencode],
                 recent: [grok, opus.selection])
-            #expect(recents.first?.place == "xAI\u{00A0}· " + opencode.title)
-            #expect(recents.last?.place == claude.title)
+            #expect(recents.first?.place == ModelRoute.place(server: opencode.title, door: "xAI"))
+            #expect(recents.last?.place == ModelRoute.place(server: claude.title, door: nil))
             #expect(
                 ModelDial.face(modelWord: "Grok", effort: nil, options: [], door: "xAI").spoken
                     .hasSuffix("via xAI"))

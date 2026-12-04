@@ -65,6 +65,27 @@ public enum ModelBadge {
         return shortName(selection.modelID, catalogName: row?.name, providerID: selection.providerID)
     }
 
+    /// The longest catalog name a card or a list row wears whole; past it the pill's own word
+    /// reads better than a name that takes three lines.
+    public static let fullNameLimit = 30
+
+    /// The model as a card and a list row name it. There is room there the pill does not have, so
+    /// the catalog's own name is worn whole where it says more than the id: "DeepSeek V4.1 Flash"
+    /// rather than the id it is filed under. A Claude model, a model an agent hosts and a model
+    /// the catalog does not name keep the pill's word.
+    public static func fullName(for selection: ModelSelection, in models: [ModelInfo]) -> String {
+        let word = word(for: selection, in: models)
+        let id = selection.modelID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let row = catalogRow(selection.modelID, providerID: selection.providerID, in: models),
+            row.agentName == nil, claudeWord(id, providerID: selection.providerID) == nil
+        else { return word }
+        let name = row.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, name.count <= fullNameLimit,
+            !isOnlyTheID(name, id: id, identity: identityName(id))
+        else { return word }
+        return name
+    }
+
     /// The longest catalog name a pill wears whole; past it the cleaned id, which keeps the
     /// distinguishing tail, reads better than a truncated display name.
     public static let catalogNameLimit = 18

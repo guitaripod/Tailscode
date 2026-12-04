@@ -210,18 +210,20 @@ public enum ModelPresetCycle {
         return source.acceptsAnyModelID && speaksForHouse(preset.selection, models: source.models)
     }
 
-    /// One pin among every machine a person has, in the order they are given: the first machine
-    /// that runs it through the door the pin names, and only when none does the first that offers
-    /// the same id once through another door. A pin for OpenCode Go's model is OpenCode Go's on the
-    /// machine that has that subscription, never a namesake on the machine in hand that another
-    /// account bills.
+    /// One pair among every server a person has: the route it takes (`ModelRoutes.choose`), which
+    /// is the server it was filed on or the one they use it on most, through the door it names,
+    /// and the chat's own server only when that is the same agent with the same door. A pair for
+    /// OpenCode Go's model is OpenCode Go's on the server the person runs it on, never a namesake
+    /// on the server in hand that another account bills or another agent answers.
     public static func locate(
-        _ preset: ModelPreset, among sources: [ModelSource]
+        _ preset: ModelPreset, home: String? = nil, among sources: [ModelSource],
+        uses: [String: ModelRouteUse]? = nil
     ) -> (source: ModelSource, preset: ModelPreset)? {
-        if let home = sources.first(where: { holdsDoor(preset, on: $0) }) { return (home, preset) }
-        return sources.lazy.compactMap { source in
-            resolve(preset, on: source).map { (source, $0) }
-        }.first
+        let routes = ModelRoutes.of(preset, among: sources, uses: uses)
+        guard let route = ModelRoutes.choose(routes, home: home),
+            let source = sources.first(where: { $0.profileID == route.profileID })
+        else { return nil }
+        return (source, ModelPreset(selection: route.selection, effort: preset.effort))
     }
 
     /// Where every pin stands from the machine a surface is aimed at: the ones it can run, resolved

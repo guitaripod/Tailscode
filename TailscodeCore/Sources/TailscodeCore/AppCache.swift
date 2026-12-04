@@ -90,13 +90,19 @@ public enum ModelPreferenceStore {
     }
 
     /// Records a pick everywhere a future chat looks for one: the session's own
-    /// key, the server's last-used default, and the recents shortlist.
+    /// key, the server's last-used default, the recents shortlist, and the ledger of where each
+    /// model is used. The ledger is told before the chat's own key is written, since its first
+    /// read counts the keys that exist and this pick must not be counted twice.
     public static func recordPick(
         _ model: ModelSelection?, sessionKey: String?, contextID: String
     ) {
+        if let model {
+            let repeats = sessionKey.map { self.model(forKey: $0) == model } ?? true
+            ModelRouteLedger.record(model, on: contextID, countsChat: !repeats)
+            RecentModelsStore.record(model, on: contextID)
+        }
         if let sessionKey { setModel(model, forKey: sessionKey) }
         setGlobalModel(model, forContextID: contextID)
-        if let model { RecentModelsStore.record(model) }
     }
 }
 
@@ -119,6 +125,24 @@ public enum RecentModelsStore {
         raw.removeAll { $0 == selection.rawValue }
         raw.insert(selection.rawValue, at: 0)
         UserDefaults.standard.set(Array(raw.prefix(limit)), forKey: storageKey)
+    }
+
+    static let homesKey = "tailscode.recentModels.homes"
+
+    /// Notes a pick together with the server it was made on, so the recent that offers it again
+    /// offers it there: the same model through the same door on another server is another agent.
+    public static func record(_ selection: ModelSelection, on profileID: String) {
+        record(selection)
+        guard !profileID.isEmpty else { return }
+        let kept = Set(UserDefaults.standard.stringArray(forKey: storageKey) ?? [])
+        var homes = (UserDefaults.standard.dictionary(forKey: homesKey) as? [String: String]) ?? [:]
+        homes[selection.rawValue] = profileID
+        UserDefaults.standard.set(homes.filter { kept.contains($0.key) }, forKey: homesKey)
+    }
+
+    /// The server a recent model was last picked on, when this device saw the pick.
+    public static func home(of selection: ModelSelection) -> String? {
+        (UserDefaults.standard.dictionary(forKey: homesKey) as? [String: String])?[selection.rawValue]
     }
 }
 

@@ -69,7 +69,10 @@ public enum QuickAskDefaults {
         claimOwnAim(forProfileID: profileID)
         ModelPreferenceStore.setGlobalModel(
             model, forContextID: contextID(forProfileID: profileID))
-        if let model { RecentModelsStore.record(model) }
+        if let model {
+            RecentModelsStore.record(model, on: profileID)
+            ModelRouteLedger.record(model, on: profileID, countsChat: false)
+        }
         StoreNotice.post(didChange)
     }
 
