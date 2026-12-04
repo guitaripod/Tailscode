@@ -613,6 +613,9 @@ public final class NeuralGistDesk: @unchecked Sendable {
             answer: held.wanted.answer, told: held.told)
     }
 
+    /// Whether the model may be asked now. A model found out of memory is not looked for again for
+    /// `readinessHolds`; one found in memory is looked for before every ask, because a model its
+    /// server swapped out since would be loaded by the ask itself, stopping whatever took its place.
     private func ready(_ helper: ImageGenHelper) async -> Bool {
         let key = helper.address + "|" + helper.model
         let now = clock()
@@ -624,7 +627,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
         }
         if let held { return held }
         let answer = await isReady(helper)
-        lock.withLock { readiness = (key, answer, now) }
+        lock.withLock { readiness = answer ? nil : (key, answer, now) }
         return answer
     }
 }

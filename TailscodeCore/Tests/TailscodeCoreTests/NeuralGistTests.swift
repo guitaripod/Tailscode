@@ -68,6 +68,18 @@ final class GistTransport: NeuralGistTransport, @unchecked Sendable {
     }
 }
 
+final class GistMemory: @unchecked Sendable {
+    private let lock = NSLock()
+    private var held = true
+    private var looks = 0
+    var inMemory: Bool {
+        get { lock.withLock { held } }
+        set { lock.withLock { held = newValue } }
+    }
+    var looked: Int { lock.withLock { looks } }
+    func look() -> Bool { lock.withLock { looks += 1; return held } }
+}
+
 final class GistClock: @unchecked Sendable {
     private let lock = NSLock()
     private var held = Date(timeIntervalSince1970: 2_000_000)
@@ -352,6 +364,30 @@ struct NeuralGistTests {
         try? await Task.sleep(for: .milliseconds(80))
         #expect(desk.requests == 0)
         #expect(desk.reading(for: "a").gist?.isModelWritten == false)
+    }
+
+    @Test func aModelSwappedOutSinceItWasFoundIsNotLoadedByTheNextAsk() async {
+        let transport = GistTransport()
+        transport.answer = G.completion(#"{"title": "T", "now": "Working.", "stages": [{"says": "Looked around", "to": 8}, {"says": "Building it", "to": 16}]}"#)
+        let clock = GistClock()
+        let memory = GistMemory()
+        let desk = NeuralGistDesk(
+            transport: transport, clock: { clock.now }, helper: { G.helper }, isOn: { true },
+            isReady: { _ in memory.look() })
+        desk.want(key: "a", model: G.model(rounds: 4, running: true))
+        #expect(await eventually { desk.reading(for: "a").gist?.isModelWritten == true })
+        #expect(await eventually { !desk.reading(for: "a").refreshing })
+        memory.inMemory = false
+        clock.advance(30)
+        desk.want(key: "a", model: G.model(rounds: 6, running: true))
+        #expect(await eventually { memory.looked == 2 })
+        try? await Task.sleep(for: .milliseconds(60))
+        #expect(desk.requests == 1)
+        clock.advance(30)
+        desk.want(key: "a", model: G.model(rounds: 8, running: true))
+        try? await Task.sleep(for: .milliseconds(60))
+        #expect(memory.looked == 2)
+        #expect(desk.requests == 1)
     }
 
     @Test func theSwitchOffAsksNothing() async {
