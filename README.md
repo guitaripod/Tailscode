@@ -46,15 +46,14 @@ Free is the whole core with one server; **Pro** is a one-time $14.99 purchase fo
 
 - **iPhone and iPad** iOS 18+ (Liquid Glass and prompt enhance need iOS 26). **macOS** 26+. **Linux** GTK 4.12+ and libadwaita 1.4+ (Ubuntu 24.04, Debian 13, Fedora 40, Arch; not Ubuntu 22.04 or Debian 12); mpv, WebKitGTK and libpulse add the video and browser panes and the voice call's audio; the terminal's engine (libghostty-vt) is built in by `scripts/ghostty-vt.sh`.
 - **Tailscale** on this device and on the machine the agent runs on.
-- A machine on that tailnet running one of:
-  - `opencode serve` (port 4096), opencode 1.18 or 2 — the app asks the server which API it speaks. One command sets it up as a service, gives it the password opencode 2 insists on, and keeps its model list current:
+- A machine on that tailnet with at least one agent installed (Claude Code, opencode or Oh My Pi) and [claude-bridge](https://github.com/guitaripod/claude-bridge), the one server that runs all of them (port 4098). One command installs it as a service, whichever agent you use; the app shows it on first run and reads which agents the machine has:
 
     ```bash
-    curl -fsSL https://raw.githubusercontent.com/guitaripod/Tailscode/master/scripts/opencode-serve-install.sh | bash
+    curl -fsSL https://raw.githubusercontent.com/guitaripod/claude-bridge/master/install.sh | bash
     ```
 
-  - [claude-bridge](https://github.com/guitaripod/claude-bridge) in front of Claude Code (port 4098) — also what makes Live Activity pushes possible. From 1.17 it also hosts Hermes and any ACP agent, and keeps schedules.
-  - [omp-bridge](https://github.com/guitaripod/omp-bridge) in front of [Oh My Pi](https://github.com/can1357/oh-my-pi) (port 4099).
+  The bridge runs Claude Code, hosts opencode, [Oh My Pi](https://github.com/can1357/oh-my-pi), Hermes and any ACP agent beside it, keeps schedules, and is what makes Live Activity pushes possible.
+- A machine still set up the older way keeps working: `opencode serve` (port 4096, opencode 1.18 or 2) and [omp-bridge](https://github.com/guitaripod/omp-bridge) (port 4099) are reached as before, and the app offers to move such a machine onto the bridge with its chats, pins and drafts.
 - Optional: **ComfyUI** (port 8188) on the tailnet for image and video generation.
 
 ## Install

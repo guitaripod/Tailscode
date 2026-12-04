@@ -25,15 +25,17 @@ feature that is not ready leads to the same checklist.
 
 ## Pairing
 
-The machine prints a link and a QR code when an agent bridge finishes installing, and again on demand
-(`claude-bridge pair`, `omp-bridge pair`):
+The machine prints a link and a QR code when the bridge finishes installing, and again on demand
+(`claude-bridge pair`):
 
 ```
 tailscode://connect?v=1&host=<tailnet name or address>&port=<port>&agent=<claude|omp|opencode>&name=<machine name>[&key=<password>]
 ```
 
-`key` is present only when the machine does not trust its tailnet (a password is its only key). The
-link only ever prefills: nothing is saved until the person confirms, and a link naming a host that is
+`agent` is `claude` for the bridge, which is the one server a machine runs for Claude Code, opencode
+and Oh My Pi (`docs/one-bridge.md`); `omp` and `opencode` are the links of a server of an agent's own,
+which an older install still prints and the app still takes. `key` is present only when the machine
+does not trust its tailnet (a password is its only key). The link only ever prefills: nothing is saved until the person confirms, and a link naming a host that is
 not on the tailnet says so before anything is tried.
 
 - iOS: scan the code with the camera (the setup screen has a scanner), or open the link from Messages,
@@ -99,7 +101,7 @@ command fix `voice.install`) built from `VoiceBridgeInstall`; a gateway that has
 
 | Capability | Owner of the checks | Needs |
 | --- | --- | --- |
-| Agent (Claude Code, omp, opencode) | the bridge's health and the client | a bridge, the CLI, a sign-in |
+| Agent (Claude Code, opencode, Oh My Pi) | the bridge's health and the client | the bridge, one agent's CLI, its sign-in |
 | Voice calls | `voice-bridge` | NVIDIA GPU with 64 GB and about 62 GB of it free, Docker with CDI, the model (44 GB), the image (22 GB) |
 | Image and video | the client (`MediaDoctor`, through `MediaSetupSource`) | ComfyUI reachable, its nodes and model files |
 | Delegate | the `delegate` daemon | its own toolchain |
@@ -146,15 +148,25 @@ acceptance first.
 
 ## First run
 
-One screen. If a link or code arrived, the machine is already known and the rows prove themselves.
-Otherwise the screen offers, in this order: scan the code from your computer, open a link, and "I
-don't have a machine yet", which shows the one install command with a Share button to send it to the
-computer and waits for the machine to appear. The demo stays one tap away. Tailscale on this device
-is proven first and its absence is the only thing the screen asks the person to go and do.
+One screen, and it asks nothing. If a link or code arrived, the machine is already known and the rows
+prove themselves. Otherwise the screen rests on the one install command, the same whichever agent the
+person runs, with the three agents it serves named under it (Claude Code, opencode, Oh My Pi), a
+Share button to send it to the computer, and the ways in for a machine that is already set up: scan
+the code from your computer, open a link, find it on the tailnet. The demo stays one tap away.
+Tailscale on this device is proven first and its absence is the only thing the screen asks the
+person to go and do.
 
-The install command downloads a prebuilt binary and needs no toolchain; a machine the binary does
-not fit builds from source with the old script. When the install finishes it checks `tailscale`, the
-agent CLI and its sign-in, prints the pairing link and QR, and says what is left in plain words.
+The install command (`BridgeInstall.installCommand`) downloads a prebuilt binary and needs no
+toolchain; a machine the binary does not fit builds from source with the old script. It installs the
+bridge and none of the agents: the bridge runs the ones already on the computer. When the install
+finishes it checks `tailscale`, the agents it found and Claude's sign-in, prints the pairing link and
+QR, and says what is left in plain words.
+
+Once the machine is saved the app reads which agents its server runs (`FirstRunFlow`, the Kit's
+`MachineAgent`s) and adds the ones it found to the bridge without a question; the Connected row lists
+each beside its own mark with where it stands. A machine without Claude Code is connected through
+the agents it has (`FirstRunState.Claude.absent`), and one with no agent at all says which three to
+install and offers Check again.
 
 ### First run on each client
 
@@ -163,17 +175,21 @@ Core owns it: `FirstRunPlan` is the rows and every word, `FirstRunFlow` is the s
 `ConnectLinkPlan` read a pairing link. A client draws the plan and wires each intent to its own
 door; it writes no sentence of its own, so the three clients cannot drift.
 
-- **The rows**, in order: Tailscale on this device, your machine, connected. The machine row offers
-  three ways in: scan the code the computer printed (phones only), open or paste a link, and "I
-  don't have a machine set up yet", which shows the one install command and waits. A fourth, quiet
-  way looks for a machine that already runs an agent on the tailnet. An address typed or pasted
-  works exactly as before.
-- **No password where the machine trusts the tailnet.** `BridgeInstall.needsPassword`: claude-bridge
-  from 1.7.2 admits a node signed into the same Tailscale account (`BRIDGE_TAILNET_AUTH=same-user`),
-  so its command carries none and first run shows no password field. omp-bridge 0.8 and opencode
-  have no such gate, so they keep the password step exactly as before: minted, put in the command,
-  filled in when the command is copied or sent.
-- **A link only prefills.** First run pre-selects the agent, fills host and port and probes at
+- **The rows**, in order: Tailscale on this device, your machine, connected. The machine row opens
+  on the one install command and waits, with the ways in for a machine that is already set up under
+  it: scan the code the computer printed (phones only), open or paste a link, and a quiet way that
+  looks for a machine already answering on the tailnet. An address typed or pasted works exactly as
+  before. Nobody is asked which agent they run: the command is the same for all three.
+- **No password in the command.** The bridge admits a node signed into the machine's own Tailscale
+  account (`BRIDGE_TAILNET_AUTH=same-user`), so first run shows no password field until a server
+  says it wants one. For any other device the installer mints a password itself and prints it
+  inside the pairing link and the code. A server of an agent's own that somebody still runs
+  (`opencode serve`, omp-bridge) is reached with its password exactly as before.
+- **The agents are read, not asked for.** After the save the Connected row says "Reading which
+  agents it runs", then names each agent the bridge found beside Claude Code, in its own colour,
+  and adds them. An agent that wants a key or a sign-in says so there and is set up from the
+  machine's Agents section.
+- **A link only prefills.** First run fills host and port from it and probes at
   once. The `key` a link may carry is held back until the person presses Connect (it is never sent
   to the host and never logged before that). A host that cannot be on a tailnet says so and is not
   tried until the person goes on. A link for a server already added opens that server; a link that
@@ -197,11 +213,15 @@ door; it writes no sentence of its own, so the three clients cannot drift.
   (`FirstRunLanding`) and a pane that holds no conversation opens `PaneChooser` already on that
   machine's step.
 - **Every state can be put on screen.** `FirstRunFixtures` names them (`checking`,
-  `tailscale-down`, `machine-asking`, `link-offered`, `link-pasted`, `probing`, `signed-out`,
-  `connected`, `failed:<cause>`, each optionally `+add`). The Mac opens one with
-  `--open first-run[:state]`, the welcome with `--open welcome[:state]` and the Servers screen
-  with a failure on it with `--open servers:failed:<cause>`; its selftest (`FirstRunChecks`)
-  reads every state back from what was drawn.
+  `tailscale-down`, `installing`, `machine-known`, `link-offered`, `link-pasted`, `probing`,
+  `signed-out`, `connected`, `connected-agents`, `adding-agents`, `no-agent`, `failed:<cause>`,
+  each optionally `+add`). The Mac opens one with `--open first-run[:state]`, the welcome with
+  `--open welcome[:state]` and the Servers screen with a failure on it with
+  `--open servers:failed:<cause>`; its selftest (`FirstRunChecks`,
+  `TAILSCODE_SELFTEST_ONLY=firstrun`) reads every state back from what was drawn, and with
+  `TAILSCODE_SELFTEST_SHOTS=<folder>` writes each as a PNG from a window that never reaches a
+  screen. A debug build on a phone draws one with `TAILSCODE_OPEN_GUIDE=1` and
+  `TAILSCODE_SETUP_FIXTURE=<state>`.
 
 What only a real device shows, and was therefore not seen:
 
@@ -214,8 +234,8 @@ What only a real device shows, and was therefore not seen:
   registered for both the direct and the Store build), the clipboard offer on window focus (macOS
   may ask permission to read it), and the sandboxed Store build's "cannot see it" Tailscale row.
 - **Linux:** the harness shows every state (`TAILSCODE_DRIVE` verbs `openlink`, `frpaste`,
-  `frchoose`, `frconfirm`, `frconnect`, `fragent`, `frhanded`, `frlater`, `frstate=<fixture>`, `frwelcome=<fixture>`; `TAILSCODE_FAKE_TAILNET=up|down` in
-  a debug build). A desktop's handler registration is what is not seen there: with the `.desktop`
+  `frchoose`, `frconfirm`, `frconnect`, `frlater`, `frstate=<fixture>`, `frwelcome=<fixture>`;
+  `TAILSCODE_FAKE_TAILNET=up|down` in a debug build; `TAILSCODE_SELFTEST_ONLY=firstrun`). A desktop's handler registration is what is not seen there: with the `.desktop`
   entry installed (`MimeType=x-scheme-handler/tailscode;`, `Exec=tailscode %u`), `xdg-open
   'tailscode://connect?…'` and `tailscode --connect '<link>'` must reach the window that is already
   running rather than start a second one.

@@ -88,7 +88,7 @@ layout, the shortcut engine, and current-chat state (`currentEntry`, `currentBac
 | `StudioBriefing.swift`, `StudioFiles.swift`, `StudioDrops.swift` | the seam the dock edits a brief through (words, pills, start-from, helper), what both lanes do with saved bytes and drops |
 | `StudioLogic.swift`, `StudioChecks.swift`, `StudioDemo.swift` | toolkit-free shelf merge, stage states, verbs, chips, folds and keys with their selftest, and `--open studio:<state>` staging |
 | `TypeSettingsView.swift` | type size in Settings: Core's `TypeArea`/`TypeScale`/`TypePreset` over `TypeScaleStore` (one key per area, `tailscode.scale.<area>`), a slider and a Default button per area, a preview drawn from the roles the window uses, presets, the window zoom's reading and a way back at every level; `MacTheme.UIScale.zoom` (⌘± ⌘0) stacks on the areas, and `View ▸ Type Size…` / `--open typesize` open Settings on it |
-| `FirstRunWindow.swift`, `FirstRunRows.swift`, `FirstRunMachineScan.swift`, `MacConnectFix.swift`, `EmptyWelcomeView.swift`, `FirstRunChecks.swift` | first run and every road that adds a machine: the checklist window draws Core's `FirstRunPlan` (one window, `present(way:)` for the empty window and the Servers screen, `presentFixture` for `--open first-run[:state]`), `MacConnectFix` is the one wiring of a `ConnectDiagnosis` tap for the checklist and the Servers screen, `EmptyWelcomeView` draws Core's `EmptyWelcome` in a pane with no conversation and no server (`--open welcome[:state]`), the hub's `land(on:)` closes the loop with a toast and the chooser on the new machine, and `FirstRunChecks` is the selftest of every state |
+| `FirstRunWindow.swift`, `FirstRunRows.swift`, `FirstRunAgentViews.swift`, `FirstRunMachineScan.swift`, `MacConnectFix.swift`, `EmptyWelcomeView.swift`, `FirstRunChecks.swift` | first run and every road that adds a machine: the checklist window draws Core's `FirstRunPlan` (one window, `present(way:)` for the empty window and the Servers screen, `presentFixture` for `--open first-run[:state]`), `FirstRunAgentViews` draws the agents the one command serves as marks in their own colours and the agents a connected machine runs as rows, `MacConnectFix` is the one wiring of a `ConnectDiagnosis` tap for the checklist and the Servers screen, `EmptyWelcomeView` draws Core's `EmptyWelcome` in a pane with no conversation and no server (`--open welcome[:state]`), the hub's `land(on:)` closes the loop with a toast and the chooser on the new machine, and `FirstRunChecks` is the selftest of every state |
 | `ServersWindow.swift`, `SignInSheet.swift`, `NewChatSheet.swift`, `MacDialogs.swift`, `PreferencesWindow.swift` | server management, dialogs, settings |
 | `MacKeys.swift`, `MacTheme.swift` | NSEvent→KeyChord adapter, tokens + glass helpers |
 | `SceneryViews.swift` | what a theme that is a place draws on the Mac, all of it through `Shared/Scenery/SceneryPainter.swift`: `SkyView` (the transcript's own ground under each pane's scroll view, the window's sky seen through that pane), `HorizonSunsView` (the suns in the band of the panes the toolbar covers, never painted on the glass), `ScanLinesView` (over a subagent's and a workflow's card) and `StrikeLineView` (the composer card's top edge while the box holds the keyboard in the key window); the rule beside a prompt is lit by `RowKit.Ground.blade` |
@@ -97,6 +97,7 @@ layout, the shortcut engine, and current-chat state (`currentEntry`, `currentBac
 | `Watchdog.swift` | a global-queue timer pinging the main queue; Core's `StallWatch` turns silence into stall and deep records with the main thread's CPU (`thread_info`) and the level-4 hint |
 | `MemoryPressure.swift` | the kernel's memory-pressure source, `phys_footprint` against `min(8 GiB, 0.15 × physical)`, thermal state and Low Power Mode |
 | `FlightWriter.swift` | Core's `FlightRing` written off the main thread at `~/Library/Logs/Tailscode/flight.ring` (the container in the store build), the launch header, `--flight [minutes]` |
+| `BridgeMove+Mac.swift` | the move to one server on a machine (Core's `BridgeMove`, `docs/one-bridge.md`): `MacBridgeMove.start()` gives `BridgeMoveDesk.shared` this Mac's saved servers and the ways to change them, the sidebar draws its card (`MachineNewsView` in `ScheduledSidebarEntry.swift`) and a window holding a moved chat follows it (`follow(_:)`); the card's fixtures are checked and pictured by `TAILSCODE_SELFTEST_ONLY=machine` |
 | `RestoreBannerView.swift` | the safe restore's strip over the pane area: Core's sentence, Resume all / Resume one by one, dismiss |
 | `DriveHooks.swift` | DEBUG `TAILSCODE_DRIVE` verbs for the seatbelts: `stall`, `spin`, `pressure`, `shed`, `level`, `flight`, `quit`, `kill` |
 | `SelfTest.swift` | headless validation (`--selftest` over ssh) |
@@ -130,6 +131,14 @@ A change is done when that prints `BUILD SUCCEEDED` and, for logic with selftest
 ssh macbook 'bash -l -c "TAILSCODE_HOST=<tailnet-ip>:4098 \
   ~/Dev/iOS/Tailscode/build-tsmac/Build/Products/Debug/TailscodeMac.app/Contents/MacOS/TailscodeMac --selftest"'
 ```
+
+`TAILSCODE_SELFTEST_ONLY=<check>` runs one family alone and needs no server for the ones that draw
+from fixtures (`firstrun`, `machine`, `studio`, `party`, `quickask`, `terminal`). With
+`TAILSCODE_SELFTEST_SHOTS=<folder>` those checks also write what they drew as PNGs (`SelfTest.picture`,
+`MacShot.png(of:)`), from windows and views that never reach a screen, so a surface can be looked at
+on a Mac somebody is using. A selftest never becomes the app: `MacCLI.runHeadless()` keeps the
+headless path on the main loop until it exits, because `CFRunLoopRun` returns under AppKit and
+falling out of it would launch the real app, window and all.
 
 ## Capturing screenshots without touching the installed app
 
