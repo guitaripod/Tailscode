@@ -7,7 +7,6 @@ _arguments -s \
     '--force-desktop[Render a build from .build/ on the real session anyway.]'
     '--help[Print the usage summary and exit.]'
     '--name[The name to file the server under, with --connect.]'
-    '--opencode[Treat the address given to --connect as an opencode server.]'
     '--password[The servers password, with --connect. Prefer TAILSCODE_PASSWORD: an argument is readable by every process on the machine.]'
     '--probe-newchat[Time the new-chat path end to end and print where it went.]'
     '--selftest[Check the whole chain with no display, and exit non-zero on the first failure.]'

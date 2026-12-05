@@ -23,7 +23,6 @@ DESCRIPTIONS = {
     "--force-desktop": "Render a build from .build/ on the real session anyway.",
     "--help": "Print the usage summary and exit.",
     "--name": "The name to file the server under, with --connect.",
-    "--opencode": "Treat the address given to --connect as an opencode server.",
     "--password": "The server's password, with --connect. Prefer TAILSCODE_PASSWORD: an argument "
                   "is readable by every process on the machine.",
     "--probe-newchat": "Time the new-chat path end to end and print where it went.",
@@ -70,8 +69,8 @@ def man() -> str:
         ".RI [ options ]",
         ".SH DESCRIPTION",
         "Tailscode is a GTK4 client for the coding agents running on your other machines: Claude",
-        "Code through claude\\-bridge, and opencode. The agent stays where your code is; this is the",
-        "window onto it, over your own tailnet.",
+        "Code, opencode and Oh My Pi, through the one server on each, tailscode\\-server. The agent",
+        "stays where your code is; this is the window onto it, over your own tailnet.",
         ".PP",
         "Running it with no arguments opens the window. A second launch raises the window that",
         "already exists rather than starting a second app.",

@@ -9,11 +9,11 @@ tailscode \- drive your coding agents over Tailscale
 .I tailscode://connect?\|...
 .SH DESCRIPTION
 Tailscode is a GTK4 client for the coding agents running on your other machines: Claude
-Code through claude\-bridge, oh\-my\-pi through omp\-bridge, and opencode. The agent stays
-where your code is; this is the window onto it, over your own tailnet.
+Code, opencode and Oh My Pi, through the one server on each, tailscode\-server. The agent
+stays where your code is; this is the window onto it, over your own tailnet.
 .PP
 Running it with no arguments opens the window. A second launch raises the window that
-already exists rather than starting a second app. A pairing link, the line an agent bridge
+already exists rather than starting a second app. A pairing link, the line the server
 prints when it finishes installing, is opened the same way: the window that exists asks
 before it adds the machine the link names, and nothing is saved until you say so.
 .PP
@@ -45,12 +45,6 @@ Print the usage summary and exit.
 .TP
 \fB--name\fR
 The name to file the server under, with --connect.
-.TP
-\fB--omp\fR
-Treat the address given to --connect as an omp-bridge (oh-my-pi) server.
-.TP
-\fB--opencode\fR
-Treat the address given to --connect as an opencode server.
 .TP
 \fB--password\fR
 The server's password, with --connect. Prefer TAILSCODE_PASSWORD: an argument is readable by every process on the machine.

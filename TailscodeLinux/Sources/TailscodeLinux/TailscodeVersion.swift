@@ -12,7 +12,7 @@ enum TailscodeVersion {
           tailscode --background             start hidden, holding the chord (the login entry uses this)
           tailscode <tailscode://… link>     add the machine a pairing link names (also --connect <link>)
           tailscode --demo                   open the scripted demo world (no server)
-          tailscode --connect <address>      save a server (--password, --name, --opencode, --omp)
+          tailscode --connect <address>      save a server (--password, --name)
           tailscode --selftest               check the whole chain with no display
           tailscode --flight [minutes]       print the flight recorder, newest last
           tailscode --limits                 apply and print this launch's resource limits
