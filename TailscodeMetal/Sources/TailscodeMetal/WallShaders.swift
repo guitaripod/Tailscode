@@ -224,12 +224,12 @@ enum WallShaders {
             return o;
         }
 
-        fragment float4 plate_fs(PlateV in [[stage_in]], constant Frame &f [[buffer(0)]]) {
+        fragment half4 plate_fs(PlateV in [[stage_in]], constant Frame &f [[buffer(0)]]) {
             float2 vP = in.p;
             float4 vRect = in.rect;
-            float4 vInk = in.ink;
             float4 vP1 = in.p1;
             float4 vP2 = in.p2;
+            half4 vInk = half4(in.ink);
             float U = f.unit;
             float scale = f.scale;
             float2 c = vRect.xy + vRect.zw * 0.5;
@@ -237,58 +237,52 @@ enum WallShaders {
             float r = min(vP1.x, min(hs.x, hs.y));
             float d = sdr(vP, c, hs, r);
             float aa = 0.8 / scale;
-            if (d > aa) return float4(0.0);
-            float inside = 1.0 - smoothstep(-aa, aa, d);
+            if (d > aa) return half4(0.0h);
+            half inside = half(1.0 - smoothstep(-aa, aa, d));
             if (vP2.w > 1.5) {
                 float bw = max(vP1.w, 1.0 / scale);
-                if (d < -(bw + 0.9 * U + aa)) return float4(0.0);
+                if (d < -(bw + 0.9 * U + aa)) return half4(0.0h);
                 float line = 1.0 - smoothstep(bw * 0.5 - aa * 0.5, bw * 0.5 + aa * 0.5, abs(d + bw * 0.5));
-                float glow = (1.0 - smoothstep(0.0, 0.9 * U, -(d + bw))) * inside * 0.22;
+                float glow = (1.0 - smoothstep(0.0, 0.9 * U, -(d + bw))) * float(inside) * 0.22;
                 float sweep = atan2(vP.y - c.y, vP.x - c.x) * 0.15915494 + 0.5;
-                float alpha = vP1.z * (line + glow) * vInk.a * f.dim;
-                return float4(rainbow(sweep + vP2.x) * alpha, alpha);
+                float alpha = vP1.z * (line + glow) * in.ink.a * f.dim;
+                return half4(half3(rainbow(sweep + vP2.x) * alpha), half(alpha));
             }
-            float3 col = float3(0.0);
-            float a = 0.0;
+            half op = vInk.a * half(f.dim);
             if (vP2.w > 0.5) {
-                col = vInk.rgb;
-                a = 1.0;
-                float op = vInk.a * f.dim;
-                return float4(col * inside * op, a * inside * op);
+                return half4(vInk.rgb * inside * op, inside * op);
             }
-            float ty = clamp((vP.y - vRect.y) / max(vRect.w, 1.0), 0.0, 1.0);
-            float g = mix(0.085, 0.03, ty);
-            col += f.text.rgb * g;
-            a += g;
-            float wa = vP1.y * 1.6 * max(0.0, 1.0 - ty / 0.9);
-            col += vInk.rgb * wa;
-            a += wa * 0.45;
-            col += vInk.rgb * vP2.y;
-            a += vP2.y * 0.45;
+            half ty = half(clamp((vP.y - vRect.y) / max(vRect.w, 1.0), 0.0, 1.0));
+            half g = mix(0.085h, 0.03h, ty);
+            half3 col = half3(f.text.rgb) * g;
+            half a = g;
+            half wash = half(vP1.y) * 1.6h * max(0.0h, 1.0h - ty / 0.9h) + half(vP2.y);
+            col += vInk.rgb * wash;
+            a += wash * 0.45h;
             float bw = max(vP1.w, 1.0 / scale);
-            float op = vInk.a * f.dim;
             if (vP2.x < 0.5 && d < -max(1.8 * U, bw + aa) && vP.y - vRect.y > 2.4 / scale) {
-                return float4(col * op, clamp(a, 0.0, 1.0) * op);
+                return half4(col * op, clamp(a, 0.0h, 1.0h) * op);
             }
-            float sh = smoothstep(-1.8 * U, 0.0, d) * vP2.z;
-            col += float3(1.0) * sh * 0.045;
-            a += sh * 0.02;
+            half sh = half(smoothstep(-1.8 * U, 0.0, d) * vP2.z);
+            col += sh * 0.045h;
+            a += sh * 0.02h;
             float rimY = abs(vP.y - (vRect.y + 1.2 / scale));
-            float rim = (1.0 - smoothstep(0.0, 1.2 / scale, rimY)) * step(vRect.x + r, vP.x) * step(vP.x, vRect.x + vRect.z - r);
-            col += float3(1.0) * rim * 0.1;
-            a += rim * 0.05;
+            half rim = half((1.0 - smoothstep(0.0, 1.2 / scale, rimY)) * step(vRect.x + r, vP.x)
+                            * step(vP.x, vRect.x + vRect.z - r));
+            col += rim * 0.1h;
+            a += rim * 0.05h;
             if (vP2.x > 0.5) {
                 float s = fract((vP.x + vP.y) / (1.3 * U));
-                float ln = 1.0 - smoothstep(0.06, 0.12, abs(s - 0.5));
-                col += f.dimInk.rgb * 0.2 * ln;
-                a += 0.1 * ln;
+                half ln = half(1.0 - smoothstep(0.06, 0.12, abs(s - 0.5)));
+                col += half3(f.dimInk.rgb) * 0.2h * ln;
+                a += 0.1h * ln;
             }
             col *= inside;
             a *= inside;
-            float bnd = 1.0 - smoothstep(bw * 0.5 - aa * 0.5, bw * 0.5 + aa * 0.5, abs(d + bw * 0.5));
-            col += vInk.rgb * vP1.z * bnd;
-            a += vP1.z * bnd;
-            return float4(col * op, clamp(a, 0.0, 1.0) * op);
+            half bnd = half(1.0 - smoothstep(bw * 0.5 - aa * 0.5, bw * 0.5 + aa * 0.5, abs(d + bw * 0.5)));
+            col += vInk.rgb * half(vP1.z) * bnd;
+            a += half(vP1.z) * bnd;
+            return half4(col * op, clamp(a, 0.0h, 1.0h) * op);
         }
 
         struct GlyphV {
