@@ -1,6 +1,6 @@
 # Tailscode
 
-**Claude Code, from your phone.** A native remote for [Claude Code](https://github.com/guitaripod/tailscode-server), Codex, [Hermes](https://hermes-agent.nousresearch.com) and any [ACP](https://agentclientprotocol.com) agent, [Oh My Pi](https://github.com/guitaripod/omp-bridge) and [opencode](https://opencode.ai) running on your own machines: a universal iPhone and iPad app with the turn on your Lock Screen, and open-source desktop clients for Linux and the Mac. Point-to-point over your own [Tailscale](https://tailscale.com) tailnet: no relay, no sign-in, no SSH session or tmux to keep alive. The transport's security is Tailscale's WireGuard, not something Tailscode implements. Screenshots, the full feature tour and pricing live at [midgarcorp.cc/tailscode](https://midgarcorp.cc/tailscode).
+**Your coding agents, from your phone.** A native remote for [Claude Code](https://docs.anthropic.com/en/docs/claude-code), [opencode](https://opencode.ai), [Oh My Pi](https://github.com/can1357/oh-my-pi), Codex, [Hermes](https://hermes-agent.nousresearch.com) and any [ACP](https://agentclientprotocol.com) agent running on your own machines: a universal iPhone and iPad app with the turn on your Lock Screen, and open-source desktop clients for Linux and the Mac. Point-to-point over your own [Tailscale](https://tailscale.com) tailnet: no relay, no sign-in, no SSH session or tmux to keep alive. The transport's security is Tailscale's WireGuard, not something Tailscode implements. Screenshots, the full feature tour and pricing live at [midgarcorp.cc/tailscode](https://midgarcorp.cc/tailscode).
 
 <p align="center">
   <a href="https://apps.apple.com/app/tailscode/id6791660932"><b>iPhone, iPad &amp; Mac — App Store</b></a> ·
@@ -10,24 +10,24 @@
   <a href="LICENSE">GPL-3.0</a>
 </p>
 
-Free is the whole core with one server; **Pro** is a one-time $14.99 purchase for unlimited servers, concurrent Live Activities and the delegate board.
+Free is the whole core with one server; **Pro** is a one-time purchase for unlimited servers, concurrent Live Activities and the delegate board.
 
 ## Quick start
 
-1. **On the machine where you code**, install a server. For Claude Code, one command, no Swift or git needed; it ends with a QR code:
+1. **On the machine where you code**, install [tailscode-server](https://github.com/guitaripod/tailscode-server), the one server that runs every agent there. One command, no Swift or git needed; it ends with a QR code:
 
    ```bash
    curl -fsSL https://raw.githubusercontent.com/guitaripod/tailscode-server/master/install.sh | bash
    ```
 
-   (`brew install guitaripod/tap/tailscode-server` works too. For opencode or Oh My Pi see [Requirements](#requirements).)
+   (`brew install guitaripod/tap/tailscode-server` works too.)
 2. **Install Tailscale** on that machine and on your phone or computer, signed in to the same account.
 3. **Open Tailscode** and scan the QR code, open the link, or pick the machine it discovers. It checks each step and tells you what is left; "Try the demo" shows every screen with no server at all.
 
 ## What it does
 
-- **Hermes and any ACP agent** — Hermes, Google Antigravity, Gemini CLI, Codex, goose, Kimi, Qwen Code, Copilot and the rest of the [ACP registry](https://agentclientprotocol.com/get-started/registry) run through the tailscode-server already on your machine: it finds them, proves each with a real session, gives one with no model a brain from the model server the machine already runs (llama-swap, ollama, LM Studio, vLLM) in one tap, signs one in from your phone (Antigravity with your Google account: the machine hands you the link and takes the code back), keeps keys on the machine, and puts them in the model pill beside Claude.
-- **The machine keeps the clock** — ask later or every morning (`weekdays 7:30`, `every 2 hours`); the bridge asks with every app closed, keeps one conversation that remembers, stays quiet when nothing changed, and says what it missed while the machine was off.
+- **Every agent on the machine** — Claude Code, opencode and Oh My Pi with the chats they already hold, and Hermes, Google Antigravity, Gemini CLI, Codex, goose, Kimi, Qwen Code, Copilot and the rest of the [ACP registry](https://agentclientprotocol.com/get-started/registry) run through the one server on your machine: it finds them, proves each with a real session, gives one with no model a brain from the model server the machine already runs (llama-swap, ollama, LM Studio, vLLM) in one tap, signs one in from your phone (Antigravity with your Google account: the machine hands you the link and takes the code back), keeps keys on the machine, and puts them in one model pill.
+- **The machine keeps the clock** — ask later or every morning (`weekdays 7:30`, `every 2 hours`); the server asks with every app closed, keeps one conversation that remembers, stays quiet when nothing changed, and says what it missed while the machine was off.
 - **Every turn, live** — thinking, tool calls, subagents in place, diffs in the code's own colours, pictures the agent looked at. Prose is written out at an even pace, never re-wrapping under you.
 - **A long chat keeps its history** — the server opens a chapter where the topic moved and writes one sentence on what each closed chapter came to; a heading sits above the message a chapter began at, a panel lists them all to jump from, and a chat from before chapters is split once the first time it is opened.
 - **Speak instead of typing** — dictation in every composer on iPhone, iPad, Mac and Linux (Apple platforms need iOS 26 or macOS 26): tap the mic to go hands-free or hold to talk, slide to cancel or onto Send, and the engine runs on your own device — or, if you choose one, a transcription server on your own tailnet — so nothing you say leaves your machines.
@@ -40,20 +40,14 @@ Free is the whole core with one server; **Pro** is a one-time $14.99 purchase fo
 - **iPhone** — Lock Screen and Dynamic Island Live Activities pushed by tailscode-server, a turn that ends while the app is closed still says so (the phone holds a wait on the server over the tailnet, no relay), each device choosing what it hears (finished work once it settles, every turn, failures only or never, with a minimum length and muted chats), quota widgets and Control Center tiles, a home board, quick ask from the icon, haptics with meaning, on-device prompt enhance.
 - **iPad** — a sidebar of places, servers and pinned chats beside the chat list and the conversation, folding into the phone's single stack whenever the window narrows and back without closing anything; drag a chat out for a window of its own.
 - **Desktops** — tiling splits with vim-grade verbs, a terminal, file tree, browser and video panes, a global chord that summons quick ask from any program over whatever is in front (the app stays in the menu bar on the Mac and in the background on Linux, so the chord answers with no window open), vim in the composer. Quick ask runs your own actions (templates with `{clipboard}`, `{link}`, `{session}`, `{screen}`, `{file}`, `{latest:~/Downloads}` tokens, each on its own machine and model, kept in `quick-actions.json`), knows a copied link by its site, grabs a region of the screen, sends files on the same machine by path, and asks the whole party at once side by side.
-- **Nine themes with two faces each**, one of them a place as well as a palette (Outer Rim: stars behind the transcript by night, two suns on the horizon by day), one typography ramp, ten languages, Liquid Glass where the platform draws it.
+- **Nine themes with two faces each**, one of them a place as well as a palette (Outer Rim: stars behind the transcript by night, two suns on the horizon by day), one typography ramp, sixteen languages, Liquid Glass where the platform draws it.
 
 ## Requirements
 
 - **iPhone and iPad** iOS 18+ (Liquid Glass and prompt enhance need iOS 26). **macOS** 26+. **Linux** GTK 4.12+ and libadwaita 1.4+ (Ubuntu 24.04, Debian 13, Fedora 40, Arch; not Ubuntu 22.04 or Debian 12); mpv, WebKitGTK and libpulse add the video and browser panes and the voice call's audio; the terminal's engine (libghostty-vt) is built in by `scripts/ghostty-vt.sh`.
 - **Tailscale** on this device and on the machine the agent runs on.
-- A machine on that tailnet with at least one agent installed (Claude Code, opencode or Oh My Pi) and [tailscode-server](https://github.com/guitaripod/tailscode-server), the one server that runs all of them (port 4098). One command installs it as a service, whichever agent you use; the app shows it on first run and reads which agents the machine has:
-
-    ```bash
-    curl -fsSL https://raw.githubusercontent.com/guitaripod/tailscode-server/master/install.sh | bash
-    ```
-
-  The bridge runs Claude Code, hosts opencode, [Oh My Pi](https://github.com/can1357/oh-my-pi), Hermes and any ACP agent beside it, keeps schedules, and is what makes Live Activity pushes possible.
-- A machine still set up the older way is moved, not left behind: where the app has a server saved for `opencode serve` or omp-bridge, it moves that machine onto the bridge with its chats, pins and drafts, in one press or none. Once a machine has moved, its old server is turned off there (stopped and kept from starting, nothing deleted), so one server is left running; another device of yours moves the same way when it updates.
+- A machine on that tailnet with at least one agent installed (Claude Code, opencode or Oh My Pi) and [tailscode-server](https://github.com/guitaripod/tailscode-server) on port 4098, installed by the command in [Quick start](#quick-start). It keeps schedules and is what makes Live Activity pushes possible.
+- A machine still set up the older way is moved, not left behind: where the app has a server saved for `opencode serve` or omp-bridge, it moves that machine onto tailscode-server with its chats, pins and drafts, in one press or none. Once a machine has moved, its old server is turned off there (stopped and kept from starting, nothing deleted), so one server is left running; another device of yours moves the same way when it updates.
 - Optional: **ComfyUI** (port 8188) on the tailnet for image and video generation.
 
 ## Install
@@ -130,8 +124,7 @@ Exhaustiveness forces disclosure, not implementation — `.gap("later")` compile
 | Repo | What |
 |---|---|
 | [CodingAgentKit](https://github.com/guitaripod/CodingAgentKit) | The engine: Swift 6 package, Linux + Apple, one client for tailscode-server and the agents it hosts, SSE streaming, `MessageReducer`, mockable backends, a CLI |
-| [tailscode-server](https://github.com/guitaripod/tailscode-server) | Exposes Claude Code (`claude -p` stream-json) as HTTP sessions with SSE, subagents, compaction, spend, analytics, git and APNs pushes |
-| [tailscode-server](https://github.com/guitaripod/tailscode-server) agents | Hermes, Antigravity, Gemini CLI, Codex and any ACP agent on the same port, and schedules the machine asks itself |
+| [tailscode-server](https://github.com/guitaripod/tailscode-server) | The server on each machine: Claude Code, opencode, Oh My Pi and any ACP agent as HTTP sessions with SSE, subagents, compaction, spend, analytics, git, schedules and APNs pushes |
 | [voice-bridge](https://github.com/guitaripod/voice-bridge) | The voice gateway: Nemotron VoiceChat on your own NVIDIA GPU, used as an ear that transcribes live and dispatches to the agent |
 | [delegate](https://github.com/guitaripod/delegate) | The daemon that runs packets down a ladder of cheaper models |
 
