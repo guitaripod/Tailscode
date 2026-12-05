@@ -7,9 +7,10 @@ import CodingAgentKit
 public enum ModelBadge {
     public static func text(for session: AgentSession, catalog: [ModelInfo]) -> String? {
         guard let raw = session.model,
-            let name = familyName(raw, providerID: session.modelProviderID, catalog: catalog)
+            let name = familyName(
+                raw, providerID: session.modelProviderID, catalog: catalog, agent: hostName(of: session))
         else { return nil }
-        guard let effort = session.reasoningEffort, !effort.isEmpty else { return name }
+        guard let effort = shownEffort(session.reasoningEffort) else { return name }
         return "\(name) \(effort)"
     }
 
@@ -21,8 +22,33 @@ public enum ModelBadge {
         let name =
             model.flatMap { familyName($0.modelID, providerID: $0.providerID, catalog: catalog) }
             ?? Localized.text("Auto")
-        guard let effort, !effort.isEmpty else { return name }
+        guard let effort = shownEffort(effort) else { return name }
         return "\(name) · \(effort)"
+    }
+
+    /// The thinking level as a badge says it, nil where there is nothing to say: no level, or
+    /// `default`, which is opencode's word for a model left at whatever level it starts on and
+    /// reads beside a model's name as if it named something.
+    static func shownEffort(_ effort: String?) -> String? {
+        guard let trimmed = effort?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty,
+            trimmed.lowercased() != unsetEffort
+        else { return nil }
+        return trimmed
+    }
+
+    static let unsetEffort = "default"
+
+    /// The agent a session's model is reached through, as the session itself names it: what a
+    /// badge falls back on while the catalog that would say so has not been read.
+    private static func hostName(of session: AgentSession) -> String? {
+        guard let agent = session.agentID, !agent.isEmpty, agent == session.modelProviderID else { return nil }
+        return session.agentName
+    }
+
+    /// The agent that hosts every model reached through `providerID`, as the catalog names it.
+    private static func hostName(of providerID: String?, in catalog: [ModelInfo]) -> String? {
+        guard let providerID, !providerID.isEmpty else { return nil }
+        return catalog.first { $0.providerID == providerID && $0.agentName != nil }?.agentName
     }
 
     /// The family name alone, for a legend or a table where the effort is not the point.
@@ -62,6 +88,9 @@ public enum ModelBadge {
     public static func word(for selection: ModelSelection, in models: [ModelInfo]) -> String {
         let row = catalogRow(selection.modelID, providerID: selection.providerID, in: models)
         if let row, let agent = row.agentName { return agentWord(agent: agent, model: row) }
+        if row == nil, let agent = hostName(of: selection.providerID, in: models) {
+            return agentWord(agent: agent, unlisted: selection.modelID)
+        }
         return shortName(selection.modelID, catalogName: row?.name, providerID: selection.providerID)
     }
 
@@ -109,7 +138,7 @@ public enum ModelBadge {
     public static func chip(for session: AgentSession, catalog: [ModelInfo]) -> ModelChip? {
         chip(
             model: session.model, effort: session.reasoningEffort,
-            providerID: session.modelProviderID, catalog: catalog)
+            providerID: session.modelProviderID, catalog: catalog, agent: hostName(of: session))
     }
 
     /// The chip for a listed conversation, read in the order the composer's own pill reads: the
@@ -122,25 +151,25 @@ public enum ModelBadge {
     public static func chip(for entry: SessionEntry) -> ModelChip? {
         let key = "\(entry.profileID)/\(entry.session.id)"
         let pick = ModelPreferenceStore.model(forKey: key)
+        let providerID = pick?.providerID ?? entry.session.modelProviderID
         return chip(
             model: pick?.modelID ?? entry.session.model,
             effort: EffortPreferenceStore.effort(forKey: key) ?? entry.session.reasoningEffort,
-            providerID: pick?.providerID ?? entry.session.modelProviderID,
-            catalog: ModelCatalogStore.cached(entry.profileID))
+            providerID: providerID, catalog: ModelCatalogStore.cached(entry.profileID),
+            agent: providerID == entry.session.modelProviderID ? hostName(of: entry.session) : nil)
     }
 
     /// The chip with the door the model runs through, which is what decides whether a model
-    /// carrying Claude's words is Claude's.
+    /// carrying Claude's words is Claude's. `agent` is the name of the agent that hosts the
+    /// model, for a caller that knows it from the session while the catalog may not say.
     public static func chip(
-        model raw: String?, effort: String?, providerID: String?, catalog: [ModelInfo]
+        model raw: String?, effort: String?, providerID: String?, catalog: [ModelInfo],
+        agent: String? = nil
     ) -> ModelChip? {
-        guard let raw, let name = familyName(raw, providerID: providerID, catalog: catalog) else {
-            return nil
-        }
-        let trimmed = effort?.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let raw, let name = familyName(raw, providerID: providerID, catalog: catalog, agent: agent)
+        else { return nil }
         return ModelChip(
-            name: name, family: ModelTint.family(raw, providerID: providerID),
-            effort: (trimmed?.isEmpty ?? true) ? nil : trimmed)
+            name: name, family: ModelTint.family(raw, providerID: providerID), effort: shownEffort(effort))
     }
 
     public static func chip(
@@ -157,14 +186,19 @@ public enum ModelBadge {
     /// model it is. The family word is only worn by a model that is Claude's (``ModelNeedles``):
     /// a Qwen distilled from Opus is a Qwen. A model the catalog names with something short wears
     /// that name, the codename its owner gave it (``catalogWord``); every other id is worn as
-    /// itself (``identityName``).
+    /// itself (``identityName``). A model reached through an agent wears the agent first whether
+    /// or not the agent still offers it (``agentWord(agent:unlisted:)``), so every chat with one
+    /// agent reads alike.
     private static func familyName(
-        _ raw: String, providerID: String?, catalog: [ModelInfo]
+        _ raw: String, providerID: String?, catalog: [ModelInfo], agent: String? = nil
     ) -> String? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         if let row = catalogRow(trimmed, providerID: providerID, in: catalog), let agent = row.agentName {
             return agentWord(agent: agent, model: row)
+        }
+        if let agent = hostName(of: providerID, in: catalog) ?? agent {
+            return agentWord(agent: agent, unlisted: trimmed)
         }
         return claudeWord(trimmed, providerID: providerID)
             ?? catalogWord(trimmed, providerID: providerID, catalog: catalog)
@@ -174,11 +208,30 @@ public enum ModelBadge {
     /// A model reached through an ACP agent wears the agent first — "Hermes · Bolt" — because the
     /// agent is what answers, and the same Bolt through llama-swap is a different conversation.
     /// An agent that offers no model of its own wears its name alone.
+    /// A name an agent prefixed with the door the model is served through ("xai/Grok 4.6", to
+    /// tell it from the same model through another door in a picker) wears the name alone, and
+    /// a name that is the id letter for letter wears the id cleaned of its packaging.
     public static func agentWord(agent: String, model: ModelInfo) -> String {
-        guard model.id != "default" else { return agent }
+        guard model.id != unnamedAgentModel else { return agent }
         let bare = model.id.hasPrefix("custom:") ? String(model.id.dropFirst("custom:".count)) : model.id
-        let name = model.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let word = !name.isEmpty && name.count <= catalogNameLimit ? name : identityName(bare)
+        let name = ModelNeedles.lastSegment(model.name.trimmingCharacters(in: .whitespacesAndNewlines))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let spelledAsTheID = name == bare || name == ModelNeedles.lastSegment(bare)
+        let named = !name.isEmpty && name.count <= catalogNameLimit && !spelledAsTheID
+        return Localized.text("%@ · %@", agent, named ? name : identityName(bare))
+    }
+
+    /// The id a server gives a chat with an agent when nobody has said which model it runs on.
+    static let unnamedAgentModel = "default"
+
+    /// A model the agent's catalog does not list: one it offered once and no longer does, or one
+    /// of a chat nobody has read the model of. It wears the agent like every other chat with
+    /// that agent, then Claude's family word or the id as itself, and the agent alone when the
+    /// server could name no model at all, never the placeholder it stands in with.
+    public static func agentWord(agent: String, unlisted id: String) -> String {
+        let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed != unnamedAgentModel else { return agent }
+        let word = claudeWord(trimmed, providerID: nil) ?? identityName(trimmed)
         return Localized.text("%@ · %@", agent, word)
     }
 
