@@ -35,6 +35,9 @@ final class Summon: @unchecked Sendable {
     private var attempt = 0
     private var releasedFormerGrants = false
     private var filledEmptyGrant = false
+    private var portalOwnerSubscriptions: [UInt32] = []
+    private var portalReturns = 0
+    private var rebindsOwed = 0
 
     private(set) var state: SummonState = .off
 
@@ -92,6 +95,12 @@ final class Summon: @unchecked Sendable {
     private func awaitAnswer(for chord: SummonChord, round: Int) {
         Gtk.after(12_000) { [weak self] in
             guard let self, self.attempt == round, !self.state.isLive else { return }
+            if self.rebindsOwed > 0 {
+                self.rebindsOwed -= 1
+                AppLog.write(.ui, "summon unanswered by the portal that came back; asking again")
+                self.refresh()
+                return
+            }
             if case .off = self.state {
                 self.publish(.awaiting(chord, where: self.desktop.name))
             }
@@ -122,6 +131,7 @@ final class Summon: @unchecked Sendable {
             if let error { g_error_free(error) }
             return
         }
+        watchPortalOwners(bus)
         guard portalVersion(bus) != nil else {
             publish(.unavailable(SummonObstacle.noPortal(desktop: desktop.name).line))
             return
@@ -141,6 +151,55 @@ final class Summon: @unchecked Sendable {
         else {
             publish(.unavailable(diagnose(refusal)))
             return
+        }
+    }
+
+    /// Listens, once, for either half of the portal getting a new owner. The watch is set before
+    /// the portal is asked anything, so a desktop whose portal only appears later is still heard.
+    private func watchPortalOwners(_ bus: OpaquePointer) {
+        guard portalOwnerSubscriptions.isEmpty else { return }
+        let watched: [(name: String, flags: GDBusSignalFlags)] = [
+            (SummonPortal.frontend, Self.matchExactName),
+            (SummonPortal.backends, Self.matchNamespace),
+        ]
+        portalOwnerSubscriptions = watched.map { name, flags in
+            let box = SignalBox { [weak self] parameters in
+                guard let self, let parameters,
+                    let changed = self.text(parameters, at: 0),
+                    let owner = self.text(parameters, at: 2),
+                    SummonPortal.voidsGrant(name: changed, newOwner: owner)
+                else { return }
+                Gtk.onMain { [weak self] in self?.portalCameBack(changed) }
+            }
+            return g_dbus_connection_signal_subscribe(
+                bus, "org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged",
+                "/org/freedesktop/DBus", name, flags, Self.signalCallback,
+                Unmanaged.passRetained(box).toOpaque(), Self.signalRelease)
+        }
+    }
+
+    /// GLib's signal flags, which Swift does not import by name: none, and
+    /// `G_DBUS_SIGNAL_FLAGS_MATCH_ARG0_NAMESPACE`, under which a name matches every name below it.
+    private static let matchExactName = GDBusSignalFlags(rawValue: 0)
+    private static let matchNamespace = GDBusSignalFlags(rawValue: 1 << 1)
+
+    /// A portal that came back holds nothing the one before it granted. The key is asked for
+    /// again once the new one has had a moment to stand up, a run of restarts is answered once,
+    /// and until the desktop answers the surface says the key is waited on rather than held. A
+    /// portal that has just restarted sometimes leaves its first request hanging, so silence is
+    /// asked again a few times instead of being believed.
+    private func portalCameBack(_ name: String) {
+        guard handler != nil, SummonSettings.isEnabled else { return }
+        portalReturns += 1
+        let round = portalReturns
+        AppLog.write(.ui, "summon \(name) restarted; the key it granted is gone")
+        Gtk.after(1500) { [weak self] in
+            guard let self, self.portalReturns == round else { return }
+            self.rebindsOwed = 3
+            if self.state.isLive {
+                self.publish(.awaiting(SummonSettings.chord, where: self.desktop.name))
+            }
+            self.refresh()
         }
     }
 
@@ -306,6 +365,7 @@ final class Summon: @unchecked Sendable {
     /// it in the desktop's own settings, and saying "bound" here is exactly the lie this state
     /// exists to prevent.
     private func shortcutsBound(_ results: OpaquePointer?, chord: SummonChord) {
+        rebindsOwed = 0
         guard let results, let shortcuts = g_variant_lookup_value(results, "shortcuts", nil) else {
             publish(.awaiting(chord, where: desktop.name))
             return

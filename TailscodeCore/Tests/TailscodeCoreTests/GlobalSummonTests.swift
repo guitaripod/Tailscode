@@ -123,4 +123,25 @@ struct GlobalSummonTests {
             SummonState.taken(.standard, by: "Konsole").detail(on: .linux)?.contains("Konsole")
                 == true)
     }
+
+    @Test("A portal that came back took the key with it, and one that only left did not yet")
+    func portalReturn() {
+        #expect(SummonPortal.voidsGrant(name: "org.freedesktop.portal.Desktop", newOwner: ":1.90"))
+        #expect(
+            SummonPortal.voidsGrant(
+                name: "org.freedesktop.impl.portal.desktop.kde", newOwner: ":1.55118"))
+        #expect(
+            SummonPortal.voidsGrant(
+                name: "org.freedesktop.impl.portal.desktop.gnome", newOwner: ":1.7"))
+        #expect(
+            !SummonPortal.voidsGrant(name: "org.freedesktop.impl.portal.desktop.kde", newOwner: ""))
+        #expect(!SummonPortal.voidsGrant(name: "org.freedesktop.portal.Desktop", newOwner: ""))
+        #expect(!SummonPortal.voidsGrant(name: "org.freedesktop.portal.Documents", newOwner: ":1.4"))
+        #expect(
+            !SummonPortal.voidsGrant(name: "org.freedesktop.impl.portal.desktop", newOwner: ":1.4"))
+        #expect(
+            !SummonPortal.voidsGrant(
+                name: "org.freedesktop.impl.portal.desktopkde", newOwner: ":1.4"))
+        #expect(!SummonPortal.voidsGrant(name: "org.kde.kglobalaccel", newOwner: ":1.4"))
+    }
 }

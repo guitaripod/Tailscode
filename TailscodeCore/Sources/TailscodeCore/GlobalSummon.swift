@@ -519,6 +519,25 @@ public enum SummonReach: Sendable, Equatable {
     }
 }
 
+/// The two halves of a Linux desktop's portal, by the names they hold on the session bus.
+///
+/// A portal keeps a granted key inside its own process and tells nobody when that process is
+/// replaced. The desktop goes on taking the chord and hands it to a session that no longer
+/// exists: the key reads as bound, does nothing, and cannot even be recorded again, because the
+/// desktop swallows the press before any window hears it. Either half coming back under a new
+/// owner is therefore the only word an app gets that what it was granted is gone.
+public enum SummonPortal {
+    public static let frontend = "org.freedesktop.portal.Desktop"
+    public static let backends = "org.freedesktop.impl.portal.desktop"
+
+    /// Whether a change of owner on the session bus took this app's key with it: a half of the
+    /// portal that has an owner again, and not one that only left.
+    public static func voidsGrant(name: String, newOwner: String) -> Bool {
+        guard !newOwner.isEmpty else { return false }
+        return name == frontend || name.hasPrefix(backends + ".")
+    }
+}
+
 /// The reasons a desktop gives for not granting a key, worded once here so no client invents a
 /// sentence for a state it did not diagnose. Each one names the thing that would fix it, because a
 /// refusal a person cannot act on is the same as silence.
