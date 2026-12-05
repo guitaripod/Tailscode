@@ -42,7 +42,13 @@ enum SettingsFile {
         "tailscode.shareCardStyle", "tailscode.shareModules", "tailscode.shareFormat", "tailscode.shareMoney", "tailscode.brainShareLook", "tailscode.quotaBoard", "tailscode.chatDensity", "tailscode.activityStyle", "tailscode.beta.seen.",
         "tailscode.preview.", "tailscode.worldClock", "tailscode.notify.", "tailscode.agentNews.",
         "tailscode.money.", "tailscode.neural.listStart", "tailscode.shipped.",
+        "tailscode.movingDay.", "tailscode.bridgeMove",
     ]
+
+    /// Whether a key the shared stores write reaches the file, and so the next launch.
+    static func keeps(_ key: String) -> Bool {
+        capturedPrefixes.contains { key.hasPrefix($0) }
+    }
 
     /// Long enough to take a burst of changes (a divider dragged, a pane split and resized) as one
     /// write, short enough that a crash loses nothing anybody would remember doing.

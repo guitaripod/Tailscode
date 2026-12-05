@@ -1,6 +1,7 @@
 import CAdw
 import CGtkShim
 import CodingAgentKit
+import CodingAgentKitApple
 import Foundation
 import TailscodeCore
 
@@ -49,6 +50,29 @@ extension SelfTest {
                 "\(name) says what happens to what is left")
             try expect(!texts.contains { $0.contains("URLError") || $0.contains("port ") }, "\(name) names no port and no raw error")
         }
+        try expect(
+            SettingsFile.keeps(MovingDayDesk.seenKey) && SettingsFile.keeps(BridgeMoveMemoryStore.storageKey),
+            "the day once seen and every Not now reach the settings file, and so the next launch")
+        try expect(try closingIsAnAnswer(), "closing the window from its title bar is Not now, said once")
         return checks
+    }
+
+    /// A day closed by the desktop instead of by one of its answers is not owed again: the
+    /// window goes, and its desk has it down as seen.
+    private static func closingIsAnAnswer() throws -> Bool {
+        let suite = "tailscode.selftest.movingday.\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suite), let day = MovingDayFixtures.day(named: "ready") else {
+            throw SelfTestFailure("moving day: no private defaults to close a day on")
+        }
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let former = BridgeMoveEnvironment.Server(
+            profile: ConnectionProfile(
+                id: "selftest-former", name: "Studio", backend: .openCode,
+                baseURL: URL(string: "http://studio.example.ts.net:4096")!, username: "opencode"))
+        let desk = MovingDayDesk(move: BridgeMoveDesk(), defaults: defaults)
+        guard desk.isDue(servers: [former]) else { return false }
+        let dialog = MovingDayDialog.staged(day, desk: desk)
+        dialog.closeFromOutside()
+        return !dialog.isOpen && !desk.isDue(servers: [former])
     }
 }

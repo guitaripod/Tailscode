@@ -8,7 +8,9 @@ import TailscodeCore
 /// The window a person with a server of opencode's or Oh My Pi's own meets on the first launch
 /// after the app moved to one server on each machine: what changed, every machine with where its
 /// move has got to, and one press for everything the app can carry out itself. It stays over the
-/// main window until it is answered, and draws Core's `MovingDay` and nothing of its own.
+/// main window until it is answered, and draws Core's `MovingDay` and nothing of its own. Closing
+/// it any other way (the title bar's button, the desktop's own shortcut) is the answer "Not now":
+/// it is said once, and what is left to move stays in the window's own news and in Settings.
 final class MovingDayDialog: @unchecked Sendable {
     nonisolated(unsafe) static var current: MovingDayDialog?
 
@@ -35,14 +37,15 @@ final class MovingDayDialog: @unchecked Sendable {
     }
 
     /// One face of the day drawn into a window nobody sees, for a check.
-    static func staged(_ day: MovingDay) -> MovingDayDialog {
-        let dialog = MovingDayDialog(pasteLink: {})
+    static func staged(_ day: MovingDay, desk: MovingDayDesk = .shared) -> MovingDayDialog {
+        let dialog = MovingDayDialog(pasteLink: {}, desk: desk)
         dialog.build(parent: nil)
         dialog.render(day)
         return dialog
     }
 
     private let pasteLink: @Sendable () -> Void
+    private let desk: MovingDayDesk
     private var window: UnsafeMutablePointer<GtkWidget>?
     private var content: UnsafeMutablePointer<GtkWidget>?
     private var actions: UnsafeMutablePointer<GtkWidget>?
@@ -51,8 +54,19 @@ final class MovingDayDialog: @unchecked Sendable {
 
     private static let escapeKey: UInt32 = 0xff1b
 
-    private init(pasteLink: @escaping @Sendable () -> Void) {
+    private init(pasteLink: @escaping @Sendable () -> Void, desk: MovingDayDesk = .shared) {
         self.pasteLink = pasteLink
+        self.desk = desk
+    }
+
+    var isOpen: Bool { window != nil }
+
+    /// Closes the window the way the desktop does, with none of its answers pressed. A window
+    /// nobody was shown is realized first: GTK closes nothing that is not.
+    func closeFromOutside() {
+        guard let window else { return }
+        gtk_widget_realize(window)
+        gtk_window_close(ptr(window))
     }
 
     func renderedTexts() -> [String] {
@@ -106,7 +120,17 @@ final class MovingDayDialog: @unchecked Sendable {
             self.answer(secondary.answer)
             return true
         }
-        Gtk.observe(UnsafeMutableRawPointer(window), "close-request") { [weak self] in self?.forget() }
+        Gtk.observe(UnsafeMutableRawPointer(window), "close-request") { [weak self] in self?.closedFromOutside() }
+    }
+
+    /// The window is closing and none of its answers was pressed. That is "Not now": the day
+    /// is owed once, so it is written down as seen and never opened over the window again.
+    private func closedFromOutside() {
+        guard window != nil else { return }
+        AppLog.write(.connection, "moving day answered: closed")
+        desk.press(.later)
+        SettingsFile.capture()
+        forget()
     }
 
     private func render(_ day: MovingDay) {
@@ -260,13 +284,14 @@ final class MovingDayDialog: @unchecked Sendable {
 
     private func answer(_ answer: MovingDay.Answer) {
         AppLog.write(.connection, "moving day answered: \(answer)")
-        guard MovingDayDesk.shared.press(answer) else { return }
+        guard desk.press(answer) else { return }
+        SettingsFile.capture()
         destroy()
     }
 
     private func act(_ action: MovingDay.RowAction, on row: MovingDay.Row) {
         switch action.act {
-        case .take: MovingDayDesk.shared.take(row)
+        case .take: desk.take(row)
         case .copyCommand:
             guard let command = row.command else { return }
             Gtk.copyToClipboard(command)

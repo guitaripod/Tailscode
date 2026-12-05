@@ -80,6 +80,7 @@ extension MainWindow {
             changed: { [weak self] board in
                 Gtk.onMain { [weak self] in
                     guard let self else { return }
+                    SettingsFile.capture()
                     self.refreshWelcome()
                     self.lastSidebar = nil
                     self.renderSidebar()
