@@ -4,7 +4,8 @@ import Foundation
 extension BridgeMoveEnvironment {
     /// A saved bridge updated the way the client's Updates page updates it: the same job, the
     /// same steps and the same refusals, so a move that needs a newer server and a press on
-    /// that page are one thing and never two jobs on one machine. A bridge the fresh look finds
+    /// that page are one thing and never two jobs on one machine. A bridge that installs new
+    /// versions by itself says so, and the move then presses for it. A bridge the fresh look finds
     /// current already (it updated itself since the move last looked) is not pressed at all,
     /// and neither is one that already holds its update until its machine is free. A job is
     /// followed until it ends or the machine holds it: the wait can last hours, the machine
@@ -34,6 +35,9 @@ extension BridgeMoveEnvironment {
             },
             isHeld: { bridgeID in
                 await driver.isHolding(.server(profileID: bridgeID))
+            },
+            keepsItselfCurrent: { bridgeID in
+                await driver.keepsItselfCurrent(.server(profileID: bridgeID))
             })
     }
 }

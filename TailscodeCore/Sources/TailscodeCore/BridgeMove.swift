@@ -17,9 +17,18 @@ public struct BridgeMoveEnvironment: Sendable {
         /// to end. It installs it by itself then, so nobody is asked to press anything.
         public var isHeld: @Sendable (_ bridgeID: String) async -> Bool
 
-        public init(run: @escaping Run, isHeld: @escaping @Sendable (String) async -> Bool = { _ in false }) {
+        /// Whether the server on the machine installs new versions by itself, because somebody
+        /// turned that on there. Such a server is updated for the move with no press: the person
+        /// already said it may update unasked, and it still waits for the work running there.
+        public var keepsItselfCurrent: @Sendable (_ bridgeID: String) async -> Bool
+
+        public init(
+            run: @escaping Run, isHeld: @escaping @Sendable (String) async -> Bool = { _ in false },
+            keepsItselfCurrent: @escaping @Sendable (String) async -> Bool = { _ in false }
+        ) {
             self.run = run
             self.isHeld = isHeld
+            self.keepsItselfCurrent = keepsItselfCurrent
         }
     }
 
@@ -119,7 +128,7 @@ public struct BridgeMoveEnvironment: Sendable {
 /// - **A bridge is saved for the same machine.** The agent is added to it, the device's pins,
 ///   drafts and marks follow the chats, and the agent's own entry goes. Nothing is asked. A
 ///   bridge too old to host the agent is offered its update first, one press that ends in the
-///   move.
+///   move; one that installs new versions by itself is updated with no press at all.
 /// - **A bridge answers on the machine and nobody saved it.** The agent's entry becomes the
 ///   bridge's, in place. Nothing is asked.
 /// - **The machine has no bridge.** One offer: the app installs it through the terminal the
@@ -205,6 +214,11 @@ public actor BridgeMove {
     /// The servers whose bridge was last seen holding its update, with how many looks since
     /// found it neither holding nor moved.
     private var settling: [String: Int] = [:]
+    /// The servers whose bridge the move updated with no press since launch: once each, so a
+    /// machine that refuses is offered its press instead of being asked over and over.
+    private var updatedUnasked: Set<String> = []
+    /// What the last look said of each server's fold, so the log says a change and not every look.
+    private var lastSaid: [String: String] = [:]
     /// The saved servers whose former server was turned off by a move not yet said in a notice.
     private var retired: Set<String> = []
 
@@ -344,6 +358,7 @@ public actor BridgeMove {
         let showsOtherChats = bridges.contains { !$0.resting }
         var open: [BridgeMoveOffer] = []
         var quiet: [BridgeMoveOffer] = []
+        var unasked: [BridgeMoveEnvironment.Server] = []
         for server in servers where AgentChatsGate.isAgentsOwn(server.profile) {
             var partner: BridgeMoveEnvironment.Server?
             var undecided = false
@@ -365,6 +380,10 @@ public actor BridgeMove {
                 if reason == .tooOld, environment.update != nil, !partner.resting {
                     var update = offer(server, way: .update)
                     update.canWait = showsOtherChats
+                    if await updatesUnasked(server, bridge: partner) {
+                        update.phase = .running(lines: [])
+                        unasked.append(server)
+                    }
                     open.append(update)
                 } else if showsOtherChats {
                     quiet.append(stalled(server, reason))
@@ -384,6 +403,7 @@ public actor BridgeMove {
         stalled = quiet
         let live = Set(servers.map(\.profile.id))
         settling = settling.filter { live.contains($0.key) }
+        lastSaid = lastSaid.filter { live.contains($0.key) }
         memory.declined = memory.declined.filter { live.contains($0.key) }
         offers = open.map { fresh in
             guard fresh.phase == .offered, let held = offers.first(where: { $0.id == fresh.id }),
@@ -397,6 +417,33 @@ public actor BridgeMove {
         await declare()
         publish()
         lookAgainWhileBusy()
+        for server in unasked {
+            Task { await self.updateUnasked(server) }
+        }
+    }
+
+    /// Whether the move updates a too old bridge itself on this look instead of offering the
+    /// press: the server there keeps itself current, no update of this server is under way or
+    /// was refused, and the move has not done so since launch.
+    private func updatesUnasked(
+        _ server: BridgeMoveEnvironment.Server, bridge: BridgeMoveEnvironment.Server
+    ) async -> Bool {
+        let id = server.profile.id
+        guard let update = environment.update, !updatedUnasked.contains(id),
+            offers.first(where: { $0.id == id }).map({ $0.phase == .offered }) ?? true,
+            await inTime({ await update.keepsItselfCurrent(bridge.profile.id) }) == true
+        else { return false }
+        updatedUnasked.insert(id)
+        return true
+    }
+
+    /// The update a look started for a server that keeps itself current, ended the way a press
+    /// on its offer ends: in the move, in a wait for the machine, or in the update's refusal
+    /// with the press under it.
+    private func updateUnasked(_ server: BridgeMoveEnvironment.Server) async {
+        environment.log("bridge move: \(server.profile.name) keeps its server current, updating it with no press")
+        guard let outcome = await update(server) else { return }
+        settle(outcome, for: server)
     }
 
     /// Whether a server was left where it is only because its machine is busy: its bridge is
@@ -457,10 +504,17 @@ public actor BridgeMove {
         guard !(server.resting && bridge.resting) else { return .waiting(.unreachable) }
         let password = await environment.password(bridge.profile.id)
         let outcome = await adopt(server, bridge: bridge.profile, password: password, saved: bridge)
-        environment.log(
-            "bridge move: \(server.profile.name) [\(server.profile.backend.rawValue)] into its bridge: \(outcome)")
+        say("\(server.profile.name) [\(server.profile.backend.rawValue)] into its bridge: \(outcome)", of: server)
         if outcome == .moved { note(server, on: bridge.resting ? server.profile : bridge.profile) }
         return outcome
+    }
+
+    /// Logs what a look found of a server only when it differs from what the look before found:
+    /// a machine waited on for hours is looked at every minute, and says so once.
+    private func say(_ line: String, of server: BridgeMoveEnvironment.Server) {
+        guard lastSaid[server.profile.id] != line else { return }
+        lastSaid[server.profile.id] = line
+        environment.log("bridge move: \(line)")
     }
 
     /// A saved server of an agent's own with no saved bridge on its machine: a bridge that
@@ -807,6 +861,8 @@ public actor BridgeMove {
         return false
     }
 
+    /// Writes down that a server's chats moved, and takes its offer off the board with it: no
+    /// board ever shows a machine as both moved and asking.
     private func note(_ server: BridgeMoveEnvironment.Server, on kept: ConnectionProfile) {
         memory.notices.removeAll { $0.id == kept.id && $0.agent == server.profile.backend }
         memory.notices.append(
@@ -814,6 +870,7 @@ public actor BridgeMove {
                 id: kept.id, machine: kept.name, agent: server.profile.backend, from: server.profile.id,
                 retired: retired.remove(server.profile.id) == nil ? nil : true))
         memory.declined[server.profile.id] = nil
+        offers.removeAll { $0.id == server.profile.id }
         persist()
         publish()
     }

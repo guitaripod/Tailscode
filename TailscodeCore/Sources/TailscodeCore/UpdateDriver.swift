@@ -229,6 +229,13 @@ public final class UpdateDriver: @unchecked Sendable {
         return await check(machine, remote: false)?.verdict.isHolding == true
     }
 
+    /// Whether a machine installs new versions by itself and nothing there holds that off, asked
+    /// of the machine now and without making it look for a newer build.
+    public func keepsItselfCurrent(_ component: UpdateComponent) async -> Bool {
+        guard case .server = component, let machine = await machine(for: component) else { return false }
+        return await check(machine, remote: false)?.automation?.willTake == true
+    }
+
     /// Asks one machine and writes down what it said. A job found running — another device's, or
     /// the machine's own — is followed from here on, exactly as if this device had started it.
     @discardableResult

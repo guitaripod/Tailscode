@@ -204,6 +204,76 @@ extension DeviceStores {
             #expect(await move.board.offers.map(\.way) == [.update])
         }
 
+        @Test("A too old bridge that keeps itself current is updated by the look itself, and its chats move with nothing pressed")
+        func selfUpdatingBridgeMovesWithNoPress() async throws {
+            let world = world()
+            oldBridgeAndOpencode(world)
+            let asked = Mutex<[String]>([])
+            world.update(keepsItselfCurrent: true) { bridgeID, _ in
+                asked.withLock { $0.append(bridgeID) }
+                world.serve(MoveWorld.bridge(chats: ["ses_a"], version: "1.50.0"), at: MoveWorld.studio, 4098)
+                return nil
+            }
+            let move = world.engine()
+            await move.run()
+
+            for _ in 0..<400 where world.profiles.count > 1 {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            #expect(world.profiles.map(\.id) == ["bridge"])
+            #expect(asked.withLock { $0 } == ["bridge"])
+            #expect(!world.boards.contains { $0.offers.contains { $0.phase == .offered } })
+        }
+
+        @Test("A self-updating bridge that refuses its update is offered the press with the refusal, and is not updated unasked again")
+        func selfUpdatingBridgeThatRefusesIsOffered() async throws {
+            let world = world()
+            oldBridgeAndOpencode(world)
+            let asked = Mutex(0)
+            world.update(keepsItselfCurrent: true) { _, _ in
+                asked.withLock { $0 += 1 }
+                return "The machine has no room for the download."
+            }
+            let move = world.engine()
+            await move.run()
+            for _ in 0..<400 where asked.withLock({ $0 }) == 0 {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            for _ in 0..<400 {
+                if case .failed = await move.board.offers.first?.phase { break }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            let refused = try #require(await move.board.offers.first)
+            #expect(refused.way == .update)
+            #expect(refused.phase == .failed(reason: "The machine has no room for the download.", lines: []))
+
+            await move.run()
+            await move.run()
+            try await Task.sleep(for: .milliseconds(50))
+            #expect(asked.withLock { $0 } == 1)
+            #expect(world.profiles.map(\.id) == ["bridge", "oc"])
+        }
+
+        @Test("A self-updating bridge the press finds busy is waited for, and never shows an offer")
+        func selfUpdatingBusyBridgeWaits() async throws {
+            let world = world()
+            oldBridgeAndOpencode(world)
+            let holds = Mutex(false)
+            world.update(held: { _ in holds.withLock { $0 } }, keepsItselfCurrent: true) { _, _ in
+                holds.withLock { $0 = true }
+                return nil
+            }
+            let move = world.engine()
+            await move.run()
+            for _ in 0..<400 {
+                if await move.board.stalled.map(\.wait) == [.busy] { break }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            #expect(await move.board.stalled.map(\.wait) == [.busy])
+            #expect(await move.board.offers.isEmpty)
+            #expect(!world.boards.contains { $0.offers.contains { $0.phase == .offered } })
+        }
+
         @Test("A reason said by a look is put away by Not now like any offer")
         func notNowPutsAwayAMoveThatDidNotHappen() async throws {
             let world = world()
