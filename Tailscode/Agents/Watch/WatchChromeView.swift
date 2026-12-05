@@ -18,6 +18,17 @@ final class WatchChromeView: UIView {
     private let timeFormat = DateFormatter()
     private let dateFormat = DateFormatter()
     private var lastLocale = ""
+    private var watchShown: WatchLineKey?
+    private var clockFace: (time: String, size: CGFloat, width: CGFloat, font: UIFont)?
+
+    /// Everything the watch line is chosen from; the same key chooses the same line.
+    private struct WatchLineKey: Equatable {
+        let candidates: [[String]]
+        let size: CGFloat
+        let lines: Int
+        let rect: CGRect
+        let ink: WallInk
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -80,6 +91,9 @@ final class WatchChromeView: UIView {
         let rect = layout.watchLine.cgRect
         let lines = max(1, layout.watchLines)
         let size = max(12, min(context.scale.type(1.75, floor: 12), rect.height / CGFloat(lines) / 1.2))
+        let key = WatchLineKey(candidates: candidates, size: size, lines: lines, rect: rect, ink: context.palette.dim)
+        guard key != watchShown else { return }
+        watchShown = key
         let font = WatchFont.text(size)
         let ink = context.palette.dim.color()
         var chosen = candidates[candidates.count - 1]
@@ -110,7 +124,7 @@ final class WatchChromeView: UIView {
         let clockSize = min(context.scale.type(7.2, floor: 28), clockRect.height / 1.18)
         let time = timeFormat.string(from: context.now)
         clock.set(
-            time, font: Self.clockFont(for: time, size: clockSize, width: clockRect.width),
+            time, font: clockFont(for: time, size: clockSize, width: clockRect.width),
             ink: context.palette.text.color(), lines: 1, alignment: alignment)
         clock.frame = clockRect.rounded()
         let dateRect = layout.date.cgRect
@@ -124,7 +138,14 @@ final class WatchChromeView: UIView {
     /// The clock's face at `size`, or smaller until `time` fits `width`: a twelve-hour clock that
     /// writes its period first in a wide script (오후 2:15, 下午 2:15) is longer than the room Core
     /// keeps for the digits, and a clock is never cut short.
-    private static func clockFont(for time: String, size: CGFloat, width: CGFloat) -> UIFont {
+    private func clockFont(for time: String, size: CGFloat, width: CGFloat) -> UIFont {
+        if let face = clockFace, face.time == time, face.size == size, face.width == width { return face.font }
+        let font = Self.clockFont(fitting: time, size: size, width: width)
+        clockFace = (time, size, width, font)
+        return font
+    }
+
+    private static func clockFont(fitting time: String, size: CGFloat, width: CGFloat) -> UIFont {
         let font = WatchFont.digits(size, .light)
         let natural = ceil((time as NSString).size(withAttributes: [.font: font]).width)
         guard natural > width, width > 0 else { return font }

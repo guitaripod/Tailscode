@@ -18,6 +18,17 @@ final class WatchControlsView: UIView {
     let styleButton = UIButton(type: .system)
     let holdPill = WatchPillView()
     private(set) var holdTile: String?
+    private var shown: Shown?
+    private var measured: (limit: CGFloat, width: CGFloat)?
+
+    /// What the capsule last showed, so the wall's once-a-second pass changes nothing when nothing
+    /// changed: a button's configuration set again lays the button out again.
+    private struct Shown: Equatable {
+        let dimmed: Bool
+        let ask: String?
+        let title: String?
+        let palette: WallPalette
+    }
 
     override init(frame: CGRect) {
         glass = Self.makeGlass()
@@ -32,6 +43,9 @@ final class WatchControlsView: UIView {
         configure(doneButton, symbol: "xmark", title: String(localized: "Done")) { [weak self] in self?.onDone?() }
         configure(dimButton, symbol: "moon", title: String(localized: "Dim")) { [weak self] in self?.onDim?() }
         configure(styleButton, symbol: "slider.horizontal.3", title: String(localized: "Style")) { [weak self] in self?.onStyle?() }
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (view: WatchControlsView, _) in
+            view.measured = nil
+        }
         doneButton.accessibilityIdentifier = "watch.done"
         dimButton.accessibilityIdentifier = "watch.dim"
         styleButton.accessibilityIdentifier = "watch.style"
@@ -65,6 +79,10 @@ final class WatchControlsView: UIView {
     }
 
     func update(dimmed: Bool, ask: WallTile?, palette: WallPalette) {
+        let next = Shown(dimmed: dimmed, ask: ask?.id, title: ask?.title, palette: palette)
+        guard next != shown else { return }
+        shown = next
+        measured = nil
         var configuration = dimButton.configuration
         configuration?.title = dimmed ? String(localized: "Undim") : String(localized: "Dim")
         configuration?.image = UIImage(systemName: dimmed ? "sun.max" : "moon")
@@ -88,6 +106,13 @@ final class WatchControlsView: UIView {
     }
 
     func contentWidth(limit: CGFloat) -> CGFloat {
+        if let measured, measured.limit == limit { return measured.width }
+        let width = measureWidth(limit: limit)
+        measured = (limit, width)
+        return width
+    }
+
+    private func measureWidth(limit: CGFloat) -> CGFloat {
         var width: CGFloat = 8
         for button in [dimButton, styleButton, doneButton] {
             width += button.sizeThatFits(CGSize(width: 400, height: Self.height)).width + 4

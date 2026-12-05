@@ -87,6 +87,14 @@ final class WatchWordsView: UIView, UIPointerInteractionDelegate {
         refreshAccessibility(wall)
     }
 
+    /// The chrome laid out again where only its own rectangles moved, the burn-in drift every few
+    /// seconds, and every tile's words brought to now in place.
+    func applyChrome(_ context: WatchWordsContext) {
+        chrome.frame = bounds
+        chrome.apply(context)
+        tick(context)
+    }
+
     func tick(_ context: WatchWordsContext) {
         chrome.tick(context)
         for tile in context.wall.tiles {

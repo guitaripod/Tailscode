@@ -28,6 +28,16 @@ extension AgentWall {
     }
 }
 
+extension WallLayout {
+    /// Whether the two layouts put every tile, sub-agent and page in the same place: everything but
+    /// the chrome, which the burn-in drift moves a quarter point every few seconds.
+    func sameCells(as other: WallLayout) -> Bool {
+        mode == other.mode && width == other.width && height == other.height && unit == other.unit
+            && grid == other.grid && tiles == other.tiles && squads == other.squads && controls == other.controls
+            && centre == other.centre && pages == other.pages && gutter == other.gutter
+    }
+}
+
 /// Where the wall gets its reading while it is on screen: the tower, held open exactly as long as a
 /// wall is shown in a foreground scene, a board whenever one arrives, the hour every half minute and
 /// one read a second so the clocks and the cooling of what ended keep moving. It reads the wall,

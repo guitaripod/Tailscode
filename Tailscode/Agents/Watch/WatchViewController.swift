@@ -248,11 +248,15 @@ final class WatchViewController: UIViewController {
             scale: context.scale, actions: actions, batteryHeld: batteryHeld)
         defer { lastApplied = next }
         wordsView.frame = view.bounds
-        if let last = lastApplied, last.wall.sameShown(as: next.wall), last.layout == next.layout,
+        if let last = lastApplied, last.wall.sameShown(as: next.wall), last.layout.sameCells(as: next.layout),
             last.palette == next.palette, last.style == next.style, last.scale == next.scale,
             last.actions == next.actions, last.batteryHeld == next.batteryHeld
         {
-            wordsView.tick(context)
+            if last.layout == next.layout {
+                wordsView.tick(context)
+            } else {
+                wordsView.applyChrome(context)
+            }
             return
         }
         wordsView.apply(context, animated: morphing)
