@@ -237,9 +237,11 @@ enum WallShaders {
             float r = min(vP1.x, min(hs.x, hs.y));
             float d = sdr(vP, c, hs, r);
             float aa = 0.8 / scale;
+            if (d > aa) return float4(0.0);
             float inside = 1.0 - smoothstep(-aa, aa, d);
             if (vP2.w > 1.5) {
                 float bw = max(vP1.w, 1.0 / scale);
+                if (d < -(bw + 0.9 * U + aa)) return float4(0.0);
                 float line = 1.0 - smoothstep(bw * 0.5 - aa * 0.5, bw * 0.5 + aa * 0.5, abs(d + bw * 0.5));
                 float glow = (1.0 - smoothstep(0.0, 0.9 * U, -(d + bw))) * inside * 0.22;
                 float sweep = atan2(vP.y - c.y, vP.x - c.x) * 0.15915494 + 0.5;
@@ -263,6 +265,11 @@ enum WallShaders {
             a += wa * 0.45;
             col += vInk.rgb * vP2.y;
             a += vP2.y * 0.45;
+            float bw = max(vP1.w, 1.0 / scale);
+            float op = vInk.a * f.dim;
+            if (vP2.x < 0.5 && d < -max(1.8 * U, bw + aa) && vP.y - vRect.y > 2.4 / scale) {
+                return float4(col * op, clamp(a, 0.0, 1.0) * op);
+            }
             float sh = smoothstep(-1.8 * U, 0.0, d) * vP2.z;
             col += float3(1.0) * sh * 0.045;
             a += sh * 0.02;
@@ -278,11 +285,9 @@ enum WallShaders {
             }
             col *= inside;
             a *= inside;
-            float bw = max(vP1.w, 1.0 / scale);
             float bnd = 1.0 - smoothstep(bw * 0.5 - aa * 0.5, bw * 0.5 + aa * 0.5, abs(d + bw * 0.5));
             col += vInk.rgb * vP1.z * bnd;
             a += vP1.z * bnd;
-            float op = vInk.a * f.dim;
             return float4(col * op, clamp(a, 0.0, 1.0) * op);
         }
 
