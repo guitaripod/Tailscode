@@ -212,7 +212,7 @@ final class ChatViewController: UIViewController {
     let composerAccessories = AccessoryStack()
     let noticeStack = UIStackView()
     var demoNotice: ChatNoticeBar?
-    var demoNoticeDismissed = false
+    var demoNoticeDismissed = HomeViewController.demoBadgeHidden
     var activityNotice: ChatNoticeBar?
     var streamingActivityID: String?
     var expandedAgentGroups: Set<String> = []
