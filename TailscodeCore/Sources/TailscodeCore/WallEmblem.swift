@@ -169,7 +169,26 @@ public struct WallEmblem: Sendable, Equatable {
 
 extension WallTile {
     /// The figure this tile wears for its model; nil when the tile names none.
-    public var emblem: WallEmblem? { WallEmblem(chip: chip) }
+    public var emblem: WallEmblem? { WallEmblem.worn(for: chip) }
+}
+
+extension WallEmblem {
+    private static let shelfLock = NSLock()
+    nonisolated(unsafe) private static var shelf: [ModelChip: WallEmblem] = [:]
+    private static let shelfLimit = 64
+
+    /// The figure for `chip`, read once per model and effort: every frame of a wall asks it of every
+    /// tile, and reading it parses the name and two colours (70% of an iPhone XS's scene build).
+    static func worn(for chip: ModelChip?) -> WallEmblem? {
+        guard let chip, !chip.name.isEmpty else { return nil }
+        shelfLock.lock()
+        defer { shelfLock.unlock() }
+        if let kept = shelf[chip] { return kept }
+        guard let made = WallEmblem(chip: chip) else { return nil }
+        if shelf.count >= shelfLimit { shelf.removeAll(keepingCapacity: true) }
+        shelf[chip] = made
+        return made
+    }
 }
 
 /// One drawn piece of a figure with the colour it is drawn in.

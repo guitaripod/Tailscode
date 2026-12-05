@@ -6,6 +6,7 @@ extension WallScene {
     struct Builder {
         let input: WallSceneInput
         let animated: Bool
+        let night: Bool
         let t: Double
         let unit: Double
         var scene: WallScene
@@ -15,6 +16,7 @@ extension WallScene {
             self.input = input
             let animated = input.animated && !input.style.still
             self.animated = animated
+            night = input.style.isNight(at: input.now)
             t = input.t
             unit = input.layout.unit
             let wall = input.wall
@@ -38,8 +40,12 @@ extension WallScene {
                 driftY: animated ? cos(2 * .pi * input.t / 600) * 6 : 0,
                 aurora: input.style.field == .aurora ? 1 : 0, gridAlpha: 0.032)
             live = input.effects.filter { $0.isStarted(at: input.t) && !$0.isEnded(at: input.t) }
-            scene.plates.reserveCapacity(input.wall.tiles.count * 8 + 8)
-            scene.glyphs.reserveCapacity(input.wall.tiles.count * 8 + 8)
+            let tiles = input.wall.tiles.count
+            scene.plates.reserveCapacity(tiles * 8 + 8)
+            scene.bars.reserveCapacity(tiles * 24 + 64)
+            scene.glyphs.reserveCapacity(tiles * 8 + 8)
+            scene.glows.reserveCapacity(tiles * 24 + 16)
+            scene.dots.reserveCapacity(tiles * 48 + input.motes.count + 64)
         }
 
         mutating func run() {
@@ -119,7 +125,7 @@ extension WallScene {
                 for: emblem,
                 in: WallEmblemScene(
                     tile: rect, unit: unit, state: tile.state, t: t, animated: animated, style: input.style,
-                    night: input.style.isNight(at: input.now), text: palette.text, dim: palette.dim,
+                    night: night, text: palette.text, dim: palette.dim,
                     opacity: opacity))
             for piece in pieces {
                 switch piece.shape {

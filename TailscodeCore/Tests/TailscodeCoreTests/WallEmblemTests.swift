@@ -160,6 +160,24 @@ private func dots(_ pieces: [WallEmblemPiece]) -> [(x: Double, y: Double, size: 
         #expect(emblem("hunyuan-turbo")?.seed != emblem("ernie-5")?.seed)
     }
 
+    @Test func aTileWearsTheFigureItsChipReadsFreshOnEveryAsk() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let tiles = AgentDemo.wallScenes(now: now).flatMap(\.wall.tiles)
+        #expect(tiles.contains { $0.chip != nil })
+        for _ in 0..<2 {
+            for tile in tiles {
+                #expect(tile.emblem == WallEmblem(chip: tile.chip))
+            }
+        }
+        let models = (0..<200).map { "model-\($0)" }
+        for model in models {
+            let chip = ModelBadge.chip(model: model, effort: "high", providerID: nil, catalog: [])
+            #expect(WallEmblem.worn(for: chip) == WallEmblem(chip: chip))
+        }
+        #expect(WallEmblem.worn(for: nil) == nil)
+        #expect(WallEmblem.worn(for: ModelChip(name: "", family: nil, effort: nil)) == nil)
+    }
+
     @Test func theSceneCarriesTheFigureAndTheSwitchDropsIt() {
         let wall = AgentDemo.wallScenes(now: Date(timeIntervalSince1970: 1_800_000_000)).first { $0.name == "busy" }!.wall
         #expect(Set(wall.tiles.compactMap { $0.emblem?.form }).count >= 2)

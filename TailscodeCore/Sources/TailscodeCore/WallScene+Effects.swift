@@ -84,7 +84,7 @@ extension WallScene.Builder {
         let motes = input.motes
         let width = input.layout.width
         let height = input.layout.height
-        let night = input.style.isNight(at: input.now) ? 0.5 : 1.0
+        let night = self.night ? 0.5 : 1.0
         let ink = palette.text.mixed(with: scene.tint, 0.55)
         let currents = input.style.field == .currents && animated
         scene.dots.reserveCapacity(scene.dots.count + motes.count * (currents ? 12 : 1))
