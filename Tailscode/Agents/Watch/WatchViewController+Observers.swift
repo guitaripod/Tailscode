@@ -99,9 +99,13 @@ extension WatchViewController: KeyActionHost {
         becomeFirstResponder()
     }
 
-    @objc private func environmentChanged() {
-        updateAwake()
-        updateCadence()
+    /// Low Power Mode and the thermal state are posted from whichever thread noticed them, so the
+    /// board takes the news off the main actor and answers it there.
+    @objc nonisolated private func environmentChanged() {
+        Task { @MainActor [weak self] in
+            self?.updateAwake()
+            self?.updateCadence()
+        }
     }
 
     @objc private func motionChanged() {
