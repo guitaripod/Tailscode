@@ -337,13 +337,17 @@ public enum BridgeMoveReading {
 
 /// The lines the move types into a machine's terminal, and how it reads their answer.
 public enum BridgeMoveCommands {
-    static let binary = "$HOME/.claude-bridge/bin/claude-bridge"
+    /// Where an install keeps its program, and where one made before the server was renamed
+    /// keeps it until it moves itself (`docs/one-bridge.md`): a machine has one or the other.
+    static let binary = ".tailscode-server/bin/tailscode-server"
+    static let formerBinary = ".claude-bridge/bin/claude-bridge"
 
-    public static let pair = "~/.claude-bridge/bin/claude-bridge pair"
+    /// Prints the pairing link whichever of the two the machine has, short enough to type.
+    public static let pair = "~/\(binary) pair || ~/\(formerBinary) pair"
 
-    /// Installs the bridge where the machine has none, then prints its pairing link on a line
-    /// of its own behind a word the typed command does not itself spell: a terminal echoes what
-    /// is typed, and the answer must not be found in the question.
+    /// Installs the bridge where the machine has none under either name, then prints its pairing
+    /// link on a line of its own behind a word the typed command does not itself spell: a
+    /// terminal echoes what is typed, and the answer must not be found in the question.
     ///
     /// The link is asked for with the bridge's password in it whatever the machine's tailnet
     /// vouches for (`BRIDGE_TAILNET_AUTH=off` for this one reading, which every bridge that has
@@ -351,7 +355,9 @@ public enum BridgeMoveCommands {
     /// server lent, and a device the tailnet does not vouch for (a shared node) would otherwise
     /// be handed a link it cannot use. The line that carries it ends the run and is never shown.
     static let installAndPair =
-        "sh -c 'b=\"\(binary)\"; [ -x \"$b\" ] || \(BridgeInstall.installCommand); "
+        "sh -c 'b=\"$HOME/\(binary)\"; f=\"$HOME/\(formerBinary)\"; "
+        + "[ -x \"$b\" ] || [ -x \"$f\" ] || \(BridgeInstall.installCommand); "
+        + "[ -x \"$b\" ] || b=\"$f\"; "
         + "l=\"$(BRIDGE_TAILNET_AUTH=off \"$b\" pair --link-only --any-host 2>/dev/null)\""
         + " && printf \"\\nTAILSCODE-%s %s\\n\" PAIR \"$l\""
         + " || printf \"\\nTAILSCODE-%s\\n\" FAILED'"
