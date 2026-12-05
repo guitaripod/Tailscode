@@ -53,7 +53,7 @@ Free is the whole core with one server; **Pro** is a one-time $14.99 purchase fo
     ```
 
   The bridge runs Claude Code, hosts opencode, [Oh My Pi](https://github.com/can1357/oh-my-pi), Hermes and any ACP agent beside it, keeps schedules, and is what makes Live Activity pushes possible.
-- A machine still set up the older way is moved, not left behind: where the app has a server saved for `opencode serve` or omp-bridge, it moves that machine onto the bridge with its chats, pins and drafts, in one press or none. The old server is never stopped, so a device still on an older version keeps working.
+- A machine still set up the older way is moved, not left behind: where the app has a server saved for `opencode serve` or omp-bridge, it moves that machine onto the bridge with its chats, pins and drafts, in one press or none. Once a machine has moved, its old server is turned off there (stopped and kept from starting, nothing deleted), so one server is left running; another device of yours moves the same way when it updates.
 - Optional: **ComfyUI** (port 8188) on the tailnet for image and video generation.
 
 ## Install
