@@ -16,6 +16,8 @@ final class ProInvitationCardView: NSView {
     private let column = FillingStack()
     private var price: String?
     private var showsNoteAlone = false
+    private lazy var columnTrailing = column.trailingAnchor.constraint(
+        equalTo: trailingAnchor, constant: -MacTheme.Spacing.m)
 
     init() {
         super.init(frame: .zero)
@@ -63,7 +65,7 @@ final class ProInvitationCardView: NSView {
         let inset = MacTheme.Spacing.m
         NSLayoutConstraint.activate([
             column.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset),
-            column.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -inset),
+            columnTrailing,
             column.topAnchor.constraint(equalTo: topAnchor, constant: inset),
             column.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -inset),
         ])
@@ -90,6 +92,7 @@ final class ProInvitationCardView: NSView {
             isPro: store.isPro, sellsPro: store.sellsPro, turns: ReviewPromptPolicy.successCount)
         showsNoteAlone = noteDue && !invitationDue
         isHidden = !(invitationDue || (showsNoteAlone && price != nil))
+        sizeSidebarOnlyWhileShown()
         let gift = ProInvitation.gift(canStartWeek: store.canStartProWeek)
         if showsNoteAlone, let price {
             title.stringValue = ProPriceNote.title
@@ -107,6 +110,13 @@ final class ProInvitationCardView: NSView {
             self?.price = product.displayPrice
             self?.refresh()
         }
+    }
+
+    /// A hidden card lets go of its own width. Its buttons hug their titles, and through the footer's
+    /// pins a French pair of them held the chat list 140 points wider than its floor on a Mac where the
+    /// card was nowhere on screen.
+    private func sizeSidebarOnlyWhileShown() {
+        columnTrailing.isActive = !isHidden
     }
 
     @objc private func applyTheme() {

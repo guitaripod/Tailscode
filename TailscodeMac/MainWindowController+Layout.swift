@@ -226,9 +226,13 @@ extension MainWindowController {
         return value > 0 ? CGFloat(value) : nil
     }
 
+    /// Where the chat list stands on a Mac that never moved it: room for a chat's title and a usage
+    /// line in every language. Left to the split, it stood at its floor and cut both short.
+    private var unmovedSidebarWidth: CGFloat { 280 * MacTheme.UIScale.factor }
+
     func applyStoredDividers() {
-        if paneShown(.sidebar), let position = storedDivider(.sidebar) {
-            split.splitView.setPosition(position, ofDividerAt: 0)
+        if paneShown(.sidebar) {
+            split.splitView.setPosition(storedDivider(.sidebar) ?? unmovedSidebarWidth, ofDividerAt: 0)
         }
         if paneShown(.terminal), let position = storedDivider(.terminal) {
             contentSplit.splitView.setPosition(position, ofDividerAt: 0)
