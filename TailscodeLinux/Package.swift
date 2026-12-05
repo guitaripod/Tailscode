@@ -228,7 +228,9 @@ enum Kit {
     /// can be wound back.
     /// 0.85.0 speaks to the bridge alone: the clients for an agent's own server are gone, and a
     /// saved entry for one is read only to be moved (`FormerServer`).
-    static let version = Version(0, 85, 0)
+    /// 0.86.0 asks a bridge to turn an agent's former server off on its machine and to let in a
+    /// device that holds only that server's password.
+    static let version = Version(0, 86, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

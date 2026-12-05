@@ -25,7 +25,7 @@ public enum BridgeMoveFixtures {
             stalled.canWait = false
             board.offers = [stalled]
         case "moved":
-            board.notices = [BridgeMoveNotice(id: profileID, machine: machine, agent: .openCode)]
+            board.notices = [BridgeMoveNotice(id: profileID, machine: machine, agent: .openCode, retired: true)]
         default:
             return nil
         }

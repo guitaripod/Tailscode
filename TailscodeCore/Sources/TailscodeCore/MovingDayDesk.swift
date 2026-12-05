@@ -76,7 +76,8 @@ public enum MovingDayFixtures {
         let pi = server("fixture-studio-pi", "Studio", .omp, 4099)
         let attic = server("fixture-attic", "Attic", .openCode, 4096)
         let cabin = server("fixture-cabin", "Cabin", .omp, 4099)
-        let movedPi = BridgeMoveNotice(id: "fixture-studio", machine: "Studio", agent: .omp, from: pi.profile.id)
+        let movedPi = BridgeMoveNotice(
+            id: "fixture-studio", machine: "Studio", agent: .omp, from: pi.profile.id, retired: true)
         var board = BridgeMoveBoard()
         var servers = [opencode, attic]
         switch name {
@@ -104,9 +105,12 @@ public enum MovingDayFixtures {
         case "done":
             servers = []
             board.notices = [
-                BridgeMoveNotice(id: "fixture-studio", machine: "Studio", agent: .openCode, from: opencode.profile.id),
+                BridgeMoveNotice(
+                    id: "fixture-studio", machine: "Studio", agent: .openCode, from: opencode.profile.id,
+                    retired: true),
                 movedPi,
-                BridgeMoveNotice(id: attic.profile.id, machine: "Attic", agent: .openCode, from: attic.profile.id),
+                BridgeMoveNotice(
+                    id: attic.profile.id, machine: "Attic", agent: .openCode, from: attic.profile.id, retired: true),
             ]
         default:
             return nil

@@ -110,10 +110,16 @@ public struct BridgeMoveEnvironment: Sendable {
 /// the machine is all a person's window has to show it ends with the move or with something to
 /// press: an offer, or the reason a bridge that is there could not take the chats yet.
 ///
-/// A former server is asked only what the move needs (``FormerServer``) and is never stopped:
-/// another device may still be on an app that talks to it. While it answers, its entry is given
-/// up only once the bridge is seen to list the chats it lists. Until an entry is moved it shows
-/// no chats, because no app reads a former server's any more.
+/// A former server is asked only what the move needs (``FormerServer``). While it answers, its
+/// entry is given up only once the bridge is seen to list the chats it lists. Until an entry is
+/// moved it shows no chats, because no app reads a former server's any more.
+///
+/// Once an entry has moved, the bridge is asked to turn the former server's service off on the
+/// machine (``MachineAgentHosting/retireFormerServer(of:)``): one server is left running there.
+/// Another device of the same person that moves later needs nothing of the former server: a
+/// bridge that wants a password this device does not hold gives it for the former server's own
+/// (``MachineAgentHosting/key(provingFormerPassword:of:)``), so nobody walks to the machine for
+/// a pairing link. A bridge that cannot turn the service off yet is asked again on later looks.
 public actor BridgeMove {
     /// Why a machine was left as it is for now.
     public enum Wait: Sendable, Equatable {
@@ -166,6 +172,8 @@ public actor BridgeMove {
     private var stalled: [BridgeMoveOffer] = []
     private var passing = false
     private var again = false
+    /// The saved servers whose former server was turned off by a move not yet said in a notice.
+    private var retired: Set<String> = []
 
     public init(environment: BridgeMoveEnvironment, memory store: BridgeMoveMemoryStore = .device) {
         self.environment = environment
@@ -299,6 +307,7 @@ public actor BridgeMove {
     private func pass() async {
         let servers = await environment.servers().filter { !AgentChatsGate.isScripted($0.profile) }
         let bridges = servers.filter { !$0.profile.isFormer }
+        await settleDebts(with: bridges)
         let showsOtherChats = bridges.contains { !$0.resting }
         var open: [BridgeMoveOffer] = []
         var quiet: [BridgeMoveOffer] = []
@@ -386,19 +395,43 @@ public actor BridgeMove {
         let lendsTerminal = await lends ?? false
         switch beside {
         case .open:
-            let outcome = await adopt(server, bridge: candidate, password: nil, saved: nil)
-            environment.log("bridge move: \(server.profile.name) onto the bridge beside it: \(outcome)")
-            guard case .waiting(let reason) = outcome else {
-                note(server, on: server.profile)
-                again = true
-                return .moved
-            }
-            return .offer(stalled(server, reason))
+            return await moveBeside(server, onto: candidate, password: nil)
         case .locked:
+            if let key = await key(for: server, of: candidate) {
+                return await moveBeside(server, onto: candidate, password: key)
+            }
             return .offer(offer(server, way: lendsTerminal ? .terminal : .link))
         case .absent:
             return .offer(offer(server, way: lendsTerminal ? .terminal : .command))
         }
+    }
+
+    /// Moves a saved server onto the bridge that answers beside it and lets this device in.
+    private func moveBeside(
+        _ server: BridgeMoveEnvironment.Server, onto candidate: ConnectionProfile, password: String?
+    ) async -> Found {
+        let outcome = await adopt(server, bridge: candidate, password: password, saved: nil)
+        environment.log("bridge move: \(server.profile.name) onto the bridge beside it: \(outcome)")
+        guard case .waiting(let reason) = outcome else {
+            note(server, on: server.profile)
+            again = true
+            return .moved
+        }
+        return .offer(stalled(server, reason))
+    }
+
+    /// The password of a bridge that wants one this device does not hold, given for the
+    /// password the device holds for the agent's own server on that machine. Nil where the
+    /// device holds none, the bridge takes no such proof or does not answer in time.
+    private func key(for server: BridgeMoveEnvironment.Server, of candidate: ConnectionProfile) async -> String? {
+        guard let agentID = server.profile.backend.hostedID,
+            let held = await environment.password(server.profile.id), !held.isEmpty,
+            let hosting = environment.backend(candidate, nil, nil) as? any MachineAgentHosting
+        else { return nil }
+        let key = await inTime { try? await hosting.key(provingFormerPassword: held, of: agentID) }
+        environment.log(
+            "bridge move: \(server.profile.name) \(key == nil ? "was given no key" : "was given the bridge's key") for its former password")
+        return key
     }
 
     private func offer(_ server: BridgeMoveEnvironment.Server, way: BridgeMoveOffer.Way) -> BridgeMoveOffer {
@@ -511,6 +544,9 @@ public actor BridgeMove {
         case .open:
             return await adopt(server, bridge: candidate, password: nil, saved: nil)
         case .locked:
+            if let key = await key(for: server, of: candidate) {
+                return await adopt(server, bridge: candidate, password: key, saved: nil)
+            }
             turn(server.profile.id, to: .link)
             return nil
         case .absent:
@@ -577,7 +613,48 @@ public actor BridgeMove {
         }
         MarkOffers.forget([stays])
         environment.moved(move)
+        await retire(agentID, on: hosting, debt: BridgeMoveDebt(
+            bridge: stays, agent: agentID, from: server.profile.id, since: environment.now()))
         return .moved
+    }
+
+    /// Asks the bridge to turn the agent's own server off on its machine, now that this device
+    /// reaches the agent through the bridge. What could not be done now is owed.
+    private func retire(_ agentID: String, on hosting: any MachineAgentHosting, debt: BridgeMoveDebt) async {
+        memory.owed.removeAll { $0.bridge == debt.bridge && $0.agent == debt.agent }
+        let state = await inTime { try? await hosting.retireFormerServer(of: agentID) }
+        environment.log("bridge move: the former server of \(agentID): \(state.map(\.rawValue) ?? "not asked")")
+        guard let state, state.isSettled else {
+            memory.owed.append(debt)
+            return
+        }
+        if state == .off, let from = debt.from { retired.insert(from) }
+    }
+
+    /// Asks again about every former server still to be turned off. A debt whose bridge is no
+    /// longer saved, or that is a month old, is let go.
+    private func settleDebts(with bridges: [BridgeMoveEnvironment.Server]) async {
+        guard !memory.owed.isEmpty else { return }
+        let now = environment.now()
+        var left: [BridgeMoveDebt] = []
+        for debt in memory.owed where now.timeIntervalSince(debt.since) < BridgeMoveMemory.owedFor {
+            guard let bridge = bridges.first(where: { $0.profile.id == debt.bridge }) else { continue }
+            let password = await environment.password(debt.bridge)
+            guard !bridge.resting,
+                let hosting = environment.backend(bridge.profile, password, nil) as? any MachineAgentHosting,
+                let state = await inTime({ try? await hosting.retireFormerServer(of: debt.agent) }),
+                state.isSettled
+            else {
+                left.append(debt)
+                continue
+            }
+            environment.log("bridge move: the former server of \(debt.agent): \(state.rawValue)")
+            guard state == .off, let index = memory.notices.firstIndex(where: { $0.from == debt.from }) else {
+                continue
+            }
+            memory.notices[index].retired = true
+        }
+        memory.owed = left
     }
 
     /// Adds the agent to the bridge where it is not yet, and waits for the bridge's own check of
@@ -649,7 +726,8 @@ public actor BridgeMove {
         memory.notices.removeAll { $0.id == kept.id && $0.agent == server.profile.backend }
         memory.notices.append(
             BridgeMoveNotice(
-                id: kept.id, machine: kept.name, agent: server.profile.backend, from: server.profile.id))
+                id: kept.id, machine: kept.name, agent: server.profile.backend, from: server.profile.id,
+                retired: retired.remove(server.profile.id) == nil ? nil : true))
         memory.declined[server.profile.id] = nil
         persist()
         publish()

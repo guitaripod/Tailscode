@@ -100,12 +100,34 @@ public struct BridgeMoveNotice: Sendable, Equatable, Identifiable, Codable {
     public var agent: AgentType
     /// The saved server the chats came from, nil in a notice kept from before it was written.
     public var from: String?
+    /// Whether the machine turned the agent's own server off after the move. Nil until it has.
+    public var retired: Bool?
 
-    public init(id: String, machine: String, agent: AgentType, from: String? = nil) {
+    public init(id: String, machine: String, agent: AgentType, from: String? = nil, retired: Bool? = nil) {
         self.id = id
         self.machine = machine
         self.agent = agent
         self.from = from
+        self.retired = retired
+    }
+}
+
+/// A former server still to be turned off on its machine: the bridge its chats moved to could
+/// not do it yet (an older bridge, a machine that did not answer), so it is asked again.
+public struct BridgeMoveDebt: Sendable, Equatable, Codable {
+    /// The saved bridge the chats are on.
+    public var bridge: String
+    /// The agent whose own server is still up, by the id the bridge hosts it under.
+    public var agent: String
+    /// The saved server the chats came from, which names the notice to complete.
+    public var from: String?
+    public var since: Date
+
+    public init(bridge: String, agent: String, from: String? = nil, since: Date) {
+        self.bridge = bridge
+        self.agent = agent
+        self.from = from
+        self.since = since
     }
 }
 
@@ -114,11 +136,25 @@ public struct BridgeMoveMemory: Sendable, Equatable, Codable {
     /// When "Not now" was said to each offer.
     public var declined: [String: Date] = [:]
     public var notices: [BridgeMoveNotice] = []
+    /// The former servers still to be turned off.
+    public var owed: [BridgeMoveDebt] = []
 
     public init() {}
 
+    private enum CodingKeys: String, CodingKey { case declined, notices, owed }
+
+    /// What an earlier version saved has no debts in it and reads as none.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        declined = try container.decodeIfPresent([String: Date].self, forKey: .declined) ?? [:]
+        notices = try container.decodeIfPresent([BridgeMoveNotice].self, forKey: .notices) ?? []
+        owed = try container.decodeIfPresent([BridgeMoveDebt].self, forKey: .owed) ?? []
+    }
+
     /// How long "Not now" keeps an offer away.
     static let declinedFor: TimeInterval = 14 * 24 * 3600
+    /// How long a former server that could not be turned off is asked about again.
+    static let owedFor: TimeInterval = 30 * 24 * 3600
 
     func isDeclined(_ id: String, now: Date) -> Bool {
         declined[id].map { now.timeIntervalSince($0) < Self.declinedFor } ?? false
@@ -250,9 +286,21 @@ public enum BridgeMoveReading {
     }
 
     public static func detail(_ notice: BridgeMoveNotice) -> String {
-        Localized.text(
-            "%@ runs through it beside Claude Code and any other agent on the machine. Your chats, pins and drafts came along.",
+        guard notice.retired == true else {
+            return Localized.text(
+                "%@ runs through it beside Claude Code and any other agent on the machine. Your chats, pins and drafts came along.",
+                ServerLabel.agent(notice.agent))
+        }
+        return Localized.text(
+            "%@ runs through it beside Claude Code and any other agent on the machine. Your chats, pins and drafts came along, and its old server is turned off.",
             ServerLabel.agent(notice.agent))
+    }
+
+    /// A moved machine as the moving day's row says it.
+    public static func moved(_ notice: BridgeMoveNotice) -> String {
+        notice.retired == true
+            ? Localized.text("Moved. Its chats come through the one server now, and its old server is turned off.")
+            : Localized.text("Moved. Its chats come through the one server now.")
     }
 
     static var noLink: String {

@@ -17,6 +17,7 @@ final class MoveWorld: @unchecked Sendable {
     private var saved: [BridgeMoveEnvironment.Server] = []
     private var passwords: [String: String] = [:]
     private var backends: [String: MockBackend] = [:]
+    private var doors: [String: (key: String, door: MockBackend)] = [:]
     private var machines = [studio: "studio", studioAddress: "studio", attic: "attic"]
     private var memory = BridgeMoveMemory()
     private var boardsSeen: [BridgeMoveBoard] = []
@@ -49,6 +50,14 @@ final class MoveWorld: @unchecked Sendable {
     func serve(_ backend: MockBackend, at host: String, _ port: Int) {
         lock.withLock { backends["\(host):\(port)"] = backend }
     }
+
+    /// Puts what is served at an address behind a password: a device that does not hold `key`
+    /// is answered by `door`, which says nothing of the machine.
+    func lock(_ host: String, _ port: Int, with key: String, door: MockBackend) {
+        lock.withLock { doors["\(host):\(port)"] = (key, door) }
+    }
+
+    func stopServing(_ host: String, _ port: Int) { lock.withLock { backends["\(host):\(port)"] = nil } }
 
     func forget(machine host: String) { lock.withLock { machines[host] = nil } }
     func advance(days: Double) { lock.withLock { clock = clock.addingTimeInterval(days * 86_400) } }
@@ -88,9 +97,11 @@ final class MoveWorld: @unchecked Sendable {
                     passwords[id] = nil
                 }
             },
-            backend: { [self] profile, _, _ in profile.isFormer ? nil : answering(at: profile) },
+            backend: { [self] profile, password, _ in
+                profile.isFormer ? nil : answering(at: profile, holding: password)
+            },
             former: { [self] profile, _ in
-                profile.isFormer ? DialectFormerServer(answering(at: profile)) : nil
+                profile.isFormer ? DialectFormerServer(answering(at: profile, holding: nil)) : nil
             },
             update: lock.withLock { updater },
             sameMachine: { [self] host, other in
@@ -106,10 +117,20 @@ final class MoveWorld: @unchecked Sendable {
     }
 
     /// What answers at a saved entry's address: the scripted server there, or nothing.
-    private func answering(at profile: ConnectionProfile) -> MockBackend {
+    private func answering(at profile: ConnectionProfile, holding password: String?) -> MockBackend {
         let address = "\(profile.baseURL.host ?? ""):\(profile.baseURL.port ?? 0)"
-        return lock.withLock { backends[address] }
-            ?? MockBackend(healthFailure: .connection("Could not connect to the server."))
+        return lock.withLock {
+            if let door = doors[address], door.key != password { return door.door }
+            return backends[address]
+        } ?? MockBackend(healthFailure: .connection("Could not connect to the server."))
+    }
+
+    /// The door of a bridge that wants a password: it answers nothing but the one question
+    /// asked before signing in, the bridge's key for an agent's former password.
+    static func door(key: String, forFormerPassword password: String, of agent: String = "opencode") -> MockBackend {
+        let door = bridge(agent: agent, chats: [], failure: .http(status: 401, body: ""))
+        door.hold(key: key, forFormerPassword: password, of: agent)
+        return door
     }
 
     static func wait<Value: Sendable>(_ read: @Sendable () -> Value?) async -> Value? {

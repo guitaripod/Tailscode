@@ -708460,6 +708460,208 @@
           }
         }
       }
+    },
+    "Moved. Its chats come through the one server now, and its old server is turned off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved. Its chats come through the one server now, and its old server is turned off."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschoben. Seine Chats laufen jetzt über den einen Server, und sein alter Server ist abgeschaltet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movida. Sus chats ya pasan por el único servidor, y su servidor antiguo está apagado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacée. Ses discussions passent désormais par le seul serveur, et son ancien serveur est arrêté."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spostata. Le sue chat passano ora dall'unico server, e il suo vecchio server è spento."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移動しました。チャットは1つのサーバ経由になり、以前のサーバは停止しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이동했습니다. 대화가 이제 하나의 서버를 거쳐 전달되며, 이전 서버는 꺼졌습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przeniesiono. Jego rozmowy idą teraz przez jeden serwer, a stary serwer jest wyłączony."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movida. As conversas dela agora passam pelo único servidor, e o servidor antigo dela está desligado."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已移动。它的对话现在通过这一个服务器传输，旧服务器已关闭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已移動。它的對話現在透過這一個伺服器傳輸，舊伺服器已關閉。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flyttad. Dess chattar går nu via den enda servern, och dess gamla server är avstängd."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flyttet. Dens chats kører nu gennem den ene server, og dens gamle server er slået fra."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flyttet. Chattene går nå gjennom den ene serveren, og den gamle serveren er slått av."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siirretty. Sen keskustelut kulkevat nyt yhden palvelimen kautta, ja sen vanha palvelin on sammutettu."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fært. Spjöll hennar fara nú í gegnum þennan eina netþjón og slökkt hefur verið á gamla netþjóninum."
+          }
+        }
+      }
+    },
+    "%@ runs through it beside Claude Code and any other agent on the machine. Your chats, pins and drafts came along, and its old server is turned off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ runs through it beside Claude Code and any other agent on the machine. Your chats, pins and drafts came along, and its old server is turned off."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ läuft jetzt darüber neben Claude Code und jedem anderen Agent auf dem Rechner. Deine Chats, Pins und Entwürfe sind mitgekommen, und der alte Server ist abgeschaltet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ahora se ejecuta a través de él junto a Claude Code y cualquier otro agente de la máquina. Tus chats, elementos fijados y borradores se han conservado, y su servidor antiguo está apagado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ passe désormais par lui aux côtés de Claude Code et de tout autre agent sur la machine. Vos discussions, éléments épinglés et brouillons ont suivi, et son ancien serveur est arrêté."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ora passa da lì accanto a Claude Code e a qualsiasi altro agente sulla macchina. Le tue chat, gli elementi fissati e le bozze sono stati portati con sé, e il suo vecchio server è spento."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は、マシン上の Claude Code やほかのエージェントと並んで、それを経由して動くようになりました。チャット、ピン、下書きも引き継がれ、以前のサーバは停止しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@은(는) 이제 머신의 Claude Code 및 다른 에이전트와 함께 이를 통해 실행됩니다. 대화, 고정 항목, 초안도 그대로 이어졌으며, 이전 서버는 꺼졌습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ działa teraz przez niego obok Claude Code i każdego innego agenta na maszynie. Twoje rozmowy, przypięcia i szkice zostały przeniesione, a stary serwer jest wyłączony."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ agora passa por ele ao lado do Claude Code e de qualquer outro agente na máquina. Suas conversas, itens fixados e rascunhos vieram junto, e o servidor antigo está desligado."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 现在通过它与机器上的 Claude Code 及其他智能体一起运行。你的对话、固定项和草稿也一并保留，旧服务器已关闭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 現在透過它與機器上的 Claude Code 及其他代理一起執行。你的對話、釘選項目和草稿也一併保留，舊伺服器已關閉。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ körs nu via den vid sidan av Claude Code och alla andra agenter på datorn. Dina chattar, fästa objekt och utkast följde med, och den gamla servern är avstängd."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kører nu gennem den ved siden af Claude Code og alle andre agenter på computeren. Dine chats, fastgjorte elementer og kladder fulgte med, og den gamle server er slået fra."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kjører nå gjennom den ved siden av Claude Code og alle andre agenter på maskinen. Chattene dine, festede elementer og utkast ble med, og den gamle serveren er slått av."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kulkee nyt sen kautta Claude Coden ja muiden tietokoneen agenttien rinnalla. Keskustelusi, kiinnityksesi ja luonnoksesi tulivat mukana, ja vanha palvelin on sammutettu."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ keyrir nú í gegnum hann við hlið Claude Code og hvers annars agents á tölvunni. Spjöllin þín, festingar og drög fylgdu með og slökkt hefur verið á gamla netþjóninum."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

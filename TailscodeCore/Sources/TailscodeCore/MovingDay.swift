@@ -185,7 +185,7 @@ public struct MovingDay: Sendable, Equatable {
         Row(
             id: notice.from ?? "\(notice.id):\(notice.agent.rawValue)", machine: notice.machine,
             agent: notice.agent, state: .moved,
-            line: Localized.text("Moved. Its chats come through the one server now."), command: nil,
+            line: BridgeMoveReading.moved(notice), command: nil,
             actions: [], offer: nil)
     }
 
