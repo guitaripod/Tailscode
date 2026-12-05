@@ -161,6 +161,10 @@ final class NewChatSheet: NSObject {
         defaultsLabel.setContentHuggingPriority(.required, for: .horizontal)
         dialPill.onPress = { [weak self] in self?.openModelDial() }
         dialPill.onStep = { [weak self] delta in self?.stepEffort(by: delta) }
+        dialPill.onRestate = { [weak self] in
+            guard let self, let defaults = self.chooser.defaults else { return }
+            self.renderDial(defaults)
+        }
         dialPill.usage = Localized.text("The model and level this chat starts with")
         defaultsRow.orientation = .horizontal
         defaultsRow.alignment = .centerY

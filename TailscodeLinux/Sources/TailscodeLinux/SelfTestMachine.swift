@@ -64,7 +64,12 @@ extension SelfTest {
         try expect(bolt.agentName == "Hermes", "Bolt is worn as Hermes's")
         try expect(engine.admits(bolt), "Hermes's own models stay in a Hermes chat")
         try expect(!engine.admits(sonnet), "and a Claude model carries")
-        try expect(ModelBadge.word(for: bolt.selection, in: models) == "Hermes · Bolt", "the pill names the agent first")
+        try expect(
+            ModelBadge.word(for: bolt.selection, in: models, namingAgent: false) == "Bolt",
+            "the pill names the model alone")
+        try expect(
+            ModelBadge.word(for: bolt.selection, in: models, namingAgent: true) == "Hermes · Bolt",
+            "and the agent first for someone who asked for it")
 
         if case .implemented(let anchor) = ParityManifest.evidence(for: .machineAgents) {
             try expect(anchor == "MachineAgentsWindow", "the agents are answered for by their window")

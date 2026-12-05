@@ -458,7 +458,7 @@ extension ChatPane {
             entry?.session.directory.map { URL(fileURLWithPath: $0).lastPathComponent },
         ].compactMap { $0 }.joined(separator: " · ")
         let face = ModelDial.face(
-            modelWord: modelPillText(), effort: resolvedEffort(), options: effortOptions(),
+            modelPillWord(), effort: resolvedEffort(), options: effortOptions(),
             door: modelPillDoor())
         let tint = modelTintClass() ?? ""
         let signature =

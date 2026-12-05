@@ -709369,6 +709369,208 @@
           }
         }
       }
+    },
+    "Agent before the model": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent before the model"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent vor dem Modell"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agente antes del modelo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent avant le modèle"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agente prima del modello"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデル名の前にエージェント名"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델 앞에 에이전트 표시"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent przed modelem"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agente antes do modelo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型前显示智能体"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型前顯示代理"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent före modellen"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent før modellen"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent før modellen"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agentti ennen mallia"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent á undan líkaninu"
+          }
+        }
+      }
+    },
+    "A model is named by itself, as in Sonnet. Turned on, the agent that runs it comes first wherever a model is named, as in OpenCode · Sonnet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A model is named by itself, as in Sonnet. Turned on, the agent that runs it comes first wherever a model is named, as in OpenCode · Sonnet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Modell wird nur mit seinem eigenen Namen genannt, etwa Sonnet. Eingeschaltet steht der Agent, der es ausführt, überall davor, wo ein Modell genannt wird, etwa OpenCode · Sonnet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un modelo se nombra solo, como Sonnet. Si lo activas, el agente que lo ejecuta va delante en todos los sitios donde se nombra un modelo, como OpenCode · Sonnet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un modèle est nommé seul, par exemple Sonnet. Activé, l’agent qui l’exécute passe devant partout où un modèle est nommé, par exemple OpenCode · Sonnet."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un modello è indicato con il solo nome, ad esempio Sonnet. Se attivi l’opzione, l’agente che lo esegue viene prima ovunque sia nominato un modello, ad esempio OpenCode · Sonnet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデルはモデル名だけで表示されます（例: Sonnet）。オンにすると、モデル名が表示されるすべての場所で、そのモデルを動かすエージェント名が先に付きます（例: OpenCode · Sonnet）。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델은 모델 이름만으로 표시됩니다(예: Sonnet). 켜면 모델 이름이 나오는 모든 곳에서 그 모델을 실행하는 에이전트가 앞에 붙습니다(예: OpenCode · Sonnet)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model jest nazywany samą swoją nazwą, na przykład Sonnet. Po włączeniu agent, który go uruchamia, stoi przed nim wszędzie tam, gdzie pada nazwa modelu, na przykład OpenCode · Sonnet."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um modelo é chamado só pelo próprio nome, como Sonnet. Ativado, o agente que o executa vem antes em todo lugar onde um modelo é nomeado, como OpenCode · Sonnet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型只显示自己的名称，例如 Sonnet。开启后，凡是显示模型名称的地方，运行它的智能体都会排在前面，例如 OpenCode · Sonnet。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型只顯示自己的名稱，例如 Sonnet。開啟後，凡是顯示模型名稱的地方，執行它的代理都會排在前面，例如 OpenCode · Sonnet。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En modell nämns med bara sitt eget namn, till exempel Sonnet. När det här är på står agenten som kör den först överallt där en modell nämns, till exempel OpenCode · Sonnet."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En model nævnes kun ved sit eget navn, for eksempel Sonnet. Når dette er slået til, står agenten, der kører den, forrest overalt, hvor en model nævnes, for eksempel OpenCode · Sonnet."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En modell nevnes bare med sitt eget navn, for eksempel Sonnet. Når dette er på, står agenten som kjører den, først overalt der en modell nevnes, for eksempel OpenCode · Sonnet."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Malli mainitaan pelkällä omalla nimellään, esimerkiksi Sonnet. Kun asetus on päällä, mallia ajava agentti on nimen edessä kaikkialla, missä malli mainitaan, esimerkiksi OpenCode · Sonnet."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Líkan er nefnt með eigin nafni einu, til dæmis Sonnet. Þegar kveikt er á þessu stendur agentinn sem keyrir það fremst alls staðar þar sem líkan er nefnt, til dæmis OpenCode · Sonnet."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

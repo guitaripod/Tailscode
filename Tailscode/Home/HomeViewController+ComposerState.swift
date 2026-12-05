@@ -276,9 +276,9 @@ extension HomeViewController {
         let options = dialOptions(for: aim)
         composerBar.setDial(
             ModelDialPill.Content(
-                modelWord: choice.model.map {
-                    ModelBadge.word(for: $0, in: ModelCatalog.cached(for: aim.profile.id))
-                } ?? String(localized: "Auto"),
+                word: ModelPill.word(
+                    for: choice.model, effort: ModelEffort.surviving(choice.effort, options: options),
+                    in: ModelCatalog.cached(for: aim.profile.id), profileID: aim.profile.id),
                 chip: ModelBadge.chip(
                     selection: choice.model, effort: nil,
                     catalog: ModelCatalog.cached(for: aim.profile.id)),
@@ -316,6 +316,10 @@ extension HomeViewController {
         }
         pill.onCycle = { [weak self] delta in self?.cycleComposePreset(by: delta) }
         pill.onOpenModels = { [weak self] in self?.presentParty() }
+        pill.onRestate = { [weak self] in
+            guard let self, let aim = self.composerAim else { return }
+            self.updateModelChip(for: aim, label: self.modelChipLabel(for: aim))
+        }
         pill.footer = { rung in EffortRail.footer(for: rung, yours: nil) }
     }
 

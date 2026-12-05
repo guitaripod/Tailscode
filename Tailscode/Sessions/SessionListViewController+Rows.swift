@@ -23,10 +23,11 @@ extension SessionListViewController {
         NotificationCenter.default.addObserver(
             self, selector: #selector(savedDidChange),
             name: SavedChatStore.didChange, object: nil)
-        NotificationCenter.default.addObserver(
-            forName: ModelCatalogStore.didChange, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.readingsDidChange() }
+        for name in [ModelCatalogStore.didChange, ModelNaming.didChange] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
+                [weak self] _ in
+                MainActor.assumeIsolated { self?.readingsDidChange() }
+            }
         }
         NotificationCenter.default.addObserver(
             self, selector: #selector(readingsDidChange),

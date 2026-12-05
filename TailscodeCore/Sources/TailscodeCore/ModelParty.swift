@@ -106,6 +106,26 @@ public enum ModelParty {
         slots().firstIndex { $0?.preset.matches(model: model, effort: effort) ?? false }
     }
 
+    /// The name the person gave the slot a chat running `model` at `effort` is in. A slot holding
+    /// exactly that pair answers, the one filed on `profileID` first, and answers with nothing
+    /// when it was never named. A level no slot holds takes the name every slot of that model
+    /// shares, so a model renamed once keeps its name as the level is stepped, and none where the
+    /// slots of that model disagree or one of them is unnamed: then the names tell levels apart.
+    public static func name(
+        of model: ModelSelection?, effort: String?, on profileID: String? = nil
+    ) -> String? {
+        guard let model else { return nil }
+        let held = slots().compactMap { $0 }.filter { $0.preset.selection == model }
+        let exact = held.filter { $0.preset.matches(model: model, effort: effort) }
+        if let first = exact.first {
+            let filed = profileID.flatMap { id in exact.first { $0.home == id } }
+            return (filed ?? first).name
+        }
+        let names = Set(held.map(\.name))
+        guard names.count == 1, let shared = names.first else { return nil }
+        return shared
+    }
+
     /// Puts a model in the first hollow slot. The same model at the same level on the same server
     /// is never placed twice; and with six full nothing moves, so the surface can ask which one
     /// makes room. `home` is the server the model was picked on.

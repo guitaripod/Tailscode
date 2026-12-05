@@ -255,7 +255,9 @@ extension QuickAskPanel {
         let picked = QuickAskDefaults.model(forProfileID: server.id)
         dialPill.setFace(
             ModelDial.face(
-                modelWord: modelWord(for: server),
+                ModelPill.named(
+                    modelWord(for: server), for: picked,
+                    effort: QuickAskDefaults.effort(forProfileID: server.id), profileID: server.id),
                 effort: QuickAskDefaults.effort(forProfileID: server.id), options: options),
             modelTint: picked.flatMap {
                 ModelBadge.chip(

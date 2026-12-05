@@ -145,6 +145,16 @@ enum Preferences {
         write(value ? nil : false, forKey: AutoResumeSetting.defaultsKey)
     }
 
+    /// Whether a model is named with its agent in front. The choice is Core's (`ModelNaming`, one
+    /// key on every client, off until turned on); this end makes the write durable on a desktop
+    /// whose defaults are keyed to the executable path.
+    static var modelNamesAgent: Bool { ModelNaming.namesAgent }
+
+    static func setModelNamesAgent(_ value: Bool) {
+        write(value ? true : nil, forKey: ModelNaming.defaultsKey)
+        ModelNaming.setNamesAgent(value)
+    }
+
     static var sendOnReturn: Bool {
         defaults.object(forKey: "tailscode.sendOnReturn") as? Bool ?? true
     }

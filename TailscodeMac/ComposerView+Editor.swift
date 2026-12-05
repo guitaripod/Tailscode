@@ -58,6 +58,7 @@ extension ComposerView {
     func wirePills() {
         pills.onDial = { [weak self] in self?.pressModelPill() }
         pills.onDialStep = { [weak self] delta in self?.stepEffort(by: delta) }
+        pills.onDialRestate = { [weak self] in self?.refreshPills() }
         pills.commandRows = { [weak self] in self?.commandMenuRows() ?? [] }
         pills.attachRows = { [weak self] in self?.attachMenuRows() ?? [] }
         pills.onStop = { [weak self] in self?.onStop?() }

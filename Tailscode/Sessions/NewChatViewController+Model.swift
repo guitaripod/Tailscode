@@ -10,6 +10,10 @@ extension NewChatViewController {
         dialPill.railHost = view
         dialPill.railBelow = row
         dialPill.onOpenModels = { [weak self] in self?.presentModelChooser() }
+        dialPill.onRestate = { [weak self] in
+            guard let self, let defaults = self.chooser.defaults else { return }
+            self.renderDial(defaults)
+        }
         dialPill.onEffort = { [weak self] level in self?.setStartingEffort(level) }
         dialPill.onScrub = { [weak self] level in self?.setStartingEffort(level, quiet: true) }
         dialPill.footer = { rung in EffortRail.footer(for: rung, yours: nil) }
@@ -20,8 +24,9 @@ extension NewChatViewController {
         let catalog = ModelCatalog.cached(for: chooser.server?.profileID ?? "")
         let backend = chooser.server.flatMap { viewModel.backend(forProfileID: $0.profileID) }
         dialPill.content = ModelDialPill.Content(
-            modelWord: defaults.model.map { ModelBadge.word(for: $0, in: catalog) }
-                ?? String(localized: "Auto"),
+            word: ModelPill.word(
+                for: defaults.model, effort: defaults.effort, in: catalog,
+                profileID: chooser.server?.profileID),
             chip: defaults.chip, effort: defaults.effort, options: effortOptions(),
             choosesModel: backend?.capabilities.supportsModelSelection ?? true)
         dialPill.accessibilityLabel = defaults.sentence
@@ -54,7 +59,10 @@ extension NewChatViewController {
             quotas: QuotaSurface.relevantQuotas(
                 for: server.backend, among: UsageWidgetStore.cachedQuotas()),
             dial: ModelPickerViewController.Dial(
-                modelName: dialPill.content.modelWord, chip: defaults?.chip,
+                modelName: defaults?.model.map {
+                    ModelBadge.word(for: $0, in: ModelCatalog.cached(for: profileID))
+                } ?? String(localized: "Auto"),
+                chip: defaults?.chip,
                 options: effortOptions(), agentOptions: server.agentEfforts ?? [],
                 effort: defaults?.effort, contextTokens: nil,
                 onEffort: { [weak self] level in self?.setStartingEffort(level) }),

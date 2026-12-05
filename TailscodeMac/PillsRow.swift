@@ -30,6 +30,8 @@ final class PillsRow: NSView {
     var onDial: (() -> Void)?
     /// The wheel turned over the closed dial, one notch: +1 hotter, -1 colder.
     var onDialStep: ((Int) -> Void)?
+    /// The word the dial wears may be stale: the party's names or the naming setting changed.
+    var onDialRestate: (() -> Void)?
     var commandRows: (() -> [MenuRow])?
     var attachRows: (() -> [MenuRow])?
     var onStop: (() -> Void)?
@@ -82,6 +84,7 @@ final class PillsRow: NSView {
 
         dialPill.onPress = { [weak self] in self?.onDial?() }
         dialPill.onStep = { [weak self] delta in self?.onDialStep?(delta) }
+        dialPill.onRestate = { [weak self] in self?.onDialRestate?() }
         dialPill.usage = Localized.text(
             "The model the next prompt runs on and how hard it thinks — scroll to step the effort")
         commandPill.rows = { [weak self] in self?.commandRows?() ?? [] }
@@ -346,6 +349,8 @@ final class DestinationLabel: NSTextField {
 @MainActor
 final class DialPill: ChipButton {
     var onPress: (() -> Void)?
+    /// The party's names or the naming setting changed, so the face the host set may be stale.
+    var onRestate: (() -> Void)?
     var onStep: ((Int) -> Void)?
     /// What the pill is for, said under what it is wearing. The face leads the tooltip because a
     /// long model name is the first thing a narrow pane cuts, and the tooltip is where it is read
@@ -417,7 +422,15 @@ final class DialPill: ChipButton {
         ])
         NotificationCenter.default.addObserver(
             self, selector: #selector(newsChanged), name: ModelNews.didChange, object: nil)
+        for name in ModelPill.changes {
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(wordsChanged), name: name, object: nil)
+        }
         newsChanged()
+    }
+
+    @objc private func wordsChanged() {
+        onRestate?()
     }
 
     @objc private func newsChanged() {

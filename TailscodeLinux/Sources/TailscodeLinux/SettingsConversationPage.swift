@@ -63,6 +63,11 @@ enum SettingsConversationPage {
                 Preferences.setComposerLines(Int(value))
                 onLayoutChanged()
             }, to: composer)
+        SettingsRows.add(
+            SettingsRows.switchRow(
+                title: ModelNaming.title, subtitle: ModelNaming.explanation,
+                value: Preferences.modelNamesAgent
+            ) { Preferences.setModelNamesAgent($0) }, to: composer)
     }
 
     private static func addTranscript(

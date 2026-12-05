@@ -86,10 +86,19 @@ public enum ModelBadge {
     /// one worth showing, the id with its packaging taken off otherwise, so a local build or a
     /// gateway id reads as what it is rather than as a Claude alias or a tail-truncated path.
     public static func word(for selection: ModelSelection, in models: [ModelInfo]) -> String {
+        word(for: selection, in: models, namingAgent: ModelNaming.namesAgent)
+    }
+
+    /// The same with the agent's place said outright rather than read from the person's setting.
+    public static func word(
+        for selection: ModelSelection, in models: [ModelInfo], namingAgent: Bool
+    ) -> String {
         let row = catalogRow(selection.modelID, providerID: selection.providerID, in: models)
-        if let row, let agent = row.agentName { return agentWord(agent: agent, model: row) }
+        if let row, let agent = row.agentName {
+            return agentWord(agent: agent, model: row, namingAgent: namingAgent)
+        }
         if row == nil, let agent = hostName(of: selection.providerID, in: models) {
-            return agentWord(agent: agent, unlisted: selection.modelID)
+            return agentWord(agent: agent, unlisted: selection.modelID, namingAgent: namingAgent)
         }
         return shortName(selection.modelID, catalogName: row?.name, providerID: selection.providerID)
     }
@@ -100,10 +109,12 @@ public enum ModelBadge {
 
     /// The model as a card and a list row name it. There is room there the pill does not have, so
     /// the catalog's own name is worn whole where it says more than the id: "DeepSeek V4.1 Flash"
-    /// rather than the id it is filed under. A Claude model, a model an agent hosts and a model
-    /// the catalog does not name keep the pill's word.
+    /// rather than the id it is filed under, and a model an agent hosts always wears its agent
+    /// first, because a list across agents has two rows for one model and the agent is what
+    /// tells them apart. A Claude model and a model the catalog does not name keep the pill's
+    /// word.
     public static func fullName(for selection: ModelSelection, in models: [ModelInfo]) -> String {
-        let word = word(for: selection, in: models)
+        let word = word(for: selection, in: models, namingAgent: true)
         let id = selection.modelID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let row = catalogRow(selection.modelID, providerID: selection.providerID, in: models),
             row.agentName == nil, claudeWord(id, providerID: selection.providerID) == nil
@@ -186,9 +197,9 @@ public enum ModelBadge {
     /// model it is. The family word is only worn by a model that is Claude's (``ModelNeedles``):
     /// a Qwen distilled from Opus is a Qwen. A model the catalog names with something short wears
     /// that name, the codename its owner gave it (``catalogWord``); every other id is worn as
-    /// itself (``identityName``). A model reached through an agent wears the agent first whether
-    /// or not the agent still offers it (``agentWord(agent:unlisted:)``), so every chat with one
-    /// agent reads alike.
+    /// itself (``identityName``). A model reached through an agent is named the same way whether
+    /// or not the agent still offers it (``agentWord(agent:unlisted:namingAgent:)``), so every
+    /// chat with one agent reads alike.
     private static func familyName(
         _ raw: String, providerID: String?, catalog: [ModelInfo], agent: String? = nil
     ) -> String? {
@@ -205,34 +216,41 @@ public enum ModelBadge {
             ?? identityName(trimmed)
     }
 
-    /// A model reached through an ACP agent wears the agent first — "Hermes · Bolt" — because the
-    /// agent is what answers, and the same Bolt through llama-swap is a different conversation.
-    /// An agent that offers no model of its own wears its name alone.
+    /// A model reached through an ACP agent is named by its own word, and with the agent first,
+    /// "Hermes · Bolt", where the person asked for that (``ModelNaming``): the agent is what
+    /// answers, and the same Bolt through llama-swap is a different conversation, but it is also
+    /// the same word on every chat with that agent. An agent that offers no model of its own
+    /// wears its name alone.
     /// A name an agent prefixed with the door the model is served through ("xai/Grok 4.6", to
     /// tell it from the same model through another door in a picker) wears the name alone, and
     /// a name that is the id letter for letter wears the id cleaned of its packaging.
-    public static func agentWord(agent: String, model: ModelInfo) -> String {
+    public static func agentWord(
+        agent: String, model: ModelInfo, namingAgent: Bool = ModelNaming.namesAgent
+    ) -> String {
         guard model.id != unnamedAgentModel else { return agent }
         let bare = model.id.hasPrefix("custom:") ? String(model.id.dropFirst("custom:".count)) : model.id
         let name = ModelNeedles.lastSegment(model.name.trimmingCharacters(in: .whitespacesAndNewlines))
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let spelledAsTheID = name == bare || name == ModelNeedles.lastSegment(bare)
         let named = !name.isEmpty && name.count <= catalogNameLimit && !spelledAsTheID
-        return Localized.text("%@ · %@", agent, named ? name : identityName(bare))
+        let own = named ? name : identityName(bare)
+        return namingAgent ? Localized.text("%@ · %@", agent, own) : own
     }
 
     /// The id a server gives a chat with an agent when nobody has said which model it runs on.
     static let unnamedAgentModel = "default"
 
     /// A model the agent's catalog does not list: one it offered once and no longer does, or one
-    /// of a chat nobody has read the model of. It wears the agent like every other chat with
-    /// that agent, then Claude's family word or the id as itself, and the agent alone when the
-    /// server could name no model at all, never the placeholder it stands in with.
-    public static func agentWord(agent: String, unlisted id: String) -> String {
+    /// of a chat nobody has read the model of. It is named like every other model of that agent,
+    /// by Claude's family word or the id as itself, and by the agent alone when the server could
+    /// name no model at all, never the placeholder it stands in with.
+    public static func agentWord(
+        agent: String, unlisted id: String, namingAgent: Bool = ModelNaming.namesAgent
+    ) -> String {
         let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed != unnamedAgentModel else { return agent }
         let word = claudeWord(trimmed, providerID: nil) ?? identityName(trimmed)
-        return Localized.text("%@ · %@", agent, word)
+        return namingAgent ? Localized.text("%@ · %@", agent, word) : word
     }
 
     /// The catalog's own name for an id when it is short enough for a chip and says more than the

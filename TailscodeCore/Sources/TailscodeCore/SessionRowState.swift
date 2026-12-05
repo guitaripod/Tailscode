@@ -246,13 +246,22 @@ public struct SessionRowModel: Equatable, Sendable {
     public func facets(_ vocabulary: ChatListVocabulary = .full) -> SessionRowFacets {
         var origin: [String] = []
         if vocabulary.namesServer { origin.append(serverName) }
-        if vocabulary.namesBackend, !serverName.localizedCaseInsensitiveContains(backendName) {
+        if vocabulary.namesBackend || namesItsAgent(vocabulary),
+            !serverName.localizedCaseInsensitiveContains(backendName)
+        {
             origin.append(backendName)
         }
         if origin.isEmpty, project == nil { origin.append(serverName) }
         return SessionRowFacets(
             project: project, origin: origin.isEmpty ? nil : origin.joined(separator: " · "),
             age: age)
+    }
+
+    /// Whether this row's origin is where its agent is said: a chat with an agent its server
+    /// hosts, in a listing that holds another agent's chats on that server, while the model's
+    /// chip is not already saying it (``ModelNaming``).
+    private func namesItsAgent(_ vocabulary: ChatListVocabulary) -> Bool {
+        vocabulary.namesAgent && !ModelNaming.namesAgent && entry.session.agentID?.isEmpty == false
     }
 
     /// How hard the row's title is pressed, on ``ChatRowInk``'s three rungs.

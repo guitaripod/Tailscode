@@ -368,27 +368,40 @@ public enum ModelDial {
 
     /// The pill, from what the composer already knows: the model's word and the level a send
     /// would carry, resolved against what the model takes. `effort` nil with levels on offer is
-    /// the server deciding; no levels at all is no meter and no word.
+    /// the server deciding; no levels at all is no meter and no word. `said` is the word in full
+    /// where the pill wears a name the person gave the model (``ModelPillWord``), so a pointer
+    /// and a screen reader still hear which model that is.
     public static func face(
-        modelWord: String, effort: String?, options: [String], door: String? = nil
+        modelWord: String, effort: String?, options: [String], door: String? = nil,
+        said: String? = nil
     ) -> DialFace {
         let through = door.map { " · " + Localized.text("via %@", $0) } ?? ""
+        let named = said ?? modelWord
         guard ModelEffort.isOffered(options: options) else {
             return DialFace(
                 modelWord: modelWord, effortWord: nil, heat: 0, isPower: false, isServer: false,
-                spoken: Localized.text("%@, no effort level", modelWord) + through)
+                spoken: Localized.text("%@, no effort level", named) + through)
         }
         let level = ModelEffort.surviving(effort, options: options)
         let word = level.map { isPower($0) ? Ultracode.menuTitle.lowercased() : $0 }
         let spoken =
-            level.map { Localized.text("%@ at %@ effort", modelWord, $0) }
-            ?? Localized.text("%@, effort left to the server", modelWord)
+            level.map { Localized.text("%@ at %@ effort", named, $0) }
+            ?? Localized.text("%@, effort left to the server", named)
         return DialFace(
             modelWord: modelWord, effortWord: word ?? Localized.text("server"),
             heat: heat(level, options: options), isPower: isPower(level),
             isServer: level.map(EffortVocabulary.isAutomatic) ?? true,
             spoken: spoken + through, slotWords: slotWords(options: options),
             isEmber: isEmber(level))
+    }
+
+    /// The pill for a pick, wearing what ``ModelPill`` says it wears.
+    public static func face(
+        _ word: ModelPillWord, effort: String?, options: [String], door: String? = nil
+    ) -> DialFace {
+        face(
+            modelWord: word.shown, effort: effort, options: options, door: door,
+            said: word.said == word.shown ? nil : word.said)
     }
 
     /// Every word the pill's effort slot can show for these levels, the server's included.

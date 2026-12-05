@@ -47,7 +47,11 @@ extension NewChatSheet {
     /// The pill's face from the same defaults the sentence and the stamp read.
     func renderDial(_ defaults: NewChatDefaults) {
         dialPill.setFace(
-            ModelDial.face(modelWord: modelWord(), effort: defaults.effort, options: effortOptions()),
+            ModelDial.face(
+                ModelPill.named(
+                    modelWord(), for: defaults.model, effort: defaults.effort,
+                    profileID: chooser.server?.profileID),
+                effort: defaults.effort, options: effortOptions()),
             modelTint: defaults.chip.map(MacTheme.Color.modelIdentity))
         if let dialPopover, dialPopover.isShown { dialPopover.update(state: dialState()) }
     }

@@ -134,3 +134,13 @@ Measured on the desk's catalog of 578 listings: 494 rows before, 468 now, and th
 **Source.** `scripts/brand-marks.py` reads each company's logo as published in `@lobehub/icons-static-svg` 1.107.0 (MIT) and Oh My Pi's from its repository (MIT), flattens it to moves, lines and curves, renders the result against the source with rsvg and refuses a mark that strays: 62 are pixel-exact, Together and Vertex AI differ by under 0.02 % of pixels at 240 px. Google, LM Studio and Azure are left out because their published marks need layers or gradients. The marks stay their owners' trademarks; the picker uses them only to say whose model or service a row is. Both licences' notices are in `THIRD_PARTY_NOTICES.md`.
 
 **Looked at** on Linux in three passes: the heading's mark sat four points above its words (the words keep ten points above themselves) and stood a full gap away from them; both fixed. Rows, chips, a search across makers and an opened model's doors read as intended.
+
+## 9. One name on the pill (2026-12-05)
+
+Since every agent moved under one server, a model an agent runs was worn as *Agent · Model* everywhere: the pill read `OpenCode · Kimi K3`, the agent first and the one word that differs cut off at the end. The agent is the same word on every chat with that agent, so it is the wrong word to spend the pill on.
+
+- **The pill wears one name** (`ModelPill`): the name I gave the slot the chat is running, and otherwise the model's own word. Never the agent, never the provider.
+- **A name follows its model.** A slot named once keeps naming that model as the level is stepped; where two slots of one model are named apart (Quick at low, Deep at max), or one of them is unnamed, each name stays with its own level (`ModelParty.name`).
+- **Nothing is lost.** Hover and a screen reader say the model behind a given name and the door it goes through. The picker's headings and chips say the agent, a party card says the server and the door.
+- **Rows.** A chat's chip is the model alone too. A chat with an agent its server hosts says that agent in the row's dim origin, and only in a list that also holds another agent's chats on that server; the server's own agent goes unsaid, and a list where every chat is with the same agent says it nowhere (`ChatListVocabulary.namesAgent`).
+- **One switch.** *Agent before the model* under the prompt box's settings (`ModelNaming`, one key on every client, off) puts the agent back in front of every model, pill and rows alike, for someone who runs one model through several agents.

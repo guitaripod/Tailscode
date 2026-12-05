@@ -212,6 +212,11 @@ extension MainWindow {
         Tip.set(usageBox, Localized.text("The full quota picture"))
         Gtk.onRelease(usageBox) { [weak self] in self?.presentUsage() }
         NotificationCenter.default.addObserver(
+            forName: ModelNaming.didChange, object: nil, queue: nil
+        ) { [weak self] _ in
+            Gtk.onMain { [weak self] in self?.renderSidebar() }
+        }
+        NotificationCenter.default.addObserver(
             forName: ChatDensitySetting.didChange, object: nil, queue: nil
         ) { [weak self] _ in
             SettingsFile.capture()

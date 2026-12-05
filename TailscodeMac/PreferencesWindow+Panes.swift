@@ -335,6 +335,10 @@ extension PreferencesWindow {
                 subtitle: Localized.text("Starts one line tall; scrolls past this height"),
                 value: composerLines, lower: 1, upper: 20, step: 1, valueLabel: linesLabel,
                 action: #selector(linesChanged)))
+        column.addArrangedSubview(
+            switchRow(
+                title: ModelNaming.title, subtitle: ModelNaming.explanation,
+                value: ModelNaming.namesAgent, action: #selector(modelNamingChanged)))
 
         gap(column)
         column.addArrangedSubview(MacDialogs.sectionHeader(DictationReading.settingsTitle))

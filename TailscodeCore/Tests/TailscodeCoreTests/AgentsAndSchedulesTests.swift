@@ -425,10 +425,11 @@ struct AgentModelChooserTests {
         #expect(!rows.contains { $0.detail.contains("custom:") })
     }
 
-    @Test("A pill names the agent before its model")
+    @Test("A pill names an agent's model by itself, and the agent before it only when asked to")
     func badge() {
-        let word = ModelBadge.word(for: ModelSelection(providerID: "hermes", modelID: "custom:bolt"), in: models)
-        #expect(word == "Hermes · Bolt")
+        let bolt = ModelSelection(providerID: "hermes", modelID: "custom:bolt")
+        #expect(ModelBadge.word(for: bolt, in: models, namingAgent: false) == "Bolt")
+        #expect(ModelBadge.word(for: bolt, in: models, namingAgent: true) == "Hermes · Bolt")
         #expect(ChatEngine.of(agentID: "hermes", hasTurns: true) == .agent("hermes"))
         #expect(ChatEngine.of(agentID: nil, hasTurns: false) == .open)
     }

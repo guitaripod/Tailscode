@@ -11,7 +11,7 @@ extension NewChatWindow {
     /// the dial's last row opens the whole catalog. What it names is `NewChatDefaults`, the value
     /// the minted chat is stamped with.
     static func makeDial() -> DialPill {
-        DialPill(
+        let pill = DialPill(
             css: ["chip-ctl"],
             dial: ModelDialPopover(
                 makeState: {
@@ -29,6 +29,11 @@ extension NewChatWindow {
         ) { delta in
             Gtk.onMain { NewChatWindow.open?.stepEffort(by: delta) }
         }
+        pill.onRestate = {
+            guard let open = NewChatWindow.open, let defaults = open.chooser.defaults else { return }
+            open.renderDial(defaults)
+        }
+        return pill
     }
 
     /// Whether the dial has the keyboard: its own keys walk its rows, so the modal's grammar
@@ -59,7 +64,11 @@ extension NewChatWindow {
     /// The pill's face from the same defaults the sentence and the stamp read.
     func renderDial(_ defaults: NewChatDefaults) {
         dial.render(
-            ModelDial.face(modelWord: modelWord(), effort: defaults.effort, options: effortOptions()),
+            ModelDial.face(
+                ModelPill.named(
+                    modelWord(), for: defaults.model, effort: defaults.effort,
+                    profileID: chooser.server?.profileID),
+                effort: defaults.effort, options: effortOptions()),
             modelTint: defaults.chip.map {
                 ModelTint.identityClass(family: $0.family, name: $0.name)
             })

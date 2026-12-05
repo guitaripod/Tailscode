@@ -198,6 +198,7 @@ final class QuickAskWindow: @unchecked Sendable {
         ) { delta in
             QuickAskWindow.open?.stepEffort(by: delta)
         }
+        dial.onRestate = { QuickAskWindow.open?.refreshTarget() }
         attach = Gtk.button(Localized.text("📎 Attach"), css: ["flat", "qa-chip"]) {
             Gtk.onMain { QuickAskWindow.open?.pickAttachments() }
         }

@@ -134,6 +134,10 @@ extension PreferencesWindow {
         onTranscriptChanged()
     }
 
+    @objc func modelNamingChanged(_ sender: NSButton) {
+        ModelNaming.setNamesAgent(sender.state == .on)
+    }
+
     @objc func autoResumeChanged(_ sender: NSButton) {
         AutoResumeSetting.setEnabled(sender.state == .on)
     }

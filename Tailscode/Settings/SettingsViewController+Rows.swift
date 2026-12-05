@@ -212,10 +212,11 @@ extension SettingsViewController {
             let chord = UIDevice.current.userInterfaceIdiom == .pad ? "⌃⇧D" : nil
             return DictationReading.settingsFooter(device: device, chord: chord, surface: .touch)
         case .composer:
-            return String(
+            let keys = String(
                 localized:
                     "Hold Send to refine a draft with the on-device model. Keyboard shortcuts are for a hardware keyboard and use the same keys and rebinding file as the desktop apps."
             )
+            return "\(keys) \(ModelNaming.explanation)"
         case .agentSteps:
             let switches = String(
                 localized:

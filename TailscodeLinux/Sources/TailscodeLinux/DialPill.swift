@@ -21,6 +21,10 @@ final class DialPill: @unchecked Sendable {
     /// (`ModelNews.hasUnseen`); opening the party shows it and puts the spark out.
     private let newsDot = Gtk.label("●", css: "dial-news", selectable: false)
     private var newsObserver: ObserverToken?
+    private var wordObservers: [ObserverToken] = []
+    /// The party's names or the naming setting changed, so the face the host rendered may be
+    /// stale. Called on the main loop.
+    var onRestate: (@Sendable () -> Void)?
     /// The power's word is lit letter by letter from the rainbow, and the rainbow travels along
     /// it on the frame clock — the one level that is a power rather than a heat is the one that
     /// moves, on the same clock and under the same reduced-motion answer as the aura.
@@ -95,10 +99,18 @@ final class DialPill: @unchecked Sendable {
 
     deinit {
         if let newsObserver { NotificationCenter.default.removeObserver(newsObserver.observer) }
+        for token in wordObservers { NotificationCenter.default.removeObserver(token.observer) }
     }
 
     private func watchNews() {
         showNews()
+        wordObservers = ModelPill.changes.map { name in
+            ObserverToken(
+                NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) {
+                    [weak self] _ in
+                    Gtk.onMain { [weak self] in self?.onRestate?() }
+                })
+        }
         newsObserver = ObserverToken(
             NotificationCenter.default.addObserver(
                 forName: ModelNews.didChange, object: nil, queue: nil

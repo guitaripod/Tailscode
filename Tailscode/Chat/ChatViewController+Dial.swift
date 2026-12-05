@@ -20,14 +20,15 @@ extension ChatViewController {
             dialPill.onEffort = { [weak self] level in self?.setEffortFromDial(level) }
             dialPill.onCycle = { [weak self] delta in self?.cyclePreset(by: delta) }
             dialPill.onOpenModels = { [weak self] in self?.presentParty() }
+            dialPill.onRestate = { [weak self] in self?.refreshDial() }
             dialPill.footer = { [weak self] rung in self?.railFooter(for: rung) }
             composer.accessory = dialPill
         }
         let model = viewModel.displayedModel
         let effort = viewModel.displayedEffort
         dialPill.content = ModelDialPill.Content(
-            modelWord: model.map { ModelBadge.word(for: $0, in: availableModels) }
-                ?? String(localized: "Auto"),
+            word: ModelPill.word(
+                for: model, effort: effort, in: availableModels, profileID: viewModel.contextID),
             chip: ModelBadge.chip(selection: model, effort: nil, catalog: availableModels),
             effort: effort, options: viewModel.reasoningEffortOptions,
             choosesModel: viewModel.supportsModelSelection)

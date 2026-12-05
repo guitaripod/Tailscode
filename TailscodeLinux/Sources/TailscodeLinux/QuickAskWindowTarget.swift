@@ -295,8 +295,10 @@ extension QuickAskWindow {
         dropUnofferedEffort(on: server.id, options: levels)
         dial.render(
             ModelDial.face(
-                modelWord: modelWord(), effort: QuickAskDefaults.effort(forProfileID: server.id),
-                options: levels),
+                ModelPill.named(
+                    modelWord(), for: QuickAskDefaults.model(forProfileID: server.id),
+                    effort: QuickAskDefaults.effort(forProfileID: server.id), profileID: server.id),
+                effort: QuickAskDefaults.effort(forProfileID: server.id), options: levels),
             modelTint: modelTintClass())
         refreshAura()
         let able = abilities

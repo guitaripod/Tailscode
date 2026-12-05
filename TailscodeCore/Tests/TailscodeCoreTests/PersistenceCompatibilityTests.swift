@@ -74,6 +74,7 @@ extension DeviceStores {
             #expect(RecentModelsStore.storageKey == "tailscode.recentModels")
             #expect(EffortPreferenceStore.storagePrefix == "tailscode.effort.")
             #expect(PresenceOrbSetting.defaultsKey == "tailscode.presenceOrb")
+            #expect(ModelNaming.defaultsKey == "tailscode.modelNaming.agent")
             #expect(ReviewPromptPolicy.successCountKey == "tailscode.review.successCount")
             #expect(ReviewPromptPolicy.askDatesKey == "tailscode.review.askDates")
             #expect(

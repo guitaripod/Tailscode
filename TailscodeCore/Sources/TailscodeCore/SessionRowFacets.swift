@@ -38,25 +38,34 @@ public struct SessionRowFacets: Equatable, Sendable {
 public struct ChatListVocabulary: Equatable, Sendable {
     public let namesServer: Bool
     public let namesBackend: Bool
+    /// A server in the listing has chats with an agent it hosts beside chats with another agent.
+    /// Only the hosted agent's rows then say who answers: the server's own agent is what a chat
+    /// is with unless told otherwise, and writing it on every row is the repeated word again.
+    public let namesAgent: Bool
 
-    public static let full = ChatListVocabulary(namesServer: true, namesBackend: true)
+    public static let full = ChatListVocabulary(namesServer: true, namesBackend: true, namesAgent: true)
 
-    public init(namesServer: Bool, namesBackend: Bool) {
+    public init(namesServer: Bool, namesBackend: Bool, namesAgent: Bool = false) {
         self.namesServer = namesServer
         self.namesBackend = namesBackend
+        self.namesAgent = namesAgent
     }
 
     /// The agent is named only when the machine does not already imply it — one server running
-    /// two backends. Two servers each running their own is a distinction the machine's name
-    /// already draws, and in a sidebar the width spent writing "Claude Code" on every row is
-    /// taken straight out of the title, which is the only part that identifies the conversation.
+    /// two backends, or hosting an agent beside its own. Two servers each running their own is a
+    /// distinction the machine's name already draws, and in a sidebar the width spent writing
+    /// "Claude Code" on every row is taken straight out of the title, which is the only part that
+    /// identifies the conversation.
     public init<Row: HomeRow>(rows: [Row]) {
         var backendsPerServer: [String: Set<AgentType>] = [:]
+        var agentsPerServer: [String: Set<String>] = [:]
         for row in rows {
             backendsPerServer[row.profileID, default: []].insert(row.backendType)
+            agentsPerServer[row.profileID, default: []].insert(row.entry.session.agentID ?? "")
         }
         self.init(
             namesServer: backendsPerServer.count > 1,
-            namesBackend: backendsPerServer.values.contains { $0.count > 1 })
+            namesBackend: backendsPerServer.values.contains { $0.count > 1 },
+            namesAgent: agentsPerServer.values.contains { $0.count > 1 })
     }
 }

@@ -309,6 +309,7 @@ final class QuickAskPanel: NSPanel {
 
         dialPill.onPress = { [weak self] in self?.pressModelPill() }
         dialPill.onStep = { [weak self] delta in self?.stepEffort(by: delta) }
+        dialPill.onRestate = { [weak self] in self?.refreshAim() }
         dialPill.usage = Localized.text(
             "The model the question runs on and how hard it thinks — scroll to step the effort")
 

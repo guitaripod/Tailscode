@@ -31,6 +31,7 @@ extension ChatPane {
             [weak self] delta in
             self?.stepEffort(by: delta)
         }
+        pill.onRestate = { [weak self] in self?.refreshPills() }
         dial = pill
         return pill.button
     }
@@ -191,6 +192,13 @@ extension ChatPane {
                 model: ModelSelection(providerID: "server", modelID: stored), effort: nil, catalog: models)
         }
         return Localized.text("model")
+    }
+
+    /// What the pill wears: the name the person gave this model in their party, or its own word.
+    func modelPillWord() -> ModelPillWord {
+        ModelPill.named(
+            modelPillText(), for: chosenModel ?? activeSelection, effort: resolvedEffort(),
+            profileID: entry?.profileID)
     }
 
     /// The door the pill's model goes through, said on hover where the server has several.

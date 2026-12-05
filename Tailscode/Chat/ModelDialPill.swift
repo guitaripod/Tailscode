@@ -12,11 +12,35 @@ import UIKit
 @MainActor
 final class ModelDialPill: UIView {
     struct Content: Equatable {
+        /// What the pill wears: the model's word, or the name the person gave it in their party.
         var modelWord: String
+        /// The word in full for a screen reader where the pill wears a given name.
+        var said: String?
         var chip: ModelChip?
         var effort: String?
         var options: [String]
         var choosesModel: Bool
+
+        init(
+            modelWord: String, chip: ModelChip?, effort: String?, options: [String],
+            choosesModel: Bool
+        ) {
+            self.modelWord = modelWord
+            self.chip = chip
+            self.effort = effort
+            self.options = options
+            self.choosesModel = choosesModel
+        }
+
+        init(
+            word: ModelPillWord, chip: ModelChip?, effort: String?, options: [String],
+            choosesModel: Bool
+        ) {
+            self.init(
+                modelWord: word.shown, chip: chip, effort: effort, options: options,
+                choosesModel: choosesModel)
+            said = word.said == word.shown ? nil : word.said
+        }
     }
 
     var content = Content(modelWord: "", chip: nil, effort: nil, options: [], choosesModel: true) {
@@ -28,6 +52,9 @@ final class ModelDialPill: UIView {
 
     /// A press on the model half: the host opens the party.
     var onOpenModels: (() -> Void)?
+
+    /// The party's names or the naming setting changed, so the word the host set may be stale.
+    var onRestate: (() -> Void)?
 
     var onCycle: ((Int) -> Void)?
     var onEffort: ((String?) -> Void)?
@@ -231,10 +258,18 @@ final class ModelDialPill: UIView {
         ])
         NotificationCenter.default.addObserver(
             self, selector: #selector(newsChanged), name: ModelNews.didChange, object: nil)
+        for name in ModelPill.changes {
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(wordsChanged), name: name, object: nil)
+        }
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: ModelDialPill, _) in
             view.newsChanged()
         }
         newsChanged()
+    }
+
+    @objc private func wordsChanged() {
+        onRestate?()
     }
 
     @objc private func newsChanged() {
@@ -260,7 +295,7 @@ final class ModelDialPill: UIView {
         config.attributedTitle = title
         modelButton.configuration = config
         modelButton.isUserInteractionEnabled = content.choosesModel
-        modelButton.accessibilityLabel = String(localized: "Model: \(content.modelWord)")
+        modelButton.accessibilityLabel = String(localized: "Model: \(content.said ?? content.modelWord)")
         modelButton.accessibilityHint =
             content.choosesModel ? String(localized: "Opens your party of models") : nil
 

@@ -204,6 +204,25 @@ struct ChatListTests {
         #expect(mixedServer[0].facets(vocabulary).origin == "Claude Code")
     }
 
+    @Test("Two agents one server hosts are told apart by a row's origin, not by its model")
+    func hostedAgentsNamedInTheOrigin() {
+        let hosted = SessionEntry(
+            profileID: "one", profileName: "one", host: "one", backendType: .claudeCode,
+            session: AgentSession(
+                id: "b", agentType: .claudeCode, title: "chat", directory: "/tmp/one",
+                createdAt: Date(), updatedAt: Date(), agentID: "hermes", agentName: "Hermes"))
+        let rows = [row(entry(profileID: "one", sessionID: "a")), row(hosted)]
+        let vocabulary = ChatListVocabulary(rows: rows)
+        #expect(vocabulary.namesAgent)
+        #expect(!vocabulary.namesBackend)
+        #expect(!vocabulary.namesServer)
+        #expect(rows[0].facets(vocabulary).origin == nil, "the server's own agent goes unsaid")
+        #expect(rows[1].facets(vocabulary).origin == "Hermes")
+        let alike = [row(hosted), row(hosted)]
+        #expect(!ChatListVocabulary(rows: alike).namesAgent)
+        #expect(alike[0].facets(ChatListVocabulary(rows: alike)).origin == nil)
+    }
+
     private func openCode(profileID: String, sessionID: String) -> SessionEntry {
         SessionEntry(
             profileID: profileID, profileName: profileID, host: profileID, backendType: .openCode,
