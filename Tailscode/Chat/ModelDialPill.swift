@@ -211,16 +211,12 @@ final class ModelDialPill: UIView {
                 && abs(velocity.x) > abs(velocity.y)
         }
 
-        modelButton.setContentCompressionResistancePriority(.required, for: .horizontal)
-        effortZone.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         row.axis = .horizontal
         row.alignment = .fill
         row.spacing = 0
         row.translatesAutoresizingMaskIntoConstraints = false
         [modelButton, divider, effortZone].forEach(row.addArrangedSubview)
-        modelButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        effortZone.setContentCompressionResistancePriority(.required, for: .horizontal)
-        meter.setContentCompressionResistancePriority(.required, for: .horizontal)
+        giveTheModelWhatTheLevelLeaves()
         addSubview(row)
         NSLayoutConstraint.activate([
             row.topAnchor.constraint(equalTo: topAnchor),
@@ -228,7 +224,6 @@ final class ModelDialPill: UIView {
             row.leadingAnchor.constraint(equalTo: leadingAnchor),
             row.trailingAnchor.constraint(equalTo: trailingAnchor),
             heightAnchor.constraint(greaterThanOrEqualToConstant: CGFloat(metrics.height)),
-            modelButton.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.46),
         ])
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
             (view: ModelDialPill, _) in
@@ -240,6 +235,15 @@ final class ModelDialPill: UIView {
         }
         buildSpark()
         render()
+    }
+
+    /// The level's half keeps its word and its bars whatever the model is called, and the model's
+    /// name has the rest of the row: it is cut only when the composer itself runs out of room,
+    /// never at a share of the pill while the row beside it stands empty.
+    private func giveTheModelWhatTheLevelLeaves() {
+        modelButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        effortZone.setContentCompressionResistancePriority(.required, for: .horizontal)
+        meter.setContentCompressionResistancePriority(.required, for: .horizontal)
     }
 
     private func buildSpark() {
