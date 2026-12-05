@@ -48,7 +48,7 @@ import tempfile
 
 import AppKit
 import Foundation
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IPHONE_IN = os.path.join(ROOT, "marketing/appstore/iphone")
@@ -416,6 +416,30 @@ def lifted(canvas, master, lift, screen):
     canvas.paste(part, (x, y), rounded(part.size, radius))
 
 
+def hung(lift, master, english):
+    """A lift whose `anchor` has been found on this locale's screen and whose box has moved as far as
+    the anchor did. The anchor is a patch of the English master (fractions, like the box) that no
+    language changes, such as a row of agent names. Text above the proof object wraps to more lines in
+    one language and fewer in another, which moves the object down or up the screen, and a box fixed
+    where English has it then cuts through a line of that text or through the object itself."""
+    if "anchor" not in lift or os.path.abspath(master) == os.path.abspath(english):
+        return lift
+    reference = Image.open(english).convert("L")
+    shot = Image.open(master).convert("L")
+    x0, y0, x1, y1 = lift["anchor"]
+    left, right = round(x0 * shot.width), round(x1 * shot.width)
+    top, height = round(y0 * shot.height), round((y1 - y0) * shot.height)
+    patch = reference.crop((left, top, right, top + height))
+    column = shot.crop((left, 0, right, shot.height))
+    reach = round(ANCHOR_REACH * shot.height)
+    found = min(
+        range(max(0, top - reach), min(shot.height - height, top + reach) + 1),
+        key=lambda y: ImageStat.Stat(ImageChops.difference(patch, column.crop((0, y, right - left, y + height)))).sum[0])
+    moved = (found - top) / shot.height
+    bx0, by0, bx1, by1 = lift["box"]
+    return {**lift, "box": [bx0, by0 + moved, bx1, by1 + moved]}
+
+
 def compose_iphone(master, entry, spec, locale, head_size):
     spec = {**PHONE, **spec}
     W, H = spec["size"]
@@ -433,7 +457,8 @@ def compose_iphone(master, entry, spec, locale, head_size):
     if "lift" in spec:
         shot = Image.open(master)
         screen = ((left + (device.width - shot.width * scale) / 2, placed_top + (device.height - shot.height * scale) / 2), scale)
-        lifted(canvas, master, {"dim_from": spec["device_top"], **spec["lift"]}, screen)
+        lift = hung(spec["lift"], master, os.path.join(IPHONE_IN, entry["master"] + ".png"))
+        lifted(canvas, master, {"dim_from": spec["device_top"], **lift}, screen)
     motif(canvas, spec)
     caption_block(canvas, spec, entry, head_size)
     return canvas.convert("RGB")
@@ -492,6 +517,7 @@ def set_size(entries, platform):
 
 
 SYSTEM_MASTERS = {"lock"}
+ANCHOR_REACH = 0.15
 
 
 def master_path(source_dir, name, platform):

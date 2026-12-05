@@ -10,6 +10,7 @@
 #   scripts/shots.sh 07-home 08-usage
 #   TAILSCODE_SHOT_LOCALE=de-DE scripts/shots.sh   # the app in German, to marketing/appstore/l10n/de-DE/iphone
 #   TAILSCODE_SHOT_SKIP_BUILD=1 scripts/shots.sh …  # reuse the app the last run built (a per-locale pass)
+#   TAILSCODE_SHOT_PATIENCE=3 scripts/shots.sh …    # wait three times as long for each screen to settle (a loaded Mac)
 #   scripts/shots.sh lock            # the real Lock Screen with the app's Live Activities (drives Device Hub)
 #   TAILSCODE_SHOT_NEWCOMER=1 scripts/shots.sh welcome   # what a first launch wears; otherwise every shot keeps one look
 #   Every shot starts on a device already told the demo machine's agent news, so Home carries no card about it.
@@ -34,6 +35,7 @@ STUDIO_STEPS=25
 STUDIO_SECONDS="${TAILSCODE_STUDIO_SECONDS:-5.5}"
 DEVICE_TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max
 LOCALE="${TAILSCODE_SHOT_LOCALE:-en-US}"
+PATIENCE="${TAILSCODE_SHOT_PATIENCE:-1}"
 OUT="$ROOT/marketing/appstore/iphone"
 THEME_ENV=""
 [ -n "${TAILSCODE_SHOT_THEME:-}" ] && THEME_ENV="TAILSCODE_THEME=$TAILSCODE_SHOT_THEME TAILSCODE_APPEARANCE=${TAILSCODE_SHOT_APPEARANCE:-dark}"
@@ -404,7 +406,7 @@ capture() {
   [ -n "${IPAD:-}" ] && prefixed+=(SIMCTL_CHILD_TAILSCODE_WINDOW=1376x1032 SIMCTL_CHILD_TAILSCODE_HIDE_DEMO_BADGE=1)
   for pair in $envs $THEME_ENV; do prefixed+=("SIMCTL_CHILD_${pair//%20/ }"); done
   env "${prefixed[@]}" xcrun simctl launch "$device" "$BUNDLE" $args $LANGUAGE_ARGS $LOOK_ARGS $NEWS_ARGS >/dev/null
-  sleep "$delay"
+  sleep "$((delay * PATIENCE))"
   xcrun simctl io "$device" screenshot "$OUT/$name.png" >/dev/null 2>&1
   xcrun simctl ui "$device" content_size "${TAILSCODE_SHOT_CONTENT_SIZE:-large}" >/dev/null 2>&1 || true
   [ -n "${IPAD:-}" ] && sips -r 270 "$OUT/$name.png" >/dev/null

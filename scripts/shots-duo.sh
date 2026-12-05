@@ -95,6 +95,7 @@ screen_launch() {
     agents) echo "--demo --agents" ;;
     peek) echo "--demo --agent-peek" ;;
     costs) echo "--demo --analytics" ;;
+    usage) echo "--demo --usage" ;;
     setup | welcome) echo "" ;;
     *) echo "--demo" ;;
   esac
@@ -103,9 +104,11 @@ screen_launch() {
 # Launch variables of a screen, comma separated for capture.py.
 screen_env() {
   case "$1" in
-    agents | peek | costs) echo "TAILSCODE_DUO=1" ;;
+    agents | peek | costs | usage) echo "TAILSCODE_DUO=1" ;;
     home) echo "TAILSCODE_DUO=1" ;;
     approval) echo "TAILSCODE_OPEN_SESSION=demo-c3" ;;
+    live) echo "TAILSCODE_OPEN_SESSION=demo-c1,TAILSCODE_DIAL=level:max" ;;
+    terminal) echo "TAILSCODE_OPEN_SESSION=demo-c3,TAILSCODE_OPEN_TERMINAL=5,TAILSCODE_TERMINAL_TYPE=git status\\nswift test\\ngit log --oneline -3" ;;
     welcome) echo "TAILSCODE_FAKE_TAILNET=up" ;;
     homeo1) echo "TAILSCODE_OPEN_SESSION=demo-o1" ;;
     models) echo "TAILSCODE_OPEN_SESSION=demo-c3,TAILSCODE_OPEN_MODELS=1,TAILSCODE_MODELS_DELAY=8" ;;
@@ -145,7 +148,9 @@ install_fresh() {
 }
 
 # One capture.py run over the given screen:state cells. The first screen defined is the one the
-# warm-up launches, so `agents` leads every run that is not the setup guide.
+# warm-up launches, so `agents` leads every run that is not the setup guide. The black rail check is
+# off: a chat on the outer display is black to its trailing edge beside the bar's buttons, which reads
+# as the rail of an app that never adapted, and refuse_unstamped_app already proves the SDK.
 capture_cells() {
   local out=$1 locale=$2 cells=$3 first=$4
   local flags=() screens=() screen word
@@ -161,7 +166,7 @@ capture_cells() {
     [ -n "$launch" ] && flags+=(--screen-arg "$screen=$launch")
   done
   "$PYTHON" -W ignore "$CAPTURE" --udid "$UDID" --bundle-id "$BUNDLE" --out "$out" --appearance dark \
-    --settle "$SETTLE" --env TAILSCODE_HIDE_DEMO_BADGE=1 --only "$cells" "${flags[@]}"
+    --settle "$SETTLE" --env TAILSCODE_HIDE_DEMO_BADGE=1 --allow-black-rail --only "$cells" "${flags[@]}"
 }
 
 shoot_locale() {

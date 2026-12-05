@@ -199,7 +199,19 @@ def head_holds(group, head, spec, reflow):
         lines, widest = head_lines(shaped(row, reflow), head, spec["column"])
         if widest > spec["column"] * 0.985 or lines > limit + 0.01:
             return False
+        if reflow and touches_edge(shaped(row, reflow), head, spec):
+            return False
     return True
+
+
+def touches_edge(row, head, spec):
+    """Whether a headline the column wraps fills a line to the column's last pixel at this size, which the
+    widest word alone cannot tell: a wrapped line of several words may end anywhere up to the edge."""
+    kern = compose.HEADLINE_KERN * head / 100
+    image = compose.render_text(row["headline"], head, compose.HEADLINE_WEIGHT, compose.HEADLINE_INK, spec["column"],
+                                spec["align"], compose.HEADLINE_LEADING, kern=kern)
+    left, _, right, _ = compose.ink_box(image)
+    return left < 0 or right >= spec["column"] - 1
 
 
 def head_fraction(rows, name, table):
@@ -220,7 +232,7 @@ def head_fraction(rows, name, table):
         head = reference["cap_share"] * ref / compose.CAP_RATIO
         while head > 20 and not head_holds(group, head, spec, reflow):
             head *= 0.98
-        head = round(head)
+        head = int(head)
         while head > 40 and max(block_end(shaped(r, reflow), head, spec) for r in group) > clear_room(spec):
             head = round(head * 0.98)
         if best is None or head / ref > best[0] + 1e-9:
