@@ -14,6 +14,17 @@ struct ProSteeringTests {
         #expect(!ProSteering.startedBeforeGate(originalAppVersion: "412", originalPlatformIsMac: nil))
     }
 
+    @Test("The iPhone and iPad build is checked against the build the gate reads, so a 2.0 below it cannot be made")
+    func buildCheckNamesTheGatedBuild() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let check = try String(contentsOf: root.appendingPathComponent("scripts/steer-gate-check.sh"), encoding: .utf8)
+        #expect(check.contains("FIRST_GATED_BUILD=\(ProSteering.firstGatedBuild)\n"))
+        #expect(check.contains("FIRST_GATED_MAJOR=\(ProSteering.firstGatedMarketingVersion.prefix(1))\n"))
+        let project = try String(contentsOf: root.appendingPathComponent("project.yml"), encoding: .utf8)
+        #expect(project.contains("\"$SRCROOT/scripts/steer-gate-check.sh\""))
+    }
+
     @Test("A Mac download is read by its marketing version, padded with zeroes")
     func macVersions() {
         #expect(ProSteering.startedBeforeGate(originalAppVersion: "1.84", originalPlatformIsMac: true))

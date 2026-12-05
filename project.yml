@@ -129,6 +129,12 @@ targets:
   Tailscode:
     type: application
     platform: iOS
+    preBuildScripts:
+      - name: Steering gate numbers
+        script: '"$SRCROOT/scripts/steer-gate-check.sh"'
+        inputFiles:
+          - $(SRCROOT)/scripts/steer-gate-check.sh
+        basedOnDependencyAnalysis: false
     sources:
       - path: Tailscode
       - path: TailscodeNotificationUI/NoticeCardView.swift
