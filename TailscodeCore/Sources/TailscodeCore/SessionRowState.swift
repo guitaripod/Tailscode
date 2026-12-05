@@ -207,7 +207,7 @@ public struct SessionRowModel: Equatable, Sendable {
         self.title =
             entry.session.hasPlaceholderTitle
             ? Localized.text("New conversation") : entry.session.title
-        self.project = entry.session.directory.map(Self.folderName)
+        self.project = entry.session.directory.flatMap(Self.projectName)
         self.serverName = entry.profileName
         self.backendName = ServerLabel.agent(of: entry.session, on: entry.backendType)
         self.age = Self.age(
@@ -304,6 +304,21 @@ public struct SessionRowModel: Equatable, Sendable {
 
     /// Compact and monospace-friendly, so a column of them lines up: seconds, minutes, hours, days.
     public static func age(of date: Date) -> String { age(of: date, asOf: Date()) }
+
+    /// The project a chat's folder names, nil for a folder that is no project of the person's:
+    /// the working folder a server gave every chat nobody pointed anywhere. A chat there reads as
+    /// one on the machine, like a Claude Code chat started with no folder, and not as a project
+    /// called "workdir".
+    static func projectName(_ path: String) -> String? {
+        var trimmed = Substring(path)
+        while trimmed.utf8.count > 1, trimmed.hasSuffix("/") { trimmed = trimmed.dropLast() }
+        guard !serverWorkingFolders.contains(where: { trimmed.hasSuffix($0) }) else { return nil }
+        return folderName(path)
+    }
+
+    /// Where omp-bridge, the server Oh My Pi's chats were had through before Tailscode's own, ran
+    /// every chat that named no folder.
+    static let serverWorkingFolders = ["/.omp-bridge/workdir"]
 
     /// The last component of a folder path, read off the string: building a file URL for it cost
     /// more than the rest of a row together, and Home builds every row of the fleet on each refresh.
