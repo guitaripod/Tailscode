@@ -1,0 +1,116 @@
+import CodingAgentKit
+import Foundation
+
+extension BrandMark {
+    /// The mark of the company that made a model: its house's where the name is one the house
+    /// table reads, then the maker a gateway files it under (`openrouter/nvidia/…`), then a word of
+    /// its own name that only one maker uses. A model nobody here can place has no mark.
+    public static func maker(id: String, name: String? = nil, providerID: String? = nil) -> BrandMark? {
+        if let house = ModelNeedles.house(id: id, name: name, providerID: providerID) {
+            return ModelNeedles.houses[house].mark
+        }
+        let segments = id.lowercased().split(separator: "/").map(String.init)
+        for vendor in segments.dropFirst().dropLast() {
+            if let mark = vendors[vendor.trimmingCharacters(in: CharacterSet(charactersIn: "~"))] { return mark }
+        }
+        let words = ModelNeedles.words(ModelNeedles.lastSegment(id)).union(ModelNeedles.words(name ?? ""))
+        return lines.first { words.contains($0.word) }?.mark
+    }
+
+    /// The mark of a door: a provider a server reaches models through, a provider inside an agent,
+    /// or an agent the server hosts, by the id each is filed under.
+    public static func door(_ id: String) -> BrandMark? { doors[id.lowercased()] }
+
+    /// The mark a heading wears: the house's for a house, with or without an agent in front of
+    /// it, and the agent's own for an agent listed under one heading.
+    public static func heading(_ sectionID: String) -> BrandMark? {
+        let agent = "·agent·"
+        guard sectionID.hasPrefix(agent) else { return house(keyed: sectionID) }
+        let rest = sectionID.dropFirst(agent.count)
+        guard let dot = rest.firstIndex(of: "·") else { return door(String(rest)) }
+        return house(keyed: String(rest[rest.index(after: dot)...]))
+    }
+
+    private static func house(keyed key: String) -> BrandMark? {
+        ModelNeedles.houses.first { $0.title.lowercased() == key }?.mark
+    }
+
+    private static let doors: [String: BrandMark] = [
+        "anthropic": .anthropic, "claude": .claude, "claude-code": .claudeCode,
+        "opencode": .openCode, "opencode-go": .openCode, "omp": .ohMyPi,
+        "ollama": .ollama, "ollama-cloud": .ollama, "openrouter": .openRouter,
+        "xai": .xAI, "xai-oauth": .xAI, "deepseek": .deepSeek, "deepseek-harness": .deepSeek,
+        "kimi": .kimi, "kimi-code": .kimi, "moonshot": .moonshot, "moonshotai": .moonshot,
+        "hermes": .hermes, "gemini": .gemini, "google": .gemini, "antigravity-acp": .antigravity,
+        "codex-acp": .codex, "openai": .openAI, "goose": .goose,
+        "github-copilot": .copilot, "github-copilot-cli": .copilot, "github-models": .github,
+        "qwen-code": .qwen, "alibaba": .qwen, "cursor": .cursor, "kiro": .kiro,
+        "mistral": .mistral, "mistral-vibe": .mistral, "cohere": .cohere, "groq": .groq,
+        "cerebras": .cerebras, "togetherai": .together, "together": .together,
+        "deepinfra": .deepInfra, "huggingface": .huggingFace, "fireworks": .fireworks,
+        "fireworks-ai": .fireworks, "nvidia": .nvidia, "perplexity": .perplexity,
+        "amazon-bedrock": .bedrock, "google-vertex": .vertexAI, "google-vertex-anthropic": .vertexAI,
+        "cloudflare-workers-ai": .cloudflare, "cloudflare-ai-gateway": .cloudflare,
+        "vercel": .vercel, "novita": .novita, "novita-ai": .novita, "nebius": .nebius,
+        "zai": .zai, "zai-coding-plan": .zai, "zhipuai": .zai, "zhipu": .zai, "minimax": .miniMax,
+        "baidu": .baidu, "upstage": .upstage, "inception": .inception, "morph": .morph,
+        "stepfun": .stepFun,
+    ]
+
+    private static let vendors: [String: BrandMark] = [
+        "anthropic": .claude, "openai": .openAI, "google": .gemini, "x-ai": .grok,
+        "deepseek": .deepSeek, "qwen": .qwen, "alibaba": .qwen, "moonshotai": .kimi,
+        "z-ai": .zai, "meta": .meta, "meta-llama": .meta, "mistralai": .mistral,
+        "cohere": .cohere, "microsoft": .microsoft, "amazon": .nova, "minimax": .miniMax,
+        "tencent": .hunyuan, "nvidia": .nvidia, "perplexity": .perplexity, "liquid": .liquid,
+        "xiaomi": .xiaomi, "aion-labs": .aionLabs, "sakana": .sakana, "stepfun": .stepFun,
+        "upstage": .upstage, "baidu": .baidu, "bytedance": .byteDance, "bytedance-seed": .byteDance,
+        "morph": .morph, "relace": .relace, "ibm-granite": .ibm, "nousresearch": .nous,
+        "inception": .inception, "ai21": .ai21, "rekaai": .reka, "perceptron": .perceptron,
+        "reflection": .reflection, "inclusionai": .ling, "fireworks": .fireworks,
+        "openrouter": .openRouter, "huggingface": .huggingFace,
+    ]
+
+    /// Lines of models a maker names after the line and not after itself.
+    private static let lines: [(word: String, mark: BrandMark)] = [
+        ("nemotron", .nvidia), ("mimo", .xiaomi), ("lfm", .liquid), ("sonar", .perplexity),
+        ("ernie", .baidu), ("doubao", .byteDance), ("solar", .upstage), ("granite", .ibm),
+        ("hermes", .nous), ("muse", .meta), ("aion", .aionLabs), ("fugu", .sakana),
+        ("mercury", .inception), ("jamba", .ai21), ("reka", .reka), ("relace", .relace),
+        ("pixtral", .mistral), ("voxtral", .mistral),
+    ]
+}
+
+extension ModelChooserRow {
+    /// The mark a row leads with: the maker's for a model, and for one of a model's other doors
+    /// the door's, because under a model every line is the same model and the door is what
+    /// differs.
+    public var mark: BrandMark? {
+        switch kind {
+        case .auto:
+            return nil
+        case .candidate(let candidate):
+            let model = candidate.primary.model
+            return BrandMark.maker(
+                id: model.id, name: candidate.name, providerID: model.agentName == nil ? model.providerID : nil)
+        case .alternate(_, let offer):
+            return offer.gate.flatMap { BrandMark.door($0.id) } ?? BrandMark.door(offer.providerID)
+        case .literal(let selection):
+            return BrandMark.maker(id: selection.modelID, providerID: selection.providerID)
+        }
+    }
+}
+
+extension ModelChooserSection {
+    /// The mark the heading wears, where it is a house's or an agent's.
+    public var mark: BrandMark? { BrandMark.heading(id) }
+}
+
+extension ModelDoor {
+    /// The mark the door's chip wears: the service's for a provider inside the machine's agents,
+    /// else the provider's or the agent's own.
+    public var mark: BrandMark? {
+        if let gate { return BrandMark.door(gate.id) }
+        return BrandMark.door(providerID)
+    }
+}

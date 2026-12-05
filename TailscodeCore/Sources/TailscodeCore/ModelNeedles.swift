@@ -14,29 +14,31 @@ enum ModelNeedles {
         let needles: [String]
         let title: String
         let tint: ModelTint.Family?
+        /// The mark of the company whose house this is.
+        let mark: BrandMark
     }
 
     /// Order is the order of the sections a person reads, and the order a name that carries two
     /// houses' words is settled in — a DeepSeek distill of Llama is DeepSeek's.
     static let houses: [House] = [
-        House(needles: ["claude", "fable", "mythos", "opus", "sonnet", "haiku"], title: "Claude", tint: nil),
-        House(needles: ["gpt", "chatgpt", "codex", "o1", "o3", "o4"], title: "GPT", tint: .gpt),
-        House(needles: ["gemini"], title: "Gemini", tint: .gemini),
-        House(needles: ["grok"], title: "Grok", tint: .grok),
-        House(needles: ["deepseek"], title: "DeepSeek", tint: .deepseek),
-        House(needles: ["qwen", "qwq"], title: "Qwen", tint: .qwen),
-        House(needles: ["kimi"], title: "Kimi", tint: .kimi),
-        House(needles: ["glm", "chatglm"], title: "GLM", tint: .glm),
-        House(needles: ["llama"], title: "Llama", tint: .llama),
+        House(needles: ["claude", "fable", "mythos", "opus", "sonnet", "haiku"], title: "Claude", tint: nil, mark: .claude),
+        House(needles: ["gpt", "chatgpt", "codex", "o1", "o3", "o4"], title: "GPT", tint: .gpt, mark: .openAI),
+        House(needles: ["gemini"], title: "Gemini", tint: .gemini, mark: .gemini),
+        House(needles: ["grok"], title: "Grok", tint: .grok, mark: .grok),
+        House(needles: ["deepseek"], title: "DeepSeek", tint: .deepseek, mark: .deepSeek),
+        House(needles: ["qwen", "qwq"], title: "Qwen", tint: .qwen, mark: .qwen),
+        House(needles: ["kimi"], title: "Kimi", tint: .kimi, mark: .kimi),
+        House(needles: ["glm", "chatglm"], title: "GLM", tint: .glm, mark: .zai),
+        House(needles: ["llama"], title: "Llama", tint: .llama, mark: .meta),
         House(
             needles: ["mistral", "codestral", "devstral", "magistral", "mixtral", "ministral"],
-            title: "Mistral", tint: .mistral),
-        House(needles: ["gemma"], title: "Gemma", tint: .gemma),
-        House(needles: ["command", "cohere"], title: "Command", tint: .command),
-        House(needles: ["phi"], title: "Phi", tint: .phi),
-        House(needles: ["nova"], title: "Nova", tint: nil),
-        House(needles: ["minimax"], title: "MiniMax", tint: .minimax),
-        House(needles: ["hunyuan", "hy"], title: "Hunyuan", tint: nil),
+            title: "Mistral", tint: .mistral, mark: .mistral),
+        House(needles: ["gemma"], title: "Gemma", tint: .gemma, mark: .gemma),
+        House(needles: ["command", "cohere"], title: "Command", tint: .command, mark: .cohere),
+        House(needles: ["phi"], title: "Phi", tint: .phi, mark: .microsoft),
+        House(needles: ["nova"], title: "Nova", tint: nil, mark: .nova),
+        House(needles: ["minimax"], title: "MiniMax", tint: .minimax, mark: .miniMax),
+        House(needles: ["hunyuan", "hy"], title: "Hunyuan", tint: nil, mark: .hunyuan),
     ]
 
     static let claudeIndex = 0

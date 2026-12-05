@@ -131,3 +131,5 @@ Exhaustiveness forces disclosure, not implementation — `.gap("later")` compile
 ## License
 
 [GPL-3.0](LICENSE)
+
+The company marks in the model picker are each company's own, used only to say whose model or service a row is, and stay their owners' trademarks. The outlines come from [lobe-icons](https://github.com/lobehub/lobe-icons) (MIT) and Oh My Pi's repository (MIT) through `scripts/brand-marks.py`; their notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

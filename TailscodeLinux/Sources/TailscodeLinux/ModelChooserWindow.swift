@@ -312,13 +312,14 @@ final class ModelChooserWindow: @unchecked Sendable {
         let every = (
             id: String?.none, title: Localized.text("All"),
             count: chooser.allDoorsCount,
-            detail: Localized.text("Every provider this server reaches"), kind: ModelDoorKind?.none)
+            detail: Localized.text("Every provider this server reaches"), kind: ModelDoorKind?.none,
+            mark: BrandMark?.none)
         let doors =
             [every]
             + chooser.doors.map {
                 (
                     id: $0.providerID as String?, title: $0.title, count: $0.count,
-                    detail: $0.detail, kind: $0.kind as ModelDoorKind?
+                    detail: $0.detail, kind: $0.kind as ModelDoorKind?, mark: $0.mark
                 )
             }
         for (index, door) in doors.enumerated() {
@@ -332,7 +333,12 @@ final class ModelChooserWindow: @unchecked Sendable {
                 op(label),
                 mark + PangoMarkdown.escape(door.title) + "  <span alpha=\"60%\">\(door.count)</span>"
                     + key)
-            gtk_button_set_child(ptr(button), label)
+            let face = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+            if let mark = door.mark {
+                gtk_box_append(ptr(face), BrandMarkView.widget(mark, side: BrandMarkView.wordSide, chip: button))
+            }
+            gtk_box_append(ptr(face), label)
+            gtk_button_set_child(ptr(button), face)
             Tip.set(button, door.detail)
             let providerID = door.id
             if let providerID {
@@ -647,6 +653,10 @@ final class ModelChooserWindow: @unchecked Sendable {
         }
         let title = Gtk.label(
             section.title.uppercased(), css: "section-header", wrap: true, selectable: false)
+        if let mark = section.mark {
+            gtk_box_append(ptr(row), BrandMarkView.heading(mark))
+            Gtk.addClass(title, "section-led")
+        }
         gtk_widget_set_hexpand(title, 1)
         gtk_box_append(ptr(row), title)
         let detail = Gtk.label(
@@ -733,6 +743,7 @@ final class ModelChooserWindow: @unchecked Sendable {
         let content = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
         Gtk.margins(content, top: 4, bottom: 4, leading: 4, trailing: 6)
         gtk_box_append(ptr(content), tick)
+        gtk_box_append(ptr(content), BrandMarkView.slot(row.mark, side: BrandMarkView.rowSide))
         gtk_box_append(ptr(content), lines)
         gtk_box_append(ptr(content), trailing)
         gtk_button_set_child(ptr(button), content)

@@ -142,6 +142,18 @@ enum MacTheme {
             modelIdentity(family: family, name: nil)
         }
 
+        /// A company's mark in its own colour, corrected the way a family's hue is, and the
+        /// label's ink for a mark that is one ink by design.
+        static func brandMark(_ mark: BrandMark) -> NSColor {
+            NSColor(name: nil) { appearance in
+                let dark = appearance.isDark
+                let canvas =
+                    ThemePalette.palette(themeID: ThemeSelection.themeID, dark: dark)?.canvas
+                    ?? systemCanvas(dark: dark)
+                return mark.hex(onCanvas: canvas, isDark: dark).flatMap { NSColor(hex: $0) } ?? label
+            }
+        }
+
         /// The family's authored hue, or — for a model outside the catalog — the stable hue its
         /// own name hashes to, so an opencode fleet of qwens and glms is a spread of colours
         /// rather than a column of grey. No name at all keeps the secondary register.

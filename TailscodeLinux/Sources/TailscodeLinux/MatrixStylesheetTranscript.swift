@@ -58,6 +58,7 @@ extension MatrixStylesheet {
             opacity: 0.5;
             padding: 10px 8px 2px 8px;
         }
+        .section-header.section-led { padding-left: 0; }
         .unread-dot { color: \(accent); font-size: \(c(0.7)); }
 
         .model-summary { color: \(textDim); \(t(.note)) padding: 0 2px; }

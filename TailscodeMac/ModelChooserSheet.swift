@@ -486,7 +486,7 @@ final class ModelChooserSheet: NSObject {
                 MachineChip(
                     title: door.title, count: door.count, detail: door.detail,
                     dot: door.kind == .local ? MacTheme.Color.info : nil,
-                    selected: index + 1 == chooser.doorIndex,
+                    selected: index + 1 == chooser.doorIndex, mark: door.mark,
                     onInfo: { [weak self] anchor in
                         guard let self, let card = self.chooser.briefing(door: door.providerID)
                         else { return }

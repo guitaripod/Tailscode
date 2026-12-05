@@ -105,3 +105,32 @@ Asked for: "the full model picker lists models with their provider in the name a
 
 **Not done, on purpose.** llama-swap is not read as the machine's own hardware (it is where it runs on the desk, and is not on a laptop pointed at the desk), so Oh My Pi's local models stay under their houses. opencode · Other is the long tail a gateway brings and is found by name.
 
+## 8. Fewer rows still, and whose model it is at a glance (2026-12-05)
+
+Asked for: "see if you can do pre-emptive dedup in the model picker as well to further streamline it. add iconography for the companies mentioned using their official assets and add neat coloring too."
+
+**Dedup.** What §7 left was one model listed again for how it is served. All of it is decided in `ModelChooser+Folding.swift` before a row exists, so the three clients agree.
+
+| A catalog lists | Was | Now |
+|---|---|---|
+| `…:free`, `(TEE)`, `Preview`, `Latest`, `Exp` beside the plain release | a row each | doors of the plain release, which leads and names the row (`servingWords`) |
+| A gateway's shortened name for a tagged id (`Nemotron 3 Ultra (free)` for `…-550b-a55b:free`) | a row of its own | the row its id says it is |
+| A model without its size (`ollama-cloud/nemotron-3-ultra`, `mistral-large-3:675b`) | a row of its own | the one sized release that agent lists; a line with a 27B and a 35B keeps a bare name apart |
+| Several releases through one service on one server, in the inspector | a route each | one route: the release in hand, else the one used most |
+| opencode's own provider | the chip "OpenCode" beside the agent "opencode" | OpenCode Zen |
+| Tencent's `hy4` | under Other | Hunyuan |
+
+A lone free or preview listing keeps its word, because that word is then the only way to say what it is. Agents still never fold into each other.
+
+Measured on the desk's catalog of 578 listings: 494 rows before, 468 now, and the inspector lists 546 routes for them where every listing used to be one. The fold is 26 rows because §7 already took the 84 that were gates.
+
+**Marks.** `BrandMark` is 64 companies, each with its own mark as an outline in Core (`BrandMark+Outlines.swift`), so one drawing serves cairo, UIKit and AppKit.
+
+- **Where.** A row leads with its maker's mark. A door under an opened model leads with the service's, because there every line is the same model and the door is what differs. A chip wears its service's or agent's, a heading its house's.
+- **Whose.** `BrandMark.maker` reads the house (`ModelNeedles`), then the maker a gateway files the id under (`openrouter/nvidia/…`), then the line's own word (Nemotron, MiMo, Muse).
+- **Colour.** A mark wears the hue the app already gave its house (`ModelTint`: Claude's terracotta, DeepSeek's blue), else the company's own colour held to the canvas's contrast, else the page's ink where the mark is one ink by design (Ollama, opencode, GitHub). On a chosen chip it is the chip's ink.
+- **No mark is better than a wrong one.** 410 of the desk's 468 rows have one. The rest are makers with no published single-ink mark (fine-tunes, stealth releases, the desk's own models); their rows keep the mark's room so names stay in one column.
+
+**Source.** `scripts/brand-marks.py` reads each company's logo as published in `@lobehub/icons-static-svg` 1.107.0 (MIT) and Oh My Pi's from its repository (MIT), flattens it to moves, lines and curves, renders the result against the source with rsvg and refuses a mark that strays: 62 are pixel-exact, Together and Vertex AI differ by under 0.02 % of pixels at 240 px. Google, LM Studio and Azure are left out because their published marks need layers or gradients. The marks stay their owners' trademarks; the picker uses them only to say whose model or service a row is. Both licences' notices are in `THIRD_PARTY_NOTICES.md`.
+
+**Looked at** on Linux in three passes: the heading's mark sat four points above its words (the words keep ten points above themselves) and stood a full gap away from them; both fixed. Rows, chips, a search across makers and an opened model's doors read as intended.

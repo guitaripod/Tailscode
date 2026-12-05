@@ -140,6 +140,21 @@ enum Theme {
             }
         }
 
+        /// A company's mark in its own colour, corrected the way a family's hue is, and the
+        /// label's ink for a mark that is one ink by design.
+        static func brandMark(_ mark: BrandMark) -> UIColor {
+            UIColor { traits in
+                let dark = traits.userInterfaceStyle == .dark
+                let hex: String?
+                if let palette = traits.palette {
+                    hex = mark.hex(in: palette)
+                } else {
+                    hex = mark.hex(onCanvas: systemCanvas(dark: dark), isDark: dark)
+                }
+                return hex.flatMap { UIColor.cached(hex: $0) } ?? label.resolvedColor(with: traits)
+            }
+        }
+
         /// The family's authored hue, or — for a model outside the catalog — the stable hue its
         /// own name hashes to, so an opencode fleet of qwens and glms is a spread of colours
         /// rather than a column of grey.

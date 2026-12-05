@@ -68,12 +68,15 @@ final class ChipStripView: UIScrollView {
         let detail: String
         /// A dot before the name, in the colour of what it says; nil for nothing to say.
         let dot: UIColor?
+        /// The company's own mark before the name, where the chip is a service's or an agent's.
+        let mark: BrandMark?
 
-        init(title: String, count: Int, detail: String, dot: UIColor?) {
+        init(title: String, count: Int, detail: String, dot: UIColor?, mark: BrandMark? = nil) {
             self.title = title
             self.count = count
             self.detail = detail
             self.dot = dot
+            self.mark = mark
         }
 
         init(_ machine: ModelMachine) {
@@ -86,7 +89,7 @@ final class ChipStripView: UIScrollView {
         init(_ door: ModelDoor) {
             self.init(
                 title: door.title, count: door.count, detail: door.detail,
-                dot: door.kind == .local ? Theme.Color.info : nil)
+                dot: door.kind == .local ? Theme.Color.info : nil, mark: door.mark)
         }
     }
 
@@ -153,7 +156,12 @@ final class ChipStripView: UIScrollView {
             NSAttributedString(
                 string: "  \(chip.count)", attributes: Theme.Ramp.attributes(.rowMeta, color: quiet)))
         configuration.attributedTitle = AttributedString(title)
-        if let dot = chip.dot {
+        if let mark = chip.mark {
+            let tint = selected ? Theme.Color.onAccent : Theme.Color.brandMark(mark)
+            configuration.image = BrandMarkImage.template(mark, side: 14)
+            configuration.imagePadding = Theme.Spacing.xs
+            configuration.imageColorTransformer = UIConfigurationColorTransformer { _ in tint }
+        } else if let dot = chip.dot {
             configuration.image = UIImage(
                 systemName: "circle.fill",
                 withConfiguration: UIImage.SymbolConfiguration(pointSize: 6, weight: .bold))

@@ -28,8 +28,17 @@ final class ModelChooserHeaderView: NSTableCellView {
             addSubview(view)
         }
         let leading: CGFloat = section.canCollapse ? MacTheme.Spacing.l : MacTheme.Spacing.s
+        let face = section.mark.map { BrandMarkImage.slot($0, side: 12 * MacTheme.UIScale.factor) }
+        if let face {
+            addSubview(face)
+            NSLayoutConstraint.activate([
+                title.leadingAnchor.constraint(equalTo: face.trailingAnchor, constant: 5),
+                face.centerYAnchor.constraint(equalTo: title.centerYAnchor),
+            ])
+        }
+        let lead = face ?? title
         NSLayoutConstraint.activate([
-            title.leadingAnchor.constraint(equalTo: leadingAnchor, constant: leading),
+            lead.leadingAnchor.constraint(equalTo: leadingAnchor, constant: leading),
             title.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2),
             detail.leadingAnchor.constraint(
                 greaterThanOrEqualTo: title.trailingAnchor, constant: MacTheme.Spacing.s),
@@ -47,7 +56,7 @@ final class ModelChooserHeaderView: NSTableCellView {
         addSubview(fold)
         toolTip = Localized.text("Open or fold this family")
         NSLayoutConstraint.activate([
-            fold.trailingAnchor.constraint(equalTo: title.leadingAnchor, constant: -4),
+            fold.trailingAnchor.constraint(equalTo: lead.leadingAnchor, constant: -4),
             fold.centerYAnchor.constraint(equalTo: title.centerYAnchor),
         ])
     }
@@ -96,7 +105,9 @@ final class ModelChooserRowView: NSTableCellView {
         check.textColor = MacTheme.Color.accent
         check.alignment = .center
 
-        let line = NSStackView(views: [check, row.detail.isEmpty ? title : column, Self.spacer()])
+        let face = BrandMarkImage.slot(row.mark, side: 16 * MacTheme.UIScale.factor)
+        let line = NSStackView(
+            views: [check, face, row.detail.isEmpty ? title : column, Self.spacer()])
         line.spacing = MacTheme.Spacing.xs
         line.alignment = .centerY
         line.orientation = .horizontal

@@ -84,7 +84,8 @@ extension ModelPickerViewController {
             content.attributedText = Self.title(row)
             content.textProperties.font = Theme.Ramp.font(row.isSelected ? .rowTitleStrong : .rowTitle)
             content.image = Self.face(row)
-            content.imageProperties.reservedLayoutSize = CGSize(width: 14, height: 14)
+            content.imageProperties.tintColor = row.mark.map(Theme.Color.brandMark)
+            content.imageProperties.reservedLayoutSize = CGSize(width: Self.faceSide, height: Self.faceSide)
             content.imageToTextPadding = Theme.Spacing.m
             content.secondaryAttributedText = Self.subtitle(row, shown: self.chooser.machine)
             content.secondaryTextProperties.numberOfLines = 0
@@ -150,13 +151,23 @@ extension ModelPickerViewController {
             content.secondaryTextProperties.font = Theme.Ramp.font(.rowMeta)
             content.prefersSideBySideTextAndSecondaryText = true
             content.secondaryTextProperties.color = Theme.Color.tertiaryLabel
-            if section.canCollapse {
-                content.image = UIImage(
+            let fold =
+                section.canCollapse
+                ? UIImage(
                     systemName: section.isCollapsed ? "chevron.right" : "chevron.down",
                     withConfiguration: UIImage.SymbolConfiguration(pointSize: 10, weight: .semibold))
+                : nil
+            let mark = section.title.isEmpty ? nil : section.mark
+            if let mark {
+                content.image = BrandMarkImage.template(mark, side: Self.headingMarkSide)
+                content.imageProperties.tintColor = Theme.Color.brandMark(mark)
+                content.imageToTextPadding = Theme.Spacing.s
+            } else if let fold {
+                content.image = fold
                 content.imageProperties.tintColor = Theme.Color.secondaryLabel
             }
             view.contentConfiguration = content
+            view.accessories = mark == nil ? [] : fold.map { [Self.foldAccessory($0)] } ?? []
             view.accessibilityTraits = section.canCollapse ? .button : []
             view.accessibilityHint =
                 section.canCollapse
@@ -172,6 +183,20 @@ extension ModelPickerViewController {
                     Theme.Haptics.selection()
                     self.applySnapshot(keepingScroll: true)
                 })
+    }
+
+    private static let headingMarkSide: CGFloat = 15
+
+    /// The chevron of a heading that leads with a mark: before the mark, where it stands on a
+    /// heading without one.
+    private static func foldAccessory(_ image: UIImage) -> UICellAccessory {
+        let view = UIImageView(image: image)
+        view.tintColor = Theme.Color.secondaryLabel
+        view.contentMode = .center
+        return .customView(
+            configuration: .init(
+                customView: view, placement: .leading(displayed: .always),
+                reservedLayoutWidth: .custom(12)))
     }
 
     func refreshVisibleHeaders() {
@@ -207,9 +232,13 @@ extension ModelPickerViewController {
         return text
     }
 
-    /// The row's face: the family's dot, who answers, exactly as the pill and the quick menu wear
-    /// it; a hollow circle where nobody has been chosen yet.
+    static let faceSide: CGFloat = 18
+
+    /// The row's face: its maker's own mark, or its door's on a line under a model; without one
+    /// the family's dot, who answers, exactly as the pill and the quick menu wear it, and a hollow
+    /// circle where nobody has been chosen yet.
     static func face(_ row: ModelChooserRow) -> UIImage {
+        if let mark = row.mark { return BrandMarkImage.template(mark, side: faceSide) }
         if let chip = row.chip { return EffortMeterView.dotImage(Theme.Color.modelIdentity(chip)) }
         return UIImage(
             systemName: "circle",
