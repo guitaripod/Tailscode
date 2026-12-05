@@ -9,7 +9,12 @@ import Foundation
 public struct ModelGate: Sendable, Hashable {
     public let id: String
 
-    public var title: String { ProviderIdentity.displayName(id) }
+    /// The provider's name. opencode's own provider is OpenCode Zen: as a gate it is called that,
+    /// because "OpenCode" beside the agent's "opencode" on one strip reads as the same thing
+    /// counted twice.
+    public var title: String {
+        id.lowercased() == Self.zen ? "OpenCode Zen" : ProviderIdentity.displayName(id)
+    }
     public var isLocal: Bool { ProviderIdentity.isLocal(id) }
     public var kind: ModelDoorKind { ModelDoorKind.classify(id) }
 
@@ -57,4 +62,5 @@ public struct ModelGate: Sendable, Hashable {
     }
 
     private static let customPrefix = "custom:"
+    private static let zen = "opencode"
 }

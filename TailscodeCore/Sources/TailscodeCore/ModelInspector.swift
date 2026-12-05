@@ -94,7 +94,7 @@ extension ModelChooser {
             default: return false
             }
         }
-        let routes = routes(of: candidate, uses: uses)
+        let routes = routes(of: candidate, uses: uses, keeping: selection)
         let own = routes.first { $0.profileID == source.profileID && $0.selection == selection }
         let isRunning = !candidate.isElsewhere && selection == selected
         var facts: [ModelInspector.Fact] = []
@@ -157,8 +157,31 @@ extension ModelChooser {
         }
     }
 
-    /// Every server and door that runs the model a candidate stands for.
+    /// Every server and door that runs the model a candidate stands for, each said once. A door
+    /// that lists the model twice, as its alias and as a dated or a preview release, is one way
+    /// to run it and not two lines that read alike: the release `selection` names stands for the
+    /// door, else the one used most, else the first, which is the one a row picks.
     func routes(
+        of candidate: ModelCandidate, uses: [String: [String: ModelRouteUse]],
+        keeping selection: ModelSelection? = nil
+    ) -> [ModelRoute] {
+        var order: [String] = []
+        var kept: [String: ModelRoute] = [:]
+        for route in everyRoute(of: candidate, uses: uses) {
+            let key = [route.profileID, route.selection.providerID, route.gate ?? ""].joined(separator: "·")
+            guard let held = kept[key] else {
+                order.append(key)
+                kept[key] = route
+                continue
+            }
+            if held.selection == selection { continue }
+            if route.selection == selection || route.use.outranks(held.use) { kept[key] = route }
+        }
+        return order.compactMap { kept[$0] }
+    }
+
+    /// One route for every offer of the model on every server, as the catalogs list them.
+    private func everyRoute(
         of candidate: ModelCandidate, uses: [String: [String: ModelRouteUse]]
     ) -> [ModelRoute] {
         let key = Self.fleetKey(candidate)

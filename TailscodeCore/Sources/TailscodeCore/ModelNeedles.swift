@@ -36,7 +36,7 @@ enum ModelNeedles {
         House(needles: ["phi"], title: "Phi", tint: .phi),
         House(needles: ["nova"], title: "Nova", tint: nil),
         House(needles: ["minimax"], title: "MiniMax", tint: .minimax),
-        House(needles: ["hunyuan"], title: "Hunyuan", tint: nil),
+        House(needles: ["hunyuan", "hy"], title: "Hunyuan", tint: nil),
     ]
 
     static let claudeIndex = 0

@@ -27,8 +27,7 @@ extension ModelChooser {
     ) -> [ModelCandidate] {
         var order: [String] = []
         var groups: [String: [ModelInfo]] = [:]
-        for model in source.models {
-            let key = identity(model)
+        for (model, key) in zip(source.models, keys(of: source.models)) {
             if groups[key] == nil { order.append(key) }
             groups[key, default: []].append(model)
         }
@@ -75,6 +74,8 @@ extension ModelChooser {
             }
             let (datedL, datedR) = (isDated(lhs.model), isDated(rhs.model))
             if datedL != datedR { return !datedL }
+            let (variantL, variantR) = (isVariant(lhs.model), isVariant(rhs.model))
+            if variantL != variantR { return !variantL }
         }
         let lhDirect = ProviderIdentity.slug(lhs.providerID) != "opencode"
         let rhDirect = ProviderIdentity.slug(rhs.providerID) != "opencode"
@@ -127,10 +128,11 @@ extension ModelChooser {
             return entries.map(\.name).max { $0.count < $1.count } ?? ""
         }
         let names = entries.map(ModelGate.bareName)
-        func score(_ name: String) -> (Int, Int, Int) {
+        func score(_ name: String) -> (Int, Int, Int, Int) {
             let dated = spokenTokens(name).count < ModelFamily.tokens(name).count
+            let served = spokenTokens(name).count - modelTokens(name).count
             let spelled = name.contains(" ") || name.contains(where: \.isUppercase)
-            return (dated ? 0 : 1, spelled ? 1 : 0, name.count)
+            return (dated ? 0 : 1, -served, spelled ? 1 : 0, name.count)
         }
         return names.max { score($0) < score($1) } ?? ""
     }
@@ -159,20 +161,104 @@ extension ModelChooser {
     }
 
     /// What makes two catalog rows one model. An agent's models are one where the agent is the
-    /// same and the name is, with the gate it is served through and a snapshot's date taken off:
-    /// DeepSeek V4 Pro through DeepSeek's key, through a plan and through a gateway, dated or
-    /// not, is one model with four doors.
+    /// same and the name is, with the gate it is served through, a snapshot's date and the word
+    /// for how it is served taken off: DeepSeek V4 Pro through DeepSeek's key, through a plan and
+    /// through a gateway, dated or not, free or in preview, is one model with that many doors.
     private static func identity(_ model: ModelInfo) -> String {
-        if model.agentName != nil {
-            let name = ModelGate.bareName(model)
-            let scope = ModelOffer(model: model).isLocal ? "local:" : ""
-            return "agent:\(model.providerID):" + scope
-                + spokenTokens(name.isEmpty ? ModelGate.bareID(model) : name).joined()
-        }
+        if model.agentName != nil { return agentScope(model) + agentTokens(model).joined() }
         let scope = ProviderIdentity.isLocal(model.providerID) ? "local:" : "hosted:"
         let name = ModelFamily.tokens(model.name).joined()
         guard name.isEmpty else { return scope + name }
         return scope + ModelFamily.tokens(bareID(model.id)).joined()
+    }
+
+    /// The agent and the side of the wire an agent's model is on: two models are never one across
+    /// either.
+    private static func agentScope(_ model: ModelInfo) -> String {
+        "agent:\(model.providerID):" + (ModelOffer(model: model).isLocal ? "local:" : "")
+    }
+
+    /// The words an agent's model is told from another by.
+    private static func agentTokens(_ model: ModelInfo) -> [String] {
+        let name = ModelGate.bareName(model)
+        return modelTokens(name.isEmpty ? ModelGate.bareID(model) : name)
+    }
+
+    /// The key every catalog row folds under, in catalog order. Names decide first
+    /// (``identity(_:)``), and two things a name cannot say are then read off the catalog itself:
+    /// a row whose id is another row's id with a serving tag on it (`…-a55b:free` beside
+    /// `…-a55b`) is that row however the gateway shortened its name, and a model listed without
+    /// its size is the sized release where exactly one is listed (``sizeless(_:)``).
+    private static func keys(of models: [ModelInfo]) -> [String] {
+        let named = models.map(identity)
+        var keys = named
+        var listed: [String: String] = [:]
+        for (model, key) in zip(models, keys) {
+            let address = model.providerID + "\u{1}" + model.id.lowercased()
+            if listed[address] == nil { listed[address] = key }
+        }
+        for (index, model) in models.enumerated() where model.agentName != nil {
+            guard let plain = untagged(model.id.lowercased()),
+                let key = listed[model.providerID + "\u{1}" + plain]
+            else { continue }
+            keys[index] = key
+        }
+        let own = zip(models, zip(named, keys)).filter { $0.1.0 == $0.1.1 }.map { ($0.0, $0.1.0) }
+        let joins = sizeless(own)
+        return keys.map { joins[$0] ?? $0 }
+    }
+
+    /// An id without the tag that says how it is served (`:free`, `:tee`), or nil when it has none.
+    private static func untagged(_ id: String) -> String? {
+        guard let colon = id.lastIndex(of: ":"), servingWords.contains(String(id[id.index(after: colon)...]))
+        else { return nil }
+        return String(id[..<colon])
+    }
+
+    /// The keys that join another because they are the same release said without its size:
+    /// Ollama's `nemotron-3-ultra` is the gateway's Nemotron 3 Ultra 550B A55B, and
+    /// `mistral-large-3:675b` is Mistral Large 3. Only where one agent lists exactly one release
+    /// the shorter name could mean; a line with a 27B and a 35B keeps its bare name apart. Takes
+    /// the rows that fold under their own name, each with its key.
+    private static func sizeless(_ rows: [(ModelInfo, String)]) -> [String: String] {
+        var stems: [String: (scope: String, tokens: [String])] = [:]
+        var shelves: [String: [String]] = [:]
+        for (model, key) in rows where model.agentName != nil && stems[key] == nil {
+            let stem = (scope: agentScope(model), tokens: agentTokens(model))
+            stems[key] = stem
+            shelves[stem.scope + (stem.tokens.first ?? ""), default: []].append(key)
+        }
+        var joins: [String: String] = [:]
+        for shelf in shelves.values where shelf.count > 1 {
+            for key in shelf {
+                guard let stem = stems[key] else { continue }
+                let fuller = shelf.filter { other in
+                    guard let longer = stems[other]?.tokens, longer.count > stem.tokens.count,
+                        longer.starts(with: stem.tokens)
+                    else { return false }
+                    return isSize(longer[stem.tokens.count...])
+                }
+                if fuller.count == 1 { joins[key] = fuller[0] }
+            }
+        }
+        return joins
+    }
+
+    /// Whether the words a longer name adds are a model's size and nothing else: `550B`, `24B`,
+    /// the active share `A55B`, as ``ModelFamily/tokens(_:)`` splits them (a number apart from the
+    /// letters around it). One number to a size, so a version before a size (`3 675B`) is not one.
+    private static func isSize(_ words: ArraySlice<String>) -> Bool {
+        var rest = words
+        var sizes = 0
+        while !rest.isEmpty {
+            if rest.first == "a" { rest = rest.dropFirst() }
+            guard rest.count >= 2, rest[rest.startIndex].allSatisfy(\.isNumber),
+                ["b", "m", "t"].contains(rest[rest.startIndex + 1])
+            else { return false }
+            rest = rest.dropFirst(2)
+            sizes += 1
+        }
+        return sizes > 0
     }
 
     /// A name's words without the stamp of a snapshot: a run of four digits or more is a date or
@@ -183,6 +269,27 @@ extension ModelChooser {
         let all = ModelFamily.tokens(name.replacingOccurrences(of: "+", with: " plus "))
         let kept = all.filter { !($0.count >= 4 && $0.allSatisfy(\.isNumber)) }
         return kept.isEmpty ? all : kept
+    }
+
+    /// The words for how a model is served rather than which model it is: a free tier, a host
+    /// that runs it in an enclave, a release still in preview, the alias for whatever is newest.
+    /// A gateway lists each as a model of its own, and each is the same model through one more
+    /// door.
+    static let servingWords: Set<String> = ["free", "tee", "preview", "latest", "exp", "experimental", "cloud"]
+
+    /// A name's words with the stamp and the serving words taken off, which is what one model is
+    /// told from another by. A name that is nothing else keeps them.
+    static func modelTokens(_ name: String) -> [String] {
+        let spoken = spokenTokens(name)
+        let kept = spoken.filter { !servingWords.contains($0) }
+        return kept.isEmpty ? spoken : kept
+    }
+
+    /// Whether an agent's model is the same model served another way: its id says free, preview
+    /// or latest where the plain release says nothing.
+    private static func isVariant(_ model: ModelInfo) -> Bool {
+        let id = ModelGate.bareID(model)
+        return modelTokens(id).count < spokenTokens(id).count
     }
 
     /// Whether an agent's model is a dated snapshot rather than the alias that follows the line.

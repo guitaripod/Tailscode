@@ -311,4 +311,78 @@ struct ModelChooserAgentCatalogTests {
         #expect(routes.map(\.gate) == ["xAI", "OpenCode Go", "OpenRouter"])
         #expect(routes.first?.detail == "opencode · xAI · API key · never used here")
     }
+
+    @Test("A door that lists a model twice is one route, and the release in hand stands for it")
+    func routesAreSaidOnce() throws {
+        let chooser = Self.chooser(Self.opencode())
+        let pro = try #require(Self.candidate("DeepSeek V4 Pro", in: chooser))
+        let routes = chooser.routes(of: pro, uses: [:])
+        #expect(routes.map(\.gate) == ["DeepSeek", "Ollama Cloud", "OpenCode Go", "OpenRouter"])
+        #expect(routes[1].selection.modelID == "ollama-cloud/deepseek-v4-pro")
+        let dated = ModelSelection(providerID: "opencode", modelID: "ollama-cloud/deepseek-v4-pro:0813")
+        let held = chooser.routes(of: pro, uses: [:], keeping: dated)
+        #expect(held.count == 4 && held[1].selection == dated)
+        let used = [dated.rawValue: ["arch": ModelRouteUse(chats: 3, last: 1)]]
+        #expect(chooser.routes(of: pro, uses: used)[1].selection == dated)
+    }
+
+    @Test("A model served free, in preview or as the newest is the same model through one more door")
+    func servingVariantsFold() throws {
+        let chooser = Self.chooser(
+            Self.opencode() + [
+                Self.hosted("openrouter/liquid/lfm-3-1.7b:free", "openrouter/LFM3-1.7B (free)"),
+                Self.hosted("openrouter/liquid/lfm-3-1.7b", "openrouter/LFM3-1.7B"),
+                Self.hosted("opencode-go/hy4-preview", "opencode-go/Hy4 preview"),
+                Self.hosted("opencode-go/hy4", "opencode-go/Hy4"),
+                Self.hosted("openrouter/~deepseek/deepseek-v4-flash-latest", "openrouter/DeepSeek V4 Flash Latest"),
+                Self.hosted("openrouter/deepseek/deepseek-v4-flash", "openrouter/DeepSeek V4 Flash"),
+                Self.hosted("openrouter/z-ai/glm-5.3-flash:tee", "openrouter/GLM 5.3 Flash (TEE)"),
+                Self.hosted("xai/grok-4.20-0309-non-reasoning", "xai/Grok 4.20 (Non-Reasoning)"),
+            ])
+        let liquid = try #require(Self.candidate("LFM3-1.7B", in: chooser))
+        #expect(liquid.offers.count == 2 && liquid.selection.modelID == "openrouter/liquid/lfm-3-1.7b")
+        let hy = try #require(Self.candidate("Hy4", in: chooser))
+        #expect(hy.offers.map(\.selection.modelID) == ["opencode-go/hy4", "opencode-go/hy4-preview"])
+        let flash = try #require(Self.candidate("DeepSeek V4 Flash", in: chooser))
+        #expect(flash.offers.count == 2 && flash.selection.modelID == "openrouter/deepseek/deepseek-v4-flash")
+        #expect(Self.candidate("GLM 5.3 Flash (TEE)", in: chooser)?.offers.count == 1)
+        #expect(Self.candidate("Grok 4.20 (Reasoning)", in: chooser)?.offers.count == 1)
+        #expect(Self.candidate("Grok 4.20 (Non-Reasoning)", in: chooser)?.offers.count == 1)
+        let named = chooser.candidates.map { $0.name.lowercased() }
+        #expect(!named.contains { $0.contains("(free)") || $0.contains("preview") || $0.contains("latest") })
+    }
+
+    @Test("A row a gateway renamed is still the row its id says, and a size left off is the one sized release")
+    func idsAndSizesFold() throws {
+        let chooser = Self.chooser(
+            Self.opencode() + [
+                Self.hosted("openrouter/nvidia/nemotron-3-ultra-550b-a55b:free", "openrouter/Nemotron 3 Ultra (free)"),
+                Self.hosted("openrouter/nvidia/nemotron-3-ultra-550b-a55b", "openrouter/Nemotron 3 Ultra 550B A55B"),
+                Self.hosted("ollama-cloud/nemotron-3-ultra", "ollama-cloud/nemotron-3-ultra"),
+                Self.hosted("ollama-cloud/mistral-large-3:675b", "ollama-cloud/mistral-large-3:675b"),
+                Self.hosted("openrouter/mistralai/mistral-large-3", "openrouter/Mistral Large 3"),
+                Self.hosted("openrouter/mistralai/mistral-large", "openrouter/Mistral Large"),
+                Self.hosted("openrouter/qwen/qwen3.5-27b", "openrouter/Qwen3.5 27B"),
+                Self.hosted("openrouter/qwen/qwen3.5-35b-a3b", "openrouter/Qwen3.5 35B-A3B"),
+                Self.hosted("ollama-cloud/qwen3.5", "ollama-cloud/qwen3.5"),
+                Self.hosted("openrouter/~deepseek/deepseek-flash-latest:tee", "openrouter/DeepSeek Flash Latest (TEE)"),
+                Self.hosted("openrouter/~deepseek/deepseek-flash-latest", "openrouter/DeepSeek Flash Latest"),
+            ])
+        let ultra = try #require(Self.candidate("Nemotron 3 Ultra 550B A55B", in: chooser))
+        #expect(ultra.offers.count == 3)
+        #expect(ultra.offers.last?.selection.modelID == "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free")
+        #expect(Self.candidate("Mistral Large 3", in: chooser)?.offers.count == 2)
+        #expect(Self.candidate("Mistral Large", in: chooser)?.offers.count == 1)
+        #expect(Self.candidate("qwen3.5", in: chooser)?.offers.count == 1)
+        #expect(Self.candidate("Qwen3.5 27B", in: chooser)?.offers.count == 1)
+        #expect(Self.candidate("DeepSeek Flash Latest", in: chooser)?.offers.count == 2)
+    }
+
+    @Test("opencode's own provider is a service by its own name, never the agent said twice")
+    func zenIsNamed() {
+        let chooser = Self.chooser(
+            Self.opencode() + [Self.hosted("opencode/hy4-flash-free", "opencode/Hy4 flash Free")])
+        let services = chooser.doors.filter { $0.gate != nil }.map(\.title)
+        #expect(services.contains("OpenCode Zen") && !services.contains("OpenCode"))
+    }
 }
