@@ -32,7 +32,7 @@ struct LiveActivityBriefTests {
         ConversationState(messages: messages, status: status, connection: .live, hasLoadedTranscript: true)
     }
 
-    @Test("The brief's keys are the ones claude-bridge writes, and a step's too")
+    @Test("The brief's keys are the ones tailscode-server writes, and a step's too")
     func wireKeys() throws {
         let brief = LiveActivityBrief(
             steps: [LiveActivityStep(id: "x", tool: "Bash", input: ["command": "ls"], state: .done)],
@@ -225,7 +225,7 @@ struct LiveActivityBriefTests {
                 == Self.now.addingTimeInterval(LiveActivityQuiet.after))
     }
 
-    @Test("The ending's wire words are the ones claude-bridge reads")
+    @Test("The ending's wire words are the ones tailscode-server reads")
     func endingWire() {
         #expect(LiveActivityEnding.expand.wire == "silent")
         #expect(LiveActivityEnding.expandWithSound.wire == "sound")
@@ -233,7 +233,7 @@ struct LiveActivityBriefTests {
         #expect(LiveActivityEnding.allCases.filter(\.alerts) == [.expand, .expandWithSound])
     }
 
-    @Test("A brief exactly as claude-bridge 1.29 pushes it decodes and reads")
+    @Test("A brief exactly as tailscode-server 1.29 pushes it decodes and reads")
     func bridgeWire() throws {
         let pushed = #"{"added":2,"beat":"000000000000000000000001","files":1,"model":"claude-opus-4-5","moved":821692800,"plan":{"current":"Doing b","done":1,"next":"c","total":3},"removed":1,"steps":[{"id":"456789abcdef","input":{"command":"swift test","description":"Run tests"},"state":"running","tool":"Bash"},{"id":"p","state":"done","tool":"TodoWrite"},{"id":"e","input":{"file_path":"/x.swift"},"state":"done","tool":"Edit"}],"ultra":true}"#
         let brief = try JSONDecoder().decode(LiveActivityBrief.self, from: Data(pushed.utf8))

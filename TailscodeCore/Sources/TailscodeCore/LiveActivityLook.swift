@@ -131,7 +131,7 @@ public enum LiveActivitySettings {
 
     public static var followsElsewhereExplanation: String {
         Localized.text(
-            "A card also appears for chats working while Tailscode is open, up to four at once, and — from claude-bridge — for turns sent from a desktop, a queue or a schedule while the phone is locked. Muted chats never get one.")
+            "A card also appears for chats working while Tailscode is open, up to four at once, and — from tailscode-server — for turns sent from a desktop, a queue or a schedule while the phone is locked. Muted chats never get one.")
     }
 
     public static var sizeTitle: String { Localized.text("Card size") }

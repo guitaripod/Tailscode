@@ -54,7 +54,7 @@ struct TurnScan: Sendable {
     }
 
     /// Whether an assistant message closed its turn. A stamped `completedAt` says so outright; a
-    /// backend that never stamps one (claude-bridge) leaves nil on every message it ever sent,
+    /// backend that never stamps one (tailscode-server) leaves nil on every message it ever sent,
     /// so there a message that is not streaming and already has a later prompt after it is the
     /// end of an earlier turn rather than the one still running — otherwise every clock would
     /// count from the first prompt in the chat.

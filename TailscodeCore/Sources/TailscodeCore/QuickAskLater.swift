@@ -290,7 +290,7 @@ public enum QuickAskLaterRunner {
 }
 
 /// A question put off on this desktop, handed to its machine when the machine keeps schedules —
-/// which every claude-bridge and omp-bridge does — so it is asked whether or not this computer is
+/// which every tailscode-server and omp-bridge does — so it is asked whether or not this computer is
 /// on. The desktop keeps asking it only for a machine that cannot (opencode).
 public enum QuickAskLaterHandoff {
     /// The machine's rule for a question put off here: the moment for a single one, the same hour

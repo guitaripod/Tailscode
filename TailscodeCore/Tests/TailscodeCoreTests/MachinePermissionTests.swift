@@ -15,7 +15,7 @@ struct MachinePermissionTests {
     {
         MachinePermissions(
             platform: .macOS, host: "macbook",
-            executable: "/Users/m/Dev/swift/claude-bridge/.build/release/claude-bridge",
+            executable: "/Users/m/Dev/swift/tailscode-server/.build/release/tailscode-server",
             grants: [.init(.fullDiskAccess, state: state)], requestedAt: requestedAt)
     }
 
@@ -43,7 +43,7 @@ struct MachinePermissionTests {
         let steps = MachinePermissionReading.steps(mac(.missing), local: false)
         #expect(steps.count == 3)
         #expect(steps[0].contains("macbook"))
-        #expect(steps[1].contains("claude-bridge"))
+        #expect(steps[1].contains("tailscode-server"))
     }
 
     @Test("the steps are shown only while the pane is plausibly still open and the switch is off")

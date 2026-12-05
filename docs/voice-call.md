@@ -44,7 +44,7 @@ client (iOS / Mac / Linux)  --ws:4102/call-->  voice-bridge  --ws:9000/v1/realti
         +-- sends the prompt through the app's own send path, reads the agent's events
 ```
 
-The app stays the only thing that drives the agent. The gateway never talks to claude-bridge
+The app stays the only thing that drives the agent. The gateway never talks to tailscode-server
 or to an agent. It asks the client to send (`dispatch`) and the client tells it what the agent
 is doing (`agent`). The queue, the pending ink, the marks and the Live Activity all behave as if the
 person had typed.

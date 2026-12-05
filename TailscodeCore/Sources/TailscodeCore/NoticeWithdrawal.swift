@@ -8,7 +8,7 @@ import Foundation
 /// Missed list keeps its own rule (a question stays listed until it is answered); this is only
 /// about what is standing in Notification Center or on a desktop. The read mark is the one every
 /// device already shares through the servers (`SessionSeenStore`), so each client applies the rule
-/// on every listing it reads, and claude-bridge, which knows the moment a chat is read, also tells
+/// on every listing it reads, and tailscode-server, which knows the moment a chat is read, also tells
 /// a sleeping phone at once with a silent push carrying the chats under `pushKey`.
 public enum NoticeWithdrawal {
     /// The key of a bridge's silent push that names the chats whose notices should come down.

@@ -8,7 +8,7 @@ import Testing
 struct FirstRunInstallTests {
     @Test("one command sets up a machine whichever agent it runs, and it carries no password")
     func oneCommandForEveryAgent() {
-        #expect(BridgeInstall.installCommand.contains("guitaripod/claude-bridge"))
+        #expect(BridgeInstall.installCommand.contains("guitaripod/tailscode-server"))
         #expect(!BridgeInstall.installCommand.contains("PASSWORD"))
         for platform in FirstRunPlatform.allCases {
             let card = FirstRunReading.commandCard(FirstRunState(platform: platform))
@@ -20,7 +20,7 @@ struct FirstRunInstallTests {
 
     @Test("a password the setup minted is still read back out of what a person pastes")
     func passwordInPaste() {
-        let line = "BRIDGE_PASSWORD=pw9 claude-bridge"
+        let line = "BRIDGE_PASSWORD=pw9 tailscode-server"
         #expect(BridgeInstall.password(in: line) == "pw9")
     }
 

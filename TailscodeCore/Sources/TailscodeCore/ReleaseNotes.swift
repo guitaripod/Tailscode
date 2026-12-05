@@ -95,7 +95,7 @@ public enum VersionLabel {
 
 /// What a machine's update actually installs, named the way its project names itself.
 public enum UpdateProduct {
-    public static let name = "claude-bridge"
+    public static let name = "tailscode-server"
 
     /// The command that updates an install nothing here can reach.
     public static var updateCommand: String { BridgeInstall.installCommand }

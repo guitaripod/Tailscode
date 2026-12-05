@@ -32,7 +32,7 @@ extension AppActivityController {
 
     /// What an ended card keeps of its brief: its steps, its words, its files, who answered and the
     /// question it stopped on, and not the pulse, the plan or the moment it last moved, which belong
-    /// to a turn that is still going. claude-bridge settles a card to exactly this shape.
+    /// to a turn that is still going. tailscode-server settles a card to exactly this shape.
     static func settledBrief(_ brief: LiveActivityBrief?) -> LiveActivityBrief? {
         guard var brief else { return nil }
         brief.beat = nil

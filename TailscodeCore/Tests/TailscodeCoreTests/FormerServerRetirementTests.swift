@@ -188,7 +188,7 @@ extension DeviceStores {
         func turnsOffAfterAnInstall() async throws {
             let world = world()
             world.save("oc", .openCode, host: MoveWorld.studio, port: 4096, password: "opencode-key")
-            let printed = "Installed claude-bridge 1.51.0\n\nTAILSCODE-PAIR \(MoveWorld.link().url.absoluteString)"
+            let printed = "Installed tailscode-server 1.51.0\n\nTAILSCODE-PAIR \(MoveWorld.link().url.absoluteString)"
             world.serve(MoveWorld.ownServer(chats: ["ses_a"], installer: printed), at: MoveWorld.studio, 4096)
             let bridge = MoveWorld.bridge(chats: ["ses_a"])
             bridge.hold(formerServer: .running, of: "opencode")

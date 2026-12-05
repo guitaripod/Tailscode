@@ -538,7 +538,7 @@ final class TurnWaitCenter {
     }
 
     /// Whether a bridge's own remote push already covers this profile's turn endings — every one
-    /// of them, since claude-bridge posts its alert unconditionally whenever a turn finishes,
+    /// of them, since tailscode-server posts its alert unconditionally whenever a turn finishes,
     /// question or approval included, never only when it reaches a plain finish.
     private static func pushAlreadyCovers(profileID: String) -> Bool {
         PushRegistrar.covers(profileID: profileID)

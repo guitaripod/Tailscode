@@ -16,7 +16,7 @@ public enum BridgeMoveFixtures {
         case "offer-link":
             board.offers = [offer(.link)]
         case "running":
-            board.offers = [offer(.terminal, phase: .running(lines: ["Installing claude-bridge 1.48.0"]))]
+            board.offers = [offer(.terminal, phase: .running(lines: ["Installing tailscode-server 1.48.0"]))]
         case "failed":
             board.offers = [offer(.terminal, phase: .failed(reason: BridgeMoveReading.timedOut, lines: []))]
         case "waiting":

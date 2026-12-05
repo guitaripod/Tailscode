@@ -13,7 +13,7 @@ right:'<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="current
 };
 const CH=[
  {t:'Fix stream freeze on resume',g:'Traced the freeze to URLSession hanging on a 401 and shipped Kit 0.42.3.',m:'Turns 1–6 · 13:05–15:10',w:6},
- {t:'Bridge restarts wait for quiet',g:'Restarts now wait for a quiet machine; released claude-bridge 1.21.0.',m:'Turns 7–12 · 15:15–16:02',w:6,hover:true},
+ {t:'Bridge restarts wait for quiet',g:'Restarts now wait for a quiet machine; released tailscode-server 1.21.0.',m:'Turns 7–12 · 15:15–16:02',w:6,hover:true},
  {t:'Chat title history as chapters',g:'',m:'Turns 13–17 · since 16:10',w:5,now:true,who:'Named by you'}
 ];
 function chapters(){return CH.map((c,i)=>`<div class="ch ${c.now?'now':''} ${c.hover?'hover':''}"><span class="num">${i+1}</span><div class="body"><div class="tl">${c.t}${c.now?'<em>CURRENT</em>':''}</div>${c.g?`<div class="gist">${c.g}</div>`:''}<div class="meta">${c.m}</div>${c.who?`<div class="who">${c.who}</div>`:''}</div></div>`).join('')}

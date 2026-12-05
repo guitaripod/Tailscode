@@ -143,7 +143,7 @@ let package = Package(
 /// never be built from an unpublished working copy.
 enum Kit {
     static let remote = "https://github.com/guitaripod/CodingAgentKit.git"
-    /// 0.24.2 corrects the claude-bridge model table (fable, opus and sonnet run a million-token
+    /// 0.24.2 corrects the tailscode-server model table (fable, opus and sonnet run a million-token
     /// window); 0.25.0 carries the delegate daemon's class and mode policies and its auth mode on
     /// the capabilities; 0.26.0 carries `BackgroundWork` — the work an agent's process holds
     /// between turns — on the session, the revision, the transcript and the conversation state;
@@ -180,7 +180,7 @@ enum Kit {
     /// 0.45.0 restarts a bridge on request, with or without a newer build waiting.
     /// 0.46.0 spaces the writes of a heavy transcript by what it weighs, so a long conversation
     /// stops rewriting tens of megabytes to the phone's flash every half minute.
-    /// 0.47.0 speaks a machine's schedules and the ACP agents a claude-bridge hosts.
+    /// 0.47.0 speaks a machine's schedules and the ACP agents a tailscode-server hosts.
     /// 0.48.0 reads a conversation once per refresh, a list that has not moved as a header, and a
     /// bridge's provider wait.
     /// 0.48.1 reads a transcript held from before the sidecar again, and keeps opencode 2's cut-off
@@ -206,7 +206,7 @@ enum Kit {
     /// 0.62.0 says which answers a person stopped by hand, and when a waited-on turn ended.
     /// 0.63.0 edits and cancels a prompt waiting in opencode 2's inbox, in its own place in the
     /// queue and under its own id, so a queued message can be rewritten on opencode too.
-    /// 0.64.0 speaks the masters a claude-bridge keeps (MachineExperts).
+    /// 0.64.0 speaks the masters a tailscode-server keeps (MachineExperts).
     /// 0.65.0 speaks to a shell a server holds: the terminal's wire, link and mock. 0.65.1 makes
     /// the mock's shell bash.
     /// 0.66.0 holds a shell on opencode 2 too, in opencode's own pty.
@@ -230,7 +230,8 @@ enum Kit {
     /// saved entry for one is read only to be moved (`FormerServer`).
     /// 0.86.0 asks a bridge to turn an agent's former server off on its machine and to let in a
     /// device that holds only that server's password.
-    static let version = Version(0, 86, 0)
+    /// 0.86.1 calls the bridge tailscode-server, as its 1.52.0 does, in its logs and its words.
+    static let version = Version(0, 86, 1)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

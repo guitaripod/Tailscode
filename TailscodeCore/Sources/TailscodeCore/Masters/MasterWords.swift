@@ -77,7 +77,7 @@ public enum MasterWords {
 
     /// For a machine that keeps no masters.
     public static func cannotKeep(_ machine: String) -> String {
-        Localized.text("%@ cannot keep masters. Masters need a machine running claude-bridge 1.37 or newer.", machine)
+        Localized.text("%@ cannot keep masters. Masters need a machine running tailscode-server 1.37 or newer.", machine)
     }
 
     public static func taskStarted(_ name: String) -> String { Localized.text("%@ is on it", name) }

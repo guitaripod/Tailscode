@@ -139,7 +139,7 @@ enum AppPreferences {
         set { defaults.set(newValue, forKey: "pref.notify.runningLow") }
     }
 
-    /// Whether this device stays registered with claude-bridge for server-sent
+    /// Whether this device stays registered with tailscode-server for server-sent
     /// pushes. Off unregisters the APNs token, which is the only thing that
     /// actually stops a server pushing — a local preference cannot suppress an
     /// alert the bridge already sent.

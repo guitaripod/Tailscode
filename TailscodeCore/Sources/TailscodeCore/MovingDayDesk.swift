@@ -89,7 +89,7 @@ public enum MovingDayFixtures {
         case "running":
             board.notices = [movedPi]
             board.offers = [
-                offer(opencode, .update, phase: .running(lines: ["Downloading claude-bridge 1.50.0"])),
+                offer(opencode, .update, phase: .running(lines: ["Downloading tailscode-server 1.50.0"])),
                 offer(attic, .terminal),
             ]
         case "mixed":

@@ -7,8 +7,8 @@ import Foundation
 ///
 /// Facts cross the wire and the words are written on the phone, exactly as `LiveActivityDetail`
 /// does it: a step is the tool's name and the few input fields its plain reading needs, never a
-/// sentence, so a card claude-bridge pushed while the phone slept reads in the reader's language
-/// and in the same words as the wall. claude-bridge builds the same shape by hand, which makes
+/// sentence, so a card tailscode-server pushed while the phone slept reads in the reader's language
+/// and in the same words as the wall. tailscode-server builds the same shape by hand, which makes
 /// every key here a wire contract: added, never renamed. Every field is optional, because a card
 /// written before the brief existed — or by a server that never sends one — draws its line alone.
 public struct LiveActivityBrief: Codable, Sendable, Hashable {
@@ -286,7 +286,7 @@ extension LiveActivityBrief {
     /// A running card carries no words, which only an ending shows; a settled one carries no pulse,
     /// plan or ask, which belong to a turn still going; and a card a server also pushes carries no
     /// context fill, which a server cannot know (`withFill`). Each is left out before the brief is
-    /// fitted, so a card written here and one claude-bridge pushes give up the same parts.
+    /// fitted, so a card written here and one tailscode-server pushes give up the same parts.
     ///
     /// The plan and the context fill reach past the turn — the plan back up to `window` messages,
     /// the fill through the whole conversation when no server reported it — so they are the

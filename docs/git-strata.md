@@ -43,7 +43,7 @@ The panel is three things, top to bottom:
    an age; a long run shows two and the rest one press away; a commit nobody's chat is known for
    stands alone under its own words. No row leads with a hash.
 
-Whose a change is comes from claude-bridge 1.43 (`EditLedger`): a path belongs to the chat whose
+Whose a change is comes from tailscode-server 1.43 (`EditLedger`): a path belongs to the chat whose
 file edit of that very file was running when it was last written, or failing that to the only
 chat whose shell command named the file while it was written. On arch, every change this session
 made in three repositories was traced, including the many its shell scripts wrote; the files an

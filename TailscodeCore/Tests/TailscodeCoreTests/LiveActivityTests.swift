@@ -37,7 +37,7 @@ struct LiveActivityTests {
         MessagePart(id: "text-\(words.count)", kind: .text(words))
     }
 
-    @Test("Every detail's raw value is the wire word claude-bridge stamps, and none is renamed")
+    @Test("Every detail's raw value is the wire word tailscode-server stamps, and none is renamed")
     func wireWords() {
         #expect(
             LiveActivityDetail.allCases.map(\.rawValue) == [

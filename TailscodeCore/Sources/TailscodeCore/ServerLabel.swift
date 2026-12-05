@@ -21,7 +21,7 @@ public enum ServerLabel {
     public static func server(_ backend: AgentType) -> String {
         switch backend {
         case .openCode: return "opencode"
-        case .claudeCode: return "claude-bridge"
+        case .claudeCode: return "tailscode-server"
         case .omp: return "omp-bridge"
         }
     }

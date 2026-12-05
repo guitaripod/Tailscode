@@ -94,7 +94,7 @@ public struct UpdateCard: Sendable, Equatable, Identifiable {
     public let machine: String
     public let subtitle: String?
     public let headline: String
-    /// What it runs and what it would run, short: `claude-bridge 1.9.2 → 1.10.0`.
+    /// What it runs and what it would run, short: `tailscode-server 1.9.2 → 1.10.0`.
     public let versionLine: String?
     /// The one sentence the state needs, when it needs one.
     public let message: String?

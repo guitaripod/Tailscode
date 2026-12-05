@@ -52,8 +52,8 @@ extension SelfTest {
                 skills: [ExpertSkill(name: "app-store", description: "Releases and store copy.", path: "~/.claude/skills/app-store")]))
         let ownProfile = ConnectionProfile(
             id: "selftest-masters", name: "bench", backend: .claudeCode, baseURL: URL(string: "http://127.0.0.1:9")!)
-        try expect(MasterDesk.mayKeepMasters(own), "a claude-bridge machine keeps masters")
-        try expect(!MasterDesk.mayKeepMasters(MockBackend(agentType: .claudeCode)), "a claude-bridge too old for masters does not")
+        try expect(MasterDesk.mayKeepMasters(own), "a tailscode-server machine keeps masters")
+        try expect(!MasterDesk.mayKeepMasters(MockBackend(agentType: .claudeCode)), "a tailscode-server too old for masters does not")
         try expect(!MasterEditorWindow.number(1e20).isEmpty && !MasterEditorWindow.number(.infinity).isEmpty,
                    "a limit too large for an integer is said back, not trapped on")
         let started = try mastersWait {

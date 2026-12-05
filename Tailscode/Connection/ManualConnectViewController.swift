@@ -135,7 +135,7 @@ final class ManualConnectViewController: UIViewController {
             Theme.Haptics.error()
         case .notAnAgentServer:
             showStatus(
-                String(localized: "Reachable, but no claude-bridge answers there."),
+                String(localized: "Reachable, but no tailscode-server answers there."),
                 ok: false)
             Theme.Haptics.error()
         }

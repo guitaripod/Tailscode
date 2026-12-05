@@ -17,8 +17,8 @@ struct TurnWaitReadingTests {
 
     @Test("an old server names the product to update, never a version number or a route")
     func serverTooOld() {
-        let claude = TurnWaitAvailability.serverTooOld(product: "claude-bridge")
-        #expect(claude.sentence == "Update claude-bridge to be told when a turn ends while Tailscode is closed.")
+        let claude = TurnWaitAvailability.serverTooOld(product: "tailscode-server")
+        #expect(claude.sentence == "Update tailscode-server to be told when a turn ends while Tailscode is closed.")
         #expect(!claude.canWait)
     }
 
@@ -41,7 +41,7 @@ struct TurnWaitReadingTests {
     @Test("every state but waits refuses to arm")
     func onlyWaitsCanWait() {
         let all: [TurnWaitAvailability] = [
-            .waits, .serverTooOld(product: "claude-bridge"), .unreachable, .unknown,
+            .waits, .serverTooOld(product: "tailscode-server"), .unreachable, .unknown,
         ]
         #expect(all.filter(\.canWait) == [.waits])
     }

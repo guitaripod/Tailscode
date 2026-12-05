@@ -8,7 +8,7 @@ extension SelfTest {
     /// What first run promises on this desk that Core cannot prove: that the desktop entry
     /// declares the `tailscode://` scheme and takes a URL, that the launch arguments a desktop
     /// hands over reach the link handler, and that the window draws each state of the plan —
-    /// the question, the install command without a password for claude-bridge, the machine
+    /// the question, the install command without a password for tailscode-server, the machine
     /// that was found, the signed-out Claude — with nothing in it the plan did not say.
     static func checkFirstRun() throws -> Int {
         var checks = 0
@@ -82,7 +82,7 @@ extension SelfTest {
                 url: URL(string: "http://studio.tail1.ts.net:4098")!, label: "Studio"))
         dialog.applyForTesting(FirstRunPlan.make(state))
         texts = dialog.renderedTexts()
-        try expect(texts.contains("claude-bridge 1.14.0"), "the machine that answered is named")
+        try expect(texts.contains("tailscode-server 1.14.0"), "the machine that answered is named")
         try expect(texts.contains("Connect to Studio"), "the one press is Connect to the machine")
         try expect(texts.contains("Add Studio"), "the link says what it would add")
         try expect(!dialog.isShowingPassword(), "no password field for a machine that wants none")

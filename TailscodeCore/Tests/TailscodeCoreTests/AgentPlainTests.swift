@@ -57,7 +57,7 @@ private func call(
         ("ssh studio uptime", "Talking to another machine"),
         ("rsync -a a/ studio:b/", "Syncing files between machines"),
         ("kill -9 1234", "Stopping a program"),
-        ("systemctl --user restart claude-bridge", "Managing a background service"),
+        ("systemctl --user restart tailscode-server", "Managing a background service"),
         ("docker ps", "Working with containers"),
         ("sleep 5", "Waiting a moment"),
         ("ps aux", "Checking what is running"),

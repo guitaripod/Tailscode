@@ -111,7 +111,7 @@ final class LiveActivityLookViewController: UIViewController {
         label.textAlignment = .center
         label.text = String(
             localized:
-                "The island opens only while Tailscode is not on screen, never for a chat you muted, and once per ending. An iPhone without a Dynamic Island shows the card as a banner instead, and an Apple Watch shows the chat’s name and how it ended. A card claude-bridge starts while the phone is locked arrives silently."
+                "The island opens only while Tailscode is not on screen, never for a chat you muted, and once per ending. An iPhone without a Dynamic Island shows the card as a banner instead, and an Apple Watch shows the chat’s name and how it ended. A card tailscode-server starts while the phone is locked arrives silently."
         )
         return label
     }

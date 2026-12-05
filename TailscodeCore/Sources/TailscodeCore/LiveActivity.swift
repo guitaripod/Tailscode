@@ -6,7 +6,7 @@ import Foundation
 /// The card on the Lock Screen and in the Dynamic Island is drawn from whatever reached it last:
 /// an update this device made, or a push the server sent while the phone sat in a pocket. A server
 /// speaks no language but its own, so the card carries which thing it is saying and the widget
-/// writes the words in the reader's language. claude-bridge stamps these same raw values, which
+/// writes the words in the reader's language. tailscode-server stamps these same raw values, which
 /// makes them a wire contract: a case may be added, never renamed. A card with no key at all —
 /// written before the key existed — is drawn from the sentence its sender wrote instead.
 public enum LiveActivityDetail: String, Sendable, CaseIterable {
@@ -326,7 +326,7 @@ public struct LiveActivityReading: Sendable, Equatable {
 /// in the Dynamic Island and on the Lock Screen — rather than vanishing the moment the work stops.
 /// Opening the conversation reads it; the conversation's next turn takes the same card back; and a
 /// card nobody came for leaves the Dynamic Island after `island` and the Lock Screen after
-/// `lockScreen`, which is the platform's own ceiling for a card that has ended. claude-bridge keeps
+/// `lockScreen`, which is the platform's own ceiling for a card that has ended. tailscode-server keeps
 /// the same two clocks for the pushes it sends while the phone is asleep.
 public enum LiveActivityLinger {
     public static let island: TimeInterval = 60 * 60

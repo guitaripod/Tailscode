@@ -21,7 +21,7 @@ extension SelfTest {
         let now = Date()
 
         let quiet = UpdateReadings.server(
-            profileID: "probe-quiet", title: "quiet", subtitle: "claude-bridge",
+            profileID: "probe-quiet", title: "quiet", subtitle: "tailscode-server",
             outcome: .answered(ServerUpdate(version: "1.4.0", manager: "systemd")),
             checkedAt: now)
         if case .current = quiet.verdict {
@@ -32,7 +32,7 @@ extension SelfTest {
         try expect(!quiet.stands(), "a machine that cannot say does not hold the mark up")
 
         let behind = UpdateReadings.server(
-            profileID: "probe-behind", title: "behind", subtitle: "claude-bridge",
+            profileID: "probe-behind", title: "behind", subtitle: "tailscode-server",
             outcome: .answered(
                 ServerUpdate(
                     version: "1.4.0",
@@ -45,7 +45,7 @@ extension SelfTest {
         try expect(behind.stands(), "an update that exists holds the mark up")
 
         let current = UpdateReadings.server(
-            profileID: "probe-current", title: "current", subtitle: "claude-bridge",
+            profileID: "probe-current", title: "current", subtitle: "tailscode-server",
             outcome: .answered(
                 ServerUpdate(
                     version: "1.5.0",
@@ -59,7 +59,7 @@ extension SelfTest {
         checks += 1
 
         let owed = UpdateReadings.server(
-            profileID: "probe-owed", title: "owed", subtitle: "claude-bridge",
+            profileID: "probe-owed", title: "owed", subtitle: "tailscode-server",
             outcome: .answered(
                 ServerUpdate(
                     version: "1.6.0", running: "1.5.0", restartRequired: true,
@@ -85,7 +85,7 @@ extension SelfTest {
             owedFleet.restartableServers.count == 1, "though it is named as one that needs starting")
 
         let stranded = UpdateReadings.server(
-            profileID: "probe-stranded", title: "stranded", subtitle: "claude-bridge",
+            profileID: "probe-stranded", title: "stranded", subtitle: "tailscode-server",
             outcome: .answered(
                 ServerUpdate(
                     version: "1.6.0", running: "1.5.0", restartRequired: true,
@@ -97,7 +97,7 @@ extension SelfTest {
             "a machine with nothing to start it again is handed the command instead")
 
         let dirty = UpdateReadings.server(
-            profileID: "probe-dirty", title: "dirty", subtitle: "claude-bridge",
+            profileID: "probe-dirty", title: "dirty", subtitle: "tailscode-server",
             outcome: .answered(
                 ServerUpdate(
                     version: "1.4.0",
@@ -113,7 +113,7 @@ extension SelfTest {
             "an obstacle names what is in the way and says how much it left out")
 
         let selfTaking = UpdateReadings.server(
-            profileID: "probe-auto", title: "auto", subtitle: "claude-bridge",
+            profileID: "probe-auto", title: "auto", subtitle: "tailscode-server",
             outcome: .answered(
                 ServerUpdate(
                     version: "1.4.0",
@@ -139,7 +139,7 @@ extension SelfTest {
             "and a machine with one is offered it")
 
         let old = UpdateReadings.server(
-            profileID: "probe-old", title: "old", subtitle: "claude-bridge",
+            profileID: "probe-old", title: "old", subtitle: "tailscode-server",
             outcome: .routeMissing(version: "1.1.0"), checkedAt: now)
         try expect(!old.verdict.compared, "a bridge too old for the route compared nothing")
         try expect(
@@ -174,11 +174,11 @@ extension SelfTest {
 
         let neverChecked = UpdateReading(
             component: .server(profileID: "probe-neverchecked"), title: "neverchecked",
-            installed: .unknown, verdict: .unverified(.neverChecked), product: "claude-bridge")
+            installed: .unknown, verdict: .unverified(.neverChecked), product: "tailscode-server")
         let ahead = UpdateReading(
             component: .server(profileID: "probe-ahead"), title: "ahead",
             installed: VersionFact(text: "1.11.0", provenance: .serverBuild),
-            verdict: .ahead(.ownBuild(published: "1.10.0")), product: "claude-bridge")
+            verdict: .ahead(.ownBuild(published: "1.10.0")), product: "tailscode-server")
         let stageReadings =
             UpdateFixtures.readings(now: now)
             + [quiet, behind, current, owed, stranded, dirty, selfTaking, old, neverChecked, ahead]
@@ -211,7 +211,7 @@ extension SelfTest {
         let probeID = "selftest-\(UUID().uuidString)"
         let component = UpdateComponent.server(profileID: probeID)
         let probe = UpdateReadings.server(
-            profileID: probeID, title: "selftest probe", subtitle: "claude-bridge",
+            profileID: probeID, title: "selftest probe", subtitle: "tailscode-server",
             outcome: .answered(
                 ServerUpdate(
                     version: "1.4.0", remote: ServerUpdate.RemoteCheck(checked: true, ok: true),

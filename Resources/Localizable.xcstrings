@@ -2324,103 +2324,103 @@
         }
       }
     },
-    "%@ cannot keep masters. Masters need a machine running claude-bridge 1.37 or newer.": {
+    "%@ cannot keep masters. Masters need a machine running tailscode-server 1.37 or newer.": {
       "extractionState": "manual",
       "localizations": {
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ kan ikke gemme mestre. Mestre kræver en maskine, der kører claude-bridge 1.37 eller nyere."
+            "value": "%@ kan ikke gemme mestre. Mestre kræver en maskine, der kører tailscode-server 1.37 eller nyere."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ kann keine Meister behalten. Meister brauchen einen Rechner mit claude-bridge 1.37 oder neuer."
+            "value": "%@ kann keine Meister behalten. Meister brauchen einen Rechner mit tailscode-server 1.37 oder neuer."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ cannot keep masters. Masters need a machine running claude-bridge 1.37 or newer."
+            "value": "%@ cannot keep masters. Masters need a machine running tailscode-server 1.37 or newer."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ no puede guardar maestros. Los maestros necesitan un equipo con claude-bridge 1.37 o posterior."
+            "value": "%@ no puede guardar maestros. Los maestros necesitan un equipo con tailscode-server 1.37 o posterior."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ ei voi säilyttää mestareita. Mestarit vaativat koneen, jolla on claude-bridge 1.37 tai uudempi."
+            "value": "%@ ei voi säilyttää mestareita. Mestarit vaativat koneen, jolla on tailscode-server 1.37 tai uudempi."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ ne peut pas conserver de maîtres. Les maîtres nécessitent une machine qui exécute claude-bridge 1.37 ou une version plus récente."
+            "value": "%@ ne peut pas conserver de maîtres. Les maîtres nécessitent une machine qui exécute tailscode-server 1.37 ou une version plus récente."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ getur ekki geymt meistara. Meistarar þurfa vél sem keyrir claude-bridge 1.37 eða nýrri."
+            "value": "%@ getur ekki geymt meistara. Meistarar þurfa vél sem keyrir tailscode-server 1.37 eða nýrri."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ non può conservare maestri. I maestri richiedono un dispositivo con claude-bridge 1.37 o successivo."
+            "value": "%@ non può conservare maestri. I maestri richiedono un dispositivo con tailscode-server 1.37 o successivo."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ ではマスターを保存できません。マスターには claude-bridge 1.37 以降が動いているマシンが必要です。"
+            "value": "%@ ではマスターを保存できません。マスターには tailscode-server 1.37 以降が動いているマシンが必要です。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@에서는 마스터를 보관할 수 없습니다. 마스터는 claude-bridge 1.37 이상이 실행 중인 기기가 필요합니다."
+            "value": "%@에서는 마스터를 보관할 수 없습니다. 마스터는 tailscode-server 1.37 이상이 실행 중인 기기가 필요합니다."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ kan ikke beholde mestere. Mestere krever en maskin som kjører claude-bridge 1.37 eller nyere."
+            "value": "%@ kan ikke beholde mestere. Mestere krever en maskin som kjører tailscode-server 1.37 eller nyere."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ nie może przechowywać mistrzów. Mistrzowie wymagają maszyny z claude-bridge 1.37 lub nowszym."
+            "value": "%@ nie może przechowywać mistrzów. Mistrzowie wymagają maszyny z tailscode-server 1.37 lub nowszym."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ não consegue manter mestres. Mestres precisam de uma máquina com claude-bridge 1.37 ou mais recente."
+            "value": "%@ não consegue manter mestres. Mestres precisam de uma máquina com tailscode-server 1.37 ou mais recente."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ kan inte behålla mästare. Mästare kräver en dator som kör claude-bridge 1.37 eller senare."
+            "value": "%@ kan inte behålla mästare. Mästare kräver en dator som kör tailscode-server 1.37 eller senare."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 无法保存大师。大师需要运行 claude-bridge 1.37 或更新版本的机器。"
+            "value": "%@ 无法保存大师。大师需要运行 tailscode-server 1.37 或更新版本的机器。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 無法保存大師。大師需要執行 claude-bridge 1.37 或更新版本的機器。"
+            "value": "%@ 無法保存大師。大師需要執行 tailscode-server 1.37 或更新版本的機器。"
           }
         }
       }
@@ -113739,103 +113739,103 @@
         }
       }
     },
-    "Keeps this device registered with claude-bridge, which pushes turn alerts and refreshes the usage widget while the app is closed": {
+    "Keeps this device registered with tailscode-server, which pushes turn alerts and refreshes the usage widget while the app is closed": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hält dieses Gerät bei claude-bridge registriert, das Zug-Hinweise pusht und das Nutzungs-Widget aktualisiert, während die App geschlossen ist"
+            "value": "Hält dieses Gerät bei tailscode-server registriert, das Zug-Hinweise pusht und das Nutzungs-Widget aktualisiert, während die App geschlossen ist"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keeps this device registered with claude-bridge, which pushes turn alerts and refreshes the usage widget while the app is closed"
+            "value": "Keeps this device registered with tailscode-server, which pushes turn alerts and refreshes the usage widget while the app is closed"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantiene este dispositivo registrado en claude-bridge, que envía avisos de turno y actualiza el widget de uso con la app cerrada"
+            "value": "Mantiene este dispositivo registrado en tailscode-server, que envía avisos de turno y actualiza el widget de uso con la app cerrada"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Garde cet appareil enregistré auprès de claude-bridge, qui envoie les alertes de tour et actualise le widget d’usage quand l’app est fermée"
+            "value": "Garde cet appareil enregistré auprès de tailscode-server, qui envoie les alertes de tour et actualise le widget d’usage quand l’app est fermée"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantiene questo dispositivo registrato su claude-bridge, che invia gli avvisi di turno e aggiorna il widget di utilizzo con l’app chiusa"
+            "value": "Mantiene questo dispositivo registrato su tailscode-server, che invia gli avvisi di turno e aggiorna il widget di utilizzo con l’app chiusa"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このデバイスを claude-bridge に登録したままにします。App を閉じていてもターン通知を送り、使用状況ウィジェットを更新します"
+            "value": "このデバイスを tailscode-server に登録したままにします。App を閉じていてもターン通知を送り、使用状況ウィジェットを更新します"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 기기를 claude-bridge에 등록된 상태로 유지합니다. 앱이 닫혀 있어도 턴 알림을 보내고 사용량 위젯을 갱신합니다"
+            "value": "이 기기를 tailscode-server에 등록된 상태로 유지합니다. 앱이 닫혀 있어도 턴 알림을 보내고 사용량 위젯을 갱신합니다"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantém este dispositivo registrado no claude-bridge, que envia alertas de turno e atualiza o widget de uso com o app fechado"
+            "value": "Mantém este dispositivo registrado no tailscode-server, que envia alertas de turno e atualiza o widget de uso com o app fechado"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "让此设备保持在 claude-bridge 注册状态，即使 App 关闭也能推送回合提醒并刷新用量小组件"
+            "value": "让此设备保持在 tailscode-server 注册状态，即使 App 关闭也能推送回合提醒并刷新用量小组件"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "讓此裝置保持在 claude-bridge 註冊狀態，即使 App 關閉也能推播回合提醒並更新用量小工具"
+            "value": "讓此裝置保持在 tailscode-server 註冊狀態，即使 App 關閉也能推播回合提醒並更新用量小工具"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utrzymuje to urządzenie zarejestrowane w claude-bridge, który wysyła alerty o turach i odświeża widżet użycia, gdy aplikacja jest zamknięta"
+            "value": "Utrzymuje to urządzenie zarejestrowane w tailscode-server, który wysyła alerty o turach i odświeża widżet użycia, gdy aplikacja jest zamknięta"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Holder denne enhed registreret hos claude-bridge, som sender besked om ture og opdaterer forbrugswidgetten, mens appen er lukket"
+            "value": "Holder denne enhed registreret hos tailscode-server, som sender besked om ture og opdaterer forbrugswidgetten, mens appen er lukket"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pitää tämän laitteen rekisteröitynä claude-bridgeen, joka lähettää vuoro-ilmoitukset ja päivittää käyttöwidgetin, kun sovellus on suljettu"
+            "value": "Pitää tämän laitteen rekisteröitynä tailscode-serveriin, joka lähettää vuoro-ilmoitukset ja päivittää käyttöwidgetin, kun sovellus on suljettu"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Heldur þetta tæki skráð hjá claude-bridge, sem sendir tilkynningar um umferðir og uppfærir notkunargræjuna meðan appið er lokað"
+            "value": "Heldur þetta tæki skráð hjá tailscode-server, sem sendir tilkynningar um umferðir og uppfærir notkunargræjuna meðan appið er lokað"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Holder denne enheten registrert hos claude-bridge, som sender varsler om turer og oppdaterer widgeten for bruk mens appen er lukket"
+            "value": "Holder denne enheten registrert hos tailscode-server, som sender varsler om turer og oppdaterer widgeten for bruk mens appen er lukket"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Håller den här enheten registrerad hos claude-bridge, som skickar tur-notiser och uppdaterar användningswidgeten medan appen är stängd"
+            "value": "Håller den här enheten registrerad hos tailscode-server, som skickar tur-notiser och uppdaterar användningswidgeten medan appen är stängd"
           }
         }
       }
@@ -140019,103 +140019,103 @@
         }
       }
     },
-    "Something is listening on %@, but it isn't an agent this app knows. opencode serves 4096, claude-bridge 4098, omp-bridge 4099.": {
+    "Something is listening on %@, but it isn't an agent this app knows. opencode serves 4096, tailscode-server 4098, omp-bridge 4099.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Something is listening on %@, but it isn't an agent this app knows. opencode serves 4096, claude-bridge 4098, omp-bridge 4099."
+            "value": "Something is listening on %@, but it isn't an agent this app knows. opencode serves 4096, tailscode-server 4098, omp-bridge 4099."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf %@ lauscht etwas, aber es ist kein Agent, den diese App kennt. opencode läuft auf Port 4096, claude-bridge auf 4098, omp-bridge auf 4099."
+            "value": "Auf %@ lauscht etwas, aber es ist kein Agent, den diese App kennt. opencode läuft auf Port 4096, tailscode-server auf 4098, omp-bridge auf 4099."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Algo escucha en %@, pero no es un agente que esta app conozca. opencode usa el puerto 4096, claude-bridge el 4098 y omp-bridge el 4099."
+            "value": "Algo escucha en %@, pero no es un agente que esta app conozca. opencode usa el puerto 4096, tailscode-server el 4098 y omp-bridge el 4099."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quelque chose écoute sur %@, mais ce n’est pas un agent que cette app connaît. opencode expose le port 4096, claude-bridge le 4098, omp-bridge le 4099."
+            "value": "Quelque chose écoute sur %@, mais ce n’est pas un agent que cette app connaît. opencode expose le port 4096, tailscode-server le 4098, omp-bridge le 4099."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qualcosa è in ascolto su %@, ma non è un agente che questa app conosca. opencode usa la porta 4096, claude-bridge la 4098, omp-bridge la 4099."
+            "value": "Qualcosa è in ascolto su %@, ma non è un agente che questa app conosca. opencode usa la porta 4096, tailscode-server la 4098, omp-bridge la 4099."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ で何かが待ち受けていますが、このアプリが知っているエージェントではありません。opencode はポート 4096、claude-bridge は 4098、omp-bridge は 4099 を使います。"
+            "value": "%@ で何かが待ち受けていますが、このアプリが知っているエージェントではありません。opencode はポート 4096、tailscode-server は 4098、omp-bridge は 4099 を使います。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@에서 무언가 대기 중이지만 이 앱이 아는 에이전트가 아닙니다. opencode는 4096, claude-bridge는 4098, omp-bridge는 4099 포트를 사용합니다."
+            "value": "%@에서 무언가 대기 중이지만 이 앱이 아는 에이전트가 아닙니다. opencode는 4096, tailscode-server는 4098, omp-bridge는 4099 포트를 사용합니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Algo está escutando em %@, mas não é um agente que este app conheça. O opencode serve na porta 4096; o claude-bridge, na 4098; o omp-bridge, na 4099."
+            "value": "Algo está escutando em %@, mas não é um agente que este app conheça. O opencode serve na porta 4096; o tailscode-server, na 4098; o omp-bridge, na 4099."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 上有程序在监听，但它不是这个应用认识的智能体。opencode 使用 4096 端口，claude-bridge 使用 4098，omp-bridge 使用 4099。"
+            "value": "%@ 上有程序在监听，但它不是这个应用认识的智能体。opencode 使用 4096 端口，tailscode-server 使用 4098，omp-bridge 使用 4099。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 上有東西在監聽，但不是這個 App 認識的代理。opencode 使用 4096 連接埠，claude-bridge 使用 4098，omp-bridge 使用 4099。"
+            "value": "%@ 上有東西在監聽，但不是這個 App 認識的代理。opencode 使用 4096 連接埠，tailscode-server 使用 4098，omp-bridge 使用 4099。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Coś nasłuchuje na %@, ale to nie jest agent znany tej aplikacji. opencode działa na porcie 4096, claude-bridge na 4098, omp-bridge na 4099."
+            "value": "Coś nasłuchuje na %@, ale to nie jest agent znany tej aplikacji. opencode działa na porcie 4096, tailscode-server na 4098, omp-bridge na 4099."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noget lytter på %@, men det er ikke en agent, som denne app kender. opencode kører på port 4096, claude-bridge på port 4098 og omp-bridge på port 4099."
+            "value": "Noget lytter på %@, men det er ikke en agent, som denne app kender. opencode kører på port 4096, tailscode-server på port 4098 og omp-bridge på port 4099."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Osoitteessa %@ kuuntelee jokin, mutta se ei ole tämän sovelluksen tuntema agentti. opencode käyttää porttia 4096, claude-bridge porttia 4098 ja omp-bridge porttia 4099."
+            "value": "Osoitteessa %@ kuuntelee jokin, mutta se ei ole tämän sovelluksen tuntema agentti. opencode käyttää porttia 4096, tailscode-server porttia 4098 ja omp-bridge porttia 4099."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eitthvað hlustar á %@, en það er ekki agent sem þetta forrit þekkir. opencode notar gátt 4096, claude-bridge 4098 og omp-bridge 4099."
+            "value": "Eitthvað hlustar á %@, en það er ekki agent sem þetta forrit þekkir. opencode notar gátt 4096, tailscode-server 4098 og omp-bridge 4099."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noe lytter på %@, men det er ikke en agent appen kjenner. opencode svarer på 4096, claude-bridge på 4098, omp-bridge på 4099."
+            "value": "Noe lytter på %@, men det er ikke en agent appen kjenner. opencode svarer på 4096, tailscode-server på 4098, omp-bridge på 4099."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Något lyssnar på %@, men det är inte en agent som appen känner till. opencode använder port 4096, claude-bridge port 4098 och omp-bridge port 4099."
+            "value": "Något lyssnar på %@, men det är inte en agent som appen känner till. opencode använder port 4096, tailscode-server port 4098 och omp-bridge port 4099."
           }
         }
       }
@@ -140625,103 +140625,103 @@
         }
       }
     },
-    "Start claude-bridge": {
+    "Start tailscode-server": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge starten"
+            "value": "tailscode-server starten"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start claude-bridge"
+            "value": "Start tailscode-server"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar claude-bridge"
+            "value": "Iniciar tailscode-server"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Démarrer claude-bridge"
+            "value": "Démarrer tailscode-server"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avvia claude-bridge"
+            "value": "Avvia tailscode-server"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge を起動"
+            "value": "tailscode-server を起動"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge 시작"
+            "value": "tailscode-server 시작"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar o claude-bridge"
+            "value": "Iniciar o tailscode-server"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "启动 claude-bridge"
+            "value": "启动 tailscode-server"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "啟動 claude-bridge"
+            "value": "啟動 tailscode-server"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uruchom claude-bridge"
+            "value": "Uruchom tailscode-server"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start claude-bridge"
+            "value": "Start tailscode-server"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Käynnistä claude-bridge"
+            "value": "Käynnistä tailscode-server"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Byrja claude-bridge"
+            "value": "Byrja tailscode-server"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start claude-bridge"
+            "value": "Start tailscode-server"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starta claude-bridge"
+            "value": "Starta tailscode-server"
           }
         }
       }
@@ -149513,103 +149513,103 @@
         }
       }
     },
-    "The port is open and something is on it, yet it didn't respond as a known agent. Check the port — 4096 opencode, 4098 claude-bridge, 4099 omp-bridge.": {
+    "The port is open and something is on it, yet it didn't respond as a known agent. Check the port — 4096 opencode, 4098 tailscode-server, 4099 omp-bridge.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The port is open and something is on it, yet it didn't respond as a known agent. Check the port — 4096 opencode, 4098 claude-bridge, 4099 omp-bridge."
+            "value": "The port is open and something is on it, yet it didn't respond as a known agent. Check the port — 4096 opencode, 4098 tailscode-server, 4099 omp-bridge."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Port ist offen und etwas liegt darauf, doch es hat nicht als bekannter Agent geantwortet. Prüfe den Port – 4096 opencode, 4098 claude-bridge, 4099 omp-bridge."
+            "value": "Der Port ist offen und etwas liegt darauf, doch es hat nicht als bekannter Agent geantwortet. Prüfe den Port – 4096 opencode, 4098 tailscode-server, 4099 omp-bridge."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El puerto está abierto y hay algo en él, pero no respondió como un agente conocido. Comprueba el puerto: 4096 opencode, 4098 claude-bridge, 4099 omp-bridge."
+            "value": "El puerto está abierto y hay algo en él, pero no respondió como un agente conocido. Comprueba el puerto: 4096 opencode, 4098 tailscode-server, 4099 omp-bridge."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le port est ouvert et quelque chose s’y trouve, mais il n’a pas répondu comme un agent connu. Vérifiez le port — 4096 opencode, 4098 claude-bridge, 4099 omp-bridge."
+            "value": "Le port est ouvert et quelque chose s’y trouve, mais il n’a pas répondu comme un agent connu. Vérifiez le port — 4096 opencode, 4098 tailscode-server, 4099 omp-bridge."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La porta è aperta e c’è qualcosa in ascolto, ma non ha risposto come un agente conosciuto. Controlla la porta — 4096 opencode, 4098 claude-bridge, 4099 omp-bridge."
+            "value": "La porta è aperta e c’è qualcosa in ascolto, ma non ha risposto come un agente conosciuto. Controlla la porta — 4096 opencode, 4098 tailscode-server, 4099 omp-bridge."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ポートは開いていて何かが動いていますが、既知のエージェントとしての応答ではありませんでした。ポートを確認してください。4096 が opencode、4098 が claude-bridge、4099 が omp-bridge です。"
+            "value": "ポートは開いていて何かが動いていますが、既知のエージェントとしての応答ではありませんでした。ポートを確認してください。4096 が opencode、4098 が tailscode-server、4099 が omp-bridge です。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "포트가 열려 있고 무언가 사용 중이지만, 알려진 에이전트로 응답하지는 않았습니다. 포트를 확인하세요 — 4096 opencode, 4098 claude-bridge, 4099 omp-bridge."
+            "value": "포트가 열려 있고 무언가 사용 중이지만, 알려진 에이전트로 응답하지는 않았습니다. 포트를 확인하세요 — 4096 opencode, 4098 tailscode-server, 4099 omp-bridge."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A porta está aberta e há algo nela, mas não respondeu como um agente conhecido. Verifique a porta — 4096 opencode, 4098 claude-bridge, 4099 omp-bridge."
+            "value": "A porta está aberta e há algo nela, mas não respondeu como um agente conhecido. Verifique a porta — 4096 opencode, 4098 tailscode-server, 4099 omp-bridge."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "端口是开放的，上面也有程序，但它没有以已知智能体的方式响应。请检查端口 — 4096 opencode，4098 claude-bridge，4099 omp-bridge。"
+            "value": "端口是开放的，上面也有程序，但它没有以已知智能体的方式响应。请检查端口 — 4096 opencode，4098 tailscode-server，4099 omp-bridge。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "連接埠是開的，上面也有東西，但它的回應不像已知的代理。請檢查連接埠 — 4096 opencode，4098 claude-bridge，4099 omp-bridge。"
+            "value": "連接埠是開的，上面也有東西，但它的回應不像已知的代理。請檢查連接埠 — 4096 opencode，4098 tailscode-server，4099 omp-bridge。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Port jest otwarty i coś na nim jest, ale nie odpowiedziało jak znany agent. Sprawdź port — 4096 opencode, 4098 claude-bridge, 4099 omp-bridge."
+            "value": "Port jest otwarty i coś na nim jest, ale nie odpowiedziało jak znany agent. Sprawdź port — 4096 opencode, 4098 tailscode-server, 4099 omp-bridge."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Porten er åben, og noget kører på den, men den svarede ikke som en kendt agent. Tjek porten – 4096 opencode, 4098 claude-bridge, 4099 omp-bridge."
+            "value": "Porten er åben, og noget kører på den, men den svarede ikke som en kendt agent. Tjek porten – 4096 opencode, 4098 tailscode-server, 4099 omp-bridge."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Portti on auki ja siellä on jotain, mutta se ei vastannut tunnettuna agenttina. Tarkista portti – 4096 opencode, 4098 claude-bridge, 4099 omp-bridge."
+            "value": "Portti on auki ja siellä on jotain, mutta se ei vastannut tunnettuna agenttina. Tarkista portti – 4096 opencode, 4098 tailscode-server, 4099 omp-bridge."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gáttin er opin og eitthvað er á henni, en það svaraði ekki sem þekktur agent. Athugaðu gáttina – 4096 opencode, 4098 claude-bridge, 4099 omp-bridge."
+            "value": "Gáttin er opin og eitthvað er á henni, en það svaraði ekki sem þekktur agent. Athugaðu gáttina – 4096 opencode, 4098 tailscode-server, 4099 omp-bridge."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Porten er åpen og noe kjører på den, men det svarte ikke som en kjent agent. Sjekk porten: 4096 opencode, 4098 claude-bridge, 4099 omp-bridge."
+            "value": "Porten er åpen og noe kjører på den, men det svarte ikke som en kjent agent. Sjekk porten: 4096 opencode, 4098 tailscode-server, 4099 omp-bridge."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Porten är öppen och något lyssnar på den, men det svarade inte som en känd agent. Kontrollera porten: 4096 opencode, 4098 claude-bridge, 4099 omp-bridge."
+            "value": "Porten är öppen och något lyssnar på den, men det svarade inte som en känd agent. Kontrollera porten: 4096 opencode, 4098 tailscode-server, 4099 omp-bridge."
           }
         }
       }
@@ -172440,103 +172440,103 @@
         }
       }
     },
-    "Your own Claude subscription, through claude-bridge.": {
+    "Your own Claude subscription, through tailscode-server.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your own Claude subscription, through claude-bridge."
+            "value": "Your own Claude subscription, through tailscode-server."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein eigenes Claude-Abo, über claude-bridge."
+            "value": "Dein eigenes Claude-Abo, über tailscode-server."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu propia suscripción de Claude, a través de claude-bridge."
+            "value": "Tu propia suscripción de Claude, a través de tailscode-server."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre propre abonnement Claude, via claude-bridge."
+            "value": "Votre propre abonnement Claude, via tailscode-server."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il tuo abbonamento Claude, tramite claude-bridge."
+            "value": "Il tuo abbonamento Claude, tramite tailscode-server."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge 経由で、あなた自身の Claude サブスクリプションを使います。"
+            "value": "tailscode-server 経由で、あなた自身の Claude サブスクリプションを使います。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "당신의 Claude 구독을 claude-bridge를 통해 사용합니다."
+            "value": "당신의 Claude 구독을 tailscode-server를 통해 사용합니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sua própria assinatura do Claude, via claude-bridge."
+            "value": "Sua própria assinatura do Claude, via tailscode-server."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "通过 claude-bridge 使用你自己的 Claude 订阅。"
+            "value": "通过 tailscode-server 使用你自己的 Claude 订阅。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你自己的 Claude 訂閱，透過 claude-bridge。"
+            "value": "你自己的 Claude 訂閱，透過 tailscode-server。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Twoja własna subskrypcja Claude, przez claude-bridge."
+            "value": "Twoja własna subskrypcja Claude, przez tailscode-server."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dit eget Claude-abonnement, via claude-bridge."
+            "value": "Dit eget Claude-abonnement, via tailscode-server."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oma Claude-tilauksesi, claude-bridgen kautta."
+            "value": "Oma Claude-tilauksesi, tailscode-serverin kautta."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Þín eigin Claude-áskrift, í gegnum claude-bridge."
+            "value": "Þín eigin Claude-áskrift, í gegnum tailscode-server."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ditt eget Claude-abonnement, via claude-bridge."
+            "value": "Ditt eget Claude-abonnement, via tailscode-server."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Din egen Claude-prenumeration, via claude-bridge."
+            "value": "Din egen Claude-prenumeration, via tailscode-server."
           }
         }
       }
@@ -173049,305 +173049,305 @@
         }
       }
     },
-    "claude-bridge always needs a password — the one in the command above.": {
+    "tailscode-server always needs a password — the one in the command above.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge always needs a password — the one in the command above."
+            "value": "tailscode-server always needs a password — the one in the command above."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge braucht immer ein Passwort – das aus dem Befehl oben."
+            "value": "tailscode-server braucht immer ein Passwort – das aus dem Befehl oben."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge siempre necesita una contraseña: la del comando de arriba."
+            "value": "tailscode-server siempre necesita una contraseña: la del comando de arriba."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge exige toujours un mot de passe — celui de la commande ci-dessus."
+            "value": "tailscode-server exige toujours un mot de passe — celui de la commande ci-dessus."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge richiede sempre una password — quella nel comando qui sopra."
+            "value": "tailscode-server richiede sempre una password — quella nel comando qui sopra."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge には必ずパスワードが必要です。上のコマンドで指定したものです。"
+            "value": "tailscode-server には必ずパスワードが必要です。上のコマンドで指定したものです。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge에는 항상 암호가 필요합니다 — 위 명령에 있는 그 암호입니다."
+            "value": "tailscode-server에는 항상 암호가 필요합니다 — 위 명령에 있는 그 암호입니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O claude-bridge sempre precisa de uma senha — a do comando acima."
+            "value": "O tailscode-server sempre precisa de uma senha — a do comando acima."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge 始终需要密码 — 就是上面命令中的那个。"
+            "value": "tailscode-server 始终需要密码 — 就是上面命令中的那个。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge 一律需要密碼 — 就是上面命令中的那一組。"
+            "value": "tailscode-server 一律需要密碼 — 就是上面命令中的那一組。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge zawsze wymaga hasła — tego z polecenia powyżej."
+            "value": "tailscode-server zawsze wymaga hasła — tego z polecenia powyżej."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge kræver altid en adgangskode – den fra kommandoen ovenfor."
+            "value": "tailscode-server kræver altid en adgangskode – den fra kommandoen ovenfor."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge tarvitsee aina salasanan: sen, joka on yllä olevassa komennossa."
+            "value": "tailscode-server tarvitsee aina salasanan: sen, joka on yllä olevassa komennossa."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge þarf alltaf lykilorð – það sem er í skipuninni hér fyrir ofan."
+            "value": "tailscode-server þarf alltaf lykilorð – það sem er í skipuninni hér fyrir ofan."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge krever alltid et passord – det i kommandoen over."
+            "value": "tailscode-server krever alltid et passord – det i kommandoen over."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge behöver alltid ett lösenord – det i kommandot ovan."
+            "value": "tailscode-server behöver alltid ett lösenord – det i kommandot ovan."
           }
         }
       }
     },
-    "claude-bridge fronts your logged-in Claude Code CLI. Build it once, then run it with a password.": {
+    "tailscode-server fronts your logged-in Claude Code CLI. Build it once, then run it with a password.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge stellt deine angemeldete Claude-Code-CLI bereit. Einmal bauen, dann mit einem Passwort starten."
+            "value": "tailscode-server stellt deine angemeldete Claude-Code-CLI bereit. Einmal bauen, dann mit einem Passwort starten."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge fronts your logged-in Claude Code CLI. Build it once, then run it with a password."
+            "value": "tailscode-server fronts your logged-in Claude Code CLI. Build it once, then run it with a password."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge expone tu CLI de Claude Code ya autenticada. Compílalo una vez y luego ejecútalo con una contraseña."
+            "value": "tailscode-server expone tu CLI de Claude Code ya autenticada. Compílalo una vez y luego ejecútalo con una contraseña."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge expose votre CLI Claude Code déjà connectée. Compilez-le une fois, puis lancez-le avec un mot de passe."
+            "value": "tailscode-server expose votre CLI Claude Code déjà connectée. Compilez-le une fois, puis lancez-le avec un mot de passe."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge espone la tua CLI di Claude Code già autenticata. Compilalo una volta, poi eseguilo con una password."
+            "value": "tailscode-server espone la tua CLI di Claude Code già autenticata. Compilalo una volta, poi eseguilo con una password."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge はログイン済みの Claude Code CLI の前段になります。一度ビルドし、パスワードを付けて実行してください。"
+            "value": "tailscode-server はログイン済みの Claude Code CLI の前段になります。一度ビルドし、パスワードを付けて実行してください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge는 로그인된 Claude Code CLI 앞단 역할을 합니다. 한 번 빌드한 뒤 암호를 지정해 실행하세요."
+            "value": "tailscode-server는 로그인된 Claude Code CLI 앞단 역할을 합니다. 한 번 빌드한 뒤 암호를 지정해 실행하세요."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O claude-bridge expõe sua CLI do Claude Code já autenticada. Compile uma vez e depois rode com uma senha."
+            "value": "O tailscode-server expõe sua CLI do Claude Code já autenticada. Compile uma vez e depois rode com uma senha."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge 位于你已登录的 Claude Code CLI 之前。构建一次，然后带密码运行。"
+            "value": "tailscode-server 位于你已登录的 Claude Code CLI 之前。构建一次，然后带密码运行。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge 位於你已登入的 Claude Code CLI 之前。建置一次，然後帶密碼執行。"
+            "value": "tailscode-server 位於你已登入的 Claude Code CLI 之前。建置一次，然後帶密碼執行。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge udostępnia twoje zalogowane CLI Claude Code. Zbuduj je raz, a potem uruchamiaj z hasłem."
+            "value": "tailscode-server udostępnia twoje zalogowane CLI Claude Code. Zbuduj je raz, a potem uruchamiaj z hasłem."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge stiller din indloggede Claude Code CLI til rådighed. Build den én gang, og start den derefter med en adgangskode."
+            "value": "tailscode-server stiller din indloggede Claude Code CLI til rådighed. Build den én gang, og start den derefter med en adgangskode."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge välittää kirjautuneen Claude Code CLI:n. Koosta se kerran ja käynnistä sitten salasanalla."
+            "value": "tailscode-server välittää kirjautuneen Claude Code CLI:n. Koosta se kerran ja käynnistä sitten salasanalla."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge sér um innskráða Claude Code skipanalínuna þína. Byggðu það einu sinni og keyrðu það síðan með lykilorði."
+            "value": "tailscode-server sér um innskráða Claude Code skipanalínuna þína. Byggðu það einu sinni og keyrðu það síðan með lykilorði."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge gir tilgang til den innloggede Claude Code-CLI-en din. Bygg den én gang, og kjør den deretter med et passord."
+            "value": "tailscode-server gir tilgang til den innloggede Claude Code-CLI-en din. Bygg den én gang, og kjør den deretter med et passord."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge ger åtkomst till din inloggade Claude Code CLI. Bygg den en gång och starta den sedan med ett lösenord."
+            "value": "tailscode-server ger åtkomst till din inloggade Claude Code CLI. Bygg den en gång och starta den sedan med ett lösenord."
           }
         }
       }
     },
-    "claude-bridge on GitHub": {
+    "tailscode-server on GitHub": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge auf GitHub"
+            "value": "tailscode-server auf GitHub"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge on GitHub"
+            "value": "tailscode-server on GitHub"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge en GitHub"
+            "value": "tailscode-server en GitHub"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge sur GitHub"
+            "value": "tailscode-server sur GitHub"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge su GitHub"
+            "value": "tailscode-server su GitHub"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "GitHub の claude-bridge"
+            "value": "GitHub の tailscode-server"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "GitHub의 claude-bridge"
+            "value": "GitHub의 tailscode-server"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge no GitHub"
+            "value": "tailscode-server no GitHub"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "GitHub 上的 claude-bridge"
+            "value": "GitHub 上的 tailscode-server"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "GitHub 上的 claude-bridge"
+            "value": "GitHub 上的 tailscode-server"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge na GitHubie"
+            "value": "tailscode-server na GitHubie"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge på GitHub"
+            "value": "tailscode-server på GitHub"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge GitHubissa"
+            "value": "tailscode-server GitHubissa"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge á GitHub"
+            "value": "tailscode-server á GitHub"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge på GitHub"
+            "value": "tailscode-server på GitHub"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge på GitHub"
+            "value": "tailscode-server på GitHub"
           }
         }
       }
@@ -379543,103 +379543,103 @@
         }
       }
     },
-    "The Mac didn't open System Settings. Open Privacy & Security → Full Disk Access on it and add claude-bridge.": {
+    "The Mac didn't open System Settings. Open Privacy & Security → Full Disk Access on it and add tailscode-server.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Mac hat die Systemeinstellungen nicht geöffnet. Öffne dort Datenschutz & Sicherheit → Festplattenvollzugriff und füge claude-bridge hinzu."
+            "value": "Der Mac hat die Systemeinstellungen nicht geöffnet. Öffne dort Datenschutz & Sicherheit → Festplattenvollzugriff und füge tailscode-server hinzu."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Mac didn't open System Settings. Open Privacy & Security → Full Disk Access on it and add claude-bridge."
+            "value": "The Mac didn't open System Settings. Open Privacy & Security → Full Disk Access on it and add tailscode-server."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El Mac no abrió Ajustes del Sistema. Ábrelos ahí en Privacidad y seguridad → Acceso total al disco y añade claude-bridge."
+            "value": "El Mac no abrió Ajustes del Sistema. Ábrelos ahí en Privacidad y seguridad → Acceso total al disco y añade tailscode-server."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le Mac n'a pas ouvert Réglages Système. Ouvrez-le sur Confidentialité et sécurité → Accès complet au disque et ajoutez claude-bridge."
+            "value": "Le Mac n'a pas ouvert Réglages Système. Ouvrez-le sur Confidentialité et sécurité → Accès complet au disque et ajoutez tailscode-server."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il Mac non ha aperto Impostazioni di Sistema. Aprile lì su Privacy e sicurezza → Accesso completo al disco e aggiungi claude-bridge."
+            "value": "Il Mac non ha aperto Impostazioni di Sistema. Aprile lì su Privacy e sicurezza → Accesso completo al disco e aggiungi tailscode-server."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Macがシステム設定を開きませんでした。Mac上でプライバシーとセキュリティ → フルディスクアクセスを開き、claude-bridgeを追加してください。"
+            "value": "Macがシステム設定を開きませんでした。Mac上でプライバシーとセキュリティ → フルディスクアクセスを開き、tailscode-serverを追加してください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac가 시스템 설정을 열지 못했습니다. Mac에서 개인정보 보호 및 보안 → 전체 디스크 접근 권한을 열고 claude-bridge를 추가하세요."
+            "value": "Mac가 시스템 설정을 열지 못했습니다. Mac에서 개인정보 보호 및 보안 → 전체 디스크 접근 권한을 열고 tailscode-server를 추가하세요."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Mac não abriu os Ajustes do Sistema. Abra-os nele em Privacidade e segurança → Acesso Total ao Disco e adicione o claude-bridge."
+            "value": "O Mac não abriu os Ajustes do Sistema. Abra-os nele em Privacidade e segurança → Acesso Total ao Disco e adicione o tailscode-server."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac 没有打开系统设置。在 Mac 上打开隐私与安全性 → 完全磁盘访问权限，然后添加 claude-bridge。"
+            "value": "Mac 没有打开系统设置。在 Mac 上打开隐私与安全性 → 完全磁盘访问权限，然后添加 tailscode-server。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac 沒有打開系統設定。在 Mac 上打開隱私權與安全性 → 完整磁碟取用權，然後加入 claude-bridge。"
+            "value": "Mac 沒有打開系統設定。在 Mac 上打開隱私權與安全性 → 完整磁碟取用權，然後加入 tailscode-server。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac nie otworzył Ustawień systemowych. Otwórz na nim Prywatność i bezpieczeństwo → Pełny dostęp do dysku i dodaj claude-bridge."
+            "value": "Mac nie otworzył Ustawień systemowych. Otwórz na nim Prywatność i bezpieczeństwo → Pełny dostęp do dysku i dodaj tailscode-server."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac'en åbnede ikke Systemindstillinger. Åbn Fortrolighed og sikkerhed → Fuld diskadgang på den, og tilføj claude-bridge."
+            "value": "Mac'en åbnede ikke Systemindstillinger. Åbn Fortrolighed og sikkerhed → Fuld diskadgang på den, og tilføj tailscode-server."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac ei avannut Järjestelmäasetuksia. Avaa siinä Tietosuoja ja turvallisuus → Täysi levyn käyttöoikeus ja lisää claude-bridge."
+            "value": "Mac ei avannut Järjestelmäasetuksia. Avaa siinä Tietosuoja ja turvallisuus → Täysi levyn käyttöoikeus ja lisää tailscode-server."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac-tölvan opnaði ekki Kerfisstillingar. Opnaðu Friðhelgi og öryggi → Fullur aðgangur að diski á henni og bættu við claude-bridge."
+            "value": "Mac-tölvan opnaði ekki Kerfisstillingar. Opnaðu Friðhelgi og öryggi → Fullur aðgangur að diski á henni og bættu við tailscode-server."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac-en åpnet ikke Systeminnstillinger. Åpne Personvern og sikkerhet → Full diskstilgang på den, og legg til claude-bridge."
+            "value": "Mac-en åpnet ikke Systeminnstillinger. Åpne Personvern og sikkerhet → Full diskstilgang på den, og legg til tailscode-server."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac:en öppnade inte Systeminställningar. Öppna Integritet och säkerhet → Full diskåtkomst på den och lägg till claude-bridge."
+            "value": "Mac:en öppnade inte Systeminställningar. Öppna Integritet och säkerhet → Full diskåtkomst på den och lägg till tailscode-server."
           }
         }
       }
@@ -630465,103 +630465,103 @@
         }
       }
     },
-    "Keeps this device registered with claude-bridge, which pushes turn alerts and refreshes the usage widget while the app is closed.": {
+    "Keeps this device registered with tailscode-server, which pushes turn alerts and refreshes the usage widget while the app is closed.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keeps this device registered with claude-bridge, which pushes turn alerts and refreshes the usage widget while the app is closed."
+            "value": "Keeps this device registered with tailscode-server, which pushes turn alerts and refreshes the usage widget while the app is closed."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hält dieses Gerät bei claude-bridge registriert, das Hinweise zu Zügen sendet und das Nutzungs-Widget aktualisiert, während die App geschlossen ist."
+            "value": "Hält dieses Gerät bei tailscode-server registriert, das Hinweise zu Zügen sendet und das Nutzungs-Widget aktualisiert, während die App geschlossen ist."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantiene este dispositivo registrado en claude-bridge, que envía avisos de cada turno y actualiza el widget de uso mientras la app está cerrada."
+            "value": "Mantiene este dispositivo registrado en tailscode-server, que envía avisos de cada turno y actualiza el widget de uso mientras la app está cerrada."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maintient cet appareil enregistré auprès de claude-bridge, qui envoie les alertes de tour et actualise le widget d’usage pendant que l’app est fermée."
+            "value": "Maintient cet appareil enregistré auprès de tailscode-server, qui envoie les alertes de tour et actualise le widget d’usage pendant que l’app est fermée."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantiene questo dispositivo registrato presso claude-bridge, che invia gli avvisi di turno e aggiorna il widget di utilizzo mentre l’app è chiusa."
+            "value": "Mantiene questo dispositivo registrato presso tailscode-server, che invia gli avvisi di turno e aggiorna il widget di utilizzo mentre l’app è chiusa."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このデバイスを claude-bridge に登録したままにします。App を閉じていても、ターンの通知を送り、使用状況ウィジェットを更新します。"
+            "value": "このデバイスを tailscode-server に登録したままにします。App を閉じていても、ターンの通知を送り、使用状況ウィジェットを更新します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 기기를 claude-bridge에 등록된 상태로 유지합니다. 앱이 닫혀 있어도 턴 알림을 보내고 사용량 위젯을 갱신합니다."
+            "value": "이 기기를 tailscode-server에 등록된 상태로 유지합니다. 앱이 닫혀 있어도 턴 알림을 보내고 사용량 위젯을 갱신합니다."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utrzymuje to urządzenie zarejestrowane w claude-bridge, który wysyła alerty o turach i odświeża widżet użycia, gdy aplikacja jest zamknięta."
+            "value": "Utrzymuje to urządzenie zarejestrowane w tailscode-server, który wysyła alerty o turach i odświeża widżet użycia, gdy aplikacja jest zamknięta."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantém este dispositivo registrado no claude-bridge, que envia alertas de turno e atualiza o widget de uso enquanto o app está fechado."
+            "value": "Mantém este dispositivo registrado no tailscode-server, que envia alertas de turno e atualiza o widget de uso enquanto o app está fechado."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "让此设备保持在 claude-bridge 注册状态，即使 App 关闭也能推送回合提醒并刷新用量小组件。"
+            "value": "让此设备保持在 tailscode-server 注册状态，即使 App 关闭也能推送回合提醒并刷新用量小组件。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "讓此裝置保持在 claude-bridge 註冊狀態，即使 App 關閉也能推播回合提醒並更新用量小工具。"
+            "value": "讓此裝置保持在 tailscode-server 註冊狀態，即使 App 關閉也能推播回合提醒並更新用量小工具。"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Holder denne enhed registreret hos claude-bridge, som sender besked om ture og opdaterer forbrugswidgetten, mens appen er lukket."
+            "value": "Holder denne enhed registreret hos tailscode-server, som sender besked om ture og opdaterer forbrugswidgetten, mens appen er lukket."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pitää tämän laitteen rekisteröitynä claude-bridgeen, joka lähettää vuorohälytykset ja päivittää käyttöwidgetin, kun sovellus on suljettu."
+            "value": "Pitää tämän laitteen rekisteröitynä tailscode-serveriin, joka lähettää vuorohälytykset ja päivittää käyttöwidgetin, kun sovellus on suljettu."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Heldur þetta tæki skráð hjá claude-bridge, sem sendir tilkynningar um umferðir og endurnýjar notkunargræjuna meðan appið er lokað."
+            "value": "Heldur þetta tæki skráð hjá tailscode-server, sem sendir tilkynningar um umferðir og endurnýjar notkunargræjuna meðan appið er lokað."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Holder denne enheten registrert hos claude-bridge, som sender varsler om turer og oppdaterer bruks-widgeten mens appen er lukket."
+            "value": "Holder denne enheten registrert hos tailscode-server, som sender varsler om turer og oppdaterer bruks-widgeten mens appen er lukket."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Håller den här enheten registrerad hos claude-bridge, som skickar tur-notiser och uppdaterar användningswidgeten medan appen är stängd."
+            "value": "Håller den här enheten registrerad hos tailscode-server, som skickar tur-notiser och uppdaterar användningswidgeten medan appen är stängd."
           }
         }
       }
@@ -646322,204 +646322,204 @@
         }
       }
     },
-    "A card also appears for chats working while Tailscode is open, up to four at once, and — from claude-bridge — for turns sent from a desktop, a queue or a schedule while the phone is locked. Muted chats never get one.": {
+    "A card also appears for chats working while Tailscode is open, up to four at once, and — from tailscode-server — for turns sent from a desktop, a queue or a schedule while the phone is locked. Muted chats never get one.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A card also appears for chats working while Tailscode is open, up to four at once, and — from claude-bridge — for turns sent from a desktop, a queue or a schedule while the phone is locked. Muted chats never get one."
+            "value": "A card also appears for chats working while Tailscode is open, up to four at once, and — from tailscode-server — for turns sent from a desktop, a queue or a schedule while the phone is locked. Muted chats never get one."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Karte erscheint auch für Chats, die bei geöffnetem Tailscode arbeiten, bis zu vier gleichzeitig, und — von claude-bridge — für Züge, die vom Desktop, aus einer Warteschlange oder einem Zeitplan gesendet werden, während das iPhone gesperrt ist. Stummgeschaltete Chats erhalten nie eine."
+            "value": "Eine Karte erscheint auch für Chats, die bei geöffnetem Tailscode arbeiten, bis zu vier gleichzeitig, und — von tailscode-server — für Züge, die vom Desktop, aus einer Warteschlange oder einem Zeitplan gesendet werden, während das iPhone gesperrt ist. Stummgeschaltete Chats erhalten nie eine."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "También aparece una tarjeta para los chats que trabajan mientras Tailscode está abierto, hasta cuatro a la vez, y —desde claude-bridge— para los turnos enviados desde un escritorio, una cola o una programación mientras el teléfono está bloqueado. Los chats silenciados nunca tienen una."
+            "value": "También aparece una tarjeta para los chats que trabajan mientras Tailscode está abierto, hasta cuatro a la vez, y —desde tailscode-server— para los turnos enviados desde un escritorio, una cola o una programación mientras el teléfono está bloqueado. Los chats silenciados nunca tienen una."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une carte apparaît aussi pour les conversations qui travaillent pendant que Tailscode est ouvert, jusqu’à quatre à la fois, et — depuis claude-bridge — pour les tours envoyés depuis un ordinateur, une file d’attente ou une planification pendant que le téléphone est verrouillé. Les conversations en sourdine n’en reçoivent jamais."
+            "value": "Une carte apparaît aussi pour les conversations qui travaillent pendant que Tailscode est ouvert, jusqu’à quatre à la fois, et — depuis tailscode-server — pour les tours envoyés depuis un ordinateur, une file d’attente ou une planification pendant que le téléphone est verrouillé. Les conversations en sourdine n’en reçoivent jamais."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una scheda compare anche per le chat che lavorano mentre Tailscode è aperto, fino a quattro alla volta, e — da claude-bridge — per i turni inviati da un desktop, una coda o una pianificazione mentre il telefono è bloccato. Le chat silenziate non ne ricevono mai una."
+            "value": "Una scheda compare anche per le chat che lavorano mentre Tailscode è aperto, fino a quattro alla volta, e — da tailscode-server — per i turni inviati da un desktop, una coda o una pianificazione mentre il telefono è bloccato. Le chat silenziate non ne ricevono mai una."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode を開いている間に作業中のチャットにもカードが表示され、同時に最大4件までです。claude-bridge からは、電話がロックされている間にデスクトップ、キュー、スケジュールから送られたターンにも表示されます。通知をオフにしたチャットには表示されません。"
+            "value": "Tailscode を開いている間に作業中のチャットにもカードが表示され、同時に最大4件までです。tailscode-server からは、電話がロックされている間にデスクトップ、キュー、スケジュールから送られたターンにも表示されます。通知をオフにしたチャットには表示されません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode를 열어 둔 동안 작업 중인 채팅에도 카드가 최대 4개까지 표시되며, claude-bridge에서 보낸 턴은 휴대폰이 잠겨 있는 동안 데스크톱, 대기열 또는 예약에서 보낸 것도 표시됩니다. 알림을 끈 채팅에는 카드가 표시되지 않습니다."
+            "value": "Tailscode를 열어 둔 동안 작업 중인 채팅에도 카드가 최대 4개까지 표시되며, tailscode-server에서 보낸 턴은 휴대폰이 잠겨 있는 동안 데스크톱, 대기열 또는 예약에서 보낸 것도 표시됩니다. 알림을 끈 채팅에는 카드가 표시되지 않습니다."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Karta pojawia się także dla czatów, które działają, gdy Tailscode jest otwarty, do czterech naraz, a z claude-bridge także dla tur wysłanych z komputera, z kolejki lub harmonogramu, gdy telefon jest zablokowany. Wyciszone czaty nigdy jej nie dostają."
+            "value": "Karta pojawia się także dla czatów, które działają, gdy Tailscode jest otwarty, do czterech naraz, a z tailscode-server także dla tur wysłanych z komputera, z kolejki lub harmonogramu, gdy telefon jest zablokowany. Wyciszone czaty nigdy jej nie dostają."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um cartão também aparece para os chats em andamento enquanto o Tailscode está aberto, até quatro ao mesmo tempo, e — a partir do claude-bridge — para os turnos enviados de um computador, de uma fila ou de um agendamento enquanto o telefone está bloqueado. Conversas silenciadas nunca recebem um."
+            "value": "Um cartão também aparece para os chats em andamento enquanto o Tailscode está aberto, até quatro ao mesmo tempo, e — a partir do tailscode-server — para os turnos enviados de um computador, de uma fila ou de um agendamento enquanto o telefone está bloqueado. Conversas silenciadas nunca recebem um."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开 Tailscode 时正在运行的聊天也会显示卡片，最多同时四张；手机锁定时，由 claude-bridge 从电脑、队列或计划任务发出的回合也会显示。已静音的聊天从不显示卡片。"
+            "value": "打开 Tailscode 时正在运行的聊天也会显示卡片，最多同时四张；手机锁定时，由 tailscode-server 从电脑、队列或计划任务发出的回合也会显示。已静音的聊天从不显示卡片。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟 Tailscode 時正在執行的聊天也會顯示卡片，最多同時四張；手機鎖定時，由 claude-bridge 從電腦、佇列或排程發出的回合也會顯示。已靜音的聊天從不顯示卡片。"
+            "value": "開啟 Tailscode 時正在執行的聊天也會顯示卡片，最多同時四張；手機鎖定時，由 tailscode-server 從電腦、佇列或排程發出的回合也會顯示。已靜音的聊天從不顯示卡片。"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ett kort visas också för chattar som arbetar medan Tailscode är öppet, upp till fyra åt gången, och — från claude-bridge — för turer som skickats från en dator, en kö eller ett schema medan telefonen är låst. Tystade chattar får aldrig ett."
+            "value": "Ett kort visas också för chattar som arbetar medan Tailscode är öppet, upp till fyra åt gången, och — från tailscode-server — för turer som skickats från en dator, en kö eller ett schema medan telefonen är låst. Tystade chattar får aldrig ett."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Et kort vises også for chats, der arbejder, mens Tailscode er åben, op til fire ad gangen, og — fra claude-bridge — for ture sendt fra en computer, en kø eller en plan, mens telefonen er låst. Chats, du har slået lyden fra for, får aldrig et."
+            "value": "Et kort vises også for chats, der arbejder, mens Tailscode er åben, op til fire ad gangen, og — fra tailscode-server — for ture sendt fra en computer, en kø eller en plan, mens telefonen er låst. Chats, du har slået lyden fra for, får aldrig et."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Et kort vises også for chatter som jobber mens Tailscode er åpent, opptil fire om gangen, og — fra claude-bridge — for turer sendt fra en datamaskin, en kø eller en plan mens telefonen er låst. Dempede chatter får aldri et."
+            "value": "Et kort vises også for chatter som jobber mens Tailscode er åpent, opptil fire om gangen, og — fra tailscode-server — for turer sendt fra en datamaskin, en kø eller en plan mens telefonen er låst. Dempede chatter får aldri et."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kortti näkyy myös keskusteluille, jotka toimivat Tailscoden ollessa auki, enintään neljä kerrallaan, ja claude-bridgeltä myös vuoroille, jotka on lähetetty tietokoneelta, jonosta tai aikataulusta puhelimen ollessa lukittuna. Mykistettyihin keskusteluihin ei koskaan tule korttia."
+            "value": "Kortti näkyy myös keskusteluille, jotka toimivat Tailscoden ollessa auki, enintään neljä kerrallaan, ja tailscode-serveriltä myös vuoroille, jotka on lähetetty tietokoneelta, jonosta tai aikataulusta puhelimen ollessa lukittuna. Mykistettyihin keskusteluihin ei koskaan tule korttia."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spjald birtist einnig fyrir spjall sem vinna meðan Tailscode er opið, allt að fjögur í einu, og — frá claude-bridge — fyrir umferðir sem sendar eru úr tölvu, biðröð eða áætlun meðan síminn er læstur. Þöggaðir spjallar fá aldrei spjald."
+            "value": "Spjald birtist einnig fyrir spjall sem vinna meðan Tailscode er opið, allt að fjögur í einu, og — frá tailscode-server — fyrir umferðir sem sendar eru úr tölvu, biðröð eða áætlun meðan síminn er læstur. Þöggaðir spjallar fá aldrei spjald."
           }
         }
       }
     },
-    "The island opens only while Tailscode is not on screen, never for a chat you muted, and once per ending. An iPhone without a Dynamic Island shows the card as a banner instead, and an Apple Watch shows the chat’s name and how it ended. A card claude-bridge starts while the phone is locked arrives silently.": {
+    "The island opens only while Tailscode is not on screen, never for a chat you muted, and once per ending. An iPhone without a Dynamic Island shows the card as a banner instead, and an Apple Watch shows the chat’s name and how it ended. A card tailscode-server starts while the phone is locked arrives silently.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The island opens only while Tailscode is not on screen, never for a chat you muted, and once per ending. An iPhone without a Dynamic Island shows the card as a banner instead, and an Apple Watch shows the chat’s name and how it ended. A card claude-bridge starts while the phone is locked arrives silently."
+            "value": "The island opens only while Tailscode is not on screen, never for a chat you muted, and once per ending. An iPhone without a Dynamic Island shows the card as a banner instead, and an Apple Watch shows the chat’s name and how it ended. A card tailscode-server starts while the phone is locked arrives silently."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Dynamic Island öffnet sich nur, solange Tailscode nicht auf dem Bildschirm ist, nie für einen stummgeschalteten Chat und einmal pro Ende. Ein iPhone ohne Dynamic Island zeigt die Karte stattdessen als Banner, und eine Apple Watch zeigt den Namen des Chats und wie er endete. Eine Karte, die claude-bridge bei gesperrtem iPhone startet, kommt lautlos an."
+            "value": "Die Dynamic Island öffnet sich nur, solange Tailscode nicht auf dem Bildschirm ist, nie für einen stummgeschalteten Chat und einmal pro Ende. Ein iPhone ohne Dynamic Island zeigt die Karte stattdessen als Banner, und eine Apple Watch zeigt den Namen des Chats und wie er endete. Eine Karte, die tailscode-server bei gesperrtem iPhone startet, kommt lautlos an."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La Dynamic Island se abre solo mientras Tailscode no está en pantalla, nunca para un chat silenciado y una vez por cada final. Un iPhone sin Dynamic Island muestra la tarjeta como un banner, y un Apple Watch muestra el nombre del chat y cómo terminó. Una tarjeta que claude-bridge inicia con el teléfono bloqueado llega en silencio."
+            "value": "La Dynamic Island se abre solo mientras Tailscode no está en pantalla, nunca para un chat silenciado y una vez por cada final. Un iPhone sin Dynamic Island muestra la tarjeta como un banner, y un Apple Watch muestra el nombre del chat y cómo terminó. Una tarjeta que tailscode-server inicia con el teléfono bloqueado llega en silencio."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La Dynamic Island ne s’ouvre que lorsque Tailscode n’est pas à l’écran, jamais pour une conversation en sourdine, et une fois par fin. Un iPhone sans Dynamic Island affiche la carte sous forme de bannière, et une Apple Watch affiche le nom de la conversation et la façon dont elle s’est terminée. Une carte lancée par claude-bridge pendant que le téléphone est verrouillé arrive en silence."
+            "value": "La Dynamic Island ne s’ouvre que lorsque Tailscode n’est pas à l’écran, jamais pour une conversation en sourdine, et une fois par fin. Un iPhone sans Dynamic Island affiche la carte sous forme de bannière, et une Apple Watch affiche le nom de la conversation et la façon dont elle s’est terminée. Une carte lancée par tailscode-server pendant que le téléphone est verrouillé arrive en silence."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La Dynamic Island si apre solo mentre Tailscode non è sullo schermo, mai per una chat silenziata e una volta per ogni conclusione. Un iPhone senza Dynamic Island mostra la scheda come banner, e un Apple Watch mostra il nome della chat e come si è conclusa. Una scheda avviata da claude-bridge mentre il telefono è bloccato arriva in silenzio."
+            "value": "La Dynamic Island si apre solo mentre Tailscode non è sullo schermo, mai per una chat silenziata e una volta per ogni conclusione. Un iPhone senza Dynamic Island mostra la scheda come banner, e un Apple Watch mostra il nome della chat e come si è conclusa. Una scheda avviata da tailscode-server mentre il telefono è bloccato arriva in silenzio."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dynamic Island は Tailscode が画面に表示されていないときだけ開き、通知をオフにしたチャットでは開かず、終了ごとに 1 回だけ開きます。Dynamic Island のない iPhone ではバナーとしてカードが表示され、Apple Watch にはチャット名と終了の仕方が表示されます。電話がロックされている間に claude-bridge が開始したカードは、サイレントで届きます。"
+            "value": "Dynamic Island は Tailscode が画面に表示されていないときだけ開き、通知をオフにしたチャットでは開かず、終了ごとに 1 回だけ開きます。Dynamic Island のない iPhone ではバナーとしてカードが表示され、Apple Watch にはチャット名と終了の仕方が表示されます。電話がロックされている間に tailscode-server が開始したカードは、サイレントで届きます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dynamic Island는 Tailscode가 화면에 없을 때만 열리며, 알림을 끈 채팅에서는 열리지 않고, 완료될 때마다 한 번만 열립니다. Dynamic Island가 없는 iPhone에서는 카드가 배너로 표시되고, Apple Watch에는 채팅 이름과 완료 방식이 표시됩니다. 휴대폰이 잠겨 있는 동안 claude-bridge가 시작한 카드는 소리 없이 도착합니다."
+            "value": "Dynamic Island는 Tailscode가 화면에 없을 때만 열리며, 알림을 끈 채팅에서는 열리지 않고, 완료될 때마다 한 번만 열립니다. Dynamic Island가 없는 iPhone에서는 카드가 배너로 표시되고, Apple Watch에는 채팅 이름과 완료 방식이 표시됩니다. 휴대폰이 잠겨 있는 동안 tailscode-server가 시작한 카드는 소리 없이 도착합니다."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dynamic Island otwiera się tylko wtedy, gdy Tailscode nie jest na ekranie, nigdy dla wyciszonego czatu i raz na zakończenie. iPhone bez Dynamic Island pokazuje kartę jako baner, a Apple Watch pokazuje nazwę czatu i sposób zakończenia. Karta, którą claude-bridge uruchomi, gdy telefon jest zablokowany, przychodzi po cichu."
+            "value": "Dynamic Island otwiera się tylko wtedy, gdy Tailscode nie jest na ekranie, nigdy dla wyciszonego czatu i raz na zakończenie. iPhone bez Dynamic Island pokazuje kartę jako baner, a Apple Watch pokazuje nazwę czatu i sposób zakończenia. Karta, którą tailscode-server uruchomi, gdy telefon jest zablokowany, przychodzi po cichu."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Dynamic Island abre somente enquanto o Tailscode não está na tela, nunca para um chat silenciado e uma vez por término. Um iPhone sem Dynamic Island mostra o cartão como um banner, e um Apple Watch mostra o nome do chat e como ele terminou. Um cartão que o claude-bridge inicia com o telefone bloqueado chega em silêncio."
+            "value": "A Dynamic Island abre somente enquanto o Tailscode não está na tela, nunca para um chat silenciado e uma vez por término. Um iPhone sem Dynamic Island mostra o cartão como um banner, e um Apple Watch mostra o nome do chat e como ele terminou. Um cartão que o tailscode-server inicia com o telefone bloqueado chega em silêncio."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "只有在 Tailscode 不在屏幕上时灵动岛才会展开，已静音的聊天从不展开，每次结束展开一次。没有灵动岛的 iPhone 会改以横幅显示卡片，Apple Watch 则显示聊天名称和结束方式。手机锁定时由 claude-bridge 发起的卡片会静默送达。"
+            "value": "只有在 Tailscode 不在屏幕上时灵动岛才会展开，已静音的聊天从不展开，每次结束展开一次。没有灵动岛的 iPhone 会改以横幅显示卡片，Apple Watch 则显示聊天名称和结束方式。手机锁定时由 tailscode-server 发起的卡片会静默送达。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "只有在 Tailscode 不在畫面上時動態島才會展開，已靜音的聊天從不展開，每次結束展開一次。沒有動態島的 iPhone 會改以橫幅顯示卡片，Apple Watch 則顯示聊天名稱和結束方式。手機鎖定時由 claude-bridge 發起的卡片會靜默送達。"
+            "value": "只有在 Tailscode 不在畫面上時動態島才會展開，已靜音的聊天從不展開，每次結束展開一次。沒有動態島的 iPhone 會改以橫幅顯示卡片，Apple Watch 則顯示聊天名稱和結束方式。手機鎖定時由 tailscode-server 發起的卡片會靜默送達。"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dynamic Island öppnas bara medan Tailscode inte syns på skärmen, aldrig för en tystad chatt och en gång per avslut. En iPhone utan Dynamic Island visar kortet som en banderoll i stället, och en Apple Watch visar chattens namn och hur den slutade. Ett kort som claude-bridge startar medan telefonen är låst kommer tyst."
+            "value": "Dynamic Island öppnas bara medan Tailscode inte syns på skärmen, aldrig för en tystad chatt och en gång per avslut. En iPhone utan Dynamic Island visar kortet som en banderoll i stället, och en Apple Watch visar chattens namn och hur den slutade. Ett kort som tailscode-server startar medan telefonen är låst kommer tyst."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dynamic Island åbner kun, mens Tailscode ikke er på skærmen, aldrig for en chat, du har slået lyden fra, og én gang per afslutning. En iPhone uden Dynamic Island viser kortet som en banner i stedet, og et Apple Watch viser chattens navn og hvordan den endte. Et kort, claude-bridge starter, mens telefonen er låst, kommer lydløst."
+            "value": "Dynamic Island åbner kun, mens Tailscode ikke er på skærmen, aldrig for en chat, du har slået lyden fra, og én gang per afslutning. En iPhone uden Dynamic Island viser kortet som en banner i stedet, og et Apple Watch viser chattens navn og hvordan den endte. Et kort, tailscode-server starter, mens telefonen er låst, kommer lydløst."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dynamic Island åpner seg bare mens Tailscode ikke er på skjermen, aldri for en chat du har dempet, og én gang per avslutning. En iPhone uten Dynamic Island viser kortet som en banner i stedet, og en Apple Watch viser chattens navn og hvordan den endte. Et kort claude-bridge starter mens telefonen er låst, kommer stille."
+            "value": "Dynamic Island åpner seg bare mens Tailscode ikke er på skjermen, aldri for en chat du har dempet, og én gang per avslutning. En iPhone uten Dynamic Island viser kortet som en banner i stedet, og en Apple Watch viser chattens navn og hvordan den endte. Et kort tailscode-server starter mens telefonen er låst, kommer stille."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dynamic Island avautuu vain, kun Tailscode ei ole näytöllä, ei koskaan mykistetylle keskustelulle ja kerran per päättyminen. iPhone ilman Dynamic Islandia näyttää kortin sen sijaan bannerina, ja Apple Watch näyttää keskustelun nimen ja sen, miten se päättyi. Kortti, jonka claude-bridge käynnistää puhelimen ollessa lukittuna, saapuu äänettömästi."
+            "value": "Dynamic Island avautuu vain, kun Tailscode ei ole näytöllä, ei koskaan mykistetylle keskustelulle ja kerran per päättyminen. iPhone ilman Dynamic Islandia näyttää kortin sen sijaan bannerina, ja Apple Watch näyttää keskustelun nimen ja sen, miten se päättyi. Kortti, jonka tailscode-server käynnistää puhelimen ollessa lukittuna, saapuu äänettömästi."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dynamic Island opnast aðeins meðan Tailscode er ekki á skjánum, aldrei fyrir þöggaðan spjall og einu sinni fyrir hvert lok. iPhone án Dynamic Island sýnir spjaldið sem borða í staðinn og Apple Watch sýnir heiti spjallsins og hvernig því lauk. Spjald sem claude-bridge startar meðan síminn er læstur berst hljóðlaust."
+            "value": "Dynamic Island opnast aðeins meðan Tailscode er ekki á skjánum, aldrei fyrir þöggaðan spjall og einu sinni fyrir hvert lok. iPhone án Dynamic Island sýnir spjaldið sem borða í staðinn og Apple Watch sýnir heiti spjallsins og hvernig því lauk. Spjald sem tailscode-server startar meðan síminn er læstur berst hljóðlaust."
           }
         }
       }
@@ -657129,103 +657129,103 @@
         }
       }
     },
-    "Claude Code machines only, on claude-bridge 1.37 or newer": {
+    "Claude Code machines only, on tailscode-server 1.37 or newer": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code machines only, on claude-bridge 1.37 or newer"
+            "value": "Claude Code machines only, on tailscode-server 1.37 or newer"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur Rechner mit Claude Code, mit claude-bridge 1.37 oder neuer"
+            "value": "Nur Rechner mit Claude Code, mit tailscode-server 1.37 oder neuer"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo equipos con Claude Code, con claude-bridge 1.37 o posterior"
+            "value": "Solo equipos con Claude Code, con tailscode-server 1.37 o posterior"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Machines Claude Code uniquement, avec claude-bridge 1.37 ou plus récent"
+            "value": "Machines Claude Code uniquement, avec tailscode-server 1.37 ou plus récent"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo macchine con Claude Code, con claude-bridge 1.37 o successivo"
+            "value": "Solo macchine con Claude Code, con tailscode-server 1.37 o successivo"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code のマシンのみ、claude-bridge 1.37 以降が必要"
+            "value": "Claude Code のマシンのみ、tailscode-server 1.37 以降が必要"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code 기기만 가능하며, claude-bridge 1.37 이상이 필요합니다"
+            "value": "Claude Code 기기만 가능하며, tailscode-server 1.37 이상이 필요합니다"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tylko maszyny z Claude Code, z claude-bridge 1.37 lub nowszym"
+            "value": "Tylko maszyny z Claude Code, z tailscode-server 1.37 lub nowszym"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Somente máquinas com Claude Code, com claude-bridge 1.37 ou mais recente"
+            "value": "Somente máquinas com Claude Code, com tailscode-server 1.37 ou mais recente"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅限 Claude Code 机器，需要 claude-bridge 1.37 或更高版本"
+            "value": "仅限 Claude Code 机器，需要 tailscode-server 1.37 或更高版本"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "僅限 Claude Code 機器，需要 claude-bridge 1.37 或更新版本"
+            "value": "僅限 Claude Code 機器，需要 tailscode-server 1.37 或更新版本"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Endast Claude Code-datorer, med claude-bridge 1.37 eller nyare"
+            "value": "Endast Claude Code-datorer, med tailscode-server 1.37 eller nyare"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kun Claude Code-maskiner, med claude-bridge 1.37 eller nyere"
+            "value": "Kun Claude Code-maskiner, med tailscode-server 1.37 eller nyere"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bare Claude Code-maskiner, med claude-bridge 1.37 eller nyere"
+            "value": "Bare Claude Code-maskiner, med tailscode-server 1.37 eller nyere"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vain Claude Code -koneet, claude-bridge 1.37 tai uudempi"
+            "value": "Vain Claude Code -koneet, tailscode-server 1.37 tai uudempi"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aðeins Claude Code vélar, með claude-bridge 1.37 eða nýrri"
+            "value": "Aðeins Claude Code vélar, með tailscode-server 1.37 eða nýrri"
           }
         }
       }
@@ -657432,103 +657432,103 @@
         }
       }
     },
-    "claude-bridge on that machine": {
+    "tailscode-server on that machine": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge on that machine"
+            "value": "tailscode-server on that machine"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge auf diesem Rechner"
+            "value": "tailscode-server auf diesem Rechner"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge en ese equipo"
+            "value": "tailscode-server en ese equipo"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge sur cette machine"
+            "value": "tailscode-server sur cette machine"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge su quella macchina"
+            "value": "tailscode-server su quella macchina"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "そのマシンの claude-bridge"
+            "value": "そのマシンの tailscode-server"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "해당 기기의 claude-bridge"
+            "value": "해당 기기의 tailscode-server"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge na tej maszynie"
+            "value": "tailscode-server na tej maszynie"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge nessa máquina"
+            "value": "tailscode-server nessa máquina"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "该机器上的 claude-bridge"
+            "value": "该机器上的 tailscode-server"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "該機器上的 claude-bridge"
+            "value": "該機器上的 tailscode-server"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge på den datorn"
+            "value": "tailscode-server på den datorn"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge på den maskine"
+            "value": "tailscode-server på den maskine"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge på den maskinen"
+            "value": "tailscode-server på den maskinen"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge kyseisellä koneella"
+            "value": "tailscode-server kyseisellä koneella"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge á þeirri vél"
+            "value": "tailscode-server á þeirri vél"
           }
         }
       }
@@ -705027,204 +705027,204 @@
         }
       }
     },
-    "The agents on this machine, through claude-bridge": {
+    "The agents on this machine, through tailscode-server": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The agents on this machine, through claude-bridge"
+            "value": "The agents on this machine, through tailscode-server"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Agenten auf diesem Rechner über claude-bridge"
+            "value": "Die Agenten auf diesem Rechner über tailscode-server"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los agentes de esta máquina, a través de claude-bridge"
+            "value": "Los agentes de esta máquina, a través de tailscode-server"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les agents de cette machine, via claude-bridge"
+            "value": "Les agents de cette machine, via tailscode-server"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gli agenti di questa macchina, tramite claude-bridge"
+            "value": "Gli agenti di questa macchina, tramite tailscode-server"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge 経由の、このマシン上のエージェント"
+            "value": "tailscode-server 経由の、このマシン上のエージェント"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge를 통해 이 머신의 에이전트"
+            "value": "tailscode-server를 통해 이 머신의 에이전트"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agenty na tym komputerze, przez claude-bridge"
+            "value": "Agenty na tym komputerze, przez tailscode-server"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Os agentes desta máquina, pelo claude-bridge"
+            "value": "Os agentes desta máquina, pelo tailscode-server"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此机器上的智能体，通过 claude-bridge"
+            "value": "此机器上的智能体，通过 tailscode-server"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "此機器上的代理，透過 claude-bridge"
+            "value": "此機器上的代理，透過 tailscode-server"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agenterna på den här datorn, via claude-bridge"
+            "value": "Agenterna på den här datorn, via tailscode-server"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agenterne på denne computer, via claude-bridge"
+            "value": "Agenterne på denne computer, via tailscode-server"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agentene på denne maskinen, via claude-bridge"
+            "value": "Agentene på denne maskinen, via tailscode-server"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tämän tietokoneen agentit claude-bridgen kautta"
+            "value": "Tämän tietokoneen agentit tailscode-serverin kautta"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agentar á þessari tölvu, í gegnum claude-bridge"
+            "value": "Agentar á þessari tölvu, í gegnum tailscode-server"
           }
         }
       }
     },
-    "claude-bridge always wants one: the password in the command that installed it.": {
+    "tailscode-server always wants one: the password in the command that installed it.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge always wants one: the password in the command that installed it."
+            "value": "tailscode-server always wants one: the password in the command that installed it."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge verlangt immer ein Passwort: das aus dem Befehl, mit dem du es installiert hast."
+            "value": "tailscode-server verlangt immer ein Passwort: das aus dem Befehl, mit dem du es installiert hast."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge siempre pide una: la contraseña del comando que lo instaló."
+            "value": "tailscode-server siempre pide una: la contraseña del comando que lo instaló."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge en exige toujours un : le mot de passe de la commande qui l’a installé."
+            "value": "tailscode-server en exige toujours un : le mot de passe de la commande qui l’a installé."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge richiede sempre una password: quella del comando che lo ha installato."
+            "value": "tailscode-server richiede sempre una password: quella del comando che lo ha installato."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge には必ずパスワードが必要です。インストールしたコマンドに書かれているパスワードです。"
+            "value": "tailscode-server には必ずパスワードが必要です。インストールしたコマンドに書かれているパスワードです。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge에는 항상 암호가 필요합니다. 설치할 때 사용한 명령어에 있는 암호입니다."
+            "value": "tailscode-server에는 항상 암호가 필요합니다. 설치할 때 사용한 명령어에 있는 암호입니다."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge zawsze go wymaga: hasła z polecenia, którym go zainstalowano."
+            "value": "tailscode-server zawsze go wymaga: hasła z polecenia, którym go zainstalowano."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O claude-bridge sempre exige uma: a senha do comando que o instalou."
+            "value": "O tailscode-server sempre exige uma: a senha do comando que o instalou."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge 始终需要一个密码：就是安装它时所用命令中的那个密码。"
+            "value": "tailscode-server 始终需要一个密码：就是安装它时所用命令中的那个密码。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge 始終需要一個密碼：就是安裝它時所用指令中的那個密碼。"
+            "value": "tailscode-server 始終需要一個密碼：就是安裝它時所用指令中的那個密碼。"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge kräver alltid ett lösenord: det i kommandot som installerade den."
+            "value": "tailscode-server kräver alltid ett lösenord: det i kommandot som installerade den."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge kræver altid en adgangskode: den i kommandoen, der installerede den."
+            "value": "tailscode-server kræver altid en adgangskode: den i kommandoen, der installerede den."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge krever alltid ett passord: passordet i kommandoen som installerte den."
+            "value": "tailscode-server krever alltid ett passord: passordet i kommandoen som installerte den."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge vaatii aina salasanan: sen, joka on siinä komennossa, jolla se asennettiin."
+            "value": "tailscode-server vaatii aina salasanan: sen, joka on siinä komennossa, jolla se asennettiin."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude-bridge krefst alltaf lykilorðs: þess sem er í skipuninni sem setti það upp."
+            "value": "tailscode-server krefst alltaf lykilorðs: þess sem er í skipuninni sem setti það upp."
           }
         }
       }
@@ -705330,103 +705330,103 @@
         }
       }
     },
-    "Reachable, but no claude-bridge answers there.": {
+    "Reachable, but no tailscode-server answers there.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reachable, but no claude-bridge answers there."
+            "value": "Reachable, but no tailscode-server answers there."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erreichbar, aber dort antwortet kein claude-bridge."
+            "value": "Erreichbar, aber dort antwortet kein tailscode-server."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accesible, pero allí no responde ningún claude-bridge."
+            "value": "Accesible, pero allí no responde ningún tailscode-server."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Joignable, mais aucun claude-bridge ne répond là-bas."
+            "value": "Joignable, mais aucun tailscode-server ne répond là-bas."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raggiungibile, ma lì non risponde nessun claude-bridge."
+            "value": "Raggiungibile, ma lì non risponde nessun tailscode-server."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "到達できますが、そこでは claude-bridge が応答していません。"
+            "value": "到達できますが、そこでは tailscode-server が応答していません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "연결은 되지만 거기서는 claude-bridge가 응답하지 않습니다."
+            "value": "연결은 되지만 거기서는 tailscode-server가 응답하지 않습니다."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dostępny, ale nie odpowiada tam żaden claude-bridge."
+            "value": "Dostępny, ale nie odpowiada tam żaden tailscode-server."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acessível, mas nenhum claude-bridge responde ali."
+            "value": "Acessível, mas nenhum tailscode-server responde ali."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "可以访问，但那里没有 claude-bridge 在响应。"
+            "value": "可以访问，但那里没有 tailscode-server 在响应。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "可以連線，但那裡沒有 claude-bridge 在回應。"
+            "value": "可以連線，但那裡沒有 tailscode-server 在回應。"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nåbar, men ingen claude-bridge svarar där."
+            "value": "Nåbar, men ingen tailscode-server svarar där."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kan nås, men ingen claude-bridge svarer der."
+            "value": "Kan nås, men ingen tailscode-server svarer der."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kan nås, men ingen claude-bridge svarer der."
+            "value": "Kan nås, men ingen tailscode-server svarer der."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tavoitettavissa, mutta siellä ei vastaa mikään claude-bridge."
+            "value": "Tavoitettavissa, mutta siellä ei vastaa mikään tailscode-server."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hægt að ná sambandi, en enginn claude-bridge svarar þar."
+            "value": "Hægt að ná sambandi, en enginn tailscode-server svarar þar."
           }
         }
       }
@@ -705532,204 +705532,204 @@
         }
       }
     },
-    "Tailscale is up, so the server on your machine is the likely problem. Check that claude-bridge is still running there.": {
+    "Tailscale is up, so the server on your machine is the likely problem. Check that tailscode-server is still running there.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale is up, so the server on your machine is the likely problem. Check that claude-bridge is still running there."
+            "value": "Tailscale is up, so the server on your machine is the likely problem. Check that tailscode-server is still running there."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale läuft, also liegt das Problem wahrscheinlich am Server auf deinem Rechner. Prüfe, ob claude-bridge dort noch läuft."
+            "value": "Tailscale läuft, also liegt das Problem wahrscheinlich am Server auf deinem Rechner. Prüfe, ob tailscode-server dort noch läuft."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale funciona, así que lo más probable es que el problema esté en el servidor de tu máquina. Comprueba que claude-bridge siga en marcha allí."
+            "value": "Tailscale funciona, así que lo más probable es que el problema esté en el servidor de tu máquina. Comprueba que tailscode-server siga en marcha allí."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale fonctionne, donc le problème vient probablement du serveur de votre machine. Vérifiez que claude-bridge tourne toujours là-bas."
+            "value": "Tailscale fonctionne, donc le problème vient probablement du serveur de votre machine. Vérifiez que tailscode-server tourne toujours là-bas."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale è attivo, quindi il problema è probabilmente il server sulla tua macchina. Verifica che claude-bridge sia ancora in esecuzione lì."
+            "value": "Tailscale è attivo, quindi il problema è probabilmente il server sulla tua macchina. Verifica che tailscode-server sia ancora in esecuzione lì."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale は稼働しているので、問題はおそらくお使いのマシン上のサーバです。そこで claude-bridge がまだ動いているか確認してください。"
+            "value": "Tailscale は稼働しているので、問題はおそらくお使いのマシン上のサーバです。そこで tailscode-server がまだ動いているか確認してください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale은 정상이므로 내 머신의 서버가 문제일 가능성이 큽니다. 그곳에서 claude-bridge가 아직 실행 중인지 확인하세요."
+            "value": "Tailscale은 정상이므로 내 머신의 서버가 문제일 가능성이 큽니다. 그곳에서 tailscode-server가 아직 실행 중인지 확인하세요."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale działa, więc prawdopodobnie problem leży w serwerze na twoim komputerze. Sprawdź, czy claude-bridge nadal tam działa."
+            "value": "Tailscale działa, więc prawdopodobnie problem leży w serwerze na twoim komputerze. Sprawdź, czy tailscode-server nadal tam działa."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Tailscale está no ar, então o problema provavelmente está no servidor da sua máquina. Verifique se o claude-bridge ainda está rodando ali."
+            "value": "O Tailscale está no ar, então o problema provavelmente está no servidor da sua máquina. Verifique se o tailscode-server ainda está rodando ali."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale 正常，问题很可能出在你机器上的服务器。请检查那里的 claude-bridge 是否仍在运行。"
+            "value": "Tailscale 正常，问题很可能出在你机器上的服务器。请检查那里的 tailscode-server 是否仍在运行。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale 正常，問題很可能出在你機器上的伺服器。請檢查那裡的 claude-bridge 是否仍在執行。"
+            "value": "Tailscale 正常，問題很可能出在你機器上的伺服器。請檢查那裡的 tailscode-server 是否仍在執行。"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale är igång, så det troliga problemet är servern på din dator. Kontrollera att claude-bridge fortfarande körs där."
+            "value": "Tailscale är igång, så det troliga problemet är servern på din dator. Kontrollera att tailscode-server fortfarande körs där."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale er oppe, så det er sandsynligvis serveren på din computer, der er problemet. Tjek, at claude-bridge stadig kører der."
+            "value": "Tailscale er oppe, så det er sandsynligvis serveren på din computer, der er problemet. Tjek, at tailscode-server stadig kører der."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale er oppe, så det er sannsynligvis serveren på maskinen din som er problemet. Sjekk at claude-bridge fortsatt kjører der."
+            "value": "Tailscale er oppe, så det er sannsynligvis serveren på maskinen din som er problemet. Sjekk at tailscode-server fortsatt kjører der."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale on käynnissä, joten todennäköisin ongelma on tietokoneesi palvelin. Tarkista, että claude-bridge on yhä käynnissä siellä."
+            "value": "Tailscale on käynnissä, joten todennäköisin ongelma on tietokoneesi palvelin. Tarkista, että tailscode-server on yhä käynnissä siellä."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale er í gangi, þannig að netþjónninn á tölvunni þinni er líklega vandamálið. Athugaðu hvort claude-bridge sé enn í gangi þar."
+            "value": "Tailscale er í gangi, þannig að netþjónninn á tölvunni þinni er líklega vandamálið. Athugaðu hvort tailscode-server sé enn í gangi þar."
           }
         }
       }
     },
-    "%@ is reachable, but no claude-bridge answers there.": {
+    "%@ is reachable, but no tailscode-server answers there.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ is reachable, but no claude-bridge answers there."
+            "value": "%@ is reachable, but no tailscode-server answers there."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ ist erreichbar, aber dort antwortet kein claude-bridge."
+            "value": "%@ ist erreichbar, aber dort antwortet kein tailscode-server."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se puede acceder a %@, pero allí no responde ningún claude-bridge."
+            "value": "Se puede acceder a %@, pero allí no responde ningún tailscode-server."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ est joignable, mais aucun claude-bridge ne répond là-bas."
+            "value": "%@ est joignable, mais aucun tailscode-server ne répond là-bas."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ è raggiungibile, ma lì non risponde nessun claude-bridge."
+            "value": "%@ è raggiungibile, ma lì non risponde nessun tailscode-server."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ には到達できますが、そこでは claude-bridge が応答していません。"
+            "value": "%@ には到達できますが、そこでは tailscode-server が応答していません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@에 연결할 수 있지만 거기서는 claude-bridge가 응답하지 않습니다."
+            "value": "%@에 연결할 수 있지만 거기서는 tailscode-server가 응답하지 않습니다."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ jest dostępny, ale nie odpowiada tam żaden claude-bridge."
+            "value": "%@ jest dostępny, ale nie odpowiada tam żaden tailscode-server."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ está acessível, mas nenhum claude-bridge responde ali."
+            "value": "%@ está acessível, mas nenhum tailscode-server responde ali."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "可以访问 %@，但那里没有 claude-bridge 在响应。"
+            "value": "可以访问 %@，但那里没有 tailscode-server 在响应。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "可以連線到 %@，但那裡沒有 claude-bridge 在回應。"
+            "value": "可以連線到 %@，但那裡沒有 tailscode-server 在回應。"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ svarar, men ingen claude-bridge svarar där."
+            "value": "%@ svarar, men ingen tailscode-server svarar där."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ kan nås, men ingen claude-bridge svarer der."
+            "value": "%@ kan nås, men ingen tailscode-server svarer der."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ kan nås, men ingen claude-bridge svarer der."
+            "value": "%@ kan nås, men ingen tailscode-server svarer der."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ on tavoitettavissa, mutta siellä ei vastaa mikään claude-bridge."
+            "value": "%@ on tavoitettavissa, mutta siellä ei vastaa mikään tailscode-server."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ svarar, en enginn claude-bridge svarar þar."
+            "value": "%@ svarar, en enginn tailscode-server svarar þar."
           }
         }
       }
@@ -705835,204 +705835,204 @@
         }
       }
     },
-    "The server answered, so the address is right. claude-bridge wants the password you passed as BRIDGE_PASSWORD.": {
+    "The server answered, so the address is right. tailscode-server wants the password you passed as BRIDGE_PASSWORD.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The server answered, so the address is right. claude-bridge wants the password you passed as BRIDGE_PASSWORD."
+            "value": "The server answered, so the address is right. tailscode-server wants the password you passed as BRIDGE_PASSWORD."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Server hat geantwortet, die Adresse stimmt also. claude-bridge will das Passwort, das du als BRIDGE_PASSWORD übergeben hast."
+            "value": "Der Server hat geantwortet, die Adresse stimmt also. tailscode-server will das Passwort, das du als BRIDGE_PASSWORD übergeben hast."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servidor respondió, así que la dirección es correcta. claude-bridge pide la contraseña que pasaste como BRIDGE_PASSWORD."
+            "value": "El servidor respondió, así que la dirección es correcta. tailscode-server pide la contraseña que pasaste como BRIDGE_PASSWORD."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le serveur a répondu, donc l’adresse est bonne. claude-bridge attend le mot de passe passé dans BRIDGE_PASSWORD."
+            "value": "Le serveur a répondu, donc l’adresse est bonne. tailscode-server attend le mot de passe passé dans BRIDGE_PASSWORD."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il server ha risposto, quindi l’indirizzo è corretto. claude-bridge vuole la password che hai passato come BRIDGE_PASSWORD."
+            "value": "Il server ha risposto, quindi l’indirizzo è corretto. tailscode-server vuole la password che hai passato come BRIDGE_PASSWORD."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "サーバが応答したので、アドレスは正しいです。claude-bridge には BRIDGE_PASSWORD に渡したパスワードが必要です。"
+            "value": "サーバが応答したので、アドレスは正しいです。tailscode-server には BRIDGE_PASSWORD に渡したパスワードが必要です。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "서버가 응답했으므로 주소는 맞습니다. claude-bridge는 BRIDGE_PASSWORD로 전달한 암호를 요구합니다."
+            "value": "서버가 응답했으므로 주소는 맞습니다. tailscode-server는 BRIDGE_PASSWORD로 전달한 암호를 요구합니다."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serwer odpowiedział, więc adres jest poprawny. claude-bridge oczekuje hasła przekazanego jako BRIDGE_PASSWORD."
+            "value": "Serwer odpowiedział, więc adres jest poprawny. tailscode-server oczekuje hasła przekazanego jako BRIDGE_PASSWORD."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O servidor respondeu, então o endereço está certo. O claude-bridge quer a senha que você passou em BRIDGE_PASSWORD."
+            "value": "O servidor respondeu, então o endereço está certo. O tailscode-server quer a senha que você passou em BRIDGE_PASSWORD."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "服务器有响应，说明地址没错。claude-bridge 需要你通过 BRIDGE_PASSWORD 传入的密码。"
+            "value": "服务器有响应，说明地址没错。tailscode-server 需要你通过 BRIDGE_PASSWORD 传入的密码。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "伺服器有回應，所以位址是對的。claude-bridge 需要你以 BRIDGE_PASSWORD 傳入的密碼。"
+            "value": "伺服器有回應，所以位址是對的。tailscode-server 需要你以 BRIDGE_PASSWORD 傳入的密碼。"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Servern svarade, så adressen stämmer. claude-bridge vill ha lösenordet du angav som BRIDGE_PASSWORD."
+            "value": "Servern svarade, så adressen stämmer. tailscode-server vill ha lösenordet du angav som BRIDGE_PASSWORD."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serveren svarede, så adressen er rigtig. claude-bridge vil have den adgangskode, du angav som BRIDGE_PASSWORD."
+            "value": "Serveren svarede, så adressen er rigtig. tailscode-server vil have den adgangskode, du angav som BRIDGE_PASSWORD."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serveren svarte, så adressen stemmer. claude-bridge vil ha passordet du satte som BRIDGE_PASSWORD."
+            "value": "Serveren svarte, så adressen stemmer. tailscode-server vil ha passordet du satte som BRIDGE_PASSWORD."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Palvelin vastasi, joten osoite on oikein. claude-bridge vaatii salasanan, jonka annoit BRIDGE_PASSWORD-muuttujana."
+            "value": "Palvelin vastasi, joten osoite on oikein. tailscode-server vaatii salasanan, jonka annoit BRIDGE_PASSWORD-muuttujana."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Netþjónninn svaraði, svo vistfangið er rétt. claude-bridge vill lykilorðið sem þú settir sem BRIDGE_PASSWORD."
+            "value": "Netþjónninn svaraði, svo vistfangið er rétt. tailscode-server vill lykilorðið sem þú settir sem BRIDGE_PASSWORD."
           }
         }
       }
     },
-    "The address is right: something answered. claude-bridge wants the password it was started with as BRIDGE_PASSWORD.": {
+    "The address is right: something answered. tailscode-server wants the password it was started with as BRIDGE_PASSWORD.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The address is right: something answered. claude-bridge wants the password it was started with as BRIDGE_PASSWORD."
+            "value": "The address is right: something answered. tailscode-server wants the password it was started with as BRIDGE_PASSWORD."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Adresse stimmt: Etwas hat geantwortet. claude-bridge erwartet das Passwort, mit dem es gestartet wurde, als BRIDGE_PASSWORD."
+            "value": "Die Adresse stimmt: Etwas hat geantwortet. tailscode-server erwartet das Passwort, mit dem es gestartet wurde, als BRIDGE_PASSWORD."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La dirección es correcta: algo respondió. claude-bridge quiere la contraseña con la que se inició, como BRIDGE_PASSWORD."
+            "value": "La dirección es correcta: algo respondió. tailscode-server quiere la contraseña con la que se inició, como BRIDGE_PASSWORD."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’adresse est correcte : quelque chose a répondu. claude-bridge attend le mot de passe avec lequel il a été démarré, sous la forme BRIDGE_PASSWORD."
+            "value": "L’adresse est correcte : quelque chose a répondu. tailscode-server attend le mot de passe avec lequel il a été démarré, sous la forme BRIDGE_PASSWORD."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’indirizzo è corretto: qualcosa ha risposto. claude-bridge vuole la password con cui è stato avviato, come BRIDGE_PASSWORD."
+            "value": "L’indirizzo è corretto: qualcosa ha risposto. tailscode-server vuole la password con cui è stato avviato, come BRIDGE_PASSWORD."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "アドレスは正しく、何かが応答しました。claude-bridge は起動時に指定したパスワードを BRIDGE_PASSWORD として求めます。"
+            "value": "アドレスは正しく、何かが応答しました。tailscode-server は起動時に指定したパスワードを BRIDGE_PASSWORD として求めます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "주소는 맞습니다. 무언가 응답했습니다. claude-bridge는 시작할 때 지정한 암호를 BRIDGE_PASSWORD로 요구합니다."
+            "value": "주소는 맞습니다. 무언가 응답했습니다. tailscode-server는 시작할 때 지정한 암호를 BRIDGE_PASSWORD로 요구합니다."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adres jest prawidłowy: coś odpowiedziało. claude-bridge oczekuje hasła, z którym został uruchomiony, jako BRIDGE_PASSWORD."
+            "value": "Adres jest prawidłowy: coś odpowiedziało. tailscode-server oczekuje hasła, z którym został uruchomiony, jako BRIDGE_PASSWORD."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O endereço está certo: algo respondeu. O claude-bridge quer a senha com que foi iniciado, como BRIDGE_PASSWORD."
+            "value": "O endereço está certo: algo respondeu. O tailscode-server quer a senha com que foi iniciado, como BRIDGE_PASSWORD."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "地址是对的，有东西响应了。claude-bridge 需要它启动时使用的密码，作为 BRIDGE_PASSWORD。"
+            "value": "地址是对的，有东西响应了。tailscode-server 需要它启动时使用的密码，作为 BRIDGE_PASSWORD。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "位址是對的，有東西回應了。claude-bridge 需要它啟動時使用的密碼，作為 BRIDGE_PASSWORD。"
+            "value": "位址是對的，有東西回應了。tailscode-server 需要它啟動時使用的密碼，作為 BRIDGE_PASSWORD。"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adressen är rätt, något svarade. claude-bridge vill ha lösenordet den startades med som BRIDGE_PASSWORD."
+            "value": "Adressen är rätt, något svarade. tailscode-server vill ha lösenordet den startades med som BRIDGE_PASSWORD."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adressen er rigtig: noget har svaret. claude-bridge kræver den adgangskode, den blev startet med, som BRIDGE_PASSWORD."
+            "value": "Adressen er rigtig: noget har svaret. tailscode-server kræver den adgangskode, den blev startet med, som BRIDGE_PASSWORD."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adressen er riktig, siden noe svarte. claude-bridge vil ha passordet den ble startet med, som BRIDGE_PASSWORD."
+            "value": "Adressen er riktig, siden noe svarte. tailscode-server vil ha passordet den ble startet med, som BRIDGE_PASSWORD."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Osoite on oikein, sillä jokin vastasi. claude-bridge vaatii sen salasanan, jolla se käynnistettiin (ympäristömuuttuja BRIDGE_PASSWORD)."
+            "value": "Osoite on oikein, sillä jokin vastasi. tailscode-server vaatii sen salasanan, jolla se käynnistettiin (ympäristömuuttuja BRIDGE_PASSWORD)."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vistfangið er rétt, eitthvað svaraði. claude-bridge vill lykilorðið sem það var ræst með sem BRIDGE_PASSWORD."
+            "value": "Vistfangið er rétt, eitthvað svaraði. tailscode-server vill lykilorðið sem það var ræst með sem BRIDGE_PASSWORD."
           }
         }
       }

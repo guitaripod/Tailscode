@@ -3,7 +3,7 @@ import CodingAgentKitApple
 import TailscodeCore
 import UIKit
 
-/// What happens once a machine is saved: a Mac claude-bridge is asked for its grants once, right
+/// What happens once a machine is saved: a Mac tailscode-server is asked for its grants once, right
 /// after the machine is reached, so a missing Full Disk Access is a step in this checklist rather
 /// than a turn stalling later behind a dialog nobody is watching.
 @MainActor

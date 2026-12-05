@@ -320,7 +320,7 @@ public struct ModelCandidate: Sendable, Hashable, Identifiable {
 public enum ChatEngine: Sendable, Hashable {
     /// No conversation yet, or one that has not said a word: any agent may take it.
     case open
-    /// The server's own agent — Claude Code on a claude-bridge.
+    /// The server's own agent — Claude Code on a tailscode-server.
     case own
     /// An ACP agent the server hosts, by its id.
     case agent(String)

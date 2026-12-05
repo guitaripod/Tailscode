@@ -106,12 +106,12 @@ public enum BetaFeature: String, Sendable, CaseIterable {
                 Localized.text("Guards run on their own clock and say when one starts failing"),
             ],
             rough: [
-                Localized.text("Claude Code machines only, on claude-bridge 1.37 or newer"),
+                Localized.text("Claude Code machines only, on tailscode-server 1.37 or newer"),
                 Localized.text("A debrief costs one extra turn"),
                 Localized.text("What a master is made of may still change between releases"),
             ],
             changes: [],
-            reportName: Localized.text("claude-bridge on that machine"))
+            reportName: Localized.text("tailscode-server on that machine"))
     }
 
     private static var voiceCallCard: BetaCard {

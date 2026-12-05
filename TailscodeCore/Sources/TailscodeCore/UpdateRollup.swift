@@ -21,7 +21,7 @@ public struct UpdateReading: Sendable, Equatable, Codable, Identifiable {
     /// this app, or a server too old to have an answer — and a client with no automation draws no
     /// switch rather than one that does nothing.
     public let automation: UpdateAutomation?
-    /// What the update installs, named the way its project names itself — `claude-bridge`,
+    /// What the update installs, named the way its project names itself — `tailscode-server`,
     /// `Tailscode` — so a card says what is new rather than only which machine.
     public let product: String?
     /// How the last job on this machine ended, whatever it is doing now.

@@ -3,7 +3,7 @@ import Foundation
 /// The turn a card follows, told in short by the person's own model, as the large card says it:
 /// what the turn is for and what it is doing or came to.
 ///
-/// It never rides in the card's state. claude-bridge writes that state over while the phone sleeps
+/// It never rides in the card's state. tailscode-server writes that state over while the phone sleeps
 /// and cannot know a telling, which is the phone's alone, so a telling in the state would come and
 /// go with every push. The app keeps it in the shared container by conversation instead, and the
 /// widget reads it as it draws, as it reads the card's size. Only a model's telling is kept, never

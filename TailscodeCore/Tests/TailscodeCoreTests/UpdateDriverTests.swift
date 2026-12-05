@@ -115,7 +115,7 @@ extension DeviceStores {
         private func seed(_ id: String, _ status: ServerUpdate) {
             UpdateLedger.record(
                 UpdateReadings.server(
-                    profileID: id, title: "arch", subtitle: nil, product: "claude-bridge",
+                    profileID: id, title: "arch", subtitle: nil, product: "tailscode-server",
                     outcome: .answered(status), checkedAt: clock.now))
         }
 
@@ -190,7 +190,7 @@ extension DeviceStores {
             let done = card(id)
             #expect(done?.stage == .updated)
             #expect(done?.headline == "Updated to 1.10.0")
-            #expect(done?.versionLine == "claude-bridge 1.10.0")
+            #expect(done?.versionLine == "tailscode-server 1.10.0")
             #expect(done?.notes.first?.items == ["Live Activities stay"])
             let outcome = UpdateLedger.remembered(.server(profileID: id), now: clock.now)?.lastOutcome
             #expect(outcome?.from == "1.9.2")
@@ -258,13 +258,13 @@ extension DeviceStores {
             let first = clock.now
             UpdateLedger.record(
                 UpdateReadings.server(
-                    profileID: id, title: "arch", subtitle: nil, product: "claude-bridge",
+                    profileID: id, title: "arch", subtitle: nil, product: "tailscode-server",
                     outcome: .answered(running(.building, job(.build))), checkedAt: first,
                     lastKnown: UpdateLedger.remembered(.server(profileID: id), now: first)))
             clock.advance(.seconds(30))
             UpdateLedger.record(
                 UpdateReadings.server(
-                    profileID: id, title: "arch", subtitle: nil, product: "claude-bridge",
+                    profileID: id, title: "arch", subtitle: nil, product: "tailscode-server",
                     outcome: .answered(running(.building, job(.build))), checkedAt: clock.now,
                     lastKnown: UpdateLedger.remembered(.server(profileID: id), now: clock.now)))
             let card = card(id)
@@ -461,7 +461,7 @@ extension DeviceStores {
 @Suite struct UpdateCardTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-    private func server(_ status: ServerUpdate, product: String? = "claude-bridge") -> UpdateReading {
+    private func server(_ status: ServerUpdate, product: String? = "tailscode-server") -> UpdateReading {
         UpdateReadings.server(
             profileID: "p", title: "arch", subtitle: nil, product: product,
             outcome: .answered(status), checkedAt: now)
@@ -479,7 +479,7 @@ extension DeviceStores {
         let card = UpdateCard(reading, now: now)
         #expect(card.stage == .available)
         #expect(card.headline == "Update available")
-        #expect(card.versionLine == "claude-bridge 1.9.2+1 → 1.10.0")
+        #expect(card.versionLine == "tailscode-server 1.9.2+1 → 1.10.0")
         #expect(card.notesTitle == "What's new in 1.10.0")
         #expect(card.primary?.title == "Update")
         #expect(card.primary?.prominent == true)
@@ -528,7 +528,7 @@ extension DeviceStores {
 
     @Test func aServerTooOldForUpdatesIsHandedTheCommand() {
         let reading = UpdateReadings.server(
-            profileID: "p", title: "arch", subtitle: nil, product: "claude-bridge",
+            profileID: "p", title: "arch", subtitle: nil, product: "tailscode-server",
             outcome: .routeMissing(version: "1.2.0"), checkedAt: now)
         let card = UpdateCard(reading, now: now)
         #expect(card.stage == .attention)

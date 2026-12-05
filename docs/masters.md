@@ -33,7 +33,7 @@ Across all of them the durable part is a standing-instructions file or a skill, 
 
 ### Tailscode today
 
-- claude-bridge starts every Claude conversation with `claude -p --resume`, `--add-dir <directory>` and the client note through `--append-system-prompt` (`ClaudeProcess.arguments`, `ClientNote`). That note is how a standing brief reaches a session without ever entering its transcript.
+- tailscode-server starts every Claude conversation with `claude -p --resume`, `--add-dir <directory>` and the client note through `--append-system-prompt` (`ClaudeProcess.arguments`, `ClientNote`). That note is how a standing brief reaches a session without ever entering its transcript.
 - Schedules (`Scheduler`) already run fixed words with a fixed model on the machine, quiet unless there is news. Their "one conversation that remembers" mode is the endless-thread pattern: right for a daily digest, wrong for work.
 - A carry (`ConversationBrief`, `CarryMark`) turns a conversation into prose a fresh session can start from, built on the device.
 - The delegate ladder hands out packets with a verify command, which is an eval in all but name.
@@ -97,7 +97,7 @@ Home gains an **Masters** section when a machine has one. The iPad and the deskt
 - **From a skill**: *New master › From a skill on arch* lists the machine's skills; picking one adopts it and drafts the charter from its description.
 - **The notebook** is either new (on the machine, beside the master) or an existing memory folder adopted as it is, one fact per file with a front matter and an index. Notes accepted in Tailscode land in that folder, so the terminal sees them on its next session.
 
-## 4. On the wire (claude-bridge)
+## 4. On the wire (tailscode-server)
 
 - `/status` gains `experts: 1`.
 - `GET /experts` → `[Master]`. `Master`: `id`, `name`, `glyph`, `hue`, `purpose`, `directory`, `model`, `effort`, `charter`, `skills [String]`, `notebook {path, adopted, notes, stale, retired}`, `bench [BenchItem]`, `guards [Guard]`, `watches [String]` (schedule ids), `journal` (latest five `JournalEntry`), `task? {sessionID, title, since}`, `pending` (notes waiting for review), `briefTokens`.
@@ -111,7 +111,7 @@ Home gains an **Masters** section when a machine has one. The iPad and the deskt
 
 ## 5. Inside the bridge
 
-- `ExpertStore` (actor): `~/.claude-bridge/experts/<id>/expert.json`, `journal.jsonl`, and `notebook/` unless one is adopted. Writes are atomic, files are mode 0600, and a retired note moves to `notebook/retired/` with `retired` and `reason` in its front matter. An adopted folder gets the same files and its index line, and the bridge never commits in it (a folder synced by its own job, as `~/claudememory` is, keeps its own history).
+- `ExpertStore` (actor): `~/.tailscode-server/experts/<id>/expert.json`, `journal.jsonl`, and `notebook/` unless one is adopted. Writes are atomic, files are mode 0600, and a retired note moves to `notebook/retired/` with `retired` and `reason` in its front matter. An adopted folder gets the same files and its index line, and the bridge never commits in it (a folder synced by its own job, as `~/claudememory` is, keeps its own history).
 - `ExpertBrief`: the charter; the adopted skills, named so the session loads them first; the notebook's index (each note's title and summary, plus the folder to read the rest from); the last five journal entries; the bench as facts; failing guards. It has a budget of 4,000 tokens: over it, the oldest journal entries go first, then the notes' summaries (titles stay). It is appended through the one `--append-system-prompt` beside the client note, so it is part of the launch and never a message. It is written to `briefs/<session>.md` when the task starts and every later process of that task reads the same file, so a task's brief never changes under it (and Claude Code keeps the first one it saw anyway).
 - `ClaudeLaunch` gains `expert`, and `serves(_:)` compares it, so a conversation never continues on a process started with another brief.
 - The debrief runs `claude -p --no-session-persistence --resume <task> --fork-session --json-schema …` with read-only tools, no MCP servers and hooks off, so the fork is never written to disk, cannot change the machine and is not held up by a Stop hook; the answer is the CLI's `structured_output`. If it does not parse it is asked once more, then the card says the debrief could not be written and offers *Try again*. (Measured: the forked, unsaved call returns the schema's object and leaves the task's transcript unchanged.)
@@ -149,13 +149,13 @@ A scratch bridge on port 4597 with a master adopting a scratch notebook that hel
 ## 10. Not in this
 
 - **Drills**: frozen tasks with a verify command, run on a fixed commit in a scratch worktree, to show whether a change to the charter or the notebook made the master better or worse. They are the delegate packet's shape, and they cost real turns, so they are never automatic. This is the second version.
-- Masters on opencode or on ACP agents (the first version is Claude Code on claude-bridge, the one that takes an appended brief).
+- Masters on opencode or on ACP agents (the first version is Claude Code on tailscode-server, the one that takes an appended brief).
 - A master shared across machines (a master lives on one machine; another machine gets a copy).
 - Masters handing work to each other, or starting work on their own: a watch reports, and a person starts tasks.
 
 ## 11. Implement
 
-1. claude-bridge: `ExpertStore`, `ExpertBrief`, the launch and `serves`, `/experts*`, the debrief on a fork, notebook writes (new and adopted), bench provers, the guard runner in `Scheduler`, tests (a fixture master, the brief's budget, the debrief's parse and its retry, writes into an adopted folder).
+1. tailscode-server: `ExpertStore`, `ExpertBrief`, the launch and `serves`, `/experts*`, the debrief on a fork, notebook writes (new and adopted), bench provers, the guard runner in `Scheduler`, tests (a fixture master, the brief's budget, the debrief's parse and its retry, writes into an adopted folder).
 2. CodingAgentKit: wire types and backend calls, `AgentSession.expert`, a tag.
 3. TailscodeCore: the `experts` capability, the readings, `MasterBoard`, the debrief model, tests.
 4. iOS, Mac, Linux: §6, parity answers, selftests.

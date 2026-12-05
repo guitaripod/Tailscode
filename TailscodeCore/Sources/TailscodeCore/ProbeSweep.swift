@@ -2,7 +2,7 @@ import CodingAgentKit
 import Foundation
 
 /// The whole "which agent answers this address" question, asked properly: every candidate URL
-/// from `HostAddress.probeCandidates()`, each probed with the username retry claude-bridge
+/// from `HostAddress.probeCandidates()`, each probed with the username retry tailscode-server
 /// demands, ranked so the most informative answer wins. One `health()` call against one guessed
 /// port — what the desktop add-server dialogs used to do — cannot tell "wrong port" from "not
 /// running" from "wants a password"; this can.
@@ -31,7 +31,7 @@ public enum ProbeSweep {
     }
 
     /// Retries with the other backend's Basic-auth username on `.authFailed`: the caller's
-    /// backend may be a port guess, and claude-bridge rejects a correct password sent under the
+    /// backend may be a port guess, and tailscode-server rejects a correct password sent under the
     /// wrong username.
     public static func probe(
         baseURL: URL, password: String?, preferring backend: AgentType,

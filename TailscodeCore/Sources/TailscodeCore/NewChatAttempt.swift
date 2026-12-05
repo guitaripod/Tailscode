@@ -412,7 +412,7 @@ public enum NewChatDiagnosis {
                 glyph: "!",
                 title: Localized.text("%@ rejected this device's password", server.name),
                 detail: Localized.text(
-                    "The address is right: something answered. claude-bridge wants the password it was started with as BRIDGE_PASSWORD."
+                    "The address is right: something answered. tailscode-server wants the password it was started with as BRIDGE_PASSWORD."
                 ),
                 fix: .editServer(profileID: server.profileID),
                 actionTitle: Localized.text("Server settings"))

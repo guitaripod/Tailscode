@@ -24,7 +24,7 @@ From the November plan, still open and not started: pairing without Tailscale an
 
 ## The release, end to end
 
-1. **Masters done on all three clients**, reviewed, parity green, translated into all 16 languages; claude-bridge 1.37.0 released (every machine's updater installs it at a quiet moment); CodingAgentKit tagged and both `Kit.version` lines and `Package.resolved` files on that tag.
+1. **Masters done on all three clients**, reviewed, parity green, translated into all 16 languages; tailscode-server 1.37.0 released (every machine's updater installs it at a quiet moment); CodingAgentKit tagged and both `Kit.version` lines and `Package.resolved` files on that tag.
 2. **One version line**: iPhone, iPad, Mac and Linux all say 2.0.0; the bridges keep their own versions and the app says which it needs.
 3. **The funnel first** (`asc analytics`, Discovery & Engagement and Downloads by device and source): baseline and targets into `docs/marketing-2.0.md`.
 4. **A current store set** for every device class — iPhone 6.9", iPad 13" (the workspace and Masters sideways), iPhone Duo (ten per locale), Mac — reshot from the demo world (which now holds three masters), framed with `frames`, captions in all 16 languages, a preview whose first frame is the product, the iOS 27 Header and Search Results creative, every claim fact-checked against the build.

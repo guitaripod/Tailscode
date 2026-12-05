@@ -29,7 +29,7 @@ small, Megatron's card is untouched).
    another page has no home, so it falls off the screen though its tile is in plain sight. The viewer
    is presented unanimated with an opaque backdrop and only starts its motion in `viewDidAppear`.
 2. **The harness speaks in the reader's voice.** When a background command or agent ends, Claude Code
-   writes a `<task-notification>` line and starts a turn of its own. claude-bridge condenses it to a
+   writes a `<task-notification>` line and starts a turn of its own. tailscode-server condenses it to a
    sentence and sends it as a prompt (`TranscriptIndex.typedText`), so `Background command "Wait for
    the release workflow" completed (exit code 0)` wears the reader's accent bar on the desktops and
    the reader's blue bubble on the phone, and `[` and `]` stop on it. A long agent conversation is
@@ -96,7 +96,7 @@ One geometry and one clock in Core, `PictureFlight`, drawn by all three clients.
 
 ## 5. The harness is not the reader
 
-claude-bridge keeps sending the sentence it sends today, for clients that know no better, and adds
+tailscode-server keeps sending the sentence it sends today, for clients that know no better, and adds
 beside it what the line is: `notice: { work: command | agent, outcome: completed | failed | stopped,
 title }`. The Kit turns a message that carries a notice into the note it already models
 (`.workFinished`), and the three clients draw it with `TranscriptNoteReading` as they draw every other
@@ -211,7 +211,7 @@ each dark and light, as HTML and the PNG rendered from it.
 
 1. Core: `PictureFlight`, `PromptFold`, `PictureVerbs`, the four page-key defaults, tests; the parity
    cases `pictureFlight`, `promptFold` and `pictureActions`.
-2. claude-bridge: the notice beside the sentence, tests, a tagged release. Kit: the notice read into a
+2. tailscode-server: the notice beside the sentence, tests, a tagged release. Kit: the notice read into a
    note, a note that reports work back ending the answer before it as a prompt does
    (`ChatMessage.reportsWorkBack`), a tag, both pins.
 3. iPhone, Linux and the Mac: the flight, the fold, the menus, the keys; staging hooks and selftests;

@@ -33,8 +33,8 @@ extension DeviceStores {
             let asked = Mutex<[String]>([])
             world.update { bridgeID, step in
                 asked.withLock { $0.append(bridgeID) }
-                step("Downloading claude-bridge 1.50.0")
-                step("Downloading claude-bridge 1.50.0")
+                step("Downloading tailscode-server 1.50.0")
+                step("Downloading tailscode-server 1.50.0")
                 step("Restarting")
                 try? await Task.sleep(for: .milliseconds(40))
                 world.serve(MoveWorld.bridge(chats: ["ses_a"], version: "1.50.0"), at: MoveWorld.studio, 4098)
@@ -68,7 +68,7 @@ extension DeviceStores {
                 guard case .running(let lines)? = seen.offers.first?.phase else { return nil }
                 return lines
             }
-            #expect(said.contains(["Downloading claude-bridge 1.50.0", "Restarting"]))
+            #expect(said.contains(["Downloading tailscode-server 1.50.0", "Restarting"]))
             #expect(!said.contains { $0.count > 2 })
         }
 
@@ -142,7 +142,7 @@ extension DeviceStores {
             let world = world()
             world.save("oc", .openCode, host: MoveWorld.studio, port: 4096)
             world.save("pi", .omp, host: MoveWorld.studio, port: 4099)
-            let printed = "Installed claude-bridge 1.50.0\n\nTAILSCODE-PAIR \(MoveWorld.link().url.absoluteString)"
+            let printed = "Installed tailscode-server 1.50.0\n\nTAILSCODE-PAIR \(MoveWorld.link().url.absoluteString)"
             world.serve(MoveWorld.ownServer(chats: ["ses_a"], installer: printed), at: MoveWorld.studio, 4096)
             world.serve(MoveWorld.ownServer(.omp, chats: ["0199"], installer: printed), at: MoveWorld.studio, 4099)
             let bridge = MockBackend(
@@ -207,7 +207,7 @@ extension DeviceStores {
             #expect(running.isBusy)
             #expect(running.primary == nil)
             #expect(running.secondary == nil)
-            #expect(running.rows.first { $0.state == .running }?.line == "Downloading claude-bridge 1.50.0")
+            #expect(running.rows.first { $0.state == .running }?.line == "Downloading tailscode-server 1.50.0")
 
             let mixed = try #require(MovingDayFixtures.day(named: "mixed"))
             #expect(mixed.rows.map(\.state) == [.manual, .waiting, .moved, .failed])

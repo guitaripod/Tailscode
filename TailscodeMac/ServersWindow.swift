@@ -39,7 +39,7 @@ enum ServerProbe {
 /// of five readings — up, signed out, not running, not installed, or unable to see — each with the
 /// one press that changes it, re-taken while the window is open.
 ///
-/// Keeping each server current is also this window's job: every claude-bridge row carries a
+/// Keeping each server current is also this window's job: every tailscode-server row carries a
 /// Software line that reads `/update`, offers the update with the commits it would bring, and
 /// follows it through the server's own restart. A bridge too old to have the route says so and
 /// hands over the one-line install command instead. Each claude profile also answers for its
@@ -64,7 +64,7 @@ final class ServersWindow: NSWindowController {
     /// what a restart of that server would stop, and so what the confirmation owes the reader.
     var workingTurns: (@MainActor (String) -> Int)?
     private let listColumn = FillingStack()
-    /// Every claude-bridge row's embedded software card, by profile id — rewritten in place from
+    /// Every tailscode-server row's embedded software card, by profile id — rewritten in place from
     /// the ledger rather than rebuilt, so a job landing a reading every couple of seconds does not
     /// throw away whatever section a person had open.
     private var softwareCards: [String: UpdateCardView] = [:]
@@ -322,7 +322,7 @@ final class ServersWindow: NSWindowController {
         return row
     }
 
-    /// A claude-bridge row's embedded software card is floored to a real width below: every label
+    /// A tailscode-server row's embedded software card is floored to a real width below: every label
     /// inside it, and every label beside it in the same column, shares one required width once the
     /// column fills to its widest member, and a card built entirely from wrapping content has no
     /// opinion of its own to offer that fill — left unfloored, the whole row settles on whatever the

@@ -4,7 +4,7 @@ import Testing
 
 @testable import TailscodeCore
 
-/// Against a real claude-bridge behind a slow link: `TERMINAL_LIVE_URL=http://127.0.0.1:4199`
+/// Against a real tailscode-server behind a slow link: `TERMINAL_LIVE_URL=http://127.0.0.1:4199`
 /// `TERMINAL_LIVE_PASSWORD=…`, with a proxy in front of the bridge that holds every piece for a
 /// while each way.
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["TERMINAL_LIVE_URL"] != nil))

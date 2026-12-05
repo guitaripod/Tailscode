@@ -85,7 +85,7 @@ struct NeuralHumanCommandTests {
         ("sed -i s/a/b/ f", "Ran sed"),
         ("mkdir -p out/demo", "Ran mkdir"),
         ("rm -rf build", "Ran rm"),
-        ("systemctl --user restart claude-bridge", "Ran systemctl"),
+        ("systemctl --user restart tailscode-server", "Ran systemctl"),
         ("xcodegen", "Ran xcodegen"),
         ("swift package resolve", "Ran swift"),
         ("export A=1 && ./go.sh", "Ran go.sh"),

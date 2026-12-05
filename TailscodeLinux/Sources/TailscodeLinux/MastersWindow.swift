@@ -15,7 +15,7 @@ final class MastersWindow: MachineWindow, @unchecked Sendable {
     private var lead: UnsafeMutablePointer<GtkWidget>?
     var servers: [(id: String, name: String)] = []
 
-    /// The machines that answered without keeping masters: opencode, omp-bridge, a claude-bridge
+    /// The machines that answered without keeping masters: opencode, omp-bridge, a tailscode-server
     /// too old for them. One that keeps masters but is not answering is said to be not answering,
     /// never to be one that cannot.
     var others: [String] {

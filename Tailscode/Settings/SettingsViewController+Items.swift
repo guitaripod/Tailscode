@@ -135,7 +135,7 @@ extension SettingsViewController {
             case .serverPush:
                 return String(
                     localized:
-                        "Keeps this device registered with claude-bridge, which pushes turn alerts and refreshes the usage widget while the app is closed"
+                        "Keeps this device registered with tailscode-server, which pushes turn alerts and refreshes the usage widget while the app is closed"
                 )
             case .liveActivities: return String(localized: "Live turn progress on the Lock Screen")
             case .quietAtDesk:

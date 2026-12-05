@@ -4,7 +4,7 @@ set -euo pipefail
 BINARIES=(
   "com.guitaripod.delegate|$HOME/.cargo/bin/delegate"
   "com.guitaripod.previewd|$HOME/Library/Application Support/previewd/bin/previewd"
-  "com.guitaripod.claude-bridge|$HOME/.claude-bridge/bin/claude-bridge"
+  "com.guitaripod.tailscode-server|$HOME/.tailscode-server/bin/tailscode-server"
 )
 
 resign() {

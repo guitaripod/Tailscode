@@ -31,7 +31,7 @@ extension ChatPane {
             One-liner:
 
             ```sh
-            systemctl --user restart claude-bridge
+            systemctl --user restart tailscode-server
             ```
 
             And the whole script, which is long enough to fold:

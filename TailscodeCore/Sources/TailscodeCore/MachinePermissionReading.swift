@@ -141,7 +141,7 @@ public enum MachinePermissionReading {
 
     /// A request the server refused or could not reach, in words.
     public static let requestFailed = Localized.text(
-        "The Mac didn't open System Settings. Open Privacy & Security → Full Disk Access on it and add claude-bridge.")
+        "The Mac didn't open System Settings. Open Privacy & Security → Full Disk Access on it and add tailscode-server.")
 
     /// First run's step: the heading and the sentence under it.
     public static let setupTitle = Localized.text("Let agents into your files")
@@ -160,7 +160,7 @@ public enum MachinePermissionReading {
     public static let skip = Localized.text("Not now")
 
     public static func executableName(_ permissions: MachinePermissions) -> String {
-        guard let executable = permissions.executable, !executable.isEmpty else { return "claude-bridge" }
+        guard let executable = permissions.executable, !executable.isEmpty else { return "tailscode-server" }
         return URL(fileURLWithPath: executable).lastPathComponent
     }
 

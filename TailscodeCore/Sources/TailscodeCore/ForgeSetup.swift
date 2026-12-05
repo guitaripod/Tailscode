@@ -49,7 +49,7 @@ public struct ForgeRenderer: Sendable, Codable, Hashable, Identifiable {
 /// A machine on the tailnet that answered on the forge port.
 ///
 /// Deliberately not a `TailnetScanner.Suggestion`: that value is an *agent* server's, and its probe
-/// discards everything that is not opencode or claude-bridge — a ComfyUI comes back as
+/// discards everything that is not opencode or tailscode-server — a ComfyUI comes back as
 /// `notAnAgentServer` and is dropped. What is being looked for here is a port answering, which is
 /// the only question a renderer can be asked cheaply, so this carries the verdict rather than a
 /// backend and a version.

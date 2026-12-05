@@ -213,12 +213,12 @@ extension SelfTest {
             news.answers == [Localized.text("I ran it"), Localized.text("Not now")],
             "an offer has its two answers: \(news.answers)"))
         offer.way = .terminal
-        offer.phase = .running(lines: ["Downloading claude-bridge"])
+        offer.phase = .running(lines: ["Downloading tailscode-server"])
         board.offers = [offer]
         news.show(MachineNews.first(board: board))
         claims.append((
             news.isBusy && news.answers.isEmpty && news.commandText.isEmpty
-                && news.detailText == "Downloading claude-bridge",
+                && news.detailText == "Downloading tailscode-server",
             "a move under way shows the machine's last line and nothing to press: \(news.detailText)"))
         board.offers = []
         board.notices = [BridgeMoveNotice(id: "studio", machine: "Studio", agent: .openCode)]

@@ -13,10 +13,10 @@ public enum BridgeInstall {
     /// Installs or updates the bridge: a prebuilt program, its config, and a service that
     /// survives a reboot.
     public static let installCommand =
-        "curl -fsSL https://raw.githubusercontent.com/guitaripod/claude-bridge/master/install.sh | bash"
+        "curl -fsSL https://raw.githubusercontent.com/guitaripod/tailscode-server/master/install.sh | bash"
 
     /// Pulls a password out of whatever was pasted: the whole
-    /// `BRIDGE_PASSWORD=… claude-bridge` line off the other machine's terminal
+    /// `BRIDGE_PASSWORD=… tailscode-server` line off the other machine's terminal
     /// carries it, so take it rather than making the user retype.
     public static func password(in text: String) -> String? {
         for token in text.split(whereSeparator: { $0.isWhitespace }) {

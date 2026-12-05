@@ -12,7 +12,7 @@ import Foundation
 /// long the last of several turns took.
 ///
 /// A mutating value type on an injected clock, like `ActivityWatch` and `StreamCadence`: the host
-/// feeds it readings and asks it what is due. claude-bridge's `WorkSettle` mirrors these rules for
+/// feeds it readings and asks it what is due. tailscode-server's `WorkSettle` mirrors these rules for
 /// the pushes it sends, so a phone and its server agree about when work ended.
 public struct WorkSettle: Sendable {
     public static let grace: TimeInterval = 10

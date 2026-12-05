@@ -26,7 +26,7 @@ feature that is not ready leads to the same checklist.
 ## Pairing
 
 The machine prints a link and a QR code when the bridge finishes installing, and again on demand
-(`claude-bridge pair`):
+(`tailscode-server pair`):
 
 ```
 tailscode://connect?v=1&host=<tailnet name or address>&port=<port>&agent=<claude|omp|opencode>&name=<machine name>[&key=<password>]

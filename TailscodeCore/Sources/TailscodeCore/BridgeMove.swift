@@ -91,7 +91,7 @@ public struct BridgeMoveEnvironment: Sendable {
 
 /// The move to one server on a machine.
 ///
-/// A machine used to run one server for each agent (`opencode serve`, omp-bridge, claude-bridge)
+/// A machine used to run one server for each agent (`opencode serve`, omp-bridge, tailscode-server)
 /// and the app saved one entry for each. The bridge hosts all three agents now and is the only
 /// server the app talks to, so each saved server of an agent's own (a former server) is folded
 /// into the bridge on its machine, and nobody is asked to set anything up again:

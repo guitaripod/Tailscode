@@ -83,7 +83,7 @@ enum Kit {
     static let remote = "https://github.com/guitaripod/CodingAgentKit.git"
     /// 0.24.1 adds `contextWindow` to the omp bridge's `/models` rows; a pin below it leaves
     /// every omp session's context ring on the client's name guess. 0.24.2 corrects the
-    /// claude-bridge table: fable, opus and sonnet run a million-token window. 0.25.0 carries
+    /// tailscode-server table: fable, opus and sonnet run a million-token window. 0.25.0 carries
     /// the delegate daemon's class and mode policies and its auth mode on the capabilities. 0.27.2
     /// folds an answer a server hands back under a second name into the one already held. 0.28.0
     /// splits an omp model name into its door and id and gives omp its own fallback ladder. 0.29.0
@@ -120,7 +120,7 @@ enum Kit {
     /// 0.45.0 restarts a bridge on request, with or without a newer build waiting.
     /// 0.46.0 spaces the writes of a heavy transcript by what it weighs, so a long conversation
     /// stops rewriting tens of megabytes to the phone's flash every half minute.
-    /// 0.47.0 speaks a machine's schedules and the ACP agents a claude-bridge hosts.
+    /// 0.47.0 speaks a machine's schedules and the ACP agents a tailscode-server hosts.
     /// 0.48.0 reads a conversation once per refresh, a list that has not moved as a header, and a
     /// bridge's provider wait.
     /// 0.48.1 reads a transcript held from before the sidecar again, and keeps opencode 2's cut-off
@@ -147,7 +147,7 @@ enum Kit {
     /// 0.63.0 edits and cancels a prompt waiting in opencode 2's inbox, in its own place in the
     /// queue and under its own id, so the phone can rewrite a message queued behind a running turn
     /// the way it already rewrites one a bridge holds.
-    /// 0.64.0 speaks the masters a claude-bridge keeps (MachineExperts): standing roles whose tasks
+    /// 0.64.0 speaks the masters a tailscode-server keeps (MachineExperts): standing roles whose tasks
     /// start fresh with a brief and end with a debrief, with their bench, guards, notebook and journal.
     /// 0.65.0 speaks to a shell a server holds: the terminal's wire, link and mock. 0.65.1 makes
     /// the mock's shell bash.
@@ -176,7 +176,8 @@ enum Kit {
     /// saved entry for one is read only to be moved (`FormerServer`).
     /// 0.86.0 asks a bridge to turn an agent's former server off on its machine and to let in a
     /// device that holds only that server's password.
-    static let version = Version(0, 86, 0)
+    /// 0.86.1 calls the bridge tailscode-server, as its 1.52.0 does, in its logs and its words.
+    static let version = Version(0, 86, 1)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

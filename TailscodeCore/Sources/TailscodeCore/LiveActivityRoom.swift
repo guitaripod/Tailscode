@@ -51,7 +51,7 @@ public enum LiveActivityRoom {
     }
 
     /// Whether the listing itself still says the conversation's turn is running: the server's own
-    /// word where it gives one (claude-bridge says whether the turn is open, whatever agents or
+    /// word where it gives one (tailscode-server says whether the turn is open, whatever agents or
     /// background work also run), and otherwise active with no work carried in the background and
     /// no agents out. A view model this device holds can still say running a moment after the turn
     /// ended, so a card is opened by itself only when the listing agrees; one opened on that

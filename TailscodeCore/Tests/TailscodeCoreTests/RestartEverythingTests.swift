@@ -133,7 +133,7 @@ private final class TickingClock: @unchecked Sendable {
                 id: "J", kind: .restart, step: .done, outcome: .succeeded, from: "1.16.0",
                 landed: "1.16.0", startedAt: now, finishedAt: now))
         let reading = UpdateReadings.server(
-            profileID: "p", title: "arch", subtitle: nil, product: "claude-bridge",
+            profileID: "p", title: "arch", subtitle: nil, product: "tailscode-server",
             outcome: .answered(status), checkedAt: now)
         let card = UpdateCard(reading, now: now)
         #expect(card.stage == .upToDate)
@@ -240,8 +240,8 @@ extension DeviceStores {
             defer {
                 for id in [idleID, busyID] { UpdateLedger.forget(.server(profileID: id)) }
             }
-            seed(idleID, title: "studio", product: "claude-bridge")
-            seed(busyID, title: "homelab", product: "claude-bridge")
+            seed(idleID, title: "studio", product: "tailscode-server")
+            seed(busyID, title: "homelab", product: "tailscode-server")
             let idle = idleBridge()
             let busy = busyBridge()
             let driver = driver([

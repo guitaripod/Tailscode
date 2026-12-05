@@ -14,7 +14,7 @@ import UIKit
 /// nobody is coming — first off the Dynamic Island, then off the Lock Screen. What a card says is
 /// Core's (`LiveActivityReading`); this owns the platform's side of it.
 ///
-/// The card itself is the truth. claude-bridge pushes to it while this process is suspended — it
+/// The card itself is the truth. tailscode-server pushes to it while this process is suspended — it
 /// settles a turn that ended in a pocket and takes the card back for a turn another machine
 /// started — so every decision reads what the card last showed rather than what this process last
 /// wrote, except while one of this process's own writes is still in flight.

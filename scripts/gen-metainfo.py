@@ -38,7 +38,7 @@ SUMMARY = {
 DESCRIPTION = [
     "Tailscode drives the coding agents running on your other machines. The agent stays where "
     "your code is; this is the window onto it, over your own tailnet, with nothing in between.",
-    "It speaks to Claude Code (through claude-bridge) and to opencode, and it is a native GTK4 "
+    "It speaks to Claude Code (through tailscode-server) and to opencode, and it is a native GTK4 "
     "application rather than a web view.",
 ]
 

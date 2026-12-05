@@ -8,12 +8,12 @@ import Foundation
 public enum ServerPasswordRule {
     /// Beside the install command the app minted.
     public static var line: String {
-        Localized.text("claude-bridge always needs a password — the one in the command above.")
+        Localized.text("tailscode-server always needs a password — the one in the command above.")
     }
 
     /// Under a password field that stands alone.
     public static var summary: String {
-        Localized.text("claude-bridge always wants one: the password in the command that installed it.")
+        Localized.text("tailscode-server always wants one: the password in the command that installed it.")
     }
 
     /// What a server that answered and refused is asking for, and where to look for it.

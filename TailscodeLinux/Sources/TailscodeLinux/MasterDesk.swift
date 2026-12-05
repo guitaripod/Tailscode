@@ -39,7 +39,7 @@ final class MasterDesk: @unchecked Sendable {
     func masters(on profileID: String) -> [MasterRow] { board.rows.filter { $0.profileID == profileID } }
 
     /// Whether a machine could keep masters at all, for a menu that has to decide without a round
-    /// trip: a claude-bridge can, opencode and omp-bridge cannot. The surface it opens asks.
+    /// trip: a tailscode-server can, opencode and omp-bridge cannot. The surface it opens asks.
     static func mayKeepMasters(_ backend: (any CodingAgentBackend)?) -> Bool {
         guard let backend, backend is any MachineExperts else { return false }
         return backend.capabilities.supportsExperts

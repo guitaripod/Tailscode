@@ -82,7 +82,7 @@ extension DemoWorld {
             ],
             guardRule: nightly, guardNext: nightly.next(after: Date(), calendar: calendar),
             createdAt: ago(14 * 86_400), updatedAt: ago(3 * 86_400),
-            notebook: ExpertNotebookFacts(path: "~/.claude-bridge/masters/server/notebook", adopted: false, notes: 11, stale: 0, retired: 1),
+            notebook: ExpertNotebookFacts(path: "~/.tailscode-server/masters/server/notebook", adopted: false, notes: 11, stale: 0, retired: 1),
             briefTokens: 1_870)
 
         let failingRun = ExpertGuardRun(
@@ -103,7 +103,7 @@ extension DemoWorld {
             ],
             guardRule: nightly, guardNext: nightly.next(after: Date(), calendar: calendar),
             createdAt: ago(9 * 86_400), updatedAt: ago(9 * 86_400),
-            notebook: ExpertNotebookFacts(path: "~/.claude-bridge/masters/releases/notebook", adopted: false, notes: 7, stale: 0, retired: 0),
+            notebook: ExpertNotebookFacts(path: "~/.tailscode-server/masters/releases/notebook", adopted: false, notes: 7, stale: 0, retired: 0),
             briefTokens: 1_240)
 
         func body(_ fact: String, why: String, how: String) -> String {

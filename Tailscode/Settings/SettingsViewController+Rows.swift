@@ -195,7 +195,7 @@ extension SettingsViewController {
         case .push:
             return String(
                 localized:
-                    "Keeps this device registered with claude-bridge, which pushes turn alerts and refreshes the usage widget while the app is closed."
+                    "Keeps this device registered with tailscode-server, which pushes turn alerts and refreshes the usage widget while the app is closed."
             )
         case .testNotice:
             let base = String(
@@ -301,7 +301,7 @@ extension SettingsViewController {
                 )
                 : String(
                     localized:
-                        "Tailscale is up, so the server on your machine is the likely problem. Check that claude-bridge is still running there."
+                        "Tailscale is up, so the server on your machine is the likely problem. Check that tailscode-server is still running there."
                 )
             content.image = tile(
                 SettingsTile(tailnetDown ? "network.slash" : "exclamationmark.triangle.fill", .orange))

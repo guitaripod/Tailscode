@@ -69,7 +69,7 @@ public struct ConnectDiagnosis: Equatable, Sendable {
                 symbol: "lock.trianglebadge.exclamationmark",
                 title: Localized.text("That password was rejected"),
                 detail: Localized.text(
-                    "The server answered, so the address is right. claude-bridge wants the password you passed as BRIDGE_PASSWORD."
+                    "The server answered, so the address is right. tailscode-server wants the password you passed as BRIDGE_PASSWORD."
                 ),
                 fix: .revealPassword,
                 actionTitle: nil)

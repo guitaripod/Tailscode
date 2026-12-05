@@ -218,7 +218,7 @@ extension ModelChooser {
     }
 
     static var serverLine: String {
-        Localized.text("The agents on this machine, through claude-bridge")
+        Localized.text("The agents on this machine, through tailscode-server")
     }
 
     /// Where a machine's one server gets its catalog, said once so a missing model is a fact

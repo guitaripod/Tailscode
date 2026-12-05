@@ -310,7 +310,7 @@ extension DeviceStores {
         func installsThroughTheTerminal() async throws {
             let world = world()
             world.save("oc", .openCode, host: MoveWorld.studio, port: 4096, password: "opencode-key")
-            let printed = "Checking this computer:\n  Tailscale: connected\nInstalled claude-bridge 1.48.0\n\nTAILSCODE-PAIR \(MoveWorld.link().url.absoluteString)"
+            let printed = "Checking this computer:\n  Tailscale: connected\nInstalled tailscode-server 1.48.0\n\nTAILSCODE-PAIR \(MoveWorld.link().url.absoluteString)"
             world.serve(MoveWorld.ownServer(chats: ["ses_a"], installer: printed), at: MoveWorld.studio, 4096)
             world.serve(MoveWorld.bridge(chats: ["ses_a"]), at: MoveWorld.studio, 4198)
             DraftStore.record("half a thought", for: .chat(profileID: "oc", sessionID: "ses_a"))
@@ -923,7 +923,7 @@ extension DeviceStores {
             #expect(
                 BridgeMoveCommands.ending("TAILSCODE-PAIR \(MoveWorld.link().url.absoluteString)")
                     == .link(MoveWorld.link()))
-            #expect(BridgeMoveCommands.ending("Installed claude-bridge 1.48.0") == nil)
+            #expect(BridgeMoveCommands.ending("Installed tailscode-server 1.48.0") == nil)
         }
     }
 }

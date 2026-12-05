@@ -217,7 +217,7 @@ struct FirstRunPlanTests {
         let plan = FirstRunPlan.make(store)
         let machine = try #require(plan.row(.machine))
         #expect(machine.glyph == .proven)
-        #expect(machine.pill == "claude-bridge 1.14.0")
+        #expect(machine.pill == "tailscode-server 1.14.0")
         let connected = try #require(plan.row(.connected))
         #expect(connected.glyph == .current)
         #expect(connected.detail == "Saved nothing yet. Press Connect to add Studio.")
@@ -305,7 +305,7 @@ struct FirstRunPlanTests {
     func rowKinds() {
         let goose = MachineAgent(id: "goose", name: "goose", source: "found", added: true, state: .ready)
         #expect(MachineAgentReading.row(goose, machine: "Studio").kind == nil)
-        #expect(ServerLabel.server(.claudeCode) == "claude-bridge")
+        #expect(ServerLabel.server(.claudeCode) == "tailscode-server")
         #expect(ServerLabel.server(.omp) == "omp-bridge")
         #expect(ServerLabel.server(.openCode) == "opencode")
     }

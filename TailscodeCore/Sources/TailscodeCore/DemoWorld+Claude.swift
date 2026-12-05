@@ -80,7 +80,7 @@ extension DemoWorld {
             supportsGoals: true, supportsCompaction: true, supportsSchedules: true,
             supportsMachineAgents: true, supportsExperts: true, supportsTerminals: true),
         quota: UsageQuota(
-            providerName: "Claude", subtitle: "Ultra", source: "claude-bridge", live: true,
+            providerName: "Claude", subtitle: "Ultra", source: "tailscode-server", live: true,
             gauges: [
                 UsageQuota.Gauge(
                     key: "session", label: "Session", fraction: 0.62,
@@ -99,7 +99,7 @@ extension DemoWorld {
             ]),
         additionalQuotas: [
             UsageQuota(
-                providerName: "Grok", subtitle: "grok-code-fast-1", source: "claude-bridge",
+                providerName: "Grok", subtitle: "grok-code-fast-1", source: "tailscode-server",
                 live: true,
                 gauges: [
                     UsageQuota.Gauge(
