@@ -154,6 +154,7 @@ final class WatchViewController: UIViewController {
         #if DEBUG
             startDemoScriptIfAsked()
             startDemoUIIfAsked()
+            WatchBench.startIfAsked(self)
         #endif
     }
 
@@ -214,6 +215,13 @@ final class WatchViewController: UIViewController {
     /// say or where they sit has changed.
     func refresh(_ reason: Reason) {
         guard isViewLoaded, view.window != nil || reason == .layout else { return }
+        #if DEBUG
+            let began = WatchBench.isRunning ? BoardBench.cpuTime() : 0
+            let wall = CACurrentMediaTime()
+            defer {
+                if WatchBench.isRunning { WatchBench.note(pass: BoardBench.cpuTime() - began, since: wall) }
+            }
+        #endif
         let geometry = currentGeometry()
         guard geometry.isUsable else { return }
         let now = Date()

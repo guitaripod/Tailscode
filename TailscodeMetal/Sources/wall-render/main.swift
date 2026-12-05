@@ -9,8 +9,10 @@ guard let device = MTLCreateSystemDefaultDevice() else {
     FileHandle.standardError.write(Data("no Metal device\n".utf8))
     exit(1)
 }
-let arguments = CommandLine.arguments.dropFirst()
-let now = Date()
+var arguments = CommandLine.arguments.dropFirst()
+let raw = arguments.first == "--raw"
+if raw { arguments = arguments.dropFirst() }
+let now = raw ? Date(timeIntervalSince1970: 1_790_000_000) : Date()
 let theme = AppTheme.all.first { $0.id == "rosepine" } ?? AppTheme.all[0]
 
 if arguments.first == "--bench" {
@@ -19,7 +21,7 @@ if arguments.first == "--bench" {
 }
 
 guard let directory = arguments.first else {
-    FileHandle.standardError.write(Data("usage: wall-render <out-dir> | --bench\n".utf8))
+    FileHandle.standardError.write(Data("usage: wall-render [--raw] <out-dir> | --bench\n".utf8))
     exit(2)
 }
 try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
@@ -31,10 +33,10 @@ for (name, source) in AgentDemo.wallScenes(now: now) {
         let pixelWidth = Int(screen.width * Staging.scale)
         let pixelHeight = Int(screen.height * Staging.scale)
         guard
-            let raw = WallRenderer.image(
+            let rendered = WallRenderer.image(
                 of: staged.scene, pixelWidth: pixelWidth, pixelHeight: pixelHeight,
                 pointsPerPixel: 1 / Staging.scale, device: device, time: Staging.time),
-            let image = Overlay.annotate(raw, staged: staged, scale: Staging.scale)
+            let image = raw ? rendered : Overlay.annotate(rendered, staged: staged, scale: Staging.scale)
         else {
             FileHandle.standardError.write(Data("failed: \(name) \(screen.name)\n".utf8))
             exit(1)

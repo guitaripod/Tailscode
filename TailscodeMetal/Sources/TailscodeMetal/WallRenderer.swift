@@ -49,14 +49,24 @@ public final class WallRenderer: @unchecked Sendable {
     let groundScratch: UnsafeMutablePointer<Float>
     private let inFlight = DispatchSemaphore(value: WallRenderer.framesInFlight)
     private var slotIndex = 0
-    private let gpuTime = OSAllocatedUnfairLock<Double>(initialState: 0)
+    private let gpuTime = OSAllocatedUnfairLock(initialState: WallGPUTally())
+
+    #if DEBUG
+        /// The passes a bench leaves out, to read what each one costs the GPU. Set before the
+        /// first frame and never while drawing.
+        nonisolated(unsafe) public static var benchSkips: Set<String> = []
+    #endif
 
     /// The clock the Aurora field drifts on; nil reads the system's. A snapshot sets it so two renders
     /// of one scene match.
     public var time: TimeInterval?
 
     /// Seconds the last finished frame spent on the GPU, for a DEBUG overlay.
-    public var lastGPUTime: Double { gpuTime.withLock { $0 } }
+    public var lastGPUTime: Double { gpuTime.withLock { $0.last } }
+
+    /// Every finished frame's GPU time since the renderer was made, for a bench that subtracts two
+    /// readings.
+    public var gpuTally: WallGPUTally { gpuTime.withLock { $0 } }
 
     public init?(device: MTLDevice, pixelFormat: MTLPixelFormat = .bgra8Unorm) {
         guard let states = Self.states(device, pixelFormat) else { return nil }
@@ -162,7 +172,7 @@ public final class WallRenderer: @unchecked Sendable {
         let semaphore = inFlight
         commandBuffer.addCompletedHandler { [weak self] buffer in
             if let self, buffer.gpuEndTime > buffer.gpuStartTime {
-                self.gpuTime.withLock { $0 = buffer.gpuEndTime - buffer.gpuStartTime }
+                self.gpuTime.withLock { $0.add(buffer.gpuEndTime - buffer.gpuStartTime) }
             }
             semaphore.signal()
         }
@@ -176,19 +186,25 @@ public final class WallRenderer: @unchecked Sendable {
         pass.colorAttachments[0].clearColor = MTLClearColor(red: deep.red, green: deep.green, blue: deep.blue, alpha: 1)
         pass.colorAttachments[0].loadAction = .clear
         pass.colorAttachments[0].storeAction = .store
+        var skips: Set<String> = []
+        #if DEBUG
+            skips = Self.benchSkips
+        #endif
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return }
         var frame = uniforms(scene, drawableSize, pixelsPerPoint)
 
-        encoder.setRenderPipelineState(groundState)
-        encoder.setFragmentBytes(groundScratch, length: GroundLayout.floats * 4, index: 0)
-        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        if !skips.contains("ground") {
+            encoder.setRenderPipelineState(groundState)
+            encoder.setFragmentBytes(groundScratch, length: GroundLayout.floats * 4, index: 0)
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        }
 
         encoder.setVertexBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)
         encoder.setFragmentBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)
-        draw(encoder, plateState, slot.quads, counts.quads)
-        draw(encoder, pointState, slot.dots, counts.dots, primitive: .point)
-        draw(encoder, glyphState, slot.glyphs, counts.glyphs)
-        draw(encoder, glowState, slot.glows, counts.glows)
+        if !skips.contains("plates") { draw(encoder, plateState, slot.quads, counts.quads) }
+        if !skips.contains("dots") { draw(encoder, pointState, slot.dots, counts.dots, primitive: .point) }
+        if !skips.contains("glyphs") { draw(encoder, glyphState, slot.glyphs, counts.glyphs) }
+        if !skips.contains("glows") { draw(encoder, glowState, slot.glows, counts.glows) }
         encoder.endEncoding()
     }
 
@@ -221,5 +237,18 @@ public final class WallRenderer: @unchecked Sendable {
 
     static func vector(_ ink: WallInk, _ w: Double = 0) -> SIMD4<Float> {
         SIMD4(Float(ink.red), Float(ink.green), Float(ink.blue), Float(w))
+    }
+}
+
+/// The GPU time of the frames a renderer finished: the last one, and the sum and count of all.
+public struct WallGPUTally: Sendable, Equatable {
+    public private(set) var last: Double = 0
+    public private(set) var total: Double = 0
+    public private(set) var frames = 0
+
+    mutating func add(_ seconds: Double) {
+        last = seconds
+        total += seconds
+        frames += 1
     }
 }

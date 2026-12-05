@@ -26,6 +26,13 @@ public final class WallMetalView: MTKView {
     /// Seconds the last finished frame spent on the GPU.
     public var lastGPUTime: Double { renderer?.lastGPUTime ?? 0 }
 
+    /// Every finished frame's GPU time since the view was made.
+    public var gpuTally: WallGPUTally { renderer?.gpuTally ?? WallGPUTally() }
+
+    /// Told the calling thread's CPU time each drawn frame took, from asking for the scene to
+    /// committing it. Nil, the frame reads no clock.
+    public var onFrameDrawn: ((_ cpuSeconds: TimeInterval) -> Void)?
+
     private var renderer: WallRenderer?
     private var queue: MTLCommandQueue?
 
@@ -60,16 +67,33 @@ public final class WallMetalView: MTKView {
 
     public override func draw(_ rect: CGRect) {
         lastTick = CACurrentMediaTime()
+        guard let meter = onFrameDrawn else {
+            drawFrame()
+            return
+        }
+        let began = Self.threadTime()
+        if drawFrame() { meter(Self.threadTime() - began) }
+    }
+
+    @discardableResult
+    private func drawFrame() -> Bool {
         guard let renderer, let queue, drawableSize.width >= 1, drawableSize.height >= 1,
             let scene = sceneProvider?(CACurrentMediaTime()),
             let pass = currentRenderPassDescriptor, let drawable = currentDrawable,
             let buffer = queue.makeCommandBuffer()
-        else { return }
+        else { return false }
         let pointsPerPixel = bounds.width / drawableSize.width
         renderer.encode(
             scene, commandBuffer: buffer, pass: pass, drawableSize: drawableSize, pointsPerPixel: pointsPerPixel)
         buffer.present(drawable)
         buffer.commit()
+        return true
+    }
+
+    private static func threadTime() -> TimeInterval {
+        var time = timespec()
+        clock_gettime(CLOCK_THREAD_CPUTIME_ID, &time)
+        return TimeInterval(time.tv_sec) + TimeInterval(time.tv_nsec) / 1_000_000_000
     }
 
     #if os(macOS)

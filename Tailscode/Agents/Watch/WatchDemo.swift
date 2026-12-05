@@ -55,7 +55,7 @@
             updateCadence()
         }
 
-        private func playDemo(step: Int) {
+        func playDemo(step: Int) {
             let tiles = stage.wall.tiles
             guard !tiles.isEmpty else { return }
             let first = tiles[0].id
