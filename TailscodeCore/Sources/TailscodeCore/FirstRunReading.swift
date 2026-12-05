@@ -241,7 +241,7 @@ enum FirstRunReading {
 
     static func noAgent(_ name: String) -> String {
         Localized.text(
-            "%@ is connected and has no coding agent yet. Install Claude Code, opencode or Oh My Pi on it, then check again.",
+            "%@ is connected and has no coding agent yet. Install Claude Code, Codex, opencode or Oh My Pi on it, then check again.",
             name)
     }
 

@@ -395,6 +395,8 @@ struct FirstRunFlowTests {
         #expect(plan.later == "Later")
         #expect(plan.row(.connected)?.glyph == .attention)
         #expect(plan.row(.connected)?.pill == "No agent yet")
+        let installable = ["Claude Code", "Codex", "opencode", "Oh My Pi"]
+        #expect(installable.allSatisfy { plan.row(.connected)?.detail?.contains($0) == true })
         await recorder.setMachine(FirstRunMachine(hasClaudeCode: false, agents: [foundAgent("omp")]))
         await flow.recheck()
         state = await flow.snapshot

@@ -701593,107 +701593,6 @@
         }
       }
     },
-    "%@ is connected and has no coding agent yet. Install Claude Code, opencode or Oh My Pi on it, then check again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ is connected and has no coding agent yet. Install Claude Code, opencode or Oh My Pi on it, then check again."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ist verbunden und hat noch keinen Coding-Agent. Installiere Claude Code, opencode oder Oh My Pi darauf und prüfe dann erneut."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ está conectado y aún no tiene ningún agente de código. Instala Claude Code, opencode u Oh My Pi en él y comprueba de nuevo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ est connecté et n'a pas encore d'agent de code. Installez Claude Code, opencode ou Oh My Pi dessus, puis vérifiez à nouveau."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ è connesso e non ha ancora un agente di codice. Installa Claude Code, opencode o Oh My Pi e poi controlla di nuovo."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ は接続済みですが、コーディングエージェントがまだありません。Claude Code、opencode、Oh My Pi のいずれかをインストールしてから、もう一度確認してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@이(가) 연결되었지만 코딩 에이전트가 아직 없습니다. Claude Code, opencode 또는 Oh My Pi를 설치한 다음 다시 확인하세요."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ jest połączony i nie ma jeszcze agenta kodującego. Zainstaluj na nim Claude Code, opencode lub Oh My Pi, a potem sprawdź ponownie."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ está conectado e ainda não tem um agente de código. Instale Claude Code, opencode ou Oh My Pi nele e verifique novamente."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 已连接，但还没有编码智能体。在上面安装 Claude Code、opencode 或 Oh My Pi，然后再次检查。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 已連線，但還沒有編碼代理。在上面安裝 Claude Code、opencode 或 Oh My Pi，然後再次檢查。"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ är ansluten och har ingen kodagent än. Installera Claude Code, opencode eller Oh My Pi på den och kontrollera igen."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ er forbundet og har endnu ingen kodeagent. Installer Claude Code, opencode eller Oh My Pi på den, og kontrollér igen."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ er tilkoblet og har ingen kodeagent ennå. Installer Claude Code, opencode eller Oh My Pi på den, og sjekk igjen."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ on yhdistetty, eikä siinä ole vielä koodausagenttia. Asenna siihen Claude Code, opencode tai Oh My Pi ja tarkista sitten uudelleen."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ er tengt og hefur engan kóðaagent ennþá. Settu Claude Code, opencode eða Oh My Pi upp á það og athugaðu svo aftur."
-          }
-        }
-      }
-    },
     "%@ is not ready on the new server yet.": {
       "extractionState": "manual",
       "localizations": {
@@ -709366,6 +709265,107 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ segir frá þeim í stuttu máli þar til þitt eigið líkan er skráð."
+          }
+        }
+      }
+    },
+    "%@ is connected and has no coding agent yet. Install Claude Code, Codex, opencode or Oh My Pi on it, then check again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is connected and has no coding agent yet. Install Claude Code, Codex, opencode or Oh My Pi on it, then check again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist verbunden und hat noch keinen Coding-Agent. Installiere Claude Code, Codex, opencode oder Oh My Pi darauf und prüfe dann erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está conectado y aún no tiene ningún agente de código. Instala Claude Code, Codex, opencode u Oh My Pi en él y comprueba de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est connecté et n'a pas encore d'agent de code. Installez Claude Code, Codex, opencode ou Oh My Pi dessus, puis vérifiez à nouveau."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ è connesso e non ha ancora un agente di codice. Installa Claude Code, Codex, opencode o Oh My Pi e poi controlla di nuovo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は接続済みですが、コーディングエージェントがまだありません。Claude Code、Codex、opencode、Oh My Pi のいずれかをインストールしてから、もう一度確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@이(가) 연결되었지만 코딩 에이전트가 아직 없습니다. Claude Code, Codex, opencode 또는 Oh My Pi를 설치한 다음 다시 확인하세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ jest połączony i nie ma jeszcze agenta kodującego. Zainstaluj na nim Claude Code, Codex, opencode lub Oh My Pi, a potem sprawdź ponownie."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está conectado e ainda não tem um agente de código. Instale Claude Code, Codex, opencode ou Oh My Pi nele e verifique novamente."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已连接，但还没有编码智能体。在上面安装 Claude Code、Codex、opencode 或 Oh My Pi，然后再次检查。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已連線，但還沒有編碼代理。在上面安裝 Claude Code、Codex、opencode 或 Oh My Pi，然後再次檢查。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ är ansluten och har ingen kodagent än. Installera Claude Code, Codex, opencode eller Oh My Pi på den och kontrollera igen."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ er forbundet og har endnu ingen kodeagent. Installer Claude Code, Codex, opencode eller Oh My Pi på den, og kontrollér igen."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ er tilkoblet og har ingen kodeagent ennå. Installer Claude Code, Codex, opencode eller Oh My Pi på den, og sjekk igjen."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ on yhdistetty, eikä siinä ole vielä koodausagenttia. Asenna siihen Claude Code, Codex, opencode tai Oh My Pi ja tarkista sitten uudelleen."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ er tengt og hefur engan kóðaagent ennþá. Settu Claude Code, Codex, opencode eða Oh My Pi upp á það og athugaðu svo aftur."
           }
         }
       }
