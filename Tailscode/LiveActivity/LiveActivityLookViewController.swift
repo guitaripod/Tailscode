@@ -229,7 +229,7 @@ private struct LockPreview: View {
         LockScreenCard(
             model: CardModel(
                 state: sample.state, title: sample.title, server: CardSamples.server, isStale: false,
-                seedKey: sample.title, telling: NeuralGistDesk.shared.writer == nil ? nil : sample.telling),
+                seedKey: sample.title, telling: NeuralGistDesk.shared.teller == nil ? nil : sample.telling),
             size: size, drawsGround: true
         )
         .clipShape(RoundedRectangle(cornerRadius: LockScreenCard.corner, style: .continuous))

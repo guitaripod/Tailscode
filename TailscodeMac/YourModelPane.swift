@@ -139,7 +139,7 @@ final class YourModelPane: NSObject {
         shortToggle.state = NeuralGistSetting.isOn ? .on : .off
         target(shortToggle, #selector(shortChanged))
         column.addArrangedSubview(shortToggle)
-        column.addArrangedSubview(indented(MacDialogs.detailLabel(NeuralGistWords.settingSubtitle, wraps: true)))
+        column.addArrangedSubview(indented(MacDialogs.detailLabel(Self.shortSubtitle, wraps: true)))
         let rules = NSTextField(wrappingLabelWithString: YourModelWords.rulesSay + ": " + NeuralGistSample.rulesWords)
         rules.font = MacTheme.Ramp.font(.panelLabel)
         let showShort = NSButton(title: YourModelWords.showMe, target: self, action: #selector(showShortSample))
@@ -399,13 +399,27 @@ final class YourModelPane: NSObject {
         ShippedSetting.set(shippedToggle.state == .on)
     }
 
+    /// What the switch does, and, with no model of the person's own filed, who tells turns instead.
+    private static var shortSubtitle: String {
+        guard YourModelStore.current() == nil, let device = NeuralGistDesk.shared.deviceModel else {
+            return NeuralGistWords.settingSubtitle
+        }
+        return NeuralGistWords.settingSubtitle + " "
+            + NeuralGistWords.deviceTells(NeuralGistWords.byline(writer: device.name, place: device.place))
+    }
+
     @objc private func showShortSample() {
-        guard let filed = YourModelStore.current() else { return }
+        let filed = YourModelStore.current()
+        let device = filed == nil ? NeuralGistDesk.shared.deviceModel : nil
+        guard filed != nil || device != nil else { return }
         shortTask?.cancel()
         shortSampleLabel.isHidden = false
         shortSampleLabel.stringValue = YourModelWords.itSays + ": …"
         shortTask = Task { [weak self] in
-            let gist = await NeuralGistSample.write(helper: filed)
+            let gist: NeuralGist? =
+                if let filed { await NeuralGistSample.write(helper: filed) } else if let device {
+                    await NeuralGistSample.write(device: device)
+                } else { nil }
             guard !Task.isCancelled else { return }
             self?.shortSampleLabel.stringValue =
                 gist.map { YourModelWords.itSays + ": " + NeuralGistSample.line($0) } ?? NeuralGistSample.failed

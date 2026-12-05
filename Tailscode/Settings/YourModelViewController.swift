@@ -257,6 +257,10 @@ final class YourModelViewController: UIViewController {
         title.numberOfLines = 0
         let subtitle = UILabel()
         subtitle.text = NeuralGistWords.settingSubtitle
+        if YourModelStore.current() == nil, let device = NeuralGistDesk.shared.deviceModel {
+            subtitle.text = NeuralGistWords.settingSubtitle + " "
+                + NeuralGistWords.deviceTells(NeuralGistWords.byline(writer: device.name, place: device.place))
+        }
         subtitle.font = Theme.Ramp.font(.panelDetail)
         subtitle.textColor = Theme.Color.secondaryLabel
         subtitle.numberOfLines = 0
@@ -294,13 +298,18 @@ final class YourModelViewController: UIViewController {
     }
 
     private func showShortSample() {
-        guard let filed = YourModelStore.current() else { return }
+        let filed = YourModelStore.current()
+        let device = filed == nil ? NeuralGistDesk.shared.deviceModel : nil
+        guard filed != nil || device != nil else { return }
         Theme.Haptics.tap()
         shortTask?.cancel()
         shortSampleLabel.isHidden = false
         shortSampleLabel.text = YourModelWords.itSays + ": …"
         shortTask = Task { [weak self] in
-            let gist = await NeuralGistSample.write(helper: filed)
+            let gist: NeuralGist? =
+                if let filed { await NeuralGistSample.write(helper: filed) } else if let device {
+                    await NeuralGistSample.write(device: device)
+                } else { nil }
             guard !Task.isCancelled else { return }
             self?.shortSampleLabel.text =
                 gist.map { YourModelWords.itSays + ": " + NeuralGistSample.line($0) } ?? NeuralGistSample.failed

@@ -249,6 +249,7 @@ enum ParityManifest {
         case .chatDensity: return .implemented("TranscriptGaps")
         case .neuralTrace: return .implemented("BrainView")
         case .megatronInShort: return .implemented("refreshGistPins")
+        case .inShortOnDevice: return .notApplicable("Linux has no model of its own on the device; a turn here is told by the model the person files, or outlined")
         case .yourModelSetup: return .implemented("YourModelSetupDialog")
         case .localCurrency: return .implemented("MoneySetting")
         case .proInvitation: return .notApplicable("no store and no purchase on Linux — there is nothing to invite anyone to buy")

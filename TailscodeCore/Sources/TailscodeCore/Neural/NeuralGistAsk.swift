@@ -26,6 +26,10 @@ public struct NeuralGistAsk: Sendable, Equatable {
     public let running: Bool
     /// The step numbers an item of the account ends at, rising: where a stage may end.
     public let ends: [Int]
+    /// The stages fixed before the model is asked, when it is asked only to name them. A small
+    /// model on a phone finds a stage's end badly (one stage of three steps and the next of a
+    /// hundred) but names a part it is shown well. Nil when the model finds the stages itself.
+    public let parts: [NeuralGist.Stage]?
 
     public static func system(stages: ClosedRange<Int>, language: String?) -> String {
         var text = """
@@ -82,7 +86,114 @@ public struct NeuralGistAsk: Sendable, Equatable {
         }
         return NeuralGistAsk(
             system: system(stages: bounds, language: language), user: user, stepCount: stepCount,
-            running: running, ends: ends)
+            running: running, ends: ends, parts: nil)
+    }
+
+    /// What a model that names stages it is given is told: the shape of its answer is held by the
+    /// runtime that asks it, so this says only what each field means.
+    public static func partedSystem(count: Int, running: Bool, language: String?) -> String {
+        var text = """
+            You turn the log of one working session of a coding agent into a short story a person reads at a glance. The log is split into \(count) numbered parts.
+            title: what the whole session is for, 3 to 7 words.
+            now: one plain sentence of at most 14 words. \(running ? "The session is still running: say what is happening at the end of the log, in the present tense." : "The session is finished: say what it came to, in the past tense.")
+            stages: exactly \(count) names, one for each part in order. Each is 3 to 7 words, at most 44 characters, starts with a verb in the past tense and says what was achieved in that part.\(running ? " The last part is still going on, so its name starts with a verb ending in -ing." : "")
+            Say what was achieved in plain words, never file names, commands, flags or code. Never name who did the work: no agent, team, assistant or developer. Use only what the log says. Never invent a result.
+            Example: {"title": "Fixing the login crash", "now": "\(running ? "Running the tests after the fix." : "Fixed the crash and shipped the build.")", "stages": ["Found where the crash starts", "Fixed the empty-name case", "\(running ? "Running the tests again" : "Ran the tests again")"]}
+            """
+        if let language, !language.isEmpty, language.lowercased() != "english" {
+            text += "\nWrite the title, now and stages in \(language)."
+        }
+        return text
+    }
+
+    /// The ask for a model that names stages rather than finding them: a model on a phone. The
+    /// stages are where the agent spoke, as the outline has them, with a stage that holds most of
+    /// the turn cut at a run of work near its middle; in a turn the agent hardly spoke in, the
+    /// turn cut into even runs. The log is shown part by part, and a log too long keeps the
+    /// opening and the end of every part, so no part is named blind.
+    public static func makeParted(
+        account: NeuralAccount, stepCount: Int, running: Bool, prompt: String?, answer: String?,
+        language: String? = NeuralGistAsk.appLanguage, budget: Int = NeuralGistAsk.logBudget
+    ) -> NeuralGistAsk? {
+        guard NeuralGistPolicy.worthTelling(stepCount: stepCount) else { return nil }
+        var ends: [Int] = []
+        for item in account.items {
+            if let end = lastNumber(of: item), end <= stepCount, end > (ends.last ?? 0) { ends.append(end) }
+        }
+        guard !ends.isEmpty else { return nil }
+        if ends.last != stepCount { ends.append(stepCount) }
+        let parts = parts(account: account, stepCount: stepCount, running: running, ends: ends)
+        guard parts.count >= 2 else { return nil }
+        var log: [String] = []
+        for limit in noteLimits {
+            log = parted(lines(account.items, stepCount: stepCount, noteLimit: limit), parts: parts, budget: .max)
+            if log.reduce(0, { $0 + $1.count + 1 }) <= budget { break }
+        }
+        if log.reduce(0, { $0 + $1.count + 1 }) > budget {
+            log = parted(
+                lines(account.items, stepCount: stepCount, noteLimit: noteLimits.last ?? 70), parts: parts,
+                budget: budget)
+        }
+        var user = ""
+        if let prompt = prompt?.trimmingCharacters(in: .whitespacesAndNewlines), !prompt.isEmpty {
+            user += "What the person asked: " + oneLine(PlainModel.redact(prompt, limit: 400)) + "\n"
+        }
+        user += running ? "The session is still running.\n" : "The session is finished.\n"
+        user += "Log (\(stepCount) steps in \(parts.count) parts):\n" + log.joined(separator: "\n")
+        if !running, let answer = answer?.trimmingCharacters(in: .whitespacesAndNewlines), !answer.isEmpty {
+            user += "\nWhat it answered at the end: " + oneLine(PlainModel.redact(answer, limit: 600))
+        }
+        return NeuralGistAsk(
+            system: partedSystem(count: parts.count, running: running, language: language), user: user,
+            stepCount: stepCount, running: running, ends: ends, parts: parts)
+    }
+
+    /// Where a turn's parts begin and end: the outline's stages, the heaviest cut in two at the run
+    /// of work nearest its middle while it holds more than twice an even share, or even runs where
+    /// the agent spoke too little to have stages.
+    static func parts(account: NeuralAccount, stepCount: Int, running: Bool, ends: [Int]) -> [NeuralGist.Stage] {
+        let bounds = NeuralGistPolicy.stageBounds(stepCount: stepCount)
+        var parts =
+            NeuralGistOutline.make(
+                account: account, stepCount: stepCount, running: running, prompt: nil, answer: nil, at: .distantPast)?
+            .stages ?? [NeuralGist.Stage(says: "", from: 1, to: stepCount)]
+        let share = Double(stepCount) / Double(bounds.upperBound)
+        while parts.count < bounds.upperBound {
+            guard let heaviest = parts.indices.max(by: { parts[$0].stepCount < parts[$1].stepCount }) else { break }
+            let part = parts[heaviest]
+            let wanted = parts.count < bounds.lowerBound || Double(part.stepCount) > 2 * share
+            let middle = (part.from + part.to) / 2
+            guard wanted,
+                let cut = ends.filter({ $0 >= part.from && $0 < part.to }).min(by: { abs($0 - middle) < abs($1 - middle) })
+            else { break }
+            parts.replaceSubrange(
+                heaviest...heaviest,
+                with: [
+                    NeuralGist.Stage(says: part.says, from: part.from, to: cut),
+                    NeuralGist.Stage(says: part.says, from: cut + 1, to: part.to),
+                ])
+        }
+        return parts
+    }
+
+    /// The log's lines under a heading for each part. Over the budget, every part keeps an equal
+    /// share: its first lines and its last, and says how many between them were left out.
+    static func parted(_ lines: [(number: Int, text: String)], parts: [NeuralGist.Stage], budget: Int) -> [String] {
+        let share = budget == .max ? Int.max : max(200, budget / max(parts.count, 1) - 40)
+        var out: [String] = []
+        for (index, part) in parts.enumerated() {
+            let held = lines.filter { part.contains($0.number) }.map(\.text)
+            out.append("PART \(index + 1) (steps \(part.from)-\(part.to)):")
+            out += share == .max ? held : trimmed(held, budget: share)
+        }
+        return out
+    }
+
+    /// The log's lines with the step each begins at.
+    static func lines(_ items: [NeuralAccount.Item], stepCount: Int, noteLimit: Int) -> [(number: Int, text: String)] {
+        log(items, stepCount: stepCount, noteLimit: noteLimit).map { line in
+            (Int(line.prefix { $0.isNumber }) ?? 0, line)
+        }
     }
 
     /// The JSON body of the chat completion. A model that can think first is asked not to, and
@@ -123,6 +234,9 @@ public struct NeuralGistAsk: Sendable, Equatable {
         else { return nil }
         let title = Self.clean(object["title"] as? String, limit: Self.titleLimit, period: false)
         let now = Self.clean(object["now"] as? String, limit: Self.nowLimit, period: true)
+        if let parts {
+            return readParted(object["stages"], parts: parts, title: title, now: now, writer: writer, place: place, at: date)
+        }
         let listed = (object["stages"] ?? object["chapters"]) as? [[String: Any]] ?? []
         var stages: [NeuralGist.Stage] = []
         var previous = 0
@@ -141,6 +255,23 @@ public struct NeuralGistAsk: Sendable, Equatable {
         return NeuralGist(
             title: title, now: now, stages: Self.folded(stages, keepLast: running), stepCount: stepCount,
             running: running, writer: writer, place: place, writtenAt: date)
+    }
+
+    /// A telling of stages that were given: a name for each part, in order, or no telling.
+    private func readParted(
+        _ listed: Any?, parts: [NeuralGist.Stage], title: String, now: String, writer: String, place: String,
+        at date: Date
+    ) -> NeuralGist? {
+        let names = (listed as? [Any] ?? []).map { entry in
+            Self.clean((entry as? String) ?? ((entry as? [String: Any])?["says"] as? String), limit: Self.stageLimit, period: false)
+        }
+        guard !title.isEmpty, !now.isEmpty, names.count == parts.count, !names.contains(where: \.isEmpty) else {
+            return nil
+        }
+        let stages = zip(parts, names).map { NeuralGist.Stage(says: $1, from: $0.from, to: $0.to) }
+        return NeuralGist(
+            title: title, now: now, stages: stages, stepCount: stepCount, running: running, writer: writer,
+            place: place, writtenAt: date)
     }
 
     /// The end of the account item a step falls in, so a stage never cuts a run of work in two.
@@ -256,7 +387,8 @@ public struct NeuralGistAsk: Sendable, Equatable {
         guard let raw else { return "" }
         var text = oneLine(raw).replacingOccurrences(of: "`", with: "")
         text = text.trimmingCharacters(in: CharacterSet(charactersIn: "\"'\u{201C}\u{201D} "))
-        for lead in ["The agent is ", "The agent has ", "The agent ", "Agent "] where text.hasPrefix(lead) {
+        for lead in ["The agent is ", "The agent has ", "The agent ", "Agent ", "The team is ", "The team has ", "The team "]
+        where text.hasPrefix(lead) {
             text = String(text.dropFirst(lead.count))
             break
         }

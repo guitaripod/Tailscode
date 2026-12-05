@@ -92,6 +92,20 @@ public enum NeuralGistSample {
             place: YourModelWords.inSentence(YourModelWords.machine(of: helper)))
     }
 
+    /// Asks the device's own model for the film turn in short, once: the person pressed Show me
+    /// with no model of their own filed. Nil when it did not answer with a telling.
+    public static func write(device: any NeuralGistDeviceModel) async -> NeuralGist? {
+        guard let model = model() else { return nil }
+        let account = model.account()
+        let steps = model.steps.count
+        let told = await device.tell { budget in
+            NeuralGistAsk.makeParted(
+                account: account, stepCount: steps, running: false, prompt: "Make a product demonstration .mp4",
+                answer: nil, budget: budget)
+        }
+        return told.flatMap { $0.ask.read($0.text, writer: device.name, place: device.place) }
+    }
+
     /// The telling on one line, wearing the mark: its title, then its sentence.
     public static func line(_ gist: NeuralGist) -> String {
         "\(NeuralGistWords.mark) \(gist.title). \(gist.now)"

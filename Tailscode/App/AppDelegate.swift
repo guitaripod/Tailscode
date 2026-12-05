@@ -34,6 +34,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         #endif
         MainStallMonitor.shared.start()
         MemoryRelief.install()
+        DeviceTeller.install()
         ShortcutSet.configDirectoryOverride = FileManager.default.urls(
             for: .documentDirectory, in: .userDomainMask
         ).first
@@ -47,6 +48,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         #if DEBUG
             NoticeDebug.runIfRequested()
             ChatRebuildBench.runIfRequested()
+            GistDeviceBench.runIfRequested()
         #endif
         NotificationCenter.default.addObserver(
             forName: ActivityInbox.didChange, object: nil, queue: .main

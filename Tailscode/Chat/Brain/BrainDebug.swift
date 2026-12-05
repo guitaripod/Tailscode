@@ -122,7 +122,8 @@ enum BrainDebug {
     }
 
     /// `TAILSCODE_GIST=off` tells no turn in short for this launch, `outline` tells it from the
-    /// turn's own words with no model whatever the phone has filed, and
+    /// turn's own words with no model whatever the phone has filed, `device` has the phone's own
+    /// model tell it whatever is filed, and
     /// `TAILSCODE_GIST=<address>|<model>|<name>` has that model tell them, whatever the phone has
     /// filed and without writing to it: how a telling is priced on a device that is somebody's.
     @MainActor static func stageGist() {
@@ -131,6 +132,10 @@ enum BrainDebug {
             watchGistCost()
             if value == "off" {
                 NeuralGistDesk.shared.isMuted = true
+                return
+            }
+            if value == "device" {
+                NeuralGistDesk.shared.pinDevice()
                 return
             }
             if value == "outline" {

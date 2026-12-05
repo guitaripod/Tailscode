@@ -254,6 +254,12 @@ public enum NeuralGistWords {
 
     public static var settingTitle: String { Localized.text("Tell each turn in short") }
 
+    /// Who tells turns while the person has no model of their own: "Apple Intelligence on this
+    /// iPhone".
+    public static func deviceTells(_ byline: String) -> String {
+        Localized.text("%@ tells them until a model of your own is filed.", byline)
+    }
+
     public static var settingSubtitle: String {
         Localized.text(
             "Megatron opens on what a turn is for, what is happening and the stages so far, written from the agent's own notes. The counts beside them are counted, never written."

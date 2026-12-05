@@ -50,6 +50,8 @@ targetTemplates:
         product: CodingAgentKitApple
       - package: TailscodeCore
         product: TailscodeCore
+      - package: TailscodeCore
+        product: TailscodeOnDevice
       - package: TailscodeMetal
         product: TailscodeMetal
       - package: MidgarKit
@@ -174,6 +176,8 @@ targets:
         product: AgentTestSupport
       - package: TailscodeCore
         product: TailscodeCore
+      - package: TailscodeCore
+        product: TailscodeOnDevice
       - package: TailscodeMetal
         product: TailscodeMetal
       - package: MidgarKit

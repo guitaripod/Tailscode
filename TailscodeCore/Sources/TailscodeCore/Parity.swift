@@ -261,6 +261,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case chatDensity
     case neuralTrace
     case megatronInShort
+    case inShortOnDevice
     case yourModelSetup
     case localCurrency
     case reviewPrompt

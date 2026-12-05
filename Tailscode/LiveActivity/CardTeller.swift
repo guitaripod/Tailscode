@@ -34,7 +34,7 @@ final class CardTeller {
     /// it is done away from the main thread, once every `showEvery` while the turn runs and once
     /// when it settles, which is when its sentence changes tense.
     func show(sessionID: String, state: ConversationState, settled: Bool) {
-        guard LiveActivitySettings.size == .large, NeuralGistDesk.shared.writer != nil else {
+        guard LiveActivitySettings.size == .large, NeuralGistDesk.shared.teller != nil else {
             if followed.removeValue(forKey: sessionID) != nil {
                 AppActivityController.shared.tell(sessionID, nil)
             }
@@ -121,7 +121,7 @@ final class CardTeller {
         for (sessionID, turn) in followed where key == nil || turn.key == key {
             deliver(sessionID)
         }
-        guard key == nil, NeuralGistDesk.shared.writer == nil else { return }
+        guard key == nil, NeuralGistDesk.shared.teller == nil else { return }
         for sessionID in LiveActivityTellings.sessionIDs where followed[sessionID] == nil {
             AppActivityController.shared.tell(sessionID, nil)
         }

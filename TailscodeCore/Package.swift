@@ -8,6 +8,7 @@ let package = Package(
     products: [
         .library(name: "TailscodeCore", targets: ["TailscodeCore"]),
         .library(name: "CTerminalEngine", targets: ["CTerminalEngine"]),
+        .library(name: "TailscodeOnDevice", targets: ["TailscodeOnDevice"]),
     ],
     dependencies: [
         Kit.dependency
@@ -21,6 +22,11 @@ let package = Package(
                 .product(name: "CodingAgentKitApple", package: "CodingAgentKit"),
                 .product(name: "AgentTestSupport", package: "CodingAgentKit"),
             ],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .target(
+            name: "TailscodeOnDevice",
+            dependencies: ["TailscodeCore"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(

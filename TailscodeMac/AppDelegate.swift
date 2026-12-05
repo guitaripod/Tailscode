@@ -45,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Seatbelts.shared.start()
         CacheRelief.install()
         CacheRelief.watchAbsence()
+        DeviceTeller.install()
         let controller = MainWindowController()
         main = controller
         if MacAgent.shared.launchedAtLogin {
