@@ -240,6 +240,12 @@ struct NeuralGistTests {
         #expect(!cut.contains("  "))
     }
 
+    @Test func aNameWithACapitalInsideKeepsItsCaseAtTheStart() {
+        #expect(NeuralGistAsk.clean("iOS and tvOS were submitted", limit: 150, period: true) == "iOS and tvOS were submitted")
+        #expect(NeuralGistAsk.clean("iPhone builds shipped", limit: 150, period: true) == "iPhone builds shipped")
+        #expect(NeuralGistAsk.clean("shipped the build", limit: 150, period: true) == "Shipped the build")
+    }
+
     @Test func aStageOpensItsPartOfTheAccount() {
         let account = G.model().account(answer: "All shipped.")
         let scoped = account.scoped(to: 5...12)

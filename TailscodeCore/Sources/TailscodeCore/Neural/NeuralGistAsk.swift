@@ -244,6 +244,12 @@ public struct NeuralGistAsk: Sendable, Equatable {
             .filter { !$0.isEmpty }.joined(separator: " ")
     }
 
+    /// A first word with a capital inside it (iOS, iPhone, macOS, tvOS) is a name, and keeps its
+    /// case at the start of a sentence.
+    private static func keepsItsCase(_ text: String) -> Bool {
+        text.prefix { !$0.isWhitespace }.dropFirst().contains { $0.isUppercase }
+    }
+
     /// A sentence as a surface shows it: one line, no quotes or code marks around it, never
     /// naming the agent, no period on a title, and cut at a word when it runs long.
     static func clean(_ raw: String?, limit: Int, period: Bool) -> String {
@@ -257,7 +263,7 @@ public struct NeuralGistAsk: Sendable, Equatable {
         if !period {
             while text.hasSuffix(".") { text.removeLast() }
         }
-        if let first = text.first, first.isLowercase {
+        if let first = text.first, first.isLowercase, !keepsItsCase(text) {
             text = first.uppercased() + text.dropFirst()
         }
         guard text.count > limit else { return text }
