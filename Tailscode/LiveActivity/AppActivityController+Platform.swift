@@ -89,4 +89,25 @@ extension AppActivityController {
         }
         return value
     }
+
+    /// The alert that opens the Dynamic Island on how the turn ended, when the person asked for it
+    /// and somebody can be looking: never with the app in front, where the island is not shown for
+    /// the app's own card, and never for a chat they muted. The title and body are what an Apple
+    /// Watch shows; the island draws the card itself.
+    func endingAlert(_ sessionID: String, _ state: State, _ entry: AppActivityEntry) -> AlertConfiguration? {
+        let ending = LiveActivitySettings.ending
+        guard ending.alerts, UIApplication.shared.applicationState != .active,
+            !AppPreferences.noticeRules.isMuted(sessionID), !DeskHold.shared.atDeskLately
+        else { return nil }
+        let headline = LiveActivityHeadline.line(
+            detail: state.detail.flatMap(LiveActivityDetail.init(rawValue:)),
+            statusText: state.statusText, brief: state.brief, tool: nil, toolCount: state.toolCount,
+            background: state.background ?? 0, settled: state.isSettled)
+        let title = state.title ?? entry.activity.attributes.sessionTitle
+        MidgarLog.info("Live Activity alerts its ending for \(sessionID) (\(ending.rawValue))", category: .chat)
+        return AlertConfiguration(
+            title: LocalizedStringResource(stringLiteral: title),
+            body: LocalizedStringResource(stringLiteral: headline),
+            sound: ending == .expandWithSound ? .default : .named(LiveActivityEnding.silentSound))
+    }
 }
