@@ -67,6 +67,7 @@ enum WallShaders {
             float4 rr[12];
             float4 ri[12];
             float4 rp[12];
+            float4 low;
         };
 
         static float sdr(float2 p, float2 c, float2 hs, float r) {
@@ -97,11 +98,15 @@ enum WallShaders {
             return float4(P[vid], 0.0, 1.0);
         }
 
-        fragment float4 ground_fs(float4 frag [[position]], constant GroundU &g [[buffer(0)]]) {
+        struct LightOut {
+            float4 light [[color(0)]];
+            float4 edge [[color(1)]];
+        };
+
+        fragment LightOut ground_light_fs(float4 frag [[position]], constant GroundU &g [[buffer(0)]]) {
             float2 size = g.sizeScaleUnit.xy;
-            float scale = g.sizeScaleUnit.z;
             float U = g.sizeScaleUnit.w;
-            float2 p = frag.xy / scale - g.misc.xy;
+            float2 p = frag.xy / g.low.xy - g.misc.xy;
             float2 uv = clamp(p / size, 0.0, 1.0);
             float3 col = mix(g.deep.rgb, g.ground.rgb, uv.y);
             float m = max(size.x, size.y);
@@ -115,10 +120,9 @@ enum WallShaders {
                 float b = smoothstep(0.5, 0.72, n) * (1.0 - smoothstep(0.72, 0.92, n));
                 col += g.tint.rgb * b * 0.06 * g.vig.a * (1.0 - uv.y * 0.45);
             }
-            float gs = max(24.0, U * 6.0);
-            float2 gd = abs(fract((p - gs * 0.5) / gs + 0.5) - 0.5) * gs * scale;
-            float line = max(1.0 - smoothstep(0.0, 1.0, gd.x), 1.0 - smoothstep(0.0, 1.0, gd.y));
-            col = mix(col, g.text.rgb, g.misc.z * line);
+            float reach = 1.5 / min(g.low.x, g.low.y);
+            float3 inside = float3(0.0);
+            float near = 0.0;
             int nl = g.counts.x;
             for (int i = 0; i < nl; i++) {
                 float4 r = g.lr[i];
@@ -126,20 +130,71 @@ enum WallShaders {
                 float2 e = abs(p - (r.xy + hs)) - hs;
                 if (max(e.x, e.y) > U * 40.0) continue;
                 float d = sdr(p, r.xy + hs, hs, U * 1.6);
-                if (d > 0.0 && d < U * 40.0) col += g.li[i].rgb * g.li[i].a * exp(-d / (U * 7.0));
+                if (d >= U * 40.0) continue;
+                float3 spill = g.li[i].rgb * g.li[i].a;
+                col += spill * exp(-max(d, 0.0) / (U * 7.0));
+                if (d <= 0.0) inside += spill;
+                if (abs(d) <= reach) near = 1.0;
             }
             int nr = g.counts.y;
             for (int i = 0; i < nr; i++) {
                 float4 r = g.rr[i];
                 float2 hs = r.zw * 0.5;
                 float d = sdr(p, r.xy + hs, hs, g.rp[i].z);
-                float b = (d - g.rp[i].x) / max(g.rp[i].y, 0.001);
-                if (d >= 0.0 && abs(b) < 3.5) col += g.ri[i].rgb * g.ri[i].a * exp(-b * b);
+                float b = (max(d, 0.0) - g.rp[i].x) / max(g.rp[i].y, 0.001);
+                if (abs(b) >= 3.5) continue;
+                float3 ring = g.ri[i].rgb * g.ri[i].a * exp(-b * b);
+                col += ring;
+                if (d < 0.0) inside += ring;
+                if (abs(d) <= reach) near = 1.0;
             }
             float e = min(min(p.x, size.x - p.x), min(p.y, size.y - p.y));
             float v = clamp(1.0 - e / (0.13 * min(size.x, size.y)), 0.0, 1.0);
-            col = mix(col, g.vig.rgb, g.deep.a * v * v);
-            col *= g.text.a;
+            float vignette = g.deep.a * v * v;
+            col = mix(col, g.vig.rgb, vignette);
+            LightOut out;
+            out.light = float4(col * g.text.a, (1.0 - vignette) * g.text.a);
+            out.edge = float4(inside, near);
+            return out;
+        }
+
+        static float3 withinEdges(float2 p, constant GroundU &g) {
+            float U = g.sizeScaleUnit.w;
+            float3 inside = float3(0.0);
+            int nl = g.counts.x;
+            for (int i = 0; i < nl; i++) {
+                float4 r = g.lr[i];
+                float2 hs = r.zw * 0.5;
+                float2 e = abs(p - (r.xy + hs)) - hs;
+                if (max(e.x, e.y) > 0.0) continue;
+                if (sdr(p, r.xy + hs, hs, U * 1.6) <= 0.0) inside += g.li[i].rgb * g.li[i].a;
+            }
+            int nr = g.counts.y;
+            for (int i = 0; i < nr; i++) {
+                float4 r = g.rr[i];
+                float2 hs = r.zw * 0.5;
+                if (sdr(p, r.xy + hs, hs, g.rp[i].z) >= 0.0) continue;
+                float b = -g.rp[i].x / max(g.rp[i].y, 0.001);
+                if (abs(b) < 3.5) inside += g.ri[i].rgb * g.ri[i].a * exp(-b * b);
+            }
+            return inside;
+        }
+
+        fragment float4 ground_fs(float4 frag [[position]], constant GroundU &g [[buffer(0)]],
+                                  texture2d<float> light [[texture(0)]], texture2d<float> edge [[texture(1)]],
+                                  sampler smooth [[sampler(0)]]) {
+            float scale = g.sizeScaleUnit.z;
+            float U = g.sizeScaleUnit.w;
+            float2 p = frag.xy / scale - g.misc.xy;
+            float2 at = frag.xy * g.low.zw;
+            float4 lit = light.sample(smooth, at);
+            float4 cut = edge.sample(smooth, at);
+            float3 inside = cut.a > 0.0 ? withinEdges(p, g) : cut.rgb;
+            float3 ground = lit.rgb - inside * lit.a;
+            float gs = max(24.0, U * 6.0);
+            float2 gd = abs(fract((p - gs * 0.5) / gs + 0.5) - 0.5) * gs * scale;
+            float line = max(1.0 - smoothstep(0.0, 1.0, gd.x), 1.0 - smoothstep(0.0, 1.0, gd.y));
+            float3 col = mix(ground, g.text.rgb * lit.a, g.misc.z * line);
             col += (h21(frag.xy) - 0.5) / 255.0;
             return float4(col, 1.0);
         }

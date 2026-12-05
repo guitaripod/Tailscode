@@ -18,7 +18,8 @@ enum GroundLayout {
     static let rippleRects = 96
     static let rippleInks = 144
     static let rippleParams = 192
-    static let floats = 240
+    static let low = 240
+    static let floats = 244
 }
 
 extension WallRenderer {
@@ -60,8 +61,9 @@ extension WallRenderer {
         return counts
     }
 
-    func writeGround(_ scene: WallScene, scale: Float) {
+    func writeGround(_ scene: WallScene, scale: Float, light: GroundLight) {
         let g = groundScratch
+        Self.set(g + GroundLayout.low, light.texelsPerPoint.x, light.texelsPerPoint.y, light.inverse.x, light.inverse.y)
         let palette = scene.palette
         Self.set(g + GroundLayout.size, Float(scene.width), Float(scene.height), scale, Float(scene.unit))
         Self.set(g + GroundLayout.ground, palette.ground, Float(scene.tintAlpha))

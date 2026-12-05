@@ -41,6 +41,8 @@ public final class WallRenderer: @unchecked Sendable {
 
     let device: MTLDevice
     let groundState: MTLRenderPipelineState
+    let groundLightState: MTLRenderPipelineState
+    let groundSampler: MTLSamplerState
     let plateState: MTLRenderPipelineState
     let glyphState: MTLRenderPipelineState
     let glowState: MTLRenderPipelineState
@@ -49,6 +51,7 @@ public final class WallRenderer: @unchecked Sendable {
     let groundScratch: UnsafeMutablePointer<Float>
     private let inFlight = DispatchSemaphore(value: WallRenderer.framesInFlight)
     private var slotIndex = 0
+    var light: GroundLight?
     private let gpuTime = OSAllocatedUnfairLock(initialState: WallGPUTally())
 
     #if DEBUG
@@ -84,6 +87,8 @@ public final class WallRenderer: @unchecked Sendable {
         }
         self.device = device
         groundState = states.ground
+        groundLightState = states.groundLight
+        groundSampler = states.sampler
         plateState = states.plate
         glyphState = states.glyph
         glowState = states.glow
@@ -103,6 +108,8 @@ public final class WallRenderer: @unchecked Sendable {
     /// 120–530 ms stall on opening the wall.
     struct States: @unchecked Sendable {
         let ground: MTLRenderPipelineState
+        let groundLight: MTLRenderPipelineState
+        let sampler: MTLSamplerState
         let plate: MTLRenderPipelineState
         let glyph: MTLRenderPipelineState
         let glow: MTLRenderPipelineState
@@ -120,12 +127,17 @@ public final class WallRenderer: @unchecked Sendable {
         guard
             let library = WallShaders.library(for: device),
             let ground = pipeline(device, library, "ground_vs", "ground_fs", pixelFormat, .opaque),
+            let groundLight = pipeline(
+                device, library, "ground_vs", "ground_light_fs", GroundLight.format, .opaque, targets: 2),
+            let sampler = groundSampler(device),
             let plate = pipeline(device, library, "plate_vs", "plate_fs", pixelFormat, .over),
             let glyph = pipeline(device, library, "glyph_vs", "glyph_fs", pixelFormat, .over),
             let glow = pipeline(device, library, "glyph_vs", "glyph_fs", pixelFormat, .add),
             let point = pipeline(device, library, "point_vs", "point_fs", pixelFormat, .add)
         else { return nil }
-        let states = States(ground: ground, plate: plate, glyph: glyph, glow: glow, point: point)
+        let states = States(
+            ground: ground, groundLight: groundLight, sampler: sampler, plate: plate, glyph: glyph, glow: glow,
+            point: point)
         compiled[key] = states
         return states
     }
@@ -139,15 +151,24 @@ public final class WallRenderer: @unchecked Sendable {
         }
     }
 
+    private static func groundSampler(_ device: MTLDevice) -> MTLSamplerState? {
+        let descriptor = MTLSamplerDescriptor()
+        descriptor.minFilter = .linear
+        descriptor.magFilter = .linear
+        descriptor.sAddressMode = .clampToEdge
+        descriptor.tAddressMode = .clampToEdge
+        return device.makeSamplerState(descriptor: descriptor)
+    }
+
     private static func pipeline(
         _ device: MTLDevice, _ library: MTLLibrary, _ vertex: String, _ fragment: String,
-        _ format: MTLPixelFormat, _ blend: Blend
+        _ format: MTLPixelFormat, _ blend: Blend, targets: Int = 1
     ) -> MTLRenderPipelineState? {
         let descriptor = MTLRenderPipelineDescriptor()
         descriptor.vertexFunction = library.makeFunction(name: vertex)
         descriptor.fragmentFunction = library.makeFunction(name: fragment)
+        for index in 0..<targets { descriptor.colorAttachments[index].pixelFormat = format }
         let attachment = descriptor.colorAttachments[0]!
-        attachment.pixelFormat = format
         if blend != .opaque {
             attachment.isBlendingEnabled = true
             attachment.rgbBlendOperation = .add
@@ -180,7 +201,8 @@ public final class WallRenderer: @unchecked Sendable {
         slotIndex = (slotIndex + 1) % Self.framesInFlight
         let pixelsPerPoint = Self.pixelsPerPoint(scene, drawableSize, pointsPerPixel)
         let counts = write(scene, into: slot)
-        writeGround(scene, scale: pixelsPerPoint)
+        let light = groundLight(for: scene, drawableSize: drawableSize, pixelsPerPoint: pixelsPerPoint)
+        writeGround(scene, scale: pixelsPerPoint, light: light)
 
         let deep = scene.palette.deep
         pass.colorAttachments[0].clearColor = MTLClearColor(red: deep.red, green: deep.green, blue: deep.blue, alpha: 1)
@@ -190,12 +212,16 @@ public final class WallRenderer: @unchecked Sendable {
         #if DEBUG
             skips = Self.benchSkips
         #endif
+        if !skips.contains("ground") { encodeGroundLight(light, commandBuffer: commandBuffer) }
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return }
         var frame = uniforms(scene, drawableSize, pixelsPerPoint)
 
-        if !skips.contains("ground") {
+        if !skips.contains("ground"), let texture = light.texture, let edges = light.edges {
             encoder.setRenderPipelineState(groundState)
             encoder.setFragmentBytes(groundScratch, length: GroundLayout.floats * 4, index: 0)
+            encoder.setFragmentTexture(texture, index: 0)
+            encoder.setFragmentTexture(edges, index: 1)
+            encoder.setFragmentSamplerState(groundSampler, index: 0)
             encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         }
 

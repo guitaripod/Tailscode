@@ -50,6 +50,18 @@ import TailscodeCore
         #expect(ground.contains { $0 > 0 })
     }
 
+    @Test func theGroundsLightIsATexelAPointWithinItsBudget() {
+        let phone = GroundLight.texels(for: CGSize(width: 375, height: 812))
+        #expect(phone.width == 375 && phone.height == 812)
+        for size in [CGSize(width: 1376, height: 1032), CGSize(width: 2560, height: 1440), CGSize(width: 6016, height: 3384)] {
+            let texels = GroundLight.texels(for: size)
+            #expect(Double(texels.width * texels.height) <= GroundLight.budget * 1.01)
+            #expect(abs(Double(texels.width) / Double(texels.height) - size.width / size.height) < 0.01)
+        }
+        let tiny = GroundLight.texels(for: CGSize(width: 0.2, height: 0.2))
+        #expect(tiny.width == 1 && tiny.height == 1)
+    }
+
     @Test func rendererBuildsItsPipelinesAndBuffers() throws {
         let device = try #require(MTLCreateSystemDefaultDevice())
         let renderer = try #require(WallRenderer(device: device))
