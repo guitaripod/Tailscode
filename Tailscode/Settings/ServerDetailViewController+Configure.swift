@@ -193,6 +193,11 @@ extension ServerDetailViewController {
             cell.accessories = [.checkmark()]
         case .defaultModel:
             content.text = String(localized: "Default model")
+            content.secondaryText = ModelBadge.label(
+                model: modelChoice.model, effort: modelChoice.effort,
+                catalog: ModelCatalog.cached(for: profile.id))
+            content.secondaryTextProperties.numberOfLines = 0
+            content.secondaryTextProperties.color = Theme.Color.secondaryLabel
             content.image = UIImage(systemName: "cpu")
             content.imageProperties.tintColor = Theme.Color.accent
             cell.accessories = [.customView(configuration: modelAccessory())]
@@ -335,17 +340,15 @@ extension ServerDetailViewController {
         let button = UIButton(configuration: .plain())
         button.showsMenuAsPrimaryAction = true
         var config = UIButton.Configuration.plain()
-        config.title = ModelBadge.label(
-            model: modelChoice.model, effort: modelChoice.effort,
-            catalog: ModelCatalog.cached(for: profile.id))
         config.image = UIImage(
             systemName: "chevron.up.chevron.down",
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))
-        config.imagePlacement = .trailing
-        config.imagePadding = 4
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold))
         config.baseForegroundColor = Theme.Color.secondaryLabel
         button.configuration = config
+        button.accessibilityLabel = String(localized: "Default model")
         button.menu = modelMenu()
+        button.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         return .init(customView: button, placement: .trailing())
     }
 }
