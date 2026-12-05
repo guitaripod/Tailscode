@@ -69,6 +69,39 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="2.0" date="2026-12-05">
+      <description>
+        <p>One server for all your agents, a model switcher, and your own model in three steps.</p>
+        <p>New:</p>
+        <ul>
+          <li>One server on each machine. Claude Code, opencode and Oh My Pi now run through tailscode-server. If you connect to opencode's or Oh My Pi's own server, Tailscode moves you over the first time you open it, in one press at most, and your chats, pins and drafts come along. The old server is turned off once its machine has moved.</li>
+          <li>A new machine takes one command: it installs the server, and Tailscode reads which agents the machine runs and adds them.</li>
+          <li>The model popover is a switcher. Start typing to find any model and press Return to take it, set the level of the running model in one click, and use a card's menu to rename it, move it or choose which of your servers runs it. A model several servers offer runs on the one you picked it on.</li>
+          <li>Catalog news: when a server gains a newer model of a line you use, a strip at the head of the party says so, with a spark on the model pill and a desktop notification.</li>
+          <li>Your own model in three steps. Find looks on this device and on your machines at once, one press takes the model, and Megatron offers the setup right under its sentence when you have none.</li>
+          <li>Each waiting message shows the level it goes with, and a chip under it changes the level for that message alone.</li>
+          <li>The chapters panel lists every compaction between the chapters it fell between.</li>
+          <li>Undo from here works on opencode chats.</li>
+          <li>An opencode chat read on one device is read on all of them.</li>
+          <li>A step shows the first line its command printed, so you see what a call delivered without opening it.</li>
+          <li>The quick ask has a shell drawer: the machine's terminal, raised from the foot of the card.</li>
+          <li>One press in the chat list reads everything unread.</li>
+          <li>A named video plays where its tile stands.</li>
+          <li>Studio has a device (alpha): the iPhone Duo of your Mac, live in a bezel with its controls.</li>
+        </ul>
+        <p>Fixes:</p>
+        <ul>
+          <li>The quick ask key works again after the desktop's portal restarts.</li>
+          <li>A chat keeps the agent it was started with when its model or its machine changes.</li>
+          <li>A chat with a turn in flight stays under Working while an earlier failure is still held.</li>
+          <li>The level word goes with its own chat: a chat left at high no longer sends ultracode because another chat picked it, and a model without that level gets its hottest one instead of a refusal.</li>
+          <li>The setup wizard no longer takes the app down when Back leaves Try.</li>
+          <li>The model's name shrinks inside the pill, so the level beside it always fits.</li>
+          <li>The world clock's glance opens on a click, not a hover.</li>
+          <li>The release builds on GTK 4.14 again, for Ubuntu 24.04.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.85" date="2026-11-30">
       <description>
         <p>A new icon, the media your agent names, and turns told in short.</p>
