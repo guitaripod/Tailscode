@@ -58,9 +58,10 @@ extension SettingsViewController {
     /// What a saved server that waits for the move to one server offers: the move itself, which Home draws, and
     /// forgetting the server.
     func presentFormerChoices(for profile: ConnectionProfile, at indexPath: IndexPath) {
+        let offer = BridgeMoveDesk.shared.board.offer(for: profile.id)
         let sheet = UIAlertController(
-            title: profile.name, message: BridgeMoveReading.formerLine, preferredStyle: .actionSheet)
-        if let offer = BridgeMoveDesk.shared.board.offer(for: profile.id) {
+            title: profile.name, message: BridgeMoveReading.savedLine(offer), preferredStyle: .actionSheet)
+        if let offer, !offer.movesByItself {
             sheet.addAction(
                 UIAlertAction(title: BridgeMoveReading.title(offer), style: .default) { [weak self] _ in
                     guard let self else { return }

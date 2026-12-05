@@ -154,11 +154,12 @@ extension ServerManager {
         let row = adw_action_row_new()!
         adw_preferences_row_set_use_markup(ptr(row), 0)
         adw_preferences_row_set_title(ptr(row), profile.name)
-        adw_action_row_set_subtitle(ptr(row), BridgeMoveReading.formerLine)
-        adw_action_row_set_subtitle_lines(ptr(row), 0)
         let id = profile.id
         let name = profile.name
-        if BridgeMoveDesk.shared.board.offer(for: id) != nil {
+        let offer = BridgeMoveDesk.shared.board.offer(for: id)
+        adw_action_row_set_subtitle(ptr(row), BridgeMoveReading.savedLine(offer))
+        adw_action_row_set_subtitle_lines(ptr(row), 0)
+        if let offer, !offer.movesByItself {
             adw_action_row_add_suffix(
                 ptr(row),
                 Self.inlineButton(Localized.text("Show"), css: ["suggested-action"]) { [weak self] in

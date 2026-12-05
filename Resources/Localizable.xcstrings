@@ -703815,107 +703815,6 @@
         }
       }
     },
-    "The server on the machine is updating itself. Try again in a minute.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The server on the machine is updating itself. Try again in a minute."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Server auf dem Rechner aktualisiert sich selbst. Versuche es in einer Minute erneut."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servidor de la máquina se está actualizando. Vuelve a intentarlo en un minuto."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le serveur de la machine se met à jour. Réessayez dans une minute."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il server sulla macchina si sta aggiornando. Riprova tra un minuto."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "マシン上のサーバが更新中です。1分後にもう一度試してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "머신의 서버가 스스로 업데이트 중입니다. 1분 후에 다시 시도하세요."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Serwer na maszynie aktualizuje się. Spróbuj ponownie za minutę."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O servidor na máquina está se atualizando. Tente de novo em um minuto."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "机器上的服务器正在自行更新。请过一分钟再试。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "機器上的伺服器正在自行更新。請過一分鐘再試。"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Servern på datorn uppdaterar sig. Försök igen om en minut."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Serveren på computeren opdaterer sig selv. Prøv igen om et minut."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Serveren på maskinen oppdaterer seg. Prøv igjen om et minutt."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tietokoneen palvelin päivittää itseään. Yritä uudelleen minuutin kuluttua."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Netþjónninn á tölvunni er að uppfæra sig. Reyna aftur eftir mínútu."
-          }
-        }
-      }
-    },
     "This agent": {
       "extractionState": "manual",
       "localizations": {
@@ -708057,107 +707956,6 @@
         }
       }
     },
-    "What is left moves by itself once its machine answers, and stays one press away on Home and in Settings.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What is left moves by itself once its machine answers, and stays one press away on Home and in Settings."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Was übrig ist, wird automatisch verschoben, sobald sein Rechner antwortet, und bleibt auf Home und in den Einstellungen einen Tipp entfernt."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo que queda se mueve solo en cuanto su máquina responde, y sigue a un toque de distancia en Inicio y en Ajustes."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce qui reste se déplace tout seul dès que sa machine répond, et reste à un appui sur Accueil et dans Réglages."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ciò che resta si sposta da solo appena la sua macchina risponde, e resta a un tocco di distanza in Home e in Impostazioni."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "残りは、マシンが応答した時点で自動的に移動します。ホームと設定から1回のタップでいつでも移動できます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "남은 머신은 응답하는 즉시 자동으로 이동하며, 홈과 설정에서 한 번만 누르면 언제든 이동할 수 있습니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pozostałe komputery przeniosą się same, gdy tylko odpowiedzą, a na ekranie Start i w Ustawieniach wystarczy jedno naciśnięcie."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O que falta se move sozinho assim que a máquina responde, e continua a um toque de distância em Início e em Ajustes."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "剩下的机器一旦响应就会自动移动，在主页和设置中也只需轻按一下即可移动。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "剩下的機器一旦回應就會自動移動，在主頁和設定中也只需輕按一下即可移動。"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Det som är kvar flyttas av sig självt när dess dator svarar, och ligger ett tryck bort på Hem och i Inställningar."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Det, der er tilbage, flytter sig selv, når dens computer svarer, og ligger ét tryk væk på Hjem og i Indstillinger."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Det som gjenstår flytter seg selv når maskinen svarer, og ligger ett trykk unna på Hjem og i Innstillinger."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loput siirtyvät itsestään, kun niiden kone vastaa, ja ne ovat yhden painalluksen päässä Kodissa ja Asetuksissa."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Það sem eftir er færist sjálfkrafa þegar tölvan svarar, og er einum smelli frá á Heim og í Stillingum."
-          }
-        }
-      }
-    },
     "One server for all your agents": {
       "extractionState": "manual",
       "localizations": {
@@ -708659,6 +708457,410 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ keyrir nú í gegnum hann við hlið Claude Code og hvers annars agents á tölvunni. Spjöllin þín, festingar og drög fylgdu með og slökkt hefur verið á gamla netþjóninum."
+          }
+        }
+      }
+    },
+    "%@ will move by itself": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ will move by itself"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wird automatisch verschoben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ se moverá solo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ se déplacera tout seul"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ si sposterà da solo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は自動的に移動します"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@은(는) 자동으로 이동합니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ przeniesie się sam"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vai se mover sozinho"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 会自动移动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 會自動移動"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ flyttas av sig självt"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ flytter sig selv"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ flytter seg selv"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ siirtyy itsestään"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ færist sjálfkrafa"
+          }
+        }
+      }
+    },
+    "The server on the machine needs an update before it can run %@. Its chats show here once it is updated.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server on the machine needs an update before it can run %@. Its chats show here once it is updated."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server auf dem Rechner braucht ein Update, bevor er %@ ausführen kann. Seine Chats erscheinen hier, sobald er aktualisiert ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de la máquina necesita una actualización antes de poder ejecutar %@. Sus chats se muestran aquí en cuanto esté actualizado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur de la machine doit être mis à jour avant de pouvoir exécuter %@. Ses discussions s’affichent ici une fois la mise à jour faite."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il server sulla macchina ha bisogno di un aggiornamento prima di poter eseguire %@. Le sue chat compaiono qui appena è aggiornato."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マシン上のサーバは、%@ を実行する前に更新が必要です。更新されると、そのチャットがここに表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "머신의 서버는 %@을(를) 실행하기 전에 업데이트가 필요합니다. 업데이트되면 그 대화가 여기에 보입니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serwer na komputerze wymaga aktualizacji, zanim będzie mógł uruchomić %@. Jego rozmowy pojawią się tutaj, gdy zostanie zaktualizowany."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor na máquina precisa de uma atualização antes de poder executar %@. As conversas dele aparecem aqui assim que for atualizado."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "机器上的服务器需要先更新，才能运行 %@。更新后，它的对话会显示在这里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "機器上的伺服器需要先更新，才能執行 %@。更新後，它的對話會顯示在這裡。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servern på datorn behöver uppdateras innan den kan köra %@. Dess chattar visas här när den är uppdaterad."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveren på computeren skal opdateres, før den kan køre %@. Dens chats vises her, når den er opdateret."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveren på maskinen må oppdateres før den kan kjøre %@. Chattene til den vises her når den er oppdatert."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koneen palvelin täytyy päivittää, ennen kuin se voi ajaa %@. Sen keskustelut näkyvät täällä, kun se on päivitetty."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Netþjónninn á tölvunni þarf uppfærslu áður en hann getur keyrt %@. Spjöll hennar birtast hér þegar hann hefur verið uppfærður."
+          }
+        }
+      }
+    },
+    "The machine is busy with running chats. Its server updates as soon as they finish, and its chats show here after that. There is nothing to do.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The machine is busy with running chats. Its server updates as soon as they finish, and its chats show here after that. There is nothing to do."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem Rechner laufen gerade Chats. Sein Server aktualisiert sich, sobald sie fertig sind, und danach erscheinen seine Chats hier. Du musst nichts tun."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La máquina está ocupada con chats en curso. Su servidor se actualiza en cuanto terminen, y después sus chats se muestran aquí. No hay que hacer nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La machine est occupée par des discussions en cours. Son serveur se met à jour dès qu’elles se terminent, puis ses discussions s’affichent ici. Il n’y a rien à faire."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La macchina è occupata con chat in corso. Il suo server si aggiorna appena finiscono, e poi le sue chat compaiono qui. Non c'è niente da fare."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マシンは実行中のチャットで使用中です。それらが終わり次第サーバが更新され、その後チャットがここに表示されます。操作は不要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "머신에서 대화가 실행 중입니다. 대화가 끝나는 대로 서버가 업데이트되고, 그 뒤에 대화가 여기에 보입니다. 할 일은 없습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komputer jest zajęty trwającymi rozmowami. Jego serwer zaktualizuje się, gdy tylko się zakończą, a potem jego rozmowy pojawią się tutaj. Nie trzeba nic robić."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A máquina está ocupada com conversas em andamento. O servidor dela se atualiza assim que terminarem, e depois as conversas aparecem aqui. Não é preciso fazer nada."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "机器正忙于运行中的对话。它们一结束，服务器就会更新，之后它的对话会显示在这里。无需任何操作。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "機器正忙於執行中的對話。它們一結束，伺服器就會更新，之後它的對話會顯示在這裡。無需任何操作。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datorn är upptagen med chattar som körs. Dess server uppdateras så snart de är klara, och därefter visas dess chattar här. Du behöver inte göra något."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Computeren er optaget af chats, der kører. Dens server opdateres, så snart de er færdige, og derefter vises dens chats her. Du skal ikke gøre noget."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maskinen er opptatt med chatter som kjører. Serveren oppdateres så snart de er ferdige, og deretter vises chattene her. Du trenger ikke å gjøre noe."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koneella on käynnissä keskusteluja. Sen palvelin päivittyy heti, kun ne valmistuvat, ja sen jälkeen sen keskustelut näkyvät täällä. Sinun ei tarvitse tehdä mitään."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tölvan er upptekin við spjöll sem eru í gangi. Netþjónninn uppfærist um leið og þeim lýkur og eftir það birtast spjöll hennar hér. Þú þarft ekkert að gera."
+          }
+        }
+      }
+    },
+    "The rest moves by itself as soon as its machine is ready. You can check on it in Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rest moves by itself as soon as its machine is ready. You can check on it in Settings."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Rest wird automatisch verschoben, sobald sein Rechner bereit ist. In den Einstellungen kannst du nachsehen, wie es steht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El resto se mueve solo en cuanto su máquina esté lista. Puedes consultarlo en Ajustes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le reste se déplace tout seul dès que sa machine est prête. Vous pouvez suivre cela dans Réglages."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il resto si sposta da solo appena la sua macchina è pronta. Puoi controllarlo in Impostazioni."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残りは、マシンの準備ができ次第自動的に移動します。状況は設定で確認できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나머지는 머신이 준비되는 즉시 자동으로 이동합니다. 설정에서 확인할 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reszta przeniesie się sama, gdy tylko jej komputer będzie gotowy. Możesz to sprawdzić w Ustawieniach."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O restante se move sozinho assim que a máquina estiver pronta. Você pode acompanhar em Ajustes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其余的会在机器就绪后自动移动。你可以在设置中查看进度。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其餘的會在機器就緒後自動移動。你可以在設定中查看進度。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resten flyttas av sig självt så snart dess dator är redo. Du kan följa det i Inställningar."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resten flytter sig selv, så snart dens computer er klar. Du kan følge med i Indstillinger."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resten flytter seg selv så snart maskinen er klar. Du kan følge med i Innstillinger."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loput siirtyvät itsestään heti, kun niiden kone on valmis. Voit seurata tilannetta Asetuksissa."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restin færist sjálfkrafa um leið og tölvan er tilbúin. Þú getur fylgst með því í Stillingum."
           }
         }
       }

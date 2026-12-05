@@ -101,6 +101,131 @@ extension DeviceStores {
             #expect(await move.board.offers.isEmpty)
         }
 
+        @Test("A bridge already holding its update until its machine is free is waited for with nothing to press, on no card")
+        func busyBridgeAsksNothing() async throws {
+            let world = world()
+            oldBridgeAndOpencode(world)
+            let pressed = Mutex(0)
+            world.update(held: { _ in true }) { _, _ in
+                pressed.withLock { $0 += 1 }
+                return nil
+            }
+            let move = world.engine()
+            await move.run()
+
+            let board = await move.board
+            #expect(board.isEmpty)
+            #expect(MachineNews.first(board: board) == nil)
+            let waiting = try #require(board.stalled.first)
+            #expect(waiting.wait == .busy)
+            #expect(waiting.movesByItself)
+            #expect(BridgeMoveReading.title(waiting) == "Studio will move by itself")
+            #expect(BridgeMoveReading.detail(waiting) == BridgeMoveReading.waiting(.busy, agent: .openCode))
+            #expect(BridgeMoveReading.savedLine(board.offer(for: "oc")) == BridgeMoveReading.waiting(.busy, agent: .openCode))
+
+            let day = MovingDay.make(servers: world.servers, board: board)
+            #expect(day.rows.map(\.state) == [.waiting])
+            #expect(day.rows.first?.actions.isEmpty == true)
+            #expect(day.primary == MovingDay.Button(answer: .finish, title: "Continue"))
+            #expect(day.secondary == nil)
+            #expect(pressed.withLock { $0 } == 0)
+        }
+
+        @Test("A press the machine answers by holding the update ends as a wait, never as a move that failed")
+        func pressOnABusyMachineWaits() async throws {
+            let world = world()
+            oldBridgeAndOpencode(world)
+            let holds = Mutex(false)
+            world.update(held: { _ in holds.withLock { $0 } }) { _, _ in
+                holds.withLock { $0 = true }
+                return nil
+            }
+            let move = world.engine()
+            await move.run()
+            #expect(await move.board.offers.map(\.way) == [.update])
+
+            await move.take("oc")
+
+            let board = await move.board
+            #expect(board.offers.isEmpty)
+            #expect(board.stalled.map(\.wait) == [.busy])
+            #expect(!world.boards.contains { $0.offers.contains { if case .failed = $0.phase { true } else { false } } })
+            #expect(world.profiles.map(\.id) == ["bridge", "oc"])
+        }
+
+        @Test("A busy machine is looked at again by the move itself, and its chats follow the update with no press")
+        func busyMachineMovesOnceItIsFree() async throws {
+            let world = world()
+            oldBridgeAndOpencode(world)
+            let asked = Mutex(0)
+            world.update(held: { _ in
+                let count = asked.withLock { value -> Int in
+                    value += 1
+                    return value
+                }
+                guard count >= 3 else { return true }
+                world.serve(MoveWorld.bridge(chats: ["ses_a"], version: "1.50.0"), at: MoveWorld.studio, 4098)
+                return false
+            }) { _, _ in nil }
+            var environment = world.environment()
+            environment.busyLook = .milliseconds(5)
+            environment.pause = { try? await Task.sleep(for: $0) }
+            let move = BridgeMove(environment: environment, memory: world.store)
+            await move.run()
+            #expect(await move.board.stalled.map(\.wait) == [.busy])
+
+            for _ in 0..<400 where world.profiles.count > 1 {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            #expect(world.profiles.map(\.id) == ["bridge"])
+            #expect(await move.board.stalled.isEmpty)
+            #expect(await move.board.notices.map(\.from) == ["oc"])
+            #expect(!world.boards.contains { !$0.offers.isEmpty })
+        }
+
+        @Test("A machine that stopped holding and is still too old after its restart is offered its update again")
+        func busyEndsInAnOfferWhenTheUpdateWasNotEnough() async throws {
+            let world = world()
+            oldBridgeAndOpencode(world)
+            let holds = Mutex(true)
+            world.update(held: { _ in holds.withLock { $0 } }) { _, _ in nil }
+            let move = world.engine()
+            await move.run()
+            #expect(await move.board.stalled.map(\.wait) == [.busy])
+
+            holds.withLock { $0 = false }
+            for _ in 0..<BridgeMove.settlingLooks {
+                await move.run()
+                #expect(await move.board.stalled.map(\.wait) == [.busy])
+                #expect(await move.board.offers.isEmpty)
+            }
+            await move.run()
+            #expect(await move.board.stalled.isEmpty)
+            #expect(await move.board.offers.map(\.way) == [.update])
+        }
+
+        @Test("A reason said by a look is put away by Not now like any offer")
+        func notNowPutsAwayAMoveThatDidNotHappen() async throws {
+            let world = world()
+            world.save("attic", .claudeCode, host: MoveWorld.attic, port: 4098, name: "Attic")
+            world.serve(MoveWorld.bridge(chats: []), at: MoveWorld.attic, 4098)
+            world.save("oc", .openCode, host: MoveWorld.studio, port: 4096)
+            world.serve(MoveWorld.ownServer(chats: ["ses_a"]), at: MoveWorld.studio, 4096)
+            world.serve(MoveWorld.bridge(chats: ["ses_a"], version: "1.44.0"), at: MoveWorld.studio, 4098)
+            let move = world.engine()
+            await move.run()
+            let said = try #require(await move.board.offers.first)
+            #expect(said.way == .wait)
+            #expect(said.canWait)
+
+            await move.decline("oc")
+            await move.run()
+
+            #expect(await move.board.offers.isEmpty)
+            #expect(await move.board.putOff.map(\.id) == ["oc"])
+            #expect(MachineNews.first(board: await move.board) == nil)
+        }
+
         @Test("A client that cannot update a server waits for an old bridge as before")
         func noUpdateDeskWaits() async {
             let world = world()

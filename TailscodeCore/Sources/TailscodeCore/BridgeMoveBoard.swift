@@ -63,10 +63,12 @@ public struct BridgeMoveOffer: Sendable, Equatable, Identifiable {
     /// Whether "Not now" may put the offer away. It may while another saved server shows chats;
     /// where this machine is all there is, the offer is all the app has to show.
     public var canWait: Bool
+    /// Why a look left the machine as it is, for a move that did not happen (`Way.wait`).
+    public var wait: BridgeMove.Wait?
 
     public init(
         id: String, machine: String, agent: AgentType, way: Way, phase: Phase = .offered,
-        canWait: Bool = true
+        canWait: Bool = true, wait: BridgeMove.Wait? = nil
     ) {
         self.id = id
         self.machine = machine
@@ -74,6 +76,14 @@ public struct BridgeMoveOffer: Sendable, Equatable, Identifiable {
         self.way = way
         self.phase = phase
         self.canWait = canWait
+        self.wait = wait
+    }
+
+    /// Whether the move is only waiting on the machine and happens with nobody pressing or
+    /// running anything: the machine is away, or busy until the work on it ends.
+    public var movesByItself: Bool {
+        guard case .failed = phase else { return false }
+        return wait?.endsByItself == true
     }
 
     public var isRunning: Bool {
@@ -174,7 +184,7 @@ public struct BridgeMoveMemoryStore: Sendable {
         self.save = save
     }
 
-    static let storageKey = "tailscode.bridgeMove"
+    public static let storageKey = "tailscode.bridgeMove"
 
     public static let device = BridgeMoveMemoryStore(
         load: {
@@ -218,7 +228,10 @@ public enum BridgeMoveReading {
         switch offer.phase {
         case .offered: return Localized.text("Move %@ to one server", offer.machine)
         case .running: return Localized.text("Moving %@ to one server", offer.machine)
-        case .failed: return Localized.text("%@ was not moved", offer.machine)
+        case .failed:
+            return offer.movesByItself
+                ? Localized.text("%@ will move by itself", offer.machine)
+                : Localized.text("%@ was not moved", offer.machine)
         }
     }
 
@@ -265,6 +278,7 @@ public enum BridgeMoveReading {
     public static func primary(_ offer: BridgeMoveOffer) -> String? {
         switch (offer.phase, offer.way) {
         case (.running, _): return nil
+        case (.failed, _) where offer.movesByItself: return Localized.text("Check again")
         case (.failed, _), (.offered, .wait): return Localized.text("Try again")
         case (.offered, .terminal): return Localized.text("Move")
         case (.offered, .update): return Localized.text("Update and move")
@@ -279,6 +293,13 @@ public enum BridgeMoveReading {
     /// listed.
     public static var formerLine: String {
         Localized.text("Its chats show once it has moved to one server.")
+    }
+
+    /// Under a saved entry that still names a former server: why it has not moved where the
+    /// move only waits on its machine, and what the move brings everywhere else.
+    public static func savedLine(_ offer: BridgeMoveOffer?) -> String {
+        guard let offer, offer.movesByItself else { return formerLine }
+        return detail(offer)
     }
 
     public static func title(_ notice: BridgeMoveNotice) -> String {
@@ -320,7 +341,9 @@ public enum BridgeMoveReading {
         switch reason {
         case .unreachable: return notAnswering
         case .tooOld:
-            return Localized.text("The server on the machine is updating itself. Try again in a minute.")
+            return Localized.text(
+                "The server on the machine needs an update before it can run %@. Its chats show here once it is updated.",
+                name)
         case .agentNotFound:
             return Localized.text("The new server did not find %@ on the machine.", name)
         case .agentNotReady:
@@ -331,6 +354,9 @@ public enum BridgeMoveReading {
             return Localized.text("The change could not be saved on this device.")
         case .away:
             return Localized.text("The machine is not answering right now. It moves by itself once it is back.")
+        case .busy:
+            return Localized.text(
+                "The machine is busy with running chats. Its server updates as soon as they finish, and its chats show here after that. There is nothing to do.")
         }
     }
 }

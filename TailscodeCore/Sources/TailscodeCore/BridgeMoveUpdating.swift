@@ -5,27 +5,47 @@ extension BridgeMoveEnvironment {
     /// A saved bridge updated the way the client's Updates page updates it: the same job, the
     /// same steps and the same refusals, so a move that needs a newer server and a press on
     /// that page are one thing and never two jobs on one machine. A bridge the fresh look finds
-    /// current already (it updated itself since the move last looked) is not pressed at all.
+    /// current already (it updated itself since the move last looked) is not pressed at all,
+    /// and neither is one that already holds its update until its machine is free. A job is
+    /// followed until it ends or the machine holds it: the wait can last hours, the machine
+    /// finishes it alone, and the move says so instead of standing on a spinner.
     public static func updating(through driver: UpdateDriver) -> Update {
-        { bridgeID, step in
-            let component = UpdateComponent.server(profileID: bridgeID)
-            await driver.check(component)
-            if let found = driver.remembered(component), BridgeMoveUpdating.refusal(of: found) == nil {
-                return nil
-            }
-            let saying = Task {
-                while !Task.isCancelled {
-                    if let line = BridgeMoveUpdating.activity(of: driver.remembered(component)) {
-                        step(line)
-                    }
-                    try? await Task.sleep(for: .seconds(1))
+        Update(
+            run: { bridgeID, step in
+                let component = UpdateComponent.server(profileID: bridgeID)
+                await driver.check(component)
+                let found = driver.remembered(component)
+                if BridgeMoveUpdating.refusal(of: found) == nil || found?.verdict.isHolding == true {
+                    return nil
                 }
-            }
-            await driver.update(component)
-            saying.cancel()
-            return BridgeMoveUpdating.refusal(of: driver.remembered(component))
-        }
+                let job = FollowedJob()
+                Task {
+                    await driver.update(component)
+                    job.end()
+                }
+                while !job.hasEnded {
+                    let reading = driver.remembered(component)
+                    if reading?.verdict.isHolding == true { return nil }
+                    if let line = BridgeMoveUpdating.activity(of: reading) { step(line) }
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+                let ended = driver.remembered(component)
+                return ended?.verdict.isHolding == true ? nil : BridgeMoveUpdating.refusal(of: ended)
+            },
+            isHeld: { bridgeID in
+                await driver.isHolding(.server(profileID: bridgeID))
+            })
     }
+}
+
+/// Whether the update job the move started has ended, read from the loop that says its steps.
+private final class FollowedJob: @unchecked Sendable {
+    private let lock = NSLock()
+    private var ended = false
+
+    var hasEnded: Bool { lock.withLock { ended } }
+
+    func end() { lock.withLock { ended = true } }
 }
 
 /// What the move says of a bridge's update, read from what the update desk wrote down.

@@ -27,7 +27,8 @@ public struct MovingDay: Sendable, Equatable {
         /// The person runs a line on the machine themselves.
         case manual
         case failed
-        /// Nothing can be pressed: the machine is away, or its server is not ready for the agent.
+        /// Nothing needs pressing: the machine is away or busy and moves by itself, or its
+        /// server is not ready for the agent.
         case waiting
     }
 
@@ -161,7 +162,7 @@ public struct MovingDay: Sendable, Equatable {
         } else {
             primary = Button(answer: .finish, title: Localized.text("Continue"))
             footnote = Localized.text(
-                "What is left moves by itself once its machine answers, and stays one press away on Home and in Settings.")
+                "The rest moves by itself as soon as its machine is ready. You can check on it in Settings.")
         }
     }
 
@@ -206,7 +207,7 @@ public struct MovingDay: Sendable, Equatable {
             state = .failed
             actions.append(RowAction(act: .take, title: Localized.text("Try again")))
         case (.failed, _):
-            state = .failed
+            state = offer.movesByItself ? .waiting : .failed
         case (.offered, .terminal):
             state = .ready
             line = Localized.text("Ready to move. The app installs the one server there for you.")

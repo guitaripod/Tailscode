@@ -62,7 +62,14 @@ final class MoveWorld: @unchecked Sendable {
     func forget(machine host: String) { lock.withLock { machines[host] = nil } }
     func advance(days: Double) { lock.withLock { clock = clock.addingTimeInterval(days * 86_400) } }
     func failSaving() { lock.withLock { savingFails = true } }
-    func update(with updater: @escaping BridgeMoveEnvironment.Update) { lock.withLock { self.updater = updater } }
+    /// Gives the world an update desk: what a press on an update does, and whether the bridge
+    /// is asked to be holding its update until its machine is free.
+    func update(
+        held: @escaping @Sendable (String) async -> Bool = { _ in false },
+        with run: @escaping BridgeMoveEnvironment.Update.Run
+    ) {
+        lock.withLock { updater = BridgeMoveEnvironment.Update(run: run, isHeld: held) }
+    }
     var boards: [BridgeMoveBoard] { lock.withLock { boardsSeen } }
 
     var store: BridgeMoveMemoryStore {
@@ -111,6 +118,7 @@ final class MoveWorld: @unchecked Sendable {
                 }
             },
             pause: { _ in },
+            busyLook: nil,
             now: { [self] in lock.withLock { clock } },
             changed: { [self] board in lock.withLock { boardsSeen.append(board) } },
             moved: { [self] move in lock.withLock { movesMade.append(move) } })

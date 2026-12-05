@@ -213,7 +213,7 @@ extension DeviceStores {
                 ])
             let update = BridgeMoveEnvironment.updating(through: driver(bridge, id: id))
 
-            let refusal = await update(id) { _ in }
+            let refusal = await update.run(id) { _ in }
 
             #expect(refusal == nil)
             #expect(bridge.presses == 1)
@@ -229,7 +229,7 @@ extension DeviceStores {
             let bridge = FakeBridge(press: .success(refused), polls: [.success(behind)])
             let update = BridgeMoveEnvironment.updating(through: driver(bridge, id: id))
 
-            let refusal = await update(id) { _ in }
+            let refusal = await update.run(id) { _ in }
 
             #expect(refusal?.isEmpty == false)
             #expect(bridge.presses == 1)
@@ -243,9 +243,64 @@ extension DeviceStores {
             let bridge = FakeBridge(polls: [.success(landed)])
             let update = BridgeMoveEnvironment.updating(through: driver(bridge, id: id))
 
-            let refusal = await update(id) { _ in }
+            let refusal = await update.run(id) { _ in }
 
             #expect(refusal == nil)
+            #expect(bridge.presses == 0)
+            #expect(await update.isHeld(id) == false)
+        }
+
+        /// A machine that takes the update and holds it until its turn ends is not a refusal
+        /// and not something to stand on a spinner for: the press is over, and the machine is
+        /// read as holding from then on.
+        @Test func theMoveLeavesAHeldUpdateToTheMachine() async {
+            let id = "driver-\(UUID().uuidString)"
+            defer { UpdateLedger.forget(.server(profileID: id)) }
+            let holding = running(.waiting, job(.waitForIdle))
+            let bridge = FakeBridge(
+                press: .success(running(.building, job(.build))),
+                polls: [.success(behind)] + Array(repeating: .success(holding), count: 400))
+            let update = BridgeMoveEnvironment.updating(through: driver(bridge, id: id))
+
+            let refusal = await update.run(id) { _ in }
+
+            #expect(refusal == nil)
+            #expect(bridge.presses == 1)
+            #expect(card(id)?.stage != .updated)
+        }
+
+        /// A bridge found holding an update already (another device asked, or it took it by
+        /// itself) is not pressed a second time, and says so when the move asks.
+        @Test func theMoveDoesNotPressABridgeAlreadyHolding() async {
+            let id = "driver-\(UUID().uuidString)"
+            defer { UpdateLedger.forget(.server(profileID: id)) }
+            let holding = running(.waiting, job(.waitForIdle))
+            let bridge = FakeBridge(polls: Array(repeating: .success(holding), count: 8))
+            let update = BridgeMoveEnvironment.updating(through: driver(bridge, id: id))
+
+            #expect(await update.isHeld(id))
+            #expect(await update.run(id) { _ in } == nil)
+            #expect(bridge.presses == 0)
+        }
+
+        /// A machine that took a build by itself and waits to restart on it, as a server with
+        /// unattended updates answers while turns run on it, is read as holding too.
+        @Test func aRestartTheMachineHoldsByItselfIsRead() async {
+            let id = "driver-\(UUID().uuidString)"
+            defer { UpdateLedger.forget(.server(profileID: id)) }
+            let waiting = ServerUpdate(
+                version: "1.10.0", running: "1.9.2", restartRequired: true, canUpdate: true,
+                manager: "launchd", phase: .waiting,
+                busy: .init(quiet: false, turns: 2, reason: "2 turns are running on that machine."),
+                canRestart: true, automation: .init(enabled: true),
+                job: ServerUpdate.Job(
+                    id: "J2", kind: .restart, automatic: true, step: .waitForIdle, from: "1.9.2",
+                    target: "1.10.0", startedAt: clock.now))
+            let bridge = FakeBridge(polls: Array(repeating: .success(waiting), count: 8))
+            let update = BridgeMoveEnvironment.updating(through: driver(bridge, id: id))
+
+            #expect(await update.isHeld(id))
+            #expect(await update.run(id) { _ in } == nil)
             #expect(bridge.presses == 0)
         }
 

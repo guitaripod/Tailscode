@@ -296,13 +296,14 @@ final class ServersWindow: NSWindowController {
         title.textColor = .secondaryLabelColor
         title.lineBreakMode = .byTruncatingTail
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let detail = MacDialogs.detailLabel(BridgeMoveReading.formerLine, wraps: true)
+        let offer = BridgeMoveDesk.shared.board.offer(for: profile.id)
+        let detail = MacDialogs.detailLabel(BridgeMoveReading.savedLine(offer), wraps: true)
 
         let lines = FillingStack(views: [title, detail])
         lines.orientation = .vertical
         lines.alignment = .leading
         lines.spacing = 2
-        if let offer = BridgeMoveDesk.shared.board.offer(for: profile.id) {
+        if let offer, !offer.movesByItself {
             lines.addArrangedSubview(
                 makeInlineButton(BridgeMoveReading.title(offer)) {
                     BridgeMoveDesk.shared.reoffer(profile.id)

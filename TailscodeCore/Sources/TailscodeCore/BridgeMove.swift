@@ -4,8 +4,24 @@ import Foundation
 
 /// What the move asks of the client it runs in: the saved servers and the ways to change them.
 public struct BridgeMoveEnvironment: Sendable {
-    public typealias Update =
-        @Sendable (_ bridgeID: String, _ step: @escaping @Sendable (String) -> Void) async -> String?
+    /// How a saved bridge is brought up to date, by a client that can update a server.
+    public struct Update: Sendable {
+        public typealias Run =
+            @Sendable (_ bridgeID: String, _ step: @escaping @Sendable (String) -> Void) async -> String?
+
+        /// Brings the bridge up to date and follows the job, saying each step as it comes. Nil
+        /// once it ended well, and nil once the machine has the update and holds it until
+        /// nothing runs there (``isHeld``); the sentence of why it did not otherwise.
+        public var run: Run
+        /// Whether the machine has its update already and only waits for the work running on it
+        /// to end. It installs it by itself then, so nobody is asked to press anything.
+        public var isHeld: @Sendable (_ bridgeID: String) async -> Bool
+
+        public init(run: @escaping Run, isHeld: @escaping @Sendable (String) async -> Bool = { _ in false }) {
+            self.run = run
+            self.isHeld = isHeld
+        }
+    }
 
     public struct Server: Sendable, Equatable {
         public var profile: ConnectionProfile
@@ -32,10 +48,12 @@ public struct BridgeMoveEnvironment: Sendable {
         @Sendable (ConnectionProfile, _ password: String?, _ features: [String]?) -> (any CodingAgentBackend)?
     /// A saved server of an agent's own as the move reads it, nil for an entry that names a bridge.
     public var former: @Sendable (ConnectionProfile, _ password: String?) -> (any FormerServer)?
-    /// Brings a saved bridge up to date and follows the job to its end, saying each step as it
-    /// comes: nil once it ended well, the sentence of why it did not otherwise. Nil for a client
-    /// that cannot update a server, where a bridge too old to host an agent is only waited on.
+    /// Nil for a client that cannot update a server, where a bridge too old to host an agent is
+    /// only waited on.
     public var update: Update?
+    /// How long after a look that found a machine holding its update the move looks again by
+    /// itself, so the chats follow the update without a press. Nil never looks again.
+    public var busyLook: Duration?
     /// Whether two hosts are one machine, nil when that cannot be told now.
     public var sameMachine: @Sendable (String, String) async -> Bool?
     public var pause: @Sendable (Duration) async -> Void
@@ -67,6 +85,7 @@ public struct BridgeMoveEnvironment: Sendable {
         },
         pause: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) },
         patience: Duration = .seconds(6),
+        busyLook: Duration? = .seconds(60),
         now: @escaping @Sendable () -> Date = { Date() },
         changed: @escaping @Sendable (BridgeMoveBoard) -> Void = { _ in },
         moved: @escaping @Sendable (ChatRehoming) -> Void = { _ in },
@@ -82,6 +101,7 @@ public struct BridgeMoveEnvironment: Sendable {
         self.sameMachine = sameMachine
         self.pause = pause
         self.patience = patience
+        self.busyLook = busyLook
         self.now = now
         self.changed = changed
         self.moved = moved
@@ -132,6 +152,12 @@ public actor BridgeMove {
         /// Nothing on the machine answers now, and whether a saved bridge is its own cannot be
         /// told: the next look that reaches it moves it.
         case away
+        /// The machine's bridge has its update and holds it until the work running there ends.
+        /// It installs it by itself, and the look after that moves the chats.
+        case busy
+
+        /// Whether the wait ends without anybody pressing or running anything.
+        var endsByItself: Bool { self == .away || self == .busy }
     }
 
     enum Outcome: Sendable, Equatable {
@@ -164,6 +190,9 @@ public actor BridgeMove {
     static let listingTries = 15
     static let startTries = 30
     static let shownLines = 6
+    /// How many looks a machine that just stopped holding its update is still said to be busy
+    /// for: its bridge is restarting on the new build, and the look after that moves the chats.
+    static let settlingLooks = 5
 
     private let environment: BridgeMoveEnvironment
     private let store: BridgeMoveMemoryStore
@@ -172,6 +201,10 @@ public actor BridgeMove {
     private var stalled: [BridgeMoveOffer] = []
     private var passing = false
     private var again = false
+    private var watching = false
+    /// The servers whose bridge was last seen holding its update, with how many looks since
+    /// found it neither holding nor moved.
+    private var settling: [String: Int] = [:]
     /// The saved servers whose former server was turned off by a move not yet said in a notice.
     private var retired: Set<String> = []
 
@@ -184,7 +217,7 @@ public actor BridgeMove {
     public var board: BridgeMoveBoard {
         let now = environment.now()
         let isShown = { (offer: BridgeMoveOffer) in
-            offer.phase != .offered || !offer.canWait || !self.memory.isDeclined(offer.id, now: now)
+            offer.isRunning || !offer.canWait || !self.memory.isDeclined(offer.id, now: now)
         }
         return BridgeMoveBoard(
             offers: offers.filter(isShown), putOff: offers.filter { !isShown($0) }, stalled: stalled,
@@ -327,7 +360,8 @@ public actor BridgeMove {
                     again = true
                     break
                 }
-                guard case .waiting(let reason) = outcome, !server.resting else { continue }
+                guard case .waiting(var reason) = outcome, !server.resting else { continue }
+                if await isBusy(server, bridge: partner, leftFor: reason) { reason = .busy }
                 if reason == .tooOld, environment.update != nil, !partner.resting {
                     var update = offer(server, way: .update)
                     update.canWait = showsOtherChats
@@ -349,6 +383,7 @@ public actor BridgeMove {
         }
         stalled = quiet
         let live = Set(servers.map(\.profile.id))
+        settling = settling.filter { live.contains($0.key) }
         memory.declined = memory.declined.filter { live.contains($0.key) }
         offers = open.map { fresh in
             guard fresh.phase == .offered, let held = offers.first(where: { $0.id == fresh.id }),
@@ -361,6 +396,56 @@ public actor BridgeMove {
         persist()
         await declare()
         publish()
+        lookAgainWhileBusy()
+    }
+
+    /// Whether a server was left where it is only because its machine is busy: its bridge is
+    /// too old to host the agent, has its update already and holds it until the work there
+    /// ends. A bridge that just stopped holding is restarting on the new build, so for a few
+    /// looks it is still read as busy instead of being offered a press nobody needs.
+    private func isBusy(
+        _ server: BridgeMoveEnvironment.Server, bridge: BridgeMoveEnvironment.Server, leftFor reason: Wait
+    ) async -> Bool {
+        let id = server.profile.id
+        if reason == .tooOld, await holdsItsUpdate(bridge) {
+            settling[id] = 0
+            return true
+        }
+        guard let looks = settling[id], looks < Self.settlingLooks, reason == .tooOld || reason == .unreachable
+        else {
+            settling[id] = nil
+            return false
+        }
+        settling[id] = looks + 1
+        return true
+    }
+
+    /// Whether a connected bridge already has its update and only waits for the work on its
+    /// machine to end, asked through the client's update desk.
+    private func holdsItsUpdate(_ bridge: BridgeMoveEnvironment.Server) async -> Bool {
+        guard let update = environment.update, !bridge.resting else { return false }
+        let id = bridge.profile.id
+        return await inTime { await update.isHeld(id) } ?? false
+    }
+
+    /// One more look a little later while a machine holds its update, and one after that for
+    /// as long as it does: the update lands when the machine goes quiet, and the look that
+    /// follows moves its chats with nobody pressing anything.
+    private func lookAgainWhileBusy() {
+        guard let wait = environment.busyLook, !watching,
+            (offers + stalled).contains(where: { $0.wait == .busy })
+        else { return }
+        watching = true
+        let pause = environment.pause
+        Task { [weak self] in
+            await pause(wait)
+            await self?.lookAfterWaiting()
+        }
+    }
+
+    private func lookAfterWaiting() async {
+        watching = false
+        await run()
     }
 
     /// A saved server of an agent's own with a saved bridge on its machine. The entry that
@@ -449,7 +534,7 @@ public actor BridgeMove {
             id: server.profile.id, machine: server.profile.name, agent: server.profile.backend,
             way: .wait,
             phase: .failed(reason: BridgeMoveReading.waiting(reason, agent: server.profile.backend), lines: []),
-            canWait: canWait)
+            canWait: canWait, wait: reason)
     }
 
     /// The answer of a machine that gives one in time, nil for one that does not. The question
@@ -512,7 +597,7 @@ public actor BridgeMove {
         let saying = Task { [weak self] in
             for await step in steps { await self?.progress(step, for: id) }
         }
-        let refusal = await install(bridge.profile.id) { said.yield($0) }
+        let refusal = await install.run(bridge.profile.id) { said.yield($0) }
         said.finish()
         await saying.value
         if let refusal {

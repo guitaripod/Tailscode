@@ -9,7 +9,7 @@ import Foundation
 public final class MovingDayDesk: @unchecked Sendable {
     public static let shared = MovingDayDesk()
 
-    static let seenKey = "tailscode.movingDay.seen"
+    public static let seenKey = "tailscode.movingDay.seen"
 
     private let lock = NSLock()
     private var fixture: MovingDay?
@@ -69,7 +69,7 @@ public final class MovingDayDesk: @unchecked Sendable {
 /// States of the moving day for a picture or a check, so every face of the screen can be looked
 /// at with no machine to move.
 public enum MovingDayFixtures {
-    public static let names = ["looking", "ready", "running", "mixed", "done"]
+    public static let names = ["looking", "ready", "running", "mixed", "busy", "done"]
 
     public static func day(named name: String) -> MovingDay? {
         let opencode = server("fixture-studio-opencode", "Studio", .openCode, 4096)
@@ -100,7 +100,18 @@ public enum MovingDayFixtures {
                 offer(attic, .command),
             ]
             board.stalled = [
-                offer(cabin, .wait, phase: .failed(reason: BridgeMoveReading.waiting(.away, agent: .omp), lines: []))
+                BridgeMoveOffer(
+                    id: cabin.profile.id, machine: "Cabin", agent: .omp, way: .wait,
+                    phase: .failed(reason: BridgeMoveReading.waiting(.away, agent: .omp), lines: []), wait: .away)
+            ]
+        case "busy":
+            servers = [opencode]
+            board.notices = [movedPi]
+            board.stalled = [
+                BridgeMoveOffer(
+                    id: opencode.profile.id, machine: "Studio", agent: .openCode, way: .wait,
+                    phase: .failed(reason: BridgeMoveReading.waiting(.busy, agent: .openCode), lines: []),
+                    wait: .busy)
             ]
         case "done":
             servers = []
