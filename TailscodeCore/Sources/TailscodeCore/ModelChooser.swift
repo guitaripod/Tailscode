@@ -246,7 +246,7 @@ public struct ModelChooser: Sendable, Equatable {
     private var onShownMachine: [ModelCandidate] {
         guard let door else { return wholeMachine }
         return wholeMachine.compactMap { candidate in
-            let offers = candidate.offers.filter { $0.providerID == door }
+            let offers = ModelDoor.offers(of: candidate, through: door)
             guard !offers.isEmpty else { return nil }
             return ModelCandidate(
                 id: candidate.id, name: candidate.name, family: candidate.family, offers: offers,

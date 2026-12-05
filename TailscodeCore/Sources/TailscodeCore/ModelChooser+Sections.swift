@@ -331,7 +331,8 @@ extension ModelChooser {
             return namesProvider || folded ? offer.providerName : ""
         }
         var words = namesProvider && door != offer.providerID ? [offer.providerName] : []
-        if let gate = offer.gate, folded || gatedAgents.contains(offer.providerID) {
+        let gateShown = shownDoor?.gate != nil
+        if let gate = offer.gate, !gateShown, folded || gatedAgents.contains(offer.providerID) {
             words.append(gate.title)
         }
         return words.joined(separator: " · ")

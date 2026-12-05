@@ -246,6 +246,31 @@ struct ModelChooserAgentCatalogTests {
             })
     }
 
+    @Test("A service the agents reach is a chip of its own, across every agent that reaches it")
+    func servicesAreDoors() throws {
+        let omp = [
+            Self.hosted("opencode-go/grok-4.7", "Grok 4.7", agent: "omp", named: "Oh My Pi"),
+            Self.hosted("xai-oauth/grok-4.7", "Grok 4.7", agent: "omp", named: "Oh My Pi"),
+        ]
+        var chooser = Self.chooser(Self.opencode() + omp)
+        #expect(chooser.doors.prefix(3).map(\.title) == ["opencode", "Anthropic", "Oh My Pi"])
+        let services = chooser.doors.filter { $0.gate != nil }
+        #expect(services.map(\.title).prefix(2) == ["OpenCode Go", "OpenRouter"])
+        #expect(services.map(\.count) == services.map(\.count).sorted(by: >))
+        #expect(services.filter { $0.title == "xAI" }.count <= 1)
+        let plan = try #require(services.first { $0.gate?.id == "opencode-go" })
+        #expect(plan.count == 4 && plan.kind == .subscription)
+        let narrowed = chooser.setDoor(plan.providerID)
+        #expect(narrowed)
+        let rows = chooser.rows.filter { !$0.isAuto }
+        #expect(rows.allSatisfy { $0.selection?.modelID.hasPrefix("opencode-go/") == true })
+        #expect(Set(rows.map(\.title)) == ["DeepSeek V4 Pro", "Kimi K3", "Grok 4.7"])
+        #expect(rows.filter { $0.title == "Grok 4.7" }.count == 2)
+        #expect(!rows.contains { $0.detail.contains("OpenCode Go") || $0.canExpand })
+        #expect(chooser.summary.contains("via OpenCode Go"))
+        #expect(chooser.briefing(door: plan.providerID) != nil)
+    }
+
     @Test("Letters scattered through a name answer a typo, and only a typo")
     func scatteredLettersAreALastResort() {
         var chooser = Self.chooser(Self.gateway())

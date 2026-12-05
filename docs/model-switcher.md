@@ -80,6 +80,7 @@ Asked for: "the full model picker lists models with their provider in the name a
 | The model I use | Yours, at the top | The same; its second line says the agent and the gate (`opencode · OpenCode Go +3`) |
 | A model by name | Type; six rows a model, the oldest release first | Type; one row a model, the newest first, scattered-letter guesses only when nothing answers outright |
 | A model through a door I pay for | Find the row with that prefix | Type the door beside the name (`grok go`), or open the row (⌃→) onto its doors |
+| What a service I pay for runs | Scroll every agent's list for its prefix | Its chip after the agents' (OpenRouter 353, Ollama Cloud 89, OpenCode Go 68): one list across opencode and Oh My Pi, each row named by its agent, a pick goes through that service |
 | What an agent has | Open its heading: 434 rows | Its headings by house (`opencode · DeepSeek`, 14); the chip narrows to the agent and the headings drop its name |
 | An old release | In the alphabet with the rest | Earlier versions, one heading at the foot, shut; found by name like anything else |
 

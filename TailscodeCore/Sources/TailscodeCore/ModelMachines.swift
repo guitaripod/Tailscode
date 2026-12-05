@@ -94,25 +94,75 @@ public struct ModelDoor: Sendable, Hashable, Identifiable {
     public let isLocal: Bool
     /// An agent the server hosts, which is a door to that agent's own providers.
     public let isAgent: Bool
+    /// The provider inside the machine's agents this door stands for, where it is one: OpenCode
+    /// Go, whichever agent reaches it. `providerID` is then a key of its own (`gateKey`).
+    public let gate: ModelGate?
 
-    public init(providerID: String, title: String, count: Int, isLocal: Bool, isAgent: Bool = false) {
+    public init(
+        providerID: String, title: String, count: Int, isLocal: Bool, isAgent: Bool = false,
+        gate: ModelGate? = nil
+    ) {
         self.providerID = providerID
         self.title = title
         self.count = count
         self.isLocal = isLocal
         self.isAgent = isAgent
+        self.gate = gate
     }
 
     public var id: String { providerID }
 
     /// What kind of door this is: where the request goes and who bills it.
     public var kind: ModelDoorKind {
+        if let gate { return gate.isLocal ? .local : gate.kind }
         if isAgent { return .agent }
         return isLocal ? .local : ModelDoorKind.classify(providerID)
     }
 
-    /// The doors a list of models runs through, biggest first.
+    /// The key a gate's door answers to, which no provider's id can be. It is the service's name,
+    /// so two ways into one service (xAI by key and by sign-in) are one door.
+    static func gateKey(_ gate: ModelGate) -> String { "·gate·" + gate.title.lowercased() }
+
+    /// What a candidate offers through the door with this key: a provider's or an agent's own
+    /// offers, or for a gate every offer that goes through it, whichever agent makes it.
+    static func offers(of candidate: ModelCandidate, through key: String) -> [ModelOffer] {
+        candidate.offers.filter { offer in
+            offer.providerID == key || offer.gate.map(gateKey) == key
+        }
+    }
+
+    /// The providers inside the machine's agents, each a door across every agent that reaches
+    /// it, biggest first. A person pays OpenCode Go and Ollama Cloud, not opencode and Oh My Pi,
+    /// so what each service will run is asked of the service. One gate behind everything is the
+    /// agent's chip said twice, and is left out.
+    private static func gates(in candidates: some Sequence<ModelCandidate>) -> [ModelDoor] {
+        var counts: [String: Int] = [:]
+        var named: [String: ModelGate] = [:]
+        for candidate in candidates {
+            var seen: Set<String> = []
+            for gate in candidate.offers.compactMap(\.gate) {
+                let key = gateKey(gate)
+                if seen.insert(key).inserted { counts[key, default: 0] += 1 }
+                if named[key].map({ gate.id < $0.id }) ?? true { named[key] = gate }
+            }
+        }
+        guard counts.count > 1 else { return [] }
+        return counts.compactMap { key, count in
+            named[key].map { gate in
+                ModelDoor(
+                    providerID: key, title: gate.title, count: count, isLocal: gate.isLocal,
+                    gate: gate)
+            }
+        }
+        .sorted { lhs, rhs in
+            lhs.count == rhs.count ? lhs.title < rhs.title : lhs.count > rhs.count
+        }
+    }
+
+    /// The doors a list of models runs through, biggest first: the providers and agents the
+    /// machine has, then the providers inside those agents.
     static func counted(in candidates: some Sequence<ModelCandidate>) -> [ModelDoor] {
+        let candidates = Array(candidates)
         var counts: [String: Int] = [:]
         var names: [String: String] = [:]
         var local: Set<String> = []
@@ -134,7 +184,7 @@ public struct ModelDoor: Sendable, Hashable, Identifiable {
         }
         .sorted { lhs, rhs in
             lhs.count == rhs.count ? lhs.title < rhs.title : lhs.count > rhs.count
-        }
+        } + gates(in: candidates)
     }
 
     /// The door a model goes through on a server whose catalog is `models`, or nothing where the

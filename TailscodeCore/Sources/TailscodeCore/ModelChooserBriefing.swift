@@ -159,7 +159,7 @@ extension ModelChooser {
             let machine = shownMachine
         else { return nil }
         let through = wholeMachine.compactMap { candidate in
-            candidate.offers.first { $0.providerID == providerID }.map { (candidate, $0) }
+            ModelDoor.offers(of: candidate, through: providerID).first.map { (candidate, $0) }
         }
         var lines = [
             ChooserBriefing.Line(
