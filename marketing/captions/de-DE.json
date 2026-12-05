@@ -15,32 +15,32 @@
       "highlight": "Du tippst Erlauben."
     },
     {
+      "master": "01-live",
+      "slug": "03-one-sentence",
+      "headline": "Schick einen Satz.\nDie Arbeit läuft.",
+      "subline": "Es liest, führt aus und bearbeitet auf deinem eigenen Rechner. Sieh jedem Schritt zu oder steck das iPhone ein.",
+      "highlight": "Die Arbeit läuft."
+    },
+    {
       "master": "07-home",
-      "slug": "03-finished-work",
+      "slug": "04-finished-work",
       "headline": "Komm zurück zu\nfertiger Arbeit.",
       "subline": "Was lief, was sich geändert hat und was fertig ist, wartet in deiner Tasche.",
       "highlight": "fertiger Arbeit."
     },
     {
-      "master": "welcome",
-      "slug": "04-your-machines",
-      "headline": "Nichts dazwischen.\nNur deine Rechner.",
-      "subline": "iPhone und Rechner sprechen über dein eigenes Tailscale. Kein Relay, keine Anmeldung.",
-      "highlight": "Nur deine Rechner."
-    },
-    {
-      "master": "fl-setup",
-      "slug": "05-one-command",
-      "headline": "Eine Zeile genügt.\nKein SSH, kein tmux.",
-      "subline": "Die Bridge für Claude Code installiert sich mit einem Befehl. Ohne Anmeldung.",
-      "highlight": "Kein SSH, kein tmux."
-    },
-    {
       "master": "fl-agents",
-      "slug": "06-every-agent",
+      "slug": "05-every-agent",
       "headline": "Jeder Agent.\nEin Board.",
       "subline": "Claude Code, Codex, Hermes, opencode und jeder ACP-Agent, auf deinen eigenen Rechnern.",
       "highlight": "Ein Board."
+    },
+    {
+      "master": "setup",
+      "slug": "06-one-command",
+      "headline": "Eine Zeile genügt.\nKein SSH, kein tmux.",
+      "subline": "Ein Befehl installiert den Server für alle Agenten. Kein Relay, keine Anmeldung.",
+      "highlight": "Kein SSH, kein tmux."
     },
     {
       "master": "fl-models",
@@ -57,18 +57,18 @@
       "highlight": "mitten im Lauf"
     },
     {
-      "master": "fl-later",
-      "slug": "09-every-morning",
-      "headline": "Jeden Morgen.\nDein Rechner fragt.",
-      "subline": "Wann: werktags 7:30. Er fragt, auch bei ausgeschaltetem Handy.",
-      "highlight": "Dein Rechner fragt."
+      "master": "fl-terminal",
+      "slug": "09-terminal",
+      "headline": "Ein echtes Terminal\nauf deinem Rechner.",
+      "subline": "Mach es selbst, wenn dir das lieber ist: eine Shell auf deinem Rechner, mit esc, tab und ctrl.",
+      "highlight": "auf deinem Rechner."
     },
     {
-      "master": "14-analytics",
-      "slug": "10-costs",
-      "headline": "Sieh, was es\nkostet",
-      "subline": "Jeder Durchlauf bepreist, jeder Monat über alle Rechner summiert.",
-      "highlight": "kostet"
+      "master": "08-usage",
+      "slug": "10-limits",
+      "headline": "Jedes Kontingent,\nein Bildschirm",
+      "subline": "Engstes Fenster und Reset-Uhr, von deinen Rechnern gelesen.",
+      "highlight": "ein Bildschirm"
     }
   ],
   "ipad": [
@@ -108,11 +108,11 @@
       "highlight": "Jedes Modell."
     },
     {
-      "master": "fl-later",
-      "slug": "06-every-morning",
-      "headline": "Jeden Morgen.\nDein Rechner fragt.",
-      "subline": "Wann: werktags 7:30. Er fragt, auch bei ausgeschaltetem Handy.",
-      "highlight": "Dein Rechner fragt."
+      "master": "fl-terminal",
+      "slug": "06-terminal",
+      "headline": "Ein echtes Terminal\nauf deinem Rechner.",
+      "subline": "Mach es selbst, wenn dir das lieber ist: eine Shell auf deinem Rechner, mit esc, tab und ctrl.",
+      "highlight": "auf deinem Rechner."
     },
     {
       "master": "03-approval",

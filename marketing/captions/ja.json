@@ -15,32 +15,32 @@
       "highlight": "承認をタップ"
     },
     {
+      "master": "01-live",
+      "slug": "03-one-sentence",
+      "headline": "一文を送るだけ。\nあとは任せられます",
+      "subline": "自分のコンピュータで読み、実行し、編集します。一歩ずつ見守っても、ポケットにしまっても。",
+      "highlight": "あとは任せられます"
+    },
+    {
       "master": "07-home",
-      "slug": "03-finished-work",
+      "slug": "04-finished-work",
       "headline": "戻れば、\n仕事は終わっています",
       "subline": "何を実行し、何が変わり、何が完了したか。すべてポケットの中に。",
       "highlight": "仕事は終わっています"
     },
     {
-      "master": "welcome",
-      "slug": "04-your-machines",
-      "headline": "間に何もない。\n自分のマシンだけ",
-      "subline": "iPhone とコンピュータは、あなた自身の Tailscale で直接つながります。中継もサインインもありません。",
-      "highlight": "自分のマシンだけ"
-    },
-    {
-      "master": "fl-setup",
-      "slug": "05-one-command",
-      "headline": "設定は 1 行だけ。\nSSH も tmux も不要",
-      "subline": "Claude Code のブリッジは一行で入ります。サインイン不要。",
-      "highlight": "SSH も tmux も不要"
-    },
-    {
       "master": "fl-agents",
-      "slug": "06-every-agent",
+      "slug": "05-every-agent",
       "headline": "全エージェントを\nひとつのボードに",
       "subline": "Claude Code、Codex、Hermes、opencode、そしてあらゆるACPエージェントを、手元のマシンで。",
       "highlight": "ひとつのボードに"
+    },
+    {
+      "master": "setup",
+      "slug": "06-one-command",
+      "headline": "設定は 1 行だけ。\nSSH も tmux も不要",
+      "subline": "コマンド 1 つで、すべてのエージェント用のサーバーが入ります。中継もサインインも不要。",
+      "highlight": "SSH も tmux も不要"
     },
     {
       "master": "fl-models",
@@ -57,18 +57,18 @@
       "highlight": "操作できる"
     },
     {
-      "master": "fl-later",
-      "slug": "09-every-morning",
-      "headline": "毎朝の質問は\nマシンにお任せ",
-      "subline": "「平日 7:30」と書くだけ。スマホがオフでも、マシンが尋ねます。",
-      "highlight": "マシンにお任せ"
+      "master": "fl-terminal",
+      "slug": "09-terminal",
+      "headline": "本物のターミナルを、\n自分のマシンで",
+      "subline": "自分でやりたいときは、コンピュータのシェルを。esc、tab、ctrl キー付き。",
+      "highlight": "自分のマシンで"
     },
     {
-      "master": "14-analytics",
-      "slug": "10-costs",
-      "headline": "いくらかかるか\n見える化",
-      "subline": "ターンごとに価格を表示、月ごとに全マシン分を合計。",
-      "highlight": "見える化"
+      "master": "08-usage",
+      "slug": "10-limits",
+      "headline": "すべての上限を\n一画面で",
+      "subline": "最も厳しい枠とリセット時刻を、マシンから読み取って表示。",
+      "highlight": "一画面で"
     }
   ],
   "ipad": [
@@ -108,11 +108,11 @@
       "highlight": "どんなモデルも"
     },
     {
-      "master": "fl-later",
-      "slug": "06-every-morning",
-      "headline": "毎朝の質問は\nマシンにお任せ",
-      "subline": "「平日 7:30」と書くだけ。スマホがオフでも、マシンが尋ねます。",
-      "highlight": "マシンにお任せ"
+      "master": "fl-terminal",
+      "slug": "06-terminal",
+      "headline": "本物のターミナルを、\n自分のマシンで",
+      "subline": "自分でやりたいときは、コンピュータのシェルを。esc、tab、ctrl キー付き。",
+      "highlight": "自分のマシンで"
     },
     {
       "master": "03-approval",

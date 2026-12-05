@@ -15,32 +15,32 @@
       "highlight": "You tap Approve."
     },
     {
+      "master": "01-live",
+      "slug": "03-one-sentence",
+      "headline": "Send a sentence.\nIt does the work.",
+      "subline": "It reads, runs and edits on your own computer. Watch every step or pocket the phone.",
+      "highlight": "It does the work."
+    },
+    {
       "master": "07-home",
-      "slug": "03-finished-work",
+      "slug": "04-finished-work",
       "headline": "Come back to\nfinished work.",
       "subline": "What ran, what changed and what is done, waiting in your pocket.",
       "highlight": "finished work."
     },
     {
-      "master": "welcome",
-      "slug": "04-your-machines",
-      "headline": "No relay. No sign-in.\nJust your machines.",
-      "subline": "Your iPhone talks to your computer over your own Tailscale. Nothing sits in between.",
-      "highlight": "Just your machines."
-    },
-    {
-      "master": "fl-setup",
-      "slug": "05-one-command",
-      "headline": "Set up in one line.\nNo SSH, no tmux.",
-      "subline": "Claude Code's bridge installs with one command. No sign-in.",
-      "highlight": "No SSH, no tmux."
-    },
-    {
       "master": "fl-agents",
-      "slug": "06-every-agent",
+      "slug": "05-every-agent",
       "headline": "Every agent.\nOne board.",
       "subline": "Claude Code, Codex, Hermes, opencode and any ACP agent, on your own computers.",
       "highlight": "One board."
+    },
+    {
+      "master": "setup",
+      "slug": "06-one-command",
+      "headline": "Set up in one line.\nNo SSH, no tmux.",
+      "subline": "One command installs the server for every agent. No relay, no sign-in.",
+      "highlight": "No SSH, no tmux."
     },
     {
       "master": "fl-models",
@@ -57,18 +57,18 @@
       "highlight": "mid-run"
     },
     {
-      "master": "fl-later",
-      "slug": "09-every-morning",
-      "headline": "Ask every morning.\nYour machine does.",
-      "subline": "Say when: weekdays 7:30. It asks with your phone off.",
-      "highlight": "Your machine does."
+      "master": "fl-terminal",
+      "slug": "09-terminal",
+      "headline": "A real terminal\non your machine.",
+      "subline": "Run it yourself when you'd rather: a shell on your computer, with esc, tab and ctrl.",
+      "highlight": "on your machine."
     },
     {
-      "master": "14-analytics",
-      "slug": "10-costs",
-      "headline": "See what\nit costs",
-      "subline": "Every turn priced, every month totalled across machines.",
-      "highlight": "it costs"
+      "master": "08-usage",
+      "slug": "10-limits",
+      "headline": "Every quota,\non one screen",
+      "subline": "Tightest window and reset clock, read from your machines.",
+      "highlight": "on one screen"
     }
   ],
   "ipad": [
@@ -108,11 +108,11 @@
       "highlight": "Any model."
     },
     {
-      "master": "fl-later",
-      "slug": "06-every-morning",
-      "headline": "Ask every morning.\nYour machine does.",
-      "subline": "Say when: weekdays 7:30. It asks with your phone off.",
-      "highlight": "Your machine does."
+      "master": "fl-terminal",
+      "slug": "06-terminal",
+      "headline": "A real terminal\non your machine.",
+      "subline": "Run it yourself when you'd rather: a shell on your computer, with esc, tab and ctrl.",
+      "highlight": "on your machine."
     },
     {
       "master": "03-approval",

@@ -15,32 +15,32 @@
       "highlight": "승인을 탭하세요"
     },
     {
+      "master": "01-live",
+      "slug": "03-one-sentence",
+      "headline": "한 문장만 보내세요.\n일은 알아서 합니다",
+      "subline": "내 컴퓨터에서 읽고, 실행하고, 수정합니다. 모든 단계를 지켜보거나 휴대폰을 넣어 두세요.",
+      "highlight": "일은 알아서 합니다"
+    },
+    {
       "master": "07-home",
-      "slug": "03-finished-work",
+      "slug": "04-finished-work",
       "headline": "돌아오면\n일이 끝나 있습니다",
       "subline": "무엇을 실행했고, 무엇이 바뀌었고, 무엇이 끝났는지 주머니 속에서 기다립니다.",
       "highlight": "일이 끝나 있습니다"
     },
     {
-      "master": "welcome",
-      "slug": "04-your-machines",
-      "headline": "중계 없음. 로그인 없음.\n내 기기뿐",
-      "subline": "iPhone이 내 Tailscale로 내 컴퓨터와 직접 통신합니다. 사이에는 아무것도 없습니다.",
-      "highlight": "내 기기뿐"
-    },
-    {
-      "master": "fl-setup",
-      "slug": "05-one-command",
-      "headline": "한 줄이면 설정 끝.\nSSH도 tmux도 없이",
-      "subline": "Claude Code 브리지는 명령 한 줄로 설치됩니다. 로그인 없음.",
-      "highlight": "SSH도 tmux도 없이"
-    },
-    {
       "master": "fl-agents",
-      "slug": "06-every-agent",
+      "slug": "05-every-agent",
       "headline": "모든 에이전트,\n보드 하나에",
       "subline": "Claude Code, Codex, Hermes, opencode, 그리고 모든 ACP 에이전트를 내 컴퓨터에서.",
       "highlight": "보드 하나에"
+    },
+    {
+      "master": "setup",
+      "slug": "06-one-command",
+      "headline": "한 줄이면 설정 끝.\nSSH도 tmux도 없이",
+      "subline": "명령 한 줄로 모든 에이전트용 서버가 설치됩니다. 중계 없음, 로그인 없음.",
+      "highlight": "SSH도 tmux도 없이"
     },
     {
       "master": "fl-models",
@@ -57,18 +57,18 @@
       "highlight": "조종하세요"
     },
     {
-      "master": "fl-later",
-      "slug": "09-every-morning",
-      "headline": "매일 아침 질문,\n컴퓨터가 알아서.",
-      "subline": "“평일 7:30”이라고 쓰면 끝. 휴대폰이 꺼져 있어도 컴퓨터가 물어봐요.",
-      "highlight": "컴퓨터가 알아서."
+      "master": "fl-terminal",
+      "slug": "09-terminal",
+      "headline": "진짜 터미널,\n내 컴퓨터에서",
+      "subline": "직접 하고 싶을 때: 내 컴퓨터의 셸, esc, tab, ctrl 키 포함.",
+      "highlight": "내 컴퓨터에서"
     },
     {
-      "master": "14-analytics",
-      "slug": "10-costs",
-      "headline": "얼마나 드는지\n확인하세요",
-      "subline": "턴마다 가격을 매기고, 매달 모든 기기 합계를 냅니다.",
-      "highlight": "확인하세요"
+      "master": "08-usage",
+      "slug": "10-limits",
+      "headline": "모든 한도를\n한 화면에",
+      "subline": "가장 빡빡한 구간과 초기화 시간, 기기에서 읽은 값.",
+      "highlight": "한 화면에"
     }
   ],
   "ipad": [
@@ -108,11 +108,11 @@
       "highlight": "어떤 모델이든."
     },
     {
-      "master": "fl-later",
-      "slug": "06-every-morning",
-      "headline": "매일 아침 질문,\n컴퓨터가 알아서.",
-      "subline": "“평일 7:30”이라고 쓰면 끝. 휴대폰이 꺼져 있어도 컴퓨터가 물어봐요.",
-      "highlight": "컴퓨터가 알아서."
+      "master": "fl-terminal",
+      "slug": "06-terminal",
+      "headline": "진짜 터미널,\n내 컴퓨터에서",
+      "subline": "직접 하고 싶을 때: 내 컴퓨터의 셸, esc, tab, ctrl 키 포함.",
+      "highlight": "내 컴퓨터에서"
     },
     {
       "master": "03-approval",

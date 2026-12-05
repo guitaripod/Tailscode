@@ -15,32 +15,32 @@
       "highlight": "你点一下批准"
     },
     {
+      "master": "01-live",
+      "slug": "03-one-sentence",
+      "headline": "发一句话\n它把活干完",
+      "subline": "它在你自己的电脑上读取、运行和修改。可以看每一步，也可以把手机放回口袋。",
+      "highlight": "它把活干完"
+    },
+    {
       "master": "07-home",
-      "slug": "03-finished-work",
+      "slug": "04-finished-work",
       "headline": "回来时\n工作已经完成",
       "subline": "运行了什么、改了什么、完成了什么，都在口袋里等你。",
       "highlight": "工作已经完成"
     },
     {
-      "master": "welcome",
-      "slug": "04-your-machines",
-      "headline": "没有中转，无需登录\n只有你的机器",
-      "subline": "iPhone 通过你自己的 Tailscale 直接连到你的电脑，中间什么都没有。",
-      "highlight": "只有你的机器"
-    },
-    {
-      "master": "fl-setup",
-      "slug": "05-one-command",
-      "headline": "一行命令完成设置\n不用 SSH，不用 tmux",
-      "subline": "Claude Code 的桥接用一条命令即可安装，无需登录。",
-      "highlight": "不用 SSH，不用 tmux"
-    },
-    {
       "master": "fl-agents",
-      "slug": "06-every-agent",
+      "slug": "05-every-agent",
       "headline": "所有智能体\n一块面板",
       "subline": "Claude Code、Codex、Hermes、opencode 和任何 ACP 智能体，都在你自己的电脑上。",
       "highlight": "一块面板"
+    },
+    {
+      "master": "setup",
+      "slug": "06-one-command",
+      "headline": "一行命令完成设置\n不用 SSH，不用 tmux",
+      "subline": "一条命令装好所有智能体共用的服务器。没有中转，无需登录。",
+      "highlight": "不用 SSH，不用 tmux"
     },
     {
       "master": "fl-models",
@@ -57,18 +57,18 @@
       "highlight": "随时调整"
     },
     {
-      "master": "fl-later",
-      "slug": "09-every-morning",
-      "headline": "每天早上的提问，\n交给你的机器。",
-      "subline": "写一句“工作日 7:30”就行。手机关机，机器也会按时提问。",
-      "highlight": "交给你的机器。"
+      "master": "fl-terminal",
+      "slug": "09-terminal",
+      "headline": "真正的终端\n就在你的机器上",
+      "subline": "想自己动手时：你电脑上的 shell，带 esc、tab 和 ctrl 键。",
+      "highlight": "就在你的机器上"
     },
     {
-      "master": "14-analytics",
-      "slug": "10-costs",
-      "headline": "看清\n花了多少",
-      "subline": "每一轮都有价格，每月跨机器汇总。",
-      "highlight": "花了多少"
+      "master": "08-usage",
+      "slug": "10-limits",
+      "headline": "所有配额\n一屏看完",
+      "subline": "最紧的时间窗口和重置时间，来自你的机器。",
+      "highlight": "一屏看完"
     }
   ],
   "ipad": [
@@ -108,11 +108,11 @@
       "highlight": "任何模型。"
     },
     {
-      "master": "fl-later",
-      "slug": "06-every-morning",
-      "headline": "每天早上的提问，\n交给你的机器。",
-      "subline": "写一句“工作日 7:30”就行。手机关机，机器也会按时提问。",
-      "highlight": "交给你的机器。"
+      "master": "fl-terminal",
+      "slug": "06-terminal",
+      "headline": "真正的终端\n就在你的机器上",
+      "subline": "想自己动手时：你电脑上的 shell，带 esc、tab 和 ctrl 键。",
+      "highlight": "就在你的机器上"
     },
     {
       "master": "03-approval",

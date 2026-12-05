@@ -15,32 +15,32 @@
       "highlight": "Stukasz Zatwierdź."
     },
     {
+      "master": "01-live",
+      "slug": "03-one-sentence",
+      "headline": "Wyślij jedno zdanie.\nResztę zrobi sam.",
+      "subline": "Czyta, uruchamia i edytuje na twoim komputerze. Śledź każdy krok albo schowaj telefon.",
+      "highlight": "Resztę zrobi sam."
+    },
+    {
       "master": "07-home",
-      "slug": "03-finished-work",
+      "slug": "04-finished-work",
       "headline": "Wróć do\nskończonej pracy.",
       "subline": "Co się uruchomiło, co się zmieniło i co jest gotowe, czeka w kieszeni.",
       "highlight": "skończonej pracy."
     },
     {
-      "master": "welcome",
-      "slug": "04-your-machines",
-      "headline": "Nic pomiędzy.\nTylko twoje maszyny.",
-      "subline": "Twój iPhone rozmawia z twoim komputerem przez twój własny Tailscale. Bez przekaźnika, bez logowania.",
-      "highlight": "Tylko twoje maszyny."
-    },
-    {
-      "master": "fl-setup",
-      "slug": "05-one-command",
-      "headline": "Jedna linijka.\nBez SSH i tmux.",
-      "subline": "Bridge dla Claude Code instaluje się jednym poleceniem. Bez logowania.",
-      "highlight": "Bez SSH i tmux."
-    },
-    {
       "master": "fl-agents",
-      "slug": "06-every-agent",
+      "slug": "05-every-agent",
       "headline": "Każdy agent.\nJedna tablica.",
       "subline": "Claude Code, Codex, Hermes, opencode i każdy agent ACP, na twoich własnych komputerach.",
       "highlight": "Jedna tablica."
+    },
+    {
+      "master": "setup",
+      "slug": "06-one-command",
+      "headline": "Jedna linijka.\nBez SSH i tmux.",
+      "subline": "Jedno polecenie instaluje serwer dla wszystkich agentów. Bez przekaźnika, bez logowania.",
+      "highlight": "Bez SSH i tmux."
     },
     {
       "master": "fl-models",
@@ -57,18 +57,18 @@
       "highlight": "w biegu"
     },
     {
-      "master": "fl-later",
-      "slug": "09-every-morning",
-      "headline": "Pytaj każdego ranka.\nZapyta komputer.",
-      "subline": "Ustaw godzinę: dni robocze 7:30. Pyta, nawet gdy telefon jest wyłączony.",
-      "highlight": "Zapyta komputer."
+      "master": "fl-terminal",
+      "slug": "09-terminal",
+      "headline": "Prawdziwy terminal\nna twojej maszynie.",
+      "subline": "Zrób to sam, kiedy wolisz: powłoka na twoim komputerze, z esc, tab i ctrl.",
+      "highlight": "na twojej maszynie."
     },
     {
-      "master": "14-analytics",
-      "slug": "10-costs",
-      "headline": "Zobacz, ile\nto kosztuje",
-      "subline": "Każda tura wyceniona, każdy miesiąc zsumowany ze wszystkich maszyn.",
-      "highlight": "to kosztuje"
+      "master": "08-usage",
+      "slug": "10-limits",
+      "headline": "Każdy limit,\nna jednym ekranie",
+      "subline": "Najciaśniejsze okno i zegar resetu, odczytane z twoich komputerów.",
+      "highlight": "na jednym ekranie"
     }
   ],
   "ipad": [
@@ -108,11 +108,11 @@
       "highlight": "Każdy model."
     },
     {
-      "master": "fl-later",
-      "slug": "06-every-morning",
-      "headline": "Pytaj każdego ranka.\nZapyta komputer.",
-      "subline": "Ustaw godzinę: dni robocze 7:30. Pyta, nawet gdy telefon jest wyłączony.",
-      "highlight": "Zapyta komputer."
+      "master": "fl-terminal",
+      "slug": "06-terminal",
+      "headline": "Prawdziwy terminal\nna twojej maszynie.",
+      "subline": "Zrób to sam, kiedy wolisz: powłoka na twoim komputerze, z esc, tab i ctrl.",
+      "highlight": "na twojej maszynie."
     },
     {
       "master": "03-approval",

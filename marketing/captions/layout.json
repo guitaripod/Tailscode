@@ -2,13 +2,13 @@
   "iphone": {
     "01-leave-your-desk": {
       "crop": 0.0,
-      "device_width": 1480,
+      "device_width": 1580,
       "lift": {
         "box": [
           0.035,
-          0.745,
+          0.677,
           0.965,
-          0.845
+          0.852
         ],
         "width": 1250,
         "center_y": 0.66,
@@ -32,7 +32,24 @@
         "dim": 0.45
       }
     },
-    "03-finished-work": {
+    "03-one-sentence": {
+      "crop": 0.27,
+      "fade": 26,
+      "device_width": 1480,
+      "lift": {
+        "box": [
+          0.015,
+          0.452,
+          0.985,
+          0.592
+        ],
+        "width": 1290,
+        "over": true,
+        "radius": 44,
+        "dim": 0.3
+      }
+    },
+    "04-finished-work": {
       "crop": 0.06,
       "fade": 26,
       "device_width": 1300,
@@ -49,20 +66,33 @@
         "dim": 0.3
       }
     },
-    "04-your-machines": {
-      "crop": 0.12,
-      "fade": 26,
-      "device_width": 1300
-    },
-    "05-one-command": {
-      "crop": 0.14,
-      "fade": 26,
-      "device_width": 1300
-    },
-    "06-every-agent": {
+    "05-every-agent": {
       "crop": 0.15,
       "fade": 26,
       "device_width": 1300
+    },
+    "06-one-command": {
+      "crop": 0.115,
+      "fade": 26,
+      "device_width": 1300,
+      "lift": {
+        "box": [
+          0.155,
+          0.512,
+          0.965,
+          0.702
+        ],
+        "anchor": [
+          0.45,
+          0.52,
+          0.67,
+          0.549
+        ],
+        "width": 1268,
+        "over": true,
+        "radius": 44,
+        "dim": 0.5
+      }
     },
     "07-any-model": {
       "crop": 0.165,
@@ -74,26 +104,26 @@
       "fade": 26,
       "device_width": 1480
     },
-    "09-every-morning": {
-      "crop": 0.15,
+    "09-terminal": {
+      "crop": 0.06,
       "fade": 26,
-      "device_width": 1360
+      "device_width": 1300
     },
-    "10-costs": {
-      "crop": 0.12,
+    "10-limits": {
+      "crop": 0.06,
       "fade": 26,
       "device_width": 1300,
       "lift": {
         "box": [
           0.03,
-          0.178,
+          0.183,
           0.97,
-          0.352
+          0.302
         ],
         "width": 1268,
         "over": true,
         "radius": 44,
-        "dim": 0.35
+        "dim": 0.3
       }
     }
   },
@@ -129,6 +159,13 @@
         0.43
       ]
     },
+    "06-terminal": {
+      "scale": 2.0,
+      "at": [
+        0.447,
+        0.0
+      ]
+    },
     "07-approve": {
       "scale": 1.75,
       "at": [
@@ -156,13 +193,6 @@
         0.075,
         0.365
       ]
-    },
-    "06-every-morning": {
-      "scale": 1.8,
-      "at": [
-        0.455,
-        0.495
-      ]
     }
   },
   "duo": {
@@ -185,7 +215,17 @@
       ],
       "crop": 0.12
     },
-    "03-finished-work": {
+    "03-one-sentence": {
+      "master": "01-live",
+      "screen": "live",
+      "state": "outer-portrait",
+      "size": [
+        1398,
+        2034
+      ],
+      "crop": 0.2
+    },
+    "04-finished-work": {
       "master": "07-home",
       "screen": "home",
       "state": "outer-portrait",
@@ -194,27 +234,7 @@
         2034
       ]
     },
-    "04-your-machines": {
-      "master": "welcome",
-      "screen": "welcome",
-      "state": "inner-portrait",
-      "size": [
-        2007,
-        2853
-      ],
-      "crop": 0.1
-    },
-    "05-one-command": {
-      "master": "fl-setup",
-      "screen": "setup",
-      "state": "inner-portrait",
-      "size": [
-        2007,
-        2853
-      ],
-      "crop": 0.17
-    },
-    "06-every-agent": {
+    "05-every-agent": {
       "master": "fl-wall",
       "screen": "wall",
       "state": "inner-landscape",
@@ -222,6 +242,16 @@
         2853,
         2007
       ]
+    },
+    "06-one-command": {
+      "master": "setup",
+      "screen": "setup",
+      "state": "inner-portrait",
+      "size": [
+        2007,
+        2853
+      ],
+      "crop": 0.17
     },
     "07-any-model": {
       "master": "fl-models",
@@ -242,21 +272,18 @@
       ],
       "crop": 0.27
     },
-    "09-every-morning": {
-      "master": "fl-later",
-      "screen": "later",
-      "state": "book-landscape",
+    "09-terminal": {
+      "master": "fl-terminal",
+      "screen": "terminal",
+      "state": "laptop-portrait",
       "size": [
-        2853,
-        2007
-      ],
-      "device_width": 1.2,
-      "device_x": 0.425,
-      "device_top": -0.12
+        2007,
+        2853
+      ]
     },
-    "10-costs": {
-      "master": "14-analytics",
-      "screen": "costs",
+    "10-limits": {
+      "master": "08-usage",
+      "screen": "usage",
       "state": "outer-landscape",
       "size": [
         2034,

@@ -15,32 +15,32 @@
       "highlight": "Tu tocchi Approva."
     },
     {
+      "master": "01-live",
+      "slug": "03-one-sentence",
+      "headline": "Scrivi una frase.\nIl lavoro lo fa lui.",
+      "subline": "Legge, esegue e modifica sul tuo computer. Segui ogni passo o metti via il telefono.",
+      "highlight": "Il lavoro lo fa lui."
+    },
+    {
       "master": "07-home",
-      "slug": "03-finished-work",
+      "slug": "04-finished-work",
       "headline": "Torna e trovi\nil lavoro finito.",
       "subline": "Cosa è stato eseguito, cosa è cambiato e cosa è fatto, in tasca ad aspettarti.",
       "highlight": "il lavoro finito."
     },
     {
-      "master": "welcome",
-      "slug": "04-your-machines",
-      "headline": "Niente in mezzo.\nSolo le tue macchine.",
-      "subline": "Il tuo iPhone parla con il tuo computer sul tuo Tailscale. Nessun relay, nessun login.",
-      "highlight": "Solo le tue macchine."
-    },
-    {
-      "master": "fl-setup",
-      "slug": "05-one-command",
-      "headline": "Basta una riga.\nSenza SSH né tmux.",
-      "subline": "Il bridge di Claude Code si installa con un comando. Senza accesso.",
-      "highlight": "Senza SSH né tmux."
-    },
-    {
       "master": "fl-agents",
-      "slug": "06-every-agent",
+      "slug": "05-every-agent",
       "headline": "Ogni agente.\nUn'unica bacheca.",
       "subline": "Claude Code, Codex, Hermes, opencode e qualsiasi agente ACP, sui tuoi computer.",
       "highlight": "Un'unica bacheca."
+    },
+    {
+      "master": "setup",
+      "slug": "06-one-command",
+      "headline": "Basta una riga.\nSenza SSH né tmux.",
+      "subline": "Un comando installa il server per tutti gli agenti. Nessun relay, nessun login.",
+      "highlight": "Senza SSH né tmux."
     },
     {
       "master": "fl-models",
@@ -57,18 +57,18 @@
       "highlight": "a metà corsa"
     },
     {
-      "master": "fl-later",
-      "slug": "09-every-morning",
-      "headline": "Chiedi ogni mattina.\nLo fa il tuo computer.",
-      "subline": "Orario: nei giorni feriali 7:30. Chiede anche a telefono spento.",
-      "highlight": "Lo fa il tuo computer."
+      "master": "fl-terminal",
+      "slug": "09-terminal",
+      "headline": "Un vero terminale\nsulla tua macchina.",
+      "subline": "Fallo tu quando preferisci: una shell sul tuo computer, con esc, tab e ctrl.",
+      "highlight": "sulla tua macchina."
     },
     {
-      "master": "14-analytics",
-      "slug": "10-costs",
-      "headline": "Vedi quanto\ncosta",
-      "subline": "Ogni turno prezzato, ogni mese sommato su tutti i computer.",
-      "highlight": "costa"
+      "master": "08-usage",
+      "slug": "10-limits",
+      "headline": "Ogni limite,\nsu un solo schermo",
+      "subline": "Finestra più stretta e orario di reset, letti dai tuoi computer.",
+      "highlight": "su un solo schermo"
     }
   ],
   "ipad": [
@@ -108,11 +108,11 @@
       "highlight": "Ogni modello."
     },
     {
-      "master": "fl-later",
-      "slug": "06-every-morning",
-      "headline": "Chiedi ogni mattina.\nLo fa il tuo computer.",
-      "subline": "Orario: nei giorni feriali 7:30. Chiede anche a telefono spento.",
-      "highlight": "Lo fa il tuo computer."
+      "master": "fl-terminal",
+      "slug": "06-terminal",
+      "headline": "Un vero terminale\nsulla tua macchina.",
+      "subline": "Fallo tu quando preferisci: una shell sul tuo computer, con esc, tab e ctrl.",
+      "highlight": "sulla tua macchina."
     },
     {
       "master": "03-approval",

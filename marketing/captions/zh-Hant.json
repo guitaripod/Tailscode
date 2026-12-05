@@ -15,32 +15,32 @@
       "highlight": "你點一下核准"
     },
     {
+      "master": "01-live",
+      "slug": "03-one-sentence",
+      "headline": "傳一句話\n它把事做完",
+      "subline": "它在你自己的電腦上讀取、執行和修改。可以看每一步，也可以把手機收進口袋。",
+      "highlight": "它把事做完"
+    },
+    {
       "master": "07-home",
-      "slug": "03-finished-work",
+      "slug": "04-finished-work",
       "headline": "回來時\n工作已經完成",
       "subline": "執行了什麼、改了什麼、完成了什麼，都在口袋裡等你。",
       "highlight": "工作已經完成"
     },
     {
-      "master": "welcome",
-      "slug": "04-your-machines",
-      "headline": "沒有中繼，無需登入\n只有你的機器",
-      "subline": "iPhone 透過你自己的 Tailscale 直接連到你的電腦，中間什麼都沒有。",
-      "highlight": "只有你的機器"
-    },
-    {
-      "master": "fl-setup",
-      "slug": "05-one-command",
-      "headline": "一行指令完成設定\n不用 SSH，不用 tmux",
-      "subline": "Claude Code 的橋接用一行指令即可安裝，無需登入。",
-      "highlight": "不用 SSH，不用 tmux"
-    },
-    {
       "master": "fl-agents",
-      "slug": "06-every-agent",
+      "slug": "05-every-agent",
       "headline": "所有智慧代理\n一塊面板",
       "subline": "Claude Code、Codex、Hermes、opencode 和任何 ACP 智慧代理，都在你自己的電腦上。",
       "highlight": "一塊面板"
+    },
+    {
+      "master": "setup",
+      "slug": "06-one-command",
+      "headline": "一行指令完成設定\n不用 SSH，不用 tmux",
+      "subline": "一行指令裝好所有智慧代理共用的伺服器。沒有中繼，無需登入。",
+      "highlight": "不用 SSH，不用 tmux"
     },
     {
       "master": "fl-models",
@@ -57,18 +57,18 @@
       "highlight": "隨時調整"
     },
     {
-      "master": "fl-later",
-      "slug": "09-every-morning",
-      "headline": "每天早上的提問，\n交給你的機器。",
-      "subline": "寫一句「平日 7:30」就好。手機關機，機器也會準時提問。",
-      "highlight": "交給你的機器。"
+      "master": "fl-terminal",
+      "slug": "09-terminal",
+      "headline": "真正的終端機\n就在你的機器上",
+      "subline": "想自己動手時：你電腦上的 shell，附 esc、tab 和 ctrl 鍵。",
+      "highlight": "就在你的機器上"
     },
     {
-      "master": "14-analytics",
-      "slug": "10-costs",
-      "headline": "看清\n花了多少",
-      "subline": "每一輪都有價格，每月跨機器彙總。",
-      "highlight": "花了多少"
+      "master": "08-usage",
+      "slug": "10-limits",
+      "headline": "所有配額\n一個畫面看完",
+      "subline": "最緊的時間窗口與重設時間，來自你的機器。",
+      "highlight": "一個畫面看完"
     }
   ],
   "ipad": [
@@ -108,11 +108,11 @@
       "highlight": "任何模型。"
     },
     {
-      "master": "fl-later",
-      "slug": "06-every-morning",
-      "headline": "每天早上的提問，\n交給你的機器。",
-      "subline": "寫一句「平日 7:30」就好。手機關機，機器也會準時提問。",
-      "highlight": "交給你的機器。"
+      "master": "fl-terminal",
+      "slug": "06-terminal",
+      "headline": "真正的終端機\n就在你的機器上",
+      "subline": "想自己動手時：你電腦上的 shell，附 esc、tab 和 ctrl 鍵。",
+      "highlight": "就在你的機器上"
     },
     {
       "master": "03-approval",

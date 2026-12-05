@@ -15,32 +15,32 @@
       "highlight": "Du trykker Godkjenn."
     },
     {
+      "master": "01-live",
+      "slug": "03-one-sentence",
+      "headline": "Send én setning.\nDen gjør jobben.",
+      "subline": "Den leser, kjører og redigerer på din egen maskin. Følg hvert steg, eller legg telefonen i lomma.",
+      "highlight": "Den gjør jobben."
+    },
+    {
       "master": "07-home",
-      "slug": "03-finished-work",
+      "slug": "04-finished-work",
       "headline": "Kom tilbake til\nferdig arbeid.",
       "subline": "Hva som kjørte, hva som ble endret og hva som er ferdig, venter i lommen.",
       "highlight": "ferdig arbeid."
     },
     {
-      "master": "welcome",
-      "slug": "04-your-machines",
-      "headline": "Ingen mellomledd.\nBare maskinene dine.",
-      "subline": "iPhonen din snakker med maskinen din over ditt eget Tailscale. Ingen innlogging, ingenting imellom.",
-      "highlight": "Bare maskinene dine."
-    },
-    {
-      "master": "fl-setup",
-      "slug": "05-one-command",
-      "headline": "Én linje holder.\nUten SSH og tmux.",
-      "subline": "Bridgen til Claude Code installeres med én kommando. Ingen innlogging.",
-      "highlight": "Uten SSH og tmux."
-    },
-    {
       "master": "fl-agents",
-      "slug": "06-every-agent",
+      "slug": "05-every-agent",
       "headline": "Hver agent.\nÉn tavle.",
       "subline": "Claude Code, Codex, Hermes, opencode og enhver ACP-agent, på dine egne maskiner.",
       "highlight": "Én tavle."
+    },
+    {
+      "master": "setup",
+      "slug": "06-one-command",
+      "headline": "Én linje holder.\nUten SSH og tmux.",
+      "subline": "Én kommando installerer serveren for alle agenter. Ingen mellomledd, ingen innlogging.",
+      "highlight": "Uten SSH og tmux."
     },
     {
       "master": "fl-models",
@@ -57,18 +57,18 @@
       "highlight": "midt i turen"
     },
     {
-      "master": "fl-later",
-      "slug": "09-every-morning",
-      "headline": "Hver morgen\nspør maskinen.",
-      "subline": "Velg tid: hverdager 7:30. Den spør også når telefonen er av.",
-      "highlight": "spør maskinen."
+      "master": "fl-terminal",
+      "slug": "09-terminal",
+      "headline": "En ekte terminal\npå maskinen din.",
+      "subline": "Gjør det selv når du heller vil: et skall på maskinen din, med esc, tab og ctrl.",
+      "highlight": "på maskinen din."
     },
     {
-      "master": "14-analytics",
-      "slug": "10-costs",
-      "headline": "Se hva det\nkoster",
-      "subline": "Hver tur priset, hver måned summert på tvers av maskinene.",
-      "highlight": "koster"
+      "master": "08-usage",
+      "slug": "10-limits",
+      "headline": "Alle kvoter,\npå én skjerm",
+      "subline": "Strammeste vindu og når det tilbakestilles, lest fra maskinene dine.",
+      "highlight": "på én skjerm"
     }
   ],
   "ipad": [
@@ -108,11 +108,11 @@
       "highlight": "Enhver modell."
     },
     {
-      "master": "fl-later",
-      "slug": "06-every-morning",
-      "headline": "Spør hver morgen.\nMaskinen din gjør det.",
-      "subline": "Velg tid: hverdager 7:30. Den spør også når telefonen er av.",
-      "highlight": "Maskinen din gjør det."
+      "master": "fl-terminal",
+      "slug": "06-terminal",
+      "headline": "En ekte terminal\npå maskinen din.",
+      "subline": "Gjør det selv når du heller vil: et skall på maskinen din, med esc, tab og ctrl.",
+      "highlight": "på maskinen din."
     },
     {
       "master": "03-approval",

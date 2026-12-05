@@ -15,32 +15,32 @@
       "highlight": "Napauta Hyväksy."
     },
     {
+      "master": "01-live",
+      "slug": "03-one-sentence",
+      "headline": "Lähetä yksi lause.\nSe tekee työn.",
+      "subline": "Se lukee, ajaa ja muokkaa omalla tietokoneellasi. Seuraa jokaista askelta tai laita puhelin taskuun.",
+      "highlight": "Se tekee työn."
+    },
+    {
       "master": "07-home",
-      "slug": "03-finished-work",
+      "slug": "04-finished-work",
       "headline": "Palaa takaisin:\ntyö on valmis.",
       "subline": "Mitä ajettiin, mikä muuttui ja mikä on valmista, odottaa taskussasi.",
       "highlight": "työ on valmis."
     },
     {
-      "master": "welcome",
-      "slug": "04-your-machines",
-      "headline": "Ei välikättä.\nVain omat koneesi.",
-      "subline": "iPhonesi puhuu tietokoneellesi oman Tailscalesi kautta. Ei välityspalvelinta eikä kirjautumista.",
-      "highlight": "Vain omat koneesi."
-    },
-    {
-      "master": "fl-setup",
-      "slug": "05-one-command",
-      "headline": "Yksi rivi riittää.\nEi SSH:ta, ei tmuxia.",
-      "subline": "Claude Code -bridge asentuu yhdellä komennolla. Ei kirjautumista.",
-      "highlight": "Ei SSH:ta, ei tmuxia."
-    },
-    {
       "master": "fl-agents",
-      "slug": "06-every-agent",
+      "slug": "05-every-agent",
       "headline": "Jokainen agentti.\nYksi näkymä.",
       "subline": "Claude Code, Codex, Hermes, opencode ja mikä tahansa ACP-agentti omilla tietokoneillasi.",
       "highlight": "Yksi näkymä."
+    },
+    {
+      "master": "setup",
+      "slug": "06-one-command",
+      "headline": "Yksi rivi riittää.\nEi SSH:ta, ei tmuxia.",
+      "subline": "Yksi komento asentaa palvelimen kaikille agenteille. Ei välityspalvelinta eikä kirjautumista.",
+      "highlight": "Ei SSH:ta, ei tmuxia."
     },
     {
       "master": "fl-models",
@@ -57,18 +57,18 @@
       "highlight": "kesken ajon"
     },
     {
-      "master": "fl-later",
-      "slug": "09-every-morning",
-      "headline": "Kysy joka aamu.\nKoneesi tekee sen.",
-      "subline": "Sano milloin: arkisin 7:30. Se kysyy, vaikka puhelin on sammutettuna.",
-      "highlight": "Koneesi tekee sen."
+      "master": "fl-terminal",
+      "slug": "09-terminal",
+      "headline": "Oikea pääte\nomalla koneellasi.",
+      "subline": "Tee se itse, kun haluat: komentotulkki tietokoneellasi, mukana esc, tab ja ctrl.",
+      "highlight": "omalla koneellasi."
     },
     {
-      "master": "14-analytics",
-      "slug": "10-costs",
-      "headline": "Katso, mitä\nse maksaa",
-      "subline": "Jokainen vuoro hinnoiteltu, jokainen kuukausi laskettu yhteen kaikilta koneilta.",
-      "highlight": "se maksaa"
+      "master": "08-usage",
+      "slug": "10-limits",
+      "headline": "Jokainen kiintiö,\nyhdellä näytöllä",
+      "subline": "Tiukin ikkuna ja milloin se nollautuu, koneiltasi luettuna.",
+      "highlight": "yhdellä näytöllä"
     }
   ],
   "ipad": [
@@ -108,11 +108,11 @@
       "highlight": "Mikä tahansa malli."
     },
     {
-      "master": "fl-later",
-      "slug": "06-every-morning",
-      "headline": "Kysy joka aamu.\nKoneesi tekee sen.",
-      "subline": "Sano milloin: arkisin 7:30. Se kysyy, vaikka puhelin on sammutettuna.",
-      "highlight": "Koneesi tekee sen."
+      "master": "fl-terminal",
+      "slug": "06-terminal",
+      "headline": "Oikea pääte\nomalla koneellasi.",
+      "subline": "Tee se itse, kun haluat: komentotulkki tietokoneellasi, mukana esc, tab ja ctrl.",
+      "highlight": "omalla koneellasi."
     },
     {
       "master": "03-approval",
