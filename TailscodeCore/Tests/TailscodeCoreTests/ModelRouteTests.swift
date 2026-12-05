@@ -98,7 +98,7 @@ extension DeviceStores {
             #expect(card.server == "desk" && card.machine == "desk")
             #expect(card.place == "desk\u{00A0}· opencode")
             #expect(card.title == "opencode · deepseek-v4.1-flash" && card.level == "high")
-            #expect(card.routes.first?.detail == "opencode · Subscription · 241 of your chats")
+            #expect(card.routes.first?.detail == "opencode · OpenCode Go · Subscription · 241 of your chats")
             #expect(card.routes.map(\.profileID) == ["desk", "laptop"])
             #expect(card.routes.map(\.use.chats) == [241, 34] && card.hasRoutes)
         }

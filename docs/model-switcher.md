@@ -66,3 +66,41 @@ Outside the app, the same surface is shown in two places and both are reshot whe
 1. Core: routes, the ledger, `home` on a slot, the switcher, the inspector, tests (`ModelRouteTests`, `ModelPartyTests`); parity cases `modelRoutes` and `chooserInspector` first.
 2. Linux, then Mac: the popover, the card menu, fill and room in place, the inspector pane; self-test stages `party`, `quickask`, `carry` (Linux) and `party`, `quickask` (Mac, with `TAILSCODE_PARTY_OUT` for the pictures).
 3. iOS: `home` on every placement, Runs on.
+
+## 7. An agent's long catalog (2026-12-05)
+
+Asked for: "the full model picker lists models with their provider in the name and it's a lotta scrolling. think more about these ux paths to make them easy and fun to use in the model picker."
+
+**Looked at** the catalog the desk's server really lists: 582 models, 434 of them opencode's and 144 Oh My Pi's. Each agent was one heading. opencode names a model `gate/Name` (`deepseek/DeepSeek V4 Pro`, `opencode-go/DeepSeek V4 Pro`, `openrouter/DeepSeek V4 Pro`), so the gate was in every title and one model was up to six rows; OpenRouter alone lists 357, every release of every line it ever served (eight Opus, eleven GPT-5).
+
+**The paths, and what each one is now.**
+
+| Path | Before | Now |
+|---|---|---|
+| The model I use | Yours, at the top | The same; its second line says the agent and the gate (`opencode · OpenCode Go +3`) |
+| A model by name | Type; six rows a model, the oldest release first | Type; one row a model, the newest first, scattered-letter guesses only when nothing answers outright |
+| A model through a door I pay for | Find the row with that prefix | Type the door beside the name (`grok go`), or open the row (⌃→) onto its doors |
+| What an agent has | Open its heading: 434 rows | Its headings by house (`opencode · DeepSeek`, 14); the chip narrows to the agent and the headings drop its name |
+| An old release | In the alphabet with the rest | Earlier versions, one heading at the foot, shut; found by name like anything else |
+
+**Rules** (all in Core, so the three clients agree; nothing in a client changed).
+
+- **The gate is not the name.** `ModelGate` reads the provider inside an agent off the id. The row is the model's name; the gate is its second line, said only where the agent has more than one.
+- **One model, one row, per agent.** Gates fold as doors of one candidate, and a dated snapshot is one more door (`deepseek-v4-pro:0813` under DeepSeek V4 Pro). A plus is a word, so Command A+ is not Command A. Agents never fold into each other: a pick with another agent moves the chat.
+- **The door a folded row picks:** the one the chat is on, then the one the person picked this model through before, then the model's own key, a plan, a free tier, a gateway. A gate typed in the query goes first for that search.
+- **A long agent is a heading per house** past `ModelFamily.divideFrom` (12) models; a short one stays one heading. The agent the chat is with is listed first.
+- **Earlier versions.** In a catalog past `foldFrom`, a release that another on the same line surely replaces (`ModelLineage`, per agent) is listed under one heading at the foot. Never the model in use, a star or a pinned pair. `4.20` against `4.7` settles nothing and retires nobody. Show all leaves the heading shut.
+- **The machine's own models fold** past eight, unless the chat is on one.
+- **Routes** in the inspector name the gate, so the doors of a folded model can be told apart there.
+
+**Measured** on that catalog (`ModelChooserAgentCatalogTests` holds the shape; the numbers are from the real list):
+
+| | Before | Now |
+|---|---|---|
+| Rows for 582 catalog entries | 582 | 498 models: 387 under their houses, 111 put away |
+| Longest heading | 434 | 113 (opencode · Other), median 7 |
+| Rows on arrival | Yours and three shut headings | Yours, the house in use open, 29 shut headings |
+| Rows named with a gate | 434 | 0 |
+
+**Not done, on purpose.** llama-swap is not read as the machine's own hardware (it is where it runs on the desk, and is not on a laptop pointed at the desk), so Oh My Pi's local models stay under their houses. opencode · Other is the long tail a gateway brings and is found by name.
+

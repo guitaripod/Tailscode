@@ -198,7 +198,7 @@ extension ModelChooser {
                     heading: Localized.text("Behind it"),
                     lines: families.map { family in
                         ChooserBriefing.Line(
-                            label: family.title, value: Self.modelCount(byFamily[family] ?? 0))
+                            label: family.short ?? family.title, value: Self.modelCount(byFamily[family] ?? 0))
                     },
                     footnote: byFamily.count > families.count
                         ? Localized.text("and %@ more families", "\(byFamily.count - families.count)")

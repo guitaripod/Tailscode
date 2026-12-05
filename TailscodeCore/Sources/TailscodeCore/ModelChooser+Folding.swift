@@ -18,10 +18,13 @@ extension ModelChooser {
     /// it is.
     ///
     /// Which door a collapsed row picks is decided here: the door the chat is already on wins —
-    /// a re-pick must not silently move the billing — then the model's own house over a reseller
-    /// fronting it, because someone who configured a key for a model and picks that model wants
-    /// their key, not the plan's. Everything else keeps catalog order.
-    static func fold(source: ModelSource, preferred: ModelSelection? = nil) -> [ModelCandidate] {
+    /// a re-pick must not silently move the billing — then a door the person picked this model
+    /// through before (`remembered`, the latest first), then the model's own house over a
+    /// reseller fronting it, because someone who configured a key for a model and picks that
+    /// model wants their key, not the plan's. Everything else keeps catalog order.
+    static func fold(
+        source: ModelSource, preferred: ModelSelection? = nil, remembered: [ModelSelection] = []
+    ) -> [ModelCandidate] {
         var order: [String] = []
         var groups: [String: [ModelInfo]] = [:]
         for model in source.models {
@@ -29,34 +32,107 @@ extension ModelChooser {
             if groups[key] == nil { order.append(key) }
             groups[key, default: []].append(model)
         }
+        let reach = Dictionary(
+            remembered.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: min)
+        let agents = AgentShelf(order.compactMap { groups[$0]?.first })
         return order.compactMap { key -> ModelCandidate? in
             guard let entries = groups[key], let first = entries.first else { return nil }
             let offers = entries.map(ModelOffer.init(model:)).sorted { lhs, rhs in
-                if lhs.isLocal != rhs.isLocal { return lhs.isLocal }
-                if let preferred {
-                    let lh = lhs.selection == preferred, rh = rhs.selection == preferred
-                    if lh != rh { return lh }
-                }
-                let lhDirect = ProviderIdentity.slug(lhs.providerID) != "opencode"
-                let rhDirect = ProviderIdentity.slug(rhs.providerID) != "opencode"
-                if lhDirect != rhDirect { return lhDirect }
-                if described(lhs) != described(rhs) { return described(lhs) }
-                return lhs.providerName.localizedCaseInsensitiveCompare(rhs.providerName)
-                    == .orderedAscending
+                leads(lhs, rhs, preferred: preferred, reach: reach)
             }
-            let name = entries.map(\.name).max { $0.count < $1.count } ?? first.id
+            let name = displayName(of: entries)
             let admitted = source.engine.admits(first)
             return ModelCandidate(
                 id: source.profileID.isEmpty ? key : "\(source.profileID)·\(key)",
                 name: name.isEmpty ? first.id : name,
-                family: first.agentName.map { ModelFamily.agent(id: first.providerID, name: $0) }
-                    ?? ModelFamily.of(name: name, id: first.id, providerID: first.providerID),
+                family: family(
+                    of: first, named: name, among: agents,
+                    leads: admitted && source.engine != .open && source.isCurrent),
                 offers: offers,
                 profileID: source.profileID,
                 serverName: source.isCurrent && !admitted
                     ? Self.engineWords(first, on: source) : source.name,
                 isElsewhere: !source.isCurrent || !admitted)
         }
+    }
+
+    /// Whether `lhs` is the door a folded row should pick ahead of `rhs`.
+    private static func leads(
+        _ lhs: ModelOffer, _ rhs: ModelOffer, preferred: ModelSelection?,
+        reach: [ModelSelection: Int]
+    ) -> Bool {
+        if lhs.isLocal != rhs.isLocal { return lhs.isLocal }
+        if let preferred {
+            let lh = lhs.selection == preferred, rh = rhs.selection == preferred
+            if lh != rh { return lh }
+        }
+        let (reachedL, reachedR) = (reach[lhs.selection] ?? Int.max, reach[rhs.selection] ?? Int.max)
+        if reachedL != reachedR { return reachedL < reachedR }
+        if let left = lhs.gate, let right = rhs.gate {
+            if left.standing != right.standing { return left.standing < right.standing }
+            if left != right {
+                return left.title.localizedCaseInsensitiveCompare(right.title) == .orderedAscending
+            }
+            let (datedL, datedR) = (isDated(lhs.model), isDated(rhs.model))
+            if datedL != datedR { return !datedL }
+        }
+        let lhDirect = ProviderIdentity.slug(lhs.providerID) != "opencode"
+        let rhDirect = ProviderIdentity.slug(rhs.providerID) != "opencode"
+        if lhDirect != rhDirect { return lhDirect }
+        if described(lhs) != described(rhs) { return described(lhs) }
+        return lhs.doorName.localizedCaseInsensitiveCompare(rhs.doorName) == .orderedAscending
+    }
+
+    /// What a server's agents amount to beside each other: which of them list enough hosted
+    /// models to be divided by house, and the order they stand in, the longest catalog first.
+    private struct AgentShelf {
+        let divided: Set<String>
+        let standing: [String: Int]
+
+        init(_ models: [ModelInfo]) {
+            var hosted: [String: Int] = [:]
+            var all: [String: Int] = [:]
+            for model in models where model.agentName != nil {
+                all[model.providerID, default: 0] += 1
+                if !ModelOffer(model: model).isLocal { hosted[model.providerID, default: 0] += 1 }
+            }
+            divided = Set(hosted.filter { $0.value > ModelFamily.divideFrom }.keys)
+            let ordered = all.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
+            standing = Dictionary(uniqueKeysWithValues: ordered.enumerated().map { ($0.element.key, $0.offset) })
+        }
+    }
+
+    /// The heading a model is listed under: its house, and for a model an agent hosts the agent,
+    /// or the agent and the house where the agent lists more than one heading can hold.
+    private static func family(
+        of model: ModelInfo, named name: String, among agents: AgentShelf, leads: Bool
+    ) -> ModelFamily {
+        guard let agent = model.agentName else {
+            return ModelFamily.of(name: name, id: model.id, providerID: model.providerID)
+        }
+        let standing = agents.standing[model.providerID] ?? 0
+        guard agents.divided.contains(model.providerID) else {
+            return ModelFamily.agent(id: model.providerID, name: agent, leads: leads, standing: standing)
+        }
+        return ModelFamily.agent(
+            id: model.providerID, name: agent, house: ModelFamily.of(name: name, id: model.id),
+            leads: leads, standing: standing)
+    }
+
+    /// The name a folded row wears. Several doors spell one model several ways — the id, the id
+    /// with a date on it, the name its maker gave it — and the row takes the one a person would
+    /// say: a name that is not a dated snapshot's, a spelled name over a bare id, then the longest.
+    private static func displayName(of entries: [ModelInfo]) -> String {
+        guard entries.first?.agentName != nil else {
+            return entries.map(\.name).max { $0.count < $1.count } ?? ""
+        }
+        let names = entries.map(ModelGate.bareName)
+        func score(_ name: String) -> (Int, Int, Int) {
+            let dated = spokenTokens(name).count < ModelFamily.tokens(name).count
+            let spelled = name.contains(" ") || name.contains(where: \.isUppercase)
+            return (dated ? 0 : 1, spelled ? 1 : 0, name.count)
+        }
+        return names.max { score($0) < score($1) } ?? ""
     }
 
     /// Where a model runs when it is on the chat's own machine but with another agent: the
@@ -82,14 +158,37 @@ extension ModelChooser {
         offer.model.capabilities != nil || !(offer.model.variants ?? []).isEmpty
     }
 
+    /// What makes two catalog rows one model. An agent's models are one where the agent is the
+    /// same and the name is, with the gate it is served through and a snapshot's date taken off:
+    /// DeepSeek V4 Pro through DeepSeek's key, through a plan and through a gateway, dated or
+    /// not, is one model with four doors.
     private static func identity(_ model: ModelInfo) -> String {
         if model.agentName != nil {
-            return "agent:\(model.providerID):" + ModelFamily.tokens(model.name.isEmpty ? model.id : model.name).joined()
+            let name = ModelGate.bareName(model)
+            let scope = ModelOffer(model: model).isLocal ? "local:" : ""
+            return "agent:\(model.providerID):" + scope
+                + spokenTokens(name.isEmpty ? ModelGate.bareID(model) : name).joined()
         }
         let scope = ProviderIdentity.isLocal(model.providerID) ? "local:" : "hosted:"
         let name = ModelFamily.tokens(model.name).joined()
         guard name.isEmpty else { return scope + name }
         return scope + ModelFamily.tokens(bareID(model.id)).joined()
+    }
+
+    /// A name's words without the stamp of a snapshot: a run of four digits or more is a date or
+    /// a build (`0813`, `20261017`), which tells a release from its alias and not one model from
+    /// another. A plus is a word, so "Command A+" is not "Command A". A name that is nothing but
+    /// such a stamp keeps it.
+    static func spokenTokens(_ name: String) -> [String] {
+        let all = ModelFamily.tokens(name.replacingOccurrences(of: "+", with: " plus "))
+        let kept = all.filter { !($0.count >= 4 && $0.allSatisfy(\.isNumber)) }
+        return kept.isEmpty ? all : kept
+    }
+
+    /// Whether an agent's model is a dated snapshot rather than the alias that follows the line.
+    private static func isDated(_ model: ModelInfo) -> Bool {
+        let id = ModelGate.bareID(model)
+        return spokenTokens(id).count < ModelFamily.tokens(id).count
     }
 
     /// The part of an id that names the model: gateways prefix their own vendor path, Ollama tags

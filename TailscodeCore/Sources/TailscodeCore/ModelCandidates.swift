@@ -9,24 +9,71 @@ public struct ModelFamily: Sendable, Hashable, Comparable {
     public let key: String
     public let title: String
     public let rank: Int
+    /// The agent a heading belongs to, by id, where it belongs to one.
+    public let agentID: String?
+    /// The agent's name, which its headings are kept together by.
+    let group: String?
+    /// The house alone, for a list already narrowed to the agent: "DeepSeek" where the whole
+    /// machine's list says "opencode · DeepSeek".
+    public let short: String?
+    /// Where the heading stands among its agent's own, in the order houses are read.
+    let place: Int
+    /// Where the agent stands among the machine's agents, the one with the most models first:
+    /// the order their chips are in, so the list under the chips reads the same way.
+    let standing: Int
 
-    public init(key: String, title: String, rank: Int) {
+    public init(
+        key: String, title: String, rank: Int, agentID: String? = nil, group: String? = nil,
+        short: String? = nil, place: Int = -1, standing: Int = -1
+    ) {
         self.key = key
         self.title = title
         self.rank = rank
+        self.agentID = agentID
+        self.group = group
+        self.short = short
+        self.place = place
+        self.standing = standing
     }
 
+    /// Rank first; then the agents in their standing, each one's headings together in the order
+    /// houses are read; everything else is alphabetical.
     public static func < (lhs: ModelFamily, rhs: ModelFamily) -> Bool {
-        lhs.rank == rhs.rank ? lhs.title < rhs.title : lhs.rank < rhs.rank
+        if lhs.rank != rhs.rank { return lhs.rank < rhs.rank }
+        if lhs.standing != rhs.standing { return lhs.standing < rhs.standing }
+        let (left, right) = (lhs.group ?? lhs.title, rhs.group ?? rhs.title)
+        if left != right { return left < right }
+        if lhs.place != rhs.place { return lhs.place < rhs.place }
+        return lhs.title < rhs.title
     }
 
     static let other = ModelFamily(key: "·other", title: Localized.text("Other"), rank: 900)
 
+    /// Past this many models an agent's heading is divided by house. An agent that lists a
+    /// handful is one thing to look at; opencode with every gateway it was given a key for lists
+    /// four hundred, and one heading over four hundred rows is an alphabet to scroll.
+    public static let divideFrom = 12
+
     /// An ACP agent's own section: its models are reached through the agent, which is the thing a
     /// person is choosing, so they are listed under it rather than scattered among the houses.
-    /// Ranked with Claude at the top, because an agent is a choice of the same order as a CLI.
-    public static func agent(id: String, name: String) -> ModelFamily {
-        ModelFamily(key: "·agent·\(id)", title: name, rank: 0)
+    /// Ranked with Claude at the top, because an agent is a choice of the same order as a CLI,
+    /// and ahead of it when `leads`: the agent the chat in hand is with comes first.
+    public static func agent(
+        id: String, name: String, leads: Bool = false, standing: Int = 0
+    ) -> ModelFamily {
+        ModelFamily(
+            key: "·agent·\(id)", title: name, rank: leads ? -1 : 0, agentID: id, group: name,
+            standing: standing)
+    }
+
+    /// One house of a big agent's catalog, as a heading of its own: "opencode · DeepSeek".
+    public static func agent(
+        id: String, name: String, house: ModelFamily, leads: Bool = false, standing: Int = 0
+    ) -> ModelFamily {
+        ModelFamily(
+            key: "·agent·\(id)·\(house.key)", title: Localized.text("%@ · %@", name, house.title),
+            rank: leads ? -1 : 0, agentID: id, group: name, short: house.title, place: house.rank,
+            standing: standing)
     }
 
     /// The section is the house ``ModelNeedles`` reads, so the list and the pill's hue never
@@ -74,15 +121,23 @@ public struct ModelOffer: Sendable, Hashable {
     public let model: ModelInfo
     public let providerName: String
     public let isLocal: Bool
+    /// The provider inside an agent that this model is served through, where its id names one.
+    public let gate: ModelGate?
 
     public init(model: ModelInfo) {
+        let gate = ModelGate.of(model)
         self.model = model
+        self.gate = gate
         self.providerName = model.agentName ?? ProviderIdentity.displayName(model.providerID)
-        self.isLocal = ProviderIdentity.isLocal(model.providerID)
+        self.isLocal = ProviderIdentity.isLocal(model.providerID) || gate?.isLocal == true
     }
 
     public var selection: ModelSelection { model.selection }
     public var providerID: String { model.providerID }
+
+    /// The door by the one name that tells it from this model's other doors: the provider inside
+    /// the agent where there is one, the provider itself otherwise.
+    public var doorName: String { gate?.title ?? providerName }
 }
 
 /// One connected server's catalog, as the chooser sees it. A model is not a thing you own, it is a
@@ -304,7 +359,11 @@ public struct ModelCandidate: Sendable, Hashable, Identifiable {
     public var isLocal: Bool { primary.isLocal }
     public var variants: [String] { primary.model.variants ?? [] }
     public var capabilities: ModelCapabilities? { primary.model.capabilities }
-    public var providerNames: [String] { offers.map(\.providerName) }
+    /// Every door this model has, each named once.
+    public var providerNames: [String] {
+        var seen = Set<String>()
+        return offers.map(\.doorName).filter { seen.insert($0).inserted }
+    }
 
     public func offer(for selection: ModelSelection) -> ModelOffer? {
         offers.first { $0.selection == selection }

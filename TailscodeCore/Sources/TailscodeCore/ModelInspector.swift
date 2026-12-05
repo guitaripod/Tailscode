@@ -196,7 +196,7 @@ extension ModelChooser {
                 $0.profileID == route.profileID && $0.carries(route.selection)
             })
         else { return false }
-        if !candidate.isLocal { setCollapsed(false, section: candidate.family.key) }
+        setCollapsed(false, section: home(of: candidate))
         if candidate.primary.selection != route.selection,
             let at = rows.firstIndex(where: { row in
                 if case .candidate(let shown) = row.kind { return shown.id == candidate.id }

@@ -30,12 +30,15 @@ extension ModelChooser {
         let words = Self.words(of: query)
         let scored =
             candidates
-            .compactMap { candidate -> (ModelCandidate, ModelMatch, Int, [Int])? in
+            .compactMap { candidate -> (ModelCandidate, ModelMatch, Int, [Int], Bool)? in
                 guard let found = Self.classify(candidate, words: words) else { return nil }
-                return (candidate, found.kind, found.missed, found.highlight)
+                return (candidate, found.kind, found.missed, found.highlight, found.guessed)
             }
         let answered = scored.filter { $0.2 == 0 }
-        return (answered.isEmpty ? scored : answered)
+        let meant = answered.filter { !$0.4 }
+        let listed = answered.isEmpty ? scored : meant.isEmpty ? answered : meant
+        return
+            listed
             .sorted { lhs, rhs in
                 if lhs.2 != rhs.2 { return lhs.2 < rhs.2 }
                 if lhs.1 != rhs.1 { return lhs.1 < rhs.1 }
@@ -44,11 +47,36 @@ extension ModelChooser {
                     walls[lhs.0.selection.rawValue] != nil, walls[rhs.0.selection.rawValue] != nil
                 )
                 if walledL != walledR { return !walledL }
+                let (oldL, oldR) = (retired.contains(lhs.0.id), retired.contains(rhs.0.id))
+                if oldL != oldR { return !oldL }
                 let (a, b) = (rank(lhs.0), rank(rhs.0))
                 if a != b { return a < b }
                 return lhs.0.name.localizedCaseInsensitiveCompare(rhs.0.name) == .orderedAscending
             }
-            .map { ($0.0, $0.3) }
+            .map { (Self.through(doorTyped: words, $0.0), $0.3) }
+    }
+
+    /// A folded row, with the door the query named put first. "opus openrouter" is a person
+    /// saying which door as well as which model, and a row that answered with another door
+    /// would send the pick through a bill they did not ask for. A word the model's own name
+    /// carries names no door: "deepseek" is the model, whoever serves it.
+    private static func through(doorTyped words: [String], _ candidate: ModelCandidate) -> ModelCandidate {
+        guard candidate.offers.count > 1 else { return candidate }
+        let name = candidate.name.lowercased()
+        let asked = words.filter { $0.count > 1 && !name.contains($0) }
+        guard !asked.isEmpty,
+            let named = candidate.offers.firstIndex(where: { offer in
+                let door = ModelFamily.tokens(offer.gate?.id ?? offer.providerID)
+                    + ModelFamily.tokens(offer.doorName)
+                return asked.contains { word in door.contains { $0.hasPrefix(word) } }
+            }), named > 0
+        else { return candidate }
+        var offers = candidate.offers
+        offers.insert(offers.remove(at: named), at: 0)
+        return ModelCandidate(
+            id: candidate.id, name: candidate.name, family: candidate.family, offers: offers,
+            profileID: candidate.profileID, serverName: candidate.serverName,
+            isElsewhere: candidate.isElsewhere)
     }
 
     /// What a query is made of: a person searching for a model types its descriptor as readily as
@@ -62,10 +90,14 @@ extension ModelChooser {
         query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
     }
 
+    /// `guessed` is a row some word of the query reached only as scattered letters. Such a row is
+    /// an answer to a typo and to nothing else, so it is listed only while no row answers every
+    /// word outright: "grok" must not bring "GPT-3.5 Turbo 16k" for the g, r, o and k in it.
     private struct Found {
         let kind: ModelMatch
         let missed: Int
         let highlight: [Int]
+        let guessed: Bool
     }
 
     private static func classify(_ candidate: ModelCandidate, words: [String]) -> Found? {
@@ -73,24 +105,28 @@ extension ModelChooser {
             guard let word = words.first, let hit = classify(candidate, needle: word) else {
                 return nil
             }
-            return Found(kind: hit.0, missed: 0, highlight: hit.1)
+            return Found(kind: hit.0, missed: 0, highlight: hit.1, guessed: hit.0 == .scattered)
         }
         var best: (ModelMatch, [Int])?
         var missed = 0
+        var guessed = false
         for word in words {
             guard let hit = classify(candidate, needle: word) else {
                 missed += 1
                 continue
             }
+            if hit.0 == .scattered { guessed = true }
             if best == nil || hit.0 < best!.0 { best = hit }
         }
         guard let best, missed < words.count else { return nil }
-        return Found(kind: best.0, missed: missed, highlight: best.1)
+        return Found(kind: best.0, missed: missed, highlight: best.1, guessed: guessed)
     }
 
     /// Tried best-first over the name, then over everything else the person might have typed —
     /// a provider, a family, the raw id — so "ollama", "claude" and "sonnet-4-5" all find rows,
-    /// but a name that answers the query outranks a provider that merely carries it.
+    /// but a name that answers the query outranks a provider that merely carries it. Letters
+    /// scattered through the name are tried last: a word that is a door's is that door, whatever
+    /// letters the name happens to hold.
     private static func classify(
         _ candidate: ModelCandidate, needle: String
     ) -> (ModelMatch, [Int])? {
@@ -102,15 +138,17 @@ extension ModelChooser {
             let boundary = !name[start - 1].isLetter && !name[start - 1].isNumber
             return (boundary ? .word : .inner, Array(start..<(start + letters.count)))
         }
-        if let scattered = subsequence(of: letters, in: name) { return (.scattered, scattered) }
         let elsewhere =
             candidate.offers.contains {
                 $0.providerName.lowercased().contains(needle)
                     || $0.providerID.lowercased().contains(needle)
+                    || $0.gate?.id.lowercased().contains(needle) == true
+                    || $0.gate?.title.lowercased().contains(needle) == true
                     || $0.model.id.lowercased().contains(needle)
             } || candidate.family.title.lowercased().contains(needle)
             || candidate.serverName.lowercased().contains(needle)
-        return elsewhere ? (.elsewhere, []) : nil
+        if elsewhere { return (.elsewhere, []) }
+        return subsequence(of: letters, in: name).map { (.scattered, $0) }
     }
 
     private static func run(of letters: [Character], in name: [Character]) -> Int? {

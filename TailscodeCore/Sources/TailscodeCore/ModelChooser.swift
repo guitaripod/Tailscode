@@ -34,6 +34,9 @@ public struct ModelChooser: Sendable, Equatable {
     /// Whether a row has to name who runs it. One provider behind the whole catalog is a fact
     /// about the server, said once at the top, not a word repeated under two hundred names.
     let showsProviders: Bool
+    /// The agents that reach their models through more than one provider of their own, by id.
+    /// Only their rows name the gate: one gate behind a whole agent is said by nobody.
+    let gatedAgents: Set<String>
     /// One wall per candidate that has one, worked out once: a used-up window does not change
     /// while a list is open, and a search that re-ranks two hundred rows per keystroke must not
     /// re-read every gauge to draw them.
@@ -67,6 +70,9 @@ public struct ModelChooser: Sendable, Equatable {
     var matched = 0
     /// How many answered it on other machines, listed under their own heading.
     var elsewhereMatched = 0
+    /// The models on show that a newer one on the same line has replaced, by candidate id, read
+    /// once per rebuild: a list puts them away and a search ranks them under what replaced them.
+    var retired: Set<String> = []
     /// How many are held behind shut headings, so the header band can offer to open them.
     public private(set) var hidden = 0
 
@@ -109,8 +115,11 @@ public struct ModelChooser: Sendable, Equatable {
         self.aim = aim
         let ordered = sources.sorted { lhs, rhs in lhs.isCurrent && !rhs.isCurrent }
         self.sources = ordered
-        let candidates = ordered.flatMap { Self.fold(source: $0, preferred: selected) }
+        let candidates = ordered.flatMap {
+            Self.fold(source: $0, preferred: selected, remembered: favorites + recents)
+        }
         self.candidates = candidates
+        self.gatedAgents = Self.gatedAgents(in: candidates)
         self.selected = selected
         self.allowsServerDefault = ordered.first { $0.isCurrent }?.allowsServerDefault ?? false
         self.recents = recents
@@ -143,15 +152,34 @@ public struct ModelChooser: Sendable, Equatable {
 
     /// Which headings a big catalog opens on. Everything folds except the family the chat is
     /// already running from — you arrive next to what you have, not at the top of an alphabet.
+    /// The earlier versions arrive shut whatever the chat runs, and so does a long list of the
+    /// machine's own models unless the chat is on one of them.
     private static func shutOnArrival(
         candidates: [ModelCandidate], selected: ModelSelection?
     ) -> Set<String> {
         let hosted = candidates.filter { !$0.isLocal }
         guard hosted.count > foldFrom else { return [] }
-        let mine = selected.flatMap { pick in
-            hosted.first { $0.carries(pick) }?.family.key
+        let running = selected.flatMap { pick in candidates.first { $0.carries(pick) } }
+        var shut = Set(hosted.map(\.family.key)).union([earlierID])
+        if let running, !running.isLocal { shut.remove(running.family.key) }
+        if candidates.filter(\.isLocal).count > localFoldFrom, running?.isLocal != true {
+            shut.insert(localID)
         }
-        return Set(hosted.map(\.family.key)).subtracting(mine.map { [$0] } ?? [])
+        return shut
+    }
+
+    /// Past this many, the machine's own models are a heading to open like any other.
+    static let localFoldFrom = 8
+    static let localID = "·local"
+    static let earlierID = "·earlier"
+
+    private static func gatedAgents(in candidates: [ModelCandidate]) -> Set<String> {
+        var gates: [String: Set<String>] = [:]
+        for offer in candidates.flatMap(\.offers) {
+            guard let gate = offer.gate else { continue }
+            gates[offer.providerID, default: []].insert(gate.id)
+        }
+        return Set(gates.filter { $0.value.count > 1 }.keys)
     }
 
     private static func walls(
@@ -212,16 +240,16 @@ public struct ModelChooser: Sendable, Equatable {
     /// Every model on the shown machine, whatever door it comes through.
     var wholeMachine: [ModelCandidate] { candidates.filter { $0.profileID == machine } }
 
-    /// The shown machine's models, narrowed to the chosen door: a candidate keeps only the offer
-    /// that door makes, so the row names one door and a pick goes through it.
+    /// The shown machine's models, narrowed to the chosen door: a candidate keeps only what that
+    /// door offers, so the row names one door and a pick goes through it. An agent is a door
+    /// with gates of its own, and a model keeps every one of them.
     private var onShownMachine: [ModelCandidate] {
         guard let door else { return wholeMachine }
         return wholeMachine.compactMap { candidate in
-            guard let offer = candidate.offers.first(where: { $0.providerID == door }) else {
-                return nil
-            }
+            let offers = candidate.offers.filter { $0.providerID == door }
+            guard !offers.isEmpty else { return nil }
             return ModelCandidate(
-                id: candidate.id, name: candidate.name, family: candidate.family, offers: [offer],
+                id: candidate.id, name: candidate.name, family: candidate.family, offers: offers,
                 profileID: candidate.profileID, serverName: candidate.serverName,
                 isElsewhere: candidate.isElsewhere)
         }
@@ -421,6 +449,7 @@ public struct ModelChooser: Sendable, Equatable {
         var sections: [ModelChooserSection] = []
         var hiding = 0
         let mine = onShownMachine
+        retired = superseded(in: mine)
         let matches = self.matches(in: mine)
         matched = matches.count
         if query.isEmpty {
@@ -434,9 +463,13 @@ public struct ModelChooser: Sendable, Equatable {
             sections += paired
             sections += yoursSection(in: mine, covered: covered, runningCovered: runningCovered)
         }
-        sections += localSection(from: matches)
+        let local = localSection(from: matches)
+        hiding += local.filter(\.isCollapsed).reduce(0) { $0 + $1.count }
+        sections += local
+        let earlier = query.isEmpty ? retired : []
         var byFamily: [ModelFamily: [(ModelCandidate, [Int])]] = [:]
-        for (candidate, highlight) in matches where !candidate.isLocal {
+        for (candidate, highlight) in matches
+        where !candidate.isLocal && !earlier.contains(candidate.id) {
             byFamily[candidate.family, default: []].append((candidate, highlight))
         }
         for family in byFamily.keys.sorted() {
@@ -449,7 +482,7 @@ public struct ModelChooser: Sendable, Equatable {
             if shut { hiding += entries.count }
             sections.append(
                 ModelChooserSection(
-                    id: family.key, title: family.title, detail: detail,
+                    id: family.key, title: heading(of: family), detail: detail,
                     rows: shut
                         ? []
                         : entries.flatMap {
@@ -459,6 +492,7 @@ public struct ModelChooser: Sendable, Equatable {
                         },
                     canCollapse: query.isEmpty, isCollapsed: shut, count: entries.count))
         }
+        sections += earlierSection(from: matches.filter { earlier.contains($0.0.id) })
         let elsewhere = elsewhereSection()
         elsewhereMatched = elsewhere.reduce(0) { $0 + $1.count }
         sections += elsewhere
@@ -516,12 +550,15 @@ public struct ModelChooser: Sendable, Equatable {
         setCollapsed(!collapsed.contains(id), section: id)
     }
 
-    /// Every heading at once — the two presses a long list is worth having.
+    /// Every heading at once — the two presses a long list is worth having. Opening leaves the
+    /// earlier versions shut: they were put away because nobody came for them, and the press
+    /// that opens a catalog should not bring them back.
     @discardableResult
     public mutating func setAllCollapsed(_ shut: Bool) -> Bool {
         guard query.isEmpty else { return false }
         let foldable = Set(sections.filter(\.canCollapse).map(\.id))
-        let next = shut ? collapsed.union(foldable) : collapsed.subtracting(foldable)
+        let next = shut
+            ? collapsed.union(foldable) : collapsed.subtracting(foldable.subtracting([Self.earlierID]))
         guard next != collapsed else { return false }
         let anchor = focused?.anchor
         collapsed = next

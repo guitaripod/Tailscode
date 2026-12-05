@@ -354,7 +354,7 @@ public enum ModelChooserCheck {
         for index in 0..<40 {
             big.append(
                 ModelInfo(
-                    id: "gpt-\(index)", name: "GPT \(index)", providerID: "openai",
+                    id: "gpt-\(index)b", name: "GPT \(index)B", providerID: "openai",
                     capabilities: ModelCapabilities(
                         attachment: true, imageInput: true, pdfInput: index.isMultiple(of: 2))))
         }
@@ -385,6 +385,8 @@ public enum ModelChooserCheck {
         expect(!shelf.rows.isEmpty, "and finds what folding was hiding")
         shelf.search("")
         expect(shelf.hidden > 0, "clearing the query gives the folding back")
+
+        expect(agentCatalogHolds(), "an agent's long catalog is one row a model under a heading a house")
 
         let tiny = ModelChooser(models: studio.models, selected: nil, recents: [])
         expect(
@@ -526,5 +528,42 @@ public enum ModelChooserCheck {
             expect(ModelChooser.command(for: chord) == expected, "key \(keyval)/\(state)")
         }
         return failures
+    }
+
+    /// An agent that reaches one model through several of its own providers and lists every
+    /// release of every line: the gate is off the name, the doors are one row, the houses are
+    /// headings and the replaced releases are put away.
+    private static func agentCatalogHolds() -> Bool {
+        func hosted(_ id: String, _ name: String) -> ModelInfo {
+            ModelInfo(id: id, name: name, providerID: "opencode", agentName: "opencode")
+        }
+        var models = [
+            hosted("deepseek/deepseek-v4-pro", "deepseek/DeepSeek V4 Pro"),
+            hosted("opencode-go/deepseek-v4-pro", "opencode-go/DeepSeek V4 Pro"),
+            hosted("openrouter/deepseek/deepseek-v4-pro-0813", "openrouter/DeepSeek V4 Pro 0813"),
+        ]
+        for version in 1...9 {
+            models.append(hosted("openrouter/openai/gpt-\(version)", "openrouter/GPT-\(version)"))
+            models.append(hosted("openrouter/qwen/qwen\(version)-max", "openrouter/Qwen\(version) Max"))
+            models.append(hosted("openrouter/lab/tune-\(version)b", "openrouter/Tune \(version)B"))
+        }
+        var chooser = ModelChooser(
+            sources: [
+                ModelSource(
+                    profileID: "desk", name: "desk", backend: .claudeCode, models: models,
+                    isCurrent: true, allowsServerDefault: true, acceptsAnyModelID: false)
+            ], selected: nil, recents: [], favorites: [], pins: [])
+        guard let pro = chooser.candidates.first(where: { $0.name == "DeepSeek V4 Pro" }) else {
+            return false
+        }
+        let folded = pro.offers.count == 3 && pro.selection.modelID == "deepseek/deepseek-v4-pro"
+        let headed = chooser.sections.contains { $0.title == "opencode · GPT" && $0.count == 1 }
+        let putAway = chooser.sections.first { $0.id == ModelChooser.earlierID }
+        chooser.setAllCollapsed(false)
+        let staysShut = chooser.sections.first { $0.id == ModelChooser.earlierID }?.isCollapsed == true
+        chooser.search("deepseek go")
+        let typedGate = chooser.rows.first?.selection?.modelID == "opencode-go/deepseek-v4-pro"
+        return folded && headed && putAway?.count == 16 && putAway?.isCollapsed == true
+            && staysShut && typedGate
     }
 }

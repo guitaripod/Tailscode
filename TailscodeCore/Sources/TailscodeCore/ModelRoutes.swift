@@ -130,6 +130,9 @@ public struct ModelRoute: Sendable, Hashable, Identifiable {
     public let selection: ModelSelection
     /// The door the request goes through, named only on a server that has more than one.
     public let door: String?
+    /// The provider inside an agent the request goes through, where the door is an agent with
+    /// more than one: what tells this route from the same model through the same agent's plan.
+    public var gate: String? = nil
     public let kind: ModelDoorKind
     public let use: ModelRouteUse
     /// The server the surface was opened from.
@@ -146,7 +149,7 @@ public struct ModelRoute: Sendable, Hashable, Identifiable {
 
     /// What the route is and how much it has been used, for the line under its name in a list.
     public var detail: String {
-        var parts = [door, kind.title].compactMap { $0 }
+        var parts = [door, gate, kind.title].compactMap { $0 }
         parts.append(ModelRoute.usage(use.chats))
         return parts.joined(separator: " · ")
     }
@@ -197,6 +200,7 @@ public enum ModelRoutes {
             profileID: source.profileID, server: source.title, selection: selection,
             door: ModelDoor.name(
                 providerID: selection.providerID, modelID: selection.modelID, in: source.models),
+            gate: source.models.first { $0.selection == selection }.flatMap(ModelGate.of)?.title,
             kind: local ? .local : ModelDoorKind.of(selection, in: source.models), use: use,
             isCurrent: source.isCurrent,
             keepsChat: source.isCurrent && source.engine.admits(selection, in: source.models),

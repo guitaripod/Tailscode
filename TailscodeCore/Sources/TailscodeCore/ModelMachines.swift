@@ -118,8 +118,10 @@ public struct ModelDoor: Sendable, Hashable, Identifiable {
         var local: Set<String> = []
         var agents: Set<String> = []
         for candidate in candidates {
+            for providerID in Set(candidate.offers.map(\.providerID)) {
+                counts[providerID, default: 0] += 1
+            }
             for offer in candidate.offers {
-                counts[offer.providerID, default: 0] += 1
                 names[offer.providerID] = offer.providerName
                 if offer.isLocal { local.insert(offer.providerID) }
                 if offer.model.agentName != nil { agents.insert(offer.providerID) }

@@ -180,17 +180,22 @@ extension ModelChooser {
     func localSection(from matches: [(ModelCandidate, [Int])]) -> [ModelChooserSection] {
         let local = matches.filter { $0.0.isLocal }
         guard !local.isEmpty else { return [] }
+        let folds = query.isEmpty && local.count > Self.localFoldFrom
+        let shut = folds && collapsed.contains(Self.localID)
         let title = shownMachine.map { machine in
             showsMachines
                 ? Localized.text("On %@", machine.title) : Localized.text("On this machine")
         } ?? Localized.text("On this machine")
         return [
             ModelChooserSection(
-                id: "·local", title: title,
+                id: Self.localID, title: title,
                 detail: Localized.text("Runs on the server's own hardware"),
-                rows: local.flatMap {
-                    rows(for: $0.0, section: "·local", highlight: $0.1, namesLocal: false)
-                })
+                rows: shut
+                    ? []
+                    : local.flatMap {
+                        rows(for: $0.0, section: Self.localID, highlight: $0.1, namesLocal: false)
+                    },
+                canCollapse: folds, isCollapsed: shut, count: local.count)
         ]
     }
 
@@ -260,8 +265,8 @@ extension ModelChooser {
                 kind: .alternate(candidate, offer), profileID: candidate.profileID,
                 serverName: candidate.serverName, isElsewhere: candidate.isElsewhere,
                 sectionID: section,
-                title: offer.providerName,
-                detail: offer.model.id, highlight: [],
+                title: offer.doorName,
+                detail: ModelGate.bareID(offer.model), highlight: [],
                 facts: offer.isLocal ? [.local] : [],
                 isSelected: !candidate.isElsewhere && selected == offer.selection,
                 isExpanded: false, canExpand: false,
@@ -304,19 +309,32 @@ extension ModelChooser {
     /// which used to be a pill on the right; the list of them is one keystroke below the row.
     private func detail(for candidate: ModelCandidate, namesProvider: Bool) -> String {
         var parts: [String] = []
-        let names = candidate.providerNames
-        if candidate.offers.count > 1 {
-            parts.append("\(names[0]) +\(candidate.offers.count - 1)")
-        } else if (showsProviders && namesProvider) || candidate.isLocal {
-            parts.append(names.joined(separator: " · "))
+        let folded = candidate.offers.count > 1
+        let names = showsProviders && namesProvider
+        let door = doorWords(candidate.primary, namesProvider: names || candidate.isLocal, folded: folded)
+        if folded {
+            parts.append((door.isEmpty ? "" : door + " ") + "+\(candidate.offers.count - 1)")
+        } else if !door.isEmpty {
+            parts.append(door)
         }
-        let model = candidate.primary.model
-        let id = model.agentName != nil && model.id.hasPrefix("custom:")
-            ? String(model.id.dropFirst("custom:".count)) : model.id
-        if candidate.offers.count == 1, Self.saysMoreThanTheName(id, name: candidate.name) {
-            parts.append(id)
-        }
+        let id = ModelGate.bareID(candidate.primary.model)
+        if !folded, Self.saysMoreThanTheName(id, name: candidate.name) { parts.append(id) }
         return parts.joined(separator: "  ·  ")
+    }
+
+    /// Who runs a row, in as few words as tell it from its neighbours. A provider is named where
+    /// the list mixes providers. A model an agent hosts names the agent on the same terms, and
+    /// after it the gate inside the agent — "opencode · OpenCode Go" — where the agent has more
+    /// than one, or where the row is folded and the gate is what its count is counting.
+    private func doorWords(_ offer: ModelOffer, namesProvider: Bool, folded: Bool) -> String {
+        guard offer.model.agentName != nil else {
+            return namesProvider || folded ? offer.providerName : ""
+        }
+        var words = namesProvider && door != offer.providerID ? [offer.providerName] : []
+        if let gate = offer.gate, folded || gatedAgents.contains(offer.providerID) {
+            words.append(gate.title)
+        }
+        return words.joined(separator: " · ")
     }
 
     /// Whether an id distinguishes the model from its own name — a gateway path, a revision tag, a
@@ -324,6 +342,8 @@ extension ModelChooser {
     /// doors spends its second line naming them instead: each door's own id is one keystroke away
     /// under the row, and a line that tried to carry both is a line that carries neither.
     static func saysMoreThanTheName(_ id: String, name: String) -> Bool {
-        ModelFamily.tokens(id).joined() != ModelFamily.tokens(name).joined()
+        let spoken = ModelFamily.tokens(name).joined()
+        return ModelFamily.tokens(id).joined() != spoken
+            && ModelFamily.tokens(ModelNeedles.lastSegment(id)).joined() != spoken
     }
 }
