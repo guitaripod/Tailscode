@@ -37,7 +37,7 @@ Rules:
 
 One `MTKView` behind everything, one render pass a frame, triple-buffered uniforms, nothing allocated per frame:
 
-1. **Ground**: the theme's dark gradient, the mood bloom, the grid, light spilled by each tile onto the ground (per pixel, with a distance cutoff; measured at 1.09 ms of GPU a frame for the whole iPad wall on an M5 Pro, so the quarter-resolution pass was never needed), ground ripples, the overdue edge.
+1. **Ground**: the theme's dark gradient, the mood bloom, the grid, light spilled by each tile onto the ground (with a distance cutoff), ground ripples, the overdue edge. All of it but the grid changes over tens of points, so it is shaded at a texel a point (at most 600,000 texels, `GroundLight`) and stretched over the screen by the pass that draws the grid's hairlines, the dither and the hard edge where a tile's spill and a ripple stop, at the display's own pixels. Shaded per pixel it looked free on an M5 Pro (1.09 ms a frame for the whole iPad wall) and cost an iPhone XS 7.3 of its 13.6 ms; at a texel a point it is 2.7.
 2. **Glass plates**: instanced rounded rectangles from a distance field: the glass fill, the state's wash, border, rim, an edge sheen, hatching for away.
 3. **Glyphs**: orbs, context rings, crawling dashes, the orbiting dot, check, cross, square, hatched disc; one instanced draw.
 4. **Motes and particles**: points with added light, stepped on the CPU in fixed buffers (48 on a phone, 96 on an iPad).
@@ -81,7 +81,17 @@ Rules: one gesture per event, under two seconds; drawn under the words; nothing 
 | Low Power Mode | 20 fps, field still, effects Subtle |
 | Thermal serious / critical | 15 fps without the field / one still frame |
 
-Target under 1.5 ms of GPU a frame on A17 Pro, read from command buffer GPU times in a DEBUG overlay. The wall exists only in the foreground; keep-awake (`isIdleTimerDisabled`) holds only while it is on screen, and lets go below 20 % battery when not charging, saying so in the watch line.
+Target under 1.5 ms of GPU a frame on A17 Pro, read from command buffer GPU times in a DEBUG overlay. The floor it is measured on is the iPhone XS (A12, 1125 × 2436): `TAILSCODE_WATCH_BENCH=<seconds>` with `--demo` and `TAILSCODE_WATCH=busy` (DEBUG, `WatchBench`) holds the wall still, plays its events and dims it, and logs a `WATCH_BENCH` line for each (frames, main-thread and process CPU and the busiest threads, a drawn frame's CPU and its scene, the GPU a frame, the once-a-second passes); `TAILSCODE_WALL_SKIP=ground,plates,glyphs,glows,dots` prices each pass by leaving it out, and `wall-render --raw <dir>` writes every demo frame at a fixed clock so two builds can be diffed pixel for pixel.
+
+| iPhone XS, busy demo (2026-12-05) | Before | After |
+|---|---|---|
+| GPU a frame: still / playing / dimmed | 13.6 / 15.5–15.7 / 13.7 ms | 7.4 / 8.0 / 7.5 ms |
+| of which ground / glass plates / glyphs and glows | 7.3 / 5.0 / 0.6 ms | 2.5 / 3.5 / 0.7 ms |
+| Once-a-second pass: still / playing / dimmed | 4.4–7.2 / 11.5–12.0 / 10.6–11.6 ms | 1.8–6.6 / 4.0–7.1 / 6.7–7.5 ms |
+| Scene a frame while playing, median | 0.87–0.93 ms | 0.57–0.71 ms |
+| iPad wall on an M5 Pro (`wall-render --bench`) | 0.85–1.10 ms | 0.45–0.62 ms |
+
+A glass plate's colour is worked in half precision, which the A12 runs at twice the rate of float (0.55 ms a frame there; the M-series run both at one rate), and its distances in float. CPU figures move by half from one run to the next with the core a thread lands on, so they are ranges over every run of each build. The 64 demo frames differ from before by at most 4 levels in 255. The wall exists only in the foreground; keep-awake (`isIdleTimerDisabled`) holds only while it is on screen, and lets go below 20 % battery when not charging, saying so in the watch line.
 
 ## 6. Settings
 
