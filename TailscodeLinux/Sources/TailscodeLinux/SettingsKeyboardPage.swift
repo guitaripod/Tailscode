@@ -150,8 +150,7 @@ final class KeyboardPageState: @unchecked Sendable {
     }
 
     private func toast(_ words: String) {
-        guard let window = context.window.widget, let toast = adw_toast_new(words) else { return }
-        adw_preferences_window_add_toast(ptr(window), toast)
+        context.toast(words)
     }
 
     func installFileRows(in group: UnsafeMutablePointer<GtkWidget>) {

@@ -18,6 +18,7 @@ extension MatrixStylesheet {
         return [
             skyRules(scenery.sky),
             bladeRules(glow: scenery.bladeGlow),
+            settingsSceneryRules(glow: scenery.bladeGlow),
             horizonRules(),
             projectionRules(share: scenery.scanLines),
             shadowRules(share: scenery.castShadow),
@@ -34,14 +35,14 @@ extension MatrixStylesheet {
             layers = suns.dunes.reversed().map(SceneryCSS.dune) + suns.washes.map(SceneryCSS.wash)
             let discs = suns.suns.map(SceneryCSS.sun)
             horizon = """
-                headerbar.content-header {
+                headerbar.content-header, headerbar.settings-content-header {
                     background-image: \(discs.map(\.image).joined(separator: ", "));
                     background-repeat: \(discs.map(\.repeats).joined(separator: ", "));
                 }
                 """
         }
         return """
-        tile-canvas.pane-canvas {
+        tile-canvas.pane-canvas, .settings-content {
             background-color: \(canvas);
             background-image: \(layers.map(\.image).joined(separator: ", "));
             background-repeat: \(layers.map(\.repeats).joined(separator: ", "));

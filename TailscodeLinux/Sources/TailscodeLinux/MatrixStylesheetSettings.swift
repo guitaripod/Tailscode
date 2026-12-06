@@ -36,6 +36,124 @@ extension MatrixStylesheet {
         .type-sample-code { \(t(.code)) }
         .type-sample-shell { font-family: monospace; font-size: \(shell)rem; color: \(textDim); }
         .type-value { font-feature-settings: "tnum"; min-width: 44px; }
+        \(settingsShellRules())
+        """
+    }
+
+    /// A hue as the colour the palette gives it. Neutral is the theme's quiet ink, or its full ink
+    /// where tiles are lit, since a blade drawn in a dim grey would read as one switched off.
+    func settingsHex(_ hue: SettingsHue, lit: Bool = false) -> String {
+        switch hue {
+        case .neutral: return lit ? text : textDim
+        case .accent: return accent
+        case .info: return info
+        case .special: return special
+        case .danger: return danger
+        case .warn: return warn
+        }
+    }
+
+    /// The window around the pages: the sidebar and its tiles, the header that names the page,
+    /// the mark in the page's hue beside each group's title, and the light a found row is lit by.
+    private func settingsShellRules() -> String {
+        let hues = SettingsHue.allCases
+        let tiles = hues.map { ".settings-tile.\($0.cssClass) { background-color: \(settingsHex($0)); }" }
+        let chosen = hues.map {
+            ".settings-sidebar list.navigation-sidebar > row.\($0.cssClass):selected "
+                + "{ background-color: alpha(\(settingsHex($0)), 0.16); }"
+        }
+        let marks = hues.map {
+            ".settings-content.\($0.cssClass) preferencesgroup > box > box.header label.heading, "
+                + ".settings-content preferencesgroup.\($0.cssClass) > box > box.header label.heading "
+                + "{ border-left-color: \(settingsHex($0)); }"
+        }
+        return """
+        window.tailscode-settings { background-color: \(canvas); }
+        .settings-sidebar { background-color: \(canvasRaised); }
+        .settings-sidebar headerbar { background-color: transparent; border-bottom-color: transparent; }
+        .settings-search { margin: 2px 12px 10px 12px; }
+        .settings-sidebar list.navigation-sidebar { background-color: transparent; padding: 0 10px 12px 10px; }
+        .settings-sidebar list.navigation-sidebar > row {
+            border-radius: 10px;
+            padding: 6px 10px 6px 7px;
+            margin: 1px 0;
+            min-height: 36px;
+            transition: background-color 180ms ease-out, box-shadow 240ms ease-out;
+        }
+        .settings-sidebar list.navigation-sidebar > row:hover { background-color: alpha(\(text), 0.05); }
+        .settings-sidebar-name { \(t(.rowTitle)) color: \(text); }
+        .settings-tile {
+            color: \(palette.onAccent);
+            background-image: linear-gradient(to bottom, alpha(#ffffff, 0.22), alpha(#ffffff, 0) 72%);
+            box-shadow: inset 0 0 0 1px alpha(#000000, 0.10), 0 1px 2px alpha(#000000, 0.24);
+            transition: background-color 220ms ease-out, box-shadow 260ms ease-out, color 220ms ease-out;
+        }
+        .settings-tile-sidebar { min-width: 28px; min-height: 28px; border-radius: 8px; }
+        .settings-tile-header { min-width: 24px; min-height: 24px; border-radius: 7px; }
+        .settings-tile-result { min-width: 26px; min-height: 26px; border-radius: 7px; }
+        \(tiles.joined(separator: "\n"))
+        \(chosen.joined(separator: "\n"))
+        .settings-page-title { \(t(.panelTitle)) color: \(text); }
+        .settings-content preferencesgroup > box > box.header label.heading {
+            padding-left: 9px;
+            border-left: 3px solid \(textDim);
+        }
+        \(marks.joined(separator: "\n"))
+        .settings-content list.boxed-list > row {
+            transition: background-color 900ms ease-out, box-shadow 900ms ease-out;
+        }
+        .settings-content list.boxed-list > row.settings-found {
+            background-color: alpha(\(accent), 0.22);
+            box-shadow: inset 3px 0 0 \(accent);
+            transition: none;
+        }
+        """
+    }
+
+    /// What Settings adds under a theme with scenery: the page stands in the same sky as the
+    /// conversation (the sky rule names it beside the canvas), its cards float on it, and where
+    /// the signals are blades every tile is a crystal that ignites on the page in front.
+    func settingsSceneryRules(glow: Double) -> String {
+        guard glow > 0 else { return "" }
+        let near = SceneryCSS.points(glow * 0.6)
+        let far = SceneryCSS.points(glow * 1.2)
+        let hues = SettingsHue.allCases
+        let crystals = hues.map { hue -> String in
+            let hex = settingsHex(hue, lit: true)
+            return """
+            .settings-tile.\(hue.cssClass) {
+                background-color: alpha(\(hex), 0.13);
+                background-image: radial-gradient(circle at 50% 30%, alpha(\(hex), 0.34), alpha(\(hex), 0) 76%);
+                color: \(SceneryCSS.core(of: hex));
+                box-shadow: inset 0 0 0 1px alpha(\(hex), 0.78), 0 0 7px alpha(\(hex), 0.32);
+            }
+            .settings-sidebar list.navigation-sidebar > row:selected .settings-tile.\(hue.cssClass),
+            .settings-content-header .settings-tile.\(hue.cssClass) {
+                background-color: \(hex);
+                background-image: radial-gradient(circle at 50% 28%, alpha(#ffffff, 0.55), alpha(#ffffff, 0) 74%);
+                color: \(palette.onAccent);
+                box-shadow: inset 0 0 0 1px \(SceneryCSS.core(of: hex)),
+                    0 0 \(near) alpha(\(hex), 0.95), 0 0 \(far) alpha(\(hex), 0.45);
+            }
+            .settings-sidebar list.navigation-sidebar > row.\(hue.cssClass):selected {
+                background-color: alpha(\(hex), 0.09);
+                box-shadow: inset 2px 0 0 \(SceneryCSS.core(of: hex)),
+                    inset 10px 0 14px -8px alpha(\(hex), 0.70);
+            }
+            """
+        }
+        return """
+        .settings-content-header { background-color: alpha(\(canvasRaised), 0.78); }
+        .settings-sidebar { box-shadow: inset -1px 0 0 alpha(\(accent), 0.20); }
+        .settings-content list.boxed-list {
+            background-color: alpha(\(canvasRaised), 0.90);
+            box-shadow: 0 0 0 1px alpha(\(accent), 0.16), 0 10px 30px alpha(#000000, 0.45);
+        }
+        .settings-search:focus-within { box-shadow: 0 0 \(far) alpha(\(accent), 0.35); }
+        window.tailscode-settings switch:checked {
+            box-shadow: 0 0 \(near) alpha(\(accent), 0.85), 0 0 \(far) alpha(\(accent), 0.30);
+        }
+        \(crystals.joined(separator: "\n"))
         """
     }
 }

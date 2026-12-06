@@ -85,7 +85,8 @@ extension SelfTest {
         return AppTheme.all.count
     }
 
-    /// A theme with scenery writes its sky into the sheet and clears the panes over it; a theme
+    /// A theme with scenery writes its sky into the sheet once, for the pane canvas and the page of
+    /// Settings together, and clears the panes over it; a theme
     /// with none writes the sheet it always did. The sky's pictures are part of the sheet, so
     /// GTK's own parser reading it clean is the proof they decode.
     static func checkScenery(_ css: String, _ palette: Palette) throws {
@@ -96,11 +97,11 @@ extension SelfTest {
             }
             return
         }
-        guard css.contains(clears), css.contains("tile-canvas.pane-canvas {"),
+        guard css.contains(clears), css.contains("tile-canvas.pane-canvas, .settings-content {"),
             !css.contains("\ntile-canvas {")
         else {
             throw SelfTestFailure(
-                "\(palette.name): its sky is not the pane canvas's own, or the panes do not clear")
+                "\(palette.name): its sky is not the pane canvas's and Settings' own, or the panes do not clear")
         }
         switch scenery.sky {
         case .stars(let field):
@@ -110,9 +111,12 @@ extension SelfTest {
                     "\(palette.name): \(pictures) star pictures for \(field.layers.count) layers")
             }
         case .suns(let suns):
-            let discs = css.components(separatedBy: "radial-gradient(circle ").count - 1
-            guard css.contains("headerbar.content-header {"), discs == suns.suns.count else {
-                throw SelfTestFailure("\(palette.name): its suns are not on the horizon")
+            let horizon = css.range(of: "headerbar.content-header, headerbar.settings-content-header {")
+                .flatMap { start in css[start.upperBound...].range(of: "}").map { css[start.upperBound..<$0.lowerBound] } }
+            let discs = horizon.map { $0.components(separatedBy: "radial-gradient(circle ").count - 1 } ?? 0
+            guard horizon != nil, discs == suns.suns.count else {
+                throw SelfTestFailure(
+                    "\(palette.name): its suns are not on the horizon (\(discs) discs for \(suns.suns.count) suns)")
             }
         }
         guard css.contains(".composer:focus-within { background-size: 100% 2px;") else {

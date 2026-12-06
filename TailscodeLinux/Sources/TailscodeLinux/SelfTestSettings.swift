@@ -14,6 +14,8 @@ extension SelfTest {
             guard condition else { throw SelfTestFailure("settings: \(label)") }
             checks += 1
         }
+        guard gtk_init_check() != 0 else { throw SelfTestFailure("settings: no display to build the pages on") }
+        adw_init()
         let host = gtk_window_new()!
         defer { gtk_window_destroy(ptr(host)) }
         let context = SettingsContext(
@@ -33,6 +35,8 @@ extension SelfTest {
                 "\(page.rawValue)'s icon resolves under the icon theme in force")
         }
 
+        checks += try checkSettingsShell(context)
+
         let before = Preferences.settingsPage
         defer { if let before { Preferences.setSettingsPage(before) } }
         Preferences.setSettingsPage(SettingsPage.keyboard.rawValue)
@@ -48,5 +52,71 @@ extension SelfTest {
                 == true,
             "the caption under the cards names the chosen theme")
         return checks
+    }
+
+    /// The window around the pages: a sidebar row per page wearing that page's tile and hue, a
+    /// header that names the page shown, and one search that finds a row on any page and leads
+    /// back to it.
+    private static func checkSettingsShell(_ context: SettingsContext) throws -> Int {
+        var checks = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            guard condition else { throw SelfTestFailure("settings: \(label)") }
+            checks += 1
+        }
+        let shell = SettingsShell(context: context, page: .appearance)
+        let holder = g_object_ref_sink(UnsafeMutableRawPointer(shell.root))
+        defer { g_object_unref(holder) }
+        try expect(shell.sidebarRowCount == SettingsPage.allCases.count, "a sidebar row for every page")
+        try expect(
+            Set(SettingsPage.allCases.map(\.hue)).count >= 5,
+            "the pages are told apart by at least five hues")
+        for page in SettingsPage.allCases {
+            guard let row = shell.sidebarRow(page) else { throw SelfTestFailure("settings: \(page.rawValue) has no row") }
+            try expect(gtk_widget_has_css_class(row, page.hue.cssClass) != 0, "\(page.rawValue)'s row wears its hue")
+            let tile = firstTile(in: row)
+            try expect(
+                tile.map { gtk_widget_has_css_class($0, page.hue.cssClass) != 0 } == true,
+                "\(page.rawValue)'s row leads with its tile")
+        }
+        try expect(shell.current == .appearance && shell.visibleChildName == "appearance", "opens on the page asked for")
+        try expect(
+            gtk_widget_has_css_class(shell.contentWidget, SettingsPage.appearance.hue.cssClass) != 0,
+            "the page wears its hue behind the header")
+        shell.show(.notifications)
+        try expect(shell.visibleChildName == "notifications", "a page shown is the page on screen")
+        try expect(
+            gtk_widget_has_css_class(shell.contentWidget, SettingsHue.danger.cssClass) != 0
+                && gtk_widget_has_css_class(shell.contentWidget, SettingsPage.appearance.hue.cssClass) == 0,
+            "moving pages changes the hue rather than adding one")
+
+        let found = shell.search("vim mode")
+        try expect(shell.visibleChildName == SettingsShell.searchName, "a search shows its results in place of the page")
+        try expect(
+            found.contains { $0.page == .conversation && $0.title == Localized.text("Vim mode") },
+            "a search finds a row on a page that is not shown")
+        try expect(found.first?.title == Localized.text("Vim mode"), "a title that starts with the words comes first")
+        let nothing = shell.search("zzqx no such setting")
+        try expect(nothing.isEmpty, "a search that matches nothing finds nothing")
+        if let vim = found.first(where: { $0.page == .conversation }) {
+            shell.reveal(vim)
+            try expect(
+                shell.current == .conversation && shell.visibleChildName == "conversation",
+                "a result leads to the page its row is on")
+            try expect(shell.search("").isEmpty && shell.visibleChildName == "conversation", "clearing the search goes back to the page")
+        }
+        return checks
+    }
+
+    private static func firstTile(in root: UnsafeMutablePointer<GtkWidget>) -> UnsafeMutablePointer<GtkWidget>? {
+        var pending = [root]
+        while let widget = pending.popLast() {
+            if gtk_widget_has_css_class(widget, "settings-tile") != 0 { return widget }
+            var child = gtk_widget_get_first_child(widget)
+            while let current = child {
+                pending.append(current)
+                child = gtk_widget_get_next_sibling(current)
+            }
+        }
+        return nil
     }
 }

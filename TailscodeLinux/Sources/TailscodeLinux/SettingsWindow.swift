@@ -41,6 +41,22 @@ enum SettingsPage: String, CaseIterable {
         }
     }
 
+    /// The page's signal, chosen as the system settings of every platform choose theirs: the
+    /// pages about the app itself stay neutral, and each of the others is told apart from its
+    /// neighbours at a glance.
+    var hue: SettingsHue {
+        switch self {
+        case .general: return .neutral
+        case .appearance: return .special
+        case .conversation: return .accent
+        case .notifications: return .danger
+        case .accounts: return .warn
+        case .keyboard: return .neutral
+        case .yourModel: return .info
+        case .advanced: return .neutral
+        }
+    }
+
     func build(_ context: SettingsContext) -> UnsafeMutablePointer<GtkWidget> {
         let page = adw_preferences_page_new()!
         adw_preferences_page_set_title(ptr(page), title)
@@ -74,6 +90,9 @@ final class SettingsContext: @unchecked Sendable {
     let onOpenUpdates: @Sendable () -> Void
     let isPaneShown: @Sendable (Pane) -> Bool
     let setPaneShown: @Sendable (Pane, Bool) -> Void
+    /// A short word at the foot of the window — a file saved, a shortcut reset — set by the shell
+    /// that holds the pages once it exists, and silent until then.
+    var toast: @Sendable (String) -> Void = { _ in }
 
     /// The panes Settings can show or hide: the ones with a switch beside them on the Mac.
     enum Pane: Sendable {
@@ -106,8 +125,8 @@ final class SettingsContext: @unchecked Sendable {
     }
 }
 
-/// The settings window: eight pages in an Adwaita preferences window — a switcher across the top,
-/// search across every row of every page — and every control applying live, because the only
+/// The settings window: a sidebar of the eight pages, each known by its tile, the page beside it,
+/// and a search across every row of every page, every control applying live, because the only
 /// honest way to pick a size or a theme is to watch it change. There is one: asking for Settings
 /// while it is open raises it, on the page asked for.
 enum SettingsWindow {
@@ -126,13 +145,15 @@ enum SettingsWindow {
         setPaneShown: @escaping @Sendable (SettingsContext.Pane, Bool) -> Void
     ) {
         if let open = current.window.flatMap(\.widget) {
-            if let requested { show(requested, in: open) }
+            if let requested { current.shell?.show(requested) }
             gtk_window_present(ptr(open))
             return
         }
-        let window = adw_preferences_window_new()!
+        let window = adw_window_new()!
         gtk_window_set_title(ptr(window), Localized.text("Settings"))
-        gtk_window_set_default_size(ptr(window), 780, 780)
+        gtk_window_set_default_size(ptr(window), 1020, 780)
+        gtk_widget_set_size_request(window, 720, 480)
+        Gtk.addClass(window, "tailscode-settings")
         if let parent { gtk_window_set_transient_for(ptr(window), ptr(parent)) }
         gtk_window_set_modal(ptr(window), 0)
         gtk_window_set_destroy_with_parent(ptr(window), 1)
@@ -143,19 +164,13 @@ enum SettingsWindow {
             onShowCheatsheet: onShowCheatsheet, onOrbChanged: onOrbChanged,
             onUsageKeysChanged: onUsageKeysChanged, onOpenServers: onOpenServers,
             onOpenUpdates: onOpenUpdates, isPaneShown: isPaneShown, setPaneShown: setPaneShown)
-        for page in SettingsPage.allCases {
-            adw_preferences_window_add(ptr(window), ptr(page.build(context)))
-        }
-        show(requested ?? remembered, in: window)
-
-        let bits = UInt(bitPattern: window)
-        Gtk.onNotify(UnsafeMutableRawPointer(window), property: "visible-page-name") {
-            guard let raw = UnsafeMutableRawPointer(bitPattern: bits),
-                let name = adw_preferences_window_get_visible_page_name(ptr(raw))
-            else { return }
-            Preferences.setSettingsPage(String(cString: name))
-        }
+        let shell = SettingsShell(context: context, page: requested ?? remembered)
+        shell.onPageShown = { Preferences.setSettingsPage($0.rawValue) }
+        adw_window_set_content(ptr(window), shell.root)
+        shell.attach(to: window)
+        SettingsRows.keep(shell, alive: window)
         current.window = Gtk.WeakWidget(window)
+        current.shell = shell
         gtk_window_present(ptr(window))
     }
 
@@ -163,11 +178,8 @@ enum SettingsWindow {
         Preferences.settingsPage.flatMap(SettingsPage.init(rawValue:)) ?? .general
     }
 
-    private static func show(_ page: SettingsPage, in window: UnsafeMutablePointer<GtkWidget>) {
-        adw_preferences_window_set_visible_page_name(ptr(window), page.rawValue)
-    }
-
     private final class OpenWindow: @unchecked Sendable {
         var window: Gtk.WeakWidget?
+        weak var shell: SettingsShell?
     }
 }
