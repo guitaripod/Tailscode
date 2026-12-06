@@ -20,6 +20,10 @@ final class SettingsDictationEars: @unchecked Sendable {
         }
         gtk_widget_set_parent(popover.popover, button)
         gtk_popover_set_position(ptr(popover.popover), GTK_POS_TOP)
+        let held = Gtk.WeakWidget(popover.popover)
+        Gtk.connect(UnsafeMutableRawPointer(button), "destroy") {
+            if let popover = held.widget { gtk_widget_unparent(popover) }
+        }
         Gtk.connect(UnsafeMutableRawPointer(button), "clicked") {
             Gtk.onMain { [popover] in popover.present() }
         }
