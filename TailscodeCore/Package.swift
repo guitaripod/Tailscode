@@ -183,7 +183,8 @@ enum Kit {
     /// 0.86.0 asks a bridge to turn an agent's former server off on its machine and to let in a
     /// device that holds only that server's password.
     /// 0.86.1 calls the bridge tailscode-server, as its 1.52.0 does, in its logs and its words.
-    static let version = Version(0, 86, 2)
+    /// 0.87.0 reads a server's cores and asks it to leave the fast ones to the person.
+    static let version = Version(0, 87, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""
