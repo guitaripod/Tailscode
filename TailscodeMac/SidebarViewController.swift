@@ -73,6 +73,9 @@ final class SidebarViewController: NSViewController {
 
     let searchField = NSSearchField()
     let tableView = SidebarTableView()
+    /// What each row measures, said to the table before it lays a row out (``SidebarRowHeights``).
+    let rowHeights = SidebarRowHeights()
+    var heightsWidth: CGFloat = 0
     private let scrollView = NSScrollView()
     private let rowMenu = NSMenu()
     private let usageFooter = UsageFooterView()
@@ -149,21 +152,10 @@ final class SidebarViewController: NSViewController {
     var shippedTask: Task<Void, Never>?
     var cursor = 0
     var selectedID: String?
-    /// What the list would draw, for deciding whether it has to draw it again: how many rows, the
-    /// two ends, and everything about the shape a row cannot be diffed out of. The whole order of
-    /// two thousand keys was rebuilt as strings on every pass just to compare with the last one;
-    /// a reorder in the middle changes neither count nor ends and is caught by the row diff below,
-    /// which reloads exactly the rows whose place it changed.
-    struct SidebarShape: Equatable {
-        var visibleCount: Int
-        var firstKey: String
-        var lastKey: String
-        var unreachable: [String]
-        var filter: String
-        var digest: String
-    }
-
-    var lastSidebar: SidebarShape?
+    /// Set where something the rows do not carry has changed — a step of the type size, a
+    /// settings change the cells read when they are made — so the next draw makes every cell
+    /// again instead of moving the table from the rows it shows to the new ones.
+    var listNeedsRebuild = true
     /// The arrangement the list was last told about, and the rebuild booked for the newest note: a
     /// focus move is a layout note too, and changes nothing the list draws.
     var lastLayoutNote = SidebarLayoutNote()
@@ -242,7 +234,11 @@ final class SidebarViewController: NSViewController {
         tableView.headerView = nil
         tableView.style = .sourceList
         tableView.backgroundColor = .clear
-        tableView.usesAutomaticRowHeights = true
+        tableView.usesAutomaticRowHeights = false
+        tableView.postsFrameChangedNotifications = true
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(tableResized), name: NSView.frameDidChangeNotification,
+            object: tableView)
         tableView.allowsMultipleSelection = false
         tableView.intercellSpacing = NSSize(width: 0, height: 2)
         tableView.dataSource = self
@@ -357,7 +353,7 @@ final class SidebarViewController: NSViewController {
 
     /// Rows pick their fonts up at configure time, so a reload is the whole zoom.
     func applyUIScale() {
-        lastSidebar = nil
+        listNeedsRebuild = true
         render()
     }
 
@@ -502,12 +498,24 @@ extension SidebarViewController: NSTableViewDelegate {
                 self?.performQuickAction(action, on: entry, from: sender)
             }
             cell.setHovered(row == hoveredRow ? quickState(for: row) : nil)
+            cell.onPlaced = { [weak self] width in self?.cellPlaced(width: width) }
         }
         return view
     }
 
+    func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
+        guard row >= 0, row < rows.count else { return 1 }
+        return rowHeights.height(of: rows[row], at: row, in: tableView)
+    }
+
+    /// Row views are recycled like the cells inside them: a reload made one for every row on
+    /// screen, and preparing a new one is most of what showing a row costs.
     func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
-        let view = SidebarRowView()
+        let identifier = NSUserInterfaceItemIdentifier("sidebarRow")
+        let view =
+            tableView.makeView(withIdentifier: identifier, owner: nil) as? SidebarRowView
+            ?? SidebarRowView()
+        view.identifier = identifier
         view.isHovered = row == hoveredRow
         return view
     }

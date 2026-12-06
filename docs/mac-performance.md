@@ -149,6 +149,33 @@ the commits above them. A result row was three stacked, wrapping labels, forty m
 constraint solving for eight of them in the frame they arrived in; it is placed by frame and
 states its own height (`SidebarShippedCell`).
 
+## The table under the list
+
+`--bench sidebar-rows` needs no server: 2,100 made-up chats in a 300 by 900 point list parked off
+every screen, three passes of 300 draws, each timed through the table's layout and display. Steps:
+eight working chats say a new step. Moves: the same eight trade between working and waiting, so rows
+change heading and height. Scroll: seven rows at a time. On the MacBook, old and new binaries run
+back to back, Release, median (worst):
+
+| A draw | Before | After |
+|---|---|---|
+| steps | 12.8–13.3 ms (25.6) | 10.2–10.4 ms (30.2) |
+| moves | 201–242 ms (520) | 10.4–10.5 ms (16.6) |
+| scroll | 31–54 ms (172) | 2.5–3.3 ms (17.6) |
+
+Rows were sized by `usesAutomaticRowHeights`, which measures a cell and keeps the answer under the
+row's index while cells are recycled and dressed again in place; a row whose news line went (a chat
+opened and read) kept the height of its old words and stood hollow, and a recycled cell in a row too
+short for it was drawn with its title under the row above. Heights are now said by
+`SidebarRowHeights` from what a row says and how wide it is, and the chat cell places its words by
+frame from the same `SidebarRowMetrics`, every label measured once when the row is dressed rather
+than on each of the layouts AppKit runs while preparing a row view. A chat changing heading used to
+fall back to `reloadData`, which throws every cell away (twelve made per draw); the table now moves
+to the new rows by diff (`applyRows`) and row views are recycled like cells. The steps pass is the
+fleet walk, which `SidebarWalk` already takes off the main thread for pushes. The selftest's
+`checkSidebarHeights` holds a live list to the rule through scrolls, headings, news coming and going,
+a resize and a walk through unread chats (`TAILSCODE_SELFTEST_ONLY=sidebar`).
+
 ## What is left
 
 Typing the first letter or two of a filter into a list of 3,600 chats still costs one frame of

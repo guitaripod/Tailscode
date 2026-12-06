@@ -34,7 +34,7 @@ extension SidebarViewController {
         }) {
             entries.insert(entry, at: 0)
         }
-        lastSidebar = nil
+        listNeedsRebuild = true
         listingVersion += 1
         observationDirty = true
         render()
@@ -92,7 +92,7 @@ extension SidebarViewController {
         cursor = max(0, min(visible.count - 1, cursor + delta))
         if cursor >= sidebarLimit {
             sidebarLimit = cursor + 60
-            lastSidebar = nil
+            listNeedsRebuild = true
         }
         openCursor()
     }
@@ -201,7 +201,7 @@ extension SidebarViewController {
         guard cursor < visible.count else { return }
         toggleMark(visible[cursor])
         markHead = visible[cursor].key
-        lastSidebar = nil
+        listNeedsRebuild = true
         render()
     }
 
@@ -210,7 +210,7 @@ extension SidebarViewController {
     /// reaches a row the eye cannot see.
     func toggleMarkAllShown() {
         selection.toggleAll(in: visibleEntries)
-        lastSidebar = nil
+        listNeedsRebuild = true
         render()
     }
 
@@ -220,7 +220,7 @@ extension SidebarViewController {
     func clearMarks() -> Bool {
         guard !selection.isEmpty else { return false }
         selection.clear()
-        lastSidebar = nil
+        listNeedsRebuild = true
         render()
         return true
     }
@@ -281,7 +281,7 @@ extension SidebarViewController {
         guard showingArchive != shown else { return }
         showingArchive = shown
         cursor = 0
-        lastSidebar = nil
+        listNeedsRebuild = true
         render()
         if tableView.numberOfRows > 0 { tableView.scrollRowToVisible(0) }
     }
@@ -302,7 +302,7 @@ extension SidebarViewController {
 
     func setProjectScope(_ scope: ProjectScope?) {
         projectScope = scope
-        lastSidebar = nil
+        listNeedsRebuild = true
         render()
         if tableView.numberOfRows > 0 { tableView.scrollRowToVisible(0) }
     }

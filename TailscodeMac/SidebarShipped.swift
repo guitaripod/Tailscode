@@ -115,7 +115,7 @@ extension SidebarViewController {
         shippedReading = scene.reading
         shippedOffer = scene.offer
         if entering {
-            lastSidebar = nil
+            listNeedsRebuild = true
             render()
         } else {
             redrawSearch()

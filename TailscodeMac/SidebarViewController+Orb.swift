@@ -86,7 +86,7 @@ extension SidebarViewController {
             onOpenSplitTab?(model.tab)
         case .more:
             sidebarLimit += 200
-            lastSidebar = nil
+            listNeedsRebuild = true
             render()
         case .archived:
             setArchiveShown(true)
@@ -118,18 +118,18 @@ extension SidebarViewController {
     private func openMissed(sessionID: String) {
         guard let entry = entries.first(where: { $0.session.id == sessionID }) else {
             ActivityInbox.clear(sessionID: sessionID)
-            lastSidebar = nil
+            listNeedsRebuild = true
             render()
             return
         }
         open(entry)
-        lastSidebar = nil
+        listNeedsRebuild = true
         render()
     }
 
     func clearMissed() {
         ActivityInbox.clear(listedMissed)
-        lastSidebar = nil
+        listNeedsRebuild = true
         render()
     }
 }

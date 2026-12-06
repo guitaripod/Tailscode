@@ -61,7 +61,7 @@ extension SidebarViewController {
         guard extending || adding else {
             if !selection.isEmpty {
                 selection.clear()
-                lastSidebar = nil
+                listNeedsRebuild = true
                 render()
             }
             return false
@@ -76,7 +76,7 @@ extension SidebarViewController {
         }
         cursor = index
         markHead = visible[index].key
-        lastSidebar = nil
+        listNeedsRebuild = true
         render()
         return true
     }
@@ -95,7 +95,7 @@ extension SidebarViewController {
         cursor = next
         markHead = visible[next].key
         selection.rangeSelect(visible[next], in: visible)
-        lastSidebar = nil
+        listNeedsRebuild = true
         render()
         if let lead = visible[next].lead, let row = rowIndex(of: lead.entry.session.id) {
             tableView.scrollRowToVisible(row)

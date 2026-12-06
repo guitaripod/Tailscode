@@ -28,7 +28,7 @@ extension SidebarViewController {
             selectedID = nil
             if let next = entries.first { open(next) }
         }
-        lastSidebar = nil
+        listNeedsRebuild = true
         listingVersion += 1
         observationDirty = true
         render()
@@ -39,7 +39,7 @@ extension SidebarViewController {
             self.pendingDeletes.subtract(keys)
             guard !outcome.isClean else { return }
             if let sentence = BulkChatCopy.outcome(outcome) { self.onNotice?(sentence) }
-            self.lastSidebar = nil
+            self.listNeedsRebuild = true
             self.render()
             await self.refresh()
         }
@@ -145,7 +145,7 @@ extension SidebarViewController {
     /// leaving them held invites the next verb to act on rows that already changed.
     private func finishBulk() {
         selection.clear()
-        lastSidebar = nil
+        listNeedsRebuild = true
         render()
     }
 
@@ -177,7 +177,7 @@ extension SidebarViewController {
             self.selection.clear()
             guard !targets.isEmpty else {
                 self.onNotice?(Localized.text("That server is not configured."))
-                self.lastSidebar = nil
+                self.listNeedsRebuild = true
                 self.render()
                 return
             }

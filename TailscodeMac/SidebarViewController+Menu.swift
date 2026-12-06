@@ -212,7 +212,7 @@ extension SidebarViewController: NSMenuDelegate {
     @objc private func menuToggleMarked() {
         guard let model = menuModel else { return }
         selection.toggle(model.entry)
-        lastSidebar = nil
+        listNeedsRebuild = true
         render()
     }
 

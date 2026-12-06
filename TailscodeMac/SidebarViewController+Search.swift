@@ -22,7 +22,7 @@ extension SidebarViewController {
         searchTask?.cancel()
         searchRunning = true
         searchBoard = nil
-        lastSidebar = nil
+        listNeedsRebuild = true
         render()
         runShippedSearch(query)
         let listed = entries
@@ -68,7 +68,7 @@ extension SidebarViewController {
         searchRunning = false
         searchBoard = nil
         leaveShippedSearch()
-        lastSidebar = nil
+        listNeedsRebuild = true
         if shouldRender { render() }
     }
 

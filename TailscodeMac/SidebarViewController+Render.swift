@@ -308,19 +308,9 @@ extension SidebarViewController {
         let missed = ActivityInbox.unsaid(by: Self.drawnRows(sections, limit: sidebarLimit), limit: 5)
         listedMissed = missed.all
         let vocabulary = walk.vocabulary
-        let snapshot = SidebarShape(
-            visibleCount: visible.count, firstKey: visible.first?.key ?? "",
-            lastKey: visible.last?.key ?? "", unreachable: unreachable, filter: filter,
-            digest:
-                "\(sidebarLimit)|\(showingArchive)|\(archivedTotal)"
-                + "|\(selection.keys.sorted().joined(separator: ","))"
-                + "|\(missed.total)|\(missed.shown.map(\.identifier).joined(separator: ","))"
-                + "|\(projectScope.map { "\($0.profileID):\($0.directory ?? "")" } ?? "")"
-                + "|\(sections.map { "\($0.0.key):\($0.1.count)" }.joined(separator: ","))"
-                + "|\(vocabulary.namesServer)\(vocabulary.namesBackend)|\(searchRunning)\(searchBoard != nil)")
         SidebarBench.stage("vocab")
-        let sameShape = lastSidebar.map { $0 == snapshot } ?? false
-        lastSidebar = snapshot
+        let forced = listNeedsRebuild
+        listNeedsRebuild = false
         renderBulkBar()
 
         var next: [SidebarRow] = []
@@ -392,11 +382,11 @@ extension SidebarViewController {
         }
         if !showingArchive, archivedTotal > 0 { next.append(.archived(archivedTotal)) }
         SidebarBench.stage("rows")
-        if sameShape, next.count == rows.count {
-            reloadChangedRows(next)
-        } else {
+        if forced {
             rows = next
             tableView.reloadData()
+        } else {
+            applyRows(next)
         }
         SidebarBench.stage("reload")
         reselect()
@@ -442,13 +432,6 @@ extension SidebarViewController {
         }
     }
 
-    /// The same rows in the same places, some of them saying something new: an age that crossed a
-    /// minute, a tool step that changed, the row just opened losing its unread mark. Only those
-    /// rows are touched, so the rest of the list — and whatever the reader is about to click —
-    /// stays exactly where it is. A chat row on screen whose height cannot have moved is dressed
-    /// again where it stands (``redressInPlace(_:from:to:)``): asking the table to reload it made
-    /// a new cell and measured it, three quarters of a millisecond a row, for the three to five
-    /// rows every push from a working turn changes.
     /// Draws a search's results again and nothing else. A result list changes while the chat
     /// list behind it does not (rows arrive, a model reorders them), and walking the whole fleet
     /// to say so is a frame a person feels on a machine with thousands of chats. Only the rows
@@ -458,7 +441,17 @@ extension SidebarViewController {
         guard fixture == nil, searchRunning || searchBoard != nil else { return }
         let trace = Pace.traceStart()
         defer { Pace.traceEnd("sidebar.results", trace) }
-        let next = searchRows()
+        applyRows(searchRows())
+        refreshHover()
+    }
+
+    /// Moves the table from the rows it draws to `next` touching only what differs: the rows both
+    /// share at either end stay as they are, the rows between them are inserted or removed by the
+    /// difference in their count, and the rest of the middle is dressed again where it stands.
+    /// A whole reload threw every cell away and made new ones — twelve cells, a quarter of a
+    /// frame, each time a chat moved from one heading to another — so only a draw that was told
+    /// the list must be rebuilt (``listNeedsRebuild``, say for a new type size) does one.
+    func applyRows(_ next: [SidebarRow]) {
         let old = rows
         var head = 0
         while head < old.count, head < next.count, old[head] == next[head] { head += 1 }
@@ -468,36 +461,70 @@ extension SidebarViewController {
         {
             tail += 1
         }
-        let leaving = IndexSet(integersIn: head..<(old.count - tail))
-        let arriving = IndexSet(integersIn: head..<(next.count - tail))
-        guard !leaving.isEmpty || !arriving.isEmpty else { return }
-        guard leaving.count != arriving.count else {
+        let leaving = old.count - head - tail
+        let arriving = next.count - head - tail
+        let shared = min(leaving, arriving)
+        guard leaving != arriving else {
             reloadChangedRows(next)
             return
         }
+        letGoOfHover()
         tableView.beginUpdates()
         rows = next
-        tableView.removeRows(at: leaving, withAnimation: [])
-        tableView.insertRows(at: arriving, withAnimation: [])
+        if leaving > arriving {
+            tableView.removeRows(
+                at: IndexSet(integersIn: (head + shared)..<(head + leaving)), withAnimation: [])
+        } else {
+            tableView.insertRows(
+                at: IndexSet(integersIn: (head + shared)..<(head + arriving)), withAnimation: [])
+        }
         tableView.endUpdates()
+        redraw(IndexSet((head..<(head + shared)).filter { old[$0] != next[$0] }))
     }
 
+    /// Rows inserted or removed above the pointer slide the row it rested on away, carrying its
+    /// ground and its verbs; they are taken off before the rows move and the hover is read again
+    /// once the draw is done.
+    private func letGoOfHover() {
+        guard hoveredRow >= 0, hoveredRow < tableView.numberOfRows else { return }
+        (tableView.rowView(atRow: hoveredRow, makeIfNecessary: false) as? SidebarRowView)?.isHovered = false
+        (tableView.view(atColumn: 0, row: hoveredRow, makeIfNecessary: false) as? SidebarSessionCell)?
+            .setHovered(nil)
+        hoveredRow = -1
+    }
+
+    /// The same rows in the same places, some of them saying something new: an age that crossed a
+    /// minute, a tool step that changed, the row just opened losing its unread mark. Only those
+    /// rows are touched, so the rest of the list — and whatever the reader is about to click —
+    /// stays exactly where it is. A chat row on screen is dressed again where it stands
+    /// (``redressInPlace(_:to:)``), whatever its news did, because a new cell is made and placed
+    /// for nothing; only the rows whose height moved are measured again.
     private func reloadChangedRows(_ next: [SidebarRow]) {
-        let before = rows
         let changed = IndexSet(rows.indices.filter { rows[$0] != next[$0] })
         rows = next
-        guard !changed.isEmpty else { return }
-        let reload = IndexSet(changed.filter { !redressInPlace($0, from: before[$0], to: next[$0]) })
-        guard !reload.isEmpty else { return }
-        tableView.reloadData(forRowIndexes: reload, columnIndexes: IndexSet(integer: 0))
-        tableView.noteHeightOfRows(withIndexesChanged: reload)
+        redraw(changed)
     }
 
-    /// Dresses a chat row's cell again in place, and says whether it could: the row was a chat and
-    /// is one, its cell is made, and its news line keeps the one line it had or the none.
-    private func redressInPlace(_ index: Int, from old: SidebarRow, to new: SidebarRow) -> Bool {
-        guard case .session(_, _, let was) = old, case .session(let model, let marked, let dress) = new,
-            Self.keepsHeight(was.news, dress.news),
+    /// Says these rows again from `rows`: a chat row's cell is dressed where it stands, any other
+    /// row is reloaded, and only the rows whose height moved are measured again.
+    private func redraw(_ changed: IndexSet) {
+        guard !changed.isEmpty else { return }
+        let resized = IndexSet(changed.filter { index in
+            let drawn = tableView.rect(ofRow: index).height - tableView.intercellSpacing.height
+            return abs(drawn - rowHeights.height(of: rows[index], at: index, in: tableView)) > 0.25
+        })
+        let reload = IndexSet(changed.filter { !redressInPlace($0, to: rows[$0]) })
+        if !reload.isEmpty {
+            tableView.reloadData(forRowIndexes: reload, columnIndexes: IndexSet(integer: 0))
+        }
+        noteHeights(resized)
+    }
+
+    /// Dresses a chat row's cell again in place, and says whether it could: the row is a chat and
+    /// its cell is made. Its words are placed by frame, so a cell that grows or loses a line of
+    /// news is placed again when the table hands it its new height.
+    private func redressInPlace(_ index: Int, to new: SidebarRow) -> Bool {
+        guard case .session(let model, let marked, let dress) = new,
             let cell = tableView.view(atColumn: 0, row: index, makeIfNecessary: false)
                 as? SidebarSessionCell
         else { return false }
@@ -506,18 +533,38 @@ extension SidebarViewController {
         cell.onQuickAction = { [weak self] action, sender in
             self?.performQuickAction(action, on: entry, from: sender)
         }
+        cell.setHovered(index == hoveredRow ? quickState(for: index) : nil)
         return true
     }
 
-    /// Whether a row's news can change without its height changing: none before and none after,
-    /// or one line both times.
-    private static func keepsHeight(_ was: ChatRowNews?, _ now: ChatRowNews?) -> Bool {
-        switch (was, now) {
-        case (nil, nil): return true
-        case (let was?, let now?):
-            return ChatRowInk.newsLines(was.voice, roomy: false) == 1
-                && ChatRowInk.newsLines(now.voice, roomy: false) == 1
-        default: return false
+    /// Asks the table for these rows' heights again, at once and without the slide AppKit would
+    /// otherwise give a row that changed height under a reader.
+    func noteHeights(_ indexes: IndexSet) {
+        guard !indexes.isEmpty else { return }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            context.allowsImplicitAnimation = false
+            tableView.noteHeightOfRows(withIndexesChanged: indexes)
+        }
+    }
+
+    /// The table changed width, which changes how many lines a quoted answer or a banner wraps
+    /// to: every row is measured again before the table lays them out at the new width.
+    @objc func tableResized() {
+        let width = tableView.bounds.width
+        guard abs(width - heightsWidth) > 0.25 else { return }
+        heightsWidth = width
+        guard !rows.isEmpty else { return }
+        noteHeights(IndexSet(integersIn: 0..<rows.count))
+    }
+
+    /// A chat cell was laid out at a width the heights were not measured for, which happens once:
+    /// the table's style sets its cells in by an amount the list learns from the first one.
+    func cellPlaced(width: CGFloat) {
+        guard rowHeights.adopt(cellWidth: width, in: tableView) else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.rows.isEmpty else { return }
+            self.noteHeights(IndexSet(integersIn: 0..<self.rows.count))
         }
     }
 

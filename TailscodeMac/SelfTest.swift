@@ -252,6 +252,14 @@ enum SelfTest {
         }
 
         do {
+            let checks = try await checkSidebarHeights()
+            report("chat list heights: \(checks) claims hold — every chat row is as tall as what it says, however the list got there")
+        } catch {
+            report("chat list heights: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkGitStrata()
             report("git strata: \(checks) claims hold — layers, whose, the Services entry and Spotlight's way back")
         } catch {
@@ -826,6 +834,9 @@ enum SelfTest {
                 }
                 claims += try await checkChooserInspector()
                 report("party: \(claims) claims hold")
+            case "sidebar":
+                report("chat list: \(try checkSidebarRows()) claims hold")
+                report("chat list heights: \(try await checkSidebarHeights()) claims hold")
             case "chapters":
                 report("chapters: \(try checkChapters()) claims hold, the compactions between them among them")
             case "quickask":

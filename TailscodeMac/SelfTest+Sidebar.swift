@@ -41,13 +41,13 @@ extension SelfTest {
             wide width: CGFloat = width
         ) -> SidebarSessionCell {
             let cell = SidebarSessionCell()
-            cell.translatesAutoresizingMaskIntoConstraints = false
-            cell.widthAnchor.constraint(equalToConstant: width).isActive = true
+            cell.frame = NSRect(x: 0, y: 0, width: width, height: 1)
             cell.configure(
                 with: model, marked: false,
                 dress: SidebarRowDress(
                     vocabulary: ChatListVocabulary(namesServer: true, namesBackend: false),
                     section: section, news: ChatRowNews.reading(for: model)))
+            cell.frame.size.height = cell.neededHeight
             cell.layoutSubtreeIfNeeded()
             return cell
         }
@@ -115,18 +115,18 @@ extension SelfTest {
         }
         try claim(failedInk == MacTheme.Color.danger, "a failure is said in the failure colour")
         try claim(
-            unread.fittingSize.height > read.fittingSize.height + 12,
+            unread.neededHeight > read.neededHeight + 12,
             "a row with news is taller, so height itself says there is something to read")
         try claim(
-            abs(read.fittingSize.height - mute.fittingSize.height) > 8
-                && unread.fittingSize.height >= mute.fittingSize.height,
+            abs(read.neededHeight - mute.neededHeight) > 8
+                && unread.neededHeight >= mute.neededHeight,
             "one line of news adds one line, a quoted answer up to two")
 
-        let before = unread.fittingSize.height
+        let before = (unread.neededHeight, unread.reading.titleFrame)
         unread.setHovered(SidebarQuickState(pinned: false, saved: false, archived: false))
         unread.layoutSubtreeIfNeeded()
         try claim(
-            abs(unread.fittingSize.height - before) < 0.5,
+            abs(unread.neededHeight - before.0) < 0.5 && unread.reading.titleFrame == before.1,
             "a row never changes height under the pointer resting on it")
         unread.setHovered(nil)
 

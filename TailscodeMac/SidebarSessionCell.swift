@@ -6,6 +6,10 @@ import TailscodeCore
 /// column whose mark always means something, the title on a line of its own, a line of news only
 /// when there is news, and who, where and with what last. Kept transparent: the system sidebar
 /// glass is the only background this row ever has.
+///
+/// Every word is placed by frame from ``SidebarRowMetrics``, the arithmetic the table also asks
+/// for the row's height (``height(for:dress:width:)``), so the row and its words can never
+/// disagree about how tall it is, and a row the list redraws costs no constraint solving.
 final class SidebarSessionCell: NSView {
     private let glyph = NSTextField(labelWithString: "")
     /// The state's own symbol, breathing or knocking, in the column the glyph holds. The text
@@ -23,26 +27,27 @@ final class SidebarSessionCell: NSView {
     private let detail = NSTextField(labelWithString: "")
     /// How long ago the conversation moved, in a column of its own down the trailing edge.
     private let age = NSTextField(labelWithString: "")
-    private let titleRow = NSView()
-    private let column = NSStackView()
-    private var glyphWidth: NSLayoutConstraint?
-    private var badgeWidth: NSLayoutConstraint?
-    private var badgeHeight: NSLayoutConstraint?
-    private var dotSide: [NSLayoutConstraint] = []
     /// The verbs a resting pointer is offered, standing where the age was: the one thing on the
-    /// row nobody needs while deciding what to do with it.
+    /// row nobody needs while deciding what to do with it. The last line gives way to them rather
+    /// than running underneath, and the title and the news keep their width, so a row never
+    /// changes height under the pointer that is resting on it.
     private let actions = NSStackView()
-    /// The last line gives way to the verbs while they are up, rather than running underneath
-    /// them. The title and the news keep their width, so a row never changes height under the
-    /// pointer that is resting on it.
-    private var actionRoom: [NSLayoutConstraint] = []
     private var quickState: SidebarQuickState?
     private var inked: (model: SessionRowModel, marked: Bool)?
+    private var said: ChatRowNews?
     /// The last line at every length it can be said in, longest first. The one that fits is
     /// drawn, so a narrow sidebar loses a whole fact — the effort, then the model, then the
     /// machine — rather than the end of a word.
     private var detailFits: [NSAttributedString] = []
+    /// What every word on the row measures, taken once when the row is dressed: AppKit lays a
+    /// cell out again each time it prepares the row's view, and measuring a label is the costly
+    /// part of placing it.
+    private var measured = Measured()
     var onQuickAction: ((SidebarQuickAction, NSView) -> Void)?
+    /// Told the width this cell was laid out at, the one figure about a row the list cannot know
+    /// before the table has placed one: how far the table's style sets its cells in.
+    var onPlaced: ((CGFloat) -> Void)?
+    private var placedWidth: CGFloat = 0
 
     /// Whether the table's selection is on this row: the conversation open in the window, or the
     /// one the keyboard is passing over. Either way it is the row being looked at, so its title is
@@ -54,112 +59,53 @@ final class SidebarSessionCell: NSView {
         }
     }
 
+    override var isFlipped: Bool { true }
+
+    private struct Measured {
+        var title: CGFloat = 0
+        var marks: NSSize = .zero
+        var age: NSSize = .zero
+        var ageBaseline: CGFloat = 0
+        var glyph: CGFloat = 0
+        /// Each saying of the last line: how wide its label draws it and where its baseline sits,
+        /// which moves when the model chip's face is in the line.
+        var details: [(width: CGFloat, baseline: CGFloat)] = []
+    }
+
     init() {
         super.init(frame: .zero)
         wantsLayer = true
         layer?.cornerRadius = MacTheme.Radius.control
         glyph.font = MacTheme.Ramp.font(.panelLabel)
         glyph.alignment = .center
-        glyph.translatesAutoresizingMaskIntoConstraints = false
 
         dot.wantsLayer = true
-        dot.translatesAutoresizingMaskIntoConstraints = false
         dot.setAccessibilityElement(false)
 
         title.font = MacTheme.Ramp.font(.rowTitle)
         title.lineBreakMode = .byTruncatingTail
-        title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        title.setContentHuggingPriority(.defaultHigh, for: .horizontal)
-
-        title.translatesAutoresizingMaskIntoConstraints = false
-        marks.translatesAutoresizingMaskIntoConstraints = false
-        marks.setContentCompressionResistancePriority(.required, for: .horizontal)
-        marks.setContentHuggingPriority(.required, for: .horizontal)
-        titleRow.addSubview(title)
-        titleRow.addSubview(marks)
+        title.cell?.usesSingleLineMode = true
 
         news.isSelectable = false
         news.maximumNumberOfLines = 1
         news.cell?.truncatesLastVisibleLine = true
-        news.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        news.setContentHuggingPriority(NSLayoutConstraint.Priority(1), for: .horizontal)
 
         detail.font = MacTheme.Ramp.font(.panelFootnote)
         detail.textColor = MacTheme.Color.secondaryLabel
         detail.lineBreakMode = .byTruncatingTail
         detail.maximumNumberOfLines = 1
         detail.cell?.usesSingleLineMode = true
-        detail.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-
-        column.orientation = .vertical
-        column.alignment = .leading
-        column.spacing = 2
-        column.translatesAutoresizingMaskIntoConstraints = false
-        for line in [titleRow, news, detail] { column.addArrangedSubview(line) }
 
         age.font = .monospacedDigitSystemFont(ofSize: MacTheme.Ramp.font(.panelFootnote).pointSize, weight: .regular)
         age.textColor = MacTheme.Color.tertiaryLabel
         age.alignment = .right
-        age.setContentCompressionResistancePriority(.required, for: .horizontal)
-        age.setContentHuggingPriority(.required, for: .horizontal)
-        age.translatesAutoresizingMaskIntoConstraints = false
 
-        badge.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(glyph)
-        addSubview(badge)
-        addSubview(dot)
-        addSubview(age)
-        addSubview(column)
-        let stateColumn = Self.stateColumn()
-        let glyphWidth = glyph.widthAnchor.constraint(equalToConstant: stateColumn)
-        let badgeWidth = badge.widthAnchor.constraint(equalToConstant: stateColumn)
-        let badgeHeight = badge.heightAnchor.constraint(equalToConstant: stateColumn)
-        self.glyphWidth = glyphWidth
-        self.badgeWidth = badgeWidth
-        self.badgeHeight = badgeHeight
-        dotSide = [
-            dot.widthAnchor.constraint(equalToConstant: Self.dotSide()),
-            dot.heightAnchor.constraint(equalToConstant: Self.dotSide()),
-        ]
         actions.orientation = .horizontal
         actions.spacing = 2
         actions.isHidden = true
-        actions.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(actions)
-        actionRoom = [
-            detail.trailingAnchor.constraint(lessThanOrEqualTo: actions.leadingAnchor, constant: -4)
-        ]
-        let newsWidth = news.widthAnchor.constraint(equalTo: column.widthAnchor)
-        newsWidth.priority = .init(999)
-        NSLayoutConstraint.activate(
-            dotSide + [
-                badge.centerXAnchor.constraint(equalTo: glyph.centerXAnchor),
-                badge.centerYAnchor.constraint(equalTo: title.centerYAnchor),
-                badgeWidth,
-                badgeHeight,
-                dot.centerXAnchor.constraint(equalTo: glyph.centerXAnchor),
-                dot.centerYAnchor.constraint(equalTo: title.centerYAnchor),
-                glyph.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
-                glyph.centerYAnchor.constraint(equalTo: title.centerYAnchor),
-                glyphWidth,
-                column.leadingAnchor.constraint(equalTo: glyph.trailingAnchor, constant: 4),
-                column.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
-                column.topAnchor.constraint(equalTo: topAnchor, constant: 4),
-                column.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
-                titleRow.widthAnchor.constraint(equalTo: column.widthAnchor),
-                title.leadingAnchor.constraint(equalTo: titleRow.leadingAnchor),
-                title.topAnchor.constraint(equalTo: titleRow.topAnchor),
-                title.bottomAnchor.constraint(equalTo: titleRow.bottomAnchor),
-                marks.leadingAnchor.constraint(equalTo: title.trailingAnchor, constant: 3),
-                marks.centerYAnchor.constraint(equalTo: title.centerYAnchor),
-                marks.trailingAnchor.constraint(lessThanOrEqualTo: titleRow.trailingAnchor),
-                newsWidth,
-                actions.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
-                actions.centerYAnchor.constraint(equalTo: detail.centerYAnchor),
-                age.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
-                age.firstBaselineAnchor.constraint(equalTo: detail.firstBaselineAnchor),
-                detail.trailingAnchor.constraint(lessThanOrEqualTo: age.leadingAnchor, constant: -6),
-            ])
+        for view in [glyph, badge, dot, title, marks, news, detail, age, actions] as [NSView] {
+            addSubview(view)
+        }
     }
 
     @available(*, unavailable)
@@ -173,7 +119,6 @@ final class SidebarSessionCell: NSView {
         guard let state else {
             actions.isHidden = true
             age.isHidden = false
-            NSLayoutConstraint.deactivate(actionRoom)
             needsLayout = true
             return
         }
@@ -189,7 +134,6 @@ final class SidebarSessionCell: NSView {
         actions.setViews(verbs.map { Self.quickButton($0.0, symbol: $0.1, tip: $0.2, cell: self) }, in: .leading)
         age.isHidden = true
         actions.isHidden = false
-        NSLayoutConstraint.activate(actionRoom)
         needsLayout = true
     }
 
@@ -252,7 +196,9 @@ final class SidebarSessionCell: NSView {
         let news: NSAttributedString?
         let newsLines: Int
         let detail: NSAttributedString
+        let detailFrame: NSRect
         let age: String
+        let ageFrame: NSRect
     }
 
     var reading: Reading {
@@ -264,7 +210,8 @@ final class SidebarSessionCell: NSView {
             marks: markCount,
             news: news.isHidden ? nil : news.attributedStringValue,
             newsLines: news.maximumNumberOfLines, detail: detail.attributedStringValue,
-            age: age.stringValue)
+            detailFrame: convert(detail.bounds, from: detail), age: age.stringValue,
+            ageFrame: convert(age.bounds, from: age))
     }
 
     /// The side of the unread dot, held to the type scale like the column it sits in.
@@ -283,11 +230,6 @@ final class SidebarSessionCell: NSView {
         layer?.backgroundColor =
             marked
             ? MacTheme.Color.accent.withAlphaComponent(0.16).cgColor : NSColor.clear.cgColor
-        let stateColumn = Self.stateColumn()
-        glyphWidth?.constant = stateColumn
-        badgeWidth?.constant = stateColumn
-        badgeHeight?.constant = stateColumn
-        for side in dotSide { side.constant = Self.dotSide() }
         dot.layer?.cornerRadius = Self.dotSide() / 2
         dot.layer?.backgroundColor = MacTheme.Color.accent.cgColor
         badge.pointSize = (10 * MacTheme.UIScale.factor).rounded()
@@ -312,6 +254,7 @@ final class SidebarSessionCell: NSView {
             + titleMarks.map(\.spoken)).joined(separator: ", ").nilIfBlank
         marks.setAccessibilityElement(false)
 
+        said = dress.news
         if let said = dress.news {
             let lines = ChatRowInk.newsLines(said.voice, roomy: false)
             news.maximumNumberOfLines = lines
@@ -327,39 +270,176 @@ final class SidebarSessionCell: NSView {
         }
 
         let facets = model.facets(dress.vocabulary)
+        let chip = ModelBadge.chip(for: model.entry)
         detail.font = MacTheme.Ramp.font(.panelFootnote)
         detailFits = Self.detailFits(
-            facets, chip: ModelBadge.chip(for: model.entry),
-            strength: ChatRowInk.chipOpacity(model.emphasis))
+            facets, chip: chip, strength: ChatRowInk.chipOpacity(model.emphasis))
         detail.attributedStringValue = detailFits.first ?? NSAttributedString()
-        needsLayout = true
         age.stringValue = facets.age
-        age.font = .monospacedDigitSystemFont(
+        let ageFace = NSFont.monospacedDigitSystemFont(
             ofSize: MacTheme.Ramp.font(.panelFootnote).pointSize, weight: .regular)
+        age.font = ageFace
         age.textColor = MacTheme.Color.tertiaryLabel
+        measure(chipLines: chip == nil ? 0 : (chip?.effort == nil ? 1 : 2), ageFace: ageFace)
         alphaValue = model.state == .offline ? 0.62 : 1
 
         setAccessibilityLabel(Self.spoken(model, news: dress.news, marks: titleMarks))
         setAccessibilityValue(marked ? Localized.text("Marked") : "")
+        needsLayout = true
+    }
+
+    /// Takes every width and baseline the row is placed by, so laying it out again reads numbers
+    /// and measures nothing.
+    private func measure(chipLines: Int, ageFace: NSFont) {
+        let padding = SidebarRowMetrics.labelPadding()
+        measured.title = Self.drawn(title).width
+        measured.marks = markCount > 0 ? Self.drawn(marks) : .zero
+        measured.age = SidebarRowMetrics.ageSize(age.stringValue, face: ageFace)
+        measured.ageBaseline = SidebarRowMetrics.baseline(age: ageFace)
+        measured.glyph = SidebarRowMetrics.lineHeight(glyph.font ?? MacTheme.Ramp.font(.panelLabel))
+        measured.details = detailFits.enumerated().map { index, line in
+            (ceil(line.size().width) + padding, SidebarRowMetrics.detailBaseline(chip: index < chipLines))
+        }
+    }
+
+    /// How tall a row saying this is at this width: the inset, the title's line, the news when
+    /// there is news, the last line and the inset again. The table asks it of every row, so it
+    /// reads only faces and widths it has already measured once.
+    static func height(for model: SessionRowModel, dress: SidebarRowDress, width: CGFloat) -> CGFloat {
+        let face = MacTheme.Ramp.font(model.emphasis == .strong ? .rowTitleStrong : .rowTitle)
+        var height = SidebarRowMetrics.inset * 2 + SidebarRowMetrics.lineHeight(face)
+            + SidebarRowMetrics.gap + SidebarRowMetrics.detailHeight()
+        if let said = dress.news {
+            height += SidebarRowMetrics.newsHeight(said, width: SidebarRowMetrics.columnWidth(in: width))
+                + SidebarRowMetrics.gap
+        }
+        return height
+    }
+
+    /// How tall this row needs to be at its present width, for a harness that proves the row and
+    /// the table agree.
+    var neededHeight: CGFloat {
+        guard let inked else { return 0 }
+        return Self.height(
+            for: inked.model, dress: SidebarRowDress(vocabulary: .full, section: nil, news: said),
+            width: bounds.width)
+    }
+
+    /// The lines drawn shorter than their words need or standing outside the row, for a harness
+    /// that proves nothing on a row is cut: each named by what it is.
+    var clippedWords: [String] {
+        var cut: [String] = []
+        for (name, field) in [("title", title), ("news", news), ("detail", detail), ("age", age)]
+        where !field.isHidden {
+            let needs = field === news
+                ? SidebarRowMetrics.newsHeight(said ?? ChatRowNews(lead: ""), width: field.frame.width)
+                : Self.drawn(field).height
+            if field.frame.height + 0.5 < needs { cut.append("\(name) short") }
+            if field.frame.minY < -0.5 || field.frame.maxY > bounds.height + 0.5
+                || field.frame.minX < -0.5 || field.frame.maxX > bounds.width + 0.5
+            {
+                cut.append("\(name) outside")
+            }
+        }
+        let marksRoom = markCount > 0 ? Self.drawn(marks).width + 3 : 0
+        let titleRoom = SidebarRowMetrics.columnWidth(in: bounds.width) - marksRoom
+        if title.frame.width + 0.5 < min(Self.drawn(title).width, titleRoom) {
+            cut.append("title cut with room to spare")
+        }
+        return cut
+    }
+
+    /// What a one-line label needs to draw its words whole, as its own cell measures them: a
+    /// label's intrinsic width leaves out the cell's padding, and a frame cut to it truncates.
+    static func drawn(_ field: NSTextField) -> NSSize {
+        guard let size = field.cell?.cellSize else { return field.intrinsicContentSize }
+        return NSSize(width: ceil(size.width), height: ceil(size.height))
+    }
+
+    /// The table hands a recycled cell a new size without asking it to lay out again, and words
+    /// placed by frame stay where the old size put them unless the cell asks.
+    override func setFrameSize(_ newSize: NSSize) {
+        let resized = newSize != frame.size
+        super.setFrameSize(newSize)
+        if resized { needsLayout = true }
     }
 
     override func layout() {
         super.layout()
-        fitDetail()
+        place()
+        guard abs(bounds.width - placedWidth) > 0.25 else { return }
+        placedWidth = bounds.width
+        onPlaced?(bounds.width)
+    }
+
+    /// Sets every word down the row from the top, in the order and with the gaps
+    /// ``height(for:dress:width:)`` counts, and the state column centred on the title's line.
+    private func place() {
+        let width = bounds.width
+        guard width > 0 else { return }
+        let state = Self.stateColumn()
+        let columnX = SidebarRowMetrics.columnX()
+        let columnWidth = SidebarRowMetrics.columnWidth(in: width)
+        var y = SidebarRowMetrics.inset
+
+        let titleHeight = SidebarRowMetrics.lineHeight(title.font ?? MacTheme.Ramp.font(.rowTitle))
+        let marksSize = measured.marks
+        marks.isHidden = markCount == 0
+        let marksRoom = markCount > 0 ? marksSize.width + 3 : 0
+        let titleWidth = min(measured.title, max(0, columnWidth - marksRoom))
+        title.frame = NSRect(x: columnX, y: y, width: titleWidth, height: titleHeight)
+        marks.frame = NSRect(
+            x: title.frame.maxX + 3, y: y + ((titleHeight - marksSize.height) / 2).rounded(),
+            width: marksSize.width, height: marksSize.height)
+        let middle = y + titleHeight / 2
+        let glyphHeight = measured.glyph
+        glyph.frame = NSRect(
+            x: SidebarRowMetrics.leading, y: (middle - glyphHeight / 2).rounded(), width: state,
+            height: glyphHeight)
+        badge.frame = NSRect(
+            x: SidebarRowMetrics.leading, y: (middle - state / 2).rounded(), width: state, height: state)
+        let side = Self.dotSide()
+        dot.frame = NSRect(
+            x: SidebarRowMetrics.leading + ((state - side) / 2).rounded(), y: (middle - side / 2).rounded(),
+            width: side, height: side)
+        y += titleHeight + SidebarRowMetrics.gap
+
+        if let said, !news.isHidden {
+            let newsHeight = SidebarRowMetrics.newsHeight(said, width: columnWidth)
+            news.frame = NSRect(x: columnX, y: y, width: columnWidth, height: newsHeight)
+            y += newsHeight + SidebarRowMetrics.gap
+        }
+
+        let detailHeight = SidebarRowMetrics.detailHeight()
+        let ageSize = measured.age
+        let ageX = width - SidebarRowMetrics.trailing - ageSize.width
+        let actionsSize = actions.isHidden ? .zero : actions.fittingSize
+        actions.frame = NSRect(
+            x: width - 2 - actionsSize.width, y: (y + (detailHeight - actionsSize.height) / 2).rounded(),
+            width: actionsSize.width, height: actionsSize.height)
+        let end = actions.isHidden ? ageX - 6 : actions.frame.minX - 4
+        let room = max(0, end - columnX)
+        let fit = fitDetail(in: room)
+        detail.frame = NSRect(x: columnX, y: y, width: min(fit.width, room), height: detailHeight)
+        age.frame = NSRect(
+            x: ageX, y: (y + fit.baseline - measured.ageBaseline).rounded(), width: ageSize.width,
+            height: ageSize.height)
     }
 
     /// Draws the longest saying of the last line that fits between the title's edge and the age
     /// or the verbs, whichever is standing there.
-    private func fitDetail() {
-        guard let longest = detailFits.first, let shortest = detailFits.last else { return }
-        let end = actions.isHidden ? age.frame.minX - 6 : actions.frame.minX - 4
-        let room = end - column.frame.minX
-        guard room > 0 else { return }
-        let pick = detailFits.first { ceil($0.size().width) <= room } ?? shortest
+    @discardableResult
+    private func fitDetail(in room: CGFloat) -> (width: CGFloat, baseline: CGFloat) {
+        guard let longest = detailFits.first, detailFits.count == measured.details.count,
+            let last = measured.details.last
+        else { return (0, 0) }
+        let index = measured.details.firstIndex { $0.width <= room } ?? measured.details.count - 1
+        let pick = detailFits[index]
         if detail.attributedStringValue != pick {
             detail.attributedStringValue = pick
         }
         detail.toolTip = pick == longest ? nil : longest.string
+        return index < measured.details.count ? measured.details[index] : last
     }
 
     /// Every length the last line can be said in, longest first: who, where and with what; then
