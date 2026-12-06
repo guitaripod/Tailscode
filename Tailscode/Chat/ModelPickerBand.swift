@@ -35,15 +35,6 @@ final class FixedWidthView: UIView {
     override var intrinsicContentSize: CGSize { size }
 }
 
-/// Holds the band so that, lifted by a scroll, it is cut off at the edge of the bars rather than
-/// drawn through them, and lets every touch it does not cover reach the list underneath.
-final class ClippingBand: UIView {
-    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        let hit = super.hitTest(point, with: event)
-        return hit === self ? nil : hit
-    }
-}
-
 /// The stack above the list, which tells its owner when it changes size.
 final class BandView: UIStackView {
     var onResize: (() -> Void)?
@@ -97,6 +88,12 @@ final class ChipStripView: UIScrollView {
     /// A long press, or the context menu, on a chip: the card that explains it.
     var onInfo: ((Int) -> Void)?
     private let row = UIStackView()
+    /// As wide as its chips and no wider, for a strip that shares its line with another.
+    private(set) lazy var hugsChips: NSLayoutConstraint = {
+        let width = widthAnchor.constraint(equalTo: row.widthAnchor, constant: 2 * Theme.Spacing.l)
+        width.priority = .defaultHigh
+        return width
+    }()
 
     init() {
         super.init(frame: .zero)

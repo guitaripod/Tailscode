@@ -7,6 +7,15 @@ extension ModelPickerViewController {
 
         func tourDoor(_ index: Int) { pickDoor(index) }
 
+        /// Scrolls the list as a finger would, band and all, so a photograph shows where it went.
+        func tourScroll(_ distance: CGFloat) {
+            let from = collectionView.contentOffset.y
+            collectionView.contentOffset.y = from + distance
+            bandLift = min(max(bandLift + distance, 0), bandHeight + Theme.Spacing.xs)
+            bandLastOffset = collectionView.contentOffset.y
+            placeBand()
+        }
+
         /// Scrolls the first agent's section to the top, so a photograph of the chooser shows the
         /// agents a machine hosts beside its own models.
         func tourAgentSection() {

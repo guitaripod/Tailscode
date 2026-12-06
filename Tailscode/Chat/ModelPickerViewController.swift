@@ -61,7 +61,12 @@ final class ModelPickerViewController: UIViewController {
     let doorStrip = ChipStripView()
     let consequence = UILabel()
     let above = BandView()
-    let aboveClip = ClippingBand()
+    let strips = UIStackView()
+    var stripsSideBySide: [NSLayoutConstraint] = []
+    var bandHeight: CGFloat = 0
+    var bandLift: CGFloat = 0
+    var bandLastOffset: CGFloat = 0
+    let bandMask = CALayer()
     private var didScrollToSelected = false
     var sectionIDs: [String] = []
     var rowsByID: [String: ModelChooserRow] = [:]
@@ -114,11 +119,13 @@ final class ModelPickerViewController: UIViewController {
         configureCollectionView()
         configureMachines()
         applySnapshot()
-        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
+        registerForTraitChanges([
+            UITraitPreferredContentSizeCategory.self, UITraitVerticalSizeClass.self,
+        ]) {
             (picker: ModelPickerViewController, _) in
+            picker.arrangeBand()
             picker.syncMachines()
             picker.applySnapshot(keepingScroll: true)
-            picker.scrollBand()
         }
     }
 

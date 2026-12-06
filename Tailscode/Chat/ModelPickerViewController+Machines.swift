@@ -10,7 +10,6 @@ extension ModelPickerViewController {
         above.axis = .vertical
         above.backgroundColor = Theme.Color.groupedBackground
         above.spacing = Theme.Spacing.xs
-        above.translatesAutoresizingMaskIntoConstraints = false
         above.onResize = { [weak self] in self?.fitBand() }
         machineStrip.onPick = { [weak self] index in self?.pickMachine(index) }
         doorStrip.onPick = { [weak self] index in self?.pickDoor(index) }
@@ -43,22 +42,20 @@ extension ModelPickerViewController {
             }
             above.addArrangedSubview(effortStrip)
         }
-        above.addArrangedSubview(machineStrip)
-        above.addArrangedSubview(doorStrip)
+        strips.addArrangedSubview(machineStrip)
+        strips.addArrangedSubview(doorStrip)
+        stripsSideBySide = [
+            machineStrip.hugsChips,
+            machineStrip.widthAnchor.constraint(lessThanOrEqualTo: strips.widthAnchor, multiplier: 0.45),
+        ]
+        above.addArrangedSubview(strips)
         above.addArrangedSubview(line)
-        aboveClip.clipsToBounds = true
-        aboveClip.translatesAutoresizingMaskIntoConstraints = false
-        aboveClip.addSubview(above)
-        view.addSubview(aboveClip)
-        NSLayoutConstraint.activate([
-            aboveClip.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            aboveClip.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            aboveClip.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            aboveClip.bottomAnchor.constraint(equalTo: above.bottomAnchor),
-            above.topAnchor.constraint(equalTo: aboveClip.topAnchor),
-            above.leadingAnchor.constraint(equalTo: aboveClip.leadingAnchor),
-            above.trailingAnchor.constraint(equalTo: aboveClip.trailingAnchor),
-        ])
+        above.translatesAutoresizingMaskIntoConstraints = true
+        above.layer.zPosition = 1000
+        bandMask.backgroundColor = UIColor.black.cgColor
+        above.layer.mask = bandMask
+        collectionView.addSubview(above)
+        arrangeBand()
         syncMachines()
     }
 
@@ -148,40 +145,98 @@ extension ModelPickerViewController {
         pickMachine(index)
     }
 
+    /// Where the screen is short — a phone on its side — the two strips share one line, machines
+    /// first and only as wide as their chips, and the effort card lays itself flat.
+    func arrangeBand() {
+        let flat = traitCollection.verticalSizeClass == .compact
+        strips.axis = flat ? .horizontal : .vertical
+        strips.spacing = flat ? 0 : Theme.Spacing.xs
+        if flat {
+            NSLayoutConstraint.activate(stripsSideBySide)
+        } else {
+            NSLayoutConstraint.deactivate(stripsSideBySide)
+        }
+        effortStrip.isFlat = flat
+    }
+
     /// The band above the list is real chrome of a height nobody here knows ahead — the effort card,
     /// two strips of chips and a sentence that wraps — so the list leaves room for what it measured
     /// *now*, and again whenever the band changes size: a tab that turns a line on used to leave
     /// the list one line short, with the sentence drawn over the first heading.
     func fitBand() {
         guard isViewLoaded else { return }
-        let height =
-            above.isHidden
-            ? 0
-            : above.systemLayoutSizeFitting(
-                CGSize(width: view.bounds.width, height: UIView.layoutFittingCompressedSize.height),
+        let showing = !(machineStrip.isHidden && doorStrip.isHidden && effortStrip.isHidden)
+        above.isHidden = !showing
+        let width = bandFrameWidth
+        bandHeight =
+            showing
+            ? above.systemLayoutSizeFitting(
+                CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
                 withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel
             ).height
-        let inset =
-            machineStrip.isHidden && doorStrip.isHidden && effortStrip.isHidden
-            ? 0 : height + Theme.Spacing.xs
+            : 0
+        bandLift = min(bandLift, bandHeight + Theme.Spacing.xs)
+        let inset = showing ? bandHeight + Theme.Spacing.xs : 0
         let was = collectionView.contentInset.top
-        defer { scrollBand() }
+        defer { placeBand() }
         guard abs(was - inset) > 0.5 else { return }
         let atTop = collectionView.contentOffset.y <= -collectionView.adjustedContentInset.top + 1
         collectionView.contentInset.top = inset
         collectionView.verticalScrollIndicatorInsets.top = inset
         if atTop { collectionView.contentOffset.y = -collectionView.adjustedContentInset.top }
+        bandLastOffset = collectionView.contentOffset.y
     }
 
-    /// At the accessibility text sizes the band alone would fill the screen, so it stops being
-    /// chrome and becomes the head of the list: it scrolls away with it.
+    private var bandFrameWidth: CGFloat {
+        let safe = collectionView.safeAreaInsets
+        return max(0, collectionView.bounds.width - safe.left - safe.right)
+    }
+
+    /// The band lives in the list, so a finger anywhere on it scrolls the list — on a phone on its
+    /// side it is most of the sheet, and chrome that swallowed the drag left nothing to scroll by.
+    /// It goes up with the list and comes back on the first move down, the way a browser's bars do.
     func scrollBand() {
-        guard isViewLoaded, traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-        else {
-            above.transform = .identity
-            return
+        guard isViewLoaded else { return }
+        let ceiling = max(
+            -collectionView.adjustedContentInset.top,
+            collectionView.contentSize.height + collectionView.adjustedContentInset.bottom
+                - collectionView.bounds.height)
+        let offset = min(collectionView.contentOffset.y, ceiling)
+        if collectionView.isTracking || collectionView.isDecelerating {
+            bandLift = min(max(bandLift + offset - bandLastOffset, 0), bandHeight + Theme.Spacing.xs)
         }
-        let lift = max(0, collectionView.contentOffset.y + collectionView.adjustedContentInset.top)
-        above.transform = CGAffineTransform(translationX: 0, y: -lift)
+        bandLastOffset = offset
+        placeBand()
+    }
+
+    /// A band left half way when the finger lets go finishes the way it was going.
+    func settleBand() {
+        let full = bandHeight + Theme.Spacing.xs
+        guard bandLift > 0.5, bandLift < full - 0.5 else { return }
+        let target: CGFloat = bandLift > full / 2 ? full : 0
+        UIView.animate(withDuration: 0.22, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
+            self.bandLift = target
+            self.placeBand()
+        }
+    }
+
+    /// Under the bars while shown, lifted by how far the list has pushed it, and never lower than
+    /// its own place at the head of the list, so a pull past the top carries it down with the rows.
+    /// What has gone up behind the bars is cut off at their edge rather than drawn through them.
+    func placeBand() {
+        guard isViewLoaded, above.superview === collectionView else { return }
+        let bars = collectionView.adjustedContentInset.top - collectionView.contentInset.top
+        let top = collectionView.contentOffset.y + bars
+        let y = max(top - bandLift, -collectionView.contentInset.top)
+        above.frame = CGRect(
+            x: collectionView.safeAreaInsets.left, y: y, width: bandFrameWidth, height: bandHeight)
+        let hidden = min(max(top - y, 0), bandHeight)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        bandMask.frame = CGRect(
+            x: 0, y: hidden, width: bandFrameWidth, height: bandHeight - hidden)
+        CATransaction.commit()
+        above.isUserInteractionEnabled = hidden < bandHeight - 0.5
+        if collectionView.subviews.last !== above { collectionView.bringSubviewToFront(above) }
     }
 }

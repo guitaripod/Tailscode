@@ -500,6 +500,14 @@ final class ChatViewController: UIViewController {
                     let delay = ProcessInfo.processInfo.environment["TAILSCODE_MODELS_DELAY"]
                         .flatMap(Double.init) ?? 2
                     try? await Task.sleep(for: .seconds(delay))
+                    if ProcessInfo.processInfo.environment["TAILSCODE_MODELS_LANDSCAPE"] != nil {
+                        self?.view.window?.windowScene?.requestGeometryUpdate(
+                            .iOS(interfaceOrientations: .landscapeRight)
+                        ) { error in
+                            MidgarLog.info("models landscape refused \(error)", category: .ui)
+                        }
+                        try? await Task.sleep(for: .seconds(1.5))
+                    }
                     self?.presentModelPicker()
                     if let model = ProcessInfo.processInfo.environment["TAILSCODE_MODELS_PEEK"] {
                         try? await Task.sleep(for: .seconds(1.5))
@@ -524,6 +532,11 @@ final class ChatViewController: UIViewController {
                     if let query = ProcessInfo.processInfo.environment["TAILSCODE_MODELS_SEARCH"] {
                         try? await Task.sleep(for: .seconds(1))
                         self?.modelPicker?.tourSearch(query)
+                    } else if let distance = ProcessInfo.processInfo.environment[
+                        "TAILSCODE_MODELS_SCROLL"
+                    ].flatMap(Double.init) {
+                        try? await Task.sleep(for: .seconds(1))
+                        self?.modelPicker?.tourScroll(CGFloat(distance))
                     } else if self?.availableModels.contains(where: { $0.agentName != nil }) == true {
                         try? await Task.sleep(for: .seconds(1))
                         self?.modelPicker?.tourAgentSection()

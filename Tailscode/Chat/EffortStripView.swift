@@ -13,6 +13,15 @@ import UIKit
 @MainActor
 final class EffortStripView: UIView {
     var onSet: ((String?) -> Void)?
+    /// Laid flat for a short screen: the sentence beside the name, and each rung's bars beside its
+    /// word on a lower row.
+    var isFlat = false {
+        didSet {
+            guard isFlat != oldValue else { return }
+            arrange()
+            render()
+        }
+    }
 
     private let card = UIView()
     private let dot = UIImageView()
@@ -20,6 +29,11 @@ final class EffortStripView: UIView {
     private let context = UILabel()
     private let segments = UIStackView()
     private let caption = UILabel()
+    private let top = UIStackView()
+    private let column = UIStackView()
+    private let spacer = UIView()
+    private var padding: [NSLayoutConstraint] = []
+    private let sideways = SidewaysOnly()
     private var rungs: [EffortRung] = []
     private var buttons: [UIControl] = []
     private var effort: String?
@@ -54,7 +68,7 @@ final class EffortStripView: UIView {
         context.setContentHuggingPriority(.required, for: .horizontal)
         dot.setContentHuggingPriority(.required, for: .horizontal)
 
-        let top = UIStackView(arrangedSubviews: [dot, heading, UIView(), context])
+        [dot, heading, spacer, context].forEach(top.addArrangedSubview)
         top.axis = .horizontal
         top.alignment = .center
         top.spacing = 7
@@ -62,17 +76,18 @@ final class EffortStripView: UIView {
         segments.axis = .horizontal
         segments.spacing = 4
         segments.distribution = .fillEqually
-        segments.addGestureRecognizer(
-            UIPanGestureRecognizer(target: self, action: #selector(slid(_:))))
+        let slide = UIPanGestureRecognizer(target: self, action: #selector(slid(_:)))
+        slide.delegate = sideways
+        segments.addGestureRecognizer(slide)
 
         caption.font = Theme.Ramp.font(.rowMeta)
         caption.textColor = Theme.Color.secondaryLabel
         caption.adjustsFontForContentSizeCategory = true
         caption.numberOfLines = 0
 
-        let column = UIStackView(arrangedSubviews: [top, segments, caption])
+        caption.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        heading.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
         column.axis = .vertical
-        column.spacing = 10
         column.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(column)
         NSLayoutConstraint.activate([
@@ -80,11 +95,10 @@ final class EffortStripView: UIView {
             card.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Theme.Spacing.xs),
             card.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Theme.Spacing.l),
             card.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Theme.Spacing.l),
-            column.topAnchor.constraint(equalTo: card.topAnchor, constant: 12),
-            column.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -10),
             column.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 10),
             column.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -10),
         ])
+        arrange()
 
         isAccessibilityElement = false
         card.isAccessibilityElement = true
@@ -99,6 +113,27 @@ final class EffortStripView: UIView {
             view.card.layer.borderColor = UIColor.label.withAlphaComponent(0.07).cgColor
             view.render()
         }
+    }
+
+    /// Puts the sentence under the rungs, or beside the name when the card lies flat.
+    private func arrange() {
+        NSLayoutConstraint.deactivate(padding)
+        padding = [
+            column.topAnchor.constraint(equalTo: card.topAnchor, constant: isFlat ? 8 : 12),
+            column.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: isFlat ? -8 : -10),
+        ]
+        NSLayoutConstraint.activate(padding)
+        column.spacing = isFlat ? 6 : 10
+        caption.removeFromSuperview()
+        caption.numberOfLines = isFlat ? 1 : 0
+        if isFlat {
+            top.insertArrangedSubview(caption, at: 2)
+            top.setCustomSpacing(Theme.Spacing.s, after: heading)
+        } else {
+            top.setCustomSpacing(7, after: heading)
+        }
+        column.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        ([top, segments] + (isFlat ? [] : [caption])).forEach(column.addArrangedSubview)
     }
 
     func render(
@@ -140,17 +175,18 @@ final class EffortStripView: UIView {
             label.minimumScaleFactor = 0.7
             label.textAlignment = .center
             let stack = UIStackView(arrangedSubviews: [meter, label])
-            stack.axis = .vertical
+            stack.axis = isFlat ? .horizontal : .vertical
             stack.alignment = .center
-            stack.spacing = 5
+            stack.spacing = isFlat ? 6 : 5
             stack.isUserInteractionEnabled = false
             stack.translatesAutoresizingMaskIntoConstraints = false
             button.addSubview(stack)
             NSLayoutConstraint.activate([
                 stack.centerYAnchor.constraint(equalTo: button.centerYAnchor),
-                stack.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: 2),
-                stack.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -2),
-                button.heightAnchor.constraint(equalToConstant: 50),
+                stack.centerXAnchor.constraint(equalTo: button.centerXAnchor),
+                stack.leadingAnchor.constraint(greaterThanOrEqualTo: button.leadingAnchor, constant: 2),
+                stack.trailingAnchor.constraint(lessThanOrEqualTo: button.trailingAnchor, constant: -2),
+                button.heightAnchor.constraint(equalToConstant: isFlat ? 36 : 50),
             ])
             button.isAccessibilityElement = false
             let level = rung.level
@@ -209,5 +245,15 @@ final class EffortStripView: UIView {
                     ]))
         }
         return text
+    }
+}
+
+/// Lets a pan begin only when it moves more sideways than up or down, so a drag up or down over a
+/// row of rungs belongs to the list the row sits in.
+final class SidewaysOnly: NSObject, UIGestureRecognizerDelegate {
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return true }
+        let velocity = pan.velocity(in: pan.view)
+        return abs(velocity.x) > abs(velocity.y)
     }
 }

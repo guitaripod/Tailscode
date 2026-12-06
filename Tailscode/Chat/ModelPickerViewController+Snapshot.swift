@@ -181,6 +181,12 @@ extension ModelPickerViewController {
 extension ModelPickerViewController: UICollectionViewDelegate {
     func scrollViewDidScroll(_ scrollView: UIScrollView) { scrollBand() }
 
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if !decelerate { settleBand() }
+    }
+
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { settleBand() }
+
     func collectionView(
         _ collectionView: UICollectionView, contextMenuConfigurationForItemAt indexPath: IndexPath,
         point: CGPoint
