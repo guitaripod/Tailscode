@@ -193,7 +193,7 @@ cmd_rec_start() {
     rm -f "$take"
     "${HARNESS_ENV[@]}" ffmpeg -hide_banner -loglevel warning -y \
         -f x11grab -framerate "$FPS" -video_size "${WIDTH}x${HEIGHT}" \
-        -draw_mouse 1 -thread_queue_size 1024 -i "$FILM_DISPLAY" \
+        -draw_mouse 1 -i "$FILM_DISPLAY" \
         -c:v libx264 -preset ultrafast -qp 0 -pix_fmt bgr0 -g 120 \
         "$take" >"$STATE/ffmpeg.log" 2>&1 &
     echo $! >"$STATE/ffmpeg.pid"
