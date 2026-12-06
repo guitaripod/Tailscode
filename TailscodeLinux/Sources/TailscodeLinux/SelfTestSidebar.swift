@@ -1,5 +1,6 @@
 import CAdw
 import CGtkShim
+import CodingAgentKit
 import Foundation
 import TailscodeCore
 
@@ -59,6 +60,72 @@ extension SelfTest {
         try expect(gtk_widget_has_css_class(button, "row-focused") != 0, "a placed row takes the accent")
         SidebarRow.setFocused(holder, false)
         try expect(gtk_widget_has_css_class(button, "row-focused") == 0, "and gives it back")
+        checks += try checkRowFit()
+        return checks
+    }
+
+    /// A chat row narrowed a point at a time gives up whole facts in the one order every client
+    /// gives them up — the model before the machine and the agent, those before the project — and
+    /// takes each back as it widens, while the title, the age and a pin never go.
+    static func checkRowFit() throws -> Int {
+        var checks = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            guard condition else { throw SelfTestFailure("sidebar row fit: \(label)") }
+            checks += 1
+        }
+        let entry = SessionEntry(
+            profileID: "fit", profileName: "workshop", host: "workshop", backendType: .claudeCode,
+            session: AgentSession(
+                id: "fit", agentType: .claudeCode, title: "Fit the chat row to a narrow list",
+                directory: "/home/demo/dev/acme-api", createdAt: Date(timeIntervalSinceNow: -7200),
+                updatedAt: Date(timeIntervalSinceNow: -600), isActive: false, model: "claude-opus-5",
+                reasoningEffort: "xhigh"))
+        let model = SessionRowModel(
+            entry: entry, unreachable: false, unread: false, saved: true, pinned: true, presence: .unobserved,
+            observedAt: nil)
+        let vocabulary = ChatListVocabulary.full
+        let face = SidebarRow.face(
+            model, focused: false, marked: false, vocabulary: vocabulary, section: nil, news: nil, preset: .standard)
+        let row = SidebarRow.make(
+            model, focused: false, vocabulary: vocabulary, preset: .standard, onOpen: {}, onMenu: { _, _, _ in })
+        let window = gtk_window_new()!
+        gtk_window_set_child(ptr(window), row)
+        defer { gtk_window_destroy(ptr(window)) }
+        func shown(_ name: String) -> Bool {
+            Gtk.descendant(of: row, named: name).map { gtk_widget_get_visible($0) != 0 } ?? false
+        }
+        let parts = [
+            SidebarRow.Words.chip, SidebarRow.Words.origin, SidebarRow.Words.project,
+            SidebarRow.Words.mark(.saved),
+        ]
+        var lastShown: [String: Bool] = [:]
+        var goneAt: [String: Double] = [:]
+        for width in stride(from: 900.0, through: 80, by: -10) {
+            SidebarRow.fit(row, plan: face.plan, listWidth: width)
+            try expect(shown(SidebarRow.Words.title), "the title stays at \(Int(width))")
+            try expect(shown(SidebarRow.Words.age), "the age stays at \(Int(width))")
+            try expect(shown(SidebarRow.Words.mark(.pinned)), "the pin stays at \(Int(width))")
+            for part in parts {
+                let now = shown(part)
+                if let before = lastShown[part], !before {
+                    try expect(!now, "\(part) does not come back as the list narrows (\(Int(width)))")
+                }
+                if !now, goneAt[part] == nil { goneAt[part] = width }
+                lastShown[part] = now
+            }
+        }
+        try expect(goneAt[SidebarRow.Words.chip] != nil, "a narrow list gives up the model")
+        try expect(goneAt[SidebarRow.Words.project] != nil, "the narrowest gives up the project")
+        try expect(
+            (goneAt[SidebarRow.Words.chip] ?? 0) >= (goneAt[SidebarRow.Words.origin] ?? 0),
+            "the model goes before the machine and the agent")
+        try expect(
+            (goneAt[SidebarRow.Words.origin] ?? 0) >= (goneAt[SidebarRow.Words.project] ?? 0),
+            "the machine and the agent go before the project")
+        SidebarRow.fit(row, plan: face.plan, listWidth: 900)
+        for part in parts {
+            try expect(shown(part), "\(part) comes back at full width")
+        }
         return checks
     }
 }

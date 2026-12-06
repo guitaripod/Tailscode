@@ -207,10 +207,11 @@ enum SidebarRow {
     ///
     /// - Parameter section: the heading the row sits under, whose mark it need not wear again.
     /// - Parameter news: what the row has to say, decided by the list that holds it.
+    /// - Parameter preset: how much the row says, the list's one choice.
     static func make(
         _ model: SessionRowModel, focused: Bool, marked: Bool = false,
         vocabulary: ChatListVocabulary = .full, section: SessionSection? = nil,
-        news: ChatRowNews? = nil,
+        news: ChatRowNews? = nil, preset: ChatRowPreset = ChatListSettingsStore.current.preset,
         onOpen: @escaping @Sendable () -> Void,
         onMark: @escaping @Sendable (Bool) -> Void = { _ in },
         onAgents: (@Sendable () -> Void)? = nil,
@@ -221,7 +222,9 @@ enum SidebarRow {
         Gtk.addClass(button, "session-row")
         if focused { Gtk.addClass(button, "row-focused") }
         if marked { Gtk.addClass(button, "row-marked") }
-        if model.state == .offline { Gtk.addClass(button, "row-away") }
+        let plan = SessionRowPlan.eligible(
+            model, preset: preset, vocabulary: vocabulary, section: section, news: news,
+            chip: ModelBadge.chip(for: model.entry))
 
         let glyph = stateMark(model)
         gtk_widget_set_valign(glyph, GTK_ALIGN_START)
@@ -229,16 +232,26 @@ enum SidebarRow {
 
         let titleRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
         let title = Gtk.label(model.title, css: titleClass(model.emphasis), selectable: false)
+        gtk_widget_set_name(title, Words.title)
         gtk_box_append(ptr(titleRow), title)
-        let marks = model.titleMarks(under: section)
-        for mark in marks { gtk_box_append(ptr(titleRow), flag(mark)) }
-        if model.entry.session.expertID != nil { gtk_box_append(ptr(titleRow), masterFlag(model.entry)) }
+        let marks = plan.marks
+        for mark in marks {
+            let flag = flag(mark)
+            gtk_widget_set_name(flag, Words.mark(mark))
+            gtk_box_append(ptr(titleRow), flag)
+        }
+        if plan.master {
+            let flag = masterFlag(model.entry)
+            gtk_widget_set_name(flag, Words.master)
+            gtk_box_append(ptr(titleRow), flag)
+        }
 
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
+        gtk_widget_set_name(column, Words.column)
         gtk_box_append(ptr(column), titleRow)
-        if let news { gtk_box_append(ptr(column), newsLine(news)) }
+        if let news { gtk_box_append(ptr(column), newsLine(news, preset: preset)) }
         gtk_box_append(
-            ptr(column), detailRow(model, vocabulary: vocabulary, onAgents: onAgents))
+            ptr(column), detailRow(model, plan: plan, onAgents: onAgents))
         gtk_widget_set_hexpand(column, 1)
 
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
@@ -247,7 +260,7 @@ enum SidebarRow {
         gtk_box_append(ptr(row), column)
         gtk_button_set_child(ptr(button), row)
         gtk_widget_set_name(button, Words.button)
-        tailscode_set_accessible_label(button, spoken(model, news: news, marks: marks))
+        tailscode_set_accessible_label(button, spoken(model, plan: plan, news: news))
 
         Gtk.connect(UnsafeMutableRawPointer(button), "clicked", onOpen)
         let buttonBits = UInt(bitPattern: button)
@@ -322,15 +335,15 @@ enum SidebarRow {
         case .working: return "news-live"
         case .failed: return "news-fail"
         case .said: return "news-said"
-        case .away, .settled: return "news-quiet"
+        case .away: return "news-quiet"
         }
     }
 
     /// The line of news under the title. A quoted answer and a question may take two lines; a
     /// status that is rewritten while the turn runs stays on one and is cut at its end, so a step
     /// that changes never changes the height of the row it is on.
-    private static func newsLine(_ news: ChatRowNews) -> UnsafeMutablePointer<GtkWidget> {
-        let lines = ChatRowInk.newsLines(news.voice, roomy: false)
+    private static func newsLine(_ news: ChatRowNews, preset: ChatRowPreset) -> UnsafeMutablePointer<GtkWidget> {
+        let lines = ChatRowInk.newsLines(news.voice, preset: preset, largeType: false)
         let words = [news.lead, news.object].compactMap { $0 }.filter { !$0.isEmpty }
         let label: UnsafeMutablePointer<GtkWidget>
         if let object = news.object, !object.isEmpty {
@@ -358,13 +371,12 @@ enum SidebarRow {
         let column: ChatRowInk.ColumnMark
         let title: String
         let emphasis: ChatRowInk.Emphasis
-        let marks: [ChatRowInk.TitleMark]
         let expert: String?
         let news: ChatRowNews.Voice?
         let newsObject: Bool
-        let project: String?
-        let origin: String?
-        let chip: ModelChip?
+        /// What the row may say before its width is known, without the moving words: the news
+        /// and the age are set in place, and the width is fitted in place.
+        let plan: SessionRowPlan
         let agents: String?
         let focused: Bool
         let marked: Bool
@@ -372,33 +384,47 @@ enum SidebarRow {
 
     static func face(
         _ model: SessionRowModel, focused: Bool, marked: Bool, vocabulary: ChatListVocabulary,
-        section: SessionSection?, news: ChatRowNews?
+        section: SessionSection?, news: ChatRowNews?,
+        preset: ChatRowPreset = ChatListSettingsStore.current.preset
     ) -> Face {
-        let facets = model.facets(vocabulary)
+        let full = SessionRowPlan.eligible(
+            model, preset: preset, vocabulary: vocabulary, section: section, news: nil,
+            chip: ModelBadge.chip(for: model.entry))
+        let plan = SessionRowPlan(
+            preset: full.preset, marks: full.marks, master: full.master, news: nil, project: full.project,
+            server: full.server, agent: full.agent, chip: full.chip, age: "")
         let count = model.entry.session.activeAgents ?? 0
         return Face(
             state: model.state, column: model.columnMark, title: model.title, emphasis: model.emphasis,
-            marks: model.titleMarks(under: section), expert: model.entry.session.expertID,
-            news: news?.voice, newsObject: !(news?.object ?? "").isEmpty, project: facets.project,
-            origin: facets.origin, chip: ModelBadge.chip(for: model.entry),
+            expert: model.entry.session.expertID, news: news?.voice,
+            newsObject: !(news?.object ?? "").isEmpty, plan: plan,
             agents: count > 0 && (model.state == .live || model.state == .awaitingApproval)
                 ? AgentsReading.agentsWords(count) : nil,
             focused: focused, marked: marked)
     }
 
-    /// The names the moving parts of a row answer to, so a patch can find them again.
+    /// The names the moving parts of a row answer to, so a patch or a fit can find them again.
     enum Words {
         static let button = "row-open"
         static let news = "row-news-words"
         static let age = "row-age-words"
+        static let column = "row-column"
+        static let title = "row-title-words"
+        static let master = "row-master-mark"
+        static let project = "row-project-words"
+        static let origin = "row-origin-words"
+        static let chip = "row-model-words"
+        static let agents = "row-agents-chip"
+
+        static func mark(_ mark: ChatRowInk.TitleMark) -> String { "row-mark-\(mark)" }
     }
 
     /// Sets the words of a row whose face has not changed: the news line, its tooltip, the age and
     /// what the row is called aloud. Says false when a part it needs is not where it was left, and
     /// the caller builds the row instead.
     static func patchWords(
-        _ holder: UnsafeMutablePointer<GtkWidget>, model: SessionRowModel,
-        vocabulary: ChatListVocabulary, section: SessionSection?, news: ChatRowNews?
+        _ holder: UnsafeMutablePointer<GtkWidget>, model: SessionRowModel, plan: SessionRowPlan,
+        news: ChatRowNews?
     ) -> Bool {
         guard let button = Gtk.descendant(of: holder, named: Words.button),
             let age = Gtk.descendant(of: holder, named: Words.age)
@@ -415,23 +441,101 @@ enum SidebarRow {
             }
             Tip.set(label, words.joined(separator: " "))
         }
-        gtk_label_set_text(op(age), model.facets(vocabulary).age)
-        tailscode_set_accessible_label(
-            button, spoken(model, news: news, marks: model.titleMarks(under: section)))
+        gtk_label_set_text(op(age), model.age)
+        tailscode_set_accessible_label(button, spoken(model, plan: plan, news: news))
         return true
     }
 
-    /// What the row is called aloud: its name, what it is doing, what it has to say, and whether
-    /// it is unread, in the order a person would say them.
-    static func spoken(
-        _ model: SessionRowModel, news: ChatRowNews?, marks: [ChatRowInk.TitleMark]
-    ) -> String {
-        var parts = [model.title]
-        if let state = model.state.activity?.spoken { parts.append(state) }
-        if let news, news.spoken != model.state.activity?.spoken { parts.append(news.spoken) }
-        if model.unread { parts.append(Localized.text("Unread")) }
-        parts.append(contentsOf: marks.map(\.spoken))
-        return parts.joined(separator: ", ")
+    /// What the row is called aloud (``SessionRowSpoken``), with the news the list decided for it:
+    /// a face's plan leaves the news out so a new step does not count as a new face.
+    static func spoken(_ model: SessionRowModel, plan: SessionRowPlan, news: ChatRowNews?) -> String {
+        let master = plan.master ? MasterDesk.shared.master(for: model.entry)?.master.name : nil
+        var said = SessionRowSpoken(row: model, plan: plan, master: master)
+        said.news = news?.spoken
+        return said.sentence()
+    }
+
+    /// Fits a chat row to the width its list gives it, the way every client does
+    /// (``SessionRowPlan/fitted(contentWidth:largeType:measure:)``): a narrow list gives up whole
+    /// facts in one order — the master's mark, the bookmark, the schedule, the effort, the model, the
+    /// agent, the machine — before the project is cut, rather than the ends of every word. Every
+    /// part is shown before it is measured, so a part a narrower width hid is counted again.
+    static func fit(_ holder: UnsafeMutablePointer<GtkWidget>, plan: SessionRowPlan, listWidth: Double) {
+        guard listWidth > 0, let column = Gtk.descendant(of: holder, named: Words.column),
+            let title = Gtk.descendant(of: holder, named: Words.title),
+            let age = Gtk.descendant(of: holder, named: Words.age)
+        else { return }
+        let marks = plan.marks.compactMap { mark in
+            Gtk.descendant(of: holder, named: Words.mark(mark)).map { (mark, $0) }
+        }
+        let master = plan.master ? Gtk.descendant(of: holder, named: Words.master) : nil
+        let project = Gtk.descendant(of: holder, named: Words.project)
+        let origin = Gtk.descendant(of: holder, named: Words.origin)
+        let chip = Gtk.descendant(of: holder, named: Words.chip)
+        let agents = Gtk.descendant(of: holder, named: Words.agents)
+        for (_, widget) in marks { gtk_widget_set_visible(widget, 1) }
+        if let master { gtk_widget_set_visible(master, 1) }
+        if let project { gtk_widget_set_visible(project, 1) }
+
+        let chrome = natural(holder) - natural(column)
+        let gap = 6.0
+        var markWidth: [ChatRowInk.TitleMark: Double] = [:]
+        for (mark, widget) in marks { markWidth[mark] = natural(widget) + gap }
+        let masterWidth = master.map { natural($0) + gap } ?? 0
+        let projectWidth = project.map(natural) ?? 0
+        let agentsWidth = agents.map { natural($0) + gap } ?? 0
+        let measure = SessionRowPlan.Measure(
+            title: natural(title),
+            marks: { line in
+                line.marks.reduce(0) { $0 + (markWidth[$1] ?? 0) } + (line.master ? masterWidth : 0)
+            },
+            meta: { line in
+                var parts: [Double] = []
+                if line.project != nil { parts.append(projectWidth) }
+                if let words = line.origin, let origin {
+                    parts.append(textWidth(origin, text: line.project == nil ? words : "· \(words)"))
+                }
+                if let shown = line.chip, let chip {
+                    parts.append(textWidth(chip, markup: modelMarkup(shown, effort: line.saysEffort)))
+                }
+                return parts.reduce(0, +) + gap * Double(max(0, parts.count - 1))
+            },
+            age: natural(age) + gap * 2 + agentsWidth,
+            projectFloor: project.map { textWidth($0, text: "Abc…") } ?? 0)
+        let fitted = plan.fitted(contentWidth: listWidth - chrome, largeType: false, measure: measure)
+
+        for (mark, widget) in marks { gtk_widget_set_visible(widget, fitted.title.marks.contains(mark) ? 1 : 0) }
+        if let master { gtk_widget_set_visible(master, fitted.title.master ? 1 : 0) }
+        if let project { gtk_widget_set_visible(project, fitted.meta.project == nil ? 0 : 1) }
+        if let origin {
+            let words = fitted.meta.origin
+            gtk_label_set_text(op(origin), words.map { fitted.meta.project == nil ? $0 : "· \($0)" } ?? "")
+            gtk_widget_set_visible(origin, words == nil ? 0 : 1)
+        }
+        if let chip {
+            if let shown = fitted.meta.chip {
+                gtk_label_set_markup(op(chip), modelMarkup(shown, effort: fitted.meta.saysEffort))
+            }
+            gtk_widget_set_visible(chip, fitted.meta.chip == nil ? 0 : 1)
+        }
+    }
+
+    private static func natural(_ widget: UnsafeMutablePointer<GtkWidget>) -> Double {
+        var natural: Int32 = 0
+        gtk_widget_measure(widget, GTK_ORIENTATION_HORIZONTAL, -1, nil, &natural, nil, nil)
+        return Double(natural)
+    }
+
+    /// What some words would take in a widget's own face, whether or not the widget shows them.
+    private static func textWidth(
+        _ widget: UnsafeMutablePointer<GtkWidget>, text: String? = nil, markup: String? = nil
+    ) -> Double {
+        guard let layout = gtk_widget_create_pango_layout(widget, text) else { return 0 }
+        defer { g_object_unref(UnsafeMutableRawPointer(layout)) }
+        if let markup { pango_layout_set_markup(layout, markup, -1) }
+        var width: Int32 = 0
+        pango_layout_get_pixel_size(layout, &width, nil)
+        return Double(width)
     }
 
     /// Several conversations held in one window, drawn as the one row they are. The names are the
@@ -601,30 +705,36 @@ enum SidebarRow {
     /// column down the list — a staleness that has to be found at the end of a sentence of varying
     /// length is a fact nobody reads.
     private static func detailRow(
-        _ model: SessionRowModel, vocabulary: ChatListVocabulary,
+        _ model: SessionRowModel, plan: SessionRowPlan,
         onAgents: (@Sendable () -> Void)?
     ) -> UnsafeMutablePointer<GtkWidget> {
         let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
-        let facets = model.facets(vocabulary)
-        if let project = facets.project {
-            gtk_box_append(ptr(line), Gtk.label(project, css: "row-project", selectable: false))
+        let meta = plan.metaLadder[0]
+        if let project = meta.project {
+            let label = Gtk.label(project, css: "row-project", selectable: false)
+            gtk_widget_set_name(label, Words.project)
+            gtk_box_append(ptr(line), label)
         }
-        if let origin = facets.origin {
-            let text = facets.project == nil ? origin : "· \(origin)"
-            gtk_box_append(ptr(line), Gtk.label(text, css: "row-detail", selectable: false))
+        if let origin = meta.origin {
+            let text = meta.project == nil ? origin : "· \(origin)"
+            let label = Gtk.label(text, css: "row-detail", selectable: false)
+            gtk_widget_set_name(label, Words.origin)
+            gtk_box_append(ptr(line), label)
         }
-        if let chip = ModelBadge.chip(for: model.entry) {
+        if let chip = meta.chip {
             let label = modelLabel(chip)
+            gtk_widget_set_name(label, Words.chip)
             if model.emphasis == .receded { Gtk.addClass(label, "row-model-read") }
             gtk_box_append(ptr(line), label)
         }
         if let agents = onAgents.flatMap({ agentsChip(model, onOpen: $0) }) {
+            gtk_widget_set_name(agents, Words.agents)
             gtk_box_append(ptr(line), agents)
         }
         let spacer = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         gtk_widget_set_hexpand(spacer, 1)
         gtk_box_append(ptr(line), spacer)
-        let age = Gtk.label(facets.age, css: "row-age", selectable: false)
+        let age = Gtk.label(plan.age, css: "row-age", selectable: false)
         gtk_widget_set_name(age, Words.age)
         gtk_label_set_ellipsize(op(age), PANGO_ELLIPSIZE_NONE)
         gtk_label_set_xalign(op(age), 1)
@@ -680,11 +790,19 @@ enum SidebarRow {
     /// set letter by letter from the shared rainbow — the same stops the aura runs — held to the
     /// canvas's own contrast floor.
     static func modelLabel(_ chip: ModelChip) -> UnsafeMutablePointer<GtkWidget> {
+        let label = Gtk.markupLabel(modelMarkup(chip, effort: true), css: "row-model", wrap: false)
+        gtk_label_set_ellipsize(op(label), PANGO_ELLIPSIZE_END)
+        gtk_label_set_selectable(op(label), 0)
+        return label
+    }
+
+    /// The model's words in its family's hue, with the effort in its heat when `effort` asks.
+    static func modelMarkup(_ chip: ModelChip, effort saysEffort: Bool) -> String {
         let palette = MatrixTheme.palette
         let family = ModelTint.identityHex(family: chip.family, name: chip.name, in: palette)
         var markup =
             "<span foreground=\"\(family)\" weight=\"600\">\(PangoMarkdown.escape(chip.name))</span>"
-        if let effort = chip.effort {
+        if saysEffort, let effort = chip.effort {
             markup += " "
             if chip.isUltracode {
                 let colors = ModelTint.rainbow(letters: effort.count, onCanvas: palette.canvas)
@@ -697,9 +815,6 @@ enum SidebarRow {
                     "<span foreground=\"\(heat)\" weight=\"600\">\(PangoMarkdown.escape(effort))</span>"
             }
         }
-        let label = Gtk.markupLabel(markup, css: "row-model", wrap: false)
-        gtk_label_set_ellipsize(op(label), PANGO_ELLIPSIZE_END)
-        gtk_label_set_selectable(op(label), 0)
-        return label
+        return markup
     }
 }

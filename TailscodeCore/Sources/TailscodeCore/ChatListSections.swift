@@ -14,11 +14,14 @@ public enum RecentBucket: Hashable, Sendable {
     case month
     case named(year: Int, month: Int)
     case year(Int)
+    /// All of RECENT under its one heading, for a person who turned the landmarks off.
+    case undivided
 
     /// Where the bucket sorts, newest first. A chat stamped into this device's future is two clocks
     /// disagreeing and reads as today.
     public var rank: Int {
         switch self {
+        case .undivided: return 0
         case .today: return 0
         case .yesterday: return 1
         case .week: return 2
@@ -119,6 +122,7 @@ public enum RecentBucket: Hashable, Sendable {
             guard names.indices.contains(month - 1) else { return "\(month)" }
             return names[month - 1].uppercased(with: locale)
         case .year(let year): return String(year)
+        case .undivided: return SessionSection.recent.title
         }
     }
 }
@@ -168,6 +172,7 @@ public enum ChatListSection: Hashable, Sendable {
         case .recent(.month): return "month"
         case .recent(.named(let year, let month)): return "\(year)-\(month)"
         case .recent(.year(let year)): return "\(year)"
+        case .recent(.undivided): return "recent"
         }
     }
 }
@@ -219,16 +224,47 @@ public struct SectionHeading: Equatable, Sendable {
     }
 }
 
+/// Which way RECENT runs.
+public enum ChatRecentOrder: String, CaseIterable, Codable, Sendable {
+    case newestFirst
+    case oldestFirst
+
+    public var title: String {
+        switch self {
+        case .newestFirst: return Localized.text("Newest first")
+        case .oldestFirst: return Localized.text("Oldest first")
+        }
+    }
+}
+
+/// How the full list files what is not waiting, working, pinned or saved: newest or oldest first,
+/// under landmarks in time or under one heading.
+public struct ChatListGrouping: Equatable, Sendable {
+    public var recentOrder: ChatRecentOrder
+    public var landmarks: Bool
+
+    public static let standard = ChatListGrouping(recentOrder: .newestFirst, landmarks: true)
+
+    public init(recentOrder: ChatRecentOrder, landmarks: Bool) {
+        self.recentOrder = recentOrder
+        self.landmarks = landmarks
+    }
+}
+
 /// The full chat list in the order it is drawn: `groupIntoSections`, with RECENT filed by when.
 ///
 /// Home's board keeps the five bands and its own limits; this is for a list that holds every chat.
 /// Rows keep the order the listing gave them inside each landmark, which is newest first, so a
-/// chat never moves between two draws unless it moved.
+/// chat never moves between two draws unless it moved. Oldest first turns RECENT round, the
+/// landmarks and the rows under each, and leaves the sections above it as they are: what is
+/// waiting and what is working are ordered by what they are, never by a preference.
 public func groupIntoListSections(
-    _ rows: [SessionRowModel], now: Date = Date(), calendar: Calendar = .current
+    _ rows: [SessionRowModel], now: Date = Date(), calendar: Calendar = .current,
+    grouping: ChatListGrouping = .standard
 ) -> [(ChatListSection, [SessionRowModel])] {
     var out: [(ChatListSection, [SessionRowModel])] = []
     var filer = RecentBucket.Filer(now: now, calendar: calendar)
+    let oldestFirst = grouping.recentOrder == .oldestFirst
     for (section, members) in groupIntoSections(rows) {
         switch section {
         case .needsYou: out.append((.needsYou, members))
@@ -236,13 +272,19 @@ public func groupIntoListSections(
         case .pinned: out.append((.pinned, members))
         case .saved: out.append((.saved, members))
         case .recent:
+            guard grouping.landmarks else {
+                out.append((.recent(.undivided), oldestFirst ? members.reversed() : members))
+                continue
+            }
             var filed: [RecentBucket: [SessionRowModel]] = [:]
             for row in members {
                 let bucket = filer.bucket(of: row.entry.session.updatedAt)
                 filed[bucket, default: []].append(row)
             }
-            for bucket in filed.keys.sorted(by: { $0.rank < $1.rank }) {
-                out.append((.recent(bucket), filed[bucket] ?? []))
+            let buckets = filed.keys.sorted { $0.rank < $1.rank }
+            for bucket in oldestFirst ? buckets.reversed() : buckets {
+                let filedRows = filed[bucket] ?? []
+                out.append((.recent(bucket), oldestFirst ? filedRows.reversed() : filedRows))
             }
         }
     }

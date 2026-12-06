@@ -139,6 +139,21 @@ final class SidebarViewController: NSViewController {
     var sidebarLimit = 60
     var filter = ""
     var projectScope: ProjectScope?
+    /// What the funnel narrows the list by: the states and whether only unread. The typed words
+    /// are `filter`, and the place is the scope.
+    var listFilter = ChatListFilter.none
+    /// Set when the person moved the filter, and spent by the next draw, which says the new line
+    /// aloud with the counts it was drawn with.
+    var announcesFilter = false
+    /// The machine the list is held to, when it is held to one and not to a project on it.
+    var machineScope: String?
+    /// What the last walk counted for the status line.
+    var narrowing = SidebarNarrowing()
+    /// The line a filtered list wears between the search field and the rows.
+    let filterStatus = SidebarFilterStatusView()
+    var filterStatusHeight: NSLayoutConstraint?
+    /// Told when the filter or the place changes, so the window's funnel can say so.
+    var onFilterChange: (() -> Void)?
     /// The results of the last submitted search, and whether one is in flight. A list that is
     /// looking must say so: silence while a fleet answers is indistinguishable from nothing found.
     var searchBoard: TranscriptSearch.Board?
@@ -312,6 +327,14 @@ final class SidebarViewController: NSViewController {
 
         container.addSubview(searchField)
         container.addSubview(places)
+        filterStatus.translatesAutoresizingMaskIntoConstraints = false
+        filterStatus.onClear = { [weak self] in self?.clearListFilter() }
+        filterStatus.onInclude = { [weak self] in self?.includeOutside() }
+        filterStatus.onOpen = { [weak self] in self?.presentFilterSheet() }
+        container.addSubview(filterStatus)
+        let statusHeight = filterStatus.heightAnchor.constraint(equalToConstant: 0)
+        statusHeight.isActive = true
+        filterStatusHeight = statusHeight
         container.addSubview(scrollView)
         container.addSubview(footer)
         NSLayoutConstraint.activate([
@@ -327,8 +350,12 @@ final class SidebarViewController: NSViewController {
                 equalTo: container.leadingAnchor, constant: MacTheme.Spacing.s),
             places.trailingAnchor.constraint(
                 equalTo: container.trailingAnchor, constant: -MacTheme.Spacing.s),
-            scrollView.topAnchor.constraint(
-                equalTo: places.bottomAnchor, constant: MacTheme.Spacing.xs),
+            filterStatus.topAnchor.constraint(equalTo: places.bottomAnchor, constant: MacTheme.Spacing.xs),
+            filterStatus.leadingAnchor.constraint(
+                equalTo: container.leadingAnchor, constant: MacTheme.Spacing.s + 4),
+            filterStatus.trailingAnchor.constraint(
+                equalTo: container.trailingAnchor, constant: -MacTheme.Spacing.s),
+            scrollView.topAnchor.constraint(equalTo: filterStatus.bottomAnchor),
             scrollView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             scrollView.bottomAnchor.constraint(
@@ -496,6 +523,9 @@ extension SidebarViewController: NSTableViewDelegate {
             let entry = model.entry
             cell.onQuickAction = { [weak self] action, sender in
                 self?.performQuickAction(action, on: entry, from: sender)
+            }
+            cell.verbState = { [weak self] in
+                self?.verbState(of: entry) ?? SidebarQuickState(pinned: false, saved: false, archived: false)
             }
             cell.setHovered(row == hoveredRow ? quickState(for: row) : nil)
             cell.onPlaced = { [weak self] width in self?.cellPlaced(width: width) }

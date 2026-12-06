@@ -22,10 +22,15 @@ struct SidebarWalk: Sendable {
         let presence: [String: SessionPresence]
         let lastHeard: [String: Date]
         let memo: [String: SidebarViewController.RowMemo]
-        let needle: String
-        let scope: ProjectScope?
+        let scope: ChatListScope
+        /// The facets and the words the list is narrowed by.
+        let filter: ChatListFilter
+        /// The chats being read, which a filter's facets never take out from under the reader.
+        let held: Set<String>
         let showingArchive: Bool
         let splitTab: SplitTab?
+        /// How RECENT is ordered and whether it is filed under its landmarks.
+        let grouping: ChatListGrouping
         let observes: Bool
         let now: Date
     }
@@ -34,7 +39,13 @@ struct SidebarWalk: Sendable {
     let memo: [String: SidebarViewController.RowMemo]
     let archivedTotal: Int
     let sections: [(ChatListSection, [ChatListItem])]
+    /// The words the list shares, read over the chats the filter kept and not the whole fleet.
     let vocabulary: ChatListVocabulary
+    /// How many chats the scope holds, how many the filter kept, and how many that need the
+    /// person it left out: what the status line says.
+    let candidates: Int
+    let matched: Int
+    let outsideNeedsYou: Int
     /// What the fleet says for the notices, made only when the listing moved since they last heard.
     let observations: [ActivityObservation]?
 
@@ -55,10 +66,11 @@ struct SidebarWalk: Sendable {
             let observedAt = input.lastHeard[label]
             let bucket = ageBucket(
                 entry.session.updatedAt, asOf: down ? (observedAt ?? input.now) : input.now)
+            let heard = down ? observedAt.map { ageBucket($0, asOf: input.now) } : nil
             if let held = input.memo[key],
                 held.matches(
                     session: entry.session, unreachable: down, unread: unread, saved: saved,
-                    pinned: pinned, presence: seen, observedAt: observedAt, bucket: bucket)
+                    pinned: pinned, presence: seen, observedAt: observedAt, bucket: bucket, heard: heard)
             {
                 models.append(held.model)
                 memo[key] = held
@@ -70,7 +82,8 @@ struct SidebarWalk: Sendable {
             models.append(model)
             memo[key] = SidebarViewController.RowMemo(
                 session: entry.session, unreachable: down, unread: unread, saved: saved,
-                pinned: pinned, presence: seen, observedAt: observedAt, bucket: bucket, model: model)
+                pinned: pinned, presence: seen, observedAt: observedAt, bucket: bucket, heard: heard,
+                model: model)
         }
         models += orphanedSavedRows(input.savedChats, listed: input.entries)
         let observations =
@@ -83,24 +96,23 @@ struct SidebarWalk: Sendable {
             input.archived.contains(
                 ArchivedChatStore.ChatKey(profileID: $0.entry.profileID, sessionID: $0.entry.session.id))
         }
-        let scoped = input.scope.map { scope in models.filter { scope.matches($0.entry) } } ?? models
-        let archivedTotal = scoped.filter(isArchived).count
-        let needle = input.needle
-        let matching = scoped.filter {
-            needle.isEmpty || $0.title.lowercased().contains(needle)
-                || $0.detail.lowercased().contains(needle)
-                || ($0.snippet?.lowercased().contains(needle) ?? false)
-        }
-        let active = matching.filter { !isArchived($0) || $0.isUnfinished }
+        let archivedTotal = models.filter { input.scope.admits($0.entry) && isArchived($0) }.count
+        let listed =
+            input.showingArchive
+            ? models.filter(isArchived) : models.filter { !isArchived($0) || $0.isUnfinished }
+        let narrowed = ChatListNarrowing.apply(
+            listed, scope: input.scope, filter: input.filter, held: input.held)
         let grouped: [(ChatListSection, [SessionRowModel])] =
             input.showingArchive
-            ? [(ChatListSection.archived, matching.filter(isArchived))].filter { !$0.1.isEmpty }
-            : groupIntoListSections(active, now: input.now)
+            ? [(ChatListSection.archived, narrowed.rows)].filter { !$0.1.isEmpty }
+            : groupIntoListSections(narrowed.rows, now: input.now, grouping: input.grouping)
         let sections = SplitTabGrouping.apply(
             to: grouped, tab: input.showingArchive ? nil : input.splitTab)
         return SidebarWalk(
             models: models, memo: memo, archivedTotal: archivedTotal, sections: sections,
-            vocabulary: ChatListVocabulary(rows: models), observations: observations)
+            vocabulary: narrowed.vocabulary, candidates: narrowed.candidates,
+            matched: narrowed.rows.count, outsideNeedsYou: narrowed.outsideNeedsYou,
+            observations: observations)
     }
 
     /// The walk on the cooperative pool, never on the main actor, with the CPU time it took there.

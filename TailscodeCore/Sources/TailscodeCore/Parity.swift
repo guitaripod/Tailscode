@@ -58,6 +58,10 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case renameSession
     case forkSession
     case listFilter
+    case listFacets
+    case listViews
+    case listRowDensity
+    case listSpoken
     case transcriptSearch
     case shippedSearch
     case systemSearch

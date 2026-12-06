@@ -196,6 +196,7 @@ enum ModelShelf {
     nonisolated(unsafe) private static let defaults = UserDefaults.standard
 
     static func rehome(_ move: ChatRehoming) {
+        defer { ChatPicks.forget() }
         rehomeModels(move)
         rehomeLevels(move)
         rehomeQuickAsk(move)

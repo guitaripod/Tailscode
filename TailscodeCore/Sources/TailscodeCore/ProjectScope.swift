@@ -5,7 +5,7 @@ import Foundation
 /// a path spelled the same are two projects, and a path is matched whole, never as a substring,
 /// so `~/Dev/app` can never pull in `~/Dev/app-site`. Sessions with no directory form a real
 /// scope of their own rather than being unreachable.
-public struct ProjectScope: Hashable, Sendable {
+public struct ProjectScope: Hashable, Codable, Sendable {
     public let profileID: String
     public let directory: String?
 

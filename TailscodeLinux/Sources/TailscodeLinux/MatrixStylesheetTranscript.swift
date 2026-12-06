@@ -44,7 +44,6 @@ extension MatrixStylesheet {
         .row-news.news-fail { color: \(danger); }
         .row-news.news-said { color: alpha(\(text), \(ChatRowInk.quotedNews)); }
         .row-model-read { opacity: \(ChatRowInk.recededChip); }
-        .row-away { opacity: 0.62; }
         .section-fresh { \(t(.rowNote)) color: \(accent); padding: 10px 0 2px 0; }
         .section-header.section-needs { color: \(warn); opacity: 1; }
         .row-detail { \(t(.rowDetail)) opacity: 0.55; }

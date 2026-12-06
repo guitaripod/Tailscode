@@ -350,11 +350,11 @@ extension HomeViewController {
         var configuration = UICollectionLayoutListConfiguration.themed(.insetGrouped)
         configuration.headerMode = .supplementary
         configuration.backgroundColor = .clear
+        let inset = ChatRowContentView.textInset(for: environment.traitCollection)
         configuration.itemSeparatorHandler = { indexPath, separators in
             var out = separators
             out.bottomSeparatorInsets = NSDirectionalEdgeInsets(
-                top: 0, leading: isFooter(indexPath) ? 0 : ChatRowContentView.textInset, bottom: 0,
-                trailing: 0)
+                top: 0, leading: isFooter(indexPath) ? 0 : inset, bottom: 0, trailing: 0)
             return out
         }
         let section = NSCollectionLayoutSection.list(using: configuration, layoutEnvironment: environment)

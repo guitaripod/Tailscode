@@ -7,6 +7,7 @@ enum SettingsAppearancePage {
     static func fill(_ page: UnsafeMutablePointer<GtkWidget>, _ context: SettingsContext) {
         installTheme(on: page, context: context)
         installReading(on: page, context: context)
+        chatListGroup(on: page, context: context)
         SettingsTypeSection.install(on: page, context: context)
         installLayout(on: page, context: context)
     }
@@ -69,6 +70,79 @@ enum SettingsAppearancePage {
                 selected: styles.firstIndex(of: Preferences.activityStyle) ?? 0
             ) { index in
                 Preferences.setActivityStyle(styles[index])
+            },
+            to: group)
+    }
+
+    /// How much a chat row says, how Recent is filed, the views and the two behaviours. The list
+    /// beside this window is drawn again on every change, so it is the preview.
+    private static func chatListGroup(on page: UnsafeMutablePointer<GtkWidget>, context: SettingsContext) {
+        let settings = ChatListSettingsStore.current
+        let group = SettingsRows.group(
+            ChatListSettingsWords.groupTitle, on: page, description: ChatListSettingsWords.rowsFooter)
+        let presets = ChatRowPreset.allCases
+        SettingsRows.add(
+            SettingsRows.segmentedRow(
+                title: ChatListSettingsWords.rowsTitle,
+                subtitle: presets.map { "\($0.title): \($0.explanation)" }.joined(separator: "\n"),
+                options: presets.map(\.title),
+                selected: presets.firstIndex(of: settings.preset) ?? 0
+            ) { index in
+                ChatListSettingsStore.update { $0.preset = presets[index] }
+            },
+            to: group)
+        let orders = ChatRecentOrder.allCases
+        SettingsRows.add(
+            SettingsRows.segmentedRow(
+                title: ChatListSettingsWords.recentTitle, subtitle: ChatListSettingsWords.recentExplanation,
+                options: orders.map(\.title),
+                selected: orders.firstIndex(of: settings.recentOrder) ?? 0
+            ) { index in
+                ChatListSettingsStore.update { $0.recentOrder = orders[index] }
+            },
+            to: group)
+        SettingsRows.add(
+            SettingsRows.switchRow(
+                title: ChatListSettingsWords.landmarksTitle, subtitle: ChatListSettingsWords.landmarksExplanation,
+                value: settings.landmarks
+            ) { on in ChatListSettingsStore.update { $0.landmarks = on } },
+            to: group)
+        SettingsRows.add(
+            SettingsRows.buttonRow(
+                ChatListSettingsWords.viewsTitle, subtitle: ChatListSettingsWords.viewsCount(settings.views.count),
+                label: Localized.text("Manage Views…")
+            ) {
+                Gtk.onMain { ChatViewManager.present(parent: context.window.widget) }
+            },
+            to: group)
+        SettingsRows.add(
+            SettingsRows.switchRow(
+                title: ChatListSettingsWords.keepFilterTitle, subtitle: ChatListSettingsWords.keepFilterExplanation,
+                value: settings.keepFilterWhileReading
+            ) { on in ChatListSettingsStore.update { $0.keepFilterWhileReading = on } },
+            to: group)
+        SettingsRows.add(
+            SettingsRows.switchRow(
+                title: ChatListSettingsWords.hoverTitle, subtitle: ChatListSettingsWords.hoverExplanation,
+                value: settings.hoverActions
+            ) { on in ChatListSettingsStore.update { $0.hoverActions = on } },
+            to: group)
+        SettingsRows.add(
+            SettingsRows.buttonRow(
+                ChatListSettingsWords.resetTitle, subtitle: ChatListSettingsWords.resetMessage,
+                label: Localized.text("Reset…")
+            ) {
+                Gtk.onMain {
+                    Dialogs.confirm(
+                        title: ChatListSettingsWords.resetTitle, body: ChatListSettingsWords.resetMessage,
+                        confirmLabel: ChatListSettingsWords.resetConfirm, parent: context.window.widget
+                    ) {
+                        Gtk.onMain {
+                            ChatListSettingsStore.reset()
+                            context.toast(Localized.text("Chat list settings are as they first were"))
+                        }
+                    }
+                }
             },
             to: group)
     }

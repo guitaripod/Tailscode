@@ -1,5 +1,6 @@
 import Dispatch
 import Foundation
+import TailscodeCore
 
 /// Where the desktop's own state actually lives: one JSON file under `$XDG_CONFIG_HOME/tailscode`.
 ///
@@ -42,7 +43,7 @@ enum SettingsFile {
         "tailscode.shareCardStyle", "tailscode.shareModules", "tailscode.shareFormat", "tailscode.shareMoney", "tailscode.brainShareLook", "tailscode.quotaBoard", "tailscode.chatDensity", "tailscode.activityStyle", "tailscode.beta.seen.",
         "tailscode.preview.", "tailscode.worldClock", "tailscode.notify.", "tailscode.agentNews.",
         "tailscode.money.", "tailscode.neural.listStart", "tailscode.shipped.",
-        "tailscode.movingDay.", "tailscode.bridgeMove",
+        "tailscode.movingDay.", "tailscode.bridgeMove", "tailscode.chatList",
     ]
 
     /// Whether a key the shared stores write reaches the file, and so the next launch.
@@ -90,6 +91,7 @@ enum SettingsFile {
             restored[key] = value
             defaults.set(value, forKey: key)
         }
+        ChatPicks.forget()
         lock.withLock {
             state.merge(restored) { _, read in read }
             lastWritten = data
@@ -113,6 +115,7 @@ enum SettingsFile {
         } else {
             defaults.removeObject(forKey: key)
         }
+        if removablePrefixes.contains(where: { key.hasPrefix($0) }) { ChatPicks.forget() }
         let changed = lock.withLock {
             guard !same(state[key], value) else { return false }
             if let value { state[key] = value } else { state.removeValue(forKey: key) }
@@ -143,6 +146,7 @@ enum SettingsFile {
             .filter { $0.hasPrefix(prefix) }
         guard !stale.isEmpty else { return }
         for key in stale { defaults.removeObject(forKey: key) }
+        ChatPicks.forget()
         lock.withLock {
             for key in stale { state.removeValue(forKey: key) }
             dirty = true

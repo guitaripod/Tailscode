@@ -118,6 +118,7 @@ enum SidebarRowMetrics {
 
     private struct NewsKey: Hashable {
         let news: ChatRowNews
+        let lines: Int
         let width: Int
         let scale: CGFloat
     }
@@ -201,11 +202,12 @@ enum SidebarRowMetrics {
 
     /// The news line's height at a column this wide: one line, or as many as a quoted answer
     /// takes up to its two.
-    static func newsHeight(_ said: ChatRowNews, width: CGFloat) -> CGFloat {
-        let key = NewsKey(news: said, width: Int((width * 2).rounded()), scale: MacTheme.UIScale.factor)
+    static func newsHeight(_ said: ChatRowNews, preset: ChatRowPreset, width: CGFloat) -> CGFloat {
+        let count = ChatRowInk.newsLines(said.voice, preset: preset)
+        let key = NewsKey(
+            news: said, lines: count, width: Int((width * 2).rounded()), scale: MacTheme.UIScale.factor)
         if let height = news[key] { return height }
         if news.count > 1_024 { news.removeAll(keepingCapacity: true) }
-        let count = ChatRowInk.newsLines(said.voice, roomy: false)
         let text = SidebarSessionCell.newsText(said, lines: count)
         newsRuler.maximumNumberOfLines = 1
         newsRuler.cell?.usesSingleLineMode = true

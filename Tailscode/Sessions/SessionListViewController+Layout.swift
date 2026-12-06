@@ -43,10 +43,11 @@ extension SessionListViewController {
     func makeLayout() -> UICollectionViewCompositionalLayout {
         var config = UICollectionLayoutListConfiguration.themed(showsAsColumn ? .plain : .insetGrouped)
         config.headerMode = .supplementary
-        config.itemSeparatorHandler = { _, separators in
+        config.itemSeparatorHandler = { [weak self] _, separators in
             var out = separators
+            let traits = self?.traitCollection ?? UITraitCollection.current
             out.bottomSeparatorInsets = NSDirectionalEdgeInsets(
-                top: 0, leading: ChatRowContentView.textInset, bottom: 0, trailing: 0)
+                top: 0, leading: ChatRowContentView.textInset(for: traits), bottom: 0, trailing: 0)
             return out
         }
         if showsAsColumn { config.headerTopPadding = Theme.Spacing.s }

@@ -28,6 +28,7 @@ public enum ModelPreferenceStore {
         } else {
             defaults.removeObject(forKey: prefix + key)
         }
+        ChatPicks.forget()
     }
 
     public static func globalModel(forContextID contextID: String) -> ModelSelection? {
@@ -205,6 +206,7 @@ public enum EffortPreferenceStore {
         } else {
             defaults.removeObject(forKey: storagePrefix + key)
         }
+        ChatPicks.forget()
     }
 
     /// The effort a chat opens at, in the row's own reading order: this device's recorded pick,

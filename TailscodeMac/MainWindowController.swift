@@ -18,6 +18,8 @@ final class MainWindowController: NSWindowController {
     /// The toolbar's `Live 2 of 5`.
     let liveChip = LiveChip()
     var liveChipItem: NSToolbarItem?
+    var filterItem: NSMenuToolbarItem?
+    let filterMenuSource = FilterMenuSource()
     let terminalPane = TerminalPane()
 
     /// The focused pane's conversation — every single-chat verb in the app lands here, so the

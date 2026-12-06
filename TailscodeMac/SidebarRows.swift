@@ -72,6 +72,8 @@ struct SidebarRowDress: Equatable, Sendable {
     var vocabulary: ChatListVocabulary
     var section: SessionSection?
     var news: ChatRowNews?
+    /// How much the row says, the list's one choice for every row in it.
+    var preset: ChatRowPreset = .standard
 
     static let plain = SidebarRowDress(vocabulary: .full, section: nil, news: nil)
 }

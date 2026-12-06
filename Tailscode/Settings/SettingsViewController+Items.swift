@@ -58,7 +58,7 @@ extension SettingsViewController {
         case summary, permission, finished, needsYou, desk, muted, usageAlerts, liveActivities, push
         case testNotice
         case composer, dictation, agentSteps, answers, resume
-        case theme, density
+        case theme, density, chatList
         case keys
         case logs, report
         case version, feedback, legal
@@ -73,6 +73,7 @@ extension SettingsViewController {
             case .desk: return NoticeRulesWords.deskGroupTitle
             case .answers: return String(localized: "Answers")
             case .usageAlerts: return String(localized: "Usage")
+            case .chatList: return ChatListSettingsWords.groupTitle
             case .results(let page): return page.title
             default: return nil
             }
@@ -233,6 +234,7 @@ extension SettingsViewController {
         case streamRenderer
         case appearance
         case chatDensity
+        case chatList
         case currency
         case activityStyle
         case liveActivityLook

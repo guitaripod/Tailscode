@@ -23,6 +23,8 @@ final class SidebarSessionCell: NSView {
     /// has nothing there to lay out.
     private let marks = NSTextField(labelWithString: "")
     private var markCount = 0
+    /// The marks at every length the title line can be said in, as the plan's ladder runs.
+    private var markFits: [SessionRowPlan.Title: MarkFit] = [:]
     private let news = NSTextField(wrappingLabelWithString: "")
     private let detail = NSTextField(labelWithString: "")
     /// How long ago the conversation moved, in a column of its own down the trailing edge.
@@ -35,15 +37,23 @@ final class SidebarSessionCell: NSView {
     private var quickState: SidebarQuickState?
     private var inked: (model: SessionRowModel, marked: Bool)?
     private var said: ChatRowNews?
-    /// The last line at every length it can be said in, longest first. The one that fits is
-    /// drawn, so a narrow sidebar loses a whole fact — the effort, then the model, then the
-    /// machine — rather than the end of a word.
+    /// Every fact the row may say under the list's preset, and every shorter way of saying it.
+    private var plan: SessionRowPlan?
+    private var metaLadder: [SessionRowPlan.Meta] = []
+    /// The last line at every length it can be said in, longest first, as the plan's ladder runs.
+    /// The one that fits is drawn, so a narrow sidebar loses a whole fact — the effort, then the
+    /// model, the agent and the machine — rather than the end of a word.
     private var detailFits: [NSAttributedString] = []
     /// What every word on the row measures, taken once when the row is dressed: AppKit lays a
     /// cell out again each time it prepares the row's view, and measuring a label is the costly
     /// part of placing it.
     private var measured = Measured()
     var onQuickAction: ((SidebarQuickAction, NSView) -> Void)?
+    /// Which way each verb would go now, asked when a screen reader lists the row's actions.
+    /// Read then and not kept, because the stores can change under a row nobody redraws.
+    var verbState: (() -> SidebarQuickState)?
+    /// What the row is called aloud, kept as facts and put into words only when asked.
+    private var spokenFacts: SessionRowSpoken?
     /// Told the width this cell was laid out at, the one figure about a row the list cannot know
     /// before the table has placed one: how far the table's style sets its cells in.
     var onPlaced: ((CGFloat) -> Void)?
@@ -61,15 +71,22 @@ final class SidebarSessionCell: NSView {
 
     override var isFlipped: Bool { true }
 
+    private struct MarkFit {
+        let text: NSAttributedString
+        let count: Int
+        let size: NSSize
+    }
+
     private struct Measured {
         var title: CGFloat = 0
-        var marks: NSSize = .zero
         var age: NSSize = .zero
         var ageBaseline: CGFloat = 0
         var glyph: CGFloat = 0
         /// Each saying of the last line: how wide its label draws it and where its baseline sits,
         /// which moves when the model chip's face is in the line.
         var details: [(width: CGFloat, baseline: CGFloat)] = []
+        /// The least room the last line cuts a project into rather than leaving it out.
+        var projectFloor: CGFloat = 0
     }
 
     init() {
@@ -122,7 +139,17 @@ final class SidebarSessionCell: NSView {
             needsLayout = true
             return
         }
-        let verbs: [(SidebarQuickAction, String, String)] = [
+        actions.setViews(
+            Self.verbs(state).map { Self.quickButton($0.action, symbol: $0.symbol, tip: $0.name, cell: self) },
+            in: .leading)
+        age.isHidden = true
+        actions.isHidden = false
+        needsLayout = true
+    }
+
+    /// The row's verbs, each named for the way it would go: pinned offers the way out of the pin.
+    static func verbs(_ state: SidebarQuickState) -> [(action: SidebarQuickAction, symbol: String, name: String)] {
+        [
             (.pin, state.pinned ? "pin.slash" : "pin",
              state.pinned ? Localized.text("Unpin") : Localized.text("Pin")),
             (.save, state.saved ? "bookmark.fill" : "bookmark",
@@ -131,10 +158,23 @@ final class SidebarSessionCell: NSView {
              state.archived ? Localized.text("Unarchive") : Localized.text("Archive")),
             (.more, "ellipsis", Localized.text("More")),
         ]
-        actions.setViews(verbs.map { Self.quickButton($0.0, symbol: $0.1, tip: $0.2, cell: self) }, in: .leading)
-        age.isHidden = true
-        actions.isHidden = false
-        needsLayout = true
+    }
+
+    override func accessibilityLabel() -> String? {
+        spokenFacts?.sentence() ?? super.accessibilityLabel()
+    }
+
+    /// The verbs the pointer is offered, offered to a screen reader whether or not the person
+    /// shows them on hover.
+    override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
+        guard let state = verbState?() else { return super.accessibilityCustomActions() }
+        return Self.verbs(state).map { verb in
+            NSAccessibilityCustomAction(name: verb.name) { [weak self] in
+                guard let self, let onQuickAction = self.onQuickAction else { return false }
+                onQuickAction(verb.action, self)
+                return true
+            }
+        }
     }
 
     /// Whether the verbs are up, for a harness that proves they come and go with the pointer.
@@ -245,10 +285,13 @@ final class SidebarSessionCell: NSView {
         title.font = MacTheme.Ramp.font(model.emphasis == .strong ? .rowTitleStrong : .rowTitle)
         title.textColor = Self.titleColor(model, chosen: isChosen)
 
-        let titleMarks = model.titleMarks(under: dress.section)
-        let master = model.entry.session.expertID == nil ? nil : MasterDesk.shared.row(for: model.entry)
-        markCount = titleMarks.count + (master == nil ? 0 : 1)
-        marks.attributedStringValue = Self.markText(titleMarks, master: master)
+        let plan = SessionRowPlan.eligible(
+            model, preset: dress.preset, vocabulary: dress.vocabulary, section: dress.section,
+            news: dress.news, chip: ModelBadge.chip(for: model.entry))
+        self.plan = plan
+        let titleMarks = plan.marks
+        let master = plan.master ? MasterDesk.shared.row(for: model.entry) : nil
+        measureMarks(plan.titleLadder, master: master)
         marks.toolTip =
             ([master.map { Localized.text("A task of %@", $0.master.name) }].compactMap { $0 }
             + titleMarks.map(\.spoken)).joined(separator: ", ").nilIfBlank
@@ -256,7 +299,7 @@ final class SidebarSessionCell: NSView {
 
         said = dress.news
         if let said = dress.news {
-            let lines = ChatRowInk.newsLines(said.voice, roomy: false)
+            let lines = ChatRowInk.newsLines(said.voice, preset: dress.preset)
             news.maximumNumberOfLines = lines
             news.cell?.usesSingleLineMode = lines == 1
             news.cell?.lineBreakMode = lines == 1 ? .byTruncatingTail : .byWordWrapping
@@ -269,37 +312,53 @@ final class SidebarSessionCell: NSView {
             news.isHidden = true
         }
 
-        let facets = model.facets(dress.vocabulary)
-        let chip = ModelBadge.chip(for: model.entry)
         detail.font = MacTheme.Ramp.font(.panelFootnote)
-        detailFits = Self.detailFits(
-            facets, chip: chip, strength: ChatRowInk.chipOpacity(model.emphasis))
+        let strength = ChatRowInk.chipOpacity(model.emphasis)
+        metaLadder = plan.metaLadder
+        detailFits = metaLadder.map { Self.detailLine($0, strength: strength) }
         detail.attributedStringValue = detailFits.first ?? NSAttributedString()
-        age.stringValue = facets.age
+        age.stringValue = plan.age
         let ageFace = NSFont.monospacedDigitSystemFont(
             ofSize: MacTheme.Ramp.font(.panelFootnote).pointSize, weight: .regular)
         age.font = ageFace
         age.textColor = MacTheme.Color.tertiaryLabel
-        measure(chipLines: chip == nil ? 0 : (chip?.effort == nil ? 1 : 2), ageFace: ageFace)
-        alphaValue = model.state == .offline ? 0.62 : 1
+        measure(metaLadder, ageFace: ageFace)
 
-        setAccessibilityLabel(Self.spoken(model, news: dress.news, marks: titleMarks))
+        spokenFacts = SessionRowSpoken(row: model, plan: plan, master: master?.master.name)
         setAccessibilityValue(marked ? Localized.text("Marked") : "")
         needsLayout = true
     }
 
     /// Takes every width and baseline the row is placed by, so laying it out again reads numbers
     /// and measures nothing.
-    private func measure(chipLines: Int, ageFace: NSFont) {
+    private func measure(_ ladder: [SessionRowPlan.Meta], ageFace: NSFont) {
         let padding = SidebarRowMetrics.labelPadding()
         measured.title = Self.drawn(title).width
-        measured.marks = markCount > 0 ? Self.drawn(marks) : .zero
         measured.age = SidebarRowMetrics.ageSize(age.stringValue, face: ageFace)
         measured.ageBaseline = SidebarRowMetrics.baseline(age: ageFace)
         measured.glyph = SidebarRowMetrics.lineHeight(glyph.font ?? MacTheme.Ramp.font(.panelLabel))
-        measured.details = detailFits.enumerated().map { index, line in
-            (ceil(line.size().width) + padding, SidebarRowMetrics.detailBaseline(chip: index < chipLines))
+        measured.details = zip(ladder, detailFits).map { meta, line in
+            (ceil(line.size().width) + padding, SidebarRowMetrics.detailBaseline(chip: meta.chip != nil))
         }
+        let floor = NSAttributedString(
+            string: "Abc\u{2026}", attributes: [.font: MacTheme.Ramp.font(.panelFootnote)])
+        measured.projectFloor = ceil(floor.size().width) + padding
+    }
+
+    /// Sets each length of the title's marks once and keeps how wide it draws, starting the row on
+    /// the longest. The master's mark is worn only when this Mac knows the master.
+    private func measureMarks(_ ladder: [SessionRowPlan.Title], master: MasterRow?) {
+        markFits.removeAll(keepingCapacity: true)
+        for line in ladder.reversed() {
+            let worn = line.master ? master : nil
+            let text = Self.markText(line.marks, master: worn)
+            let count = line.marks.count + (worn == nil ? 0 : 1)
+            marks.attributedStringValue = text
+            markFits[line] = MarkFit(text: text, count: count, size: count > 0 ? Self.drawn(marks) : .zero)
+        }
+        let widest = ladder.first.flatMap { markFits[$0] }
+        marks.attributedStringValue = widest?.text ?? NSAttributedString()
+        markCount = widest?.count ?? 0
     }
 
     /// How tall a row saying this is at this width: the inset, the title's line, the news when
@@ -310,7 +369,8 @@ final class SidebarSessionCell: NSView {
         var height = SidebarRowMetrics.inset * 2 + SidebarRowMetrics.lineHeight(face)
             + SidebarRowMetrics.gap + SidebarRowMetrics.detailHeight()
         if let said = dress.news {
-            height += SidebarRowMetrics.newsHeight(said, width: SidebarRowMetrics.columnWidth(in: width))
+            height += SidebarRowMetrics.newsHeight(
+                said, preset: dress.preset, width: SidebarRowMetrics.columnWidth(in: width))
                 + SidebarRowMetrics.gap
         }
         return height
@@ -321,7 +381,8 @@ final class SidebarSessionCell: NSView {
     var neededHeight: CGFloat {
         guard let inked else { return 0 }
         return Self.height(
-            for: inked.model, dress: SidebarRowDress(vocabulary: .full, section: nil, news: said),
+            for: inked.model,
+            dress: SidebarRowDress(vocabulary: .full, section: nil, news: said, preset: plan?.preset ?? .standard),
             width: bounds.width)
     }
 
@@ -332,7 +393,9 @@ final class SidebarSessionCell: NSView {
         for (name, field) in [("title", title), ("news", news), ("detail", detail), ("age", age)]
         where !field.isHidden {
             let needs = field === news
-                ? SidebarRowMetrics.newsHeight(said ?? ChatRowNews(lead: ""), width: field.frame.width)
+                ? SidebarRowMetrics.newsHeight(
+                    said ?? ChatRowNews(lead: "", voice: .said), preset: plan?.preset ?? .standard,
+                    width: field.frame.width)
                 : Self.drawn(field).height
             if field.frame.height + 0.5 < needs { cut.append("\(name) short") }
             if field.frame.minY < -0.5 || field.frame.maxY > bounds.height + 0.5
@@ -383,7 +446,18 @@ final class SidebarSessionCell: NSView {
         var y = SidebarRowMetrics.inset
 
         let titleHeight = SidebarRowMetrics.lineHeight(title.font ?? MacTheme.Ramp.font(.rowTitle))
-        let marksSize = measured.marks
+        let ageSize = measured.age
+        let ageX = width - SidebarRowMetrics.trailing - ageSize.width
+        let actionsSize = actions.isHidden ? .zero : actions.fittingSize
+        let end = actions.isHidden ? ageX - 6 : width - 2 - actionsSize.width - 4
+        let room = max(0, end - columnX)
+        guard let fitted = fit(columnWidth: columnWidth, room: room) else { return }
+        let markFit = markFits[fitted.title]
+        if let markFit, markFit.count != markCount || marks.attributedStringValue != markFit.text {
+            marks.attributedStringValue = markFit.text
+            markCount = markFit.count
+        }
+        let marksSize = markFit?.size ?? .zero
         marks.isHidden = markCount == 0
         let marksRoom = markCount > 0 ? marksSize.width + 3 : 0
         let titleWidth = min(measured.title, max(0, columnWidth - marksRoom))
@@ -405,75 +479,72 @@ final class SidebarSessionCell: NSView {
         y += titleHeight + SidebarRowMetrics.gap
 
         if let said, !news.isHidden {
-            let newsHeight = SidebarRowMetrics.newsHeight(said, width: columnWidth)
+            let newsHeight = SidebarRowMetrics.newsHeight(said, preset: plan?.preset ?? .standard, width: columnWidth)
             news.frame = NSRect(x: columnX, y: y, width: columnWidth, height: newsHeight)
             y += newsHeight + SidebarRowMetrics.gap
         }
 
         let detailHeight = SidebarRowMetrics.detailHeight()
-        let ageSize = measured.age
-        let ageX = width - SidebarRowMetrics.trailing - ageSize.width
-        let actionsSize = actions.isHidden ? .zero : actions.fittingSize
         actions.frame = NSRect(
             x: width - 2 - actionsSize.width, y: (y + (detailHeight - actionsSize.height) / 2).rounded(),
             width: actionsSize.width, height: actionsSize.height)
-        let end = actions.isHidden ? ageX - 6 : actions.frame.minX - 4
-        let room = max(0, end - columnX)
-        let fit = fitDetail(in: room)
+        let fit = drawDetail(fitted.meta)
         detail.frame = NSRect(x: columnX, y: y, width: min(fit.width, room), height: detailHeight)
         age.frame = NSRect(
             x: ageX, y: (y + fit.baseline - measured.ageBaseline).rounded(), width: ageSize.width,
             height: ageSize.height)
     }
 
-    /// Draws the longest saying of the last line that fits between the title's edge and the age
-    /// or the verbs, whichever is standing there.
+    /// The longest saying of each line that fits, asked of the plan with the widths this row
+    /// measured when it was dressed: the title keeps its floor before its marks do, and the last
+    /// line has the room between the title's edge and the age or the verbs.
+    private func fit(columnWidth: CGFloat, room: CGFloat) -> SessionRowPlan.Fitted? {
+        guard let plan else { return nil }
+        let ladder = metaLadder
+        let widths = measured.details.map(\.width)
+        let markFits = markFits
+        let measure = SessionRowPlan.Measure(
+            title: Double(measured.title),
+            marks: { line in Double(markFits[line].map { $0.count > 0 ? $0.size.width + 3 : 0 } ?? 0) },
+            meta: { meta in
+                guard let index = ladder.firstIndex(of: meta), index < widths.count else { return .infinity }
+                return Double(widths[index])
+            },
+            age: Double(columnWidth - room), projectFloor: Double(measured.projectFloor))
+        return plan.fitted(contentWidth: Double(columnWidth), largeType: false, measure: measure)
+    }
+
+    /// Draws one saying of the last line, or nothing when there is no room for even the project,
+    /// and tells the whole line in a tooltip whenever a fact was given up.
     @discardableResult
-    private func fitDetail(in room: CGFloat) -> (width: CGFloat, baseline: CGFloat) {
+    private func drawDetail(_ meta: SessionRowPlan.Meta) -> (width: CGFloat, baseline: CGFloat) {
         guard let longest = detailFits.first, detailFits.count == measured.details.count,
-            let last = measured.details.last
-        else { return (0, 0) }
-        let index = measured.details.firstIndex { $0.width <= room } ?? measured.details.count - 1
+            let index = metaLadder.firstIndex(of: meta), index < detailFits.count
+        else {
+            if detail.attributedStringValue.length > 0 { detail.attributedStringValue = NSAttributedString() }
+            detail.toolTip = detailFits.first?.string
+            return (0, SidebarRowMetrics.detailBaseline(chip: false))
+        }
         let pick = detailFits[index]
         if detail.attributedStringValue != pick {
             detail.attributedStringValue = pick
         }
         detail.toolTip = pick == longest ? nil : longest.string
-        return index < measured.details.count ? measured.details[index] : last
+        return measured.details[index]
     }
 
-    /// Every length the last line can be said in, longest first: who, where and with what; then
-    /// without the effort; then without the model; then the project alone.
-    static func detailFits(
-        _ facets: SessionRowFacets, chip: ModelChip?, strength: Double
-    ) -> [NSAttributedString] {
-        let whole = detailText(facets)
-        let gap = NSAttributedString(
-            string: "  ", attributes: [.font: MacTheme.Ramp.font(.panelFootnote)])
-        func line(_ parts: [NSAttributedString]) -> NSAttributedString {
-            let text = NSMutableAttributedString()
-            for part in parts where part.length > 0 {
-                if text.length > 0 { text.append(gap) }
-                text.append(part)
-            }
-            text.addAttribute(
-                .paragraphStyle, value: oneLine, range: NSRange(location: 0, length: text.length))
-            return text
+    /// One saying of the last line: the project, the machine and the agent, then the model.
+    static func detailLine(_ meta: SessionRowPlan.Meta, strength: Double) -> NSAttributedString {
+        let whole = detailText(SessionRowFacets(project: meta.project, server: meta.server, agent: meta.agent, age: ""))
+        let gap = NSAttributedString(string: "  ", attributes: [.font: MacTheme.Ramp.font(.panelFootnote)])
+        let text = NSMutableAttributedString()
+        let chip = meta.chip.map { chipText($0, strength: strength, effort: meta.saysEffort) }
+        for part in [whole, chip].compactMap({ $0 }) where part.length > 0 {
+            if text.length > 0 { text.append(gap) }
+            text.append(part)
         }
-        var fits: [NSAttributedString] = []
-        if let chip {
-            fits.append(line([whole, chipText(chip, strength: strength)]))
-            if chip.effort != nil {
-                fits.append(line([whole, chipText(chip, strength: strength, effort: false)]))
-            }
-        }
-        if whole.length > 0 { fits.append(line([whole])) }
-        if facets.origin != nil, facets.project != nil {
-            fits.append(
-                line([detailText(SessionRowFacets(project: facets.project, origin: nil, age: facets.age))]))
-        }
-        if fits.isEmpty { fits.append(line([whole])) }
-        return fits
+        text.addAttribute(.paragraphStyle, value: oneLine, range: NSRange(location: 0, length: text.length))
+        return text
     }
 
     /// The title's ink on the three rungs: the chosen row and anything waiting, unread or busy at
@@ -482,19 +553,6 @@ final class SidebarSessionCell: NSView {
         let strength = chosen ? 1 : ChatRowInk.titleOpacity(model.emphasis)
         return strength == 1
             ? MacTheme.Color.label : MacTheme.Color.label.withAlphaComponent(strength)
-    }
-
-    /// What the row is called aloud: its name, what it is doing, what it has to say, and whether
-    /// it is unread, in the order a person would say them.
-    static func spoken(
-        _ model: SessionRowModel, news: ChatRowNews?, marks: [ChatRowInk.TitleMark]
-    ) -> String {
-        var parts = [model.title]
-        if let state = model.state.activity?.spoken { parts.append(state) }
-        if let news, news.spoken != model.state.activity?.spoken { parts.append(news.spoken) }
-        if model.unread { parts.append(Localized.text("Unread")) }
-        parts.append(contentsOf: marks.map(\.spoken))
-        return parts.joined(separator: ", ")
     }
 
     /// The last line never wraps: what does not fit is cut at its end, the model first.
@@ -559,7 +617,7 @@ final class SidebarSessionCell: NSView {
         case .working: color = MacTheme.Color.accent
         case .failed: color = MacTheme.Color.danger
         case .said: color = MacTheme.Color.label.withAlphaComponent(ChatRowInk.quotedNews)
-        case .away, .settled: color = MacTheme.Color.secondaryLabel
+        case .away: color = MacTheme.Color.secondaryLabel
         }
         let style = NSMutableParagraphStyle()
         style.lineBreakMode = lines == 1 ? .byTruncatingTail : .byWordWrapping

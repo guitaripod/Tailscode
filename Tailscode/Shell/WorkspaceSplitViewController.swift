@@ -397,11 +397,13 @@ final class WorkspaceSplitViewController: UISplitViewController {
         detailNav.setViewControllers(stack, animated: false)
     }
 
-    /// Puts a chat list in the column beside the conversation and makes sure the column is out.
-    func showChats(_ filter: SessionListViewController.ChatFilter) {
+    /// Puts a chat list in the column beside the conversation, held to `scope` and narrowed by
+    /// `filter`, and makes sure the column is out. The sidebar is where a column's place is chosen.
+    func showChats(_ scope: ChatListScope, filter: ChatListFilter = .none) {
         if listNav.topViewController !== chatList || listNav.viewControllers.count > 1 {
             listNav.setViewControllers([chatList], animated: false)
         }
+        chatList.show(scope: scope)
         chatList.show(filter: filter)
         revealList()
     }
@@ -426,14 +428,14 @@ final class WorkspaceSplitViewController: UISplitViewController {
     }
 
     func beginSearch() {
-        showChats(chatList.filter)
+        showChats(chatList.listScope, filter: chatList.listFilter)
         chatList.beginSearch()
     }
 
     /// Hands the keyboard to the chat list and lets it take the verb that asked for it, so the
     /// cursor keys pressed on Home walk the list beside it instead of pushing another one.
     func focusList(then action: KeyAction) {
-        if listNav.topViewController !== chatList { showChats(chatList.filter) }
+        if listNav.topViewController !== chatList { showChats(chatList.listScope, filter: chatList.listFilter) }
         revealList()
         chatList.becomeFirstResponder()
         _ = chatList.performKeyAction(action)
@@ -526,11 +528,10 @@ final class WorkspaceSplitViewController: UISplitViewController {
     private func listScope() -> SidebarScope? {
         switch listNav.topViewController {
         case let list as SessionListViewController:
-            guard list.isUnscopedList else { return nil }
-            switch list.filter {
-            case .all: return .all
-            case .live: return .live
-            case .profile(let id): return .server(id)
+            switch list.listScope {
+            case .all: return list.listFilter == .live ? .live : .all
+            case .machine(let id): return .server(id)
+            case .project: return nil
             }
         case is SavedChatsViewController: return .saved
         case is ArchivedChatsViewController: return .archived
@@ -574,10 +575,10 @@ final class WorkspaceSplitViewController: UISplitViewController {
             let argument = pieces.count > 1 ? pieces[1] : ""
             switch pieces[0] {
             case "all": showChats(.all)
-            case "live": showChats(.live)
+            case "live": showChats(.all, filter: .live)
             case "server":
                 let id = ConnectionController.shared.profiles.first { $0.name == argument }?.id
-                if let id { showChats(.profile(id)) }
+                if let id { showChats(.machine(profileID: id)) }
             case "saved": showSaved()
             case "archived": showArchived()
             case "usage": show(place: UsageViewController())

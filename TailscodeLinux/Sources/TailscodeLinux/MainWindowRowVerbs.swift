@@ -133,6 +133,10 @@ extension MainWindow {
         guard let point = sidebarPointer, let overlay = sidebarOverlay, !sidebarScrolling else {
             return
         }
+        guard ChatListSettingsStore.current.hoverActions else {
+            rowVerbs.dismiss()
+            return
+        }
         let bounds: (Int) -> (y: Double, height: Double, right: Double)? = { [sidebarRows] index in
             guard let widget = sidebarRows[index].widget,
                 let box = Gtk.bounds(of: widget, in: overlay)

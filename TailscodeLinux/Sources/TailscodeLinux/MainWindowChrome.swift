@@ -152,7 +152,16 @@ extension MainWindow {
         Gtk.connect(UnsafeMutableRawPointer(searchEntry), "activate") { [weak self] in
             Gtk.onMain { [weak self] in self?.runTranscriptSearch() }
         }
-        gtk_box_append(ptr(column), searchEntry)
+        gtk_widget_set_hexpand(searchEntry, 1)
+        let searchRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+        gtk_box_append(ptr(searchRow), searchEntry)
+        let funnel = makeFilterButton()
+        Gtk.margins(funnel, top: 4, bottom: 4, leading: 0, trailing: 6)
+        gtk_box_append(ptr(searchRow), funnel)
+        gtk_box_append(ptr(column), searchRow)
+        Gtk.margins(sidebarStatus, top: 0, bottom: 2, leading: 10, trailing: 6)
+        gtk_widget_set_visible(sidebarStatus, 0)
+        gtk_box_append(ptr(column), sidebarStatus)
         gtk_box_append(ptr(column), sidebarBanner)
 
         let scroller = gtk_scrolled_window_new()!
@@ -290,6 +299,10 @@ extension MainWindow {
             splitWidget.map { gtk_paned_get_position(op($0)) }
             ?? sidebarPane.map { gtk_widget_get_width($0) } ?? 0
         guard width > 0 else { return }
+        if width != sidebarFittedWidth {
+            sidebarFittedWidth = width
+            refitSidebarRows()
+        }
         var minimum: Int32 = 0
         var natural: Int32 = 0
         var minimumBaseline: Int32 = 0

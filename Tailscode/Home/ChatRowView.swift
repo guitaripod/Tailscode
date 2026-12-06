@@ -7,93 +7,71 @@ import UIKit
 /// Home's bands, the chat list beside a conversation and a bookmark all draw the same row, because
 /// a chat is one thing whatever place it is shown in: its state is the glyph, what happened is the
 /// news line, and who and where is always the last line. Nothing here is a second opinion about
-/// the conversation — it is `SessionRowModel` and `ChatRowNews` spelled for UIKit.
+/// the conversation — it is `SessionRowModel`, `ChatRowNews` and `SessionRowPlan` spelled for
+/// UIKit. The plan holds every fact the list's preset lets the row say; which of them fit is
+/// decided by the view, on each layout pass, because a width is not a fact about a chat.
 struct ChatRowFacts: Equatable {
-    struct Piece: Hashable {
-        let text: String
-        let isQuiet: Bool
-    }
-
     var icon: ActivityIcon
     var title: String
     var unread: Bool
     /// What the tile draws: the state, the unread dot on a row at rest, or nothing.
     var mark: ChatRowInk.ColumnMark
     var emphasis: ChatRowInk.Emphasis
-    var news: ChatRowNews?
-    var chip: ModelChip?
-    var pieces: [Piece]
-    var age: String
-    var pinned: Bool
-    var dimmed: Bool
-    private var said: Said
+    var plan: SessionRowPlan
+    /// The master a task row is run by, when this device knows it: the mark is drawn only then.
+    var master: MasterRow?
+    private var said: SessionRowSpoken
+
+    var news: ChatRowNews? { plan.news }
+    var age: String { plan.age }
 
     /// What a screen reader is told, put together only when one asks: the relative date in it is
     /// an ICU call, and a row's facts are built for every card on every rebuild.
     var spoken: String {
-        Self.spoken(
-            title: said.title, state: said.state, news: said.news, unread: said.unread,
-            pinned: said.pinned, updatedAt: said.updatedAt)
-    }
-
-    private struct Said: Equatable {
-        let title: String
-        let state: String?
-        let news: String?
-        let unread: Bool
-        let pinned: Bool
-        let updatedAt: Date
+        said.sentence()
     }
 
     /// - Parameter section: the heading the row sits under, whose mark it need not wear again.
+    /// - Parameter preset: how much the row says; the list's own setting unless a preview forces one.
     @MainActor
     init(
         row: SessionRowModel, vocabulary: ChatListVocabulary, ask: ApprovalAsk? = nil,
-        missed: MissedActivity.Reason? = nil, section: SessionSection? = nil
+        missed: MissedActivity.Reason? = nil, section: SessionSection? = nil,
+        preset: ChatRowPreset = ChatListSettingsStore.current.preset
     ) {
-        let facets = row.facets(vocabulary)
         let news = ChatRowNews.reading(for: row, ask: ask, missed: missed)
+        let plan = SessionRowPlan.eligible(
+            row, preset: preset, vocabulary: vocabulary, section: section, news: news,
+            chip: ModelBadge.chip(for: row.entry))
+        let master =
+            plan.master ? MasterDesk.shared.row(for: row.entry.session, profileID: row.entry.profileID) : nil
         self.icon = row.state.icon
         self.title = SessionListViewController.displayTitle(row.title)
         self.unread = row.unread
         self.mark = row.columnMark
         self.emphasis = row.emphasis
-        self.news = news
-        self.chip = ModelBadge.chip(for: row.entry)
-        var pieces = Self.pieces(of: facets)
-        if row.entry.session.isScheduled == true {
-            pieces.insert(Piece(text: "\u{25F7} " + ScheduleWords.title.lowercased(with: .current), isQuiet: false), at: 0)
-        }
-        if let master = MasterDesk.shared.row(for: row.entry.session, profileID: row.entry.profileID) {
-            pieces.insert(Piece(text: "\u{25C6} " + master.master.name, isQuiet: false), at: 0)
-        }
-        self.pieces = pieces
-        self.age = facets.age
-        self.pinned = row.titleMarks(under: section).contains(.pinned)
-        self.dimmed = row.state == .offline
-        self.said = Said(
-            title: title, state: row.state.activity?.spoken, news: news?.spoken,
-            unread: row.unread, pinned: row.pinned, updatedAt: row.entry.session.updatedAt)
+        self.plan = plan
+        self.master = master
+        self.said = SessionRowSpoken(row: row, plan: plan, master: master?.master.name, title: title)
     }
 
+    /// A bookmark kept on this device. It sits under its own heading, so it wears no saved mark,
+    /// and says no news: it was not read from a listing, and an unread one is the dot and the
+    /// weight, never a word standing in for what the agent said.
     init(saved chat: SavedChat, unread: Bool) {
         self.icon = .idle
         self.title = chat.displayTitle
         self.unread = unread
         self.mark = unread ? .unread : .none
         self.emphasis = unread ? .strong : .receded
-        self.news = unread ? ChatRowNews(lead: String(localized: "Finished")) : nil
-        self.chip = nil
-        var pieces: [Piece] = []
-        if let project = chat.projectName { pieces.append(Piece(text: project, isQuiet: false)) }
-        pieces.append(Piece(text: chat.profileName, isQuiet: true))
-        self.pieces = pieces
-        self.age = SessionRowModel.age(of: chat.updatedAt)
-        self.pinned = false
-        self.dimmed = false
-        self.said = Said(
-            title: chat.displayTitle, state: nil, news: news?.spoken, unread: unread,
-            pinned: false, updatedAt: chat.updatedAt)
+        self.plan = SessionRowPlan(
+            preset: ChatListSettingsStore.current.preset, marks: [], master: false, news: nil,
+            project: chat.projectName, server: chat.profileName, agent: nil, chip: nil,
+            age: SessionRowModel.age(of: chat.updatedAt))
+        self.master = nil
+        self.said = SessionRowSpoken(
+            title: chat.displayTitle, unread: unread, marks: [.saved], project: chat.projectName,
+            server: chat.profileName, updatedAt: chat.updatedAt)
     }
 
     /// Everything the row draws, folded to one value. The enums are folded by their cases rather
@@ -107,29 +85,21 @@ struct ChatRowFacts: Equatable {
         hasher.combine(unread)
         hasher.combine(Self.code(mark))
         hasher.combine(emphasis)
-        hasher.combine(news?.lead)
-        hasher.combine(news?.object)
-        hasher.combine(news?.voice)
-        hasher.combine(chip)
-        for piece in pieces {
-            hasher.combine(piece.text)
-            hasher.combine(piece.isQuiet)
-        }
-        hasher.combine(age)
-        hasher.combine(pinned)
-        hasher.combine(dimmed)
+        hasher.combine(plan)
+        hasher.combine(master)
         return hasher.finalize()
     }
 
     /// The row as far as its height goes. On one line a title, a meta line and an age take the
     /// same room whatever they say (only whether they say anything), so a clock that only moved
     /// the age leaves a card the height it was measured at; at the accessibility sizes every line
-    /// wraps, so every word counts.
+    /// wraps, so every word counts, and so do the marks that share the title's line.
     func layoutKey(large: Bool) -> LayoutKey {
         func room(_ words: String) -> String { large || words.isEmpty ? words : " " }
         return LayoutKey(
-            large: large, title: room(title), emphasis: emphasis, news: news, chip: chip,
-            pieces: pieces, age: room(age), pinned: pinned)
+            large: large, title: room(title), emphasis: emphasis, news: news, preset: plan.preset,
+            words: large ? [plan.project, plan.server, plan.agent, plan.age].map { $0 ?? "" } : [],
+            marks: large ? plan.marks : [], master: large && master != nil)
     }
 
     struct LayoutKey: Hashable {
@@ -137,10 +107,10 @@ struct ChatRowFacts: Equatable {
         let title: String
         let emphasis: ChatRowInk.Emphasis
         let news: ChatRowNews?
-        let chip: ModelChip?
-        let pieces: [Piece]
-        let age: String
-        let pinned: Bool
+        let preset: ChatRowPreset
+        let words: [String]
+        let marks: [ChatRowInk.TitleMark]
+        let master: Bool
     }
 
     private static func code(_ mark: ChatRowInk.ColumnMark) -> Int {
@@ -151,23 +121,23 @@ struct ChatRowFacts: Equatable {
         }
     }
 
-    private static func pieces(of facets: SessionRowFacets) -> [Piece] {
-        var pieces: [Piece] = []
-        if let project = facets.project { pieces.append(Piece(text: project, isQuiet: false)) }
-        if let origin = facets.origin { pieces.append(Piece(text: origin, isQuiet: true)) }
-        return pieces
-    }
-
-    private static func spoken(
-        title: String, state: String?, news: String?, unread: Bool, pinned: Bool, updatedAt: Date
-    ) -> String {
-        var parts = [title]
-        if let state { parts.append(state) }
-        if let news { parts.append(news) }
-        if unread { parts.append(String(localized: "Unread")) }
-        if pinned { parts.append(String(localized: "Pinned")) }
-        parts.append(RelativeDateFormat.string(for: updatedAt))
-        return parts.joined(separator: ", ")
+    /// The last line's words at one length of the ladder: the project a step up from the machine
+    /// and the agent, and the model after them in its own tint.
+    ///
+    /// - Parameter age: the age said among the words, at the sizes where it gives up its column.
+    static func metaText(
+        _ meta: SessionRowPlan.Meta, age: String? = nil, chipTrails: Bool = true, strength: Double = 1
+    ) -> NSAttributedString {
+        var pieces: [(text: String, color: UIColor)] = []
+        if let project = meta.project { pieces.append((project, Theme.Color.secondaryLabel)) }
+        if let origin = meta.origin { pieces.append((origin, Theme.Color.tertiaryLabel)) }
+        if let age { pieces.append((age, Theme.Color.tertiaryLabel)) }
+        let chip = meta.chip.map { chip in
+            meta.saysEffort ? chip : ModelChip(name: chip.name, family: chip.family, effort: nil)
+        }
+        return ModelChipText.line(
+            chip: chip, pieces: pieces, size: Theme.Ramp.font(.panelFootnote).pointSize,
+            chipTrails: chipTrails, strength: strength)
     }
 }
 
@@ -183,10 +153,15 @@ struct ChatRowConfiguration: UIContentConfiguration, Equatable {
 
 /// The row, in the grammar `docs/session-list.md` sets for all three clients: a tile that is lit
 /// only when there is something to know — the state's own mark, or the unread dot on a row at
-/// rest — the title on a line of its own, a line of news only when there is some, and who, where
-/// and with what beneath it. The tile is the one place the activity vocabulary moves — working
-/// breathes, a question knocks, everything settled holds still — so a column of rows reads as a
-/// column of states before a word of it is read, and a clear tile says there is nothing to read.
+/// rest — the title on a line of its own with the marks it wears after it, a line of news only
+/// when there is some, and who, where and with what beneath it. The tile is the one place the
+/// activity vocabulary moves — working breathes, a question knocks, everything settled holds
+/// still — so a column of rows reads as a column of states before a word of it is read, and a
+/// clear tile says there is nothing to read.
+///
+/// A narrow row gives up whole facts in the order `SessionRowPlan` sets, never the ends of words:
+/// each layout pass measures the plan's ladders at the row's own width and draws the longest
+/// saying that fits.
 @MainActor
 final class ChatRowContentView: UIView, UIContentView {
     var configuration: any UIContentConfiguration {
@@ -199,10 +174,17 @@ final class ChatRowContentView: UIView, UIContentView {
     private let unreadDot = UIView()
     private let newsLabel = UILabel()
     private let metaLabel = UILabel()
-    private let pinView = UIImageView()
+    private let markViews: [ChatRowInk.TitleMark: UIImageView] = [
+        .pinned: UIImageView(), .saved: UIImageView(), .scheduled: UIImageView(),
+    ]
+    private let masterMark = MasterMarkView(side: ChatRowContentView.masterSide)
     private let ageLabel = UILabel()
+    private let titleRow = UIStackView()
     private let text = UIStackView()
+    private var tileSide: [NSLayoutConstraint] = []
+    private var leastHeight: NSLayoutConstraint?
     private var applied: ChatRowFacts?
+    private var fittedFor: (width: CGFloat, fitted: SessionRowPlan.Fitted)?
 
     /// Heights already measured, shared by every row: a cell the list reuses for a card, or makes
     /// again when a band opens, asks for a height some row already worked out. Kept per layout,
@@ -217,9 +199,23 @@ final class ChatRowContentView: UIView, UIContentView {
     private static var heights: [Measured: CGFloat] = [:]
     private static let mostHeights = 400
 
+    /// The tile's side at the default type size, which the cards that borrow the tile keep.
     static let tileSize: CGFloat = 30
     static let dotSize: CGFloat = 9
-    static let textInset: CGFloat = Theme.Spacing.m + tileSize + Theme.Spacing.m
+    private static let masterSide: CGFloat = 14
+    private static let markOrder: [ChatRowInk.TitleMark] = [.pinned, .saved, .scheduled]
+
+    /// The tile grows with the type, from 30 to 44 points, so the state still reads beside a title
+    /// set at an accessibility size.
+    static func tileSide(for traits: UITraitCollection) -> CGFloat {
+        let scaled = UIFontMetrics(forTextStyle: .body).scaledValue(for: tileSize, compatibleWith: traits)
+        return max(tileSize, min(44, scaled.rounded()))
+    }
+
+    /// Where a row's words begin, which is where a list's dividers and headings line up.
+    static func textInset(for traits: UITraitCollection) -> CGFloat {
+        Theme.Spacing.m + tileSide(for: traits) + Theme.Spacing.m
+    }
 
     init(configuration: ChatRowConfiguration) {
         self.configuration = configuration
@@ -228,7 +224,10 @@ final class ChatRowContentView: UIView, UIContentView {
         apply()
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self, UITraitLegibilityWeight.self]) {
             (view: ChatRowContentView, _) in
+            view.sizeTile()
+            view.drawMarks()
             view.applied = nil
+            view.fittedFor = nil
             view.apply()
         }
     }
@@ -258,31 +257,37 @@ final class ChatRowContentView: UIView, UIContentView {
         unreadDot.isHidden = true
         tile.addSubview(unreadDot)
 
-        let titleRow = UIStackView(arrangedSubviews: [titleLabel])
+        titleRow.addArrangedSubview(titleLabel)
+        for mark in Self.markOrder {
+            guard let view = markViews[mark] else { continue }
+            view.tintColor = Theme.Color.tertiaryLabel
+            view.contentMode = .center
+            view.setContentHuggingPriority(.required, for: .horizontal)
+            view.setContentCompressionResistancePriority(.required, for: .horizontal)
+            view.isHidden = true
+            titleRow.addArrangedSubview(view)
+        }
+        masterMark.isHidden = true
+        titleRow.addArrangedSubview(masterMark)
         titleRow.axis = .horizontal
         titleRow.alignment = .center
-        titleRow.spacing = Theme.Spacing.s
+        titleRow.spacing = Theme.Spacing.xs + 2
+        drawMarks()
 
         newsLabel.lineBreakMode = .byTruncatingTail
 
         metaLabel.lineBreakMode = .byTruncatingTail
         metaLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        pinView.image = UIImage(
-            systemName: "pin.fill",
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 10, weight: .semibold))
-        pinView.tintColor = Theme.Color.tertiaryLabel
-        pinView.setContentHuggingPriority(.required, for: .horizontal)
-
         ageLabel.font = Theme.Ramp.font(.rowStamp)
         ageLabel.textColor = Theme.Color.tertiaryLabel
         ageLabel.setContentHuggingPriority(.required, for: .horizontal)
         ageLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-        let metaRow = UIStackView(arrangedSubviews: [metaLabel, pinView, ageLabel])
+        let metaRow = UIStackView(arrangedSubviews: [metaLabel, ageLabel])
         metaRow.axis = .horizontal
         metaRow.alignment = .firstBaseline
-        metaRow.spacing = Theme.Spacing.xs + 2
+        metaRow.spacing = Self.ageGap
 
         [titleRow, newsLabel, metaRow].forEach(text.addArrangedSubview)
         text.axis = .vertical
@@ -291,25 +296,45 @@ final class ChatRowContentView: UIView, UIContentView {
 
         addSubview(tile)
         addSubview(text)
-        NSLayoutConstraint.activate([
-            tile.leadingAnchor.constraint(equalTo: layoutMarginsGuide.leadingAnchor),
-            tile.topAnchor.constraint(equalTo: layoutMarginsGuide.topAnchor),
-            tile.widthAnchor.constraint(equalToConstant: Self.tileSize),
-            tile.heightAnchor.constraint(equalToConstant: Self.tileSize),
-            badge.centerXAnchor.constraint(equalTo: tile.centerXAnchor),
-            badge.centerYAnchor.constraint(equalTo: tile.centerYAnchor),
-            unreadDot.widthAnchor.constraint(equalToConstant: Self.dotSize),
-            unreadDot.heightAnchor.constraint(equalToConstant: Self.dotSize),
-            unreadDot.centerXAnchor.constraint(equalTo: tile.centerXAnchor),
-            unreadDot.centerYAnchor.constraint(equalTo: tile.centerYAnchor),
-            text.leadingAnchor.constraint(
-                equalTo: tile.trailingAnchor, constant: Theme.Spacing.m),
-            text.trailingAnchor.constraint(equalTo: layoutMarginsGuide.trailingAnchor),
-            text.topAnchor.constraint(equalTo: layoutMarginsGuide.topAnchor),
-            text.bottomAnchor.constraint(equalTo: layoutMarginsGuide.bottomAnchor),
-            heightAnchor.constraint(
-                greaterThanOrEqualToConstant: Self.tileSize + 2 * Theme.Spacing.m),
-        ])
+        let side = Self.tileSide(for: traitCollection)
+        tileSide = [
+            tile.widthAnchor.constraint(equalToConstant: side),
+            tile.heightAnchor.constraint(equalToConstant: side),
+        ]
+        let least = heightAnchor.constraint(greaterThanOrEqualToConstant: side + 2 * Theme.Spacing.m)
+        leastHeight = least
+        NSLayoutConstraint.activate(
+            tileSide + [
+                least,
+                tile.leadingAnchor.constraint(equalTo: layoutMarginsGuide.leadingAnchor),
+                tile.topAnchor.constraint(equalTo: layoutMarginsGuide.topAnchor),
+                badge.centerXAnchor.constraint(equalTo: tile.centerXAnchor),
+                badge.centerYAnchor.constraint(equalTo: tile.centerYAnchor),
+                unreadDot.widthAnchor.constraint(equalToConstant: Self.dotSize),
+                unreadDot.heightAnchor.constraint(equalToConstant: Self.dotSize),
+                unreadDot.centerXAnchor.constraint(equalTo: tile.centerXAnchor),
+                unreadDot.centerYAnchor.constraint(equalTo: tile.centerYAnchor),
+                text.leadingAnchor.constraint(equalTo: tile.trailingAnchor, constant: Theme.Spacing.m),
+                text.trailingAnchor.constraint(equalTo: layoutMarginsGuide.trailingAnchor),
+                text.topAnchor.constraint(equalTo: layoutMarginsGuide.topAnchor),
+                text.bottomAnchor.constraint(equalTo: layoutMarginsGuide.bottomAnchor),
+            ])
+    }
+
+    private static let ageGap: CGFloat = Theme.Spacing.xs + 2
+
+    private func sizeTile() {
+        let side = Self.tileSide(for: traitCollection)
+        tileSide.forEach { $0.constant = side }
+        leastHeight?.constant = side + 2 * Theme.Spacing.m
+    }
+
+    /// The marks in the type size the row is read at, a step under the title.
+    private func drawMarks() {
+        let symbol = UIImage.SymbolConfiguration(font: Theme.Ramp.font(.rowStamp), scale: .small)
+        for (mark, view) in markViews {
+            view.image = UIImage(systemName: mark.symbol, withConfiguration: symbol)
+        }
     }
 
     override func systemLayoutSizeFitting(
@@ -329,19 +354,28 @@ final class ChatRowContentView: UIView, UIContentView {
             let began = BoardBench.cpuTime()
             defer { BoardBench.note(measure: BoardBench.cpuTime() - began) }
         #endif
+        fit(width: targetSize.width)
         let margins = directionalLayoutMargins
-        let textWidth = max(
-            0, targetSize.width - margins.leading - margins.trailing - Self.tileSize
-                - Theme.Spacing.m)
+        let side = Self.tileSide(for: traitCollection)
         let fitted = text.systemLayoutSizeFitting(
-            CGSize(width: textWidth, height: UIView.layoutFittingCompressedSize.height),
+            CGSize(width: textWidth(in: targetSize.width), height: UIView.layoutFittingCompressedSize.height),
             withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
-        let height = max(fitted.height + margins.top + margins.bottom, Self.tileSize + margins.top + margins.bottom)
+        let height = max(fitted.height + margins.top + margins.bottom, side + margins.top + margins.bottom)
         if let measured {
             if Self.heights.count >= Self.mostHeights { Self.heights.removeAll(keepingCapacity: true) }
             Self.heights[measured] = height
         }
         return CGSize(width: targetSize.width, height: height)
+    }
+
+    override func layoutSubviews() {
+        fit(width: bounds.width)
+        super.layoutSubviews()
+    }
+
+    private func textWidth(in width: CGFloat) -> CGFloat {
+        let margins = directionalLayoutMargins
+        return max(0, width - margins.leading - margins.trailing - Self.tileSide(for: traitCollection) - Theme.Spacing.m)
     }
 
     private func apply() {
@@ -384,7 +418,8 @@ final class ChatRowContentView: UIView, UIContentView {
         if before?.news != facts.news || before?.icon != facts.icon || before == nil {
             if let news = facts.news {
                 newsLabel.isHidden = false
-                newsLabel.numberOfLines = large ? 0 : ChatRowInk.newsLines(news.voice, roomy: true)
+                let preset = facts.plan.preset
+                newsLabel.numberOfLines = ChatRowInk.newsLines(news.voice, preset: preset, largeType: large)
                 newsLabel.attributedText = Self.newsText(news, live: facts.icon.tone.color)
             } else {
                 newsLabel.isHidden = true
@@ -392,24 +427,55 @@ final class ChatRowContentView: UIView, UIContentView {
             }
         }
 
-        if before?.chip != facts.chip || before?.pieces != facts.pieces
-            || before?.emphasis != facts.emphasis || before == nil
-        {
-            metaLabel.numberOfLines = large ? 0 : 1
-            metaLabel.attributedText = ModelChipText.line(
-                chip: facts.chip,
-                pieces: facts.pieces.map {
-                    ($0.text, $0.isQuiet ? Theme.Color.tertiaryLabel : Theme.Color.secondaryLabel)
-                },
-                size: Theme.Ramp.font(.panelFootnote).pointSize, chipTrails: true,
-                strength: ChatRowInk.chipOpacity(facts.emphasis))
-        }
+        if let master = facts.master, before?.master != master { masterMark.show(master) }
+        metaLabel.numberOfLines = large ? 0 : 1
+        ageLabel.text = facts.age
+        fittedFor = nil
+        fit(width: bounds.width)
+    }
 
-        if before?.pinned != facts.pinned || before == nil { pinView.isHidden = !facts.pinned }
-        if before?.age != facts.age || before == nil { ageLabel.text = facts.age }
-        if before?.dimmed != facts.dimmed || before == nil {
-            alpha = facts.dimmed ? 0.62 : 1
+    /// Says the longest version of the title's marks and of the last line that fits the row's
+    /// width. At the accessibility sizes the plan is the same at every width, so a row measured
+    /// before it has a width of its own is drawn right the first time.
+    private func fit(width: CGFloat) {
+        guard let facts = applied else { return }
+        let large = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        guard width > 0 || large else { return }
+        if let fittedFor, fittedFor.width == width { return }
+        let room = Double(textWidth(in: width))
+        let strength = ChatRowInk.chipOpacity(facts.emphasis)
+        var spelled: [SessionRowPlan.Meta: NSAttributedString] = [:]
+        func spell(_ meta: SessionRowPlan.Meta) -> NSAttributedString {
+            if let known = spelled[meta] { return known }
+            let words = ChatRowFacts.metaText(meta, age: large ? facts.age : nil, strength: strength)
+            spelled[meta] = words
+            return words
         }
+        let titleFont = titleLabel.font ?? Theme.Ramp.font(.rowTitle)
+        let metaFont = Theme.Ramp.font(.panelFootnote)
+        let markWidths = Dictionary(
+            uniqueKeysWithValues: markViews.map { ($0.key, Double($0.value.image?.size.width ?? 0)) })
+        let gap = Double(titleRow.spacing)
+        let hasMaster = facts.master != nil
+        let measure = SessionRowPlan.Measure(
+            title: Double(ceil((facts.title as NSString).size(withAttributes: [.font: titleFont]).width)),
+            marks: { line in
+                line.marks.reduce(0) { $0 + gap + (markWidths[$1] ?? 0) }
+                    + (line.master && hasMaster ? gap + Double(Self.masterSide) : 0)
+            },
+            meta: { meta in Double(ceil(spell(meta).size().width)) },
+            age: Double(ceil(ageLabel.intrinsicContentSize.width + Self.ageGap)),
+            projectFloor: Double(ceil(("Abc\u{2026}" as NSString).size(withAttributes: [.font: metaFont]).width)))
+        let fitted = facts.plan.fitted(contentWidth: room, largeType: large, measure: measure)
+        let previous = fittedFor?.fitted
+        fittedFor = (width, fitted)
+        guard previous != fitted || metaLabel.attributedText == nil else { return }
+        for (mark, view) in markViews {
+            view.isHidden = !fitted.title.marks.contains(mark)
+        }
+        masterMark.isHidden = !(fitted.title.master && hasMaster)
+        metaLabel.attributedText = spell(fitted.meta)
+        ageLabel.isHidden = fitted.ageInline
     }
 
     override var accessibilityLabel: String? {
@@ -430,7 +496,7 @@ final class ChatRowContentView: UIView, UIContentView {
         case .working: color = live
         case .failed: color = Theme.Color.danger
         case .said: color = Theme.Color.label.withAlphaComponent(ChatRowInk.quotedNews)
-        case .away, .settled: color = Theme.Color.secondaryLabel
+        case .away: color = Theme.Color.secondaryLabel
         }
         let lead = NSMutableAttributedString(
             string: news.lead,

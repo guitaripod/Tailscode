@@ -343,6 +343,8 @@ final class MainMenu: NSObject {
                 [.command, .option]))
         menu.addItem(
             item(Localized.text("Archived Chats"), #selector(toggleArchiveView), "e", [.command, .shift]))
+        menu.addItem(
+            item(Localized.text("Only Unread Chats"), #selector(toggleUnreadFilter), "u", [.command, .option]))
         let agents = bound(Localized.text("Show Agents"), #selector(toggleAgents), .toggleAgents)
         agentsItem = agents
         menu.addItem(agents)
@@ -641,6 +643,7 @@ final class MainMenu: NSObject {
     @objc private func toggleSidebar() { run(.toggleSidebar) }
     @objc private func toggleTerminal() { run(.toggleTerminal) }
     @objc private func toggleArchiveView() { run(.toggleArchiveView) }
+    @objc private func toggleUnreadFilter() { run(.toggleUnreadFilter) }
     @objc private func toggleAgents() { hub.toggleAgents() }
     @objc private func showScheduled() { hub.presentScheduled() }
     @objc private func showMasters() { hub.presentMasters() }
@@ -817,6 +820,9 @@ extension MainMenu: NSMenuItemValidation {
         }
         if menuItem.action == #selector(toggleArchiveView) {
             menuItem.state = hub.sidebar.showingArchive ? .on : .off
+        }
+        if menuItem.action == #selector(toggleUnreadFilter) {
+            menuItem.state = hub.sidebar.listFilter.unreadOnly ? .on : .off
         }
         if menuItem.action == #selector(toggleNewestBrain) {
             let brains = hub.transcript.brains

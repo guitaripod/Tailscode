@@ -21,8 +21,10 @@ struct SidebarWalk: Sendable {
         let archived: Set<ArchivedChatStore.ChatKey>
         let unread: @Sendable (String, Date) -> Bool
         let presence: [String: SessionPresence]
-        let needle: String
-        let projectScope: ProjectScope?
+        let scope: ChatListScope
+        let filter: ChatListFilter
+        let held: Set<String>
+        let grouping: ChatListGrouping
         let showingArchive: Bool
         let splitTab: SplitTab?
         let observe: Bool
@@ -47,6 +49,11 @@ struct SidebarWalk: Sendable {
     let archivedTotal: Int
     let vocabulary: ChatListVocabulary
     let order: Int
+    /// The chats the scope holds before the filter, which is what the status line counts out of.
+    let candidates: Int
+    let matched: Int
+    /// The chats waiting on the person that the facets leave out.
+    let outsideNeedsYou: Int
 
     /// The walk, on whatever thread asks, with the row cache it reads and writes handed in and out.
     static func make(_ input: Input, cache: inout SessionRowModelCache) -> SidebarWalk {
@@ -93,29 +100,20 @@ struct SidebarWalk: Sendable {
             ? rows.map {
                 ActivityObservation(profileID: $0.entry.profileID, session: $0.entry.session, title: $0.title)
             } : nil
-        let candidates: [(row: SessionRowModel, archived: Bool)] = rows.map {
-            (
-                $0,
-                input.archived.contains(
-                    ArchivedChatStore.ChatKey(profileID: $0.entry.profileID, sessionID: $0.entry.session.id))
-            )
+        let isArchived: (SessionRowModel) -> Bool = {
+            input.archived.contains(
+                ArchivedChatStore.ChatKey(profileID: $0.entry.profileID, sessionID: $0.entry.session.id))
         }
-        let scoped =
-            input.projectScope.map { scope in candidates.filter { scope.matches($0.row.entry) } } ?? candidates
-        let archivedTotal = scoped.count { $0.archived }
-        let matching =
-            input.needle.isEmpty
-            ? scoped
-            : scoped.filter {
-                $0.row.title.lowercased().contains(input.needle)
-                    || $0.row.detail.lowercased().contains(input.needle)
-                    || ($0.row.snippet?.lowercased().contains(input.needle) ?? false)
-            }
+        let archivedTotal = rows.count { input.scope.admits($0.entry) && isArchived($0) }
+        let listed =
+            input.showingArchive
+            ? rows.filter(isArchived) : rows.filter { !isArchived($0) || $0.isUnfinished }
+        let narrowed = ChatListNarrowing.apply(
+            listed, scope: input.scope, filter: input.filter, held: input.held)
         let grouped: [(ChatListSection, [SessionRowModel])] =
             input.showingArchive
-            ? [(ChatListSection.archived, matching.filter { $0.archived }.map { $0.row })].filter { !$0.1.isEmpty }
-            : groupIntoListSections(
-                matching.filter { !$0.archived || $0.row.isUnfinished }.map { $0.row }, now: input.now)
+            ? [(ChatListSection.archived, narrowed.rows)].filter { !$0.1.isEmpty }
+            : groupIntoListSections(narrowed.rows, now: input.now, grouping: input.grouping)
         let sections = SplitTabGrouping.apply(to: grouped, tab: input.splitTab)
         let visible = sections.flatMap(\.1)
         var boardOfKey: [String: SessionSection] = [:]
@@ -127,7 +125,8 @@ struct SidebarWalk: Sendable {
             rows: rows, servers: servers, rebuilt: rebuilt, orphanKeys: orphanKeys, orbTarget: orbTarget,
             orbKinds: rows.map { $0.state.activity }, observations: observations, sections: sections,
             visible: visible, boardOfKey: boardOfKey, archivedTotal: archivedTotal,
-            vocabulary: ChatListVocabulary(rows: rows), order: order(of: visible))
+            vocabulary: narrowed.vocabulary, order: order(of: visible), candidates: narrowed.candidates,
+            matched: narrowed.rows.count, outsideNeedsYou: narrowed.outsideNeedsYou)
     }
 
     /// A 64-bit digest of the drawn order, hashed from the profile and session ids with no

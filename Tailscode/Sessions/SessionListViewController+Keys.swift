@@ -77,6 +77,11 @@ extension SessionListViewController: KeyActionHost {
             toggleArchived(entry)
         case .toggleArchiveView:
             pushArchived()
+        case .toggleUnreadFilter:
+            Theme.Haptics.selection()
+            var next = listFilter
+            next.unreadOnly.toggle()
+            show(filter: next)
         case .toggleAgents:
             AgentsPresenter.toggle(from: self)
         case .toggleUnreadSelected:

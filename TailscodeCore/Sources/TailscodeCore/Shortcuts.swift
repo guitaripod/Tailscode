@@ -289,6 +289,9 @@ public enum ShortcutRegistry {
             id: "chat.unread", title: Localized.text("Mark read / unread"), category: .chats,
             action: .toggleUnreadSelected, contexts: [.normal], defaults: ["u"]),
         .init(
+            id: "chat.unreadFilter", title: Localized.text("Show only unread chats / show every chat"),
+            category: .chats, action: .toggleUnreadFilter, contexts: [.normal], defaults: ["g u"]),
+        .init(
             id: "chat.rename", title: Localized.text("Rename this chat"), category: .chats,
             action: .renameSelected, contexts: [.normal], defaults: ["R"]),
         .init(
@@ -816,6 +819,7 @@ public enum KeyAction: Equatable, Sendable {
     case archiveSelected
     case toggleArchiveView
     case toggleUnreadSelected
+    case toggleUnreadFilter
     case renameSelected
     case forkSelected
     case deleteSelected

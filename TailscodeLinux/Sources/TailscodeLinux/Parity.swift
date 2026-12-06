@@ -33,7 +33,14 @@ enum ParityManifest {
         case .transcriptSearch: return .implemented("runTranscriptSearch")
         case .shippedSearch: return .implemented("runShippedSearch")
         case .systemSearch: return .implemented("KRunnerCommits")
-        case .listFilter: return .implemented("searchEntry")
+        case .listFilter: return .implemented("ChatListNarrowing.apply")
+        case .listFacets: return .implemented("filterButton")
+        case .listViews: return .implemented("applyView")
+        case .listRowDensity: return .implemented("chatListGroup")
+        case .listSpoken:
+            return .partial(
+                "SessionRowSpoken",
+                missing: "GTK has no accessibility actions, so the row's verbs are reached through its menu rather than offered with the row")
         case .autoOpenLastSession: return .implemented("lastSession")
         case .chatTrail: return .implemented("stepTrail")
         case .liveListUpdates: return .implemented("SessionListStreaming")

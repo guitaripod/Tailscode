@@ -292,6 +292,9 @@ extension PreferencesWindow {
                 action: #selector(activityStyleChanged)))
 
         gap(column)
+        column.addArrangedSubview(chatListPane())
+
+        gap(column)
         let type = TypeSettingsView()
         typeSection = type
         column.addArrangedSubview(type)

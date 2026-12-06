@@ -108,7 +108,7 @@ public struct SplitTabRow: Equatable, Sendable {
     }
 
     public func facets() -> SessionRowFacets {
-        SessionRowFacets(project: lead, origin: origin, age: age)
+        SessionRowFacets(project: lead, server: origin, agent: nil, age: age)
     }
 
     /// What a screen reader is told the row is, before it is told what is in it.

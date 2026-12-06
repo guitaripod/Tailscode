@@ -441,15 +441,13 @@ public struct ChatRowNews: Hashable, Sendable {
         case away
         /// What the agent said when it finished, in its own words.
         case said
-        /// It finished, on a server that cannot quote it.
-        case settled
     }
 
     public let lead: String
     public let object: String?
     public let voice: Voice
 
-    public init(lead: String, object: String? = nil, voice: Voice = .settled) {
+    public init(lead: String, object: String? = nil, voice: Voice) {
         self.lead = lead
         self.object = object
         self.voice = voice
@@ -480,7 +478,10 @@ public struct ChatRowNews: Hashable, Sendable {
         case .failed:
             return ChatRowNews(lead: Localized.text("Last turn failed"), voice: .failed)
         case .offline:
-            return ChatRowNews(lead: Localized.text("Last heard %@ ago", row.age), voice: .away)
+            guard let heard = row.lastHeard else {
+                return ChatRowNews(lead: ActivityKind.offline.spoken, voice: .away)
+            }
+            return ChatRowNews(lead: Localized.text("Last heard %@ ago", heard), voice: .away)
         case .idle:
             guard row.unread else { return nil }
             switch missed {
@@ -491,8 +492,7 @@ public struct ChatRowNews: Hashable, Sendable {
             case .needsApproval?:
                 return ChatRowNews(lead: ActivityKind.needsApproval.spoken, voice: .asking)
             case .turnEnded?, nil:
-                if let said = row.lastWords { return ChatRowNews(lead: said, voice: .said) }
-                return ChatRowNews(lead: Localized.text("Finished"))
+                return row.lastWords.map { ChatRowNews(lead: $0, voice: .said) }
             }
         }
     }

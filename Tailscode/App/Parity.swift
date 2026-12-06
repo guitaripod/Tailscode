@@ -33,7 +33,11 @@ enum ParityManifest {
         case .transcriptSearch: return .implemented("TranscriptSearchViewController")
         case .shippedSearch: return .implemented("runShippedSearch")
         case .systemSearch: return .implemented("CommitSpotlight")
-        case .listFilter: return .implemented("ChatListWalk")
+        case .listFilter: return .implemented("ChatListNarrowing.apply")
+        case .listFacets: return .implemented("funnelItem")
+        case .listViews: return .implemented("ChatViewsViewController")
+        case .listRowDensity: return .implemented("ChatListSettingsViewController")
+        case .listSpoken: return .implemented("SessionRowSpoken")
         case .autoOpenLastSession:
             return .partial(
                 "restorationActivity",

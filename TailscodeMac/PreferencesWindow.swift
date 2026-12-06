@@ -42,6 +42,7 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
         var setSidebarShown: @MainActor (Bool) -> Void = { _ in }
         var isTerminalShown: @MainActor () -> Bool = { false }
         var setTerminalShown: @MainActor (Bool) -> Void = { _ in }
+        var manageViews: @MainActor () -> Void = {}
     }
 
     var actions = Actions()
@@ -53,6 +54,7 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
     let cacheState = NSTextField(wrappingLabelWithString: "")
     let cacheButton = NSButton(title: "", target: nil, action: nil)
     weak var typeSection: TypeSettingsView?
+    weak var chatListSection: NSStackView?
     private var tabs: NSTabViewController?
     let watchAccounts = NSStackView()
     let deepseekRow = NSStackView()
@@ -65,6 +67,7 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
     private nonisolated(unsafe) var summonWatch: (any NSObjectProtocol)?
     private nonisolated(unsafe) var noticeWatch: (any NSObjectProtocol)?
     private nonisolated(unsafe) var deskWatch: (any NSObjectProtocol)?
+    private nonisolated(unsafe) var chatListWatch: (any NSObjectProtocol)?
 
     init(
         onComposerChanged: @escaping @MainActor () -> Void,
@@ -109,6 +112,14 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
         ) { [weak self] _ in
             MainThread.call { self?.renderDeskState() }
         }
+        chatListWatch = NotificationCenter.default.addObserver(
+            forName: ChatListSettingsStore.didChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainThread.call {
+                guard let self, let section = self.chatListSection else { return }
+                self.fillChatList(section)
+            }
+        }
     }
 
     deinit {
@@ -116,6 +127,7 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
         if let summonWatch { NotificationCenter.default.removeObserver(summonWatch) }
         if let noticeWatch { NotificationCenter.default.removeObserver(noticeWatch) }
         if let deskWatch { NotificationCenter.default.removeObserver(deskWatch) }
+        if let chatListWatch { NotificationCenter.default.removeObserver(chatListWatch) }
     }
 
     @available(*, unavailable)

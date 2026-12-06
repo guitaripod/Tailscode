@@ -72,6 +72,10 @@ extension SidebarViewController {
         selectedID = entry.session.id
         SessionSeenStore.markSeen(entry.session.id)
         MacNotifier.clearNotices(sessionID: entry.session.id)
+        if reveal, !ChatListSettingsStore.current.keepFilterWhileReading, listFilter.narrows {
+            listFilter = .none
+            onFilterChange?()
+        }
         render()
         if reveal { scrollSelectionIntoView() }
         guard !alreadyShowing else { return }

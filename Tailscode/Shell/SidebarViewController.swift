@@ -562,8 +562,8 @@ final class SidebarViewController: UIViewController {
         guard let workspace = owner else { return }
         switch scope {
         case .all: workspace.showChats(.all)
-        case .live: workspace.showChats(.live)
-        case .server(let id): workspace.showChats(.profile(id))
+        case .live: workspace.showChats(.all, filter: .live)
+        case .server(let id): workspace.showChats(.machine(profileID: id))
         case .saved: workspace.showSaved()
         case .archived: workspace.showArchived()
         }

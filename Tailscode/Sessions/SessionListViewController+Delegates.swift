@@ -33,6 +33,7 @@ extension SessionListViewController: UICollectionViewDelegate {
             return
         }
         openChat(for: entry)
+        releaseFilterAfterOpening()
     }
 
     func collectionView(

@@ -62,6 +62,7 @@ extension SettingsViewController {
             return [
                 (.theme, [.appearance]),
                 (.density, [.chatDensity]),
+                (.chatList, [.chatList]),
             ]
         case .keys:
             return [(.keys, [.ollamaKey, .deepseekKey])]
@@ -315,6 +316,9 @@ extension SettingsViewController {
         case .currency:
             return "\(MoneySetting.title) \(MoneySetting.explanation) "
                 + String(localized: "money cost price euro dollar spend", comment: "search keywords")
+        case .chatList:
+            return "\(ChatListSettingsWords.groupTitle) \(ChatListSettingsWords.rowsTitle) "
+                + Localized.text("chat list rows compact standard filter views unread recent oldest newest landmarks")
         case .chatDensity:
             return "\(ChatDensitySetting.title) "
                 + String(

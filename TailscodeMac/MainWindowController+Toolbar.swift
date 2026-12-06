@@ -14,11 +14,12 @@ extension MainWindowController: NSToolbarDelegate {
         static let servers = NSToolbarItem.Identifier("tailscode.toolbar.servers")
         static let settings = NSToolbarItem.Identifier("tailscode.toolbar.settings")
         static let live = NSToolbarItem.Identifier("tailscode.toolbar.live")
+        static let filter = NSToolbarItem.Identifier("tailscode.toolbar.filter")
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         [
-            ToolbarID.sidebar, ToolbarID.newChat, .sidebarTrackingSeparator, .flexibleSpace,
+            ToolbarID.sidebar, ToolbarID.newChat, ToolbarID.filter, .sidebarTrackingSeparator, .flexibleSpace,
             ToolbarID.live, ToolbarID.actions,
             ToolbarID.terminal, ToolbarID.video, ToolbarID.usage, ToolbarID.servers, ToolbarID.settings,
         ]
@@ -46,6 +47,8 @@ extension MainWindowController: NSToolbarDelegate {
                 itemIdentifier, symbol: "sidebar.leading", label: Localized.text("Chats"),
                 tip: Localized.text("Show or hide the chat list"),
                 action: #selector(toolbarToggleSidebar))
+        case ToolbarID.filter:
+            return makeFilterItem(itemIdentifier)
         case ToolbarID.actions:
             let item = NSMenuToolbarItem(itemIdentifier: itemIdentifier)
             item.image = NSImage(
@@ -139,6 +142,34 @@ extension MainWindowController: NSToolbarDelegate {
         return item
     }
 
+    /// The chat list's funnel: the facets, the place, the views and the rows, a click away from
+    /// the list it narrows. Its menu is made again each time it opens, so every check mark says what
+    /// the list shows now, and it wears a filled funnel while anything narrows the list.
+    private func makeFilterItem(_ identifier: NSToolbarItem.Identifier) -> NSToolbarItem {
+        let item = NSMenuToolbarItem(itemIdentifier: identifier)
+        item.label = Localized.text("Filter")
+        item.paletteLabel = Localized.text("Filter")
+        item.toolTip = Localized.text("Narrow the chat list, switch views, or change how much a row says")
+        item.isBordered = true
+        item.showsIndicator = false
+        let menu = NSMenu()
+        menu.delegate = filterMenuSource
+        filterMenuSource.sidebar = sidebar
+        item.menu = menu
+        filterItem = item
+        refreshFilterItem()
+        return item
+    }
+
+    /// Draws the funnel as full while a facet or a place narrows the list.
+    func refreshFilterItem() {
+        guard let filterItem else { return }
+        let narrows = sidebar.listFilter.narrows || sidebar.listScope != .all
+        let symbol = narrows ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle"
+        let words = sidebar.listFilter.facetTitle ?? Localized.text("Filter")
+        filterItem.image = NSImage(systemSymbolName: symbol, accessibilityDescription: words)
+    }
+
     @objc private func toolbarToggleSidebar() {
         perform(.toggleSidebar)
     }
@@ -191,4 +222,21 @@ extension MainWindowController: NSToolbarDelegate {
 
 extension MainWindowController: NSToolbarItemValidation {
     func validateToolbarItem(_ item: NSToolbarItem) -> Bool { true }
+}
+
+/// Fills the funnel's menu each time it opens from the sidebar's own menu, so the toolbar and the
+/// sidebar never disagree about what a press does.
+@MainActor
+final class FilterMenuSource: NSObject, NSMenuDelegate {
+    weak var sidebar: SidebarViewController?
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        guard let sidebar else { return }
+        let fresh = sidebar.filterMenu()
+        let items = fresh.items
+        fresh.removeAllItems()
+        menu.autoenablesItems = false
+        items.forEach(menu.addItem)
+    }
 }

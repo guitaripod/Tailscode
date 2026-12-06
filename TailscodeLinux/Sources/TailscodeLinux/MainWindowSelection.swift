@@ -79,6 +79,7 @@ extension MainWindow {
                 news: sidebarNews(for: row, key: item.key),
                 onOpen: { [weak self] in
                     self?.open(row.entry)
+                    self?.releaseFilterAfterOpening()
                 },
                 onMark: { [weak self] shifted in
                     Gtk.onMain { [weak self] in self?.mark(item: item, shifted: shifted) }
@@ -117,7 +118,9 @@ extension MainWindow {
     /// the window whole.
     func openItem(_ item: ChatListItem) {
         switch item {
-        case .chat(let row): open(row.entry)
+        case .chat(let row):
+            open(row.entry)
+            releaseFilterAfterOpening()
         case .tab(let row): restoreSplit(row.tab)
         }
     }

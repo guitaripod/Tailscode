@@ -6,7 +6,6 @@ extension SessionListViewController {
     func bind() {
         viewModel.onChange = { [weak self] in
             self?.updateComposeButton()
-            self?.rebuildChips()
             self?.updateUnreachableNotice()
             self?.requestRender()
         }
@@ -23,6 +22,9 @@ extension SessionListViewController {
         NotificationCenter.default.addObserver(
             self, selector: #selector(savedDidChange),
             name: SavedChatStore.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(chatListSettingsDidChange),
+            name: ChatListSettingsStore.didChange, object: nil)
         for name in [ModelCatalogStore.didChange, ModelNaming.didChange] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
                 [weak self] _ in
@@ -45,11 +47,10 @@ extension SessionListViewController {
     /// place rather than showing the servers it was made with.
     @objc private func connectionsDidChange() {
         viewModel.refreshSources()
-        if case .profile(let id) = filter, !viewModel.servers.contains(where: { $0.id == id }) {
-            filter = .all
+        if case .machine(let id) = listScope, !viewModel.servers.contains(where: { $0.id == id }) {
+            listScope = .all
         }
         updateTitle()
-        rebuildChips()
         updateComposeButton()
         applySnapshot()
         Task { await viewModel.load() }
@@ -71,10 +72,17 @@ extension SessionListViewController {
         requestRender()
     }
 
+    /// The row preset, the order of RECENT or its landmarks changed: every row is dressed again
+    /// and the sections filed again, now, because the person is watching the setting take.
+    @objc private func chatListSettingsDidChange() {
+        drawnChrome = nil
+        updateComposeButton()
+        applySnapshot()
+    }
+
     @objc private func readingsDidChange() {
         forgetListReadings()
         reconfigureActivity()
-        rebuildChips()
     }
 
     /// What this device is watching first-hand, as far as a row can show it: each conversation's
@@ -127,13 +135,11 @@ extension SessionListViewController {
         let reading = ActivityReading.now()
         guard let rendered = renderedActivity, !renderPacing.isWaiting, mayRender() else {
             reconfigureActivity()
-            rebuildChips()
             return
         }
         guard reading != rendered else { return }
         guard reading.statuses == rendered.statuses else {
             reconfigureActivity()
-            rebuildChips()
             return
         }
         let movedRows = reading.moved(since: rendered)
@@ -237,13 +243,6 @@ extension SessionListViewController {
     /// still going may not be hidden by either one.
     func isLive(_ entry: SessionEntry) -> Bool {
         ChatArchiveRule.isUnfinished(presence: presence(for: entry), session: entry.session)
-    }
-
-    /// What the chips choose among: the listing with the board's scope already applied, so a
-    /// scoped Live count never advertises a turn the board is not showing.
-    func filterableEntries() -> [SessionEntry] {
-        guard let scope else { return viewModel.entries }
-        return viewModel.entries.filter(scope.matches)
     }
 
     /// What this device is watching first-hand, so a row is live the moment a turn starts here
@@ -416,8 +415,9 @@ extension SessionListViewController {
             }
         }
         return ChatListWalk.Input(
-            entries: viewModel.entries, archived: readings.archived, scope: scope, filter: filter,
-            search: searchQuery, saved: readings.saved, savedChats: readings.savedChats,
+            entries: viewModel.entries, archived: readings.archived, scope: listScope,
+            filter: effectiveFilter, held: heldChats(), grouping: ChatListSettingsStore.current.grouping,
+            saved: readings.saved, savedChats: readings.savedChats,
             unreachable: Set(viewModel.unreachable), pins: readings.pins, unread: readings.unread,
             presence: presence, observedAt: viewModel.observedAt, cache: rowCache, boards: rowBoards,
             servers: viewModel.servers, notices: ActivityInbox.all().count,
@@ -447,8 +447,10 @@ extension SessionListViewController {
     private func presentWalk(_ walk: ChatListWalk, readAll: Bool, mark: (String) -> Void) {
         rowCache = walk.cache
         rowModels = walk.rowModels
-        let vocabularyMoved = walk.vocabulary != vocabulary
+        let preset = ChatListSettingsStore.current.preset
+        let vocabularyMoved = walk.vocabulary != vocabulary || preset != drawnPreset
         vocabulary = walk.vocabulary
+        drawnPreset = preset
         visibleEntries = walk.visible
         selection.prune(to: visibleEntries)
 
@@ -522,6 +524,8 @@ extension SessionListViewController {
         refreshControl.endRefreshing()
         clampKeyCursor()
         if isSelecting || !selectionBar.isHidden { updateSelectionBar() }
+        refreshStatus(
+            matched: walk.rowModels.count, candidates: walk.candidates, outsideNeedsYou: walk.outsideNeedsYou)
         updateEmptyState(itemCount: walk.visible.count)
         syncOpenMark()
         latestDigest = walk.digest
@@ -633,15 +637,10 @@ extension SessionListViewController {
             contentUnavailableConfiguration = nil
         } else if working {
             contentUnavailableConfiguration = nil
+        } else if let listStatus, listFilter.narrows || listStatus.outsideNeedsYou > 0 {
+            contentUnavailableConfiguration = filteredEmptyState(listStatus)
         } else if !searchQuery.isEmpty {
             contentUnavailableConfiguration = UIContentUnavailableConfiguration.search()
-        } else if case .live = filter {
-            var config = UIContentUnavailableConfiguration.empty()
-            config.image = UIImage(systemName: "moon.zzz")
-            config.text = String(localized: "Nothing running")
-            config.secondaryText = String(
-                localized: "Live sessions show up here the moment an agent starts working.")
-            contentUnavailableConfiguration = config
         } else if viewModel.isEmptyOfServers,
             let waiting = ConnectionController.shared.savedProfiles.first(where: \.isFormer)
         {

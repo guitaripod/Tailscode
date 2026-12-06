@@ -13,7 +13,7 @@ extension SidebarViewController {
         let names = [
             SessionPinStore.didChange, SessionSeenStore.didSync, SessionSeenStore.didMark,
             SavedChatStore.didChange, ArchivedChatStore.didChange, ActivityInbox.didChange,
-            ModelCatalogStore.didChange, ModelNaming.didChange,
+            ModelCatalogStore.didChange, ModelNaming.didChange, ChatListSettingsStore.didChange,
         ]
         for name in names {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {

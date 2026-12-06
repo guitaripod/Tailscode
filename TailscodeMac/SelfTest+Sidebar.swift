@@ -108,8 +108,8 @@ extension SelfTest {
             unread.reading.news?.string == said && unread.reading.newsLines == 2,
             "an unread finish quotes the answer, on up to two lines")
         try claim(
-            mute.reading.news?.string == Localized.text("Finished"),
-            "and says Finished where the server cannot quote it")
+            mute.reading.news == nil && mute.reading.titleColor.alphaComponent == 1,
+            "and says nothing where the server cannot quote it: the dot and the weight say unread")
         let failedInk = failed.reading.news.flatMap {
             $0.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
         }
@@ -118,9 +118,12 @@ extension SelfTest {
             unread.neededHeight > read.neededHeight + 12,
             "a row with news is taller, so height itself says there is something to read")
         try claim(
-            abs(read.neededHeight - mute.neededHeight) > 8
-                && unread.neededHeight >= mute.neededHeight,
+            abs(read.neededHeight - failed.neededHeight) > 8
+                && unread.neededHeight >= failed.neededHeight,
             "one line of news adds one line, a quoted answer up to two")
+        try claim(
+            abs(read.neededHeight - mute.neededHeight) < 1,
+            "an unread finish with nothing to quote stays two lines")
 
         let before = (unread.neededHeight, unread.reading.titleFrame)
         unread.setHovered(SidebarQuickState(pinned: false, saved: false, archived: false))
@@ -319,6 +322,39 @@ extension SelfTest {
                     .write(to: URL(fileURLWithPath: out).appendingPathComponent("bulk-bar.png"))
             }
         }
+        checks += try checkSpokenRow(cell: { cell(row(entry("spoken"), pinned: true), under: .pinned, wide: $0) })
+        return checks
+    }
+
+    /// A row says the same sentence however narrow the list drew it, with the mark its heading
+    /// already says, and hands a screen reader its verbs whether or not the pointer is offered them.
+    private static func checkSpokenRow(cell: (CGFloat) -> SidebarSessionCell) throws -> Int {
+        var checks = 0
+        func claim(_ holds: Bool, _ words: String) throws {
+            guard holds else { throw SelfTestFailure("chat row spoken case failed: \(words)") }
+            checks += 1
+        }
+        let wide = cell(420)
+        let narrow = cell(150)
+        let sentence = wide.accessibilityLabel() ?? ""
+        try claim(sentence.hasPrefix("Quick Ask: fix input focus and visuals"), "the sentence leads with the title")
+        try claim(
+            sentence.contains(ChatRowInk.TitleMark.pinned.spoken),
+            "a pinned chat under PINNED still says it is pinned")
+        try claim(sentence.contains("Tailscode") && sentence.contains("macbook"), "it says the project and the machine")
+        try claim(narrow.accessibilityLabel() == sentence, "a narrow row says what a wide one does")
+        try claim(!sentence.contains(", 10m"), "the age is said in words, never the column's letters")
+        var pressed: [SidebarQuickAction] = []
+        narrow.onQuickAction = { action, _ in pressed.append(action) }
+        narrow.verbState = { SidebarQuickState(pinned: true, saved: false, archived: false) }
+        let actions = narrow.accessibilityCustomActions() ?? []
+        try claim(
+            actions.map(\.name) == [
+                Localized.text("Unpin"), Localized.text("Save"), Localized.text("Archive"), Localized.text("More"),
+            ],
+            "the verbs are its actions, each named for the way it goes")
+        _ = actions.first?.handler?()
+        try claim(pressed == [.pin], "and an action runs the verb the pointer would")
         return checks
     }
 

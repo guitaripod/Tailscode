@@ -201,6 +201,7 @@ extension MainWindow {
         case .archiveSelected:
             if let entry = activePane.entry { toggleArchived(entry) }
         case .toggleArchiveView: setArchiveShown(!showingArchive)
+        case .toggleUnreadFilter: toggleUnreadFilter()
         case .toggleUnreadSelected: toggleUnreadSelected()
         case .renameSelected:
             if let entry = activePane.entry, let backend = activePane.backend,

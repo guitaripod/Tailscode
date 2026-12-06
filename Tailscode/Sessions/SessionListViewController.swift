@@ -3,29 +3,32 @@ import TailscodeCore
 import UIKit
 
 /// Every conversation across every server in one list, grouped into the shared sections —
-/// NEEDS YOU, WORKING, PINNED, SAVED, RECENT — with filter chips narrowing what is grouped, so finding a
-/// chat is scroll-or-search instead of expand-and-hunt.
+/// NEEDS YOU, WORKING, PINNED, SAVED, RECENT — held to one place by the title's menu and narrowed by
+/// the funnel, so finding a chat is scroll-or-search instead of expand-and-hunt.
 @MainActor
 final class SessionListViewController: UIViewController {
-    enum ChatFilter: Equatable {
-        case all, live, profile(String)
-    }
-
     let viewModel: SessionListViewModel
     var collectionView: UICollectionView!
     var dataSource: UICollectionViewDiffableDataSource<ChatListSection, String>!
     let refreshControl = UIRefreshControl()
     let searchController = UISearchController(searchResultsController: nil)
-    let chipBar = UIScrollView()
-    let chipStack = UIStackView()
+    let statusView = ChatListStatusView()
+    var statusHeight: NSLayoutConstraint!
     let unreachableLabel = UILabel()
     let selectionBar = Theme.Glass.view()
     let selectionStack = UIStackView()
     var bulkButtons: [BulkChatAction: UIButton] = [:]
-    var filter: ChatFilter
-    let scope: ProjectScope?
-    var chipBarHeight: NSLayoutConstraint!
-    var chipBarTop: NSLayoutConstraint!
+    /// Where the list is: every chat, one machine, or one project on it.
+    var listScope: ChatListScope
+    /// What the funnel narrows the list by. The words are the search field's.
+    var listFilter = ChatListFilter.none
+    /// What the status line said after the last draw, nil while nothing narrows the list.
+    var listStatus: ChatListStatus?
+    /// Set when the person moved the filter, and spent by the next draw, which says the new line
+    /// aloud with the counts it was drawn with.
+    var announcesFilter = false
+    /// The row preset the rows on screen were dressed under.
+    var drawnPreset: ChatRowPreset?
     var listEdges: [NSLayoutConstraint] = []
     var columnEdges: [NSLayoutConstraint] = []
     var openKey: String?
@@ -47,10 +50,13 @@ final class SessionListViewController: UIViewController {
     /// Whether search and New chat sit at the foot of the column right now.
     var footed = false
 
+    /// The project the list is held to, when it is held to one.
+    var scope: ProjectScope? { listScope.project }
+
     var isUnscopedList: Bool { scope == nil }
 
-    /// The list every stack already reaches from Home: no project, no filter.
-    var isPlainListing: Bool { scope == nil && filter == .all }
+    /// The list every stack already reaches from Home: no place, no filter.
+    var isPlainListing: Bool { listScope == .all && !listFilter.narrows }
     var hasAppeared = false
     var hasLoadedOnce = false
     var searchQuery = ""
@@ -83,9 +89,8 @@ final class SessionListViewController: UIViewController {
     var renderPacing = RenderCoalescer()
     /// A draw put off until a motion the reader is watching beside this list has finished.
     var waitsOutMotion = false
-    /// What the chip bar and the bar buttons were last built from, so a listing that changed
-    /// neither rebuilds neither.
-    var drawnChips: [ChipSpec]?
+    /// What the bar buttons were last built from, so a listing that changed none of it rebuilds
+    /// none of it.
     var drawnChrome: ChromeSpec?
     /// What each waiting turn was asking when its row was drawn, the one thing a row shows that
     /// can change while its model stays the same.
@@ -118,8 +123,7 @@ final class SessionListViewController: UIViewController {
             SessionListViewModel.Source(profile: $0.profile, backend: $0.backend)
         }
         self.viewModel = SessionListViewModel(sources: sources)
-        self.filter = filterProfileID.map { .profile($0) } ?? .all
-        self.scope = scope
+        self.listScope = scope.map { .project($0) } ?? filterProfileID.map { .machine(profileID: $0) } ?? .all
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -131,7 +135,7 @@ final class SessionListViewController: UIViewController {
         updateTitle()
         view.backgroundColor = Theme.Color.groupedBackground
         configureSearch()
-        configureChipBar()
+        configureStatusView()
         configureCollectionView()
         configureSelectionBar()
         configureEdges()
@@ -215,7 +219,6 @@ final class SessionListViewController: UIViewController {
         owesRender = false
         isAppearing = true
         defer { isAppearing = false }
-        rebuildChips()
         applySnapshot()
     }
 

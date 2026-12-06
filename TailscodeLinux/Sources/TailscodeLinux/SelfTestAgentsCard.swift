@@ -66,11 +66,15 @@ extension SelfTest {
             throw SelfTestFailure("entry: the sidebar has no Agents card")
         }
 
+        let searchRow = gtk_widget_get_next_sibling(entry.widget)
         try note(
             gtk_widget_get_first_child(column) == entry.widget
-                && gtk_widget_get_next_sibling(entry.widget) == host.searchEntry
-                && gtk_widget_get_next_sibling(host.searchEntry) == host.sidebarBanner,
-            "the card heads the sidebar and the filter follows it with nothing between it and the list")
+                && searchRow.map { gtk_widget_get_first_child($0) == host.searchEntry } == true
+                && searchRow.map { gtk_widget_get_last_child($0) == host.filterButton } == true
+                && searchRow.flatMap { gtk_widget_get_next_sibling($0) } == host.sidebarStatus
+                && gtk_widget_get_visible(host.sidebarStatus) == 0
+                && gtk_widget_get_next_sibling(host.sidebarStatus) == host.sidebarBanner,
+            "the card heads the sidebar, the search and its funnel follow it, and nothing stands before the list until a filter narrows it")
         try note(
             !holds(column, css: ["agents-now", "agents-now-row", "agents-pill", "agents-pill-text"]),
             "there is no On now section and no pill: the card is the one entry")

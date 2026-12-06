@@ -3,8 +3,8 @@ import CodingAgentKitApple
 import Foundation
 import TailscodeCore
 
-/// Everything the chat list column decides by walking the whole fleet: which chats it holds under
-/// the filter, the scope and the search, each one's row model (through the row cache), the sections
+/// Everything the chat list column decides by walking the whole fleet: each chat's row model
+/// (through the row cache), which of them the scope, the filter and the typed words keep, the sections
 /// and their order, the words the list shares, the sidebar's digest and whether Mark read has
 /// anything to do. The column stands beside a conversation on a phone held sideways and on every
 /// iPad, and with four agents working it drew all two thousand chats on the main thread twice a
@@ -14,9 +14,12 @@ struct ChatListWalk: Sendable {
     struct Input: Sendable {
         let entries: [SessionEntry]
         let archived: Set<String>
-        let scope: ProjectScope?
-        let filter: SessionListViewController.ChatFilter
-        let search: String
+        let scope: ChatListScope
+        /// The facets and the typed words the list is narrowed by.
+        let filter: ChatListFilter
+        /// The chat open beside the list, which the facets never take out from under its reader.
+        let held: Set<String>
+        let grouping: ChatListGrouping
         let saved: Set<String>
         let savedChats: [SavedChat]
         let unreachable: Set<String>
@@ -44,11 +47,15 @@ struct ChatListWalk: Sendable {
     let boardsMoved: Set<String>
     let readAll: Bool
     let digest: ChatListDigest
+    /// How many chats the scope holds, how many the filter kept, and how many that need the
+    /// person it left out: what the status line says.
+    let candidates: Int
+    let outsideNeedsYou: Int
 
     /// The walk, on whatever thread asks. A draw the listing asked for calls ``away(_:)``.
     static func make(_ input: Input) -> ChatListWalk {
         var cache = input.cache
-        let entries = filtered(input)
+        let entries = unarchived(input)
         let pins = Set(input.pins)
         cache.beginPass()
         let rows = entries.map { entry in
@@ -62,9 +69,11 @@ struct ChatListWalk: Sendable {
         }
         cache.sweep()
         let rebuilt = cache.takeRebuilt()
+        let narrowed = ChatListNarrowing.apply(rows, scope: input.scope, filter: input.filter, held: input.held)
         return laid(
-            groupIntoListSections(rows, now: input.now), cache: cache, rebuilt: rebuilt,
-            boards: input.boards, digest: digest(input, pins: pins), readAll: readAll(input))
+            groupIntoListSections(narrowed.rows, now: input.now, grouping: input.grouping), cache: cache,
+            rebuilt: rebuilt, boards: input.boards, digest: digest(input, pins: pins), readAll: readAll(input),
+            candidates: narrowed.candidates, outsideNeedsYou: narrowed.outsideNeedsYou)
     }
 
     /// The tables a draw reads, laid out from rows already grouped. The screenshot fixture, whose
@@ -72,7 +81,7 @@ struct ChatListWalk: Sendable {
     static func laid(
         _ sections: [(ChatListSection, [SessionRowModel])], cache: SessionRowModelCache,
         rebuilt: Set<String>? = nil, boards previous: [String: SessionSection], digest: ChatListDigest,
-        readAll: Bool
+        readAll: Bool, candidates: Int? = nil, outsideNeedsYou: Int = 0
     ) -> ChatListWalk {
         var rowModels: [String: SessionRowModel] = [:]
         var keys: [[String]] = []
@@ -99,7 +108,8 @@ struct ChatListWalk: Sendable {
         return ChatListWalk(
             cache: cache, rebuilt: rebuilt, sections: sections, rowModels: rowModels, keys: keys,
             visible: visible, vocabulary: ChatListVocabulary(rows: sections.flatMap(\.1)),
-            headings: headings, boards: boards, boardsMoved: boardsMoved, readAll: readAll, digest: digest)
+            headings: headings, boards: boards, boardsMoved: boardsMoved, readAll: readAll, digest: digest,
+            candidates: candidates ?? visible.count, outsideNeedsYou: outsideNeedsYou)
     }
 
     /// The walk on the cooperative pool, never on the main actor.
@@ -117,30 +127,14 @@ struct ChatListWalk: Sendable {
         ChatArchiveRule.isUnfinished(presence: presence(of: entry, in: input), session: entry.session)
     }
 
-    private static func filtered(_ input: Input) -> [SessionEntry] {
-        var list =
-            input.archived.isEmpty
-            ? input.entries
-            : input.entries.filter {
-                !input.archived.contains(ArchivedChatStore.key($0.profileID, $0.session.id))
-                    || isLive($0, in: input)
-            }
-        if let scope = input.scope { list = list.filter(scope.matches) }
-        switch input.filter {
-        case .all:
-            break
-        case .live:
-            list = list.filter { isLive($0, in: input) }
-        case .profile(let id):
-            list = list.filter { $0.profileID == id }
-        }
-        guard !input.search.isEmpty else { return list }
-        let query = input.search
-        return list.filter {
-            $0.session.title.localizedCaseInsensitiveContains(query)
-                || ($0.session.agentTask?.localizedCaseInsensitiveContains(query) ?? false)
-                || ($0.session.directory?.localizedCaseInsensitiveContains(query) ?? false)
-                || $0.profileName.localizedCaseInsensitiveContains(query)
+    /// The chats the list draws rows for: everything but the archive, which still lets a chat that
+    /// is going on through. Scope and filter are applied to the rows, never to the entries, because
+    /// a row's state needs its presence and when its machine was last heard.
+    private static func unarchived(_ input: Input) -> [SessionEntry] {
+        guard !input.archived.isEmpty else { return input.entries }
+        return input.entries.filter {
+            !input.archived.contains(ArchivedChatStore.key($0.profileID, $0.session.id))
+                || isLive($0, in: input)
         }
     }
 

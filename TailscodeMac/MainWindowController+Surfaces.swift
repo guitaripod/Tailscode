@@ -351,7 +351,13 @@ extension MainWindowController {
                 isSidebarShown: { [weak self] in self?.sidebarShown ?? true },
                 setSidebarShown: { [weak self] shown in self?.setPane(.sidebar, shown: shown) },
                 isTerminalShown: { [weak self] in self?.terminalShown ?? false },
-                setTerminalShown: { [weak self] shown in self?.setPane(.terminal, shown: shown) })
+                setTerminalShown: { [weak self] shown in self?.setPane(.terminal, shown: shown) },
+                manageViews: { [weak self] in
+                    guard let self else { return }
+                    self.showWindow(nil)
+                    self.window?.makeKeyAndOrderFront(nil)
+                    self.sidebar.presentFilterSheet()
+                })
         }
         if typeSize {
             preferencesWindow?.presentTypeSize()

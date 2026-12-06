@@ -122,6 +122,18 @@ extension MainWindow {
                     }
                 })
         }
+        sidebarStoreWatches.append(
+            NotificationCenter.default.addObserver(
+                forName: ChatListSettingsStore.didChange, object: nil, queue: nil
+            ) { [weak self] _ in
+                SettingsFile.capture()
+                Gtk.onMain { [weak self] in
+                    guard let self else { return }
+                    self.lastSidebar = nil
+                    self.renderSidebar()
+                    self.refreshFilterButton()
+                }
+            })
     }
 
     /// A change landed in `entries` rather than in a store: the fleet-wide work the list speaks
@@ -230,8 +242,8 @@ extension MainWindow {
             entries: entries, pendingDeletes: pendingDeletes, unreachable: unreachable,
             lastHeard: lastHeard, savedChats: readings.savedChats, saved: readings.saved,
             pins: readings.pins, archived: readings.archived, unread: readings.unread,
-            presence: observedPresence(), needle: filter.lowercased(), projectScope: projectScope,
-            showingArchive: showingArchive,
+            presence: observedPresence(), scope: listScope, filter: effectiveFilter, held: heldChats(),
+            grouping: ChatListSettingsStore.current.grouping, showingArchive: showingArchive,
             splitTab: showingArchive ? nil : SplitTab(snapshot: splitHost.snapshot()),
             observe: observe, now: Date())
         return SidebarPlan(input: input, selectedID: activePane.sessionID, canDraw: sidebarWindowVisible)
@@ -271,6 +283,9 @@ extension MainWindow {
         }
         visible = walk.visible
         sidebarBoardOfKey = walk.boardOfKey
+        sidebarNarrowing = SidebarNarrowing(
+            candidates: walk.candidates, matched: walk.matched, outsideNeedsYou: walk.outsideNeedsYou)
+        refreshFilterStatus()
         sidebarMissedReasons = Dictionary(
             ActivityInbox.all().map { ($0.sessionID, $0.reason) },
             uniquingKeysWith: { first, _ in first })
@@ -294,10 +309,20 @@ extension MainWindow {
         let vocabulary = walk.vocabulary
         let snapshot = (
             walk.order, unreachable, filter,
-            "\(sidebarLimit)|\(showingArchive)|\(archivedTotal)|\(splitHost.paneCount)|\(marks.keys.sorted().joined(separator: ","))|\(missed.total)|\(missed.shown.map(\.identifier).joined(separator: ","))|\(projectScope.map { "\($0.profileID):\($0.directory ?? "")" } ?? "")|\(sections.map { "\($0.0.key):\($0.1.count)" }.joined(separator: ","))|\(vocabulary.namesServer)\(vocabulary.namesBackend)\(vocabulary.namesAgent)\(ModelNaming.namesAgent)|\(knownProfiles.isEmpty)"
+            "\(sidebarLimit)|\(showingArchive)|\(archivedTotal)|\(splitHost.paneCount)|\(marks.keys.sorted().joined(separator: ","))|\(missed.total)|\(missed.shown.map(\.identifier).joined(separator: ","))|\(projectScope.map { "\($0.profileID):\($0.directory ?? "")" } ?? "")|\(machineScope ?? "")|\(listFilter.facetTitle ?? "")|\(ChatListSettingsStore.current.preset.rawValue)|\(sections.map { "\($0.0.key):\($0.1.count)" }.joined(separator: ","))|\(vocabulary.namesServer)\(vocabulary.namesBackend)\(vocabulary.namesAgent)\(ModelNaming.namesAgent)|\(knownProfiles.isEmpty)"
         )
         let previous = lastVisible
         lastVisible = visible
+        let firstFit = sidebarRowInset == nil
+        learnSidebarInset()
+        if firstFit {
+            Gtk.after(40) { [weak self] in
+                Gtk.onMain { [weak self] in
+                    self?.learnSidebarInset()
+                    self?.refitSidebarRows()
+                }
+            }
+        }
         let changed = sidebarDirtyKeys
         sidebarDirtyKeys = []
         if let last = lastSidebar, last == snapshot {
@@ -336,6 +361,16 @@ extension MainWindow {
             }
             Gtk.margins(mint, top: 0, bottom: 2)
             gtk_box_append(ptr(sidebarBanner), mint)
+        }
+        if machineScope != nil, projectScope == nil {
+            let clear = Gtk.button(
+                Localized.text("%@ ✕", listScope.title(serverName: serverName)), css: ["flat", "dim"]
+            ) { [weak self] in
+                Gtk.onMain { [weak self] in self?.setMachineScope(nil) }
+            }
+            Tip.set(clear, Localized.text("Show the chats of every machine"))
+            Gtk.margins(clear, top: 4, bottom: 2)
+            gtk_box_append(ptr(sidebarBanner), clear)
         }
         if !unreachable.isEmpty {
             let line = Localized.text(
@@ -386,7 +421,9 @@ extension MainWindow {
             // An empty list with no server behind it is not "no conversations yet" — it is a setup
             // that never finished, and the only screen that could finish it has been dismissed.
             // Pressing Later used to leave a window with no visible road anywhere.
-            if !showingArchive, filter.isEmpty, projectScope == nil, knownProfiles.isEmpty {
+            if !showingArchive, filter.isEmpty, projectScope == nil, machineScope == nil, !listFilter.narrows,
+                knownProfiles.isEmpty
+            {
                 if waitsForTheMove, let line = EmptyWelcome.sidebarLine(moving: BridgeMoveDesk.shared.board) {
                     gtk_box_append(ptr(sidebarList), SidebarRow.empty(line))
                     return
@@ -404,15 +441,17 @@ extension MainWindow {
                 SidebarRow.empty(
                     showingArchive
                         ? Localized.text("Nothing archived")
-                        : !filter.isEmpty
-                            ? Localized.text("Nothing matches “%@”", filter)
-                            : projectScope.map { Localized.text("Nothing in %@ yet", $0.name) }
-                                ?? Localized.text("No conversations yet")))
+                        : filteredEmptyReading()
+                            ?? (!filter.isEmpty
+                                ? Localized.text("Nothing matches “%@”", filter)
+                                : projectScope.map { Localized.text("Nothing in %@ yet", $0.name) }
+                                    ?? Localized.text("No conversations yet"))))
             appendArchiveFooter(archivedTotal)
             return
         }
 
         var built = 0
+        let rowWidth = sidebarRowWidth()
         for (section, members) in sections {
             guard built < sidebarLimit else { break }
             let heading = SidebarRow.header(SectionHeading(section: section, items: members))
@@ -422,10 +461,11 @@ extension MainWindow {
                 guard built < sidebarLimit else { break }
                 let widget = makeSidebarItem(item, vocabulary: vocabulary)
                 gtk_box_append(ptr(sidebarList), widget)
+                let face = sidebarFace(of: item, vocabulary: vocabulary)
+                if let plan = face?.plan { SidebarRow.fit(widget, plan: plan, listWidth: rowWidth) }
                 sidebarRows.append(
                     SidebarRowWidget(
-                        key: item.key, sessionIDs: item.entries.map(\.session.id),
-                        widget: widget, face: sidebarFace(of: item, vocabulary: vocabulary)))
+                        key: item.key, sessionIDs: item.entries.map(\.session.id), widget: widget, face: face))
                 built += 1
             }
         }
@@ -592,6 +632,7 @@ extension MainWindow {
         asked: Set<String> = []
     ) {
         guard previous.count == visible.count else { return }
+        let rowWidth = sidebarRowWidth()
         for (index, item) in visible.enumerated() {
             guard index < sidebarRows.count else { break }
             if changed.isEmpty, asked.isEmpty, !item.isTab { continue }
@@ -603,12 +644,13 @@ extension MainWindow {
             let face = sidebarFace(of: item, vocabulary: vocabulary)
             if let face, face == sidebarRows[index].face, case .chat(let row) = item,
                 SidebarRow.patchWords(
-                    old, model: row, vocabulary: vocabulary, section: sidebarBoardOfKey[item.key],
-                    news: sidebarNews(for: row, key: item.key))
+                    old, model: row, plan: face.plan, news: sidebarNews(for: row, key: item.key))
             {
+                SidebarRow.fit(old, plan: face.plan, listWidth: rowWidth)
                 continue
             }
             let fresh = makeSidebarItem(item, vocabulary: vocabulary)
+            if let plan = face?.plan { SidebarRow.fit(fresh, plan: plan, listWidth: rowWidth) }
             gtk_box_insert_child_after(ptr(sidebarList), fresh, old)
             gtk_box_remove(ptr(sidebarList), old)
             sidebarRows[index] = SidebarRowWidget(
@@ -706,5 +748,35 @@ extension MainWindow {
         filter = text
         cursor = 0
         renderSidebar()
+    }
+
+    /// The width the chat list gives its rows: the divider's position less what the list takes off
+    /// it, so a drag fits the rows to where the divider is going rather than where it was.
+    func sidebarRowWidth() -> Double {
+        let pane =
+            splitWidget.map { Double(gtk_paned_get_position(op($0))) }
+            ?? sidebarPane.map { Double(gtk_widget_get_width($0)) } ?? 0
+        guard pane > 0 else { return 0 }
+        return pane - (sidebarRowInset ?? 12)
+    }
+
+    /// Reads what the list takes off the pane once both have been laid out at the same width.
+    func learnSidebarInset() {
+        let pane =
+            splitWidget.map { Double(gtk_paned_get_position(op($0))) }
+            ?? sidebarPane.map { Double(gtk_widget_get_width($0)) } ?? 0
+        let list = Double(gtk_widget_get_width(sidebarList))
+        guard pane > 0, list > 0, pane > list else { return }
+        sidebarRowInset = pane - list
+    }
+
+    /// Fits every drawn chat row to the list's width again, after the divider moved.
+    func refitSidebarRows() {
+        let width = sidebarRowWidth()
+        guard width > 0 else { return }
+        for row in sidebarRows {
+            guard let plan = row.face?.plan, let widget = row.widget else { continue }
+            SidebarRow.fit(widget, plan: plan, listWidth: width)
+        }
     }
 }

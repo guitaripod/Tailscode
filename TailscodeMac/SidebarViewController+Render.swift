@@ -25,15 +25,18 @@ extension SidebarViewController {
         let presence: SessionPresence
         let observedAt: Date?
         let bucket: Int
+        /// How long ago a machine gone quiet was last heard, bucketed like the age, so "Last heard"
+        /// moves on while nothing else about the row does.
+        let heard: Int?
         let model: SessionRowModel
 
         func matches(
             session: AgentSession, unreachable: Bool, unread: Bool, saved: Bool, pinned: Bool,
-            presence: SessionPresence, observedAt: Date?, bucket: Int
+            presence: SessionPresence, observedAt: Date?, bucket: Int, heard: Int?
         ) -> Bool {
             self.session == session && self.unreachable == unreachable && self.unread == unread
                 && self.saved == saved && self.pinned == pinned && self.presence == presence
-                && self.observedAt == observedAt && self.bucket == bucket
+                && self.observedAt == observedAt && self.bucket == bucket && self.heard == heard
         }
     }
 
@@ -268,8 +271,10 @@ extension SidebarViewController {
             entries: entries, pendingDeletes: pendingDeletes, unreachable: unreachable,
             savedChats: readings.savedChats, saved: readings.saved, pins: readings.pins,
             archived: readings.archived, unread: readings.unread, presence: presence,
-            lastHeard: ServerDirectory.shared.lastHeard, memo: rowMemo, needle: filter.lowercased(),
-            scope: projectScope, showingArchive: showingArchive, splitTab: splitTabSource?(),
+            lastHeard: ServerDirectory.shared.lastHeard, memo: rowMemo, scope: listScope,
+            filter: ChatListFilter(states: listFilter.states, unreadOnly: listFilter.unreadOnly, text: filter),
+            held: heldChats(), showingArchive: showingArchive, splitTab: splitTabSource?(),
+            grouping: ChatListSettingsStore.current.grouping,
             observes: listingVersion != observedListingVersion || observationDirty, now: Date())
         return DrawPlan(
             input: input, listingVersion: listingVersion, observationStamp: observationStamp,
@@ -280,6 +285,9 @@ extension SidebarViewController {
     /// only the rows whose words moved reloaded.
     private func finishDraw(_ walk: SidebarWalk, plan: DrawPlan) {
         rowMemo = walk.memo
+        narrowing = SidebarNarrowing(
+            candidates: walk.candidates, matched: walk.matched, outsideNeedsYou: walk.outsideNeedsYou)
+        refreshFilterStatus()
         let models = walk.models
         known = models
         refreshOrb()
@@ -351,6 +359,7 @@ extension SidebarViewController {
                 ActivityInbox.all().map { ($0.sessionID, $0.reason) },
                 uniquingKeysWith: { first, _ in first })
             let asks = askSource?() ?? [:]
+            let preset = ChatListSettingsStore.current.preset
             for (section, members) in sections {
                 guard built < sidebarLimit else { break }
                 next.append(.header(SectionHeading(section: section, items: members)))
@@ -365,7 +374,8 @@ extension SidebarViewController {
                             .session(
                                 model, marked: selection.contains(model.entry),
                                 dress: SidebarRowDress(
-                                    vocabulary: vocabulary, section: section.board, news: news)))
+                                    vocabulary: vocabulary, section: section.board, news: news,
+                                    preset: preset)))
                     case .tab(let model):
                         next.append(
                             .tab(
@@ -420,7 +430,7 @@ extension SidebarViewController {
                         row.model, marked: false,
                         dress: SidebarRowDress(
                             vocabulary: ChatListFixture.vocabulary(), section: row.section,
-                            news: row.news)))
+                            news: row.news, preset: ChatListSettingsStore.current.preset)))
             }
         }
         rows = next
@@ -533,6 +543,9 @@ extension SidebarViewController {
         cell.onQuickAction = { [weak self] action, sender in
             self?.performQuickAction(action, on: entry, from: sender)
         }
+        cell.verbState = { [weak self] in
+            self?.verbState(of: entry) ?? SidebarQuickState(pinned: false, saved: false, archived: false)
+        }
         cell.setHovered(index == hoveredRow ? quickState(for: index) : nil)
         return true
     }
@@ -609,6 +622,7 @@ extension SidebarViewController {
             return EmptyWelcome.sidebarLine
         }
         if showingArchive { return Localized.text("Nothing archived") }
+        if let filtered = filteredEmptyReading() { return filtered }
         if !filter.isEmpty { return Localized.text("Nothing matches “%@”", filter) }
         if let scope = projectScope { return Localized.text("Nothing in %@ yet", scope.name) }
         return Localized.text("No conversations yet")

@@ -136,7 +136,7 @@ extension SettingsViewController {
             .keys, .report, .legal:
             return true
         case .midgar, .alerts, .network, .experience, .accounts, .pro, .support, .addServer, .demo,
-            .testServers, .tailnetStatus, .theme, .logs, .version, .feedback, .results, .summary:
+            .testServers, .tailnetStatus, .theme, .chatList, .logs, .version, .feedback, .results, .summary:
             return false
         }
     }
@@ -242,7 +242,7 @@ extension SettingsViewController {
         case .legal:
             return "\(Self.copyright)\n" + String(localized: "Coding agents over Tailscale.")
         case .midgar, .alerts, .network, .experience, .accounts, .pro, .support, .addServer, .demo,
-            .testServers, .tailnetStatus, .theme, .logs, .version, .feedback, .results, .summary:
+            .testServers, .tailnetStatus, .theme, .chatList, .logs, .version, .feedback, .results, .summary:
             return nil
         }
     }
@@ -523,6 +523,11 @@ extension SettingsViewController {
             content.secondaryTextProperties.color = Theme.Color.accent
             content.image = UIImage(systemName: "bell.slash")
             content.imageProperties.tintColor = Theme.Color.secondaryLabel
+        case .chatList:
+            content = quiet(.valueCell())
+            content.text = ChatListSettingsWords.rowsTitle
+            content.secondaryText = ChatListSettingsStore.current.preset.title
+            cell.accessories = [.disclosureIndicator()]
         case .chatDensity:
             content = quiet(.valueCell())
             content.text = ChatDensitySetting.title

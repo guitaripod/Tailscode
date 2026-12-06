@@ -143,6 +143,8 @@ extension MainWindowController {
             sidebar.toggleArchived(currentEntry)
         case .toggleArchiveView:
             sidebar.setArchiveShown(!sidebar.showingArchive)
+        case .toggleUnreadFilter:
+            sidebar.toggleUnreadFilter()
         case .toggleUnreadSelected:
             guard let currentEntry else { return true }
             sidebar.toggleUnread(currentEntry)

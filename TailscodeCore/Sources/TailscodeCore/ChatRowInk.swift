@@ -23,7 +23,7 @@ public enum ChatRowInk {
         case none
     }
 
-    public enum TitleMark: Equatable, Sendable {
+    public enum TitleMark: Hashable, Sendable {
         case pinned
         case saved
         case scheduled
@@ -85,9 +85,22 @@ public enum ChatRowInk {
         emphasis == .receded ? recededChip : 1
     }
 
-    /// How many lines the news may take: a quoted answer is the payload and gets two, everything
-    /// else is a status and gets one on a desktop.
-    public static func newsLines(_ voice: ChatRowNews.Voice, roomy: Bool) -> Int {
-        roomy || voice == .said || voice == .asking ? 2 : 1
+    /// How many lines the news may take. A quoted answer is the payload and a question is the
+    /// decision, so each gets two; everything else is a status rewritten while the turn runs and
+    /// keeps to one, so a step that changes never changes the height of its row. Compact keeps
+    /// every voice to one line. At the largest type sizes a line holds a few words, so the quote
+    /// may take four and the question two whatever the preset.
+    public static func newsLines(
+        _ voice: ChatRowNews.Voice, preset: ChatRowPreset = .standard, largeType: Bool = false
+    ) -> Int {
+        if largeType {
+            switch voice {
+            case .said: return 4
+            case .asking: return 2
+            case .working, .failed, .away: return 1
+            }
+        }
+        guard preset == .standard else { return 1 }
+        return voice == .said || voice == .asking ? 2 : 1
     }
 }

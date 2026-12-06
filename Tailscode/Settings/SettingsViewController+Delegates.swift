@@ -190,6 +190,9 @@ extension SettingsViewController: UICollectionViewDelegate {
             break
         case .chatDensity:
             chooseDensity()
+        case .chatList:
+            Theme.Haptics.tap()
+            navigationController?.pushViewController(ChatListSettingsViewController(), animated: true)
         case .currency:
             chooseCurrency()
         case .activityStyle:

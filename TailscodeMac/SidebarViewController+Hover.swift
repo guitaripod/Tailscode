@@ -65,13 +65,21 @@ extension SidebarViewController {
     }
 
     /// Which way each of a chat row's verbs would go, read from the stores at the moment the
-    /// pointer arrives. Nil for anything that is not a single chat.
+    /// pointer arrives. Nil for anything that is not a single chat, and for every row while the
+    /// person has turned the verbs on hover off.
     func quickState(for row: Int) -> SidebarQuickState? {
-        guard row >= 0, row < rows.count, case .session(let model, _, _) = rows[row] else {
+        guard ChatListSettingsStore.current.hoverActions, row >= 0, row < rows.count,
+            case .session(let model, _, _) = rows[row]
+        else {
             return nil
         }
-        let entry = model.entry
-        return SidebarQuickState(
+        return verbState(of: model.entry)
+    }
+
+    /// Which way each of a chat's verbs would go, whatever the pointer offers: a screen reader
+    /// lists them as the row's actions with the hover verbs turned off.
+    func verbState(of entry: SessionEntry) -> SidebarQuickState {
+        SidebarQuickState(
             pinned: SessionPinStore.contains(profileID: entry.profileID, sessionID: entry.session.id),
             saved: SavedChatStore.contains(entry),
             archived: ArchivedChatStore.contains(

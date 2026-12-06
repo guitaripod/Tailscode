@@ -196,6 +196,13 @@ public struct SessionRowModel: Equatable, Sendable {
     /// What the answer that closed the last turn began with, when the server quotes it. A row
     /// says it only while it is unread.
     public let lastWords: String?
+    /// How long ago this row's machine last answered, in the age column's form, while it is not
+    /// answering: the news line of an offline row. The age column freezes at the last reading,
+    /// and this is the one figure on the row that keeps growing.
+    public let lastHeard: String?
+    /// The model and effort the chat runs, read once with this device's picks, which is what the
+    /// listing's vocabulary weighs to decide whether the row's chip says anything.
+    public let modelRun: ChatListVocabulary.ModelRun?
 
     /// - Parameter presence: what this device is watching first-hand. First-hand beats the
     ///   listing in both directions: a turn running here is live before the server's sweep agrees,
@@ -227,15 +234,29 @@ public struct SessionRowModel: Equatable, Sendable {
         ].compactMap { $0 }.joined(separator: " · ")
         self.state = Self.resolvedState(entry: entry, unreachable: unreachable, presence: presence)
         self.lastWords = entry.session.lastWords.flatMap { $0.isEmpty ? nil : $0 }
+        self.lastHeard = unreachable ? observedAt.map { Self.age(of: $0, asOf: now) } : nil
+        let snippet: String?
         switch presence {
         case .running(let step) where step?.isEmpty == false:
-            self.snippet = step
+            snippet = step
         default:
-            self.snippet =
+            snippet =
                 entry.session.isWorking
                 ? entry.session.agentTask
                 : Self.backgroundSnippet(entry.session.backgroundWork, state: state)
         }
+        self.snippet = snippet
+        self.modelRun = .reading(entry)
+    }
+
+    /// The words a typed filter is matched against, folded (``ChatListMatcher``): the title, the
+    /// project, the machine, the agent and what a working turn is on. Never the age, never the
+    /// last answer (it goes when the chat is read) and never the folder (it matches every path).
+    /// Folded when a filter asks and never when the row is made: a walk runs on every streamed
+    /// step and words are typed far less often.
+    public var haystack: String {
+        ChatListMatcher.haystack(
+            title: title, project: project, server: serverName, agent: backendName, snippet: snippet)
     }
 
     /// The line under a row carrying work: the task in the agent's own words, and how long the
@@ -253,17 +274,15 @@ public struct SessionRowModel: Equatable, Sendable {
     /// whatever the listing as a whole already says. A row that would be left with nothing on its
     /// left falls back to naming its server: an anonymous line is worse than a repeated one.
     public func facets(_ vocabulary: ChatListVocabulary = .full) -> SessionRowFacets {
-        var origin: [String] = []
-        if vocabulary.namesServer { origin.append(serverName) }
+        var server: String? = vocabulary.namesServer ? serverName : nil
+        var agent: String?
         if vocabulary.namesBackend || namesItsAgent(vocabulary),
             !serverName.localizedCaseInsensitiveContains(backendName)
         {
-            origin.append(backendName)
+            agent = backendName
         }
-        if origin.isEmpty, project == nil { origin.append(serverName) }
-        return SessionRowFacets(
-            project: project, origin: origin.isEmpty ? nil : origin.joined(separator: " · "),
-            age: age)
+        if server == nil, agent == nil, project == nil { server = serverName }
+        return SessionRowFacets(project: project, server: server, agent: agent, age: age)
     }
 
     /// Whether this row's origin is where its agent is said: a chat with an agent its server
@@ -381,6 +400,11 @@ public protocol HomeRow: Sendable, Equatable {
     var profileID: String { get }
     var backendType: AgentType { get }
     var updatedAt: Date { get }
+    var modelRun: ChatListVocabulary.ModelRun? { get }
+}
+
+extension HomeRow {
+    public var modelRun: ChatListVocabulary.ModelRun? { .recorded(entry.session) }
 }
 
 /// One conversation as Home needs it before it is drawn.

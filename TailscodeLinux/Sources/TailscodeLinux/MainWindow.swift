@@ -212,6 +212,21 @@ final class MainWindow: @unchecked Sendable {
     var cursor = 0
     var filter = ""
     var projectScope: ProjectScope?
+    /// The facets the filter button narrows the list by, and the machine it holds the list to.
+    var listFilter = ChatListFilter.none
+    var machineScope: String?
+    var sidebarNarrowing = SidebarNarrowing()
+    var filterButton: UnsafeMutablePointer<GtkWidget>?
+    let sidebarStatus = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+    var drawnFilterStatus: ChatListStatus?
+    /// Set when the person moved the filter, and spent by the next draw, which says the new line
+    /// aloud with the counts it was drawn with.
+    var announcesFilter = false
+    /// What the chat list takes off its pane's width before a row's words start: learned from a
+    /// list that has been laid out, so a drag of the divider can fit the rows before GTK lays them
+    /// out again.
+    var sidebarRowInset: Double?
+    var sidebarFittedWidth: Int32 = 0
     /// The results of the last submitted search, and whether one is in flight. A list that is
     /// looking must say so: silence while a fleet answers is indistinguishable from nothing found.
     var searchBoard: TranscriptSearch.Board?

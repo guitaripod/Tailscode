@@ -80,6 +80,8 @@ extension SessionListViewController {
     /// column's foot toolbar went with it.
     struct ChromeSpec: Equatable {
         let servers: [String]
+        let scope: ChatListScope
+        let filter: ChatListFilter
         let column: Bool
         let foot: Bool
         let archived: Bool
@@ -92,7 +94,7 @@ extension SessionListViewController {
             ? nil
             : ChromeSpec(
                 servers: viewModel.servers.map { "\($0.id)\u{1}\($0.name)\u{1}\($0.backend.rawValue)" },
-                column: showsAsColumn, foot: wantsFoot,
+                scope: listScope, filter: listFilter, column: showsAsColumn, foot: wantsFoot,
                 archived: !showsAsColumn && archivedCount() > 0, empty: viewModel.entries.isEmpty,
                 readAll: offersReadAll)
         guard spec == nil || spec != drawnChrome else { return }
@@ -104,7 +106,7 @@ extension SessionListViewController {
                     systemItem: .done,
                     primaryAction: UIAction { [weak self] _ in self?.setSelecting(false) })
             ]
-            placeFoot(compose: nil)
+            placeFoot(compose: nil, funnel: nil)
             return
         }
         navigationItem.leftBarButtonItem = nil
@@ -135,7 +137,8 @@ extension SessionListViewController {
         composeItem.accessibilityLabel =
             scope.map { String(localized: "New chat in \($0.name)") }
             ?? String(localized: "New chat")
-        var items = placeFoot(compose: composeItem) ? [] : [composeItem]
+        let funnel = funnelItem()
+        var items = placeFoot(compose: composeItem, funnel: funnel) ? [] : [composeItem, funnel]
         if !showsAsColumn {
             let saved = UIBarButtonItem(
                 image: UIImage(systemName: "bookmark"),
@@ -215,14 +218,15 @@ extension SessionListViewController {
     /// takes the foot away otherwise. Says whether New chat went there. Held in both hands the foot
     /// also brings out the sidebar, whose own button is at the top of the column, out of reach.
     @discardableResult
-    func placeFoot(compose: UIBarButtonItem?) -> Bool {
+    func placeFoot(compose: UIBarButtonItem?, funnel: UIBarButtonItem?) -> Bool {
         let foot = wantsFoot && !isSelecting
         footed = foot
         var items: [UIBarButtonItem]?
+        let tools = [funnel, compose].compactMap { $0 }
         if foot, liesUnderLeadingThumb {
-            items = [sidebarFootItem(), searchFootItem()] + (compose.map { [$0] } ?? [])
+            items = [sidebarFootItem(), searchFootItem()] + tools
         } else if foot, #available(iOS 26.0, *) {
-            items = [navigationItem.searchBarPlacementBarButtonItem] + (compose.map { [$0] } ?? [])
+            items = [navigationItem.searchBarPlacementBarButtonItem] + tools
         }
         if toolbarItems != items { toolbarItems = items }
         syncFootToolbar(animated: false)
@@ -310,161 +314,22 @@ extension SessionListViewController {
         navigationController?.pushViewController(ArchivedChatsViewController(), animated: true)
     }
 
-    func configureChipBar() {
-        chipBar.showsHorizontalScrollIndicator = false
-        chipBar.translatesAutoresizingMaskIntoConstraints = false
-        chipStack.axis = .horizontal
-        chipStack.spacing = Theme.Spacing.s
-        chipStack.translatesAutoresizingMaskIntoConstraints = false
-        chipBar.addSubview(chipStack)
-        view.addSubview(chipBar)
-
-        unreachableLabel.font = Theme.Ramp.font(.panelFootnote)
-        unreachableLabel.textColor = Theme.Color.danger
-        unreachableLabel.numberOfLines = 1
-        unreachableLabel.isHidden = true
-        unreachableLabel.translatesAutoresizingMaskIntoConstraints = false
-        unreachableLabel.isUserInteractionEnabled = true
-        unreachableLabel.accessibilityTraits = .button
-        unreachableLabel.accessibilityHint = String(localized: "Shows every fix, in the order to try them.")
-        unreachableLabel.addGestureRecognizer(
-            UITapGestureRecognizer(target: self, action: #selector(unreachableTapped)))
-        view.addSubview(unreachableLabel)
-
-        chipBarTop = chipBar.topAnchor.constraint(
-            equalTo: view.safeAreaLayoutGuide.topAnchor, constant: Theme.Spacing.s)
-        chipBarHeight = chipBar.heightAnchor.constraint(equalToConstant: 36)
-        NSLayoutConstraint.activate([
-            chipBarTop,
-            chipBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-            chipBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-            chipBarHeight,
-            chipStack.topAnchor.constraint(equalTo: chipBar.contentLayoutGuide.topAnchor),
-            chipStack.bottomAnchor.constraint(equalTo: chipBar.contentLayoutGuide.bottomAnchor),
-            chipStack.leadingAnchor.constraint(equalTo: chipBar.contentLayoutGuide.leadingAnchor, constant: Theme.Spacing.l),
-            chipStack.trailingAnchor.constraint(equalTo: chipBar.contentLayoutGuide.trailingAnchor, constant: -Theme.Spacing.l),
-            chipStack.heightAnchor.constraint(equalTo: chipBar.frameLayoutGuide.heightAnchor),
-
-            unreachableLabel.topAnchor.constraint(equalTo: chipBar.bottomAnchor, constant: Theme.Spacing.xs),
-            unreachableLabel.trailingAnchor.constraint(
-                lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -Theme.Spacing.l),
-        ])
-    }
-
-    /// One chip as the bar draws it.
-    struct ChipSpec: Equatable {
-        let filter: ChatFilter
-        let title: String
-        let isSelected: Bool
-        let backend: AgentType?
-    }
-
-    /// The chips are glass buttons, and the bar used to throw every one away and make it again
-    /// on each listing and activity tick, hidden or not: a column beside a conversation keeps its
-    /// bar hidden and still paid for it a dozen times a minute. The bar is built only when it can
-    /// be seen and what it says has changed.
-    func rebuildChips() {
-        guard mayRender(), !chipBar.isHidden else { return }
-        let specs = chipSpecs()
-        guard specs != drawnChips else { return }
-        drawnChips = specs
-        chipStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        for spec in specs {
-            chipStack.addArrangedSubview(
-                chip(
-                    title: spec.title, isSelected: spec.isSelected,
-                    tint: spec.filter == .live ? Theme.Color.success : nil,
-                    icon: spec.backend.flatMap(Self.serverIcon(for:))
-                ) { [weak self] in self?.setFilter(spec.filter) })
-        }
-    }
-
-    private func chipSpecs() -> [ChipSpec] {
-        var specs = [
-            ChipSpec(filter: .all, title: String(localized: "All"), isSelected: filter == .all, backend: nil)
-        ]
-        let liveCount = filterableEntries().count(where: isLive)
-        if liveCount > 0 || filter == .live {
-            specs.append(
-                ChipSpec(
-                    filter: .live, title: String(localized: "Live · \(liveCount)"),
-                    isSelected: filter == .live, backend: nil))
-        }
-        guard scope == nil else { return specs }
-        for profile in viewModel.servers {
-            specs.append(
-                ChipSpec(
-                    filter: .profile(profile.id), title: profile.name,
-                    isSelected: filter == .profile(profile.id), backend: profile.backend))
-        }
-        return specs
-    }
-
-    func chip(
-        title: String, isSelected: Bool, tint: UIColor? = nil, icon: UIImage? = nil,
-        action: @escaping () -> Void
-    ) -> UIButton {
-        var config = isSelected
-            ? UIButton.Configuration.filled() : Theme.Glass.buttonConfiguration()
-        config.cornerStyle = .capsule
-        config.buttonSize = .small
-        var attributed = AttributedString(title)
-        attributed.font = Theme.Ramp.font(.panelDetail)
-            .withTraits(isSelected ? .traitBold : [])
-        config.attributedTitle = attributed
-        if isSelected {
-            config.baseBackgroundColor = tint ?? Theme.Color.accent
-            config.baseForegroundColor = .white
-        } else if let tint {
-            config.baseForegroundColor = tint
-        }
-        if let icon, !isSelected {
-            config.image = icon
-            config.imagePadding = Theme.Spacing.xs
-            config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 11)
-        }
-        let button = UIButton(configuration: config)
-        button.accessibilityTraits = isSelected ? [.button, .selected] : .button
-        button.addAction(
-            UIAction { _ in
-                Theme.Haptics.selection()
-                action()
-            }, for: .touchUpInside)
-        return button
-    }
-
-    private func setFilter(_ newFilter: ChatFilter) {
-        show(filter: filter == newFilter ? .all : newFilter)
-    }
-
-    /// Narrows the list to exactly this filter. The chips toggle one off again when it is pressed
-    /// twice; a filter chosen from somewhere else — the sidebar, a Home card — is taken as said.
-    func show(filter newFilter: ChatFilter) {
-        guard newFilter != filter else { return }
-        filter = newFilter
-        guard isViewLoaded else { return }
-        updateTitle()
-        rebuildChips()
-        applySnapshot()
-    }
-
-    /// A column names the scope the sidebar gave it; the phone's list is always Chats, because
-    /// the chips right under the title already say which of them are showing.
+    /// A column names the place the sidebar gave it; the phone's list says Chats until its title
+    /// menu holds it to a machine or a project, and then says which.
     func updateTitle() {
-        if let scope {
-            title = scope.name
-            return
+        switch listScope {
+        case .project(let project):
+            title = project.name
+        case .machine(let id):
+            title = serverName(id) ?? String(localized: "Chats")
+        case .all:
+            if showsAsColumn {
+                title = listFilter == .live ? String(localized: "Live Now") : String(localized: "All Chats")
+            } else {
+                title = String(localized: "Chats")
+            }
         }
-        guard showsAsColumn else {
-            title = String(localized: "Chats")
-            return
-        }
-        switch filter {
-        case .all: title = String(localized: "All Chats")
-        case .live: title = String(localized: "Live Now")
-        case .profile(let id):
-            title = viewModel.servers.first { $0.id == id }?.name ?? String(localized: "Chats")
-        }
+        updateTitleMenu()
     }
 
     /// A column's view runs on under the floating sidebar, and a list whose cells did too laid
@@ -476,10 +341,6 @@ extension SessionListViewController {
         NSLayoutConstraint.deactivate(showsAsColumn ? listEdges : columnEdges)
         NSLayoutConstraint.activate(showsAsColumn ? columnEdges : listEdges)
         collectionView.setCollectionViewLayout(makeLayout(), animated: false)
-        chipBar.isHidden = showsAsColumn && scope == nil
-        chipBarHeight.constant = chipBar.isHidden ? 0 : 36
-        chipBarTop.constant = chipBar.isHidden ? 0 : Theme.Spacing.s
-        rebuildChips()
         updateTitle()
         updateComposeButton()
         refreshVisibleRows()

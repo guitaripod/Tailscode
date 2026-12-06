@@ -28,11 +28,11 @@ struct HomeBoardTests {
 
     private func row(
         _ entry: SessionEntry, presence: SessionPresence = .unobserved, unread: Bool = false,
-        saved: Bool = false, pinned: Bool = false, unreachable: Bool = false
+        saved: Bool = false, pinned: Bool = false, unreachable: Bool = false, heardAgo: TimeInterval = 0
     ) -> SessionRowModel {
         SessionRowModel(
             entry: entry, unreachable: unreachable, unread: unread, saved: saved, pinned: pinned,
-            presence: presence, observedAt: now)
+            presence: presence, observedAt: now.addingTimeInterval(-heardAgo), now: now)
     }
 
     @Test("What waits for the person leads, ahead of what is merely busy")
@@ -187,13 +187,15 @@ struct HomeBoardTests {
         let failed = row(entry("f"), presence: .failed)
         #expect(ChatRowNews.reading(for: failed)?.lead == "Last turn failed")
 
-        let gone = row(entry("g", updatedAgo: 840), unreachable: true)
-        #expect(ChatRowNews.reading(for: gone)?.lead == "Last heard 14m ago")
+        let gone = row(entry("g", updatedAgo: 7200), unreachable: true, heardAgo: 840)
+        #expect(
+            ChatRowNews.reading(for: gone)?.lead == "Last heard 14m ago",
+            "when the machine last answered, not when the chat last moved")
 
         let read = row(entry("r"))
         #expect(ChatRowNews.reading(for: read) == nil, "a settled chat that has been read has nothing to say")
         let unread = row(entry("u"), unread: true)
-        #expect(ChatRowNews.reading(for: unread)?.lead == "Finished")
+        #expect(ChatRowNews.reading(for: unread) == nil, "the dot and the weight say it; a line would say it twice")
         #expect(ChatRowNews.reading(for: unread, missed: .turnFailed)?.lead == "Last turn failed")
         #expect(ChatRowNews.reading(for: unread, missed: .needsAnswer)?.lead == "Asked you a question")
     }

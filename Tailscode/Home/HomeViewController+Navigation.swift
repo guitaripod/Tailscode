@@ -308,7 +308,7 @@ extension HomeViewController {
 
     func pushChats(filterProfileID: String? = nil) {
         if let workspace {
-            return workspace.showChats(filterProfileID.map { .profile($0) } ?? .all)
+            return workspace.showChats(filterProfileID.map { .machine(profileID: $0) } ?? .all)
         }
         navigationController?.pushViewController(
             SessionListViewController(filterProfileID: filterProfileID), animated: true)

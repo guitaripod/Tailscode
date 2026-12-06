@@ -95,18 +95,21 @@ public struct SessionRowModelCache: Sendable {
         var pinned: Bool
         var presence: SessionPresence
         var age: String
+        var heard: String?
         var pass: Int
         var model: SessionRowModel
 
         /// Whether the model kept here was made from exactly these inputs. Asked of the slot where
-        /// it lies, because copying it out to ask copied two whole sessions per row per pass.
+        /// it lies, because copying it out to ask copied two whole sessions per row per pass. The
+        /// last-heard figure of an offline row is an input like the age: it grows while the age
+        /// column stands still, and a row that missed it would say "Last heard 5m ago" for good.
         func holds(
             _ entry: SessionEntry, unreachable: Bool, unread: Bool, saved: Bool, pinned: Bool,
-            presence: SessionPresence, age: String
+            presence: SessionPresence, age: String, heard: String?
         ) -> Bool {
             self.unreachable == unreachable && self.unread == unread && self.saved == saved
                 && self.pinned == pinned && self.presence == presence && self.age == age
-                && self.entry.profileName == entry.profileName && self.entry.host == entry.host
+                && self.heard == heard && self.entry.profileName == entry.profileName && self.entry.host == entry.host
                 && self.entry.backendType == entry.backendType && self.entry.session == entry.session
         }
     }
@@ -144,10 +147,11 @@ public struct SessionRowModelCache: Sendable {
         let reading = presence.sidebarReading
         let age = SessionRowModel.age(
             of: entry.session.updatedAt, asOf: unreachable ? (observedAt ?? now) : now)
+        let heard = unreachable ? observedAt.map { SessionRowModel.age(of: $0, asOf: now) } : nil
         if entry.session.backgroundWork?.since == nil, let index = slots.index(forKey: key),
             slots.values[index].holds(
                 entry, unreachable: unreachable, unread: unread, saved: saved, pinned: pinned,
-                presence: reading, age: age)
+                presence: reading, age: age, heard: heard)
         {
             slots.values[index].pass = pass
             hits += 1
@@ -158,7 +162,7 @@ public struct SessionRowModelCache: Sendable {
             presence: presence, observedAt: observedAt, now: now)
         slots[key] = Slot(
             entry: entry, unreachable: unreachable, unread: unread, saved: saved, pinned: pinned,
-            presence: reading, age: age, pass: pass, model: model)
+            presence: reading, age: age, heard: heard, pass: pass, model: model)
         rebuilt.insert(key)
         misses += 1
         return model
