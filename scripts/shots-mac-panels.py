@@ -55,6 +55,7 @@ LANGUAGES = {
 }
 
 CHAT_WINDOW = "20,40,1240,512"
+BLACK_ATTEMPTS = 10
 ZOOM = 1.4
 
 MASTERS = [
@@ -70,7 +71,7 @@ MASTERS = [
     {"name": "fl-later", "session": "demo-c4", "args": ["--open", "ask-later"], "delay": 18, "open_delay": 5,
      "window": "20,40,1240,780", "scale": 1.1},
     {"name": "01-conversation", "session": "demo-c1", "args": [], "delay": 20, "window": "20,40,1240,780",
-     "scale": 1.1, "drive": "9000:brain=open"},
+     "scale": 1.1, "drive": "9000:brain=open;11000:brain=zonechip=say"},
     {"name": "02-split", "session": "demo-c1", "args": ["--open", "split:demo-o2"], "delay": 32,
      "drive": "9000:tile=focus,1;10000:tile=pin;11000:tile=focus,2;12000:tile=pin;13000:tile=focus,1;19000:tile=focus,1;500:shed=0;2000:shed=0;3500:shed=0;5000:shed=0;6500:shed=0;8000:shed=0;9500:shed=0;11000:shed=0;12500:shed=0;14000:shed=0;15500:shed=0;17000:shed=0;18500:shed=0;20000:shed=0;21500:shed=0;23000:shed=0;24500:shed=0;26000:shed=0;27500:shed=0;29000:shed=0", "window": "20,40,1240,512", "scale": 1.2,
      "strings": {"tailscode.liveBudget": "all"}},
@@ -350,6 +351,9 @@ def shoot(app, master, locale, display):
         ledger.write(f"{locale} {master['name']} held back: {', '.join(sorted(held))}\n")
     if missing:
         sys.exit(f"{master['name']}: the launch guards for {sorted(missing)} did not fire; nothing was kept")
+    if sum("the display came back black" in line for line in report) >= BLACK_ATTEMPTS:
+        sys.exit(f"{master['name']}: the window server drew the display black {BLACK_ATTEMPTS} times, which is "
+                 "what a locked or sleeping screen looks like; nothing was kept")
     if not os.path.exists(out):
         sys.exit(f"{master['name']} produced nothing:\n" + "\n".join(report[-8:]))
     folder = os.path.join(OUT, locale)
