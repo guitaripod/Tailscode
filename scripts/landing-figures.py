@@ -7,7 +7,7 @@ The shots folder holds what the reshoot wrote, night and day side by side:
 
     iphone/, iphone-day/   scripts/shots.sh with TAILSCODE_SHOT_THEME=outerrim, once per appearance
     ipad/, ipad-day/       scripts/shots.sh --ipad, the same way
-    mac/                   <name>.png and <name>-day.png from a --shot-live pass on a 1512x982 display
+    mac/                   scripts/landing-mac.py (a --shot-live pass on a virtual 1512x982 display)
     linux/                 scripts/landing-linux/outer-rim.sh
 
 Phones, iPads and Macs are framed with the `frames` CLI; a Linux window is shown as it is and, once
