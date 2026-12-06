@@ -770,8 +770,50 @@ import MidgarCore
             open.walk(verb: "key", value: "esc")
             await wait(0.9)
             check("leaving the dive lets the swipe go", !open.stage.holdsSwipe)
+            await checkReplayStaysOnStage(open: open, store: store, id: id)
             let failed = results.filter { !$0.passed }.count
             MidgarLog.info("brain-check phone screen done pass=\(results.count - failed) fail=\(failed)", category: .ui)
+        }
+
+        /// A replay on a phone whose turn stands told in short walks its playhead across the steps
+        /// on the stage and never opens the stage's sheet: the playhead is not a press.
+        private static func checkReplayStaysOnStage(open: BrainOpenView, store: BrainStore, id: String) async {
+            guard let model = store.model(for: id), model.steps.count > 2, model.turn.outcome != .running else {
+                MidgarLog.info("brain-check replay skipped: the latest turn runs (TAILSCODE_NEURAL_LARGE settles it)", category: .ui)
+                return
+            }
+            let count = model.steps.count
+            let gist = NeuralGistDemo.film(for: model) ?? NeuralGist(
+                title: "Replay check", now: "Settled.",
+                stages: [
+                    NeuralGist.Stage(says: "First half", from: 1, to: count / 2),
+                    NeuralGist.Stage(says: "Second half", from: count / 2 + 1, to: count),
+                ],
+                stepCount: count, running: false, writer: NeuralGistDemo.writer, place: "",
+                writtenAt: Date(timeIntervalSince1970: 0))
+            NeuralGistDesk.shared.place(gist, for: id, model: model)
+            open.walk(verb: "told", value: "0")
+            try? await Task.sleep(for: .seconds(0.6))
+            check("the turn stands told in short", open.showsShort)
+            open.startReplay()
+            guard let started = store.model(for: id), case .replaying(let start) = started.mode else {
+                check("the replay started", false)
+                return
+            }
+            var followed: Set<String> = []
+            var sheetOpened = false
+            let duration = started.timeline.duration
+            for frame in 0...30 {
+                guard let model = store.model(for: id) else { break }
+                open.footerRead(model: model, time: start + duration * Double(frame) / 31)
+                if let step = open.followedReplayStep { followed.insert(step) }
+                try? await Task.sleep(for: .seconds(0.02))
+                if open.reader != nil { sheetOpened = true }
+            }
+            check("the replay's playhead walked the steps", followed.count > 1, "\(followed.count) of \(started.steps.count)")
+            check("a replay never opens the stage's sheet", !sheetOpened && open.reader == nil)
+            store.mutate(id) { $0.stopReplay() }
+            open.dismissReader()
         }
 
         /// Opens and closes the latest brain in the list on screen and reads what the move cost,

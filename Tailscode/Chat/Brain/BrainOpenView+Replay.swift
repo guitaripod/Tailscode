@@ -16,7 +16,7 @@ extension BrainOpenView {
         followedReplayStep = id
         Theme.Haptics.step()
         madeAccount?.suppressRevealOnce(id)
-        browse(.click(id, double: false))
+        browse(.click(id, double: false), followsGist: false)
     }
 
     func footerRead(model: NeuralBrainModel, time: Double) {

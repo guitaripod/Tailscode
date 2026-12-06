@@ -15,7 +15,11 @@ extension BrainOpenView {
     var browseModel: NeuralBrainModel? { store?.model(for: turnID) }
     var browseInput: ChatInput { .touch }
 
-    func browse(_ action: NeuralBrowse.Action) {
+    func browse(_ action: NeuralBrowse.Action) { browse(action, followsGist: true) }
+
+    /// `followsGist` is false for choices the person did not make, a replay's playhead above all:
+    /// those move the cursor without opening the stage's sheet over the brain.
+    func browse(_ action: NeuralBrowse.Action, followsGist: Bool) {
         guard let store else { return }
         switch action {
         case .click, .clickNode, .zoneChip, .failedToggle, .jumpToLatest: _ = becomeFirstResponder()
@@ -33,7 +37,7 @@ extension BrainOpenView {
             account = $0.drainAccountEffects()
         }
         apply(effects)
-        gistFollow(from: chosenBefore)
+        if followsGist { gistFollow(from: chosenBefore) }
         for effect in account {
             switch effect {
             case .goToAsk: actions?.goToAsk(turnID)
