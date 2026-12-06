@@ -310,6 +310,7 @@ extension ServerDetailViewController {
         guard let cores else { return }
         cell.coresView.onToggle = { [weak self] enabled in self?.setCoreYield(enabled) }
         cell.coresView.onMeasure = { [weak self] in self?.measureCores() }
+        cell.coresView.onAway = { [weak self] enabled, after in self?.setCoreAway(enabled: enabled, after: after) }
         cell.coresView.apply(cores, measuring: coresMeasuring, failed: coresFailed)
     }
 

@@ -19,7 +19,8 @@ public enum MachineCoresReading {
 
     /// What the switch does, said as what is true now.
     public static func detail(_ cores: MachineCores) -> String {
-        cores.yielding
+        if cores.isAwayNow { return Localized.text("Agents run on every core until you're back.") }
+        return cores.yielding
             ? Localized.text("Agents run on the efficient cores. The fast ones stay free for you.")
             : Localized.text("Agents use every core, the fast ones too.")
     }
@@ -44,6 +45,49 @@ public enum MachineCoresReading {
     }
 
     public static let measuring = Localized.text("Measuring…")
+
+    /// The second switch shows under the first only while the fast cores are left free, since
+    /// it lends them back.
+    public static func showsAway(_ cores: MachineCores) -> Bool {
+        cores.yielding && cores.away != nil
+    }
+
+    public static let awayToggle = Localized.text("Use every core while I'm away")
+    public static let awayAfterTitle = Localized.text("Away after")
+
+    /// What counts as away, said with the chosen time.
+    public static func awayDetail(_ cores: MachineCores) -> String {
+        Localized.text(
+            "After %@ with no input, or once you lock the screen. A video or game keeping the screen awake counts as you being here.",
+            afterLabel(cores.away?.after ?? 300))
+    }
+
+    /// The live line: away now, or a machine with nobody signed in to say so; nil while the
+    /// person is here, which needs no words.
+    public static func awayStatus(_ cores: MachineCores) -> String? {
+        guard let away = cores.away, away.enabled, cores.yielding else { return nil }
+        if away.isAway {
+            guard let since = away.since else { return Localized.text("You're away.") }
+            return Localized.text("Away since %@.", since.formatted(date: .omitted, time: .shortened))
+        }
+        if !away.available {
+            return Localized.text("Nobody is signed in to this machine's desktop, so nothing can tell when you leave.")
+        }
+        return nil
+    }
+
+    /// The offered times as the picker shows them: minutes under an hour, then hours.
+    public static func afterLabel(_ seconds: Int) -> String {
+        seconds < 3600
+            ? Localized.text("%@ min", String(max(1, seconds / 60)))
+            : Localized.text("%@ h", String(seconds / 3600))
+    }
+
+    public static var afterChoices: [Int] { MachineCores.Away.choices }
+
+    /// How often an open card asks again while the second switch is on, so leaving and coming
+    /// back show up without a pull.
+    public static let awayRefresh: Duration = .seconds(5)
     public static let failed = Localized.text("The machine didn't answer. Try again.")
 
     /// The label under each kind's bars: how many physical cores, and whose they are while the
@@ -51,6 +95,11 @@ public enum MachineCoresReading {
     public static func groupLabel(efficient: Bool, _ cores: MachineCores) -> String {
         let count = efficient ? cores.efficientCoreCount : cores.fastCoreCount
         let one = count == 1
+        if cores.isAwayNow && !efficient {
+            return one
+                ? Localized.text("1 fast core · lent to agents")
+                : Localized.text("%@ fast cores · lent to agents", String(count))
+        }
         switch (efficient, cores.yielding) {
         case (false, true):
             return one ? Localized.text("1 fast core · yours") : Localized.text("%@ fast cores · yours", String(count))
@@ -113,6 +162,7 @@ public enum MachineCoresReading {
         var parts = [
             groupLabel(efficient: false, cores), groupLabel(efficient: true, cores), detail(cores),
         ]
+        if let status = awayStatus(cores) { parts.append(status) }
         if cores.efficientShare != nil { parts.append(measurement(cores)) }
         return parts.joined(separator: ". ")
     }
@@ -127,11 +177,16 @@ public enum MachineCoresFixture {
         ProcessInfo.processInfo.environment[environmentKey] != nil
     }
 
+    /// `TAILSCODE_CORES_FIXTURE=away` shows the machine while its person is away.
     public static var cores: MachineCores {
         let fast = (0..<8).map { MachineCores.CPU(id: $0, kind: "fast", core: $0 - $0 % 2) }
         let efficient = (8..<16).map { MachineCores.CPU(id: $0, kind: "efficient", core: $0) }
+        let away = ProcessInfo.processInfo.environment[environmentKey] == "away"
         return MachineCores(
             platform: "linux", cpus: fast + efficient, canYield: true, yielding: true,
-            agents: Array(8..<16))
+            agents: away ? Array(0..<16) : Array(8..<16),
+            away: MachineCores.Away(
+                available: true, enabled: away, after: 300, isAway: away,
+                since: away ? Date().addingTimeInterval(-1260) : nil))
     }
 }

@@ -9,6 +9,7 @@ import UIKit
 final class MachineCoresView: UIStackView {
     var onToggle: ((Bool) -> Void)?
     var onMeasure: (() -> Void)?
+    var onAway: ((Bool?, Int?) -> Void)?
 
     private let toggle = UISwitch()
     private let bars = MachineCoreBarsView()
@@ -17,6 +18,11 @@ final class MachineCoresView: UIStackView {
     private let detailLabel = UILabel()
     private let measurementLabel = UILabel()
     private let measureButton = UIButton(configuration: .gray())
+    private let awaySection = UIStackView()
+    private let awayToggle = UISwitch()
+    private let awayAfter = UIButton(configuration: .gray())
+    private let awayDetail = UILabel()
+    private let awayStatus = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -47,13 +53,18 @@ final class MachineCoresView: UIStackView {
             label.adjustsFontForContentSizeCategory = true
         }
         efficientLabel.textAlignment = .right
+        fastLabel.numberOfLines = 0
+        efficientLabel.numberOfLines = 0
         let groups = UIStackView(arrangedSubviews: [fastLabel, efficientLabel])
         groups.distribution = .fillEqually
+        groups.alignment = .top
+        groups.spacing = Theme.Spacing.s
         addArrangedSubview(groups)
 
         detailLabel.font = Theme.Ramp.font(.panelDetail)
         detailLabel.numberOfLines = 0
         addArrangedSubview(detailLabel)
+        buildAway()
 
         measurementLabel.numberOfLines = 0
         measureButton.configuration?.cornerStyle = .capsule
@@ -68,6 +79,70 @@ final class MachineCoresView: UIStackView {
 
     @available(*, unavailable) required init(coder: NSCoder) { fatalError() }
 
+    /// The second switch under the first: its words, how long counts as away in a menu, and the
+    /// live line that says when agents have every core.
+    private func buildAway() {
+        setCustomSpacing(Theme.Spacing.m, after: detailLabel)
+        let label = UILabel()
+        label.text = MachineCoresReading.awayToggle
+        label.font = Theme.Ramp.font(.cardTitle)
+        label.textColor = Theme.Color.label
+        label.numberOfLines = 0
+        label.adjustsFontForContentSizeCategory = true
+        awayToggle.onTintColor = Theme.Color.accent
+        awayToggle.accessibilityLabel = MachineCoresReading.awayToggle
+        awayToggle.setContentHuggingPriority(.required, for: .horizontal)
+        awayToggle.addAction(
+            UIAction { [weak self] _ in
+                guard let self else { return }
+                Theme.Haptics.tap()
+                self.onAway?(self.awayToggle.isOn, nil)
+            }, for: .valueChanged)
+        awayAfter.configuration?.cornerStyle = .capsule
+        awayAfter.showsMenuAsPrimaryAction = true
+        awayAfter.accessibilityLabel = MachineCoresReading.awayAfterTitle
+        awayAfter.setContentHuggingPriority(.required, for: .horizontal)
+        awayAfter.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let row = UIStackView(arrangedSubviews: [label, awayAfter, awayToggle])
+        row.alignment = .center
+        row.spacing = Theme.Spacing.s
+        for line in [awayDetail, awayStatus] {
+            line.font = Theme.Ramp.font(.panelFootnote)
+            line.numberOfLines = 0
+            line.adjustsFontForContentSizeCategory = true
+        }
+        awayDetail.textColor = Theme.Color.secondaryLabel
+        awaySection.axis = .vertical
+        awaySection.spacing = Theme.Spacing.xs
+        awaySection.addArrangedSubview(row)
+        awaySection.addArrangedSubview(awayDetail)
+        awaySection.addArrangedSubview(awayStatus)
+        awaySection.isHidden = true
+        addArrangedSubview(awaySection)
+        setCustomSpacing(Theme.Spacing.m, after: awaySection)
+    }
+
+    private func applyAway(_ cores: MachineCores) {
+        let shown = MachineCoresReading.showsAway(cores)
+        awaySection.isHidden = !shown
+        guard shown, let away = cores.away else { return }
+        awayToggle.setOn(away.enabled, animated: window != nil)
+        awayAfter.configuration?.title = MachineCoresReading.afterLabel(away.after)
+        awayAfter.isEnabled = away.enabled
+        awayAfter.menu = UIMenu(
+            title: MachineCoresReading.awayAfterTitle,
+            children: MachineCoresReading.afterChoices.map { seconds in
+                UIAction(
+                    title: MachineCoresReading.afterLabel(seconds), state: seconds == away.after ? .on : .off
+                ) { [weak self] _ in self?.onAway?(nil, seconds) }
+            })
+        awayDetail.text = MachineCoresReading.awayDetail(cores)
+        let status = MachineCoresReading.awayStatus(cores)
+        awayStatus.text = status
+        awayStatus.isHidden = status == nil
+        awayStatus.textColor = away.isAway ? Theme.Color.accent : Theme.Color.secondaryLabel
+    }
+
     func apply(_ cores: MachineCores, measuring: Bool, failed: Bool) {
         toggle.setOn(cores.yielding, animated: window != nil)
         fastLabel.text = MachineCoresReading.groupLabel(efficient: false, cores)
@@ -79,6 +154,7 @@ final class MachineCoresView: UIStackView {
         measureButton.isEnabled = !measuring
         bars.apply(MachineCoresReading.bars(cores), measuredAt: cores.probe?.at, scanning: measuring)
         bars.accessibilityLabel = MachineCoresReading.accessibility(cores)
+        applyAway(cores)
     }
 
     private func toggled() {

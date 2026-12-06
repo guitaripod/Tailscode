@@ -27,10 +27,35 @@ extension ServerManager {
         }
         box.apply(cores)
         gtk_widget_set_visible(wrapper, 1)
+        if cores.away?.enabled == true, cores.yielding { followAway(profileID: profileID) }
+    }
+
+    /// While the second switch is on and this window is open, reads the machine again every few
+    /// seconds, so stepping away and coming back show up here without a refresh.
+    private func followAway(profileID: String) {
+        guard let slots = rows[profileID], !slots.coresPolling,
+            let profile = profiles.first(where: { $0.id == profileID })
+        else { return }
+        rows[profileID]?.coresPolling = true
+        Task { [weak self] in
+            try? await Task.sleep(for: MachineCoresReading.awayRefresh)
+            guard let backend = await ServerDirectory.shared.backend(for: profile) as? any CoreYieldingBackend
+            else { return }
+            let cores = await Self.within(10, { try? await backend.machineCores() })
+            Gtk.onMain { [weak self] in
+                guard let self, self.rows[profileID] != nil else { return }
+                self.rows[profileID]?.coresPolling = false
+                if let cores { self.renderCores(cores, profileID: profileID) }
+            }
+        }
     }
 
     func setCoreYield(_ enabled: Bool, profileID: String) {
         coresCall(profileID: profileID, seconds: 15) { try? await $0.setCoreYield(enabled) }
+    }
+
+    func setCoreAway(enabled: Bool?, after: Int?, profileID: String) {
+        coresCall(profileID: profileID, seconds: 15) { try? await $0.setCoreAway(enabled: enabled, after: after) }
     }
 
     func measureCores(profileID: String) {

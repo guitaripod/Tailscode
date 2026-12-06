@@ -49,6 +49,7 @@ final class ServerDetailViewController: UIViewController {
     var cores: MachineCores?
     var coresMeasuring = false
     var coresFailed = false
+    var coresFollow: Task<Void, Never>?
     var turnWaitAvailability: TurnWaitAvailability = .unknown
     var previewReach: PreviewReach = .unknown
     var agentsReport: MachineAgentsReport?
@@ -106,6 +107,7 @@ final class ServerDetailViewController: UIViewController {
         super.viewDidAppear(animated)
         capabilities.start()
         startPermissionPollingIfNeeded()
+        followCores()
         #if DEBUG
             if ProcessInfo.processInfo.environment["TAILSCODE_SCROLL_PREVIEW"] != nil {
                 Task { @MainActor [weak self] in
@@ -148,6 +150,8 @@ final class ServerDetailViewController: UIViewController {
         super.viewDidDisappear(animated)
         capabilities.stop()
         stopPermissionPolling()
+        coresFollow?.cancel()
+        coresFollow = nil
     }
 
     @objc private func deskChanged() { reconfigure([.delegate]) }

@@ -12,6 +12,7 @@ import TailscodeCore
 final class MachineCoresBox: @unchecked Sendable {
     var onToggle: ((Bool) -> Void)?
     var onMeasure: (() -> Void)?
+    var onAway: ((Bool?, Int?) -> Void)?
 
     let widget: UnsafeMutablePointer<GtkWidget>
 
@@ -22,6 +23,11 @@ final class MachineCoresBox: @unchecked Sendable {
     private let detailLabel = Gtk.label("", css: "dim", wrap: true, selectable: false)
     private let measurementLabel = Gtk.label("", css: "dim", wrap: true, selectable: false)
     private let measureButton: UnsafeMutablePointer<GtkWidget>
+    private let awaySection = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
+    private let awayToggle = gtk_switch_new()!
+    private let awayAfter: UnsafeMutablePointer<GtkWidget>
+    private let awayDetail = Gtk.label("", css: "dim", wrap: true, selectable: false)
+    private let awayStatus = Gtk.label("", wrap: true, selectable: false)
     private var cores: MachineCores?
     private var bars: [MachineCoresReading.Bar] = []
     private var shown: [Double] = []
@@ -37,6 +43,7 @@ final class MachineCoresBox: @unchecked Sendable {
         widget = root
         gtk_widget_set_hexpand(root, 1)
         measureButton = Gtk.button(Localized.text("Measure")) {}
+        awayAfter = Self.dropdown(MachineCoresReading.afterChoices.map(MachineCoresReading.afterLabel))
 
         let header = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
         let title = Gtk.label(MachineCoresReading.title, css: "row-title", selectable: false)
@@ -64,6 +71,7 @@ final class MachineCoresBox: @unchecked Sendable {
 
         gtk_label_set_xalign(op(detailLabel), 0)
         gtk_box_append(ptr(root), detailLabel)
+        buildAway(in: root)
 
         let footer = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
         gtk_label_set_xalign(op(measurementLabel), 0)
@@ -84,6 +92,75 @@ final class MachineCoresBox: @unchecked Sendable {
         }
     }
 
+    /// The second switch under the first: its words, how long counts as away, and the live line
+    /// that says when agents have every core.
+    private func buildAway(in root: UnsafeMutablePointer<GtkWidget>) {
+        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
+        let label = Gtk.label(MachineCoresReading.awayToggle, selectable: false)
+        gtk_widget_set_hexpand(label, 1)
+        gtk_label_set_xalign(op(label), 0)
+        gtk_widget_set_valign(awayToggle, GTK_ALIGN_CENTER)
+        gtk_widget_set_valign(awayAfter, GTK_ALIGN_CENTER)
+        tailscode_set_accessible_label(awayToggle, MachineCoresReading.awayToggle)
+        tailscode_set_accessible_label(awayAfter, MachineCoresReading.awayAfterTitle)
+        gtk_widget_set_tooltip_text(awayAfter, MachineCoresReading.awayAfterTitle)
+        gtk_box_append(ptr(row), label)
+        gtk_box_append(ptr(row), awayAfter)
+        gtk_box_append(ptr(row), awayToggle)
+        gtk_box_append(ptr(awaySection), row)
+        gtk_label_set_xalign(op(awayDetail), 0)
+        gtk_label_set_xalign(op(awayStatus), 0)
+        gtk_box_append(ptr(awaySection), awayDetail)
+        gtk_box_append(ptr(awaySection), awayStatus)
+        gtk_widget_set_margin_top(awaySection, 4)
+        gtk_widget_set_visible(awaySection, 0)
+        gtk_box_append(ptr(root), awaySection)
+
+        Gtk.onNotify(UnsafeMutableRawPointer(awayToggle), property: "active") { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self, !self.applying else { return }
+                self.onAway?(gtk_switch_get_active(op(self.awayToggle)) != 0, nil)
+            }
+        }
+        Gtk.onNotify(UnsafeMutableRawPointer(awayAfter), property: "selected") { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self, !self.applying else { return }
+                let index = Int(gtk_drop_down_get_selected(op(self.awayAfter)))
+                guard MachineCoresReading.afterChoices.indices.contains(index) else { return }
+                self.onAway?(nil, MachineCoresReading.afterChoices[index])
+            }
+        }
+    }
+
+    private func applyAway(_ cores: MachineCores) {
+        let shown = MachineCoresReading.showsAway(cores)
+        gtk_widget_set_visible(awaySection, shown ? 1 : 0)
+        guard shown, let away = cores.away else { return }
+        applying = true
+        gtk_switch_set_active(op(awayToggle), away.enabled ? 1 : 0)
+        let index = MachineCoresReading.afterChoices.firstIndex(of: away.after) ?? 2
+        gtk_drop_down_set_selected(op(awayAfter), UInt32(index))
+        applying = false
+        gtk_widget_set_sensitive(awayAfter, away.enabled ? 1 : 0)
+        gtk_label_set_text(op(awayDetail), MachineCoresReading.awayDetail(cores))
+        let status = MachineCoresReading.awayStatus(cores)
+        gtk_label_set_text(op(awayStatus), status ?? "")
+        gtk_widget_set_visible(awayStatus, status == nil ? 0 : 1)
+        Gtk.setTone(awayStatus, away.isAway ? "accent" : "dim", from: ["accent", "dim"])
+    }
+
+    private static func dropdown(_ items: [String]) -> UnsafeMutablePointer<GtkWidget> {
+        var pointers: [UnsafePointer<CChar>?] = items.map { UnsafePointer(strdup($0)) }
+        pointers.append(nil)
+        let widget = pointers.withUnsafeBufferPointer { buffer in
+            gtk_drop_down_new_from_strings(buffer.baseAddress)!
+        }
+        for pointer in pointers where pointer != nil {
+            free(UnsafeMutableRawPointer(mutating: pointer))
+        }
+        return widget
+    }
+
     /// One answer painted in. Bars that were measured before keep their place and grow or shrink
     /// to the new heights; a first measurement grows them from the even unmeasured line.
     func apply(_ cores: MachineCores) {
@@ -100,6 +177,7 @@ final class MachineCoresBox: @unchecked Sendable {
         gtk_button_set_label(ptr(measureButton), MachineCoresReading.measure(cores))
         gtk_widget_set_sensitive(measureButton, 1)
         tailscode_set_accessible_label(canvas.layer.widget, MachineCoresReading.accessibility(cores))
+        applyAway(cores)
         bars = MachineCoresReading.bars(cores)
         scanStart = nil
         if shown.count != bars.count { shown = bars.map { _ in MachineCoresReading.unmeasuredHeight } }

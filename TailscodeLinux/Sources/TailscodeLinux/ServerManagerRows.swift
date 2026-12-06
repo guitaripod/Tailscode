@@ -301,6 +301,9 @@ extension ServerManager {
             slots.coresBox = coresBox
             coresBox.onToggle = { [weak self] enabled in self?.setCoreYield(enabled, profileID: profile.id) }
             coresBox.onMeasure = { [weak self] in self?.measureCores(profileID: profile.id) }
+            coresBox.onAway = { [weak self] enabled, after in
+                self?.setCoreAway(enabled: enabled, after: after, profileID: profile.id)
+            }
             let wrapper = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
             Gtk.margins(wrapper, top: 10, bottom: 10, leading: 12, trailing: 12)
             gtk_box_append(ptr(wrapper), coresBox.widget)

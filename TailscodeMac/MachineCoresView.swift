@@ -16,6 +16,12 @@ final class MachineCoresView: NSView {
     private let detailLabel = RowKit.wrapping("", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
     private let measurementLabel = RowKit.wrapping("", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
     private let measureButton = NSButton(title: Localized.text("Measure"), target: nil, action: nil)
+    private let awaySection = NSStackView()
+    private let awayToggle = NSSwitch()
+    private let awayAfter = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let awayDetail = RowKit.wrapping("", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
+    private let awayStatus = RowKit.wrapping("", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
+    private var follow: Task<Void, Never>?
     private var cores: MachineCores?
     private var measuring = false
     private var failed = false
@@ -51,7 +57,8 @@ final class MachineCoresView: NSView {
         footer.alignment = .centerY
         footer.spacing = MacTheme.Spacing.s
 
-        let column = NSStackView(views: [title, header, bars, groups, detailLabel, footer])
+        buildAway()
+        let column = NSStackView(views: [title, header, bars, groups, detailLabel, awaySection, footer])
         column.orientation = .vertical
         column.alignment = .leading
         column.spacing = MacTheme.Spacing.s
@@ -65,7 +72,9 @@ final class MachineCoresView: NSView {
             column.bottomAnchor.constraint(equalTo: bottomAnchor),
             widthAnchor.constraint(greaterThanOrEqualToConstant: 320),
         ])
-        for row in [header, bars, groups, detailLabel, footer] {
+        column.setCustomSpacing(MacTheme.Spacing.m, after: detailLabel)
+        column.setCustomSpacing(MacTheme.Spacing.m, after: awaySection)
+        for row in [header, bars, groups, detailLabel, awaySection, footer] {
             row.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
         }
     }
@@ -73,14 +82,96 @@ final class MachineCoresView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    /// The second switch under the first: its words, how long counts as away, and the live line
+    /// that says when agents have every core.
+    private func buildAway() {
+        let label = RowKit.label(
+            MachineCoresReading.awayToggle, font: MacTheme.Ramp.font(.panelLabel), color: MacTheme.Color.label)
+        awayToggle.target = self
+        awayToggle.action = #selector(awayToggled)
+        awayToggle.setAccessibilityLabel(MachineCoresReading.awayToggle)
+        awayAfter.addItems(withTitles: MachineCoresReading.afterChoices.map(MachineCoresReading.afterLabel))
+        awayAfter.target = self
+        awayAfter.action = #selector(awayAfterChosen)
+        awayAfter.controlSize = .small
+        awayAfter.toolTip = MachineCoresReading.awayAfterTitle
+        awayAfter.setAccessibilityLabel(MachineCoresReading.awayAfterTitle)
+        let row = NSStackView(views: [label, RowKit.spacer(), awayAfter, awayToggle])
+        row.orientation = .horizontal
+        row.spacing = MacTheme.Spacing.s
+        awaySection.orientation = .vertical
+        awaySection.alignment = .leading
+        awaySection.spacing = MacTheme.Spacing.xs
+        for view in [row, awayDetail, awayStatus] {
+            awaySection.addArrangedSubview(view)
+            view.widthAnchor.constraint(equalTo: awaySection.widthAnchor).isActive = true
+        }
+        awaySection.isHidden = true
+    }
+
+    private func applyAway(_ cores: MachineCores) {
+        let shown = MachineCoresReading.showsAway(cores)
+        awaySection.isHidden = !shown
+        guard shown, let away = cores.away else { return }
+        awayToggle.state = away.enabled ? .on : .off
+        awayAfter.selectItem(at: MachineCoresReading.afterChoices.firstIndex(of: away.after) ?? 2)
+        awayAfter.isEnabled = away.enabled
+        awayDetail.stringValue = MachineCoresReading.awayDetail(cores)
+        let status = MachineCoresReading.awayStatus(cores)
+        awayStatus.stringValue = status ?? ""
+        awayStatus.isHidden = status == nil
+        awayStatus.textColor = away.isAway ? MacTheme.Color.accent : MacTheme.Color.secondaryLabel
+    }
+
+    @objc private func awayToggled() {
+        sendAway(enabled: awayToggle.state == .on, after: nil)
+    }
+
+    @objc private func awayAfterChosen() {
+        let index = awayAfter.indexOfSelectedItem
+        guard MachineCoresReading.afterChoices.indices.contains(index) else { return }
+        sendAway(enabled: nil, after: MachineCoresReading.afterChoices[index])
+    }
+
+    private func sendAway(enabled: Bool?, after: Int?) {
+        Task { [weak self] in
+            guard let self else { return }
+            let updated = try? await self.backend.setCoreAway(enabled: enabled, after: after)
+            self.failed = updated == nil
+            self.apply(updated)
+        }
+    }
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        guard window != nil, !loaded else { return }
+        guard window != nil else {
+            follow?.cancel()
+            follow = nil
+            return
+        }
+        startFollowing()
+        guard !loaded else { return }
         loaded = true
         Task { [weak self] in
             guard let self else { return }
             let cores = try? await self.backend.machineCores()
             self.apply(cores)
+        }
+    }
+
+    /// While the window is open and the second switch is on, asks the machine again every few
+    /// seconds, so stepping away from it and coming back show up as they happen.
+    private func startFollowing() {
+        guard follow == nil else { return }
+        follow = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: MachineCoresReading.awayRefresh)
+                guard let self, !Task.isCancelled else { return }
+                guard let cores = self.cores, cores.yielding, cores.away?.enabled == true, !self.measuring
+                else { continue }
+                guard let updated = try? await self.backend.machineCores(), updated != cores else { continue }
+                self.apply(updated)
+            }
         }
     }
 
@@ -101,6 +192,7 @@ final class MachineCoresView: NSView {
         measureButton.isEnabled = !measuring
         bars.apply(MachineCoresReading.bars(cores), measuredAt: cores.probe?.at, scanning: measuring)
         bars.setAccessibilityLabel(MachineCoresReading.accessibility(cores))
+        applyAway(cores)
     }
 
     @objc private func toggled() {

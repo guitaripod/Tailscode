@@ -52,4 +52,29 @@ import Testing
         #expect(MachineCoresReading.measurement(on).contains("65"))
         #expect(MachineCoresReading.measure(on) == "Measure again")
     }
+
+    /// The second switch shows only under the first, reads its time back, and while the person
+    /// is away every core wears the accent and the fast ones are named the agents' for now.
+    @Test func awayLendsTheFastCoresAndSaysSo() {
+        var here = cores(yielding: true, measured: true)
+        here.away = MachineCores.Away(available: true, enabled: true, after: 600, isAway: false)
+        #expect(MachineCoresReading.showsAway(here))
+        #expect(!MachineCoresReading.showsAway(cores(yielding: false, measured: true)))
+        #expect(MachineCoresReading.awayDetail(here).hasPrefix("After 10 min with no input"))
+        #expect(MachineCoresReading.awayStatus(here) == nil)
+
+        var away = here
+        away.away?.isAway = true
+        away.agents = Array(0..<16)
+        #expect(MachineCoresReading.bars(away).allSatisfy { $0.isAgents })
+        #expect(MachineCoresReading.groupLabel(efficient: false, away) == "4 fast cores · lent to agents")
+        #expect(MachineCoresReading.awayStatus(away) == "You're away.")
+        #expect(MachineCoresReading.detail(away) == "Agents run on every core until you're back.")
+
+        var nobody = here
+        nobody.away?.available = false
+        #expect(MachineCoresReading.awayStatus(nobody)?.hasPrefix("Nobody is signed in") == true)
+        #expect(MachineCoresReading.afterChoices.map(MachineCoresReading.afterLabel).last == "1 h")
+        #expect(MachineCoresReading.afterLabel(60) == "1 min")
+    }
 }
