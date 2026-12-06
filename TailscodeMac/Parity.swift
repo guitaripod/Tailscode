@@ -34,6 +34,7 @@ enum ParityManifest {
         case .activityIconography: return .implemented("ActivityBadgeView")
         case .backgroundWork: return .implemented("inBackground")
         case .backgroundStop: return .implemented("stopBackgroundWork")
+        case .stopTurnFromList: return .gap("the phone has it first; the chat's own stop control is the way to end a turn here until the row menu offers it")
         case .sessionPinning: return .implemented("menuTogglePinned")
         case .unreadTracking: return .implemented("model.columnMark")
         case .markAllRead: return .gap("the sidebar reads every chat it is asked to, but only through Select All and Mark as read: no single command sweeps the unread chats and the notices together. ReadSweep decides what it reads and SessionSeenStore.markSeen takes the whole list, both Core; the port is one menu command over them")

@@ -256,6 +256,22 @@ final class SessionListViewModel {
         backend(for: entry)?.capabilities.supportsBackgroundStop ?? false
     }
 
+    func supportsStopTurn(_ entry: SessionEntry) -> Bool {
+        backend(for: entry)?.capabilities.supportsAbort ?? false
+    }
+
+    /// Stops the turn a chat has open, the way the composer's stop control does, then lists
+    /// again so the row settles on what the server now says.
+    func stopOpenTurn(_ entry: SessionEntry) async {
+        guard let backend = backend(for: entry) else { return }
+        do {
+            try await backend.abort(sessionID: entry.session.id)
+            await load(fresh: true)
+        } catch {
+            onError?(Self.readable(error))
+        }
+    }
+
     /// Ends the background work a chat's process is carrying, then lists again so the row
     /// settles on what the server now says rather than on what this device last heard.
     func stopBackgroundWork(_ entry: SessionEntry) async {

@@ -15,6 +15,7 @@ enum ParityManifest {
         case .activityIconography: return .implemented("ActivityBadgeView")
         case .backgroundWork: return .implemented("inBackground")
         case .backgroundStop: return .implemented("stopBackgroundWork")
+        case .stopTurnFromList: return .implemented("stopOpenTurn")
         case .sessionPinning: return .implemented("togglePinned")
         case .unreadTracking: return .implemented("row.columnMark")
         case .markAllRead: return .implemented("markEverythingRead")

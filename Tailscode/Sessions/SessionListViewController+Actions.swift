@@ -17,6 +17,12 @@ extension SessionListViewController {
         Task { [weak self] in await self?.viewModel.stopBackgroundWork(entry) }
     }
 
+    /// Stops the turn a chat has open without opening the chat.
+    func stopOpenTurn(_ entry: SessionEntry) {
+        Theme.Haptics.warning()
+        Task { [weak self] in await self?.viewModel.stopOpenTurn(entry) }
+    }
+
     func togglePinned(_ entry: SessionEntry) {
         Theme.Haptics.tap()
         SessionPinStore.toggle(profileID: entry.profileID, sessionID: entry.session.id)

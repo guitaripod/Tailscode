@@ -76,6 +76,19 @@ extension SessionListViewController {
             archive.image = UIImage(systemName: isArchived ? "tray.and.arrow.up" : "archivebox")
             archive.backgroundColor = Theme.Color.secondaryLabel
             actions.append(archive)
+            if let row = self.rowModels[ChatSelection.key(entry)], row.state.hasOpenTurn,
+                self.viewModel.supportsStopTurn(entry)
+            {
+                let stop = UIContextualAction(
+                    style: .normal, title: String(localized: "Stop")
+                ) { [weak self] _, _, done in
+                    self?.stopOpenTurn(entry)
+                    done(true)
+                }
+                stop.image = UIImage(systemName: "stop.fill")
+                stop.backgroundColor = Theme.Color.warning
+                actions.append(stop)
+            }
             if let row = self.rowModels[ChatSelection.key(entry)], row.state.carriesBackgroundWork,
                 self.viewModel.supportsBackgroundStop(entry)
             {

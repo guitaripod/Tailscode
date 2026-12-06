@@ -15,6 +15,7 @@ enum ParityManifest {
         case .activityIconography: return .implemented("ActivityPulse")
         case .backgroundWork: return .implemented("inBackground")
         case .backgroundStop: return .implemented("stopBackgroundWork")
+        case .stopTurnFromList: return .gap("the phone has it first; the chat's own stop control is the way to end a turn here until the row menu offers it")
         case .bulkSelection: return .implemented("SidebarSelectionBar")
         case .bulkRangeSelection: return .implemented("rangeSelect")
         case .bulkSplit: return .implemented("openMarkedSplit")

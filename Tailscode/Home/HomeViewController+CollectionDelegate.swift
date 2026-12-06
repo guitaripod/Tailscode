@@ -68,9 +68,11 @@ extension HomeViewController: UICollectionViewDelegate {
         case .saved(let card):
             return savedMenu(for: card.chat)
         case .chat(let card):
-            return sessionMenu(for: card.entry, allowDelete: !card.row.state.isInFlight)
+            return sessionMenu(
+                for: card.entry, allowDelete: !card.row.state.isInFlight,
+                canStop: card.row.state.hasOpenTurn)
         case .ask(let card):
-            return sessionMenu(for: card.entry, allowDelete: false)
+            return sessionMenu(for: card.entry, allowDelete: false, canStop: true)
         case .status, .schedule, .machineNews, .shelfBar, .masters, .glance, .quota, .alert, .demoNudge, .proInvitation,
             .more, .placeholder:
             return nil
@@ -100,7 +102,7 @@ extension HomeViewController: UICollectionViewDelegate {
     /// Long-press on a session card mirrors the Chats screen's row menu, so
     /// managing a conversation never requires leaving Home.
     private func sessionMenu(
-        for entry: SessionEntry, allowDelete: Bool
+        for entry: SessionEntry, allowDelete: Bool, canStop: Bool
     ) -> UIContextMenuConfiguration {
         UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
             guard let self else { return UIMenu() }
@@ -111,6 +113,17 @@ extension HomeViewController: UICollectionViewDelegate {
                     [weak self] _ in self?.openChat(for: entry)
                 }
             ]
+            if canStop, self.viewModel.supportsStopTurn(entry) {
+                actions.append(
+                    UIAction(
+                        title: String(localized: "Stop"),
+                        subtitle: String(localized: "End the turn that is running"),
+                        image: UIImage(systemName: "stop.fill")
+                    ) { [weak self] _ in
+                        Theme.Haptics.warning()
+                        Task { [weak self] in await self?.viewModel.stopOpenTurn(entry) }
+                    })
+            }
             actions += self.viewModel.nudgeActions(for: entry) { [weak self] outcome in
                 self?.toast(outcome.sentence)
             }

@@ -72,6 +72,15 @@ public enum SessionRowState: Equatable, Sendable {
 
     public var glyph: (text: String, css: String) { (icon.glyph, icon.glyphCSS) }
 
+    /// Whether a turn is open on the server, which is the state a person can stop from the list.
+    /// Work carried between turns is ended by its own action, never by this one.
+    public var hasOpenTurn: Bool {
+        switch self {
+        case .live, .awaitingApproval: return true
+        case .background, .stalled, .idle, .offline, .failed: return false
+        }
+    }
+
     /// Whether the row is waiting on the person. A turn stopped to ask is the plain case; stuck work
     /// is the other, because it will not speak again on its own and the only way out is a person
     /// ending it. Both lead the list, above everything that is merely busy.

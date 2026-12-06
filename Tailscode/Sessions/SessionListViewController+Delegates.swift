@@ -49,6 +49,18 @@ extension SessionListViewController: UICollectionViewDelegate {
             var actions: [UIMenuElement] = self.viewModel.nudgeActions(for: entry) {
                 [weak self] outcome in self?.reportNudge(outcome)
             }
+            if let row = self.rowModels[ChatSelection.key(entry)], row.state.hasOpenTurn,
+                self.viewModel.supportsStopTurn(entry)
+            {
+                actions.append(
+                    UIAction(
+                        title: String(localized: "Stop"),
+                        subtitle: String(localized: "End the turn that is running"),
+                        image: UIImage(systemName: "stop.fill")
+                    ) { [weak self] _ in
+                        self?.stopOpenTurn(entry)
+                    })
+            }
             if SceneRouting.supportsMultipleWindows,
                 let url = SceneRouting.sessionURL(entry.session.id)
             {

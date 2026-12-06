@@ -42,6 +42,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case activityIconography
     case backgroundWork
     case backgroundStop
+    case stopTurnFromList
     case sessionPinning
     case unreadTracking
     case markAllRead
