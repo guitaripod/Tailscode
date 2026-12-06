@@ -36,7 +36,9 @@ import MidgarCore
             passed = 0
             failed = 0
             let environment = ProcessInfo.processInfo.environment
-            if environment["TAILSCODE_SHARE_CHECK"] != nil {
+            if environment["TAILSCODE_SHARE_CHECK"] == "settle" {
+                await layoutSettles()
+            } else if environment["TAILSCODE_SHARE_CHECK"] != nil {
                 paintEverything()
                 scalesAndFiles()
                 selectionStateMachine()
@@ -459,6 +461,73 @@ import MidgarCore
             thinHost.isHidden = true
             host.makeKeyAndVisible()
             host.isHidden = true
+        }
+
+        /// The sheet stops laying itself out once it has an answer, at every size a phone, a Duo
+        /// or an iPad hands it, in every format and at the smallest, the default and the largest
+        /// type: a pane that keeps moving another pane spins the main thread until the system
+        /// kills the app, which is how 1.85 died in `layoutPanes`.
+        private static func layoutSettles() async {
+            guard let rich = ShareFixtures.analytics(named: "rich"),
+                let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
+            else {
+                check("a window scene and a fixture to settle the sheet in", false, "none")
+                return
+            }
+            let defaults = UserDefaults.standard
+            let keys = [
+                ShareFormat.storageKey, ShareSelectionStore.modulesKey,
+                CardStyleSelection.storageKey, ShareMoney.storageKey,
+            ]
+            let kept = keys.map { defaults.object(forKey: $0) }
+            defer {
+                for (key, value) in zip(keys, kept) { defaults.set(value, forKey: key) }
+            }
+            let sizes: [CGSize] = [
+                CGSize(width: 402, height: 874), CGSize(width: 874, height: 402),
+                CGSize(width: 440, height: 956), CGSize(width: 956, height: 440),
+                CGSize(width: 375, height: 667), CGSize(width: 320, height: 568),
+                CGSize(width: 568, height: 320), CGSize(width: 760, height: 720),
+                CGSize(width: 744, height: 1133), CGSize(width: 1133, height: 744),
+                CGSize(width: 507, height: 1133), CGSize(width: 560, height: 500),
+                CGSize(width: 700, height: 583), CGSize(width: 699, height: 600),
+            ]
+            let categories: [UIContentSizeCategory] = [
+                .extraSmall, .large, .accessibilityMedium, .accessibilityExtraExtraExtraLarge,
+            ]
+            var worst = 0
+            var worstAt = ""
+            for size in sizes {
+                for category in categories {
+                    for format in ShareFormat.allCases {
+                        let label = "\(Int(size.width))x\(Int(size.height)) \(category.rawValue) \(format.rawValue)"
+                        let screen = ShareCardViewController(
+                            analytics: rich, selection: ShareSelection(format: format))
+                        let host = UIWindow(windowScene: scene)
+                        host.frame = CGRect(origin: .zero, size: size)
+                        host.traitOverrides.preferredContentSizeCategory = category
+                        host.rootViewController = UINavigationController(rootViewController: screen)
+                        host.makeKeyAndVisible()
+                        host.layoutIfNeeded()
+                        let first = screen.checkLayoutPasses
+                        try? await Task.sleep(for: .milliseconds(250))
+                        host.layoutIfNeeded()
+                        let before = screen.checkLayoutPasses
+                        try? await Task.sleep(for: .milliseconds(250))
+                        host.layoutIfNeeded()
+                        let idle = screen.checkLayoutPasses - before
+                        if first > worst {
+                            worst = first
+                            worstAt = label
+                        }
+                        check("the sheet settles at once", first <= 6, "\(label): \(first) passes")
+                        check("a settled sheet stays still", idle <= 1, "\(label): \(idle) idle passes")
+                        host.isHidden = true
+                        host.rootViewController = nil
+                    }
+                }
+            }
+            MidgarLog.info("share-check settle worst=\(worst) at \(worstAt)", category: .ui)
         }
 
         /// The sheet as a person sees it and the list of controls as it would be if the pane were

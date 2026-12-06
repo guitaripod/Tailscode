@@ -124,6 +124,8 @@ final class ShareCardViewController: UIViewController {
         var checkPanes: (controls: CGRect, bar: CGRect) {
             (controls.frame, actionBar.superview === view ? actionBar.frame : .zero)
         }
+
+        private(set) var checkLayoutPasses = 0
     #endif
 
     override func viewDidLoad() {
@@ -168,6 +170,9 @@ final class ShareCardViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        #if DEBUG
+            checkLayoutPasses += 1
+        #endif
         layoutPanes()
         layoutPreview()
         let target = previewTargetWidth()

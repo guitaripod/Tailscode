@@ -314,6 +314,8 @@ next row. The chips are laid out by `StudioChipFlow`, which measures every cell 
 grid; Save to Photos is the one accent-filled action pinned on glass, with Copy image and Copy
 caption as quiet symbols beside it. `Tailscode/Usage/ShareCardChecks.swift` paints every fixture,
 drives the screen behind `TAILSCODE_SHARE_CHECK=1`, measures every chip and tile against its own
-content and asserts the bar never sits on the list, and `TAILSCODE_SHARE_SCREEN_OUT=<dir>` writes
+content and asserts the bar never sits on the list, `TAILSCODE_SHARE_CHECK=settle` hosts the sheet at
+fourteen phone, Duo and iPad sizes in every format and at four type sizes and asserts it settles in a
+few passes and stays still (about two minutes), and `TAILSCODE_SHARE_SCREEN_OUT=<dir>` writes
 the sheet and its whole controls column as pictures; the app's manifest answers `usageAnalytics` as
 implemented.
