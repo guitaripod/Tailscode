@@ -425,7 +425,7 @@ struct MatrixStylesheet {
         .diff-wash-add { background-color: \(SyntaxPalette.diffLineBackground(.added, in: palette) ?? palette.codeBg); }
         .diff-wash-remove { background-color: \(SyntaxPalette.diffLineBackground(.removed, in: palette) ?? palette.codeBg); }
 
-        .pill {
+        label.pill {
             \(t(.pill))
             padding: 1px 6px;
             border-radius: 2px;
