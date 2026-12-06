@@ -3,6 +3,7 @@ import UIKit
 
 extension ComposerView: DictationComposerHost {
     var dictationTextView: UITextView { textView }
+    var dictationPlaceholder: UIView { placeholder }
     var dictationBox: UIView { bar }
     var dictationSendControl: UIView { sendButton }
 

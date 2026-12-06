@@ -220,7 +220,7 @@ enum SelfTest {
         do {
             let checks = try await checkDictation()
             report(
-                "dictation: \(checks) claims hold — the control's faces, a click and a hold, words snapped into the box as one undo step, a drag that discards with Undo, Esc, Return that sends, a call that hides it")
+                "dictation: \(checks) claims hold — the control's faces, a click and a hold, words snapped into the box as one undo step, a drag that discards with Undo, Esc, Return that sends, the ribbon that keeps the words for the end, a call that hides it")
         } catch {
             report("dictation: \(error)")
             failures += 1
@@ -830,6 +830,9 @@ enum SelfTest {
                 report("chapters: \(try checkChapters()) claims hold, the compactions between them among them")
             case "quickask":
                 report("quick ask party: \(try await checkQuickAskParty()) claims hold")
+            case "dictation":
+                report("dictation: \(try await checkDictation()) claims hold")
+                report("quick ask dictation: \(try await checkQuickAskDictation()) claims hold")
             case "terminal":
                 if let problem = await checkTerminal() { throw SelfTestFailure("terminal: \(problem)") }
                 report("terminal: a shell held by a server draws what is typed and what it answers")

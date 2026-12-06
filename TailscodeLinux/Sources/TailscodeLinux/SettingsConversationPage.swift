@@ -12,8 +12,9 @@ enum SettingsConversationPage {
         addTranscript(to: page, onLayoutChanged)
     }
 
-    /// Dictation: the one language this machine's model hears, whether the chat's own words bias
-    /// it, and the model on disk, with its size and a way to take it off again.
+    /// Dictation: the one language this machine's model hears, whether words show while they are
+    /// heard, whether the chat's own words bias it, and the model on disk, with its size and a way
+    /// to take it off again.
     private static func addDictation(to page: UnsafeMutablePointer<GtkWidget>) {
         let chord = ShortcutSet.load().effective["composer.dictate"]?.first
         let group = SettingsRows.group(
@@ -24,6 +25,11 @@ enum SettingsConversationPage {
                 DictationReading.languageTitle, value: DictationReading.languageName(SherpaDictationRecognizer.language),
                 subtitle: DictationModelReading.englishOnly), to: group)
         SettingsRows.add(SettingsDictationEars.row { _ in }, to: group)
+        SettingsRows.add(
+            SettingsRows.switchRow(
+                title: DictationReading.liveWordsTitle, subtitle: DictationReading.liveWordsFooter,
+                value: DictationPreferences.showsWordsLive
+            ) { DictationPreferences.showsWordsLive = $0 }, to: group)
         SettingsRows.add(
             SettingsRows.switchRow(
                 title: DictationReading.chatWordsTitle, subtitle: DictationReading.chatWordsFooter,

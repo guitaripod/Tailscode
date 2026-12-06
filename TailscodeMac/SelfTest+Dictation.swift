@@ -40,6 +40,9 @@ extension SelfTest {
             }
             return done()
         }
+        let liveWords = UserDefaults.standard.object(forKey: DictationPreferences.liveWordsKey)
+        defer { UserDefaults.standard.set(liveWords, forKey: DictationPreferences.liveWordsKey) }
+        DictationPreferences.showsWordsLive = true
         let host = DictationStubComposer()
         let controller = MacDictationController(host: host, engines: MacDictationEngines(demo: true, wordDelay: 0.05))
         let window = NSWindow(
@@ -111,6 +114,8 @@ extension SelfTest {
         try expect(await settle(3) { host.sent.count == 1 }, "Return settles the take and sends it")
         try expect(host.sent.first?.hasPrefix("Rename") == true, "what was sent is what was said: \(host.sent)")
 
+        checks += try await checkCleanDictation(host: host, controller: controller, window: window)
+
         controller.callLive = true
         try expect(await settle(1) { controller.button.isHidden }, "a live call fades the microphone out")
         controller.callLive = false
@@ -122,12 +127,75 @@ extension SelfTest {
         return checks
     }
 
+    /// A take whose words wait for its end, the default: the box keeps its words while the ribbon
+    /// shows the voice, the words land when the take stops as one undo step, a discard's Undo
+    /// brings them back, and a key pressed mid-take lands them ahead of what it typed.
+    private static func checkCleanDictation(
+        host: DictationStubComposer, controller: MacDictationController, window: NSWindow
+    ) async throws -> Int {
+        var checks = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            if !condition { throw SelfTestFailure("clean dictation: \(label)") }
+            checks += 1
+        }
+        func settle(_ seconds: Double, until done: () -> Bool) async -> Bool {
+            let end = Date().addingTimeInterval(seconds)
+            while Date() < end {
+                if done() { return true }
+                try? await Task.sleep(nanoseconds: 20_000_000)
+            }
+            return done()
+        }
+        DictationPreferences.showsWordsLive = false
+        let ribbon = host.editor.dictationRibbon
+        host.editor.setText("Please", caretAtEnd: true)
+        controller.toggle()
+        try expect(await settle(4) { controller.harnessSnapshot.words.contains("ComposerView.swift so") }, "a take listens")
+        try expect(host.editor.text == "Please", "the box keeps its words while it listens: \(host.editor.text)")
+        try expect(!ribbon.isHidden && ribbon.alphaValue > 0.9, "the ribbon shows the voice")
+        try expect(ribbon.barCount > 20, "the ribbon spans the field: \(ribbon.barCount) bars")
+        controller.toggle()
+        try expect(await settle(3) { !controller.isOpen }, "the next click stops the take")
+        let landed = host.editor.text
+        try expect(landed.hasPrefix("Please ") && landed.contains("ComposerView.swift"), "the words land when it stops: \(landed)")
+        try expect(await settle(2) { ribbon.isHidden }, "the ribbon goes and the words come back")
+        host.editor.focus()
+        window.undoManager?.undo()
+        try expect(host.editor.text == "Please", "the take is one undo step: \(host.editor.text)")
+
+        controller.toggle()
+        try expect(await settle(4) { controller.harnessSnapshot.wordCount > 3 }, "it listens again")
+        let escape = NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+            context: nil, characters: "\u{1B}", charactersIgnoringModifiers: "\u{1B}", isARepeat: false, keyCode: 53)
+        try expect(escape.map(controller.handleKey) == true, "Esc is taken")
+        try expect(await settle(3) { !controller.isOpen }, "Esc ends the take")
+        try expect(host.editor.text == "Please", "a discard leaves the box untouched: \(host.editor.text)")
+        controller.hint.onUndo?()
+        try expect(host.editor.text.hasPrefix("Please ") && host.editor.text.count > 12, "Undo brings the take's words back: \(host.editor.text)")
+
+        host.editor.setText("", caretAtEnd: true)
+        controller.toggle()
+        try expect(await settle(4) { controller.harnessSnapshot.wordCount > 3 }, "a third take listens")
+        host.editor.harnessType("!")
+        try expect(!controller.isOpen, "a key stops the take")
+        try expect(
+            await settle(1) { host.editor.text.hasPrefix("Rename") && host.editor.text.hasSuffix("!") },
+            "the words land ahead of the key: \(host.editor.text)")
+        host.editor.setText("", caretAtEnd: true)
+        DictationPreferences.showsWordsLive = true
+        return checks
+    }
+
     /// The quick ask's microphone, in a real panel with the scripted engine: the control stands
     /// between the box and Send with its hint under the field, the registry's chord tapped listens
     /// hands-free, Esc throws the take away and leaves the panel up, Return settles and asks, the
     /// control dims while the question is out, and a panel put away mid-take files what it showed
     /// as the machine's draft.
     static func checkQuickAskDictation() async throws -> Int {
+        let liveWords = UserDefaults.standard.object(forKey: DictationPreferences.liveWordsKey)
+        defer { UserDefaults.standard.set(liveWords, forKey: DictationPreferences.liveWordsKey) }
+        DictationPreferences.showsWordsLive = true
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             if !condition { throw SelfTestFailure("quick ask dictation: \(label)") }

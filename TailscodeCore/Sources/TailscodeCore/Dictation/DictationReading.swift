@@ -220,6 +220,12 @@ public enum DictationReading {
         }
     }
 
+    public static var liveWordsTitle: String { Localized.text("Show words as you speak") }
+
+    public static var liveWordsFooter: String {
+        Localized.text("Off, the box shows your voice while you talk and the words arrive when you stop, so you finish the thought instead of proofreading it. On, words appear as they are heard.")
+    }
+
     public static var chatWordsTitle: String { Localized.text("Words from the chat") }
 
     public static var chatWordsFooter: String {

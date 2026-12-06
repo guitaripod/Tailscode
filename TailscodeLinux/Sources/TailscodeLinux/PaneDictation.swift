@@ -76,6 +76,11 @@ final class PaneDictation: @unchecked Sendable {
     private var chain: Task<Void, Never>?
     private var popoverOnRelease = false
     private var lastPointerAt = 0.0
+    /// The take's words wait for its end, read from the preference when the take opens: the box
+    /// shows the voice as a ribbon instead of the words being heard.
+    private var clean = false
+    private var wave = DictationWave()
+    private var sinkingSince: Double?
     /// A narrow pane keeps the chip's glyph and bars and gives up its word, as Send and Stop do.
     var compact = false {
         didSet { if compact != oldValue { redraw() } }
@@ -234,8 +239,10 @@ final class PaneDictation: @unchecked Sendable {
             travelled: travelled, overSend: overSend(dx: dx, dy: dy), cancelDistance: DictationSlide.pointerCancelDistance)
         guard let session, arm != seen.arm else { return }
         localArm = arm
-        host?.dictationEditor.showDictation(
-            anchor.compose(settled: snapshot.settled, heard: snapshot.heard), struck: arm == .cancel)
+        if !clean {
+            host?.dictationEditor.showDictation(
+                anchor.compose(settled: snapshot.settled, heard: snapshot.heard), struck: arm == .cancel)
+        }
         redraw()
         enqueue { await session.setArm(arm) }
     }
@@ -374,7 +381,11 @@ final class PaneDictation: @unchecked Sendable {
         localArm = nil
         detached = false
         takes += 1
+        clean = !DictationPreferences.showsWordsLive
+        wave = DictationWave()
+        sinkingSince = nil
         editor.setDictating(true)
+        if clean { editor.setHushed(true) }
         let vocabulary =
             demo ? DictationDemoRecognizer.vocabulary
             : (DictationPreferences.usesChatWords ? host.dictationVocabulary() : .empty)
@@ -410,7 +421,9 @@ final class PaneDictation: @unchecked Sendable {
         guard source === session, !detached, let editor = host?.dictationEditor else { return }
         snapshot = next
         if next.phase != .idle {
-            editor.showDictation(anchor.compose(settled: next.settled, heard: next.heard), struck: seen.arm == .cancel)
+            if !clean {
+                editor.showDictation(anchor.compose(settled: next.settled, heard: next.heard), struck: seen.arm == .cancel)
+            }
         } else if let end = next.ended {
             land(DictationTake(text: next.settled, end: end), from: source, sending: false)
         }
@@ -427,7 +440,7 @@ final class PaneDictation: @unchecked Sendable {
 
     private func cancel() {
         guard let session, !detached, let editor = host?.dictationEditor else { return }
-        let shown = editor.text
+        let shown = clean ? heldBack : editor.text
         enqueue { [weak self] in
             _ = await session.cancel()
             Gtk.onMain { [weak self] in
@@ -457,7 +470,9 @@ final class PaneDictation: @unchecked Sendable {
         if take.text.isEmpty {
             editor.restoreDictation(original, caret: originalCaret)
         } else {
-            editor.commitDictation(anchor.compose(settled: take.text, heard: ""), from: original)
+            let composition = anchor.compose(settled: take.text, heard: "")
+            editor.commitDictation(composition, from: original)
+            if clean, !sending { editor.glowLanded(composition.takeScalars) }
         }
         finish(as: take.end)
         if sending, !editor.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { host.dictationSend() }
@@ -499,8 +514,42 @@ final class PaneDictation: @unchecked Sendable {
         guard let session, !detached else { return }
         detached = true
         enqueue { _ = await session.finish() }
+        if clean { landHeldBack() }
         host?.dictationEditor.setDictating(false)
         finish(as: .kept(words: snapshot.wordCount))
+    }
+
+    /// The box with the words a clean take has heard so far, written where the take began: what a
+    /// discard's Undo brings back.
+    private var heldBack: String {
+        snapshot.words.isEmpty ? original : anchor.compose(settled: snapshot.words, heard: "").text
+    }
+
+    /// A clean take stopped before it settled — a key pressed, the chat left, the pane closed — still
+    /// keeps every word it heard: they land where the take began, ahead of whatever was typed there
+    /// since, as one undo step, and the caret stays after the typing. A box changed before that
+    /// point takes them at the caret instead.
+    private func landHeldBack() {
+        guard let editor = host?.dictationEditor else { return }
+        let words = snapshot.words
+        guard !words.isEmpty else { return }
+        let current = editor.text
+        let caret = editor.cursor
+        if let composition = anchor.land(words, in: current) {
+            editor.commitDictation(composition, from: current)
+            let start = anchor.before.unicodeScalars.count
+            let grown = composition.text.unicodeScalars.count - current.unicodeScalars.count
+            editor.placeCaret(at: caret >= start ? caret + grown : caret)
+            editor.glowLanded(composition.takeScalars)
+            return
+        }
+        let scalars = current.unicodeScalars
+        let split = scalars.index(scalars.startIndex, offsetBy: min(max(0, caret), scalars.count))
+        let composition = DictationInsertion(
+            before: String(scalars[..<split]), after: String(scalars[split...])
+        ).compose(settled: words, heard: "")
+        editor.commitDictation(composition, from: current)
+        editor.glowLanded(composition.takeScalars)
     }
 
     /// The person wrote in the box after a discard: Undo would write the old take over their words,
@@ -687,6 +736,7 @@ final class PaneDictation: @unchecked Sendable {
             ? [Double](repeating: DictationBars.floor, count: DictationBars.count)
             : DictationBars.heights(level: level, time: time, reduceMotion: !RepeatingMotion.allowed)
         bars.set(heights: heights, ink: onAccent)
+        if clean { drawRibbon(face, target: target, time: time) }
         host?.dictationEditor.edge.set(
             lit: face.litEdge, tone: face.tone == .danger ? .danger : .live, glow: DictationBars.edgeOpacity(level: level))
         let label = chipWord(face)
@@ -696,6 +746,20 @@ final class PaneDictation: @unchecked Sendable {
         }
     }
 
+
+    /// Feeds the wave this frame's loudness and the words heard so far, and hands it to the box's
+    /// ribbon, sinking it to the floor once the take stops listening.
+    private func drawRibbon(_ face: DictationFace, target: Double, time: Double) {
+        guard let editor = host?.dictationEditor else { return }
+        wave.feed(level: target, words: snapshot.wordCount, at: time)
+        var sinking = 0.0
+        if face == .settling {
+            let since = sinkingSince ?? time
+            sinkingSince = since
+            sinking = Gtk.animationsAllowed ? min(1, (time - since) / DictationWave.sinkDuration) : 1
+        }
+        editor.ribbon.update(wave: wave, time: time, sinking: sinking, danger: face.tone == .danger)
+    }
 
     private func showPopover() {
         if popover?.isShown == true { return }
@@ -726,6 +790,7 @@ final class PaneDictation: @unchecked Sendable {
     }
     func harnessRelease() { pointerUp(dx: 0, dy: 0) }
     func harnessSlide(dx: Double) { pointerMoved(dx: dx, dy: 0) }
+    var harnessClean: Bool { clean }
     var harnessPopover: String { popover?.isShown == true ? popover?.harnessText ?? "" : "" }
     func harnessReadiness(_ value: DictationReadiness) {
         readiness = value

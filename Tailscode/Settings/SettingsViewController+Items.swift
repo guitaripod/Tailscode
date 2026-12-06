@@ -84,7 +84,7 @@ extension SettingsViewController {
         case linkEmbeds
         case autoResume
         case modelNaming
-        case dictationChatWords
+        case dictationLiveWords, dictationChatWords
         case notifyApprovals, notifyUsage, notifyRunningLow, serverPush
         case liveActivities
         case quietAtDesk
@@ -98,6 +98,7 @@ extension SettingsViewController {
             case .responseStats: return ResponseStatsSetting.title
             case .autoResume: return AutoResumeSetting.title
             case .modelNaming: return ModelNaming.title
+            case .dictationLiveWords: return DictationReading.liveWordsTitle
             case .dictationChatWords: return DictationReading.chatWordsTitle
             case .linkEmbeds: return LinkEmbedsSetting.title
             case .notifyApprovals: return NoticeRulesWords.needsYouTitle
@@ -125,6 +126,7 @@ extension SettingsViewController {
             case .responseStats: return ResponseStatsSetting.explanation
             case .autoResume: return AutoResumeSetting.explanation
             case .modelNaming: return ModelNaming.explanation
+            case .dictationLiveWords: return DictationReading.liveWordsFooter
             case .dictationChatWords: return DictationReading.chatWordsFooter
             case .linkEmbeds: return LinkEmbedsSetting.explanation
             case .notifyApprovals: return NoticeRulesWords.needsYouSubtitle
@@ -156,6 +158,7 @@ extension SettingsViewController {
             case .responseStats: return ResponseStatsSetting.isEnabled
             case .autoResume: return AutoResumeSetting.isEnabled
             case .modelNaming: return ModelNaming.namesAgent
+            case .dictationLiveWords: return DictationPreferences.showsWordsLive
             case .dictationChatWords: return DictationPreferences.usesChatWords
             case .linkEmbeds: return LinkEmbedsSetting.isEnabled
             case .notifyApprovals: return AppPreferences.notifyApprovals
@@ -177,6 +180,7 @@ extension SettingsViewController {
             case .responseStats: ResponseStatsSetting.setEnabled(value)
             case .autoResume: AutoResumeSetting.setEnabled(value)
             case .modelNaming: ModelNaming.setNamesAgent(value)
+            case .dictationLiveWords: DictationPreferences.showsWordsLive = value
             case .dictationChatWords: DictationPreferences.usesChatWords = value
             case .linkEmbeds: LinkEmbedsSetting.setEnabled(value)
             case .notifyApprovals:

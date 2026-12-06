@@ -149,3 +149,92 @@ final class DictationBarsView: @unchecked Sendable {
         }
     }
 }
+
+/// The voice drawn across the box while a take's words wait for its end: the wave's bars from the
+/// leading end to the trailing one, the newest at the trailing end, sliding toward the leading end
+/// between bars. Caught bars wear the box's ink, the bars still being heard the accent, all of them
+/// the danger tone while a held take is armed to be thrown away, and the leading end fades out so
+/// the ribbon seems to come from nowhere. It never takes input.
+final class DictationRibbon: @unchecked Sendable {
+    let widget = gtk_drawing_area_new()!
+    private var wave = DictationWave()
+    private var time = 0.0
+    private var sinking = 0.0
+    private var danger = false
+
+    private final class Holder: @unchecked Sendable {
+        weak var view: DictationRibbon?
+        init(_ view: DictationRibbon) { self.view = view }
+    }
+
+    init() {
+        gtk_widget_set_can_target(widget, 0)
+        gtk_widget_set_hexpand(widget, 1)
+        gtk_widget_set_vexpand(widget, 1)
+        Gtk.margins(widget, top: 4, leading: 10, trailing: 10)
+        Gtk.addClass(widget, "dictation-fade")
+        Gtk.addClass(widget, "dictation-hidden")
+        _ = Gtk.releaseInstalled
+        let box = Unmanaged.passRetained(Holder(self)).toOpaque()
+        gtk_drawing_area_set_draw_func(
+            ptr(widget),
+            { _, cr, width, height, raw in
+                guard let cr, let raw, let view = Unmanaged<Holder>.fromOpaque(raw).takeUnretainedValue().view else {
+                    return
+                }
+                view.paint(cr, width: Double(width), height: Double(height))
+            }, box,
+            { raw in
+                guard let raw else { return }
+                Unmanaged<Holder>.fromOpaque(raw).release()
+            })
+    }
+
+    /// A new take starts from a quiet, dry floor.
+    func reset() {
+        wave = DictationWave()
+        sinking = 0
+        danger = false
+        gtk_widget_queue_draw(widget)
+    }
+
+    func update(wave: DictationWave, time: Double, sinking: Double, danger: Bool) {
+        self.wave = wave
+        self.time = time
+        self.sinking = sinking
+        self.danger = danger
+        gtk_widget_queue_draw(widget)
+    }
+
+    func setShown(_ shown: Bool) {
+        if shown { gtk_widget_remove_css_class(widget, "dictation-hidden") } else { Gtk.addClass(widget, "dictation-hidden") }
+    }
+
+    private func paint(_ cr: OpaquePointer, width: Double, height: Double) {
+        guard width > 0, height > 0 else { return }
+        let scale = Preferences.scale(.mono)
+        let bar = (3 * scale).rounded()
+        let pitch = bar * 2
+        let count = DictationWave.count(width: width, pitch: pitch)
+        let bars = sinking > 0 ? wave.bars(count: count, sinking: sinking) : wave.bars(count: count)
+        let glide = sinking > 0 ? 0 : wave.glide(at: time)
+        let tallest = min(height, 28 * scale)
+        let palette = MatrixTheme.palette
+        let accent = PartyInk(hex: palette.accent)
+        let ink = PartyInk(hex: palette.text)
+        let alarm = PartyInk(hex: palette.danger)
+        let fadeWidth = width * 0.15
+        for (index, value) in bars.enumerated() {
+            let x = width - bar - Double(count - 1 - index) * pitch - glide * pitch
+            guard x + bar > 0 else { continue }
+            let fade = min(1, max(0, x / fadeWidth))
+            let tone = danger ? alarm : (value.caught ? ink : accent)
+            let quiet = value.height <= DictationWave.floor + 0.02 ? 0.4 : 1
+            let alpha = (danger || !value.caught ? 1 : 0.8) * fade * quiet
+            let barHeight = max(bar, tallest * value.height)
+            cairo_set_source_rgba(cr, tone.red, tone.green, tone.blue, alpha)
+            BrainPainter.round(cr, x, (height - barHeight) / 2, bar, barHeight, bar / 2)
+            cairo_fill(cr)
+        }
+    }
+}

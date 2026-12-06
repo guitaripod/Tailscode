@@ -346,6 +346,10 @@ extension PreferencesWindow {
         column.addArrangedSubview(dictationEarsRow())
         column.addArrangedSubview(
             switchRow(
+                title: DictationReading.liveWordsTitle, subtitle: DictationReading.liveWordsFooter,
+                value: DictationPreferences.showsWordsLive, action: #selector(dictationLiveWordsChanged)))
+        column.addArrangedSubview(
+            switchRow(
                 title: DictationReading.chatWordsTitle, subtitle: DictationReading.chatWordsFooter,
                 value: DictationPreferences.usesChatWords, action: #selector(dictationChatWordsChanged)))
         column.addArrangedSubview(

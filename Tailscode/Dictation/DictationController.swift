@@ -9,6 +9,7 @@ import UIKit
 @MainActor
 protocol DictationComposerHost: AnyObject {
     var dictationTextView: UITextView { get }
+    var dictationPlaceholder: UIView { get }
     var dictationBox: UIView { get }
     var dictationSendControl: UIView { get }
     var dictationPresenter: UIViewController? { get }
@@ -126,6 +127,9 @@ final class DictationEngines {
 final class DictationController: NSObject, UIGestureRecognizerDelegate {
     let button = DictationButton()
     let edge = DictationEdge()
+    /// The voice across the box while a take's words wait for its end, laid over the words when
+    /// first needed: a box set to show words as they are heard never makes one.
+    private var builtRibbon: DictationRibbon?
     /// The line over the box, made when dictation first has something to say: most composers
     /// are never spoken into.
     private var builtHint: DictationHintView?
@@ -178,6 +182,10 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
     private nonisolated(unsafe) var observers: [NSObjectProtocol] = []
     private var staged = false
     private var lastInvite = DictationSendInvite.none
+    private var clean = false
+    private var wave = DictationWave()
+    private var sinkingSince: CFTimeInterval?
+    private var glowToken = 0
 
     init(host: any DictationComposerHost, key: String) {
         self.host = host
@@ -295,7 +303,7 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
         guard let session, arm != seen.arm else { return }
         arm == .none ? Theme.Haptics.selection() : Theme.Haptics.notch()
         localArm = arm
-        render(anchor.compose(settled: snapshot.settled, heard: snapshot.heard), struck: arm == .cancel)
+        if !clean { render(anchor.compose(settled: snapshot.settled, heard: snapshot.heard), struck: arm == .cancel) }
         redraw(animated: true)
         enqueue { await session.setArm(arm) }
     }
@@ -333,7 +341,7 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
             boxEdited()
             return
         }
-        stopKeepingShown()
+        stopKeepingShown(afterKeystroke: true)
     }
 
     private func act(_ action: DictationPress.Action) {
@@ -427,6 +435,9 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
         detached = false
         lastSettled = 0
         takes += 1
+        clean = !DictationPreferences.showsWordsLive
+        wave = DictationWave()
+        sinkingSince = nil
         let session = DictationSession(
             capture: engines.capture(),
             recognizer: engines.demo ? recognizer : DictationEars.around(recognizer),
@@ -440,6 +451,7 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
         level = 0
         Theme.Haptics.listen()
         host.dictationSetListening(true)
+        if clean { showRibbon(true) }
         redraw(animated: true)
         startFrames()
         follower = Task { [weak self] in
@@ -460,7 +472,7 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
         guard source === session, !detached else { return }
         snapshot = next
         if next.phase != .idle {
-            render(anchor.compose(settled: next.settled, heard: next.heard), struck: seen.arm == .cancel)
+            if !clean { render(anchor.compose(settled: next.settled, heard: next.heard), struck: seen.arm == .cancel) }
         } else if let end = next.ended {
             land(DictationTake(text: next.settled, end: end), from: source, sending: false)
             return
@@ -517,7 +529,7 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
 
     private func cancel() {
         guard let session, !detached, let textView = host?.dictationTextView else { return }
-        let shown = textView.text ?? ""
+        let shown = clean ? anchor.compose(settled: snapshot.words, heard: "").text : (textView.text ?? "")
         enqueue { [weak self] in
             _ = await session.cancel()
             await MainActor.run {
@@ -531,12 +543,19 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
 
     private func land(_ take: DictationTake, from source: DictationSession, sending: Bool) {
         guard source === session, let host else { return }
+        var landed: DictationComposition?
         if take.text.isEmpty {
             restore(original, selection: originalSelection)
         } else {
-            commit(anchor.compose(settled: take.text, heard: ""))
+            let composition = anchor.compose(settled: take.text, heard: "")
+            commit(composition)
+            landed = composition
         }
         finish(as: take.end)
+        if clean, let landed {
+            host.dictationTextView.scrollRangeToVisible(host.dictationTextView.selectedRange)
+            glow(landed.takeUTF16)
+        }
         let text = host.dictationTextView.text ?? ""
         if sending, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { host.dictationSend() }
     }
@@ -596,6 +615,7 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
         button.flash(end)
         stopFrames()
         host?.dictationSetListening(false)
+        if clean { showRibbon(false) }
         switch end {
         case .kept, .sent, .nothingHeard: Theme.Haptics.listenEnd()
         case .discarded: Theme.Haptics.tap()
@@ -618,11 +638,23 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
     }
 
     /// The person typed mid-take, left the chat or the app went away: the take stops where it
-    /// stands and the box keeps exactly what it shows, in ink.
-    func stopKeepingShown() {
+    /// stands and the box keeps exactly what it shows, in ink. A take whose words were waiting
+    /// for its end lands them as it stands; a keystroke's landing waits for the keystroke, so the
+    /// words go ahead of what was typed.
+    func stopKeepingShown(afterKeystroke: Bool = false) {
         guard let session, !detached else { return }
         detached = true
         enqueue { _ = await session.finish() }
+        if clean {
+            let words = snapshot.words
+            finish(as: .kept(words: snapshot.wordCount))
+            if afterKeystroke {
+                DispatchQueue.main.async { [weak self] in self?.landStopped(words) }
+            } else {
+                landStopped(words)
+            }
+            return
+        }
         if let textView = host?.dictationTextView {
             let full = NSRange(location: 0, length: textView.textStorage.length)
             textView.textStorage.beginEditing()
@@ -631,6 +663,112 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
             textView.typingAttributes = baseAttributes
         }
         finish(as: .kept(words: snapshot.wordCount))
+    }
+
+    /// A take stopped before its end, by a key pressed mid-take or the chat going away: its words
+    /// land where it began, ahead of anything typed since, as one undo step, and the caret stays
+    /// where the typing left it. A box changed ahead of that point takes them at the caret.
+    private func landStopped(_ words: String) {
+        guard !words.isEmpty, let host else { return }
+        let textView = host.dictationTextView
+        let current = textView.text ?? ""
+        let caret = textView.selectedRange
+        let composition: DictationComposition
+        let target: NSRange
+        if let landed = anchor.land(words, in: current) {
+            composition = landed
+            let grown = composition.text.utf16.count - current.utf16.count
+            let shifted = caret.location >= anchor.before.utf16.count ? grown : 0
+            target = NSRange(location: caret.location + shifted, length: caret.length)
+        } else {
+            let ns = current as NSString
+            let start = min(caret.location, ns.length)
+            composition = DictationInsertion(before: ns.substring(to: start), after: ns.substring(from: start))
+                .compose(settled: words, heard: "")
+            target = NSRange(location: composition.caretUTF16, length: 0)
+        }
+        write(composition.text, selection: target)
+        registerUndo(on: textView, back: (current, caret), forward: (composition.text, target))
+        textView.scrollRangeToVisible(textView.selectedRange)
+        glow(composition.takeUTF16)
+    }
+
+    /// The words a take that waited for its end has just written arrive lit in the accent and dry
+    /// into the box's ink, so the eye finds what came in without reading the whole box again.
+    private func glow(_ range: NSRange) {
+        guard let textView = host?.dictationTextView, range.length > 0,
+            NSMaxRange(range) <= textView.textStorage.length
+        else { return }
+        let expected = textView.text ?? ""
+        textView.textStorage.addAttribute(.foregroundColor, value: Theme.Color.accent, range: range)
+        glowToken += 1
+        let token = glowToken
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+            guard let self, self.glowToken == token, let host = self.host else { return }
+            if self.isOpen, !self.clean { return }
+            let textView = host.dictationTextView
+            let dry = {
+                if textView.text == expected {
+                    textView.textStorage.addAttribute(.foregroundColor, value: Theme.Color.label, range: range)
+                } else {
+                    let whole = NSRange(location: 0, length: textView.textStorage.length)
+                    textView.textStorage.addAttribute(.foregroundColor, value: Theme.Color.label, range: whole)
+                }
+            }
+            if UIAccessibility.isReduceMotionEnabled {
+                dry()
+            } else {
+                UIView.transition(
+                    with: textView, duration: 0.5, options: [.transitionCrossDissolve, .allowUserInteraction],
+                    animations: dry)
+            }
+            host.dictationDidWrite()
+        }
+    }
+
+    /// Lays the ribbon over the box's words and trades places with them: the words and the
+    /// placeholder fade out as the ribbon fades in, and back.
+    private func showRibbon(_ shown: Bool) {
+        guard let host else { return }
+        let ribbon = installedRibbon(in: host)
+        let textView = host.dictationTextView
+        let placeholder = host.dictationPlaceholder
+        ribbon.setShown(shown, animated: true)
+        UIView.animate(withDuration: shown ? 0.16 : 0.26, delay: shown ? 0 : 0.08, options: [.beginFromCurrentState, .allowUserInteraction]) {
+            textView.alpha = shown ? 0 : 1
+            placeholder.alpha = shown ? 0 : 1
+        }
+    }
+
+    private func installedRibbon(in host: any DictationComposerHost) -> DictationRibbon {
+        if let builtRibbon { return builtRibbon }
+        let ribbon = DictationRibbon()
+        let textView = host.dictationTextView
+        textView.superview?.insertSubview(ribbon, aboveSubview: textView)
+        NSLayoutConstraint.activate([
+            ribbon.leadingAnchor.constraint(equalTo: textView.leadingAnchor, constant: 2),
+            ribbon.trailingAnchor.constraint(equalTo: textView.trailingAnchor, constant: -2),
+            ribbon.topAnchor.constraint(equalTo: textView.topAnchor),
+            ribbon.bottomAnchor.constraint(equalTo: textView.bottomAnchor),
+        ])
+        builtRibbon = ribbon
+        return ribbon
+    }
+
+    /// One frame of the ribbon: the voice fed in, the bars sinking once the take stops listening.
+    private func drawRibbon(at time: CFTimeInterval) {
+        guard clean, let ribbon = builtRibbon, !ribbon.isHidden else { return }
+        wave.feed(level: session?.level ?? 0, words: snapshot.wordCount, at: time)
+        let count = ribbon.barCount
+        let bars: [DictationWave.Bar]
+        if face == .settling {
+            let since = sinkingSince ?? time
+            sinkingSince = since
+            bars = wave.bars(count: count, sinking: (time - since) / DictationWave.sinkDuration)
+        } else {
+            bars = wave.bars(count: count)
+        }
+        ribbon.draw(bars, glide: wave.glide(at: time), danger: face.tone == .danger)
     }
 
     /// The person wrote in the box after a discard: Undo would write the old take over their words,
@@ -735,13 +873,15 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
         }
         button.setHalo(level)
         edge.setLevel(level)
+        drawRibbon(at: time)
         let timer = DictationReading.elapsed(snapshot, ProcessInfo.processInfo.systemUptime)
         if timer != lastTimer { drawHint(face) }
     }
 
     #if DEBUG
-        /// Stages one state in the demo world for a screenshot: `TAILSCODE_DICTATION=hands`, `held`,
-        /// `cancel`, `send`, `discarded`, `preparing` or `blocked`.
+        /// Stages one state in the demo world for a screenshot: `TAILSCODE_DICTATION=hands`, `land`
+        /// (a take stopped after four seconds), `held`, `cancel`, `send`, `discarded`, `preparing` or
+        /// `blocked`.
         func stageIfAsked() {
             guard !staged, engines.demo, let stage = ProcessInfo.processInfo.environment["TAILSCODE_DICTATION"] else {
                 return
@@ -761,6 +901,9 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
                 presentBlocked(.microphoneDenied)
             case "hands":
                 open(mode: .handsFree)
+            case "land":
+                open(mode: .handsFree)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) { [weak self] in self?.stop(sending: false) }
             default:
                 act(press.down(at: CACurrentMediaTime(), listening: false))
                 let arm: DictationArm? = stage == "cancel" ? .cancel : (stage == "send" ? .send : nil)

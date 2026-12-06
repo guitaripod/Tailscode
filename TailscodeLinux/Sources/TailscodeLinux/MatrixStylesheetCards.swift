@@ -284,6 +284,8 @@ extension MatrixStylesheet {
             border-color: \(danger);
         }
         .dictation-hint { margin: 0 10px 4px 10px; }
+        .dictation-fade { transition: opacity 200ms ease-out; }
+        .dictation-fade.dictation-hidden { opacity: 0; }
         button.dictation-chip {
             transition: color 180ms ease-out, background-color 180ms ease-out, border-color 180ms ease-out,
                 opacity 220ms ease-out, transform 260ms cubic-bezier(0.2, 0.9, 0.3, 1.25);

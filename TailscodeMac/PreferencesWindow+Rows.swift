@@ -93,6 +93,10 @@ extension PreferencesWindow {
         }
     }
 
+    @objc func dictationLiveWordsChanged(_ sender: NSButton) {
+        DictationPreferences.showsWordsLive = sender.state == .on
+    }
+
     @objc func dictationChatWordsChanged(_ sender: NSButton) {
         DictationPreferences.usesChatWords = sender.state == .on
     }

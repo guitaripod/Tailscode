@@ -39,11 +39,12 @@ public actor DictationDesk {
     public var holder: String? { owner }
 }
 
-/// The person's dictation choices, shared by every client: the language (nil is automatic) and
-/// whether the chat's words bias the engine.
+/// The person's dictation choices, shared by every client: the language (nil is automatic),
+/// whether the chat's words bias the engine, and whether words show in the box while they are heard.
 public enum DictationPreferences {
     static let languageKey = "tailscode.dictation.language"
     static let chatWordsKey = "tailscode.dictation.chatWords"
+    public static let liveWordsKey = "tailscode.dictation.liveWords"
     public static let didChange = Notification.Name("tailscode.dictation.didChange")
 
     public static var language: String? {
@@ -61,6 +62,17 @@ public enum DictationPreferences {
         get { UserDefaults.standard.object(forKey: chatWordsKey) as? Bool ?? true }
         set {
             UserDefaults.standard.set(newValue, forKey: chatWordsKey)
+            NotificationCenter.default.post(name: didChange, object: nil)
+        }
+    }
+
+    /// Off by default: words read back while they are spoken pull the speaker into editing a
+    /// thought before it is finished, so the box shows the voice as a ribbon and the words land
+    /// when the take ends.
+    public static var showsWordsLive: Bool {
+        get { UserDefaults.standard.object(forKey: liveWordsKey) as? Bool ?? false }
+        set {
+            UserDefaults.standard.set(newValue, forKey: liveWordsKey)
             NotificationCenter.default.post(name: didChange, object: nil)
         }
     }

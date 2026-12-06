@@ -103,6 +103,9 @@ final class MacDictationController {
     private var lastTimer: String?
     private nonisolated(unsafe) var frameTimer: Timer?
     private nonisolated(unsafe) var observers: [NSObjectProtocol] = []
+    private var clean = false
+    private var wave = DictationWave()
+    private var sinkingSince: CFTimeInterval?
 
     init(host: any MacDictationHost, engines: MacDictationEngines = .shared) {
         self.host = host
@@ -112,7 +115,7 @@ final class MacDictationController {
         button.onUp = { [weak self] in self?.up() }
         button.onActivate = { [weak self] in self?.toggle() }
         hint.onUndo = { [weak self] in self?.undoDiscard() }
-        host.dictationEditor.onEditDuringDictation = { [weak self] in self?.stopKeepingShown() }
+        host.dictationEditor.onEditDuringDictation = { [weak self] in self?.stopKeepingShown(afterKeystroke: true) }
         host.dictationEditor.onEditOutsideDictation = { [weak self] in self?.boxEdited() }
         host.dictationEditor.mountDictationFooter(hint)
         let center = NotificationCenter.default
@@ -207,8 +210,10 @@ final class MacDictationController {
         guard arm != seen.arm else { return }
         MacHaptics.shared.play(arm == .none ? .selection : .notch)
         localArm = arm
-        host?.dictationEditor.showDictation(
-            anchor.compose(settled: snapshot.settled, heard: snapshot.heard), struck: arm == .cancel)
+        if !clean {
+            host?.dictationEditor.showDictation(
+                anchor.compose(settled: snapshot.settled, heard: snapshot.heard), struck: arm == .cancel)
+        }
         redraw(animated: true)
         enqueue { await session.setArm(arm) }
     }
@@ -367,7 +372,11 @@ final class MacDictationController {
         ending = nil
         detached = false
         takes += 1
+        clean = !DictationPreferences.showsWordsLive
+        wave = DictationWave()
+        sinkingSince = nil
         editor.setDictating(true)
+        if clean { editor.setDictationRibbonShown(true) }
         let session = DictationSession(
             capture: engines.capture(),
             recognizer: engines.demo ? engines.recognizer : DictationEars.around(engines.recognizer),
@@ -401,7 +410,9 @@ final class MacDictationController {
         guard source === session, !detached, let editor = host?.dictationEditor else { return }
         snapshot = next
         if next.phase != .idle {
-            editor.showDictation(anchor.compose(settled: next.settled, heard: next.heard), struck: seen.arm == .cancel)
+            if !clean {
+                editor.showDictation(anchor.compose(settled: next.settled, heard: next.heard), struck: seen.arm == .cancel)
+            }
         } else if let end = next.ended {
             land(DictationTake(text: next.settled, end: end), from: source, sending: false)
             return
@@ -419,7 +430,7 @@ final class MacDictationController {
 
     private func cancel() {
         guard let session, !detached, let editor = host?.dictationEditor else { return }
-        let shown = editor.text
+        let shown = clean ? anchor.compose(settled: snapshot.words, heard: "").text : editor.text
         enqueue { [weak self] in
             _ = await session.cancel()
             await MainActor.run {
@@ -434,12 +445,16 @@ final class MacDictationController {
     private func land(_ take: DictationTake, from source: DictationSession, sending: Bool) {
         guard source === session, let host else { return }
         let editor = host.dictationEditor
+        var landed: DictationComposition?
         if take.text.isEmpty {
             editor.restoreDictation(original, selection: originalSelection)
         } else {
-            editor.commitDictation(anchor.compose(settled: take.text, heard: ""), from: original)
+            let composition = anchor.compose(settled: take.text, heard: "")
+            editor.commitDictation(composition, from: original)
+            landed = composition
         }
         finish(as: take.end)
+        if clean, let landed { editor.glowDictation(landed.takeUTF16) }
         if sending, !editor.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { host.dictationSend() }
     }
 
@@ -457,6 +472,7 @@ final class MacDictationController {
         button.flash(end)
         stopFrames()
         host?.dictationEditor.setDictating(false)
+        if clean { host?.dictationEditor.setDictationRibbonShown(false) }
         if case .problem(.microphoneDenied) = end { readiness = .unavailable(.microphoneDenied) }
         switch end {
         case .kept, .sent, .nothingHeard: MacHaptics.shared.play(.listenEnd)
@@ -479,13 +495,65 @@ final class MacDictationController {
     }
 
     /// The person typed mid-take, the chat changed or the app is leaving: the take stops where it
-    /// stands and the box keeps exactly what it shows, in ink.
-    func stopKeepingShown() {
+    /// stands and the box keeps exactly what it shows, in ink. A take whose words were waiting for
+    /// its end lands them as it stands; a keystroke's landing waits for the keystroke, so the words
+    /// go ahead of what was typed.
+    func stopKeepingShown(afterKeystroke: Bool = false) {
         guard let session, !detached else { return }
         detached = true
         enqueue { _ = await session.finish() }
-        host?.dictationEditor.keepDictationAsShown()
+        guard clean else {
+            host?.dictationEditor.keepDictationAsShown()
+            finish(as: .kept(words: snapshot.wordCount))
+            return
+        }
+        let words = snapshot.words
         finish(as: .kept(words: snapshot.wordCount))
+        if afterKeystroke {
+            DispatchQueue.main.async { [weak self] in self?.landStopped(words) }
+        } else {
+            landStopped(words)
+        }
+    }
+
+    /// A take stopped before its end lands its words where it began, ahead of anything typed
+    /// since, as one undo step, with the caret where the typing left it. A box changed ahead of
+    /// that point takes them at the caret.
+    private func landStopped(_ words: String) {
+        guard !words.isEmpty, let editor = host?.dictationEditor else { return }
+        let current = editor.text
+        let caret = editor.dictationAnchor().selection
+        let composition: DictationComposition
+        let target: Int
+        if let landed = anchor.land(words, in: current) {
+            composition = landed
+            let grown = composition.text.utf16.count - current.utf16.count
+            target = caret.location + (caret.location >= anchor.before.utf16.count ? grown : 0)
+        } else {
+            let ns = current as NSString
+            let start = min(caret.location, ns.length)
+            composition = DictationInsertion(before: ns.substring(to: start), after: ns.substring(from: start))
+                .compose(settled: words, heard: "")
+            target = composition.caretUTF16
+        }
+        editor.commitDictation(composition, from: current, caretUTF16: target)
+        editor.glowDictation(composition.takeUTF16)
+    }
+
+    /// One frame of the ribbon: the voice fed in, the bars sinking once the take stops listening.
+    private func drawRibbon(at time: CFTimeInterval) {
+        guard clean, let ribbon = host?.dictationEditor.dictationRibbon, !ribbon.isHidden else { return }
+        wave.feed(level: session?.level ?? 0, words: snapshot.wordCount, at: time)
+        let count = ribbon.barCount
+        let bars: [DictationWave.Bar]
+        if face == .settling {
+            let since = sinkingSince ?? time
+            sinkingSince = since
+            bars = wave.bars(count: count, sinking: (time - since) / DictationWave.sinkDuration)
+        } else {
+            bars = wave.bars(count: count)
+        }
+        ribbon.draw(bars, glide: wave.glide(at: time), danger: face.tone == .danger)
     }
 
     private func undoDiscard() {
@@ -589,6 +657,7 @@ final class MacDictationController {
         }
         button.setHalo(level)
         host?.dictationEditor.dictationEdge.setLevel(level)
+        drawRibbon(at: time)
         if DictationReading.elapsed(snapshot, ProcessInfo.processInfo.systemUptime) != lastTimer { drawHint(face) }
     }
 

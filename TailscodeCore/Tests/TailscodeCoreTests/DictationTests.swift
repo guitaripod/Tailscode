@@ -815,3 +815,111 @@ private final class StubTranscription: URLProtocol, @unchecked Sendable {
 
     override func stopLoading() {}
 }
+
+@Suite("Dictation: the voice as a ribbon")
+struct DictationWaveTests {
+    @Test("A ribbon with no voice yet is a dry floor, as wide as asked")
+    func quiet() {
+        let wave = DictationWave()
+        let bars = wave.bars(count: 12)
+        #expect(bars.count == 12)
+        #expect(bars.allSatisfy { $0.height == DictationWave.floor && $0.caught })
+        #expect(wave.glide(at: 5) == 0)
+    }
+
+    @Test("Each bar holds the loudest moment it covered, newest last")
+    func peaks() {
+        var wave = DictationWave()
+        let pitch = DictationWave.pitch
+        wave.feed(level: 0, words: 0, at: 0)
+        wave.feed(level: 0.9, words: 0, at: pitch * 0.5)
+        wave.feed(level: 0.1, words: 0, at: pitch * 0.9)
+        wave.feed(level: 0, words: 0, at: pitch * 1.01)
+        wave.feed(level: 0, words: 0, at: pitch * 2.01)
+        let bars = wave.bars(count: 2)
+        #expect(bars[0].height > 0.8)
+        #expect(bars[1].height == DictationWave.floor)
+    }
+
+    @Test("A frame that arrives late closes every bar it skipped, and never more than the ribbon holds")
+    func catchesUp() {
+        var wave = DictationWave(capacity: 8)
+        wave.feed(level: 0.5, words: 0, at: 0)
+        wave.feed(level: 0.5, words: 0, at: 100)
+        #expect(wave.bars(count: 8).allSatisfy { $0.height > DictationWave.floor })
+        let glide = wave.glide(at: 100)
+        #expect(glide >= 0 && glide < 1)
+    }
+
+    @Test("Bars heard before the last caught word dry; the bars after it stay lit")
+    func caught() {
+        var wave = DictationWave()
+        let pitch = DictationWave.pitch
+        for step in 0..<10 { wave.feed(level: 0.6, words: 0, at: Double(step) * pitch) }
+        wave.feed(level: 0.6, words: 2, at: 10 * pitch)
+        for step in 11..<15 { wave.feed(level: 0.6, words: 2, at: Double(step) * pitch) }
+        let bars = wave.bars(count: 14)
+        #expect(bars.prefix(10).allSatisfy { $0.caught })
+        #expect(bars.suffix(3).allSatisfy { !$0.caught })
+        wave.feed(level: 0, words: 3, at: 15 * pitch)
+        #expect(wave.bars(count: 14).allSatisfy { $0.caught })
+    }
+
+    @Test("Sinking takes every bar to the floor, and nothing stays lit")
+    func sinking() {
+        var wave = DictationWave()
+        for step in 0..<6 { wave.feed(level: 1, words: 0, at: Double(step) * DictationWave.pitch) }
+        let full = wave.bars(count: 4, sinking: 0)
+        #expect(full.allSatisfy { $0.height > 0.8 })
+        let half = wave.bars(count: 4, sinking: 0.5)
+        #expect(zip(half, full).allSatisfy { $0.height < $1.height && $0.height > DictationWave.floor && $0.caught })
+        #expect(wave.bars(count: 4, sinking: 1).allSatisfy { abs($0.height - DictationWave.floor) < 1e-9 })
+    }
+
+    @Test("Heights stay inside the box whatever the level, and a ribbon counts one bar past its width")
+    func bounds() {
+        for level in [-1, 0, 0.3, 1, 7, .nan, .infinity] as [Double] {
+            for serial in 0..<20 {
+                let height = DictationWave.height(level, serial: serial)
+                #expect(height >= DictationWave.floor && height <= 1)
+            }
+        }
+        #expect(DictationWave.count(width: 300, pitch: 6) == 51)
+        #expect(DictationWave.count(width: 0, pitch: 6) == 0)
+        #expect(DictationWave.count(width: .nan, pitch: 6) == 0)
+    }
+}
+
+@Suite("Dictation: words that wait for the take to end")
+struct DictationLandingTests {
+    @Test("A key pressed mid-take lands after the take's words, where the take began")
+    func typedOver() {
+        let insertion = DictationInsertion(before: "Fix ", after: " now")
+        let landed = insertion.land("the bug", in: "Fix x now")
+        #expect(landed?.text == "Fix the bug x now")
+        #expect(landed?.caretUTF16 == 11)
+    }
+
+    @Test("A box changed before the take's start gives up the place, and the caller uses the caret")
+    func changedBefore() {
+        let insertion = DictationInsertion(before: "Fix ", after: "")
+        #expect(insertion.land("the bug", in: "Fox ") == nil)
+    }
+
+    @Test("A box left alone gets the words exactly as a finished take would")
+    func untouched() {
+        let insertion = DictationInsertion(before: "", after: "")
+        #expect(insertion.land("rename it", in: "")?.text == insertion.compose(settled: "rename it", heard: "").text)
+    }
+
+    @Test("Words show live only when the person asks for them")
+    func defaultsToClean() {
+        let key = DictationPreferences.liveWordsKey
+        let saved = UserDefaults.standard.object(forKey: key)
+        defer { UserDefaults.standard.set(saved, forKey: key) }
+        UserDefaults.standard.removeObject(forKey: key)
+        #expect(DictationPreferences.showsWordsLive == false)
+        DictationPreferences.showsWordsLive = true
+        #expect(DictationPreferences.showsWordsLive == true)
+    }
+}

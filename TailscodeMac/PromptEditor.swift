@@ -32,6 +32,10 @@ final class PromptEditor: NSView {
     /// The field took a new height. A surface sized to its contents asks for that size again.
     var onFieldHeightChanged: (() -> Void)?
     let dictationEdge = MacDictationEdge()
+    /// The voice across the field while a take's words wait for its end.
+    let dictationRibbon = MacDictationRibbon()
+    private var ribbonToken = 0
+    private var glowToken = 0
     private(set) var dictating = false
     private var writingDictation = false
     private var restingPlaceholder = ""
@@ -159,6 +163,7 @@ final class PromptEditor: NSView {
         fieldContainer.translatesAutoresizingMaskIntoConstraints = false
         fieldContainer.addSubview(scrollView)
         fieldContainer.addSubview(placeholderLabel)
+        fieldContainer.addSubview(dictationRibbon)
         addSubview(fieldContainer)
         dictationEdge.cornerRadius = MacTheme.Radius.control
         addSubview(dictationEdge)
@@ -186,6 +191,12 @@ final class PromptEditor: NSView {
             dictationEdge.trailingAnchor.constraint(equalTo: fieldContainer.trailingAnchor),
             dictationEdge.topAnchor.constraint(equalTo: fieldContainer.topAnchor),
             dictationEdge.bottomAnchor.constraint(equalTo: fieldContainer.bottomAnchor),
+            dictationRibbon.leadingAnchor.constraint(
+                equalTo: fieldContainer.leadingAnchor, constant: MacTheme.Spacing.s + 3),
+            dictationRibbon.trailingAnchor.constraint(
+                equalTo: fieldContainer.trailingAnchor, constant: -(MacTheme.Spacing.s + 3)),
+            dictationRibbon.topAnchor.constraint(equalTo: fieldContainer.topAnchor),
+            dictationRibbon.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor),
         ])
     }
 
@@ -279,8 +290,9 @@ final class PromptEditor: NSView {
         contentChanged()
     }
 
-    /// The take's words as one undo step back to the box as it was before the take.
-    func commitDictation(_ composition: DictationComposition, from original: String) {
+    /// The take's words as one undo step back to the box as it was before the take. The caret goes
+    /// after the take unless the caller names where the typing left it.
+    func commitDictation(_ composition: DictationComposition, from original: String, caretUTF16: Int? = nil) {
         writingDictation = true
         textView.textStorage?.setAttributedString(NSAttributedString(string: original, attributes: baseAttributes))
         let whole = NSRange(location: 0, length: (original as NSString).length)
@@ -292,11 +304,71 @@ final class PromptEditor: NSView {
             textView.undoManager?.setActionName(DictationReading.undoActionName)
         }
         textView.typingAttributes = baseAttributes
-        textView.setSelectedRange(NSRange(location: composition.caretUTF16, length: 0))
+        let length = (textView.string as NSString).length
+        textView.setSelectedRange(NSRange(location: min(caretUTF16 ?? composition.caretUTF16, length), length: 0))
+        textView.scrollRangeToVisible(textView.selectedRange())
         writingDictation = false
         setDictating(false)
         vim.reset(to: textView.string, cursor: cursor, mode: vim.mode)
         contentChanged()
+    }
+
+    /// Trades the words for the ribbon while a take's words wait for its end, and back: the words
+    /// and the placeholder fade out as the voice fades in.
+    func setDictationRibbonShown(_ shown: Bool) {
+        let ribbon = dictationRibbon
+        if shown { ribbon.isHidden = false }
+        ribbonToken += 1
+        let token = ribbonToken
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = shown ? 0.18 : 0.26
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            context.allowsImplicitAnimation = true
+            ribbon.alphaValue = shown ? 1 : 0
+            self.scrollView.alphaValue = shown ? 0 : 1
+            self.placeholderLabel.alphaValue = shown ? 0 : 1
+        } completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.ribbonToken == token, !shown else { return }
+                ribbon.isHidden = true
+            }
+        }
+    }
+
+    /// Words a take that waited for its end has just landed arrive lit in the accent and dry into
+    /// the text's ink, so the eye finds what came in without reading the box again.
+    func glowDictation(_ range: NSRange) {
+        guard let storage = textView.textStorage, range.length > 0, NSMaxRange(range) <= storage.length else { return }
+        glowToken += 1
+        let token = glowToken
+        let expected = textView.string
+        let steps = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 1 : 10
+        paintGlow(range, dryness: 0)
+        for step in 1...steps {
+            let delay = 0.4 + 0.5 * Double(step) / Double(steps)
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self, self.glowToken == token else { return }
+                guard self.textView.string == expected else {
+                    self.glowToken += 1
+                    self.paintGlow(NSRange(location: 0, length: storage.length), dryness: 1)
+                    return
+                }
+                self.paintGlow(range, dryness: Double(step) / Double(steps))
+            }
+        }
+    }
+
+    private func paintGlow(_ range: NSRange, dryness: Double) {
+        guard let storage = textView.textStorage, NSMaxRange(range) <= storage.length, range.length > 0 else { return }
+        var color = NSColor.textColor
+        if dryness < 1 {
+            effectiveAppearance.performAsCurrentDrawingAppearance {
+                let ink = NSColor.textColor.usingColorSpace(.sRGB) ?? .textColor
+                let lit = MacTheme.Color.accent.usingColorSpace(.sRGB) ?? MacTheme.Color.accent
+                color = lit.blended(withFraction: CGFloat(dryness), of: ink) ?? ink
+            }
+        }
+        storage.addAttribute(.foregroundColor, value: color, range: range)
     }
 
     /// The box exactly as it was before a take that was thrown away.

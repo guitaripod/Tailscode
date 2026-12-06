@@ -7,7 +7,7 @@ extension SettingsViewController {
     /// Dictation's rows, on a device whose engine exists: iOS 26 and later.
     private var dictationSection: [(Section, [Item])] {
         guard DictationEngines.shared.isSupported else { return [] }
-        return [(.dictation, [.dictationLanguage, .dictationEars, .toggle(.dictationChatWords)])]
+        return [(.dictation, [.dictationLanguage, .dictationEars, .toggle(.dictationLiveWords), .toggle(.dictationChatWords)])]
     }
 
     func sections(of page: Page) -> [(Section, [Item])] {

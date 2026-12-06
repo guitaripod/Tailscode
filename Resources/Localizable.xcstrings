@@ -23005,6 +23005,208 @@
         }
       }
     },
+    "Off, the box shows your voice while you talk and the words arrive when you stop, so you finish the thought instead of proofreading it. On, words appear as they are heard.": {
+      "extractionState": "manual",
+      "localizations": {
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fra: feltet viser din stemme, mens du taler, og ordene kommer, når du stopper, så du tænker tanken færdig i stedet for at læse korrektur på den. Til: ordene vises, efterhånden som de høres."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus: Das Feld zeigt deine Stimme, während du sprichst, und die Wörter kommen, wenn du aufhörst. So denkst du den Gedanken zu Ende, statt ihn Korrektur zu lesen. An: Wörter erscheinen, sobald sie gehört werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off, the box shows your voice while you talk and the words arrive when you stop, so you finish the thought instead of proofreading it. On, words appear as they are heard."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado: el cuadro muestra tu voz mientras hablas y las palabras llegan cuando paras, así terminas la idea en lugar de corregirla. Activado: las palabras aparecen a medida que se oyen."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pois: kenttä näyttää äänesi puhuessasi ja sanat tulevat, kun lopetat, joten viet ajatuksen loppuun etkä oikolue sitä. Päällä: sanat näkyvät sitä mukaa kuin ne kuullaan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé : le champ montre votre voix pendant que vous parlez et les mots arrivent quand vous vous arrêtez, pour aller au bout de votre idée au lieu de la relire. Activé : les mots apparaissent à mesure qu'ils sont entendus."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slökkt: reiturinn sýnir röddina þína á meðan þú talar og orðin koma þegar þú hættir, svo þú klárar hugsunina í stað þess að prófarkalesa hana. Kveikt: orðin birtast um leið og þau heyrast."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disattivato: il campo mostra la tua voce mentre parli e le parole arrivano quando ti fermi, così completi il pensiero invece di correggerlo. Attivato: le parole compaiono man mano che vengono sentite."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフ：話している間は入力欄に声だけが表示され、話し終えると文字が入ります。校正に気を取られず、考えを最後まで話せます。オン：聞き取った文字がその場で表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "끄면 말하는 동안 입력란에 목소리만 표시되고 멈추면 단어가 들어갑니다. 교정에 신경 쓰지 않고 생각을 끝까지 말할 수 있습니다. 켜면 들리는 대로 단어가 나타납니다."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Av: feltet viser stemmen din mens du snakker, og ordene kommer når du stopper, så du tenker tanken ferdig i stedet for å korrekturlese den. På: ordene vises etter hvert som de høres."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyłączone: pole pokazuje Twój głos, gdy mówisz, a słowa pojawiają się, gdy skończysz, więc dokończysz myśl zamiast ją poprawiać. Włączone: słowa pojawiają się na bieżąco, gdy są słyszane."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativado: o campo mostra sua voz enquanto você fala e as palavras chegam quando você para, assim você termina o pensamento em vez de revisá-lo. Ativado: as palavras aparecem conforme são ouvidas."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Av: rutan visar din röst medan du talar och orden kommer när du slutar, så att du tänker klart tanken i stället för att korrekturläsa den. På: orden visas allteftersom de hörs."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭时，说话期间输入框只显示你的声音，停下后文字才出现，让你把想法说完，而不是边说边校对。开启时，文字会随听到的内容实时出现。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉時，說話期間輸入框只顯示你的聲音，停下後文字才出現，讓你把想法說完，而不是邊說邊校對。開啟時，文字會隨聽到的內容即時出現。"
+          }
+        }
+      }
+    },
+    "Show words as you speak": {
+      "extractionState": "manual",
+      "localizations": {
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vis ord, mens du taler"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörter beim Sprechen zeigen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show words as you speak"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar palabras mientras hablas"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Näytä sanat puhuessa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher les mots pendant que vous parlez"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sýna orð á meðan þú talar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra le parole mentre parli"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "話しながら文字を表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "말하는 동안 단어 표시"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vis ord mens du snakker"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokazuj słowa podczas mówienia"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar palavras enquanto você fala"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa ord medan du talar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "说话时显示文字"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "說話時顯示文字"
+          }
+        }
+      }
+    },
     "adopted": {
       "extractionState": "manual",
       "localizations": {

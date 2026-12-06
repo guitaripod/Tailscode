@@ -125,9 +125,14 @@ extension SelfTest {
     /// What the mic promises on this desk with the scripted engine: the chip's faces, a tap that
     /// listens hands-free and a hold that talks while held, words snapped into the box at the caret
     /// and landed as one undo step, a slide that discards with Undo, Esc that discards, ⏎ that
-    /// settles and sends, typing that keeps what is shown, and a live call that hides the chip.
+    /// settles and sends, typing that keeps what is shown, and a live call that hides the chip. Then
+    /// the default take whose words wait for its end: the box untouched and the ribbon up while it
+    /// listens, the words landing as one undo step, and a key pressed mid-take landing after them.
     static func checkDictation() throws -> Int {
         guard gtk_init_check() != 0 else { return 0 }
+        let keptLive = DictationPreferences.showsWordsLive
+        DictationPreferences.showsWordsLive = true
+        defer { DictationPreferences.showsWordsLive = keptLive }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("dictation: \(label)") }
@@ -231,6 +236,7 @@ extension SelfTest {
             pump(1) { gtk_widget_get_visible(dictation.chip) != 0 && gtk_widget_has_css_class(dictation.chip, "chip-gone") == 0 },
             "and fades back in when the call ends")
         try expect(host.announced.contains(DictationReading.announceOpen), "a screen reader hears Listening")
+        try checkCleanTakes(dictation, host, expect: expect, pump: pump)
         dictation.shutdown()
 
         let fresh = DictationStubHost()
@@ -257,6 +263,60 @@ extension SelfTest {
         return checks
     }
 
+    /// A take whose words wait for its end, the default: nothing is written into the box while it
+    /// listens, the words fade out under the ribbon, and they land at the caret as one undo step when
+    /// the take ends; a key pressed mid-take lands after the words heard so far.
+    private static func checkCleanTakes(
+        _ dictation: PaneDictation, _ host: DictationStubHost, expect: (Bool, String) throws -> Void,
+        pump: (Double, () -> Bool) -> Bool
+    ) throws {
+        DictationPreferences.showsWordsLive = false
+        let editor = host.editor
+        let buffer = gtk_text_view_get_buffer(ptr(editor.textView))
+        editor.setText("Please")
+        dictation.harnessPress()
+        dictation.harnessRelease()
+        try expect(pump(4) { dictation.harnessSnapshot.wordCount > 3 }, "a clean take listens")
+        try expect(dictation.harnessClean, "a take opened with words off waits for its end")
+        try expect(editor.text == "Please", "the box is untouched while it listens: \(editor.text)")
+        try expect(editor.hushed, "the box's words fade out")
+        try expect(gtk_widget_has_css_class(editor.textView, "dictation-hidden") != 0, "the text view is faded")
+        try expect(gtk_widget_has_css_class(editor.ribbon.widget, "dictation-hidden") == 0, "the ribbon is up")
+        dictation.harnessPress()
+        dictation.harnessRelease()
+        try expect(pump(3) { !dictation.isOpen }, "the next press ends the clean take")
+        let landed = editor.text
+        try expect(
+            landed.hasPrefix("Please ") && landed.count > "Please ".count + 10,
+            "the words land after what was there: \(landed)")
+        try expect(!editor.hushed, "the box's words come back")
+        try expect(gtk_widget_has_css_class(editor.ribbon.widget, "dictation-hidden") != 0, "the ribbon goes")
+        gtk_text_buffer_undo(buffer)
+        try expect(editor.text == "Please", "the landed words are one undo step: \(editor.text)")
+
+        editor.clear()
+        dictation.harnessPress()
+        dictation.harnessRelease()
+        try expect(pump(4) { dictation.harnessSnapshot.wordCount > 4 }, "another clean take listens")
+        let heard = dictation.harnessSnapshot.words
+        gtk_text_buffer_insert_at_cursor(buffer, "!", -1)
+        try expect(pump(2) { !dictation.isOpen }, "a key pressed mid-take ends it")
+        let typed = editor.text
+        try expect(
+            typed.hasPrefix(String(heard.prefix(6))) && typed.hasSuffix("!") && typed.count > heard.count,
+            "the words heard so far land ahead of the key: \(typed)")
+        try expect(editor.cursor == typed.unicodeScalars.count, "and the caret stays after the typing: \(editor.cursor)")
+
+        editor.clear()
+        dictation.harnessPress()
+        dictation.harnessRelease()
+        try expect(pump(4) { dictation.harnessSnapshot.wordCount > 2 }, "a third clean take listens")
+        try expect(dictation.handleKey(keyval: Keymap.escape, state: 0), "Esc is taken")
+        try expect(pump(3) { !dictation.isOpen }, "Esc ends the clean take")
+        try expect(editor.text.isEmpty && !editor.hushed, "and leaves the box as it was")
+        DictationPreferences.showsWordsLive = true
+    }
+
     /// The quick ask's microphone, in the real window over the scripted fleet with the scripted
     /// engine: the chip stands between the box and Send with its status inside the box, the words it
     /// knows include the model it would ask, the registry's chord tapped listens hands-free, Esc
@@ -265,6 +325,9 @@ extension SelfTest {
     /// showed as the machine's draft.
     static func checkQuickAskDictation() throws -> Int {
         guard gtk_init_check() != 0 else { return 0 }
+        let keptLive = DictationPreferences.showsWordsLive
+        DictationPreferences.showsWordsLive = true
+        defer { DictationPreferences.showsWordsLive = keptLive }
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
             guard condition else { throw SelfTestFailure("quick ask dictation: \(label)") }

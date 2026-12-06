@@ -34,6 +34,16 @@ public struct DictationInsertion: Sendable, Equatable {
             tail: trailingSpace(after: words) + after)
     }
 
+    /// A take whose words waited for its end, landing in a box that changed while it listened (a
+    /// key pressed mid-take): the words go where the take began, ahead of whatever was typed there,
+    /// as long as everything before that point is still as it was. Nil when it is not, and the
+    /// words go at the caret instead.
+    public func land(_ words: String, in current: String) -> DictationComposition? {
+        guard current.hasPrefix(before) else { return nil }
+        let rest = String(current.dropFirst(before.count))
+        return DictationInsertion(before: before, after: rest).compose(settled: words, heard: "")
+    }
+
     /// The box exactly as it was before the take: what a cancel returns to.
     public var original: String { before + after }
 

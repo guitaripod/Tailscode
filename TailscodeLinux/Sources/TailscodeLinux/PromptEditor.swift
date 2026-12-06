@@ -22,6 +22,9 @@ final class PromptEditor: @unchecked Sendable {
     private let placeholder: UnsafeMutablePointer<GtkWidget>
     private let aura = AuraPainter()
     let edge = ListeningEdge()
+    let ribbon = DictationRibbon()
+    private(set) var hushed = false
+    private var landedToken = 0
     private var restingPlaceholder: String
     private var writingDictation = false
     private(set) var dictating = false
@@ -51,6 +54,7 @@ final class PromptEditor: @unchecked Sendable {
         gtk_text_view_set_left_margin(ptr(textView), 10)
         gtk_text_view_set_right_margin(ptr(textView), 10)
         gtk_scrolled_window_set_child(op(scroller), textView)
+        Gtk.addClass(textView, "dictation-fade")
         Gtk.addClass(scroller, css)
         modeFrame = scroller
 
@@ -64,6 +68,7 @@ final class PromptEditor: @unchecked Sendable {
         let overlay = gtk_overlay_new()!
         gtk_overlay_set_child(op(overlay), scroller)
         gtk_overlay_add_overlay(op(overlay), placeholder)
+        gtk_overlay_add_overlay(op(overlay), ribbon.widget)
         gtk_overlay_add_overlay(op(overlay), aura.widget)
         gtk_overlay_add_overlay(op(overlay), edge.widget)
         gtk_widget_set_hexpand(overlay, 1)
@@ -156,6 +161,7 @@ final class PromptEditor: @unchecked Sendable {
 
     private func applyFooterRoom() {
         gtk_text_view_set_bottom_margin(ptr(textView), Int32(footerRoom.rounded()))
+        gtk_widget_set_margin_bottom(ribbon.widget, Int32(footerRoom.rounded()) + 4)
         measure()
     }
 
@@ -189,10 +195,62 @@ final class PromptEditor: @unchecked Sendable {
         gtk_label_set_text(op(placeholder), value ? DictationReading.listeningPlaceholder : restingPlaceholder)
         if !value { tailscode_text_tag_span(textView, Self.heardTag, 0, 0) }
         if !value { tailscode_text_tag_span(textView, Self.struckTag, 0, 0) }
+        if !value { setHushed(false) }
     }
 
     static let heardTag = "dictation-heard"
     static let struckTag = "dictation-struck"
+    static let landedTag = "dictation-landed"
+
+    /// A take whose words wait for its end: the words in the box fade out and the voice's ribbon
+    /// fades in over them, and the other way round when the take ends.
+    func setHushed(_ value: Bool) {
+        guard value != hushed else { return }
+        hushed = value
+        if value {
+            ribbon.reset()
+            Gtk.addClass(textView, "dictation-hidden")
+        } else {
+            gtk_widget_remove_css_class(textView, "dictation-hidden")
+        }
+        ribbon.setShown(value)
+        refreshPlaceholder()
+    }
+
+    /// Words that just arrived from a take heard without them: lit in the accent for a moment, then
+    /// dried into the box's own ink, so the eye finds what was added.
+    func glowLanded(_ span: Range<Int>) {
+        guard !span.isEmpty else { return }
+        landedToken += 1
+        let token = landedToken
+        let palette = MatrixTheme.palette
+        let accent = PartyInk(hex: palette.accent)
+        tailscode_text_tag_style(textView, Self.landedTag, accent.red, accent.green, accent.blue, 1, 0)
+        tailscode_text_tag_span(textView, Self.landedTag, Int32(span.lowerBound), Int32(span.upperBound))
+        guard Gtk.animationsAllowed else {
+            Gtk.after(600) { [weak self] in Gtk.onMain { [weak self] in self?.dryLanded(token: token, step: 10) } }
+            return
+        }
+        Gtk.after(350) { [weak self] in Gtk.onMain { [weak self] in self?.dryLanded(token: token, step: 1) } }
+    }
+
+    /// One step of the landed words drying from the accent into the box's ink, ten steps over half a
+    /// second, the tag lifted at the last.
+    private func dryLanded(token: Int, step: Int) {
+        guard token == landedToken else { return }
+        guard step < 10 else {
+            tailscode_text_tag_span(textView, Self.landedTag, 0, 0)
+            return
+        }
+        let palette = MatrixTheme.palette
+        let accent = PartyInk(hex: palette.accent)
+        let ink = PartyInk(hex: palette.text)
+        let t = Double(step) / 10
+        tailscode_text_tag_style(
+            textView, Self.landedTag, accent.red + (ink.red - accent.red) * t,
+            accent.green + (ink.green - accent.green) * t, accent.blue + (ink.blue - accent.blue) * t, 1, 0)
+        Gtk.after(50) { [weak self] in Gtk.onMain { [weak self] in self?.dryLanded(token: token, step: step + 1) } }
+    }
 
     /// The box with a take in it, written outside the undo history: only the take's last state
     /// becomes one undo step, in `commitDictation`.
@@ -457,6 +515,6 @@ final class PromptEditor: @unchecked Sendable {
     }
 
     private func refreshPlaceholder() {
-        gtk_widget_set_visible(placeholder, text.isEmpty ? 1 : 0)
+        gtk_widget_set_visible(placeholder, text.isEmpty && !hushed ? 1 : 0)
     }
 }

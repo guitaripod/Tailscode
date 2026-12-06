@@ -850,6 +850,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
 
 extension HomeComposerBar: DictationComposerHost {
     var dictationTextView: UITextView { textView }
+    var dictationPlaceholder: UIView { placeholder }
     var dictationBox: UIView { bar }
     var dictationSendControl: UIView { sendButton }
 
