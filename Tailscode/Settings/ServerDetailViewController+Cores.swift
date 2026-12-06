@@ -62,4 +62,19 @@ extension ServerDetailViewController {
                 category: .connection)
         }
     }
+
+    #if DEBUG
+        /// `TAILSCODE_CORES_DRIVE=away:on,after:60` presses the card's controls in order, two
+        /// seconds apart, so a device run walks the switch and the time with no hand on the phone.
+        func driveCores(_ drive: String) async {
+            for step in drive.split(separator: ",").map(String.init) {
+                try? await Task.sleep(for: .seconds(2))
+                guard let indexPath = dataSource.indexPath(for: .cores),
+                    let cell = collectionView.cellForItem(at: indexPath) as? MachineCoresCardCell
+                else { continue }
+                MidgarLog.info("cores drive: \(step)", category: .connection)
+                cell.coresView.debugPress(step)
+            }
+        }
+    #endif
 }

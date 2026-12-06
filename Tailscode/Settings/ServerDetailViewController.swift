@@ -129,6 +129,9 @@ final class ServerDetailViewController: UIViewController {
                                 try? await Task.sleep(for: .seconds(1))
                                 self.measureCores()
                             }
+                            if let drive = ProcessInfo.processInfo.environment["TAILSCODE_CORES_DRIVE"] {
+                                await self.driveCores(drive)
+                            }
                             return
                         }
                     }

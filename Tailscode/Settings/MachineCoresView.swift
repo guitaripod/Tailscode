@@ -122,6 +122,24 @@ final class MachineCoresView: UIStackView {
         setCustomSpacing(Theme.Spacing.m, after: awaySection)
     }
 
+    #if DEBUG
+        /// Presses the second switch or picks a time the way a finger would: the switch sends its
+        /// own value-changed event, the time goes through the same handler as its menu item.
+        func debugPress(_ step: String) {
+            let parts = step.split(separator: ":").map(String.init)
+            guard parts.count == 2 else { return }
+            switch parts[0] {
+            case "away":
+                awayToggle.setOn(parts[1] == "on", animated: true)
+                awayToggle.sendActions(for: .valueChanged)
+            case "after":
+                if let seconds = Int(parts[1]) { onAway?(nil, seconds) }
+            default:
+                break
+            }
+        }
+    #endif
+
     private func applyAway(_ cores: MachineCores) {
         let shown = MachineCoresReading.showsAway(cores)
         awaySection.isHidden = !shown
