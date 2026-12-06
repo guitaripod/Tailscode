@@ -4,7 +4,7 @@ import CodingAgentKitApple
 import Foundation
 
 extension DemoWorld {
-    public static let claude: MockBackend = MockBackend(
+    public static let claude: MockBackend = withCores(MockBackend(
         agentType: .claudeCode,
         scripts: [
             "demo-c1": claudeLiveScript,
@@ -186,7 +186,13 @@ extension DemoWorld {
         agentRegistry: demoRegistry,
         chapters: chapterDemoEnabled ? [chapterSessionID: chapterDemo.chapters] : [:],
         experts: demoMasters,
-        terminals: demoTerminal)
+        terminals: demoTerminal))
+
+    /// The demo machine keeps its processors to itself unless `TAILSCODE_CORES_FIXTURE` asks.
+    static func withCores(_ backend: MockBackend) -> MockBackend {
+        if MachineCoresFixture.isEnabled { backend.setMachineCores(MachineCoresFixture.cores) }
+        return backend
+    }
 
     /// What the demo machine's shell knows: enough to type into on camera.
     static let demoTerminal = MockTerminalWorld(

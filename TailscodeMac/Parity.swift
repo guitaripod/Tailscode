@@ -193,6 +193,7 @@ enum ParityManifest {
         case .pairingScan: return .notApplicable("a Mac has no camera to point at a terminal, so the code the install prints is read where a Mac can read it: the link beside it is pasted into the setup window, offered from the clipboard when it is already there, or opened (tailscode:// is registered for both builds)")
         case .serverSignIn: return .implemented("SignInSheet")
         case .machinePermissions: return .implemented("MachinePermissionsView")
+        case .machineCores: return .implemented("MachineCoresView")
         case .serverSelfUpdate: return .implemented("UpdatePress")
         case .serverRestart: return .implemented("restartTapped")
         case .serverRestartAll: return .implemented("restartEverything")

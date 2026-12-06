@@ -219,6 +219,7 @@ extension ServerManager {
             checkAccount(profile)
             checkPermissions(profile)
         }
+        if profile.backend == .claudeCode { checkCores(profile) }
     }
 
     func buttons(for diagnosis: ConnectDiagnosis, profileID: String?)

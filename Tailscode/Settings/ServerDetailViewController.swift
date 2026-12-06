@@ -7,7 +7,7 @@ import UIKit
 final class ServerDetailViewController: UIViewController {
     var profile: ConnectionProfile
 
-    enum Section: Int, CaseIterable { case info, status, agents, schedules, capabilities, software, permissions, defaults, delegate, preview, actions }
+    enum Section: Int, CaseIterable { case info, status, agents, schedules, capabilities, software, permissions, cores, defaults, delegate, preview, actions }
     enum Item: Hashable {
         case value(label: String, value: String)
         case status(String)
@@ -18,6 +18,7 @@ final class ServerDetailViewController: UIViewController {
         case software
         case updateCenter
         case permissions
+        case cores
         case capability(String)
         case makeDefault
         case isDefault
@@ -45,6 +46,9 @@ final class ServerDetailViewController: UIViewController {
     var permissions: MachinePermissions?
     var permissionRequesting: MachinePermissions.Grant.Kind?
     var permissionPollTask: Task<Void, Never>?
+    var cores: MachineCores?
+    var coresMeasuring = false
+    var coresFailed = false
     var turnWaitAvailability: TurnWaitAvailability = .unknown
     var previewReach: PreviewReach = .unknown
     var agentsReport: MachineAgentsReport?
@@ -110,6 +114,22 @@ final class ServerDetailViewController: UIViewController {
                     else { return }
                     self.collectionView.scrollToItem(
                         at: indexPath, at: .centeredVertically, animated: false)
+                }
+            }
+            if ProcessInfo.processInfo.environment["TAILSCODE_SCROLL_CORES"] != nil {
+                Task { @MainActor [weak self] in
+                    for _ in 0..<20 {
+                        try? await Task.sleep(for: .milliseconds(500))
+                        guard let self else { return }
+                        if let indexPath = self.dataSource.indexPath(for: .cores) {
+                            self.collectionView.scrollToItem(at: indexPath, at: .centeredVertically, animated: false)
+                            if ProcessInfo.processInfo.environment["TAILSCODE_MEASURE_CORES"] != nil {
+                                try? await Task.sleep(for: .seconds(1))
+                                self.measureCores()
+                            }
+                            return
+                        }
+                    }
                 }
             }
             if ProcessInfo.processInfo.environment["TAILSCODE_SCROLL_PERMISSIONS"] != nil {

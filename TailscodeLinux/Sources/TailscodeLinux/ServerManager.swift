@@ -284,6 +284,8 @@ final class ServerRow {
     var permissionsBox: MachinePermissionsBox?
     var permissionsWrapper: UnsafeMutablePointer<GtkWidget>?
     var permissionPollPending = false
+    var coresBox: MachineCoresBox?
+    var coresWrapper: UnsafeMutablePointer<GtkWidget>?
     var address: UnsafeMutablePointer<GtkWidget>?
     var name: UnsafeMutablePointer<GtkWidget>?
     var password: UnsafeMutablePointer<GtkWidget>?

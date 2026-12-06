@@ -166,6 +166,7 @@ enum ParityManifest {
         case .pairingScan: return .implemented("QRScannerViewController")
         case .serverSignIn: return .implemented("ServerSignInViewController")
         case .machinePermissions: return .implemented("MachinePermissionsView")
+        case .machineCores: return .implemented("MachineCoresView")
         case .serverSelfUpdate: return .implemented("UpdateMonitor.perform")
         case .serverRestart: return .implemented("confirmRestart")
         case .serverRestartAll: return .implemented("restartEverything")

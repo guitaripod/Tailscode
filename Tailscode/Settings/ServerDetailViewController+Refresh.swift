@@ -6,9 +6,10 @@ extension ServerDetailViewController {
     func applySnapshot() {
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         let showsPermissions = MachinePermissionReading.isShown(permissions)
+        let showsCores = MachineCoresReading.isShown(cores)
         snapshot.appendSections(
             Section.allCases.filter {
-                ($0 != .permissions || showsPermissions) && ($0 != .preview || (isShowingPreviewHost && !isDemo))
+                ($0 != .permissions || showsPermissions) && ($0 != .cores || showsCores) && ($0 != .preview || (isShowingPreviewHost && !isDemo))
                     && ($0 != .agents || agentsReport != nil) && ($0 != .schedules || schedulesHere != nil)
             })
         var info: [Item] = [
@@ -53,6 +54,7 @@ extension ServerDetailViewController {
         if showsPermissions {
             snapshot.appendItems([.permissions], toSection: .permissions)
         }
+        if showsCores { snapshot.appendItems([.cores], toSection: .cores) }
 
         var defaults: [Item] = [
             ConnectionController.shared.activeProfileID == profile.id ? .isDefault : .makeDefault
@@ -122,6 +124,9 @@ extension ServerDetailViewController {
                 turnWaitAvailability = .from(await backend.turnWaitSupport(), agent: profile.backend)
             }
             await loadMachine(from: backend)
+            if profile.backend == .claudeCode {
+                cores = try? await (backend as? any CoreYieldingBackend)?.machineCores()
+            }
             if profile.backend == .claudeCode, !isDemo {
                 auth = try? await (backend as? any AuthenticatingBackend)?.authStatus()
                 permissions = try? await (backend as? any PermissionReportingBackend)?

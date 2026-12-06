@@ -172,6 +172,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case pairingScan
     case serverSignIn
     case machinePermissions
+    case machineCores
     case serverSelfUpdate
     case serverAutoUpdate
     case serverRestart

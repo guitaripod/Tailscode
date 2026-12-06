@@ -37,6 +37,10 @@ extension ServerDetailViewController {
             [weak self] cell, _, _ in
             self?.configure(cell)
         }
+        let cores = UICollectionView.CellRegistration<MachineCoresCardCell, Item> {
+            [weak self] cell, _, _ in
+            self?.configure(cell)
+        }
 
         let header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(
             elementKind: UICollectionView.elementKindSectionHeader
@@ -73,6 +77,9 @@ extension ServerDetailViewController {
             case .permissions:
                 return collectionView.dequeueConfiguredReusableCell(
                     using: permissions, for: indexPath, item: item)
+            case .cores:
+                return collectionView.dequeueConfiguredReusableCell(
+                    using: cores, for: indexPath, item: item)
             default:
                 return collectionView.dequeueConfiguredReusableCell(
                     using: cell, for: indexPath, item: item)
@@ -89,7 +96,7 @@ extension ServerDetailViewController {
         switch section {
         case .software:
             return nil
-        case .permissions, .capabilities:
+        case .permissions, .capabilities, .cores:
             return nil
         case .defaults:
             return String(
@@ -113,6 +120,7 @@ extension ServerDetailViewController {
         case .status: return String(localized: "Health")
         case .software: return String(localized: "Software")
         case .permissions: return permissions.map(MachinePermissionReading.sectionTitle)
+        case .cores: return MachineCoresReading.title
         case .capabilities: return SetupCapabilityRow.sectionTitle
         case .defaults: return String(localized: "Defaults")
         case .delegate: return DelegateEntryPoint.title
@@ -171,7 +179,7 @@ extension ServerDetailViewController {
             content.textProperties.color = Theme.Color.accent
             content.image = UIImage(systemName: "antenna.radiowaves.left.and.right")
             content.imageProperties.tintColor = Theme.Color.accent
-        case .software, .permissions:
+        case .software, .permissions, .cores:
             break
         case .updateCenter:
             content.text = String(localized: "All software updates")
@@ -296,6 +304,13 @@ extension ServerDetailViewController {
         guard let permissions else { return }
         cell.permissionsView.onRequest = { [weak self] kind in self?.requestPermission(kind) }
         cell.permissionsView.apply(permissions, local: false, requesting: permissionRequesting)
+    }
+
+    func configure(_ cell: MachineCoresCardCell) {
+        guard let cores else { return }
+        cell.coresView.onToggle = { [weak self] enabled in self?.setCoreYield(enabled) }
+        cell.coresView.onMeasure = { [weak self] in self?.measureCores() }
+        cell.coresView.apply(cores, measuring: coresMeasuring, failed: coresFailed)
     }
 
     /// The sign-in is the server's, so it is presented over this screen rather than pushed: it

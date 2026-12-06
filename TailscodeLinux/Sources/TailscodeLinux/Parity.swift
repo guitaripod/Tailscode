@@ -151,6 +151,7 @@ enum ParityManifest {
         case .pairingScan: return .notApplicable("a desktop has no camera to point at a terminal, so the code the install prints is read where a desktop can read it: the link beside it is pasted into the setup window, offered from the clipboard when it is already there, or opened (tailscode:// is registered and tailscode --connect <link> reaches the running window)")
         case .serverSignIn: return .implemented("SignInDialog")
         case .machinePermissions: return .implemented("MachinePermissionsBox")
+        case .machineCores: return .implemented("MachineCoresBox")
         case .serverSelfUpdate: return .implemented("UpdateWatch.perform")
         case .serverRestart: return .implemented("confirmRestart")
         case .serverRestartAll: return .implemented("confirmRestartEverything")

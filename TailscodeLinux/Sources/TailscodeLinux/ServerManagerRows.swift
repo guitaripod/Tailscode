@@ -296,6 +296,23 @@ extension ServerManager {
             adw_expander_row_add_row(ptr(row), permissionsRow)
         }
 
+        if profile.backend == .claudeCode {
+            let coresBox = MachineCoresBox()
+            slots.coresBox = coresBox
+            coresBox.onToggle = { [weak self] enabled in self?.setCoreYield(enabled, profileID: profile.id) }
+            coresBox.onMeasure = { [weak self] in self?.measureCores(profileID: profile.id) }
+            let wrapper = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+            Gtk.margins(wrapper, top: 10, bottom: 10, leading: 12, trailing: 12)
+            gtk_box_append(ptr(wrapper), coresBox.widget)
+            gtk_widget_set_visible(wrapper, 0)
+            let coresRow = adw_preferences_row_new()!
+            gtk_list_box_row_set_child(ptr(coresRow), wrapper)
+            gtk_list_box_row_set_activatable(ptr(coresRow), 0)
+            gtk_list_box_row_set_selectable(ptr(coresRow), 0)
+            slots.coresWrapper = wrapper
+            adw_expander_row_add_row(ptr(row), coresRow)
+        }
+
         if isDemo || isEnvironment {
             let note = adw_action_row_new()!
             adw_preferences_row_set_use_markup(ptr(note), 0)
@@ -413,6 +430,7 @@ extension ServerManager {
             checkAccount(profile)
             checkPermissions(profile)
         }
+        if profile.backend == .claudeCode { checkCores(profile) }
         return row
     }
 }

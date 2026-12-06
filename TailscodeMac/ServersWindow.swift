@@ -408,6 +408,9 @@ final class ServersWindow: NSWindowController {
             {
                 lines.addArrangedSubview(MachinePermissionsView(backend: permissionsBackend))
             }
+            if let coresBackend = ServerDirectory.shared.backend(for: profile) as? any CoreYieldingBackend {
+                lines.addArrangedSubview(MachineCoresView(backend: coresBackend))
+            }
         }
 
         let remove = NSButton(title: Localized.text("Remove"), target: self, action: #selector(removeTapped))
