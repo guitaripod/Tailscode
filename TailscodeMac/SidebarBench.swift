@@ -17,6 +17,7 @@ enum SidebarBench {
     private static var draws: [Double] = []
 
     static func run(_ spec: String) -> Never {
+        if spec == "sidebar-rows" { SidebarRowsBench.run() }
         let fields = spec.split(separator: "=", maxSplits: 1).dropFirst().first.map(String.init)
         let parts = (fields ?? "").split(separator: ":").compactMap { Int($0) }
         let chats = parts.first ?? 2_100
