@@ -144,6 +144,7 @@ extension ServerDetailViewController {
         checkSoftware()
         applySnapshot()
         startPermissionPollingIfNeeded()
+        if viewIfLoaded?.window != nil { followCores() }
         #if DEBUG
             if ProcessInfo.processInfo.environment["TAILSCODE_OPEN_SIGNIN"] != nil,
                 presentedViewController == nil
