@@ -2,7 +2,9 @@
 
 The chat list on all three clients: the Mac and Linux sidebars and the phone's Chats list. Written 2026-11-14 from a screenshot of the Mac sidebar holding 1,800 chats in which nothing told a read chat from an unread one.
 
-Mocks: `docs/session-list-mocks/` (`HEIGHT=1150 ./render.sh desktop.html 'desktop.html#light' 'desktop.html#linux'`, `WIDTH=700 HEIGHT=800 ./render.sh rows.html`, `WIDTH=980 HEIGHT=800 ./render.sh ladder.html`, `WIDTH=820 HEIGHT=1260 ./render.sh phone.html`). `app-mac.png`, `app-linux.png` and `app-iphone.png` are the shipped clients drawing `ChatListFixture`, one of every row: `TailscodeMac --demo --open chat-list --shot <png>` (`chat-list:tail` for the far end), `scripts/dev-linuxapp.sh do chatlist` then `shot` on Linux, and `TAILSCODE_CHATLIST_FIXTURE=1 TAILSCODE_OPEN_CHATS=1` with `--demo` on the phone.
+How much a row says, and how the list is filtered, scoped and saved as views: `docs/session-list-views.md`.
+
+Mocks: `docs/session-list-mocks/` (`HEIGHT=1150 ./render.sh desktop.html 'desktop.html#light' 'desktop.html#linux'`, `WIDTH=700 HEIGHT=800 ./render.sh rows.html`, `WIDTH=980 HEIGHT=800 ./render.sh ladder.html`, `WIDTH=820 HEIGHT=1260 ./render.sh phone.html`). `app-mac.png`, `app-linux.png` and `app-iphone.png` are the shipped clients drawing `ChatListFixture`, one of every row: `TailscodeMac --demo --open chat-list --shot <png>` (`chat-list:tail` for the far end), `scripts/dev-linuxapp.sh do chatlist` (`chatlist=tail`) then `shot` on Linux, on a harness started with `TAILSCODE_DEV_GEOM=3200x2400x24 GDK_SCALE=2` and its window made 1400 by 1150 so the list reaches its offline row, and `TAILSCODE_CHATLIST_FIXTURE=1` (`tail`) with `TAILSCODE_OPEN_CHATS=1` and `--demo` on the phone. Each is the head and the far end side by side, retaken 2026-12-06 for the scope menu, the funnel and the rows that stopped lying.
 
 ## What was wrong
 
@@ -45,13 +47,13 @@ News, in the order it is decided (`ChatRowNews.reading`):
 | Stuck | "Stalled", the task and how long | label |
 | Working / background | the step, the agent's task, or "Working" | accent |
 | Failed | "Last turn failed" | danger |
-| Offline | "Last heard 3h ago" | secondary |
-| Unread, finished | the answer's first words (`lastWords`), else "Finished" | label at 80% |
+| Offline | "Last heard 3h ago", from when the machine last answered (`lastHeard`), so it keeps growing | secondary |
+| Unread, finished | the answer's first words (`lastWords`); nothing on a server that cannot quote it | label at 80% |
 | Read, at rest | no line | |
 
 ## What the agent said
 
-`lastWords` is one optional string on a listing row: the first sentence or so of the last answer of a turn that has closed, markdown stripped, cut at 200 characters. tailscode-server reads it from the transcript's tail when the file changes (the same pass that reads the model and whether the turn is closed), so a listing costs nothing more per request. It is absent while a turn is open and on a server that cannot say (an older bridge), where the row says "Finished". The Kit carries it as `AgentSession.lastWords`.
+`lastWords` is one optional string on a listing row: the first sentence or so of the last answer of a turn that has closed, markdown stripped, cut at 200 characters. tailscode-server reads it from the transcript's tail when the file changes (the same pass that reads the model and whether the turn is closed), so a listing costs nothing more per request. It is absent while a turn is open and on a server that cannot say (an older bridge), where the row has no news line: the dot and the weight say unread, and the word "Finished" that stood in for the answer was cut (`docs/session-list-views.md`). The Kit carries it as `AgentSession.lastWords`.
 
 ## Sections
 
@@ -68,7 +70,7 @@ News, in the order it is decided (`ChatRowNews.reading`):
 
 ## What the real clients changed
 
-- **The last line sheds whole facts.** At a 240 pt Mac sidebar the first build cut the chip mid-word ("ult…"). The row now holds every length the line can be said in and draws the longest that fits: without the effort, then without the model, then the project alone.
+- **The last line sheds whole facts.** At a 240 pt Mac sidebar the first build cut the chip mid-word ("ult…"). Every client now holds every length the row can be said in (`SessionRowPlan`) and draws the longest that fits: the master's mark, saved, scheduled, the effort, the model, the agent and the machine go in that order, then the project is cut; the age never goes.
 - **A turn in flight is never weighted for being unread.** Its clock moves with every token, so it is unread for as long as it runs; weighting it weighted the whole WORKING section.
 - **The phone's working words take the tile's tone.** A green tile over blue words read as two states.
 - **The figure beside a phone heading is two thirds its size.** At the prominent heading's own size "1 new" read as part of the name.

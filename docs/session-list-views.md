@@ -1,0 +1,110 @@
+# The list: rows, filters, views
+
+How the session list presents its data and lets a person narrow it, on all three clients. Written 2026-12-06 as the follow-up to `docs/session-list.md`: that doc fixed what a row means, this one gives the row a budget and gives the list a filter that does not lie. Read the bible first; nothing here reverses its grammar.
+
+Mocks: `docs/session-list-mocks/`. The row fixture is `ChatListFixture`, one of every row, drawn by all three clients (`--demo --open chat-list --shot`, `scripts/dev-linuxapp.sh do chatlist` then `shot`, `TAILSCODE_CHATLIST_FIXTURE=1 TAILSCODE_OPEN_CHATS=1`).
+
+## 1. What the list shows
+
+The row keeps the bible's five slots and gains a budget. Three presets: **Standard** (default), **Compact**, **Rich**. No Auto: it draws two grammars in one list, so the chip appears and disappears with the news. No per-fact switches: hiding the answer excerpt can leave an unread idle row with no news once `Finished` goes, and a list that can lie is worse than one that is too loud.
+
+| Slot | Standard | Compact | Rich |
+|---|---|---|---|
+| Column | state badge, else unread dot, else empty | same | same |
+| L1 | title; pin, saved, schedule, master | title; pin, schedule | as Standard |
+| L2 | every voice; quote and asking up to two lines | asking, failed, working, away, and a one-line unread quote | as Standard |
+| L3 | project · machine · agent, chip + effort, relative age right | project · machine, relative age right | as Standard, absolute stamp right |
+| L4 | — | — | started · ctx · spend · tokens |
+| Height | 2 quiet, 3 news, 4 quote | 2 quiet, 3 news | plus ledger |
+
+Compact keeps the news the bible exists to protect: the working step and the one-line quote stay. A preset empties ink; it never empties a decision.
+
+At 240 pt, drop whole facts in this order: master, saved, scheduled, effort, chip, agent, machine, then truncate project. The age never drops. The title keeps a 90 pt floor; below it, drop the project whole rather than print two letters. At largest type, numbers and chrome go first, the age joins the meta, the quote caps at four lines, asking at two, everything else at one.
+
+### Cuts that come with it
+
+- **`Finished` goes**, in both producers: `ChatRowNews.reading` (`HomeBoard.swift:495`) and the saved row (`ChatRowView.swift:85`). Delete `.settled` and update the three voice switches. An unread idle row is then dot plus weight, two lines — the bible's height signal, said once.
+- **Offline last-heard uses `observedAt`**, not `row.age`. Add `lastHeard` to `SessionRowModel`, join `SessionRowModelCache.holds` and Mac `RowMemo.matches`, or "Last heard 5m ago" freezes at its first value. The Mac also needs the silent-machine merge in `ServerDirectory.entries`; today it drops those rows, so offline is mostly an iOS and Linux state.
+- **Delete the 0.62 alpha** at `ChatRowView.swift:411`, `SidebarSessionCell.swift:284` and `MatrixStylesheetTranscript.swift:47`. `ChatRowInk` already calls offline plain; dimming the badge hides the state.
+- **One marks run.** Replace `ChatRowFacts.pinned` with `[ChatRowInk.TitleMark]` plus `MasterRow`; iOS gains saved, scheduled and the master mark and loses its duplicate words in the meta line. Linux keeps words (`SidebarRow.flag`): share the mark set and its order, not the glyphs.
+- **Split the origin** into `server` and `agent` so the fit ladder drops the agent first and keeps the machine.
+- **Vocabulary over the matched set**, before the 60-row cap, not over drawn rows and not over the whole fleet. `namesModel` and `namesEffort` are per row against the fleet's dominant model, not one global boolean: one chat on another model must not bring the chip back on 1,800 rows.
+- **iOS gets the whole-fact ladder**: Core-built variants, longest that fits, replacing `byTruncatingTail` at `ChatRowView.swift:268,398`. The tile side becomes `max(30, min(44, scaled 30))`; both `textInset` uses become functions or headers and dividers misalign at accessibility sizes.
+- **No text match on the age.** Mac and Linux match the needle against `detail`, which contains the age, so `5m` matches every row five minutes old.
+
+## 2. Filtering and pickers
+
+Scope is a place; a filter is a predicate. They are separate types and separate surfaces.
+
+- `ChatListScope`: `.all`, `.machine(profileID)`, `.project(ProjectScope)`. Reuse `ProjectScope` (`ProjectScope.swift:8`); delete `ProjectKey`, `.noProject` and `ViewScope`. `ProjectScope` alone cannot express a machine.
+- `ChatListFilter`: `states: Set<ChatStateBucket>` (needsYou, working), `unreadOnly: Bool`, `text: String`. That is the whole type: no `must`/`not`, no nine facets.
+
+Cut on purpose: **failed** (an idle row can say "Last turn failed" via `MissedActivity.Reason`, and a state facet would miss it), **age** (duplicates `RecentBucket`), **machine and project** (they are scope), **marks** (PINNED and SAVED sections exist), **agent, model, effort** (vocabulary already suppresses them). Unread means the dot (`columnMark == .unread`), so every matched row is countable on screen. Text matches title, project, machine, agent and snippet through one folded matcher — never age, `lastWords` (it disappears when the chat is read) or directory (it matches every path).
+
+Apply after scope and before grouping, on the `SessionRowModel`s the walk already built. Do not filter before model construction: `resolvedState` needs presence and `observedAt`, and on Mac and Linux the same models feed MISSED, the orb and the Agents entry (`SidebarWalk.swift:76-81`). The fleet-facts split is a bench-driven optimisation, not a v1 requirement.
+
+| Platform | Daily path | Deep path | Scope control | Active state |
+|---|---|---|---|---|
+| iOS | Title menu; one funnel in the foot bar when footed, navigation bar otherwise; one tap to Unread | Inset-grouped sheet, medium/large detents | `navigationItem.titleMenuProvider`, disabled in a split column | 44 pt line under search, or the foot button's title on iPhone |
+| Mac | `NSMenuToolbarItem` funnel before `.sidebarTrackingSeparator`; ⌥⌘U | Filter & View sheet on the main window's `SheetView` | `scopeLink` beside search | 24 pt view between search and table |
+| Linux | `GtkMenuButton` beside `searchEntry` in the column row; `g u` | `Dialogs.windowWithActions` with `GtkCheckButton` rows | Banner chip | One summary tag in `sidebarBanner` |
+
+Do not put the funnel inside a `GtkSearchBar`: it hides its child when search mode is off. Do not use `AdwDialog`: it is not bound in `CGtkShim`, and `Dialogs` is the house modal.
+
+### Saved views
+
+Menu entries plus a manager, not sidebar rows. Six, named, sorted; each stores name, states, unread and optional scope. Create from **Save View…**, rename and delete in the manager, disabled with the reason when a machine or directory is gone. No pin, custom order, drag, icons, colours, free text, tabs, or launch restore — a relaunch into Unread reads as vanished chats. The transient filter opens off every time.
+
+### The status line
+
+Fixed, never a setting: `Unread · work-mac · 42 of 1,204 ✕`. Counts are matched-of-candidates, never drawn rows, so the 60-row cap and the more-chats row stay honest. ✕ clears filter and text in one action. A waiting chat outside the filter says "2 need you outside this filter" and offers inclusion. Empty states name the filter.
+
+Delete the iOS chip rail and migrate every `.profile` caller (`WorkspaceSplitViewController.showChats`, Home, the iPad sidebar, the `SessionListViewController+Rows` reset). `scope` becomes mutable. The iPad sidebar owns scope, so a column hides the title menu — one scope per screen.
+
+## 3. Settings
+
+One Core store, `ChatListSettings`, at `tailscode.chatList`, field-wise `init(from:)`, one `didChange`, added to Linux `SettingsFile.capturedPrefixes`. It holds the preset, Recent order, time landmarks, keep-filter-while-reading, hover actions and saved views. Not `lastSelection`, not per-fact caps.
+
+Settings live in a **Chat list** group on Appearance everywhere: iOS `Section.chatList` beside `Item.chatDensity`; Mac `appearancePane()` after the `ChatDensitySetting` row; Linux in **Reading** beside `ChatDensity` — not Layout, where "Chat list" already means pane visibility. The funnel reaches the preset in one tap, so the page is not the daily path.
+
+The preview is the real cell with two rows, a waiting turn and one at rest, forced to full vocabulary and a two-machine fixture. Copy: **Chat list rows**, footer "A waiting turn, a failure and a stuck job always say so, whatever I choose. Pinned, saved and scheduled marks always show."
+
+**Advanced** holds only behaviour: keep the filter while I read (on), row actions on hover (on; Mac and Linux), Reset chat list settings. No Facts group. Rich is absent until its rollup lands.
+
+Nothing syncs. Row presentation describes an eye and a screen; saved views name local profile IDs and paths; the bridge holds conversation marks, not settings.
+
+Parity adds `.listFacets`, `.listViews` and `.listRowDensity`, amends `.listFilter`, and answers them in all three manifests. The layout joins `RowMemo.matches`, `SessionRowModelCache.holds`, `ChatRowFacts.LayoutKey`, `NewsKey` and the `lastSidebar` tuple. The width-dependent `SessionRowPlan` stays in the dress and facts, never on the cached model: `eligible` runs where the news is built, `fitted(contentWidth:largeType:)` per layout pass.
+
+## 4. What is not built
+
+Auto. Per-fact switches. A Facts group. `must`/`not` negation. Nine filter facets. Machine, project, agent, model, age or marks as filters. Per-facet counts. The nine-section sheet. A VIEWS sidebar section. Per-view pinning, ordering, drag, colours or icons. Last-filter restore. The iOS chip rail. Tabs for views. Group by machine or project. Any sort except Recent newest/oldest. Tags. Message or unread counts. Latency, host URL, session id, draft or queued sends. Spend, tokens or context outside Rich. iCloud, CloudKit, KVS or bridge sync. `AdwDialog`. `GtkListView` virtualisation. A `GtkSearchBar` wrapper. A row-height or font-size slider. Per-section density. A hideable status line. A `.never` news budget. Any switch that hides state, unread, title, project, pin, save or schedule. Custom swipe actions. Free text inside a saved view.
+
+## 5. Phases
+
+| Phase | Ships | Validation | Risk |
+|---|---|---|---|
+| 0. Row stops lying | `Finished` cut in both producers, `lastHeard`, alpha deletion, one marks run, origin split, haystack, matched-set vocabulary, iOS ladder and tile | `swift test --package-path TailscodeCore`; `TAILSCODE_SELFTEST_ONLY=sidebar … --selftest` on Mac and Linux; `scripts/parity.sh` | An old bridge with no `lastWords` loses its only signal; gate the cut on bridge ≥ 1.26 coverage on every configured machine |
+| 1. Core filter | `ChatListFilter`, `ChatListScope`, one matcher, filter after models before grouping, walk bench | Core filter tests; Core walk bench; Mac `--bench sidebar` | Models are still built for every entry, so the walk does not get cheaper; a keystroke over 16 ms forces the fleet-facts split before UI ships |
+| 2. iOS | Title scope menu, funnel in `ChromeSpec` and foot, status line, sheet, chip-rail removal, mutable `scope` | `xcodebuild test` on the iPhone Air simulator; fixture shots at 375 pt and accessibility sizes | `updateComposeButton` rebuilds the nav bar and `show(filter:)` never calls it; an iPad column can end up with two scopes |
+| 3. Desktops | Mac funnel, status view, `filter` in `SidebarWalk.Input`, `renderAway`, silent-machine merge; Linux filter row, banner tag, dialog, snapshot signature | Mac and Linux `TAILSCODE_SELFTEST_ONLY=sidebar --selftest`; `scripts/dev-linuxapp.sh do chatlist` then `shot`; `scripts/parity.sh` | Mac `reselect()` fights view selection; a filter change must not set `listNeedsRebuild`; `SelfTestAgentsCard` breaks if the search entry moves |
+| 4. Settings and views | One store, three presets, Appearance group, live preview, manager | Core store tests; both selftests; `docs/session-list-mocks/render.sh`; `scripts/parity.sh` | One missing cache key leaves rows drawing the old budget until an unrelated input moves |
+| 5. Rich | Ledger from `spendUSD`, `spendEstimated`, `tokens`, `contextUsed`, `contextWindow` on `AgentSession` | CodingAgentKit and bridge tests; Rich fixture shots; `scripts/parity.sh` | A per-row fetch is O(transcripts); without the rollup Rich reads as Standard |
+| 6. Spoken and docs | Core `SessionRowSpoken` and relative-date formatter, custom actions on iOS and Mac, announcements, bible and mocks | VoiceOver pass on iPhone, iPad and Mac; the three selftests | `RelativeDateFormat` is iOS-only; GTK has no custom-action equivalent |
+
+## 6. What changed in the thinking
+
+- Two designs were merged into one feature. A separate row-density store and a filter store at two keys would have shipped two enums, two notifications and two Appearance controls that disagree.
+- Auto was cut after the audit: it is two grammars in one list, not a budget.
+- Compact was corrected after the challenge: it had deleted the working step and the quote, which is the news the bible exists to protect.
+- The iOS chip rail is removed, not extended. Three chips that only toggle themselves are a filter system that cannot say "unread".
+- `namesModel` is per row, not global. The global boolean misses the two-model fleet and fixes nothing.
+- The status line is part of the grammar, not a preference. A filter nobody can see is the failure mode this design exists to prevent.
+
+## 7. Where it stands
+
+Built 2026-12-06: phases 0 to 4 and 6 on all three clients. Phase 5 (Rich) waits for a bridge rollup of `spendUSD`, `tokens`, `contextUsed` and `contextWindow` on the listing row; until then the preset is not offered, as section 3 says.
+
+- **Gate, measured.** A keystroke over 1,800 chats narrows and files them in 1.4 ms median and 3.8 ms worst (a release build on the MacBook; `CHAT_LIST_BENCH=1 swift test -c release --filter ChatListNarrowingBench` repeats it), against a 16 ms frame. The walk that makes, narrows and files 1,800 rows takes 2.39 ms against master's 2.28 ms (+5%, medians of five alternating release runs against the same Core API on the MacBook), so the fleet-facts split was not needed. Two things held it there: the typed words are folded only while words are typed, and the model and effort a device picked for each chat (`ChatPicks`) are read from the defaults once per chat until a pick is written rather than twice per row per walk, which on its own had made the walk 66% slower. The same words, typed two ways, find the same 86 chats, through the one Core matcher every client calls.
+- **The `Finished` cut ships unconditionally.** `lastWords` has been on every listing row that may be unread since tailscode-server 1.26.0 (2026-11-14), and bridges update themselves. A machine still on an older bridge, or an opencode server, loses only the word: the dot and the weight still say unread.
+- **Spoken.** `SessionRowSpoken` is the one sentence on every client, with the age in words from `Date.RelativeFormatStyle`, which Linux's Foundation has. iOS swipe actions reach VoiceOver as custom actions through UIKit. The Mac row offers its pin, save, archive and more verbs as accessibility actions whether or not they show on hover. GTK has no custom-action equivalent, so the Linux row's verbs stay in its menu. A facet, a view or a clear is announced once the list has been drawn with its new counts; a typed word is not.
+
