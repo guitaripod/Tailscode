@@ -14,9 +14,6 @@ extension ChatPane {
     /// A chat whose machine is known by name can hand a task to that machine's dispatcher.
     var supportsDelegate: Bool { entry.map { !$0.host.isEmpty } ?? false }
 
-    /// Whether this chat's machine takes ultracode at all — as the level the dial offers last.
-    var supportsUltracode: Bool { backend.map { UltracodeSwitch.supports($0.agentType) } ?? false }
-
     /// The catalog a composer offers here: the server's own, plus the words this app answers.
     var composerCommands: [AgentCommand] {
         CommandCatalogStore.forComposer(commands, supportsDesign: supportsDesign, supportsDelegate: supportsDelegate)

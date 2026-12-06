@@ -99,9 +99,9 @@ extension HomeViewController {
         else { return ModelChoice(model: choice.model) }
         choice.effort = ModelEffort.surviving(
             choice.effort,
-            options: ModelEffort.options(
+            options: ModelEffort.ladder(
                 models: ModelCatalog.cached(for: profile.id), selection: choice.model,
-                agentOptions: backend.reasoningEffortOptions))
+                agent: backend.agentType, agentOptions: backend.reasoningEffortOptions))
         return choice
     }
 

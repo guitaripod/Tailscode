@@ -137,15 +137,12 @@ extension ComposerView {
     /// machine's power rather than a level of the model's, so it is offered here, last, wherever
     /// the agent answers the word.
     func effortOptions(activeModel: String?) -> [String] {
-        var levels = ModelEffort.options(
+        ModelEffort.ladder(
             models: models,
             selection: chosenModel
                 ?? activeModel.map { ModelSelection(providerID: "server", modelID: $0) },
-            agentOptions: backend?.reasoningEffortOptions ?? [])
-        if supportsUltracode, !levels.contains(Ultracode.effortLevel) {
-            levels.append(Ultracode.effortLevel)
-        }
-        return levels
+            agent: backend?.agentType, agentOptions: backend?.reasoningEffortOptions ?? [],
+            host: entry?.session.agentID)
     }
 
     /// What the picked model can be handed. A capability is the model's far more often than the

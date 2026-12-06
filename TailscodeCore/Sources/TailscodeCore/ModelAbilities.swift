@@ -133,8 +133,35 @@ public enum ModelEffort {
     ) -> [String] {
         guard let selection else { return agentOptions }
         guard let model = model(for: selection, in: models) else { return agentOptions }
-        guard let variants = model.variants else { return agentOptions }
+        guard let variants = model.variants else { return levelless(model, agentOptions: agentOptions) }
         return runworthy(variants, on: model.providerID)
+    }
+
+    /// The levels of a model whose catalog entry names none. `agentOptions` are the levels of the
+    /// agent the server itself is, so they describe that agent's models only: a model a bridge
+    /// hosts for another agent has the levels its own agent said, and when that is none it takes
+    /// none — never Claude Code's ladder, whose last rung would send the ultracode word to an
+    /// agent that does not answer it.
+    private static func levelless(_ model: ModelInfo, agentOptions: [String]) -> [String] {
+        model.isAgentModel ? [] : agentOptions
+    }
+
+    /// The ladder a dial offers for the model in play: its own levels, and ultracode last wherever
+    /// the agent that model runs on answers the word. The agent is read from the model itself —
+    /// the catalog's entry for the pick, else the pick's own door, else `host`, the agent the chat
+    /// is already with — because one bridge serves Claude Code and every agent it hosts, and what
+    /// the server is says nothing about who answers this chat.
+    public static func ladder(
+        models: [ModelInfo], selection: ModelSelection?, agent: AgentType?, agentOptions: [String],
+        host: String? = nil
+    ) -> [String] {
+        let levels = options(models: models, selection: selection, agentOptions: agentOptions)
+        let door =
+            selection.flatMap { model(for: $0, in: models) }?.providerID
+            ?? selection.map(\.providerID).flatMap { $0 == ActiveModel.unknownDoor ? nil : $0 } ?? host
+        guard UltracodeSwitch.supports(agent, hostedBy: door), !levels.contains(Ultracode.effortLevel)
+        else { return levels }
+        return levels + [Ultracode.effortLevel]
     }
 
     /// A pick carrying no door — the shape a chat holds once the server's own session record,
@@ -167,7 +194,7 @@ public enum ModelEffort {
         guard let modelID,
             let model = models.first(where: { $0.id == modelID }) ?? doorFirst(modelID, in: models)
         else { return agentOptions }
-        guard let variants = model.variants else { return agentOptions }
+        guard let variants = model.variants else { return levelless(model, agentOptions: agentOptions) }
         return runworthy(variants, on: model.providerID)
     }
 

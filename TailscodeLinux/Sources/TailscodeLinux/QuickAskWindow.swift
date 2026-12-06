@@ -55,9 +55,6 @@ final class QuickAskWindow: @unchecked Sendable {
     /// Where the card stands and how big it is, and the gestures that change either.
     var stage: QuickAskStage!
     let editor: PromptEditor
-    /// Whether the machine aimed at takes ultracode: Claude Code answers the word from its own
-    /// settings per turn, so the rung would be a level that changes nothing.
-    var supportsUltracode: Bool { UltracodeSwitch.supports(targetServer.backend) }
     let target: UnsafeMutablePointer<GtkWidget>
     let dial: DialPill
     let attach: UnsafeMutablePointer<GtkWidget>

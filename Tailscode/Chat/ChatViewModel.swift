@@ -205,13 +205,9 @@ final class ChatViewModel {
     /// rule is Core's, so what this chat offers and what the desktops offer for the same model can
     /// never differ.
     var reasoningEffortOptions: [String] {
-        var levels = ModelEffort.options(
-            models: knownModels, selection: effectiveSelection,
-            agentOptions: backend.reasoningEffortOptions)
-        if supportsUltracode, !levels.contains(Ultracode.effortLevel) {
-            levels.append(Ultracode.effortLevel)
-        }
-        return levels
+        ModelEffort.ladder(
+            models: knownModels, selection: effectiveSelection, agent: backend.agentType,
+            agentOptions: backend.reasoningEffortOptions, host: session.agentID)
     }
 
     private var lastAssistantEffort: String? {

@@ -23,6 +23,17 @@ public enum UltracodeSwitch {
         agent == .openCode || agent == .omp
     }
 
+    /// Whether the word is answered where a model runs: on a server that is one of the two agents,
+    /// or on a bridge that hosts one of them for that model. `door` is the provider the model is
+    /// reached through, which for a hosted agent's model is the agent's own id — so the level is
+    /// a fact of the chat's model, never of the server, and every model of opencode and Oh My Pi
+    /// keeps it on a machine that also runs Claude Code.
+    public static func supports(_ agent: AgentType?, hostedBy door: String?) -> Bool {
+        if let agent, supports(agent) { return true }
+        guard let door else { return false }
+        return AgentType.allCases.contains { supports($0) && $0.hostedID == door }
+    }
+
     /// What sending a level means: ultracode is this app's word for the top of the machine's own
     /// scale, so a machine whose catalog has no such variant is asked for the hottest one it does
     /// take — the level it would have carried to — and the word travels in the prompt instead.

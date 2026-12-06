@@ -30,17 +30,13 @@ extension QuickAskWindow {
     /// other half of the aim: the levels are the picked model's own where the catalog names them
     /// and the agent's otherwise, and a pick is the quick ask's own memory on that server rather
     /// than the machine's — the same bargain the model chip strikes. Ultracode is the last rung on
-    /// a machine that answers the word, as it is in the chat's own dial.
+    /// a model whose agent answers the word, as it is in the chat's own dial.
     func effortOptions() -> [String] {
         let server = targetServer
-        var levels = ModelEffort.options(
+        return ModelEffort.ladder(
             models: ModelCatalogStore.cached(server.id),
             selection: QuickAskDefaults.model(forProfileID: server.id),
-            agentOptions: agentEfforts[server.id] ?? [])
-        if supportsUltracode, !levels.contains(Ultracode.effortLevel) {
-            levels.append(Ultracode.effortLevel)
-        }
-        return levels
+            agent: server.backend, agentOptions: agentEfforts[server.id] ?? [])
     }
 
     /// A model whose levels are its own can make the level already picked unrunnable. The aim

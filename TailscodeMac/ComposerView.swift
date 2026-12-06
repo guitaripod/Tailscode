@@ -43,10 +43,6 @@ final class ComposerView: NSView {
             commands, supportsDesign: supportsDesign, supportsDelegate: supportsDelegate)
     }
 
-    /// Whether this chat's machine answers the ultracode word itself, and so carries it as a
-    /// level of the dial.
-    var supportsUltracode: Bool { backend.map { UltracodeSwitch.supports($0.agentType) } ?? false }
-
     var serverID: String? { entry?.profileID }
 
     /// Whether a design board could be read back at all. The brief is only worth spending a turn on

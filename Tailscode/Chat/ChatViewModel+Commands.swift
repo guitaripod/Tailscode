@@ -30,10 +30,6 @@ extension ChatViewModel {
     /// A chat whose machine is known by name can hand a task to that machine's dispatcher.
     var supportsDelegate: Bool { delegateHost?.isEmpty == false }
 
-    /// Whether this machine's agent answers the ultracode word itself, which is what the chip is
-    /// drawn on: opencode and Oh My Pi do, Claude Code emulates it from its own settings instead.
-    var supportsUltracode: Bool { UltracodeSwitch.supports(backend.agentType) }
-
     /// What the composer offers: the server's catalog, plus the words this app answers itself.
     var composerCommands: [AgentCommand] {
         CommandCatalogStore.forComposer(serverCommands, supportsDesign: supportsDesign, supportsDelegate: supportsDelegate)

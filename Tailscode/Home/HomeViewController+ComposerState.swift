@@ -293,13 +293,9 @@ extension HomeViewController {
             backend.capabilities.supportsReasoningEffort
         else { return [] }
         let choice = modelChoices[aim.memoryKey] ?? ModelChoice()
-        var levels = ModelEffort.options(
+        return ModelEffort.ladder(
             models: ModelCatalog.cached(for: aim.profile.id), selection: choice.model,
-            agentOptions: backend.reasoningEffortOptions)
-        if UltracodeSwitch.supports(backend.agentType), !levels.contains(Ultracode.effortLevel) {
-            levels.append(Ultracode.effortLevel)
-        }
-        return levels
+            agent: backend.agentType, agentOptions: backend.reasoningEffortOptions)
     }
 
     private func configureDialPill() {

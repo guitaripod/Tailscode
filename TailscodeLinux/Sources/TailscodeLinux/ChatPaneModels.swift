@@ -241,18 +241,15 @@ extension ChatPane {
     /// Effort is a property of the model on servers whose catalog says so; the backend-wide list
     /// is the fallback for agents where every model takes the same levels. The rule is Core's, so
     /// what this offers and what the phone offers for the same model can never differ. Ultracode
-    /// is the ladder's last rung on a machine whose agent answers the word, which is why it is a
+    /// is the ladder's last rung for a model whose agent answers the word, which is why it is a
     /// level of this dial rather than a control of its own.
     func effortOptions() -> [String] {
-        var levels = ModelEffort.options(
+        ModelEffort.ladder(
             models: models,
             selection: chosenModel
                 ?? activeModelID.map { ModelSelection(providerID: "server", modelID: $0) },
-            agentOptions: backend?.reasoningEffortOptions ?? [])
-        if supportsUltracode, !levels.contains(Ultracode.effortLevel) {
-            levels.append(Ultracode.effortLevel)
-        }
-        return levels
+            agent: backend?.agentType, agentOptions: backend?.reasoningEffortOptions ?? [],
+            host: entry?.session.agentID)
     }
 
     /// What the picked model can be handed. A capability is the model's far more often than the
