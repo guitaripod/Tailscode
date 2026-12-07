@@ -234,44 +234,9 @@ extension PhoneSidebar: MidgarSidebarDelegate {
         } else if id == Identifier.offer {
             home.acceptProInvitation(noteAlone: false, placement: .sidebar)
         } else if let item = outline[id] {
-            open(item, from: home)
+            home.open(item)
         }
     }
-
-    private func open(_ item: SidebarOutline.Item, from home: HomeViewController) {
-        let stack = home.navigationController
-        switch item {
-        case .header, .place(.home): return
-        case .place(.agents): AgentsPresenter.present(from: home)
-        case .place(.usage): home.pushUsage()
-        case .place(.schedules): stack?.pushViewController(SchedulesViewController(), animated: true)
-        case .place(.masters): stack?.pushViewController(MastersViewController(), animated: true)
-        case .place(.delegate):
-            let middle = CGRect(origin: CGPoint(x: home.view.bounds.midX, y: home.view.bounds.midY), size: .zero)
-            SidebarOutline.openDelegate(from: home, anchor: home.view, rect: middle) { [weak home] profile in
-                if let home { DelegateGate.open(from: home, profile: profile) }
-            }
-        case .place(.video): home.presentVideo()
-        case .place(.images): home.presentImage()
-        case .scope(.all): home.pushChats()
-        case .scope(.live):
-            let list = SessionListViewController()
-            list.listFilter = .live
-            stack?.pushViewController(list, animated: true)
-        case .scope(.saved): home.pushSaved()
-        case .scope(.archived): stack?.pushViewController(ArchivedChatsViewController(), animated: true)
-        case .scope(.server(let id)): home.openServer(withID: id)
-        case .pinned(let key):
-            guard let entry = home.viewModel.entries.first(where: { ChatSelection.key($0) == key }) else { return }
-            SessionSeenStore.markSeen(entry.session.id)
-            _ = home.openChat(for: entry)
-        case .master(let id):
-            guard let row = MasterDesk.shared.board.rows.first(where: { $0.id == id }) else { return }
-            home.openMaster(row)
-        case .newMaster: MasterRouter.newMaster(from: home)
-        }
-    }
-
 }
 
 extension Int {
