@@ -91,7 +91,7 @@ extension SidebarViewController {
     }
 
     /// ⌥⌘U: the Unread facet on or off, the other facets left as they are, exactly as the
-    /// funnel's Unread item does.
+    /// panel's Unread chip does.
     func toggleUnreadFilter() {
         setLens(listLens.togglingUnread())
     }
@@ -114,157 +114,65 @@ extension SidebarViewController {
         setListFilter(.none, announce: false)
     }
 
-    /// The funnel's title: the view showing, else the facets on, else Filter.
+    /// The filter button's title: the view showing, else the facets on, else Filter.
     var filterControlTitle: String {
         ChatListViews.controlTitle(ChatListSettingsStore.current.sortedViews, lens: listLens)
     }
 
-    /// The funnel's menu: the facets with what each would show, the views, the place with its
-    /// projects, the rows and the way out.
-    func filterMenu() -> NSMenu {
-        let menu = NSMenu(title: Localized.text("Filter"))
+    /// What the filter panel draws now, read from the list.
+    func filterPanelReading() -> FilterPanelReading {
+        let settings = ChatListSettingsStore.current
         let lens = listLens
-        let counts = narrowing.counts
-        for bucket in ChatStateBucket.allCases {
-            let item = ClosureMenuItem(title: bucket.title) { [weak self] in
-                guard let self else { return }
-                self.setLens(self.listLens.toggling(bucket))
-            }
-            item.state = lens.filter.states.contains(bucket) ? .on : .off
-            item.badge = NSMenuItemBadge(count: counts.count(bucket))
-            menu.addItem(item)
-        }
-        let unread = ClosureMenuItem(title: Localized.text("Unread")) { [weak self] in
-            self?.toggleUnreadFilter()
-        }
-        unread.state = lens.filter.unreadOnly ? .on : .off
-        unread.badge = NSMenuItemBadge(count: counts.unread)
-        unread.keyEquivalent = "u"
-        unread.keyEquivalentModifierMask = [.command, .option]
-        menu.addItem(unread)
-        for run in runMenus(lens: lens, counts: counts) { menu.addItem(run) }
-
-        let views = ChatListSettingsStore.current.sortedViews
-        let active = ChatListViews.active(views, lens: lens)
-        let canSave = lens.narrows && active == nil
-        if !views.isEmpty || canSave {
-            menu.addItem(.separator())
-            menu.addItem(.sectionHeader(title: ChatListSettingsWords.viewsTitle))
-        }
-        let profiles = Set(ServerDirectory.shared.profiles.map(\.id))
-        let projects = listedProjects()
-        for saved in views {
-            let reason = saved.unavailable(profiles: profiles, projects: projects)
-            let item = ClosureMenuItem(title: saved.name) { [weak self] in self?.pressView(saved) }
-            item.state = saved.id == active?.id ? .on : .off
-            item.isEnabled = reason == nil
-            item.subtitle = ChatListViews.detail(saved, profiles: profiles, projects: projects, serverName: serverName)
-            menu.addItem(item)
-        }
-        if canSave {
-            let save = ClosureMenuItem(title: Localized.text("Save View…")) { [weak self] in self?.askToSaveView() }
-            save.subtitle = lens.suggestedName(serverName: serverName)
-            menu.addItem(save)
-        }
-        if !views.isEmpty {
-            menu.addItem(
-                ClosureMenuItem(title: Localized.text("Manage Views…")) { [weak self] in self?.presentFilterSheet() })
-        }
-
-        menu.addItem(.separator())
-        let place = NSMenuItem(title: Localized.text("Where"), action: nil, keyEquivalent: "")
-        place.submenu = placeMenu()
-        place.subtitle = lens.scope == .all ? nil : lens.scope.title(serverName: serverName)
-        menu.addItem(place)
-        let rows = NSMenuItem(title: ChatListSettingsWords.rowsTitle, action: nil, keyEquivalent: "")
-        let presets = NSMenu()
-        for preset in ChatRowPreset.allCases {
-            let item = ClosureMenuItem(title: preset.title) {
-                ChatListSettingsStore.update { $0.preset = preset }
-            }
-            item.state = ChatListSettingsStore.current.preset == preset ? .on : .off
-            item.toolTip = preset.explanation
-            presets.addItem(item)
-        }
-        rows.submenu = presets
-        menu.addItem(rows)
-
-        menu.addItem(.separator())
-        menu.addItem(
-            ClosureMenuItem(title: Localized.text("Filter & View…")) { [weak self] in self?.presentFilterSheet() })
-        if lens.narrows {
-            menu.addItem(
-                ClosureMenuItem(title: ChatListScope.all.title(serverName: serverName)) { [weak self] in
-                    self?.setLens(.everything)
-                })
-        }
-        menu.autoenablesItems = false
-        return menu
+        return FilterPanelReading(
+            lens: lens, counts: narrowing.counts, places: ChatListPlaces.reading(listedRows, lens: lens),
+            machines: ServerDirectory.shared.profiles.map(\.id), views: settings.sortedViews,
+            preset: settings.preset, calendar: calendarFocus != nil)
     }
 
-    /// Model and Effort, each a submenu of what the place's chats run on with their counts, the
-    /// ones on checked and named under the item; neither when no chat in the place says which.
-    private func runMenus(lens: ChatListLens, counts: ChatListFacetCounts) -> [NSMenuItem] {
-        let filter = lens.filter
-        let models = counts.modelChoices(keeping: filter).map { model in
-            (model, counts.models[model] ?? 0, filter.models.contains(model), { [weak self] in
-                guard let self else { return }
-                self.setLens(self.listLens.toggling(model: model))
-            } as @MainActor () -> Void)
+    /// Opens the filter panel under its button, or closes it when it is open.
+    func toggleFilterPanel() {
+        if let filterPopover, filterPopover.isShown {
+            filterPopover.performClose(nil)
+            return
         }
-        let efforts = counts.effortChoices(keeping: filter).map { effort in
-            (effort, counts.efforts[effort] ?? 0, filter.efforts.contains(effort), { [weak self] in
-                guard let self else { return }
-                self.setLens(self.listLens.toggling(effort: effort))
-            } as @MainActor () -> Void)
-        }
-        return [(Localized.text("Model"), models), (Localized.text("Effort"), efforts)].compactMap { title, choices in
-            guard !choices.isEmpty else { return nil }
-            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-            let submenu = NSMenu(title: title)
-            for (name, count, on, press) in choices {
-                let choice = ClosureMenuItem(title: name, handler: press)
-                choice.state = on ? .on : .off
-                choice.badge = NSMenuItemBadge(count: count)
-                submenu.addItem(choice)
-            }
-            submenu.autoenablesItems = false
-            item.submenu = submenu
-            let chosen = choices.filter(\.2).map(\.0)
-            item.subtitle = chosen.isEmpty ? nil : chosen.joined(separator: ", ")
-            return item
-        }
+        let popover = NSPopover()
+        popover.behavior = .transient
+        popover.animates = false
+        popover.appearance = filterButton.window?.effectiveAppearance
+        popover.contentViewController = filterPanel
+        filterPanel.reload(force: true)
+        popover.contentSize = filterPanel.preferredContentSize
+        filterPopover = popover
+        popover.show(relativeTo: filterButton.bounds, of: filterButton, preferredEdge: .maxY)
     }
 
-    /// Every chat, each machine and, under the machine, the projects it was busiest in lately,
-    /// each with the chats the filter would keep there.
-    private func placeMenu() -> NSMenu {
-        let menu = NSMenu()
-        let lens = listLens
-        let places = ChatListPlaces.reading(listedRows, lens: lens)
-        let all = ClosureMenuItem(title: ChatListScope.all.title(serverName: serverName)) { [weak self] in
-            self?.setLens(lens.placed(.all))
+    /// The panel in a window of its own, for a picture taken offscreen, where a popover is never
+    /// drawn: it moves with the list exactly as the popover does.
+    func presentFilterPanelWindow() {
+        let window = NSWindow(contentViewController: filterPanel)
+        window.title = Localized.text("Filter")
+        window.appearance = view.window?.effectiveAppearance
+        window.backgroundColor = MacTheme.Color.windowGround
+        filterPanel.reload(force: true)
+        window.setContentSize(filterPanel.preferredContentSize)
+        filterWindow = window
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    func closeFilterPanel() {
+        filterPopover?.performClose(nil)
+    }
+
+    /// The button named after what the list shows, and the panel, when it is open, redrawn.
+    func refreshFilterControls() {
+        filterButton.show(title: filterControlTitle, narrows: listLens.narrows)
+        if let filterWindow, filterWindow.isVisible {
+            filterPanel.reload()
+            filterWindow.setContentSize(filterPanel.preferredContentSize)
         }
-        all.state = lens.scope == .all ? .on : .off
-        all.badge = NSMenuItemBadge(count: places.all)
-        menu.addItem(all)
-        for profile in ServerDirectory.shared.profiles {
-            let scope = ChatListScope.machine(profileID: profile.id)
-            let item = ClosureMenuItem(title: profile.name) { [weak self] in self?.setLens(lens.placed(scope)) }
-            item.state = lens.scope == scope ? .on : .off
-            item.badge = NSMenuItemBadge(count: places.machines[profile.id] ?? 0)
-            menu.addItem(item)
-            for project in places.projects where project.scope.profileID == profile.id {
-                let place = ChatListScope.project(project.scope)
-                let item = ClosureMenuItem(title: project.scope.name) { [weak self] in self?.setLens(lens.placed(place)) }
-                item.state = lens.scope == place ? .on : .off
-                item.indentationLevel = 1
-                item.toolTip = project.scope.directory
-                item.badge = NSMenuItemBadge(count: project.count)
-                menu.addItem(item)
-            }
-        }
-        return menu
+        guard let filterPopover, filterPopover.isShown else { return }
+        filterPanel.reload()
+        filterPopover.contentSize = filterPanel.preferredContentSize
     }
 
     /// Every project the listing holds a chat in, which is what a project view needs to be applied.
@@ -326,6 +234,7 @@ extension SidebarViewController {
             candidates: narrowing.candidates, outsideNeedsYou: narrowing.outsideNeedsYou, view: activeView?.name)
         filterStatus.show(status)
         filterStatusHeight?.isActive = status == nil
+        refreshFilterControls()
         if announcesFilter {
             announcesFilter = false
             NSAccessibility.post(

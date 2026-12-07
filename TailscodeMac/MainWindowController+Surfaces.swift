@@ -23,6 +23,21 @@ extension MainWindowController {
             if parts.count > 1 { stageServersFailure(parts[1]) }
         case "first-run": presentFirstRunFixture(parts.count > 1 ? parts[1] : "installing")
         case "welcome": presentWelcomeFixture(parts.count > 1 ? parts[1] : "installing")
+        case "filter-panel", "filter-window":
+            if parts.first == "filter-window" {
+                sidebar.presentFilterPanelWindow()
+            } else {
+                sidebar.toggleFilterPanel()
+            }
+            if parts.count > 1 {
+                for key in parts[1].split(separator: ",") {
+                    if key.hasPrefix("model=") {
+                        sidebar.setLens(sidebar.listLens.toggling(model: String(key.dropFirst(6))))
+                    } else {
+                        _ = sidebar.filterPanel.press(key: String(key))
+                    }
+                }
+            }
         case "chat-list":
             sidebar.fixture = ChatListFixture.sections(tail: parts.count > 1 && parts[1] == "tail")
         case "shipped-peek":

@@ -8,8 +8,12 @@ import TailscodeCore
 final class SidebarCalendarBar: NSView {
     var onCalendar: ((Bool) -> Void)?
     var onMode: ((ChatCalendarMode) -> Void)?
-    private let arrangement = NSSegmentedControl()
+    /// List or Calendar as two icons, which the sidebar seats beside the search field and the
+    /// filter button, the way the Linux list does; the bar itself holds Month and Year and folds
+    /// away while the list shows.
+    let arrangement = NSSegmentedControl()
     private let modes = NSSegmentedControl()
+    private var folded: NSLayoutConstraint?
 
     init() {
         super.init(frame: .zero)
@@ -18,22 +22,34 @@ final class SidebarCalendarBar: NSView {
             segments: [
                 (ChatCalendarWords.list, "list.bullet"), (ChatCalendarWords.calendar, "calendar"),
             ], action: #selector(arrangementChanged))
+        arrangement.setToolTip(ChatCalendarWords.list, forSegment: 0)
         arrangement.setToolTip(ChatCalendarWords.calendar + "  C", forSegment: 1)
+        for index in 0..<2 {
+            arrangement.setLabel("", forSegment: index)
+            arrangement.setWidth(26, forSegment: index)
+        }
+        arrangement.controlSize = .regular
+        arrangement.translatesAutoresizingMaskIntoConstraints = false
+        arrangement.setContentHuggingPriority(.required, for: .horizontal)
         configure(
             modes, segments: [(ChatCalendarMode.month.title, nil), (ChatCalendarMode.year.title, nil)],
             action: #selector(modeChanged))
         modes.setToolTip(ChatCalendarMode.year.title + "  M", forSegment: 1)
-        let row = NSStackView(views: [arrangement, NSView(), modes])
+        let row = NSStackView(views: [NSView(), modes])
         row.orientation = .horizontal
         row.alignment = .centerY
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         NSLayoutConstraint.activate([
             row.topAnchor.constraint(equalTo: topAnchor),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor),
             row.leadingAnchor.constraint(equalTo: leadingAnchor),
             row.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
+        let fits = row.bottomAnchor.constraint(equalTo: bottomAnchor)
+        fits.priority = .defaultHigh
+        fits.isActive = true
+        clipsToBounds = true
+        folded = heightAnchor.constraint(equalToConstant: 0)
         show(calendar: nil)
     }
 
@@ -62,6 +78,7 @@ final class SidebarCalendarBar: NSView {
     func show(calendar focus: ChatCalendarFocus?) {
         arrangement.selectedSegment = focus == nil ? 0 : 1
         modes.isHidden = focus == nil
+        folded?.isActive = focus == nil
         modes.selectedSegment = focus?.mode == .year ? 1 : 0
     }
 

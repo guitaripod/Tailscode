@@ -68,7 +68,7 @@ extension MainWindowController {
             self?.paneCleanupAfterDelete(entry)
         }
         sidebar.onNotice = { [weak self] text in self?.setNotice(text) }
-        sidebar.onFilterChange = { [weak self] in self?.refreshFilterItem() }
+        sidebar.onFilterChange = { [weak sidebar] in sidebar?.refreshFilterControls() }
         sidebar.onNudge = { [weak self] nudge, entries in self?.sendNudge(nudge, to: entries) }
         sidebar.onToast = { [weak self] text in self?.toast(text) }
         sidebar.onOpenUpdates = { [weak self] in self?.presentUpdates() }

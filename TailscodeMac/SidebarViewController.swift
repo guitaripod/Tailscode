@@ -150,6 +150,10 @@ final class SidebarViewController: NSViewController {
     /// A seeded year and a half of chats listed in place of the fleet, for the store's pictures.
     var calendarFixture: [SessionEntry]?
     let calendarBar = SidebarCalendarBar()
+    let filterButton = SidebarFilterButton()
+    let filterPanel = SidebarFilterPanel()
+    var filterPopover: NSPopover?
+    var filterWindow: NSWindow?
     var calendarPanel: SidebarCalendarPanel?
     var listTop: NSLayoutConstraint?
     var calendarEdges: [NSLayoutConstraint] = []
@@ -349,6 +353,11 @@ final class SidebarViewController: NSViewController {
         calendarBar.onCalendar = { [weak self] shows in self?.setCalendar(shows) }
         calendarBar.onMode = { [weak self] mode in self?.chooseCalendarMode(mode) }
         container.addSubview(calendarBar)
+        filterButton.translatesAutoresizingMaskIntoConstraints = false
+        filterButton.onPress = { [weak self] in self?.toggleFilterPanel() }
+        filterPanel.sidebar = self
+        container.addSubview(filterButton)
+        container.addSubview(calendarBar.arrangement)
         container.addSubview(places)
         filterStatus.translatesAutoresizingMaskIntoConstraints = false
         filterStatus.onClear = { [weak self] in self?.clearListFilter() }
@@ -367,6 +376,12 @@ final class SidebarViewController: NSViewController {
             searchField.leadingAnchor.constraint(
                 equalTo: container.leadingAnchor, constant: MacTheme.Spacing.s),
             searchField.trailingAnchor.constraint(
+                equalTo: filterButton.leadingAnchor, constant: -MacTheme.Spacing.s),
+            filterButton.centerYAnchor.constraint(equalTo: searchField.centerYAnchor),
+            filterButton.trailingAnchor.constraint(
+                equalTo: calendarBar.arrangement.leadingAnchor, constant: -MacTheme.Spacing.s),
+            calendarBar.arrangement.centerYAnchor.constraint(equalTo: searchField.centerYAnchor),
+            calendarBar.arrangement.trailingAnchor.constraint(
                 equalTo: container.trailingAnchor, constant: -MacTheme.Spacing.s),
             calendarBar.topAnchor.constraint(equalTo: searchField.bottomAnchor, constant: MacTheme.Spacing.xs),
             calendarBar.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: MacTheme.Spacing.s),

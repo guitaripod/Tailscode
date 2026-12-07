@@ -53,7 +53,7 @@ enum ParityManifest {
         case .shippedSearch: return .implemented("runShippedSearch")
         case .systemSearch: return .implemented("CommitSpotlight")
         case .listFilter: return .implemented("ChatListNarrowing.apply")
-        case .listFacets: return .implemented("filterMenu")
+        case .listFacets: return .implemented("toggleFilterPanel")
         case .listViews: return .implemented("pressView")
         case .listRowDensity: return .implemented("chatListPane")
         case .chatCalendar: return .implemented("SidebarCalendarPanel")
