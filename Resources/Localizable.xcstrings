@@ -718358,6 +718358,1622 @@
           }
         }
       }
+    },
+    "%@ cores": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ cores"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Kerne"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ núcleos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ cœurs"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ core"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 基"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@개"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rdzenie: %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ núcleos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 个核心"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 個核心"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kärnor"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kerner"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kjerner"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ydintä"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kjarnar"
+          }
+        }
+      }
+    },
+    "1 core": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 core"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Kern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 núcleo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 cœur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 core"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 基"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1개"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 rdzeń"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 núcleo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 个核心"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 個核心"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 kärna"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 kerne"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 kjerne"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 ydin"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 kjarni"
+          }
+        }
+      }
+    },
+    "%@ fast cores · %@ yours, %@ shared": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ fast cores · %@ yours, %@ shared"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ schnelle Kerne · %@ deine, %@ geteilt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ núcleos rápidos · %@ tuyos, %@ compartidos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ cœurs rapides · %@ à vous, %@ partagés"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ core veloci · %@ tuoi, %@ condivisi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高速コア %@ 基 · %@ 基はあなた用、%@ 基は共有"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고속 코어 %@개 · %@개는 사용자용, %@개는 공유"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szybkie rdzenie: %@ · twoje: %@, wspólne: %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ núcleos rápidos · %@ seus, %@ compartilhados"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 个高速核心 · %@ 个归你，%@ 个共享"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 個高速核心 · %@ 個歸你，%@ 個共用"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ snabba kärnor · %@ dina, %@ delade"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hurtige kerner · %@ dine, %@ delte"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ raske kjerner · %@ dine, %@ delte"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nopeaa ydintä · %@ sinun, %@ jaettua"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hraðir kjarnar · %@ þínir, %@ samnýttir"
+          }
+        }
+      }
+    },
+    "%@ h %@ min": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h %@ min"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h %@ min"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h %@ min"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h %@ min"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h %@ min"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@時間%@分"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@시간 %@분"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ godz. %@ min"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h %@ min"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 小时 %@ 分钟"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 小時 %@ 分鐘"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h %@ min"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ t %@ min"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ t %@ min"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h %@ min"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ klst. %@ mín."
+          }
+        }
+      }
+    },
+    "A video or game keeps me here": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A video or game keeps me here"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Video oder Spiel hält mich hier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un vídeo o un juego me mantiene aquí"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une vidéo ou un jeu me garde présent"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un video o un gioco mi tiene qui"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動画やゲームは在席とみなす"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "동영상이나 게임은 자리에 있는 것으로"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Film lub gra liczy się jako obecność"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um vídeo ou jogo me mantém aqui"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "视频或游戏算作我在场"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "影片或遊戲算作我在場"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En video eller ett spel håller mig här"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En video eller et spil holder mig her"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En video eller et spill holder meg her"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video tai peli pitää minut paikalla"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Myndband eða leikur heldur mér við"
+          }
+        }
+      }
+    },
+    "After %@ with no input from your keyboard, mouse or touch, even while a video plays.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After %@ with no input from your keyboard, mouse or touch, even while a video plays."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach %@ ohne Eingabe über Tastatur, Maus oder Berührung, auch während ein Video läuft."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras %@ sin actividad del teclado, el ratón o el tacto, aunque se esté reproduciendo un vídeo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après %@ sans activité au clavier, à la souris ou au toucher, même pendant la lecture d'une vidéo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopo %@ senza input da tastiera, mouse o tocco, anche mentre è in riproduzione un video."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーボード、マウス、タッチの操作がないまま %@ 経つと離席とみなします。動画の再生中も同じです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키보드, 마우스, 터치 입력 없이 %@이 지나면 자리를 비운 것으로 봅니다. 동영상이 재생 중이어도 마찬가지입니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po %@ bez aktywności klawiatury, myszy lub dotyku, nawet gdy odtwarzany jest film."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Após %@ sem atividade do teclado, mouse ou toque, mesmo com um vídeo tocando."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 内键盘、鼠标或触控都没有输入即算离开，即使正在播放视频。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 內鍵盤、滑鼠或觸控都沒有輸入即算離開，即使正在播放影片。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter %@ utan inmatning från tangentbord, mus eller pekskärm, även medan en video spelas."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter %@ uden input fra tastatur, mus eller berøring, også mens en video afspilles."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etter %@ uten inndata fra tastatur, mus eller berøring, også mens en video spilles av."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun %@ on kulunut ilman näppäimistön, hiiren tai kosketuksen syötettä, myös videon toistuessa."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eftir %@ án inntaks frá lyklaborði, mús eða snertingu, jafnvel á meðan myndband er spilað."
+          }
+        }
+      }
+    },
+    "After %@ with no input, or once you lock the screen. Only your keyboard, mouse and touch count, so a video playing doesn't keep you here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After %@ with no input, or once you lock the screen. Only your keyboard, mouse and touch count, so a video playing doesn't keep you here."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach %@ ohne Eingabe oder sobald du den Bildschirm sperrst. Nur Tastatur, Maus und Berührung zählen, ein laufendes Video hält dich also nicht hier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras %@ sin actividad, o en cuanto bloqueas la pantalla. Solo cuentan el teclado, el ratón y el tacto, así que un vídeo en reproducción no te mantiene aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après %@ sans activité, ou dès que vous verrouillez l'écran. Seuls le clavier, la souris et le toucher comptent : une vidéo en lecture ne vous garde pas présent."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopo %@ senza input, o appena blocchi lo schermo. Contano solo tastiera, mouse e tocco, quindi un video in riproduzione non ti tiene qui."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作がないまま %@ 経つか、画面をロックした時点で離席とみなします。数えるのはキーボード、マウス、タッチだけなので、動画を再生していても在席にはなりません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "입력 없이 %@이 지나거나 화면을 잠그면 자리를 비운 것으로 봅니다. 키보드, 마우스, 터치만 세므로 동영상이 재생 중이어도 자리에 있는 것으로 치지 않습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po %@ bez aktywności lub od razu po zablokowaniu ekranu. Liczą się tylko klawiatura, mysz i dotyk, więc odtwarzany film nie świadczy o twojej obecności."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Após %@ sem atividade, ou assim que você bloquear a tela. Só contam teclado, mouse e toque, então um vídeo tocando não mantém você aqui."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 无任何输入，或你锁屏时即算离开。只计算键盘、鼠标和触控，所以正在播放的视频不算你在场。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 沒有任何輸入，或你鎖定螢幕時即算離開。只計算鍵盤、滑鼠和觸控，所以正在播放的影片不算你在場。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter %@ utan inmatning, eller så fort du låser skärmen. Bara tangentbord, mus och pekskärm räknas, så en video som spelas håller dig inte kvar här."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter %@ uden input, eller så snart du låser skærmen. Kun tastatur, mus og berøring tæller, så en video, der afspilles, holder dig ikke her."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etter %@ uten inndata, eller så snart du låser skjermen. Bare tastatur, mus og berøring teller, så en video som spilles av, holder deg ikke her."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun %@ on kulunut ilman syötettä tai heti kun lukitset näytön. Vain näppäimistö, hiiri ja kosketus lasketaan, joten toistuva video ei pidä sinua paikalla."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eftir %@ án inntaks, eða um leið og þú læsir skjánum. Aðeins lyklaborð, mús og snerting teljast, svo myndband í spilun heldur þér ekki við."
+          }
+        }
+      }
+    },
+    "After %@ with no input. A video or game keeping the screen awake counts as you being here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After %@ with no input. A video or game keeping the screen awake counts as you being here."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach %@ ohne Eingabe. Ein Video oder Spiel, das den Bildschirm wach hält, zählt als anwesend."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras %@ sin actividad. Un vídeo o un juego que mantiene la pantalla activa cuenta como que estás aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après %@ sans activité. Une vidéo ou un jeu qui garde l'écran allumé compte comme votre présence."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopo %@ senza input. Un video o un gioco che tiene acceso lo schermo conta come se fossi qui."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作がないまま %@ 経つと離席とみなします。画面をつけたままにする動画やゲームは在席として扱います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "입력 없이 %@이 지나면 자리를 비운 것으로 봅니다. 화면을 켜 두는 동영상이나 게임은 자리에 있는 것으로 칩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po %@ bez aktywności. Film lub gra, która nie pozwala wygasić ekranu, liczy się jako twoja obecność."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Após %@ sem atividade. Um vídeo ou jogo que mantém a tela ligada conta como se você estivesse aqui."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 无任何输入即算离开。让屏幕保持常亮的视频或游戏算作你在场。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 沒有任何輸入即算離開。讓螢幕保持常亮的影片或遊戲算作你在場。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter %@ utan inmatning. En video eller ett spel som håller skärmen vaken räknas som att du är här."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter %@ uden input. En video eller et spil, der holder skærmen vågen, tæller som at du er her."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etter %@ uten inndata. En video eller et spill som holder skjermen våken, teller som at du er her."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun %@ on kulunut ilman syötettä. Näyttöä hereillä pitävä video tai peli lasketaan läsnäoloksi."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eftir %@ án inntaks. Myndband eða leikur sem heldur skjánum vakandi telst sem að þú sért við."
+          }
+        }
+      }
+    },
+    "Agents may also use %@ of your %@ fast cores, counted from the last, so the first ones stay yours.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents may also use %@ of your %@ fast cores, counted from the last, so the first ones stay yours."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenten dürfen auch %@ deiner %@ schnellen Kerne nutzen, von hinten gezählt, damit die ersten dir bleiben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los agentes también pueden usar %@ de tus %@ núcleos rápidos, contados desde el último, así que los primeros siguen siendo tuyos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les agents peuvent aussi utiliser %@ de vos %@ cœurs rapides, comptés depuis le dernier, pour que les premiers restent à vous."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli agenti possono usare anche %@ dei tuoi %@ core veloci, contati dall'ultimo, così i primi restano tuoi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントは高速コアのうち %@ 基も使えます（全 %@ 基を最後から数えるので、最初のコアはあなた用のままです）。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트는 고속 코어 중 %@개도 쓸 수 있습니다(전체 %@개 중 마지막부터 세므로 앞쪽 코어는 계속 사용자용입니다)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenci mogą też używać %@ z twoich %@ szybkich rdzeni, liczonych od ostatniego, więc pierwsze zostają twoje."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os agentes também podem usar %@ dos seus %@ núcleos rápidos, contados a partir do último, então os primeiros continuam seus."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能体还可以使用 %@ 个高速核心（共 %@ 个，从最后一个算起），前面的核心仍归你。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理還可以使用 %@ 個高速核心（共 %@ 個，從最後一個算起），前面的核心仍歸你。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenter får också använda %@ av dina %@ snabba kärnor, räknat från den sista, så de första förblir dina."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenter må også bruge %@ af dine %@ hurtige kerner, talt fra den sidste, så de første forbliver dine."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenter kan også bruke %@ av dine %@ raske kjerner, regnet fra den siste, så de første forblir dine."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agentit saavat käyttää myös %@ nopeista ytimistäsi (yhteensä %@), viimeisestä lukien, joten ensimmäiset pysyvät sinun."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agentar mega líka nota %@ af %@ hröðu kjörnunum þínum, talið frá þeim síðasta, svo þeir fyrstu haldast þínir."
+          }
+        }
+      }
+    },
+    "Agents run on the efficient cores and %@ fast ones. The rest stay free for you.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents run on the efficient cores and %@ fast ones. The rest stay free for you."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenten laufen auf den effizienten Kernen und %@ schnellen. Der Rest bleibt frei für dich."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los agentes se ejecutan en los núcleos eficientes y en %@ rápidos. El resto queda libre para ti."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les agents tournent sur les cœurs efficaces et %@ rapides. Les autres restent libres pour vous."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli agenti girano sui core efficienti e su %@ veloci. Gli altri restano liberi per te."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントは高効率コアと高速コア %@ 基で動作します。残りはあなたのために空けておきます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트는 고효율 코어와 고속 코어 %@개에서 실행됩니다. 나머지는 당신을 위해 비워 둡니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenci działają na wydajnych rdzeniach i %@ szybkich. Reszta pozostaje wolna dla ciebie."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os agentes rodam nos núcleos eficientes e em %@ rápidos. O resto fica livre para você."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能体在高效核心和 %@ 个高速核心上运行。其余的留给你使用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理在高效核心和 %@ 個高速核心上執行。其餘的留給你使用。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenter körs på de effektiva kärnorna och %@ snabba. Resten förblir lediga för dig."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenter kører på de effektive kerner og %@ hurtige. Resten forbliver ledige til dig."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenter kjører på de effektive kjernene og %@ raske. Resten forblir ledige for deg."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agentit toimivat tehokkailla ytimillä ja %@ nopealla. Loput jäävät vapaaksi sinulle."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agentar keyra á hagkvæmum kjörnum og %@ hröðum. Hinir haldast lausir fyrir þig."
+          }
+        }
+      }
+    },
+    "Agents run on the efficient cores and 1 fast one. The rest stay free for you.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents run on the efficient cores and 1 fast one. The rest stay free for you."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenten laufen auf den effizienten Kernen und einem schnellen. Der Rest bleibt frei für dich."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los agentes se ejecutan en los núcleos eficientes y en uno rápido. El resto queda libre para ti."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les agents tournent sur les cœurs efficaces et un cœur rapide. Les autres restent libres pour vous."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli agenti girano sui core efficienti e su uno veloce. Gli altri restano liberi per te."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントは高効率コアと高速コア 1 基で動作します。残りはあなたのために空けておきます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트는 고효율 코어와 고속 코어 1개에서 실행됩니다. 나머지는 당신을 위해 비워 둡니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenci działają na wydajnych rdzeniach i jednym szybkim. Reszta pozostaje wolna dla ciebie."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os agentes rodam nos núcleos eficientes e em um rápido. O resto fica livre para você."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能体在高效核心和 1 个高速核心上运行。其余的留给你使用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理在高效核心和 1 個高速核心上執行。其餘的留給你使用。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenter körs på de effektiva kärnorna och en snabb. Resten förblir lediga för dig."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenter kører på de effektive kerner og én hurtig. Resten forbliver ledige til dig."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenter kjører på de effektive kjernene og én rask. Resten forblir ledige for deg."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agentit toimivat tehokkailla ytimillä ja yhdellä nopealla. Loput jäävät vapaaksi sinulle."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agentar keyra á hagkvæmum kjörnum og einum hröðum. Hinir haldast lausir fyrir þig."
+          }
+        }
+      }
+    },
+    "Connection details": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection details"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindungsdetails"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalles de conexión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détails de connexion"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dettagli connessione"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続の詳細"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결 세부 정보"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szczegóły połączenia"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalhes da conexão"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接详情"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連線詳細資訊"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anslutningsdetaljer"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forbindelsesdetaljer"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tilkoblingsdetaljer"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yhteyden tiedot"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upplýsingar um tengingu"
+          }
+        }
+      }
+    },
+    "Fast cores for agents": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast cores for agents"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnelle Kerne für Agenten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Núcleos rápidos para agentes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cœurs rapides pour les agents"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core veloci per gli agenti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェント用の高速コア"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트용 고속 코어"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szybkie rdzenie dla agentów"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Núcleos rápidos para agentes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "给智能体的高速核心"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "給代理的高速核心"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snabba kärnor för agenter"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hurtige kerner til agenter"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raske kjerner for agenter"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nopeat ytimet agenteille"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hraðir kjarnar fyrir agenta"
+          }
+        }
+      }
+    },
+    "Locking the screen counts as away": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locking the screen counts as away"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildschirmsperre zählt als weg"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear la pantalla cuenta como ausencia"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verrouiller l'écran compte comme absence"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloccare lo schermo conta come assenza"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面ロックで離席とみなす"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 잠금은 자리 비움으로"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zablokowanie ekranu liczy się jako nieobecność"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear a tela conta como ausência"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁屏即算离开"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定螢幕即算離開"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Att låsa skärmen räknas som borta"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At låse skærmen tæller som væk"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Å låse skjermen teller som borte"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Näytön lukitseminen lasketaan poissaoloksi"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Að læsa skjánum telst sem fjarvera"
+          }
+        }
+      }
+    },
+    "This desktop can't tell a playing video from you, so a video or game always keeps you here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This desktop can't tell a playing video from you, so a video or game always keeps you here."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Desktop kann ein laufendes Video nicht von dir unterscheiden, daher hält dich ein Video oder Spiel immer hier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este escritorio no distingue un vídeo en reproducción de ti, así que un vídeo o un juego siempre te mantiene aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce bureau ne distingue pas une vidéo en lecture de vous : une vidéo ou un jeu vous garde donc toujours présent."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo desktop non distingue un video in riproduzione da te, quindi un video o un gioco ti tiene sempre qui."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデスクトップは再生中の動画とあなたを区別できないため、動画やゲームは常に在席として扱います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 데스크톱은 재생 중인 동영상과 사용자를 구별하지 못하므로, 동영상이나 게임은 항상 자리에 있는 것으로 칩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten pulpit nie odróżnia odtwarzanego filmu od ciebie, więc film lub gra zawsze liczy się jako twoja obecność."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta área de trabalho não distingue um vídeo tocando de você, então um vídeo ou jogo sempre mantém você aqui."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此桌面无法区分正在播放的视频和你，所以视频或游戏始终算作你在场。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此桌面無法區分正在播放的影片和你，所以影片或遊戲始終算作你在場。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här skrivbordet kan inte skilja en video som spelas från dig, så en video eller ett spel håller dig alltid här."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dette skrivebord kan ikke skelne en video, der afspilles, fra dig, så en video eller et spil holder dig altid her."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dette skrivebordet kan ikke skille en video som spilles av fra deg, så en video eller et spill holder deg alltid her."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tämä työpöytä ei erota toistuvaa videota sinusta, joten video tai peli pitää sinut aina paikalla."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þetta skjáborð greinir ekki myndband í spilun frá þér, svo myndband eða leikur heldur þér alltaf við."
+          }
+        }
+      }
+    },
+    "While you're here, every fast core stays yours. Lend some to finish agent work sooner.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While you're here, every fast core stays yours. Lend some to finish agent work sooner."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solange du da bist, bleiben alle schnellen Kerne dir. Verleihe einige, damit Agenten schneller fertig werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mientras estás aquí, todos los núcleos rápidos son tuyos. Presta algunos para que los agentes terminen antes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tant que vous êtes là, tous les cœurs rapides restent à vous. Prêtez-en quelques-uns pour que les agents finissent plus tôt."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finché sei qui, tutti i core veloci restano tuoi. Prestane qualcuno per far finire prima gli agenti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在席中は高速コアをすべてあなた用に残します。いくつか貸し出すと、エージェントの作業が早く終わります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자리에 있는 동안에는 모든 고속 코어가 사용자용입니다. 일부를 빌려주면 에이전트 작업이 더 빨리 끝납니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gdy jesteś obecny, wszystkie szybkie rdzenie są twoje. Pożycz kilka, by agenci skończyli szybciej."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enquanto você está aqui, todos os núcleos rápidos são seus. Empreste alguns para os agentes terminarem antes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在场时，所有高速核心都归你。借出几个，智能体的工作会更快完成。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在場時，所有高速核心都歸你。借出幾個，代理的工作會更快完成。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medan du är här förblir alla snabba kärnor dina. Låna ut några så blir agenterna klara snabbare."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mens du er her, forbliver alle hurtige kerner dine. Lån nogle ud, så agenterne bliver færdige hurtigere."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mens du er her, forblir alle raske kjerner dine. Lån ut noen, så blir agentene ferdige raskere."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun olet paikalla, kaikki nopeat ytimet pysyvät sinun. Lainaa muutama, niin agenttien työ valmistuu nopeammin."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Á meðan þú ert við eru allir hröðu kjarnarnir þínir. Lánaðu nokkra svo agentarnir klári fyrr."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
