@@ -199,6 +199,8 @@ public struct ChatListNarrowed: Sendable {
     public let outsideNeedsYou: Int
     /// What the matched rows share, so none repeats it.
     public let vocabulary: ChatListVocabulary
+    /// What each facet would show in the scope with the words typed.
+    public let counts: ChatListFacetCounts
 }
 
 public enum ChatListNarrowing {
@@ -218,18 +220,31 @@ public enum ChatListNarrowing {
         kept.reserveCapacity(rows.count)
         var candidates = 0
         var outside = 0
+        var counts = ChatListFacetCounts()
         for row in rows where scope.admits(row.entry) {
             candidates += 1
-            let admitted =
-                filter.admitsFacets(row)
-                || (!held.isEmpty && held.contains(SessionPinStore.key(row.entry.profileID, row.entry.session.id)))
-            guard admitted || row.state.needsYou else { continue }
             guard matcher.isEmpty || matcher.matches(row) else { continue }
-            if admitted { kept.append(row) } else { outside += 1 }
+            let bucket = ChatStateBucket.of(row.state)
+            switch bucket {
+            case .needsYou?: counts.needsYou += 1
+            case .working?: counts.working += 1
+            case nil: break
+            }
+            let unread = row.columnMark == .unread
+            if unread { counts.unread += 1 }
+            let admitted =
+                !filter.narrows || (filter.unreadOnly && unread)
+                || (bucket.map(filter.states.contains) ?? false)
+                || (!held.isEmpty && held.contains(SessionPinStore.key(row.entry.profileID, row.entry.session.id)))
+            if admitted {
+                kept.append(row)
+            } else if bucket == .needsYou {
+                outside += 1
+            }
         }
         return ChatListNarrowed(
             rows: kept, candidates: candidates, outsideNeedsYou: outside,
-            vocabulary: ChatListVocabulary(rows: kept))
+            vocabulary: ChatListVocabulary(rows: kept), counts: counts)
     }
 }
 
@@ -243,9 +258,17 @@ public struct ChatListStatus: Equatable, Sendable {
     public let outsideNeedsYou: Int
 
     /// Nil while nothing narrows the list: the scope's own control says where it is.
+    ///
+    /// - Parameter view: the name of the saved view the list is showing, which says everything
+    ///   the facets, the words and the place would.
     public static func reading(
-        filter: ChatListFilter, scopeTitle: String?, matched: Int, candidates: Int, outsideNeedsYou: Int
+        filter: ChatListFilter, scopeTitle: String?, matched: Int, candidates: Int, outsideNeedsYou: Int,
+        view: String? = nil
     ) -> ChatListStatus? {
+        if let view {
+            return ChatListStatus(
+                words: [view], matched: matched, candidates: candidates, outsideNeedsYou: outsideNeedsYou)
+        }
         guard filter.isActive else { return nil }
         var words: [String] = []
         if let facets = filter.facetTitle { words.append(facets) }
@@ -257,11 +280,11 @@ public struct ChatListStatus: Equatable, Sendable {
     }
 
     public static func reading(
-        filter: ChatListFilter, scopeTitle: String?, narrowed: ChatListNarrowed
+        filter: ChatListFilter, scopeTitle: String?, narrowed: ChatListNarrowed, view: String? = nil
     ) -> ChatListStatus? {
         reading(
             filter: filter, scopeTitle: scopeTitle, matched: narrowed.rows.count,
-            candidates: narrowed.candidates, outsideNeedsYou: narrowed.outsideNeedsYou)
+            candidates: narrowed.candidates, outsideNeedsYou: narrowed.outsideNeedsYou, view: view)
     }
 
     /// "42 of 1,204": rows matched out of the rows the scope holds, never the rows drawn, so a list

@@ -1,14 +1,16 @@
 import CodingAgentKit
 import Foundation
 
-/// A filter a person named and kept: the states, whether only unread, and where. Never the typed
-/// words, which are a search, and never a place in the sidebar: a view is a menu entry, applied
-/// on purpose, so a relaunch never opens on a narrowed list that reads as lost chats.
+/// A list a person named and kept: the states, whether only unread, the words and where. A view
+/// is a menu entry applied on purpose, never a place in the sidebar, so a relaunch never opens on
+/// a narrowed list that reads as lost chats.
 public struct SavedChatView: Codable, Hashable, Identifiable, Sendable {
     public let id: String
     public var name: String
     public var states: Set<ChatStateBucket>
     public var unreadOnly: Bool
+    /// The words the view narrows by, as they were typed. Empty for a view of facets alone.
+    public var text: String
     public var scope: ChatListScope?
     /// What the scope was called when the view was saved, so a view whose machine went can still
     /// say which machine it was.
@@ -16,17 +18,48 @@ public struct SavedChatView: Codable, Hashable, Identifiable, Sendable {
 
     public init(
         id: String = UUID().uuidString, name: String, states: Set<ChatStateBucket>, unreadOnly: Bool,
-        scope: ChatListScope?, scopeTitle: String?
+        text: String = "", scope: ChatListScope?, scopeTitle: String?
     ) {
         self.id = id
         self.name = name
         self.states = states
         self.unreadOnly = unreadOnly
+        self.text = text
         self.scope = scope
         self.scopeTitle = scopeTitle
     }
 
-    public var filter: ChatListFilter { ChatListFilter(states: states, unreadOnly: unreadOnly) }
+    private enum CodingKeys: String, CodingKey {
+        case id, name, states, unreadOnly, text, scope, scopeTitle
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        states = try container.decode(Set<ChatStateBucket>.self, forKey: .states)
+        unreadOnly = try container.decode(Bool.self, forKey: .unreadOnly)
+        text = (try? container.decodeIfPresent(String.self, forKey: .text)) ?? ""
+        scope = try container.decodeIfPresent(ChatListScope.self, forKey: .scope)
+        scopeTitle = try container.decodeIfPresent(String.self, forKey: .scopeTitle)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(states, forKey: .states)
+        try container.encode(unreadOnly, forKey: .unreadOnly)
+        if !text.isEmpty { try container.encode(text, forKey: .text) }
+        try container.encodeIfPresent(scope, forKey: .scope)
+        try container.encodeIfPresent(scopeTitle, forKey: .scopeTitle)
+    }
+
+    /// The facets and the words the view narrows by.
+    public var filter: ChatListFilter { ChatListFilter(states: states, unreadOnly: unreadOnly, text: text) }
+
+    /// Everything the view decides: where and what.
+    public var lens: ChatListLens { ChatListLens(scope: scope ?? .all, filter: filter) }
 
     /// Why the view cannot be applied now, nil when it can: its machine is no longer set up, or
     /// nothing on that machine is in its project any more.
@@ -185,46 +218,53 @@ public enum ChatListSettingsStore {
         StoreNotice.post(didChange)
     }
 
-    /// Keeps the filter under a name. A view with the same name is replaced, so saving again is
-    /// how a view is changed. Answers nil when six are already kept and the name is a new one.
+    /// Keeps what the list shows under a name, one view to a list: saving a list another view
+    /// already shows renames that view, and saving under a kept name replaces what it shows.
+    ///
+    /// - Parameter scopeTitle: what the lens's place is called now, kept so a view whose machine
+    ///   goes can still name it.
     @discardableResult
-    public static func saveView(
-        name: String, filter: ChatListFilter, scope: ChatListScope?, scopeTitle: String?
-    ) -> SavedChatView? {
+    public static func saveView(name: String, lens: ChatListLens, scopeTitle: String?) -> ChatViewSaving {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return nil }
-        let kept = scope == .all ? nil : scope
-        var saved: SavedChatView?
+        guard !trimmed.isEmpty else { return .unnamed }
+        guard lens.narrows else { return .nothingNarrows }
+        let kept: ChatListScope? = lens.scope == .all ? nil : lens.scope
+        let place = kept == nil ? nil : scopeTitle
+        let text = lens.filter.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        var outcome = ChatViewSaving.full
         update { settings in
-            if let index = settings.views.firstIndex(where: {
-                $0.name.caseInsensitiveCompare(trimmed) == .orderedSame
-            }) {
+            let named = settings.views.firstIndex { $0.name.caseInsensitiveCompare(trimmed) == .orderedSame }
+            let showing = settings.views.firstIndex { $0.lens.reads(like: lens) }
+            if let index = named ?? showing {
                 var view = settings.views[index]
                 view.name = trimmed
-                view.states = filter.states
-                view.unreadOnly = filter.unreadOnly
+                view.states = lens.filter.states
+                view.unreadOnly = lens.filter.unreadOnly
+                view.text = text
                 view.scope = kept
-                view.scopeTitle = kept == nil ? nil : scopeTitle
+                view.scopeTitle = place
                 settings.views[index] = view
-                saved = view
+                if let showing, let named, showing != named { settings.views.remove(at: showing) }
+                outcome = .kept(view)
             } else if settings.views.count < ChatListSettings.mostViews {
                 let view = SavedChatView(
-                    name: trimmed, states: filter.states, unreadOnly: filter.unreadOnly, scope: kept,
-                    scopeTitle: kept == nil ? nil : scopeTitle)
+                    name: trimmed, states: lens.filter.states, unreadOnly: lens.filter.unreadOnly, text: text,
+                    scope: kept, scopeTitle: place)
                 settings.views.append(view)
-                saved = view
+                outcome = .kept(view)
             }
         }
-        return saved
+        return outcome
     }
 
-    /// Whether a view by this name can be saved: there is room, or it replaces one already kept.
-    public static func canSave(name: String) -> Bool {
+    /// Whether a view by this name can keep this lens: it narrows the list, and there is room or
+    /// it takes the place of a view already kept.
+    public static func canSave(name: String, lens: ChatListLens) -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return false }
+        guard !trimmed.isEmpty, lens.narrows else { return false }
         let views = current.views
         return views.count < ChatListSettings.mostViews
-            || views.contains { $0.name.caseInsensitiveCompare(trimmed) == .orderedSame }
+            || views.contains { $0.name.caseInsensitiveCompare(trimmed) == .orderedSame || $0.lens.reads(like: lens) }
     }
 
     public static func renameView(id: String, to name: String) {
@@ -243,6 +283,22 @@ public enum ChatListSettingsStore {
     /// What the menu says when six are kept and the person asks to save a seventh.
     public static var fullLine: String {
         Localized.text("Six views are kept at most. Delete one in Manage Views to save another.")
+    }
+}
+
+/// What saving a view came to.
+public enum ChatViewSaving: Equatable, Sendable {
+    /// Kept, as a new view or in place of the one with that name or that list.
+    case kept(SavedChatView)
+    /// Six are kept and the name and the list are both new.
+    case full
+    /// The list shows every chat, which needs no view.
+    case nothingNarrows
+    case unnamed
+
+    public var view: SavedChatView? {
+        if case .kept(let view) = self { return view }
+        return nil
     }
 }
 

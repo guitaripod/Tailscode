@@ -43,39 +43,64 @@ struct ChatListSettingsTests {
         ChatListSettingsStore.reload()
         #expect(ChatListSettingsStore.current.preset == .compact, "written through to the defaults")
         ChatListSettingsStore.update { $0.landmarks = false }
-        ChatListSettingsStore.saveView(name: "Inbox", filter: ChatListFilter(unreadOnly: true), scope: nil, scopeTitle: nil)
+        ChatListSettingsStore.saveView(name: "Inbox", lens: ChatListLens(filter: ChatListFilter(unreadOnly: true)), scopeTitle: nil)
         ChatListSettingsStore.reset()
         let reset = ChatListSettingsStore.current
         #expect(reset.preset == .standard && reset.landmarks)
         #expect(reset.views.map(\.name) == ["Inbox"], "a reset keeps the person's views")
     }
 
-    @Test("Six views at most; saving under a kept name replaces it; rename and delete")
+    @Test("Six views at most; one view to a list; a kept name is replaced; rename and delete")
     func views() {
         fresh()
         defer { fresh() }
         for index in 1...6 {
             let saved = ChatListSettingsStore.saveView(
-                name: "View \(index)", filter: ChatListFilter(states: [.working]), scope: .all, scopeTitle: nil)
-            #expect(saved != nil)
-            #expect(saved?.scope == nil, "all chats is no scope at all")
+                name: "View \(index)", lens: ChatListLens(filter: ChatListFilter(text: "word\(index)")),
+                scopeTitle: nil)
+            #expect(saved.view != nil)
+            #expect(saved.view?.scope == nil, "all chats is no scope at all")
         }
-        #expect(!ChatListSettingsStore.canSave(name: "Seventh"))
-        #expect(ChatListSettingsStore.saveView(name: "Seventh", filter: .none, scope: nil, scopeTitle: nil) == nil)
-        #expect(ChatListSettingsStore.canSave(name: "view 3"))
-        let replaced = ChatListSettingsStore.saveView(
-            name: "view 3", filter: ChatListFilter(unreadOnly: true, text: "words never kept"),
-            scope: .machine(profileID: "studio"), scopeTitle: "Studio")
+        let seventh = ChatListLens(filter: ChatListFilter(states: [.working]))
+        #expect(!ChatListSettingsStore.canSave(name: "Seventh", lens: seventh))
+        #expect(ChatListSettingsStore.saveView(name: "Seventh", lens: seventh, scopeTitle: nil) == .full)
+        #expect(ChatListSettingsStore.canSave(name: "view 3", lens: seventh))
+        let studio = ChatListLens(
+            scope: .machine(profileID: "studio"), filter: ChatListFilter(unreadOnly: true, text: "  Crucible "))
+        let replaced = ChatListSettingsStore.saveView(name: "view 3", lens: studio, scopeTitle: "Studio").view
         #expect(replaced?.unreadOnly == true && replaced?.states.isEmpty == true)
+        #expect(replaced?.text == "Crucible", "a view keeps the words it narrows by")
+        #expect(replaced?.scopeTitle == "Studio")
         #expect(ChatListSettingsStore.current.views.count == 6)
-        #expect(replaced?.filter.text == "")
+
+        let again = ChatListLens(
+            scope: .machine(profileID: "studio"), filter: ChatListFilter(unreadOnly: true, text: "crucible"))
+        let renamed = ChatListSettingsStore.saveView(name: "Crucible mail", lens: again, scopeTitle: "Studio").view
+        #expect(renamed?.id == replaced?.id, "saving a list a view already shows renames that view")
+        #expect(ChatListSettingsStore.current.views.count == 6)
+        #expect(ChatListSettingsStore.current.views.filter { $0.lens.reads(like: again) }.count == 1)
 
         let id = ChatListSettingsStore.current.views[0].id
         ChatListSettingsStore.renameView(id: id, to: "  Zebra ")
         #expect(ChatListSettingsStore.current.sortedViews.last?.name == "Zebra")
         ChatListSettingsStore.deleteView(id: id)
         #expect(ChatListSettingsStore.current.views.count == 5)
-        #expect(ChatListSettingsStore.saveView(name: "   ", filter: .none, scope: nil, scopeTitle: nil) == nil)
+        #expect(ChatListSettingsStore.saveView(name: "   ", lens: seventh, scopeTitle: nil) == .unnamed)
+        #expect(ChatListSettingsStore.saveView(name: "All", lens: .everything, scopeTitle: nil) == .nothingNarrows)
+        #expect(!ChatListSettingsStore.canSave(name: "All", lens: .everything), "a list of every chat needs no view")
+    }
+
+    @Test("A view saved by the build before words were kept still reads, with no words")
+    func olderView() throws {
+        let older = Data(
+            #"{"views":[{"id":"a","name":"Inbox","states":["needsYou"],"unreadOnly":true}]}"#.utf8)
+        let read = try JSONDecoder().decode(ChatListSettings.self, from: older)
+        #expect(read.views.first?.text == "")
+        let written = try JSONEncoder().encode(read)
+        #expect(!String(decoding: written, as: UTF8.self).contains("\"text\""), "no words, no key")
+        let worded = SavedChatView(name: "C", states: [], unreadOnly: false, text: "crucible", scope: nil, scopeTitle: nil)
+        let back = try JSONDecoder().decode(SavedChatView.self, from: JSONEncoder().encode(worded))
+        #expect(back == worded)
     }
 
     @Test("A view whose machine or project is gone says why")
