@@ -100,6 +100,8 @@ extension MainWindow {
             } else {
                 FileHandle.standardOutput.write(Data("STOPWORK no chat is open\n".utf8))
             }
+        case "calendar":
+            self.driveCalendar(argument)
         case "chatlist":
             self.sidebarFixture = ChatListFixture.sections(tail: argument == "tail")
             self.renderSidebar()

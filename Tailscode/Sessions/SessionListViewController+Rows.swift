@@ -337,7 +337,9 @@ extension SessionListViewController {
         let reading = ActivityReading.now()
         renderedActivity = reading
         let walk: ChatListWalk
-        if let fixture = fixtureSections() {
+        if let fixture = calendarFixtureWalk() {
+            walk = fixture
+        } else if let fixture = fixtureSections() {
             walk = ChatListWalk.laid(
                 fixture, cache: rowCache, boards: rowBoards, digest: digestNow(),
                 readAll: showsAsColumn && scope == nil
@@ -421,7 +423,7 @@ extension SessionListViewController {
             unreachable: Set(viewModel.unreachable), pins: readings.pins, unread: readings.unread,
             presence: presence, observedAt: viewModel.observedAt, cache: rowCache, boards: rowBoards,
             servers: viewModel.servers, notices: ActivityInbox.all().count,
-            offersReadAll: showsAsColumn && scope == nil, now: Date())
+            offersReadAll: showsAsColumn && scope == nil, now: Date(), calendar: calendarFocus)
     }
 
     #if DEBUG
@@ -434,7 +436,7 @@ extension SessionListViewController {
         }
     #endif
 
-    private func present(_ walk: ChatListWalk, readAll: Bool) {
+    func present(_ walk: ChatListWalk, readAll: Bool) {
         presentWalk(walk, readAll: readAll) { _ in }
     }
 
@@ -447,6 +449,7 @@ extension SessionListViewController {
     private func presentWalk(_ walk: ChatListWalk, readAll: Bool, mark: (String) -> Void) {
         rowCache = walk.cache
         rowModels = walk.rowModels
+        takeCalendar(walk)
         let preset = ChatListSettingsStore.current.preset
         let vocabularyMoved = walk.vocabulary != vocabulary || preset != drawnPreset
         vocabulary = walk.vocabulary
@@ -525,9 +528,11 @@ extension SessionListViewController {
         clampKeyCursor()
         if isSelecting || !selectionBar.isHidden { updateSelectionBar() }
         refreshStatus(
-            matched: walk.rowModels.count, candidates: walk.candidates, outsideNeedsYou: walk.outsideNeedsYou)
+            matched: walk.tally == nil ? walk.rowModels.count : walk.calendarRows.count,
+            candidates: walk.candidates, outsideNeedsYou: walk.outsideNeedsYou)
         updateEmptyState(itemCount: walk.visible.count)
         syncOpenMark()
+        revealIfAsked()
         latestDigest = walk.digest
         refreshReadAll(offers: readAll)
         onListingChange?()
@@ -633,6 +638,10 @@ extension SessionListViewController {
     private func updateEmptyState(itemCount: Int) {
         let working = itemCount == 0 && !hasLoadedOnce && searchQuery.isEmpty
         collectionView.showsWork(working)
+        guard calendarFocus == nil else {
+            contentUnavailableConfiguration = nil
+            return updateCalendarEmptyState(itemCount: itemCount, working: working)
+        }
         if itemCount > 0 {
             contentUnavailableConfiguration = nil
         } else if working {

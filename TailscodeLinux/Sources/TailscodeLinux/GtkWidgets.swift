@@ -331,10 +331,12 @@ extension Gtk {
         contextMenu(on: widget, x: x, y: y, sections: [rows], onClosed: onClosed)
     }
 
-    /// The sectioned form: a hairline between each non-empty run of rows. The menu never grows
-    /// past the window it opens in; a longer one scrolls rather than running off its edge.
+    /// The sectioned form: a hairline between each non-empty run of rows, under a dim line that
+    /// says what the menu is about when there is one. The menu never grows past the window it
+    /// opens in; a longer one scrolls rather than running off its edge.
     static func contextMenu(
         on widget: UnsafeMutablePointer<GtkWidget>, x: Double, y: Double,
+        heading: String? = nil,
         sections: [[(title: String, detail: String?, action: @Sendable () -> Void)]],
         onClosed: (@Sendable () -> Void)? = nil
     ) {
@@ -349,6 +351,11 @@ extension Gtk {
         let popoverBits = UInt(bitPattern: popover)
         let popoverHold = WeakWidget(popover)
         let column = box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        if let heading {
+            let line = label(heading, css: "menu-heading", selectable: false)
+            margins(line, top: 4, bottom: 4, leading: 10, trailing: 10)
+            gtk_box_append(ptr(column), line)
+        }
         for (index, run) in runs.enumerated() {
             if index > 0 {
                 gtk_box_append(ptr(column), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL))

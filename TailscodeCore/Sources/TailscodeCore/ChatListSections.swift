@@ -137,6 +137,8 @@ public enum ChatListSection: Hashable, Sendable {
     case recent(RecentBucket)
     /// The archive, listed alone when the person asks for it.
     case archived
+    /// One day of the calendar.
+    case day(ChatDay)
 
     /// The board section this one came from, which is what a row's own marks are judged against.
     public var board: SessionSection? {
@@ -146,7 +148,7 @@ public enum ChatListSection: Hashable, Sendable {
         case .pinned: return .pinned
         case .saved: return .saved
         case .recent: return .recent
-        case .archived: return nil
+        case .archived, .day: return nil
         }
     }
 
@@ -154,6 +156,7 @@ public enum ChatListSection: Hashable, Sendable {
         switch self {
         case .recent(let bucket): return bucket.title()
         case .archived: return Localized.text("ARCHIVED")
+        case .day(let day): return ChatCalendarWords.heading(day)
         case .needsYou, .working, .pinned, .saved: return board?.title ?? ""
         }
     }
@@ -166,6 +169,7 @@ public enum ChatListSection: Hashable, Sendable {
         case .pinned: return "pinned"
         case .saved: return "saved"
         case .archived: return "archived"
+        case .day(let day): return "d-\(day.key)"
         case .recent(.today): return "today"
         case .recent(.yesterday): return "yesterday"
         case .recent(.week): return "week"
@@ -196,7 +200,7 @@ public struct SectionHeading: Equatable, Sendable {
         case .needsYou, .working:
             self.total = rows
             self.fresh = 0
-        case .pinned, .saved, .recent, .archived:
+        case .pinned, .saved, .recent, .archived, .day:
             self.total = nil
             self.fresh = fresh
         }

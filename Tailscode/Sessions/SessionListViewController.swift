@@ -118,6 +118,21 @@ final class SessionListViewController: UIViewController {
     var latestDigest: ChatListDigest?
     var readingsCache: ListReadings?
 
+    /// The calendar this list is filed by, nil for the list filed by when. A list is one or the
+    /// other for its whole life: the calendar is pushed over the list it came from.
+    var calendarFocus: ChatCalendarFocus?
+    /// The last walk's reading of the narrowed rows by day, and the rows themselves, which the
+    /// verbs of a held day or month act on without walking the fleet again.
+    var calendarTally: ChatCalendarTally?
+    var calendarRows: [SessionRowModel] = []
+    var calendarCounts = (candidates: 0, outsideNeedsYou: 0)
+    var calendarPanel: ChatCalendarPanel?
+    var calendarArrangement: [NSLayoutConstraint] = []
+    var calendarLayout: ChatCalendarArrangement?
+    /// A row the calendar was opened to show, marked once the first walk puts it on screen.
+    var revealKey: String?
+    var listTop: NSLayoutConstraint!
+
     init(filterProfileID: String? = nil, scope: ProjectScope? = nil) {
         let sources = ConnectionController.shared.allBackends().map {
             SessionListViewModel.Source(profile: $0.profile, backend: $0.backend)
@@ -125,6 +140,14 @@ final class SessionListViewController: UIViewController {
         self.viewModel = SessionListViewModel(sources: sources)
         self.listScope = scope.map { .project($0) } ?? filterProfileID.map { .machine(profileID: $0) } ?? .all
         super.init(nibName: nil, bundle: nil)
+    }
+
+    /// The calendar over a list, holding the list's place and facets.
+    convenience init(calendar: ChatCalendarFocus, scope: ChatListScope, filter: ChatListFilter) {
+        self.init()
+        calendarFocus = calendar
+        listScope = scope
+        listFilter = filter
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -139,6 +162,7 @@ final class SessionListViewController: UIViewController {
         configureCollectionView()
         configureSelectionBar()
         configureEdges()
+        configureCalendar()
         configureDataSource()
         bind()
         applyColumnMode()
@@ -187,6 +211,7 @@ final class SessionListViewController: UIViewController {
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         if footed != wantsFoot, !isSelecting { updateComposeButton() }
+        arrangeCalendar()
     }
 
     override func viewDidLayoutSubviews() {
@@ -224,11 +249,12 @@ final class SessionListViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        MidgarSignals.noteScreen("sessions")
+        MidgarSignals.noteScreen(calendarFocus == nil ? "sessions" : "calendar")
         becomeFirstResponder()
         refreshFootInsets()
         #if DEBUG
             ScrollBench.startIfAsked(.list, on: collectionView)
+            openCalendarFixtureIfAsked()
         #endif
     }
 

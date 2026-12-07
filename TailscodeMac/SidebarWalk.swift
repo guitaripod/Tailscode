@@ -33,6 +33,8 @@ struct SidebarWalk: Sendable {
         let grouping: ChatListGrouping
         let observes: Bool
         let now: Date
+        /// The calendar the rows are filed by, nil for the list filed by when.
+        let calendar: ChatCalendarFocus?
     }
 
     let models: [SessionRowModel]
@@ -48,6 +50,9 @@ struct SidebarWalk: Sendable {
     let outsideNeedsYou: Int
     /// What the fleet says for the notices, made only when the listing moved since they last heard.
     let observations: [ActivityObservation]?
+    /// What every day of the narrowed rows holds, and the rows, read only for a calendar.
+    let tally: ChatCalendarTally?
+    let calendarRows: [SessionRowModel]
 
     static func make(_ input: Input) -> SidebarWalk {
         var models: [SessionRowModel] = []
@@ -102,6 +107,17 @@ struct SidebarWalk: Sendable {
             ? models.filter(isArchived) : models.filter { !isArchived($0) || $0.isUnfinished }
         let narrowed = ChatListNarrowing.apply(
             listed, scope: input.scope, filter: input.filter, held: input.held)
+        if let focus = input.calendar, !input.showingArchive {
+            let days = ChatCalendarFiling.sections(
+                narrowed.rows, focus: focus, now: input.now, order: input.grouping.recentOrder)
+            return SidebarWalk(
+                models: models, memo: memo, archivedTotal: archivedTotal,
+                sections: days.map { ($0.0, $0.1.map(ChatListItem.chat)) },
+                vocabulary: narrowed.vocabulary, candidates: narrowed.candidates,
+                matched: narrowed.rows.count, outsideNeedsYou: narrowed.outsideNeedsYou,
+                observations: observations, tally: ChatCalendarFiling.tally(narrowed.rows, now: input.now),
+                calendarRows: narrowed.rows)
+        }
         let grouped: [(ChatListSection, [SessionRowModel])] =
             input.showingArchive
             ? [(ChatListSection.archived, narrowed.rows)].filter { !$0.1.isEmpty }
@@ -112,7 +128,7 @@ struct SidebarWalk: Sendable {
             models: models, memo: memo, archivedTotal: archivedTotal, sections: sections,
             vocabulary: narrowed.vocabulary, candidates: narrowed.candidates,
             matched: narrowed.rows.count, outsideNeedsYou: narrowed.outsideNeedsYou,
-            observations: observations)
+            observations: observations, tally: nil, calendarRows: [])
     }
 
     /// The walk on the cooperative pool, never on the main actor, with the CPU time it took there.

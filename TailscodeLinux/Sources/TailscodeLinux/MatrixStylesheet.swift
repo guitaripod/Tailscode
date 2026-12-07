@@ -132,6 +132,7 @@ struct MatrixStylesheet {
             settingsRules(),
             keycapRules(),
             tipRules(),
+            calendarRules(),
         ]
         return (sections + [sceneryRules()].filter { !$0.isEmpty }).joined(separator: "\n")
     }

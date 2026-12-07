@@ -139,6 +139,11 @@ extension SessionListViewController: KeyActionHost {
         case .toggleSidebar:
             guard let workspace else { return false }
             workspace.toggleColumns()
+        case .toggleCalendar:
+            toggleCalendar()
+        case .calendarStep(let step):
+            guard let calendarPanel else { return false }
+            calendarPanel.step(step)
         default:
             return false
         }

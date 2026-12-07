@@ -56,6 +56,7 @@ enum ParityManifest {
         case .listFacets: return .implemented("filterMenu")
         case .listViews: return .implemented("applyView")
         case .listRowDensity: return .implemented("chatListPane")
+        case .chatCalendar: return .implemented("SidebarCalendarPanel")
         case .listSpoken: return .implemented("spokenFacts")
         case .autoOpenLastSession: return .implemented("lastSession")
         case .chatTrail: return .implemented("takesTrailButton")

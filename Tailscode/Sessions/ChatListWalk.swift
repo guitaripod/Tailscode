@@ -33,6 +33,8 @@ struct ChatListWalk: Sendable {
         let notices: Int
         let offersReadAll: Bool
         let now: Date
+        /// The calendar the rows are filed by, nil for the list filed by when.
+        let calendar: ChatCalendarFocus?
     }
 
     var cache: SessionRowModelCache
@@ -51,6 +53,10 @@ struct ChatListWalk: Sendable {
     /// person it left out: what the status line says.
     let candidates: Int
     let outsideNeedsYou: Int
+    /// What every day of the narrowed rows holds, read only for a calendar.
+    let tally: ChatCalendarTally?
+    /// Every row the scope and the filter kept, which a calendar's day and month verbs act on.
+    let calendarRows: [SessionRowModel]
 
     /// The walk, on whatever thread asks. A draw the listing asked for calls ``away(_:)``.
     static func make(_ input: Input) -> ChatListWalk {
@@ -70,10 +76,18 @@ struct ChatListWalk: Sendable {
         cache.sweep()
         let rebuilt = cache.takeRebuilt()
         let narrowed = ChatListNarrowing.apply(rows, scope: input.scope, filter: input.filter, held: input.held)
+        guard let focus = input.calendar else {
+            return laid(
+                groupIntoListSections(narrowed.rows, now: input.now, grouping: input.grouping), cache: cache,
+                rebuilt: rebuilt, boards: input.boards, digest: digest(input, pins: pins), readAll: readAll(input),
+                candidates: narrowed.candidates, outsideNeedsYou: narrowed.outsideNeedsYou)
+        }
         return laid(
-            groupIntoListSections(narrowed.rows, now: input.now, grouping: input.grouping), cache: cache,
-            rebuilt: rebuilt, boards: input.boards, digest: digest(input, pins: pins), readAll: readAll(input),
-            candidates: narrowed.candidates, outsideNeedsYou: narrowed.outsideNeedsYou)
+            ChatCalendarFiling.sections(
+                narrowed.rows, focus: focus, now: input.now, order: input.grouping.recentOrder),
+            cache: cache, rebuilt: rebuilt, boards: input.boards, digest: digest(input, pins: pins),
+            readAll: readAll(input), candidates: narrowed.candidates, outsideNeedsYou: narrowed.outsideNeedsYou,
+            tally: ChatCalendarFiling.tally(narrowed.rows, now: input.now), calendarRows: narrowed.rows)
     }
 
     /// The tables a draw reads, laid out from rows already grouped. The screenshot fixture, whose
@@ -81,7 +95,8 @@ struct ChatListWalk: Sendable {
     static func laid(
         _ sections: [(ChatListSection, [SessionRowModel])], cache: SessionRowModelCache,
         rebuilt: Set<String>? = nil, boards previous: [String: SessionSection], digest: ChatListDigest,
-        readAll: Bool, candidates: Int? = nil, outsideNeedsYou: Int = 0
+        readAll: Bool, candidates: Int? = nil, outsideNeedsYou: Int = 0, tally: ChatCalendarTally? = nil,
+        calendarRows: [SessionRowModel] = []
     ) -> ChatListWalk {
         var rowModels: [String: SessionRowModel] = [:]
         var keys: [[String]] = []
@@ -109,7 +124,8 @@ struct ChatListWalk: Sendable {
             cache: cache, rebuilt: rebuilt, sections: sections, rowModels: rowModels, keys: keys,
             visible: visible, vocabulary: ChatListVocabulary(rows: sections.flatMap(\.1)),
             headings: headings, boards: boards, boardsMoved: boardsMoved, readAll: readAll, digest: digest,
-            candidates: candidates ?? visible.count, outsideNeedsYou: outsideNeedsYou)
+            candidates: candidates ?? visible.count, outsideNeedsYou: outsideNeedsYou, tally: tally,
+            calendarRows: calendarRows)
     }
 
     /// The walk on the cooperative pool, never on the main actor.

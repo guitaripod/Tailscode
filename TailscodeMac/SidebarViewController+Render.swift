@@ -275,7 +275,8 @@ extension SidebarViewController {
             filter: ChatListFilter(states: listFilter.states, unreadOnly: listFilter.unreadOnly, text: filter),
             held: heldChats(), showingArchive: showingArchive, splitTab: splitTabSource?(),
             grouping: ChatListSettingsStore.current.grouping,
-            observes: listingVersion != observedListingVersion || observationDirty, now: Date())
+            observes: listingVersion != observedListingVersion || observationDirty, now: Date(),
+            calendar: calendarFocus)
         return DrawPlan(
             input: input, listingVersion: listingVersion, observationStamp: observationStamp,
             cost: SidebarBench.isRunning ? SidebarBench.clock() - began : 0)
@@ -285,6 +286,7 @@ extension SidebarViewController {
     /// only the rows whose words moved reloaded.
     private func finishDraw(_ walk: SidebarWalk, plan: DrawPlan) {
         rowMemo = walk.memo
+        takeCalendar(walk)
         narrowing = SidebarNarrowing(
             candidates: walk.candidates, matched: walk.matched, outsideNeedsYou: walk.outsideNeedsYou)
         refreshFilterStatus()
@@ -334,7 +336,7 @@ extension SidebarViewController {
             next.append(.scopeLink(scope.banner(serverName: serverName)))
             next.append(.scopeNew(scope.name))
         }
-        if !showingArchive, !missed.shown.isEmpty {
+        if !showingArchive, calendarFocus == nil, !missed.shown.isEmpty {
             next.append(.missedHeader(missed.total))
             next.append(contentsOf: missed.shown.map(SidebarRow.missed))
             if missed.total > missed.shown.count {
@@ -349,7 +351,7 @@ extension SidebarViewController {
         }
         if showingArchive { next.append(.backLink) }
         if visible.isEmpty {
-            next.append(.empty(emptyReading()))
+            next.append(.empty(calendarFocus.map { ChatCalendarWords.empty($0) } ?? emptyReading()))
             if ServerDirectory.shared.profiles.isEmpty, !ServerDirectory.shared.waitsForTheMove {
                 next.append(.addMachine(EmptyWelcome.setUpTitle))
             }
@@ -390,7 +392,7 @@ extension SidebarViewController {
             let remaining = visible.count - built
             if remaining > 0 { next.append(.more(remaining)) }
         }
-        if !showingArchive, archivedTotal > 0 { next.append(.archived(archivedTotal)) }
+        if !showingArchive, calendarFocus == nil, archivedTotal > 0 { next.append(.archived(archivedTotal)) }
         SidebarBench.stage("rows")
         if forced {
             rows = next

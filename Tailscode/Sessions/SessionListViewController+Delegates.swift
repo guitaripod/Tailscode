@@ -92,6 +92,7 @@ extension SessionListViewController: UICollectionViewDelegate {
                         }
                     })
             }
+            actions.append(self.showInCalendarAction(for: entry))
             if self.scope == nil {
                 let rowScope = ProjectScope(of: entry)
                 actions.append(

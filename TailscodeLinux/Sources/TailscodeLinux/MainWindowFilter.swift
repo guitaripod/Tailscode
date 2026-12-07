@@ -187,7 +187,18 @@ extension MainWindow {
                     action: { [weak self] in Gtk.onMain { [weak self] in self?.presentViewManager() } }))
         }
 
+        let calendarShows = calendarFocus != nil
         var sections = [
+            Gtk.MenuSection(
+                heading: nil,
+                rows: [
+                    Gtk.MenuRow(
+                        title: ChatCalendarWords.list, detail: nil, on: !calendarShows,
+                        action: { [weak self] in Gtk.onMain { [weak self] in self?.setCalendar(false) } }),
+                    Gtk.MenuRow(
+                        title: ChatCalendarWords.calendar, detail: nil, on: calendarShows,
+                        action: { [weak self] in Gtk.onMain { [weak self] in self?.setCalendar(true) } }),
+                ]),
             Gtk.MenuSection(heading: Localized.text("Show"), rows: show),
             Gtk.MenuSection(heading: Localized.text("Where"), rows: place),
             Gtk.MenuSection(heading: ChatListSettingsWords.rowsTitle, rows: rows),

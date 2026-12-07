@@ -299,7 +299,7 @@ final class WorkspaceSplitViewController: UISplitViewController {
         announceMove(from: compactNav)
         retire(stack.filter { item in !lists.contains(item) && !rest.contains(item) })
         compactNav.setViewControllers([ColumnPlaceholderViewController()], animated: false)
-        if let adopted = lists.first as? SessionListViewController, adopted.isUnscopedList {
+        if let adopted = lists.first as? SessionListViewController, adopted.isUnscopedList, !adopted.showsCalendar {
             if adopted !== chatList { adopt(adopted) }
             listNav.setViewControllers(lists, animated: false)
         } else if lists.first is SavedChatsViewController || lists.first is ArchivedChatsViewController {

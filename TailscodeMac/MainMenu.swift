@@ -343,6 +343,7 @@ final class MainMenu: NSObject {
                 [.command, .option]))
         menu.addItem(
             item(Localized.text("Archived Chats"), #selector(toggleArchiveView), "e", [.command, .shift]))
+        menu.addItem(item(ChatCalendarWords.calendar, #selector(toggleCalendarView), ""))
         menu.addItem(
             item(Localized.text("Only Unread Chats"), #selector(toggleUnreadFilter), "u", [.command, .option]))
         let agents = bound(Localized.text("Show Agents"), #selector(toggleAgents), .toggleAgents)
@@ -643,6 +644,7 @@ final class MainMenu: NSObject {
     @objc private func toggleSidebar() { run(.toggleSidebar) }
     @objc private func toggleTerminal() { run(.toggleTerminal) }
     @objc private func toggleArchiveView() { run(.toggleArchiveView) }
+    @objc private func toggleCalendarView() { run(.toggleCalendar) }
     @objc private func toggleUnreadFilter() { run(.toggleUnreadFilter) }
     @objc private func toggleAgents() { hub.toggleAgents() }
     @objc private func showScheduled() { hub.presentScheduled() }
@@ -820,6 +822,9 @@ extension MainMenu: NSMenuItemValidation {
         }
         if menuItem.action == #selector(toggleArchiveView) {
             menuItem.state = hub.sidebar.showingArchive ? .on : .off
+        }
+        if menuItem.action == #selector(toggleCalendarView) {
+            menuItem.state = hub.sidebar.calendarFocus == nil ? .off : .on
         }
         if menuItem.action == #selector(toggleUnreadFilter) {
             menuItem.state = hub.sidebar.listFilter.unreadOnly ? .on : .off

@@ -76,7 +76,7 @@ final class SidebarViewController: NSViewController {
     /// What each row measures, said to the table before it lays a row out (``SidebarRowHeights``).
     let rowHeights = SidebarRowHeights()
     var heightsWidth: CGFloat = 0
-    private let scrollView = NSScrollView()
+    let scrollView = NSScrollView()
     private let rowMenu = NSMenu()
     private let usageFooter = UsageFooterView()
     /// The standing mark: what every machine's software adds up to, rendered from the ledger and
@@ -142,6 +142,16 @@ final class SidebarViewController: NSViewController {
     /// What the funnel narrows the list by: the states and whether only unread. The typed words
     /// are `filter`, and the place is the scope.
     var listFilter = ChatListFilter.none
+    /// The calendar the list is filed by, nil for the list filed by when. Nothing restores it at
+    /// launch: the list is where a window opens.
+    var calendarFocus: ChatCalendarFocus?
+    var calendarTally: ChatCalendarTally?
+    var calendarRows: [SessionRowModel] = []
+    let calendarBar = SidebarCalendarBar()
+    var calendarPanel: SidebarCalendarPanel?
+    var listTop: NSLayoutConstraint?
+    var calendarEdges: [NSLayoutConstraint] = []
+    var sidebarFooter: NSView?
     /// Set when the person moved the filter, and spent by the next draw, which says the new line
     /// aloud with the counts it was drawn with.
     var announcesFilter = false
@@ -298,6 +308,7 @@ final class SidebarViewController: NSViewController {
         clockRow.spacing = MacTheme.Spacing.s
         clockRow.translatesAutoresizingMaskIntoConstraints = false
         let footer = FillingStack(views: [bulkBar, proInvitationCard, clockRow, usageFooter, orb])
+        sidebarFooter = footer
         footer.spacing = MacTheme.Spacing.xs
         footer.translatesAutoresizingMaskIntoConstraints = false
 
@@ -326,6 +337,10 @@ final class SidebarViewController: NSViewController {
         }
 
         container.addSubview(searchField)
+        calendarBar.translatesAutoresizingMaskIntoConstraints = false
+        calendarBar.onCalendar = { [weak self] shows in self?.setCalendar(shows) }
+        calendarBar.onMode = { [weak self] mode in self?.chooseCalendarMode(mode) }
+        container.addSubview(calendarBar)
         container.addSubview(places)
         filterStatus.translatesAutoresizingMaskIntoConstraints = false
         filterStatus.onClear = { [weak self] in self?.clearListFilter() }
@@ -344,8 +359,11 @@ final class SidebarViewController: NSViewController {
                 equalTo: container.leadingAnchor, constant: MacTheme.Spacing.s),
             searchField.trailingAnchor.constraint(
                 equalTo: container.trailingAnchor, constant: -MacTheme.Spacing.s),
+            calendarBar.topAnchor.constraint(equalTo: searchField.bottomAnchor, constant: MacTheme.Spacing.xs),
+            calendarBar.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: MacTheme.Spacing.s),
+            calendarBar.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -MacTheme.Spacing.s),
             places.topAnchor.constraint(
-                equalTo: searchField.bottomAnchor, constant: MacTheme.Spacing.xs),
+                equalTo: calendarBar.bottomAnchor, constant: MacTheme.Spacing.xs),
             places.leadingAnchor.constraint(
                 equalTo: container.leadingAnchor, constant: MacTheme.Spacing.s),
             places.trailingAnchor.constraint(
@@ -355,7 +373,6 @@ final class SidebarViewController: NSViewController {
                 equalTo: container.leadingAnchor, constant: MacTheme.Spacing.s + 4),
             filterStatus.trailingAnchor.constraint(
                 equalTo: container.trailingAnchor, constant: -MacTheme.Spacing.s),
-            scrollView.topAnchor.constraint(equalTo: filterStatus.bottomAnchor),
             scrollView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             scrollView.bottomAnchor.constraint(
@@ -367,6 +384,9 @@ final class SidebarViewController: NSViewController {
             footer.bottomAnchor.constraint(
                 equalTo: container.bottomAnchor, constant: -MacTheme.Spacing.s),
         ])
+        let top = scrollView.topAnchor.constraint(equalTo: filterStatus.bottomAnchor)
+        top.isActive = true
+        listTop = top
         view = container
     }
 
@@ -399,6 +419,9 @@ final class SidebarViewController: NSViewController {
         syncListStreams()
         watchOcclusion()
         flushPendingRender()
+        #if DEBUG
+            openCalendarIfAsked()
+        #endif
     }
 
     /// The window was covered, minimised or hidden and is back: a draw deferred while it could not

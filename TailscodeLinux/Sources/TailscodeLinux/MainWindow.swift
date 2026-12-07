@@ -140,6 +140,18 @@ final class MainWindow: @unchecked Sendable {
     /// the list is actually drawing every time it re-renders.
     var marks = ChatSelection()
     var showingArchive = false
+    /// The calendar the list is filed by, nil while it is filed by when. Never remembered across
+    /// launches: the list opens on itself.
+    var calendarFocus: ChatCalendarFocus?
+    /// The harness's seeded chats, listed in place of the fleet's until the window closes, so a
+    /// listing that finds no servers cannot sweep them away (`calendar=fixture`).
+    var calendarFixture: [SessionEntry]?
+    var calendarTally: ChatCalendarTally?
+    var calendarRows: [SessionRowModel] = []
+    let calendarToggle = SidebarArrangementToggle()
+    var calendarPanel: SidebarCalendarPanel?
+    let calendarSlot = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+    var sidebarListOverlay: UnsafeMutablePointer<GtkWidget>?
     var sidebarScroller: UnsafeMutablePointer<GtkWidget>?
     let rowVerbs = ChatRowVerbStrip()
     var sidebarOverlay: UnsafeMutablePointer<GtkWidget>?

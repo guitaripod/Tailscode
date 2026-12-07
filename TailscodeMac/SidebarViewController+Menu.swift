@@ -17,6 +17,10 @@ extension SidebarViewController: NSMenuDelegate {
         menuModel = nil
         menuBackend = nil
         guard row >= 0, row < rows.count else { return }
+        if case .header(let heading) = rows[row] {
+            fillHeadingMenu(menu, heading: heading)
+            return
+        }
         if case .tab(let model, _) = rows[row] {
             buildTabMenu(menu, for: model)
             return
@@ -108,6 +112,12 @@ extension SidebarViewController: NSMenuDelegate {
             }
         }
         menu.addItem(copySubmenuItem(for: entry))
+        let home = ChatCalendarFiling.home(of: entry)
+        let calendarItem = ClosureMenuItem(title: ChatCalendarWords.showInCalendar) { [weak self] in
+            self?.openCalendar(at: .showing(home), revealing: entry)
+        }
+        calendarItem.toolTip = ChatCalendarWords.day(home)
+        menu.addItem(calendarItem)
         if projectScope == nil {
             menu.addItem(
                 menuItem(
@@ -305,5 +315,15 @@ extension SidebarViewController: NSMenuDelegate {
     @objc private func menuDelete() {
         guard let model = menuModel, let backend = menuBackend else { return }
         presentDelete(entry: model.entry, backend: backend)
+    }
+
+    /// A time heading opens the calendar where its rows are: the day for Today and Yesterday, all
+    /// of the month for the weeks and the months, Year for a year.
+    private func fillHeadingMenu(_ menu: NSMenu, heading: SectionHeading) {
+        guard case .recent(let bucket) = heading.section else { return }
+        menu.addItem(
+            ClosureMenuItem(title: ChatCalendarWords.showInCalendar) { [weak self] in
+                self?.openCalendar(at: .opening(bucket))
+            })
     }
 }

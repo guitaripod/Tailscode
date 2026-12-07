@@ -179,7 +179,7 @@ public struct SessionRowModel: Equatable, Sendable {
     public let entry: SessionEntry
     public let state: SessionRowState
     public let title: String
-    public let detail: String
+    public private(set) var detail: String
     public let unread: Bool
     public let saved: Bool
     public let pinned: Bool
@@ -189,8 +189,9 @@ public struct SessionRowModel: Equatable, Sendable {
     /// either one when it distinguishes nothing.
     public let serverName: String
     public let backendName: String
-    /// How long ago it last moved, in the compact form the age column draws.
-    public let age: String
+    /// How long ago it last moved, in the compact form the age column draws; a calendar's row says
+    /// the clock time that put it on its day instead (``stamped(_:)``).
+    public private(set) var age: String
     /// What the agent is working on, when it is working — the line a busy row leads with.
     public let snippet: String?
     /// What the answer that closed the last turn began with, when the server quotes it. A row
@@ -247,6 +248,18 @@ public struct SessionRowModel: Equatable, Sendable {
         }
         self.snippet = snippet
         self.modelRun = .reading(entry)
+    }
+
+    /// The same row with its age column saying something else: a calendar's day says when on that
+    /// day the chat moved (17:42) or began (began 10:16) rather than how long ago.
+    public func stamped(_ stamp: String) -> SessionRowModel {
+        guard stamp != age else { return self }
+        var copy = self
+        copy.age = stamp
+        copy.detail = [
+            project, ServerLabel.display(name: entry.profileName, agent: backendName), stamp,
+        ].compactMap { $0 }.joined(separator: " · ")
+        return copy
     }
 
     /// The words a typed filter is matched against, folded (``ChatListMatcher``): the title, the

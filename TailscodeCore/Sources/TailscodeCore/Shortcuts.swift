@@ -319,6 +319,27 @@ public enum ShortcutRegistry {
             id: "chat.quickAsk", title: Localized.text("Quick ask"), category: .chats,
             action: .quickAsk, contexts: [.normal], defaults: []),
         .init(
+            id: "chat.calendar", title: Localized.text("Show the chats by day / as a list"),
+            category: .chats, action: .toggleCalendar, contexts: [.normal], defaults: ["C"]),
+        .init(
+            id: "calendar.previousDay", title: Localized.text("Calendar: the day before"),
+            category: .chats, action: .calendarStep(.previousDay), contexts: [.normal], defaults: ["h"]),
+        .init(
+            id: "calendar.nextDay", title: Localized.text("Calendar: the day after"),
+            category: .chats, action: .calendarStep(.nextDay), contexts: [.normal], defaults: ["l"]),
+        .init(
+            id: "calendar.previousPage", title: Localized.text("Calendar: the month or year before"),
+            category: .chats, action: .calendarStep(.previousPage), contexts: [.normal], defaults: ["H"]),
+        .init(
+            id: "calendar.nextPage", title: Localized.text("Calendar: the month or year after"),
+            category: .chats, action: .calendarStep(.nextPage), contexts: [.normal], defaults: ["L"]),
+        .init(
+            id: "calendar.today", title: Localized.text("Calendar: today"), category: .chats,
+            action: .calendarStep(.today), contexts: [.normal], defaults: ["t"]),
+        .init(
+            id: "calendar.mode", title: Localized.text("Calendar: month / year"), category: .chats,
+            action: .calendarStep(.toggleMode), contexts: [.normal], defaults: ["M"]),
+        .init(
             id: "scroll.down", title: Localized.text("Scroll down"), category: .conversation,
             action: .scrollDown, contexts: [.normal], defaults: ["j"]),
         .init(
@@ -828,6 +849,8 @@ public enum KeyAction: Equatable, Sendable {
     case copySessionID
     case copyProjectPath
     case toggleProjectScope
+    case toggleCalendar
+    case calendarStep(ChatCalendarStep)
     case quickAsk
     case splitPane(SplitAxis)
     case splitAtTerminal(SplitAxis)

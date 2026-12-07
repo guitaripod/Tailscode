@@ -110,6 +110,13 @@ extension SessionListViewController {
             return
         }
         navigationItem.leftBarButtonItem = nil
+        guard !showsCalendar else {
+            let funnel = funnelItem()
+            placeFoot(compose: nil, funnel: funnel)
+            let footed = toolbarItems?.contains { $0 === funnel } == true
+            navigationItem.rightBarButtonItems = footed ? [selectItem()] : [funnel, selectItem()]
+            return
+        }
         let servers = viewModel.servers
         let compose = UIImage(systemName: "square.and.pencil")
         let composeItem: UIBarButtonItem
@@ -160,14 +167,16 @@ extension SessionListViewController {
             read.accessibilityLabel = String(localized: "Mark all as read")
             items.append(read)
         }
-        if !viewModel.entries.isEmpty {
-            let select = UIBarButtonItem(
-                image: UIImage(systemName: "checklist"),
-                primaryAction: UIAction { [weak self] _ in self?.setSelecting(true) })
-            select.accessibilityLabel = String(localized: "Select chats")
-            items.append(select)
-        }
+        if !viewModel.entries.isEmpty { items.append(selectItem()) }
         navigationItem.rightBarButtonItems = items
+    }
+
+    private func selectItem() -> UIBarButtonItem {
+        let select = UIBarButtonItem(
+            image: UIImage(systemName: "checklist"),
+            primaryAction: UIAction { [weak self] _ in self?.setSelecting(true) })
+        select.accessibilityLabel = String(localized: "Select chats")
+        return select
     }
 
     /// Home's tools and its RECENT heading are where the phone reads everything, and beside a
@@ -317,6 +326,10 @@ extension SessionListViewController {
     /// A column names the place the sidebar gave it; the phone's list says Chats until its title
     /// menu holds it to a machine or a project, and then says which.
     func updateTitle() {
+        if showsCalendar {
+            title = ChatCalendarWords.calendar
+            return updateTitleMenu()
+        }
         switch listScope {
         case .project(let project):
             title = project.name

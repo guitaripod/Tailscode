@@ -11,10 +11,8 @@ extension SessionListViewController {
         refreshControl.addTarget(self, action: #selector(refresh), for: .valueChanged)
         collectionView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(collectionView)
-        NSLayoutConstraint.activate([
-            collectionView.topAnchor.constraint(equalTo: unreachableLabel.bottomAnchor, constant: Theme.Spacing.xs),
-            collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-        ])
+        listTop = collectionView.topAnchor.constraint(equalTo: unreachableLabel.bottomAnchor, constant: Theme.Spacing.xs)
+        NSLayoutConstraint.activate([listTop, collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)])
     }
 
     /// The two ways the list meets the sides of its view: flush to the edges as the phone has it,
@@ -35,6 +33,10 @@ extension SessionListViewController {
                 equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: Theme.Spacing.l),
             selectionBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
         ]
+        if calendarFocus != nil {
+            listEdges.removeAll { $0.firstItem === collectionView }
+            columnEdges.removeAll { $0.firstItem === collectionView }
+        }
     }
 
     /// The phone's list is inset cards under prominent headings; a column beside a conversation
@@ -183,6 +185,7 @@ extension SessionListViewController {
         }
         content.attributedText = text
         view.contentConfiguration = content
+        view.accessories = headingAccessories(for: section)
         view.accessibilityLabel = heading.spoken
     }
 

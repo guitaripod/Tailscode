@@ -130,7 +130,7 @@ extension SessionListViewController {
                 next.unreadOnly.toggle()
                 self.show(filter: next)
             })
-        var menu: [UIMenuElement] = [UIMenu(options: .displayInline, children: show)]
+        var menu: [UIMenuElement] = [arrangementMenu(), UIMenu(options: .displayInline, children: show)]
         menu.append(UIMenu(options: .displayInline, children: viewMenu()))
         let preset = ChatListSettingsStore.current.preset
         menu.append(

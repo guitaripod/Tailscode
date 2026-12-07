@@ -327,6 +327,7 @@ extension MainWindow {
                      Gtk.onMain { [weak self] in self?.setProjectScope(nil) }
                  }))
         }
+        rows.append(showInCalendarRow(entry))
         sections.append(rows)
         rows = []
         rows.append(

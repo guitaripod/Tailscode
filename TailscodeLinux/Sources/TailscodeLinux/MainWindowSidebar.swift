@@ -239,13 +239,13 @@ extension MainWindow {
             sidebarObservationDirty = false
         }
         let input = SidebarWalk.Input(
-            entries: entries, pendingDeletes: pendingDeletes, unreachable: unreachable,
+            entries: calendarFixture ?? entries, pendingDeletes: pendingDeletes, unreachable: unreachable,
             lastHeard: lastHeard, savedChats: readings.savedChats, saved: readings.saved,
             pins: readings.pins, archived: readings.archived, unread: readings.unread,
             presence: observedPresence(), scope: listScope, filter: effectiveFilter, held: heldChats(),
             grouping: ChatListSettingsStore.current.grouping, showingArchive: showingArchive,
             splitTab: showingArchive ? nil : SplitTab(snapshot: splitHost.snapshot()),
-            observe: observe, now: Date())
+            observe: observe, now: Date(), calendar: calendarFocus)
         return SidebarPlan(input: input, selectedID: activePane.sessionID, canDraw: sidebarWindowVisible)
     }
 
@@ -282,6 +282,7 @@ extension MainWindow {
             Notifier.shared.withdrawRead()
         }
         visible = walk.visible
+        takeCalendar(walk)
         sidebarBoardOfKey = walk.boardOfKey
         sidebarNarrowing = SidebarNarrowing(
             candidates: walk.candidates, matched: walk.matched, outsideNeedsYou: walk.outsideNeedsYou)
@@ -309,7 +310,7 @@ extension MainWindow {
         let vocabulary = walk.vocabulary
         let snapshot = (
             walk.order, unreachable, filter,
-            "\(sidebarLimit)|\(showingArchive)|\(archivedTotal)|\(splitHost.paneCount)|\(marks.keys.sorted().joined(separator: ","))|\(missed.total)|\(missed.shown.map(\.identifier).joined(separator: ","))|\(projectScope.map { "\($0.profileID):\($0.directory ?? "")" } ?? "")|\(machineScope ?? "")|\(listFilter.facetTitle ?? "")|\(ChatListSettingsStore.current.preset.rawValue)|\(sections.map { "\($0.0.key):\($0.1.count)" }.joined(separator: ","))|\(vocabulary.namesServer)\(vocabulary.namesBackend)\(vocabulary.namesAgent)\(ModelNaming.namesAgent)|\(knownProfiles.isEmpty)"
+            "\(sidebarLimit)|\(showingArchive)|\(archivedTotal)|\(splitHost.paneCount)|\(marks.keys.sorted().joined(separator: ","))|\(missed.total)|\(missed.shown.map(\.identifier).joined(separator: ","))|\(projectScope.map { "\($0.profileID):\($0.directory ?? "")" } ?? "")|\(machineScope ?? "")|\(listFilter.facetTitle ?? "")|\(ChatListSettingsStore.current.preset.rawValue)|\(sections.map { "\($0.0.key):\($0.1.count)" }.joined(separator: ","))|\(vocabulary.namesServer)\(vocabulary.namesBackend)\(vocabulary.namesAgent)\(ModelNaming.namesAgent)|\(knownProfiles.isEmpty)|\(calendarFocus.map { "\($0.mode.rawValue)\($0.month.key)\($0.day?.key ?? "")" } ?? "")"
         )
         let previous = lastVisible
         lastVisible = visible
@@ -386,7 +387,7 @@ extension MainWindow {
             renderSearchResults()
             return
         }
-        if !showingArchive, !missed.shown.isEmpty {
+        if !showingArchive, calendarFocus == nil, !missed.shown.isEmpty {
             gtk_box_append(
                 ptr(sidebarList),
                 SidebarRow.missedHeader(count: missed.total) {
@@ -436,6 +437,18 @@ extension MainWindow {
                     })
                 return
             }
+            if let calendarFocus, !showingArchive {
+                gtk_box_append(ptr(sidebarList), SidebarRow.empty(ChatCalendarWords.empty(calendarFocus)))
+                if calendarFocus.day != nil {
+                    let month = calendarFocus.month
+                    gtk_box_append(
+                        ptr(sidebarList),
+                        Gtk.button(ChatCalendarWords.allOf(month), css: ["flat", "dim"]) { [weak self] in
+                            Gtk.onMain { [weak self] in self?.showCalendar(ChatCalendarFocus(month: month)) }
+                        })
+                }
+                return
+            }
             gtk_box_append(
                 ptr(sidebarList),
                 SidebarRow.empty(
@@ -456,6 +469,7 @@ extension MainWindow {
             guard built < sidebarLimit else { break }
             let heading = SidebarRow.header(SectionHeading(section: section, items: members))
             sidebarHeadings[section.key] = Gtk.WeakWidget(heading.fresh)
+            if case .recent(let bucket) = section { offerCalendar(on: heading.row, opening: bucket) }
             gtk_box_append(ptr(sidebarList), heading.row)
             for item in members {
                 guard built < sidebarLimit else { break }
@@ -484,7 +498,7 @@ extension MainWindow {
             Gtk.margins(more, top: 6, bottom: 10)
             gtk_box_append(ptr(sidebarList), more)
         }
-        appendArchiveFooter(archivedTotal)
+        if calendarFocus == nil { appendArchiveFooter(archivedTotal) }
     }
 
     /// How many of the chats this window is listing are filed away, which is what the door is

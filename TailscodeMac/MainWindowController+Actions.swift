@@ -312,6 +312,10 @@ extension MainWindowController {
             toggleFullscreen()
         case .openChat(let number):
             return sidebar.open(number: number)
+        case .toggleCalendar:
+            return sidebar.toggleCalendar()
+        case .calendarStep(let step):
+            return sidebar.stepCalendar(step)
         }
         return true
     }

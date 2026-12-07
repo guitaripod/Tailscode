@@ -156,13 +156,17 @@ extension MainWindow {
         let searchRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         gtk_box_append(ptr(searchRow), searchEntry)
         let funnel = makeFilterButton()
-        Gtk.margins(funnel, top: 4, bottom: 4, leading: 0, trailing: 6)
+        Gtk.margins(funnel, top: 4, bottom: 4, leading: 0, trailing: 4)
         gtk_box_append(ptr(searchRow), funnel)
+        Gtk.margins(calendarToggle.widget, top: 4, bottom: 4, leading: 0, trailing: 6)
+        calendarToggle.onCalendar = { [weak self] shows in Gtk.onMain { [weak self] in self?.setCalendar(shows) } }
+        gtk_box_append(ptr(searchRow), calendarToggle.widget)
         gtk_box_append(ptr(column), searchRow)
         Gtk.margins(sidebarStatus, top: 0, bottom: 2, leading: 10, trailing: 6)
         gtk_widget_set_visible(sidebarStatus, 0)
         gtk_box_append(ptr(column), sidebarStatus)
         gtk_box_append(ptr(column), sidebarBanner)
+        gtk_box_append(ptr(column), calendarSlot)
 
         let scroller = gtk_scrolled_window_new()!
         gtk_scrolled_window_set_policy(op(scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC)
@@ -173,6 +177,7 @@ extension MainWindow {
         gtk_overlay_set_child(op(listOverlay), scroller)
         gtk_widget_set_vexpand(listOverlay, 1)
         gtk_box_append(ptr(column), listOverlay)
+        sidebarListOverlay = listOverlay
         sidebarScroller = scroller
         installRowVerbs(on: listOverlay)
         Gtk.onPressHold(
