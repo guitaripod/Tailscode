@@ -141,6 +141,7 @@ public enum NeuralHuman {
         if NeuralReading.isThought(step) || NeuralReading.isNote(step) {
             return NeuralReading.title(of: step)
         }
+        if holdsTheTurn(step) { return presentSentence(for: step, retry: retry) }
         let call = step.call?.call
         switch kind(of: step) {
         case .shell:
@@ -180,7 +181,7 @@ public enum NeuralHuman {
             guard let words else { return Localized.text("Asked an agent") }
             return Localized.text("Asked an agent: %@", clip(NeuralReadoutText.firstLine(words)))
         case .workflow:
-            guard let name = field(call, ["name"]) ?? nonEmpty(step.detail) else {
+            guard let name = workflowName(call) ?? nonEmpty(step.detail) else {
                 return Localized.text("Ran a workflow")
             }
             return Localized.text("Ran the %@ workflow", clip(name))
@@ -256,7 +257,7 @@ public enum NeuralHuman {
             guard let words else { return Localized.text("Asking an agent") }
             return Localized.text("Asking an agent: %@", clip(NeuralReadoutText.firstLine(words)))
         case .workflow:
-            guard let name = field(call, ["name"]) ?? nonEmpty(step.detail) else {
+            guard let name = workflowName(call) ?? nonEmpty(step.detail) else {
                 return Localized.text("Running a workflow")
             }
             return Localized.text("Running the %@ workflow", clip(name))
@@ -311,6 +312,22 @@ public enum NeuralHuman {
     }
 
     private static func nonEmpty(_ text: String) -> String? { text.isEmpty ? nil : text }
+
+    /// Whether a step is work handed to agents that is still going: a workflow or an agent the
+    /// harness waits on can run for half an hour, and a past-tense sentence for it reads as done
+    /// the whole time, so it is said in the present until it ends.
+    private static func holdsTheTurn(_ step: NeuralStep) -> Bool {
+        guard step.status == .running else { return false }
+        switch kind(of: step) {
+        case .workflow, .subagent: return true
+        default: return false
+        }
+    }
+
+    /// A workflow's name as its call gives it, else as its script declares it in `meta`.
+    private static func workflowName(_ call: ToolCall?) -> String? {
+        field(call, ["name"]) ?? field(call, ["script"]).flatMap { WorkflowMeta.parse(script: $0) }?.name
+    }
 
     private static func patternFallback(_ step: NeuralStep) -> String? {
         guard step.call == nil, !step.detail.isEmpty else { return nil }

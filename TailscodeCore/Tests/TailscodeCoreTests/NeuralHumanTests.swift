@@ -140,6 +140,30 @@ struct NeuralHumanTitleTests {
         return NeuralTurns.partition(messages: messages, running: false)[0].steps
     }
 
+    @Test("a workflow or an agent still at work is said in the present, named by its script's meta, and read in the past once it ends")
+    func handedWorkReadsAsGoing() {
+        let script = JSONValue.string(
+            "export const meta = { name: 'live-support', description: 'x' }\nphase(\"Core\")")
+        let running = NeuralTurns.partition(
+            messages: [
+                NF.user(0),
+                NF.message(1, [NF.tool("workflow", ["script": script], status: .running)], streaming: true),
+            ],
+            running: true)[0].steps
+        #expect(NeuralHuman.titles(for: running).map(\.text) == ["Running the live-support workflow"])
+        let agent = NeuralTurns.partition(
+            messages: [
+                NF.user(0),
+                NF.message(1, [NF.tool("Task", ["description": .string("Explore the repo")], status: .running)], streaming: true),
+            ],
+            running: true)[0].steps
+        #expect(NeuralHuman.title(for: agent[0]) == "Asking an agent: Explore the repo")
+        let ended = steps(
+            [NF.tool("workflow", ["script": script], out: ["done"])],
+            [NF.tool("workflow", ["script": .string("phase(\"Core\")")], out: ["done"])])
+        #expect(NeuralHuman.titles(for: ended).map(\.text) == ["Ran the live-support workflow", "Ran a workflow"])
+    }
+
     @Test("the file and search tools read as sentences with the raw argument kept beside them")
     func tools() {
         let list = steps(
