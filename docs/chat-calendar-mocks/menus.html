@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Chat calendar, menus</title>
+<link rel="stylesheet" href="cal.css">
+</head>
+<body>
+<div class="page" id="page"></div>
+<script src="cal.js"></script>
+<script>
+const statusBar = '<div class="status"><span>9:41</span><span class="ind"><i></i><i></i><i class="b"></i></span></div>'
+const row = (r, opts = {}) => `<div class="pr ${r.unread ? 'unread' : ''}"><div class="tile ${r.unread ? 'dot' : ''}"></div><div class="pt"><div class="p1">${r.t}</div>${r.unread && r.said && !opts.quiet ? `<div class="p2">${r.said}</div>` : ''}<div class="p3"><span class="where">${r.proj} <i>· ${r.host}</i></span>${opts.chip === false ? '' : chip(r.m, r.e)}<span class="age">${opts.age ?? r.at}</span></div></div></div>`
+const mi = (t, ic, extra = '') => `<div class="mi ${extra}">${t}<span class="ic">${ic}</span></div>`
+
+function dayMenuPhone() {
+  const peekRows = DAY_ROWS.slice(0, 4).map(r => row(r, { quiet: true, chip: false })).join('')
+  return `<div class="phone">${statusBar}
+  <div class="nav"><div class="gl c">${ICON.back}</div><div class="ttl">Calendar <span class="chev">${ICON.down}</span></div><div class="gl grp"><span>${ICON.select}</span><span>${ICON.funnel}</span></div></div>
+  <div class="body">
+    <div class="seg"><span class="on">Month</span><span>Year</span></div>
+    <div class="mhead"><div class="mtitle">November <span class="y">2026</span></div></div>
+    ${weekdayRow()}${monthGrid(2026, 10, { selected: 27 })}
+  </div>
+  <div class="dim"></div>
+  <div class="peek" style="top:118px"><div class="ph">Monday 23 November <span class="new">2 new</span><span class="n" style="margin-left:auto">6 chats</span></div>${peekRows}<div style="padding:6px 22px 12px;font:400 13px/17px var(--sans);color:var(--ink3)">and 2 more</div></div>
+  <div class="menu" style="top:520px;left:22px">
+    ${mi('Show Day', ICON.calsm)}
+    ${mi('Mark 2 as Read', ICON.envelope)}
+    ${mi('Select These Chats', ICON.checklist)}
+    ${mi('Copy as List', ICON.copy)}
+  </div>
+  </div>`
+}
+
+function funnelMenuPhone() {
+  return `<div class="phone">${statusBar}
+  <div class="nav"><div class="gl c">${ICON.back}</div><div class="ttl">Chats <span class="chev">${ICON.down}</span></div><div class="gl grp"><span>${ICON.select}</span><span>${ICON.bookmark}</span><span>${ICON.funnel}</span><span>${ICON.compose}</span></div></div>
+  <div class="body">
+    <div class="ph">Today <span class="new">2 new</span></div><div class="grp2">${DAY_ROWS.slice(0, 2).map(r => row(r, { age: '41m' })).join('')}</div>
+  </div>
+  <div class="dim"></div>
+  <div class="menu" style="top:108px;right:16px">
+    <div class="mi sel on"><span class="chk">✓</span>List<span class="ic">${ICON.list}</span></div>
+    <div class="mi sel">Calendar<span class="ic">${ICON.calsm}</span></div>
+    <div class="gap"></div>
+    ${mi('Needs you', '✋')}
+    ${mi('Working', '●')}
+    ${mi('Unread', '•')}
+    <div class="gap"></div>
+    ${mi('Save View…', '+')}
+    <div class="gap"></div>
+    <div class="mi">Rows<span class="st" style="margin-left:6px">Standard</span><span class="ic">›</span></div>
+    ${mi('Filter &amp; View…', '⚙︎')}
+  </div>
+  </div>`
+}
+
+function rowMenuPhone() {
+  return `<div class="phone">${statusBar}
+  <div class="nav"><div class="gl c">${ICON.back}</div><div class="ttl">Chats <span class="chev">${ICON.down}</span></div><div class="gl grp"><span>${ICON.select}</span><span>${ICON.bookmark}</span><span>${ICON.funnel}</span><span>${ICON.compose}</span></div></div>
+  <div class="body"></div>
+  <div class="dim"></div>
+  <div class="peek" style="top:150px">${row({ t: 'Refactor the auth middleware', proj: 'acme-api', host: 'studio', m: 'Opus', e: 'xhigh' }, { age: '14d' })}</div>
+  <div class="menu" style="top:240px;left:22px">
+    ${mi('Resume', ICON.bolt)}
+    ${mi('Open in New Window', ICON.open)}
+    ${mi('New chat in same project', ICON.compose)}
+    ${mi('Show in Calendar<span class="st">Monday 23 November</span>', ICON.calsm)}
+    ${mi('Only this project', ICON.list)}
+    <div class="gap"></div>
+    ${mi('Save chat', ICON.bookmark)}
+    ${mi('Archive', ICON.archive)}
+    ${mi('Pin', ICON.pin)}
+    ${mi('Mark as unread', ICON.envelope)}
+    <div class="gap"></div>
+    ${mi('Delete', '🗑', 'red')}
+  </div>
+  </div>`
+}
+
+document.getElementById('page').innerHTML = `
+<div class="fig"><div class="cap">Hold a day</div><div class="sub">The preview is the day's own chats; tap it to show the day. The verbs act on everything in it.</div>${dayMenuPhone()}</div>
+<div class="fig"><div class="cap">The funnel's menu</div><div class="sub">List and Calendar lead it, the way Notes and Files offer their views. Facets keep applying in both.</div>${funnelMenuPhone()}</div>
+<div class="fig"><div class="cap">A row knows its day</div><div class="sub">Show in Calendar opens the day the chat last moved, the row marked there.</div>${rowMenuPhone()}</div>`
+</script>
+</body></html>

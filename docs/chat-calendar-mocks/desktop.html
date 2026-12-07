@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Chat calendar, Mac and Linux sidebars</title>
+<link rel="stylesheet" href="cal.css">
+<style>
+.page{gap:26px}
+.fig{width:330px}
+.side{background:#242427;border-radius:14px;box-shadow:0 0 0 1px var(--rule);overflow:hidden;height:900px;position:relative;padding:0 0 12px}
+:root[data-theme=light] .side{background:#f1f1f4}
+.lin .side{background:#191724;border-radius:6px;--accent:#9ccfd8;--onaccent:#191724;--ink:#e0def4;--ink-read:rgba(224,222,244,.84);--ink2:rgba(224,222,244,.6);--ink3:rgba(224,222,244,.4);--warn:#f6c177;--card2:#26233a;--line:#26233a;--rule:#26233a}
+.lin .side,.lin .side *{font-family:"JetBrains Mono",ui-monospace,monospace}
+.sf{margin:10px 10px 6px;height:30px;border-radius:15px;border:1px solid var(--rule);display:flex;align-items:center;gap:7px;padding:0 10px;color:var(--ink3);font:400 13px/16px var(--sans)}
+.lin .sf{border-radius:5px;background:#1f1d2e}
+.tb{display:flex;align-items:center;gap:6px;padding:4px 10px 2px}
+.tbtn{height:24px;padding:0 8px;border-radius:6px;display:flex;align-items:center;gap:5px;font:500 12px/16px var(--sans);color:var(--ink2)}
+.tbtn.on{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent)}
+.lin .tbtn{border-radius:4px;border:1px solid var(--rule)}
+.seg2{display:flex;margin-left:auto;background:var(--card2);border-radius:6px;padding:1px;font:600 11px/20px var(--sans)}
+.seg2 span{padding:0 9px;border-radius:5px;color:var(--ink2)}
+.seg2 span.on{background:color-mix(in srgb,var(--ink) 20%,transparent);color:var(--ink)}
+.side .mhead{padding:8px 10px 4px 14px}
+.side .mtitle{font:700 15px/20px var(--sans)}
+.side .today-btn{font:500 12px/16px var(--sans);padding:2px 7px;border-radius:6px}
+.side .pager span{width:22px;height:22px}
+.side .wk{padding:2px 8px 2px;font-size:10px}
+.side .grid{padding:0 8px;row-gap:1px}
+.side .d{width:34px;height:30px;border-radius:7px;font:500 12.5px/16px var(--sans)}
+.lin .side .d{border-radius:4px}
+.side .d .mk{bottom:2px;width:4px;height:4px}
+.side .d.hov{box-shadow:inset 0 0 0 1.4px var(--ink3)}
+.tip{position:absolute;z-index:5;background:#3a3a3e;color:#fff;font:400 11.5px/15px var(--sans);padding:4px 8px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.4);white-space:nowrap}
+.hd{display:flex;align-items:baseline;gap:7px;padding:12px 14px 3px;font:700 10px/14px var(--sans);letter-spacing:.09em;color:var(--ink2);text-transform:uppercase}
+.hd .new{font:650 10px/14px var(--sans);letter-spacing:.02em;text-transform:none;color:var(--accent)}
+.hd .go{margin-left:auto;text-transform:none;letter-spacing:0;font:500 11px/14px var(--sans);color:var(--accent)}
+.r{display:flex;gap:4px;padding:4px 8px 4px 8px;margin:2px 6px 0;border-radius:9px}
+.lin .r{border-radius:5px}
+.r.sel{background:rgba(255,255,255,.115)}
+.r .st{flex:none;width:16px;display:flex;justify-content:center;padding-top:4px}
+.r .st i{width:7px;height:7px;border-radius:50%;background:var(--accent);display:block}
+.r .tx{flex:1;min-width:0}
+.r .t{font:400 12.9px/16px var(--sans);color:var(--ink-read);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r.unread .t{font-weight:600;color:var(--ink)}
+.r .l2{font:400 11.4px/15px var(--sans);color:color-mix(in srgb,var(--ink) 80%,transparent);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.r .l3{display:flex;gap:6px;font:400 10.5px/13px var(--sans);color:var(--ink2);margin-top:2px}
+.r .l3 .where{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r .l3 i{font-style:normal;color:var(--ink3)}
+.r .l3 .chip{font:500 10.3px/13px var(--mono)}
+.r .l3 .age{margin-left:auto;font:400 10.3px/13px var(--mono);color:var(--ink3)}
+.side .year{grid-template-columns:repeat(3,1fr);gap:12px 10px;padding:4px 12px 0}
+.side .mini .mn{font-size:11.5px}
+.side .mini .mc{font-size:10px}
+.side .stats{padding:0 14px 4px;font-size:11.5px;line-height:16px}
+.side .legend{padding:12px 14px 0}
+.cm{position:absolute;z-index:6;width:236px;background:#2d2d31f2;border-radius:9px;padding:5px;box-shadow:0 0 0 .5px rgba(255,255,255,.18),0 10px 30px rgba(0,0,0,.45);font:400 13px/17px var(--sans);color:#fff}
+.cm .x{padding:3px 10px;border-radius:5px;display:flex}
+.cm .x.on{background:var(--accent);color:#fff}
+.cm .x .k{margin-left:auto;color:rgba(255,255,255,.5)}
+.cm .x.on .k{color:rgba(255,255,255,.8)}
+.cm .h{padding:3px 10px 4px;color:rgba(255,255,255,.5);font-size:11.5px}
+.cm hr{border:0;border-top:1px solid rgba(255,255,255,.12);margin:5px 6px}
+.lin .cm{background:#1f1d2e;border-radius:6px;box-shadow:0 0 0 1px #393552,0 10px 30px rgba(0,0,0,.45);color:#e0def4}
+.lin .cm .x.on{background:#393552;color:#e0def4}
+</style>
+</head>
+<body>
+<div class="page" id="page"></div>
+<script src="cal.js"></script>
+<script>
+const r = (x, sel) => `<div class="r ${x.unread ? 'unread' : ''} ${sel ? 'sel' : ''}"><div class="st">${x.unread ? '<i></i>' : ''}</div><div class="tx"><div class="t">${x.t}</div>${x.unread && x.said ? `<div class="l2">${x.said}</div>` : ''}<div class="l3"><span class="where">${x.proj} <i>· ${x.host}</i></span>${chip(x.m, x.e)}<span class="age">${x.at}</span></div></div></div>`
+const chrome = (mode) => `<div class="sf">${ICON.search} Filter chats  ⏎ to search inside</div>
+  <div class="tb"><span class="tbtn">${ICON.list} List</span><span class="tbtn on">${ICON.calsm} Calendar</span><div class="seg2"><span class="${mode === 'm' ? 'on' : ''}">Month</span><span class="${mode === 'y' ? 'on' : ''}">Year</span></div></div>`
+
+function macMonth() {
+  return `<div class="side">${chrome('m')}
+    <div class="mhead"><div class="mtitle">November <span class="y">2026</span></div><span class="today-btn">Today</span><div class="pager"><span>${ICON.left}</span><span>${ICON.right}</span></div></div>
+    ${weekdayRow()}${monthGrid(2026, 10, { selected: 23 }).replace('class="d l3   "', 'class="d l3"')}
+    <div class="tip" style="top:268px;left:196px">Thursday 26 November · 5 chats</div>
+    <div class="hd">Monday 23 November <span class="new">2 new</span><span class="go">All of November</span></div>
+    ${DAY_ROWS.map((x, i) => r(x, i === 2)).join('')}
+  </div>`
+}
+
+function macYear() {
+  const st = yearStats(2026)
+  const best = st.best.date
+  return `<div class="side">${chrome('y')}
+    <div class="mhead"><div class="mtitle">2026</div><div class="pager" style="margin-left:auto"><span>${ICON.left}</span><span style="opacity:.3">${ICON.right}</span></div></div>
+    <div class="stats"><b>${st.chats.toLocaleString('en')}</b> chats on <b>${st.days}</b> days<br>busiest <b>${WEEKDAYS[best.getDay()].slice(0, 3)} ${best.getDate()} ${MONTHS[best.getMonth()].slice(0, 3)}</b> with ${st.best.n} · longest run <b>${st.longest} days</b></div>
+    <div class="year">${MONTHS.map((_, m) => miniMonth(2026, m, { short: true, cls: m === 11 ? 'cur' : '' })).join('')}</div>
+    <div class="legend">Fewer <i style="background:var(--h0)"></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i> More</div>
+    <div class="cm" style="top:372px;left:120px"><div class="h">October · 201 chats on 26 days</div><div class="x on">Show October</div><div class="x">Mark 3 as Read</div><div class="x">Select These Chats</div><div class="x">Copy as List</div></div>
+  </div>`
+}
+
+function linuxMonth() {
+  return `<div class="lin"><div class="side">${chrome('m')}
+    <div class="mhead"><div class="mtitle">November <span class="y">2026</span></div><span class="today-btn">Today</span><div class="pager"><span>${ICON.left}</span><span>${ICON.right}</span></div></div>
+    ${weekdayRow()}${monthGrid(2026, 10, { selected: 23 })}
+    <div class="cm" style="top:236px;left:96px"><div class="h">Tuesday 17 November · 4 chats</div><div class="x on">Show Day <span class="k">⏎</span></div><div class="x">Mark 1 as Read</div><div class="x">Select These Chats <span class="k">space</span></div><div class="x">Copy as List <span class="k">y</span></div><hr><div class="x">Open All in Splits</div></div>
+    <div class="hd">Monday 23 November <span class="new">2 new</span><span class="go">All of November</span></div>
+    ${DAY_ROWS.slice(0, 5).map((x, i) => r(x, i === 0)).join('')}
+  </div></div>`
+}
+
+document.getElementById('page').innerHTML = `
+<div class="fig"><div class="cap">Mac sidebar, Month</div><div class="sub">List | Calendar beside the search. A day hovered says its count; the chat opens in the focused pane as from the list.</div>${macMonth()}</div>
+<div class="fig"><div class="cap">Mac sidebar, Year</div><div class="sub">A day square is a click target with a pointer; right-click a month for its verbs.</div>${macYear()}</div>
+<div class="fig"><div class="cap">Linux sidebar, Month</div><div class="sub">Same grammar in the house's GTK skin; the day menu names its keys.</div>${linuxMonth()}</div>`
+</script>
+</body></html>

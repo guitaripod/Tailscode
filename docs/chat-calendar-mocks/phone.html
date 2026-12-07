@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Chat calendar, iPhone</title>
+<link rel="stylesheet" href="cal.css">
+</head>
+<body>
+<div class="page" id="page"></div>
+<script src="cal.js"></script>
+<script>
+const statusBar = '<div class="status"><span>9:41</span><span class="ind"><i></i><i></i><i class="b"></i></span></div>'
+const row = (r, opts = {}) => `<div class="pr ${r.unread ? 'unread' : ''}"><div class="tile ${r.unread ? 'dot' : ''}"></div><div class="pt"><div class="p1">${r.t}</div>${r.unread && r.said && !opts.quiet ? `<div class="p2">${r.said}</div>` : ''}<div class="p3"><span class="where">${r.proj} <i>· ${r.host}</i></span>${chip(r.m, r.e)}<span class="age">${opts.age ?? (r.began ? '<span class="began">began</span>' + r.at : r.at)}</span></div></div><span class="chev2">${ICON.right}</span></div>`
+
+function listPhone() {
+  const today = DAY_ROWS.slice(0, 2).map(r => row(r, { age: r === DAY_ROWS[0] ? '41m' : '2h' })).join('')
+  const yest = [{ t: 'Add the jitter bound test', proj: 'acme-api', host: 'studio', m: 'Opus', e: 'xhigh' }, { t: 'What is eating my GPU memory?', proj: 'demo', host: 'workshop', m: 'Sonnet', e: 'high' }].map(r => row(r, { age: '1d' })).join('')
+  const week = [{ t: 'Benchmark the new tokenizer', proj: 'acme-ml', host: 'workshop', m: 'Opus', e: 'high' }].map(r => row(r, { age: '4d' })).join('')
+  const nov = [{ t: 'Pitch deck for the seed round', proj: 'acme-web', host: 'workshop', m: 'Fable', e: 'high' }, { t: 'Refactor the auth middleware', proj: 'acme-api', host: 'studio', m: 'Opus', e: 'xhigh' }].map(r => row(r, { age: '14d' })).join('')
+  return `<div class="phone">${statusBar}
+  <div class="nav"><div class="gl c">${ICON.back}</div><div class="ttl">Chats <span class="chev">${ICON.down}</span></div><div class="gl grp"><span>${ICON.select}</span><span>${ICON.bookmark}</span><span>${ICON.funnel}</span><span>${ICON.compose}</span></div></div>
+  <div class="body">
+    <div class="ph">Today <span class="new">2 new</span><span class="go icon">${ICON.calsm}</span></div><div class="grp2">${today}</div>
+    <div class="ph">Yesterday<span class="go icon">${ICON.calsm}</span></div><div class="grp2">${yest}</div>
+    <div class="ph">Previous 7 days<span class="go icon">${ICON.calsm}</span></div><div class="grp2">${week}</div>
+    <div class="ph">November<span class="go icon">${ICON.calsm}</span></div><div class="grp2">${nov}</div>
+  </div>
+  <div class="foot">${ICON.search} Filter chats — return to search inside</div>
+  </div>`
+}
+
+function monthPhone() {
+  const rows = DAY_ROWS.slice(0, 5).map(r => row(r)).join('')
+  return `<div class="phone">${statusBar}
+  <div class="nav"><div class="gl c">${ICON.back}</div><div class="ttl">Calendar <span class="chev">${ICON.down}</span></div><div class="gl grp"><span>${ICON.select}</span><span>${ICON.funnel}</span></div></div>
+  <div class="body">
+    <div class="seg"><span class="on">Month</span><span>Year</span></div>
+    <div class="mhead"><div class="mtitle">November <span class="y">2026</span><span class="chev">${ICON.down}</span></div><span class="today-btn">Today</span><div class="pager"><span>${ICON.left}</span><span>${ICON.right}</span></div></div>
+    ${weekdayRow()}
+    ${monthGrid(2026, 10, { selected: 23 })}
+    <div class="split"></div>
+    <div class="ph">Monday 23 November <span class="new">2 new</span><span class="go">All of November</span></div>
+    <div class="grp2">${rows}</div>
+  </div>
+  <div class="foot">${ICON.search} Filter chats — return to search inside</div>
+  </div>`
+}
+
+function yearPhone() {
+  const st = yearStats(2026)
+  const best = st.best.date
+  const minis = MONTHS.map((_, m) => miniMonth(2026, m, { short: true, cls: m === 11 ? 'cur' : '' })).join('')
+  return `<div class="phone">${statusBar}
+  <div class="nav"><div class="gl c">${ICON.back}</div><div class="ttl">Calendar <span class="chev">${ICON.down}</span></div><div class="gl grp"><span>${ICON.select}</span><span>${ICON.funnel}</span></div></div>
+  <div class="body">
+    <div class="seg"><span>Month</span><span class="on">Year</span></div>
+    <div class="mhead"><div class="mtitle"><span>2026</span><span class="chev">${ICON.down}</span></div><div class="pager" style="margin-left:auto"><span>${ICON.left}</span><span style="opacity:.3">${ICON.right}</span></div></div>
+    <div class="stats"><b>${st.chats.toLocaleString('en')}</b> chats on <b>${st.days}</b> days · busiest <b>${WEEKDAYS[best.getDay()].slice(0, 3)} ${best.getDate()} ${MONTHS[best.getMonth()].slice(0, 3)}</b> with ${st.best.n} · longest run <b>${st.longest} days</b></div>
+    <div class="year">${minis}</div>
+    <div class="legend">Fewer <i style="background:var(--h0)"></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i> More</div>
+  </div>
+  <div class="foot">${ICON.search} Filter chats — return to search inside</div>
+  </div>`
+}
+
+document.getElementById('page').innerHTML = `
+<div class="fig"><div class="cap">The list says where</div><div class="sub">Every heading that is a time opens the calendar there. The funnel's menu, a row's menu and C open it too.</div>${listPhone()}</div>
+<div class="fig"><div class="cap">Month</div><div class="sub">Tint is how many chats moved that day, against the person's own busy days. Dots: blue unread, amber waiting.</div>${monthPhone()}</div>
+<div class="fig"><div class="cap">Year</div><div class="sub">Twelve months at a glance with the year's facts; a month opens with all of it listed.</div>${yearPhone()}</div>`
+</script>
+</body></html>
