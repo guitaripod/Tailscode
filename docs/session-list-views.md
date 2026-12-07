@@ -48,7 +48,7 @@ Apply after scope and before grouping, on the `SessionRowModel`s the walk alread
 | Platform | Daily path | Deep path | Scope control | Active state |
 |---|---|---|---|---|
 | iOS | Title menu; one funnel in the foot bar when footed, navigation bar otherwise; one tap to Unread | Inset-grouped sheet, medium/large detents | `navigationItem.titleMenuProvider`, disabled in a split column | 44 pt line under search, or the foot button's title on iPhone |
-| Mac | `NSMenuToolbarItem` funnel before `.sidebarTrackingSeparator`; ⌥⌘U | Filter & View sheet on the main window's `SheetView` | `scopeLink` beside search | 24 pt view between search and table |
+| Mac | `SidebarFilterButton` beside the search field and the List/Calendar icons, opening `SidebarFilterPanel` in a popover (the Linux panel's sections, chips and rows); ⌥⌘U | Filter & View sheet on the main window's `SheetView` | `scopeLink` beside search | 24 pt view between search and table |
 | Linux | `GtkMenuButton` beside `searchEntry`; its panel stays open while facets and places are pressed (chips, then views keyed 1-6, then places with projects, then rows); `n w u 0 1-6` inside it; `g u` | the same panel | Banner chip and the panel's Where | One summary tag in `sidebarBanner` |
 
 Do not put the funnel inside a `GtkSearchBar`: it hides its child when search mode is off. Do not use `AdwDialog`: it is not bound in `CGtkShim`, and `Dialogs` is the house modal.
@@ -122,3 +122,7 @@ A press in the panel used to walk all 2,452 chats again and build every row agai
 ### 12-07: model and effort
 
 Every chat on arch's server records both (919 of 919: Opus 469, Sonnet 245, Fable 81; high 292, xhigh 207, ultracode 140), so they are facets of the lens: `ChatListFilter.models` and `.efforts`, filed by `ChatModelFacet` (a model by its family, so `opus`, `opus[1m]` and `claude-opus-4-8` are one Opus; an effort by its level, `default` filed nowhere), read once per row into `SessionRowModel.modelFacet` and `.effortFacet`. Unlike the state facets, which admit a row that is any of them, a model and an effort narrow what the states admitted: Working + Opus + max is the working Opus chats at max. Each is counted in the place with the words typed (`ChatListFacetCounts.models`, `.efforts`; the busiest eight models offered, efforts lowest first) and kept by a saved view. Linux: Model and Effort chip rows in the panel (`lens=model:Opus`, `lens=effort:max`); Mac and iOS: Model and Effort submenus with counts.
+
+### 12-07: the Mac lays the filter out like Linux
+
+The Mac's toolbar funnel and its menu are gone. The sidebar's top row is the search field, a Filter button named after the view or facets on, and List/Calendar as two icons; Month and Year fold away under it while the list shows. The button opens `SidebarFilterPanel` in a transient popover with the Linux panel's order: List | Calendar, the three state chips, Model two to a line, Effort three to a line, Views with keys 1–6, Where with each machine's busiest projects, and the row preset. It stays open while chips and places are pressed and redraws from `FilterPanelReading` after each draw; n, w, u, 0 and 1–6 work inside it. `--open filter-window[:model=Opus,w]` draws it in a window of its own for `--shot`, since a popover is never drawn offscreen.
