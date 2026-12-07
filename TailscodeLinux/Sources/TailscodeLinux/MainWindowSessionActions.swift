@@ -6,15 +6,10 @@ import Foundation
 import TailscodeCore
 
 extension MainWindow {
-    /// The window is kept here as well as by the manager's own registry, so a second ask raises
-    /// the one already open instead of stacking a second copy of a screen full of live probes.
+    /// The machines are a page of Settings, so asking for them opens Settings there.
     func presentServers(expandingEverything: Bool = false) {
-        let manager = servers ?? ServerManager { [weak self] in
-            Task { [weak self] in await self?.refresh() }
-        }
-        servers = manager
-        manager.present(parent: window)
-        if expandingEverything { manager.expandEverything() }
+        presentSettings(page: .servers)
+        if expandingEverything { SettingsServersPage.manager?.expandEverything() }
     }
 
     func presentRename(entry: SessionEntry, backend: any CodingAgentBackend) {

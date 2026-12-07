@@ -413,8 +413,8 @@ extension MainWindow {
                     _ = await self?.refreshUsage()
                 }
             },
-            onOpenServers: { [weak self] in
-                Gtk.onMain { [weak self] in self?.presentServers() }
+            onServersChanged: { [weak self] in
+                Task { [weak self] in await self?.refresh() }
             },
             onOpenUpdates: { [weak self] in
                 Gtk.onMain { [weak self] in self?.presentUpdates() }

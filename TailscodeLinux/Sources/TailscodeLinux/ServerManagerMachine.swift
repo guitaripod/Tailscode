@@ -6,9 +6,11 @@ import Foundation
 import TailscodeCore
 
 extension ServerManager {
-    /// Two rows in a machine's expander, hidden until the machine says it keeps what they open:
+    /// Two rows in a machine's section, hidden until the machine says it keeps what they open:
     /// the agents it runs besides its own, and the schedules it asks on its own.
-    func addMachineRows(to row: UnsafeMutablePointer<GtkWidget>, profile: ConnectionProfile, slots: ServerRow) {
+    func addMachineRows(
+        profile: ConnectionProfile, slots: ServerRow, add: (UnsafeMutablePointer<GtkWidget>) -> Void
+    ) {
         let id = profile.id
         let agents = MachineRows.link(MachineAgentReading.section, subtitle: Localized.text("Asking…")) { [weak self] in
             guard let self else { return }
@@ -18,7 +20,7 @@ extension ServerManager {
         MachineRows.prefix("◆", css: "accent", on: agents)
         gtk_widget_set_visible(agents, 0)
         slots.agents = agents
-        adw_expander_row_add_row(ptr(row), agents)
+        add(agents)
 
         let scheduled = MachineRows.link(ScheduleWords.title, subtitle: Localized.text("Asking…")) {
             mainWindow?.presentScheduled(profileID: id)
@@ -26,7 +28,7 @@ extension ServerManager {
         MachineRows.prefix("◷", css: "accent", on: scheduled)
         gtk_widget_set_visible(scheduled, 0)
         slots.scheduled = scheduled
-        adw_expander_row_add_row(ptr(row), scheduled)
+        add(scheduled)
         checkMachine(profile)
     }
 

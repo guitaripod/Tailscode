@@ -10,7 +10,7 @@ extension ServerManager {
         -> UnsafeMutablePointer<GtkWidget>
     {
         let group = adw_preferences_group_new()!
-        adw_preferences_group_set_title(ptr(group), Localized.text("Configured"))
+        gtk_widget_set_visible(group, 0)
         adw_preferences_page_add(ptr(page), ptr(group))
         return group
     }
@@ -96,8 +96,10 @@ extension ServerManager {
     }
 
     func render(_ profiles: [ConnectionProfile]) {
-        guard let group = configuredGroup else { return }
+        guard let page = host, let group = configuredGroup else { return }
         for row in configuredRows + formerRows { adw_preferences_group_remove(ptr(group), ptr(row)) }
+        for old in serverGroups { adw_preferences_page_remove(ptr(page), ptr(old)) }
+        serverGroups = []
         configuredRows = []
         formerRows = []
         for slots in rows.values { slots.capabilities?.stop() }
@@ -105,25 +107,28 @@ extension ServerManager {
         self.profiles = profiles
 
         let expanding = expandAfterReload
-        expandAfterReload = nil
-        defer {
-            if expandAll { for row in configuredRows where !profiles.isEmpty { adw_expander_row_set_expanded(ptr(row), 1) } }
+        defer { expandAfterReload = nil }
+        if let addGroup { SettingsCollapse.set(addGroup, folded: !profiles.isEmpty && Preferences.isFolded(Self.addFoldKey, byDefault: true), remember: false) }
+
+        for (index, profile) in profiles.enumerated() {
+            let section = makeRow(profile)
+            adw_preferences_page_insert(ptr(page), ptr(section), Int32(index))
+            SettingsCollapse.make(section, key: Self.foldKey(profile.id), foldedByDefault: profiles.count > 1)
+            if expandAll || profile.id == expanding {
+                SettingsCollapse.set(section, folded: false, remember: false)
+            }
+            serverGroups.append(section)
+        }
+
+        for profile in former {
+            let row = makeFormerRow(profile)
+            adw_preferences_group_add(ptr(group), ptr(row))
+            formerRows.append(row)
         }
         adw_preferences_group_set_description(
             ptr(group),
-            profiles.isEmpty
-                ? Localized.text("No machines yet. Add the one running your agent below.")
-                : Localized.text("%@ machines. Open one to check it, update it, or change it.",
-                    "\(profiles.count)"))
-
-        defer {
-            for profile in former {
-                let row = makeFormerRow(profile)
-                adw_preferences_group_add(ptr(group), ptr(row))
-                formerRows.append(row)
-            }
-        }
-        guard !profiles.isEmpty || !former.isEmpty else {
+            profiles.isEmpty ? Localized.text("No machines yet. Add the one running your agent below.") : nil)
+        if profiles.isEmpty && former.isEmpty {
             let row = adw_action_row_new()!
             adw_preferences_row_set_title(ptr(row), Localized.text("Nothing configured"))
             adw_preferences_row_set_use_markup(ptr(row), 0)
@@ -136,15 +141,8 @@ extension ServerManager {
                 })
             adw_preferences_group_add(ptr(group), ptr(row))
             configuredRows.append(row)
-            return
         }
-
-        for profile in profiles {
-            let row = makeRow(profile)
-            if profile.id == expanding { adw_expander_row_set_expanded(ptr(row), 1) }
-            adw_preferences_group_add(ptr(group), ptr(row))
-            configuredRows.append(row)
-        }
+        gtk_widget_set_visible(group, configuredRows.isEmpty && formerRows.isEmpty ? 0 : 1)
         refreshSoftwareCards()
     }
 
@@ -182,16 +180,17 @@ extension ServerManager {
         let slots = ServerRow()
         rows[profile.id] = slots
 
-        let row = adw_expander_row_new()!
-        adw_preferences_row_set_title(ptr(row), profile.name)
-        adw_preferences_row_set_use_markup(ptr(row), 0)
-        adw_expander_row_set_subtitle(
+        let row = adw_preferences_group_new()!
+        adw_preferences_group_set_title(ptr(row), profile.name)
+        adw_preferences_group_set_description(
             ptr(row), "\(ServerLabel.agent(profile.backend)) · \(ServerLabel.address(profile))")
+        let add: (UnsafeMutablePointer<GtkWidget>) -> Void = { adw_preferences_group_add(ptr(row), $0) }
 
+        let header = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
         let glyph = Gtk.label("○", css: "glyph-pending", selectable: false)
         gtk_widget_set_valign(glyph, GTK_ALIGN_CENTER)
         slots.glyph = glyph
-        adw_expander_row_add_prefix(ptr(row), glyph)
+        gtk_box_append(ptr(header), glyph)
 
         let refresh = gtk_button_new_from_icon_name("view-refresh-symbolic")!
         Gtk.addClass(refresh, "flat")
@@ -201,19 +200,20 @@ extension ServerManager {
         Gtk.connect(UnsafeMutableRawPointer(refresh), "clicked") { [weak self] in
             self?.recheck(refreshID)
         }
-        adw_expander_row_add_suffix(ptr(row), refresh)
+        gtk_box_append(ptr(header), refresh)
+        adw_preferences_group_set_header_suffix(ptr(row), header)
 
         let (health, healthActions) = Self.factRow(title: Localized.text("Connection"))
         slots.health = health
         slots.healthActions = healthActions
-        adw_expander_row_add_row(ptr(row), health)
+        add(health)
 
         let capabilities = SetupCapabilitiesRows(
             profileURL: profile.baseURL, profileID: profile.id, parent: { [weak self] in self?.window })
         slots.capabilities = capabilities
-        adw_expander_row_add_row(ptr(row), capabilities.row)
+        add(capabilities.row)
         capabilities.start()
-        addMachineRows(to: row, profile: profile, slots: slots)
+        addMachineRows(profile: profile, slots: slots, add: add)
 
         let isDemo = profile.id.hasPrefix(DemoWorld.profilePrefix)
         let isEnvironment = profile.id == "environment"
@@ -228,7 +228,7 @@ extension ServerManager {
             gtk_list_box_row_set_child(ptr(cardRow), wrapper)
             gtk_list_box_row_set_activatable(ptr(cardRow), 0)
             gtk_list_box_row_set_selectable(ptr(cardRow), 0)
-            adw_expander_row_add_row(ptr(row), cardRow)
+            add(cardRow)
 
             let id = profile.id
             cardView.onAction = { [weak self] action in
@@ -270,14 +270,14 @@ extension ServerManager {
                     UpdatePanel.present(parent: window)
                 }
             }
-            adw_expander_row_add_row(ptr(row), updatesRow)
+            add(updatesRow)
         }
 
         if profile.backend == .claudeCode && !isDemo {
             let (account, accountActions) = Self.factRow(title: Localized.text("Claude account"))
             slots.account = account
             slots.accountActions = accountActions
-            adw_expander_row_add_row(ptr(row), account)
+            add(account)
 
             let permissionsBox = MachinePermissionsBox(local: false)
             slots.permissionsBox = permissionsBox
@@ -293,7 +293,7 @@ extension ServerManager {
             gtk_list_box_row_set_activatable(ptr(permissionsRow), 0)
             gtk_list_box_row_set_selectable(ptr(permissionsRow), 0)
             slots.permissionsWrapper = wrapper
-            adw_expander_row_add_row(ptr(row), permissionsRow)
+            add(permissionsRow)
         }
 
         if profile.backend == .claudeCode {
@@ -312,7 +312,7 @@ extension ServerManager {
             gtk_list_box_row_set_activatable(ptr(coresRow), 0)
             gtk_list_box_row_set_selectable(ptr(coresRow), 0)
             slots.coresWrapper = wrapper
-            adw_expander_row_add_row(ptr(row), coresRow)
+            add(coresRow)
         }
 
         if isDemo || isEnvironment {
@@ -328,8 +328,14 @@ extension ServerManager {
                     : Localized.text(
                         "TAILSCODE_HOST defines this one, so it can't be edited or removed here."))
             adw_action_row_set_subtitle_lines(ptr(note), 0)
-            adw_expander_row_add_row(ptr(row), note)
+            add(note)
         } else {
+            let details = adw_expander_row_new()!
+            adw_preferences_row_set_use_markup(ptr(details), 0)
+            adw_preferences_row_set_title(ptr(details), Localized.text("Connection details"))
+            adw_expander_row_set_subtitle(ptr(details), ServerLabel.address(profile))
+            add(details)
+            if profile.id == expandAfterReload { adw_expander_row_set_expanded(ptr(details), 1) }
             let address = Self.entryRow(title: Localized.text("Address"), tooltip: nil)
             gtk_editable_set_text(op(address), Self.editableAddress(profile))
             adw_entry_row_set_show_apply_button(ptr(address), 1)
@@ -338,7 +344,7 @@ extension ServerManager {
             Gtk.connect(UnsafeMutableRawPointer(address), "apply") { [weak self] in
                 self?.applyAddress(id)
             }
-            adw_expander_row_add_row(ptr(row), address)
+            adw_expander_row_add_row(ptr(details), address)
 
             let name = Self.entryRow(title: Localized.text("Name"), tooltip: nil)
             gtk_editable_set_text(op(name), profile.name)
@@ -347,7 +353,7 @@ extension ServerManager {
             Gtk.connect(UnsafeMutableRawPointer(name), "apply") { [weak self] in
                 self?.applyName(id)
             }
-            adw_expander_row_add_row(ptr(row), name)
+            adw_expander_row_add_row(ptr(details), name)
 
             let password = Self.passwordRow(title: Localized.text("Password"))
             Tip.set(
@@ -360,23 +366,7 @@ extension ServerManager {
             Gtk.connect(UnsafeMutableRawPointer(password), "apply") { [weak self] in
                 self?.applyPassword(id)
             }
-            adw_expander_row_add_row(ptr(row), password)
-        }
-
-        if !isDemo {
-            let restart = adw_action_row_new()!
-            adw_preferences_row_set_use_markup(ptr(restart), 0)
-            adw_preferences_row_set_title(ptr(restart), ServerRestart.title)
-            adw_action_row_set_subtitle(ptr(restart), ServerRestart.detail)
-            adw_action_row_set_subtitle_lines(ptr(restart), 0)
-            let id = profile.id
-            let name = profile.name
-            adw_action_row_add_suffix(
-                ptr(restart),
-                Self.inlineButton(ServerRestart.action, css: []) { [weak self] in
-                    self?.confirmRestart(id: id, name: name)
-                })
-            adw_expander_row_add_row(ptr(row), restart)
+            adw_expander_row_add_row(ptr(details), password)
         }
 
         if !isDemo {
@@ -396,13 +386,29 @@ extension ServerManager {
                     DelegateWindow.present(parent: window, host: delegateHost)
                 }
             }
-            adw_expander_row_add_row(ptr(row), delegateRow)
+            add(delegateRow)
         }
 
         if !isDemo, let previewHost = profile.baseURL.host {
             let previews = PreviewHostRow(host: previewHost)
             slots.previewHost = previews
-            previews.add(to: row)
+            previews.add(to: add)
+        }
+
+        if !isDemo {
+            let restart = adw_action_row_new()!
+            adw_preferences_row_set_use_markup(ptr(restart), 0)
+            adw_preferences_row_set_title(ptr(restart), ServerRestart.title)
+            adw_action_row_set_subtitle(ptr(restart), ServerRestart.detail)
+            adw_action_row_set_subtitle_lines(ptr(restart), 0)
+            let id = profile.id
+            let name = profile.name
+            adw_action_row_add_suffix(
+                ptr(restart),
+                Self.inlineButton(ServerRestart.action, css: []) { [weak self] in
+                    self?.confirmRestart(id: id, name: name)
+                })
+            add(restart)
         }
 
         if !isEnvironment {
@@ -423,7 +429,7 @@ extension ServerManager {
                     [weak self] in
                     self?.confirmRemove(id: id, name: name)
                 })
-            adw_expander_row_add_row(ptr(row), remove)
+            add(remove)
         }
 
         checkHealth(profile)

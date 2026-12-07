@@ -111,7 +111,7 @@ enum SettingsBench {
         guard let window = toplevel(titled: Localized.text("Settings")) else { return "no window" }
         let context = SettingsContext(
             window: Gtk.WeakWidget(window), onLayoutChanged: {}, onShortcutsChanged: {},
-            onShowCheatsheet: {}, onOrbChanged: {}, onUsageKeysChanged: {}, onOpenServers: {},
+            onShowCheatsheet: {}, onOrbChanged: {}, onUsageKeysChanged: {}, onServersChanged: {},
             onOpenUpdates: {}, isPaneShown: { _ in true }, setPaneShown: { _, _ in })
         return SettingsPage.allCases.map { page in
             let began = now()

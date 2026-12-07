@@ -7,6 +7,7 @@ import TailscodeCore
 /// the Mac's toolbar has, in the same order, so a setting is found in the same place on both.
 enum SettingsPage: String, CaseIterable {
     case general
+    case servers
     case appearance
     case conversation
     case notifications
@@ -18,6 +19,7 @@ enum SettingsPage: String, CaseIterable {
     var title: String {
         switch self {
         case .general: return Localized.text("General")
+        case .servers: return Localized.text("Servers")
         case .appearance: return Localized.text("Appearance")
         case .conversation: return Localized.text("Conversation")
         case .notifications: return Localized.text("Notifications")
@@ -31,6 +33,7 @@ enum SettingsPage: String, CaseIterable {
     var icon: String {
         switch self {
         case .general: return AppIcon.general.name
+        case .servers: return AppIcon.server.name
         case .appearance: return AppIcon.appearance.name
         case .conversation: return AppIcon.conversation.name
         case .notifications: return AppIcon.notifications.name
@@ -47,6 +50,7 @@ enum SettingsPage: String, CaseIterable {
     var hue: SettingsHue {
         switch self {
         case .general: return .neutral
+        case .servers: return .info
         case .appearance: return .special
         case .conversation: return .accent
         case .notifications: return .danger
@@ -64,6 +68,7 @@ enum SettingsPage: String, CaseIterable {
         adw_preferences_page_set_name(ptr(page), rawValue)
         switch self {
         case .general: SettingsGeneralPage.fill(page, context)
+        case .servers: SettingsServersPage.fill(page, context)
         case .appearance: SettingsAppearancePage.fill(page, context)
         case .conversation: SettingsConversationPage.fill(page, context)
         case .notifications: SettingsNotificationsPage.fill(page, context)
@@ -86,7 +91,7 @@ final class SettingsContext: @unchecked Sendable {
     let onShowCheatsheet: @Sendable () -> Void
     let onOrbChanged: @Sendable () -> Void
     let onUsageKeysChanged: @Sendable () -> Void
-    let onOpenServers: @Sendable () -> Void
+    let onServersChanged: @Sendable () -> Void
     let onOpenUpdates: @Sendable () -> Void
     let isPaneShown: @Sendable (Pane) -> Bool
     let setPaneShown: @Sendable (Pane, Bool) -> Void
@@ -107,7 +112,7 @@ final class SettingsContext: @unchecked Sendable {
         onShowCheatsheet: @escaping @Sendable () -> Void,
         onOrbChanged: @escaping @Sendable () -> Void,
         onUsageKeysChanged: @escaping @Sendable () -> Void,
-        onOpenServers: @escaping @Sendable () -> Void,
+        onServersChanged: @escaping @Sendable () -> Void,
         onOpenUpdates: @escaping @Sendable () -> Void,
         isPaneShown: @escaping @Sendable (Pane) -> Bool,
         setPaneShown: @escaping @Sendable (Pane, Bool) -> Void
@@ -118,14 +123,14 @@ final class SettingsContext: @unchecked Sendable {
         self.onShowCheatsheet = onShowCheatsheet
         self.onOrbChanged = onOrbChanged
         self.onUsageKeysChanged = onUsageKeysChanged
-        self.onOpenServers = onOpenServers
+        self.onServersChanged = onServersChanged
         self.onOpenUpdates = onOpenUpdates
         self.isPaneShown = isPaneShown
         self.setPaneShown = setPaneShown
     }
 }
 
-/// The settings window: a sidebar of the eight pages, each known by its tile, the page beside it,
+/// The settings window: a sidebar of the nine pages, each known by its tile, the page beside it,
 /// and a search across every row of every page, every control applying live, because the only
 /// honest way to pick a size or a theme is to watch it change. There is one: asking for Settings
 /// while it is open raises it, on the page asked for.
@@ -139,7 +144,7 @@ enum SettingsWindow {
         onShowCheatsheet: @escaping @Sendable () -> Void,
         onOrbChanged: @escaping @Sendable () -> Void,
         onUsageKeysChanged: @escaping @Sendable () -> Void,
-        onOpenServers: @escaping @Sendable () -> Void,
+        onServersChanged: @escaping @Sendable () -> Void,
         onOpenUpdates: @escaping @Sendable () -> Void,
         isPaneShown: @escaping @Sendable (SettingsContext.Pane) -> Bool,
         setPaneShown: @escaping @Sendable (SettingsContext.Pane, Bool) -> Void
@@ -162,7 +167,7 @@ enum SettingsWindow {
             window: Gtk.WeakWidget(window),
             onLayoutChanged: onLayoutChanged, onShortcutsChanged: onShortcutsChanged,
             onShowCheatsheet: onShowCheatsheet, onOrbChanged: onOrbChanged,
-            onUsageKeysChanged: onUsageKeysChanged, onOpenServers: onOpenServers,
+            onUsageKeysChanged: onUsageKeysChanged, onServersChanged: onServersChanged,
             onOpenUpdates: onOpenUpdates, isPaneShown: isPaneShown, setPaneShown: setPaneShown)
         let shell = SettingsShell(context: context, page: requested ?? remembered)
         rememberOnClose(window, shell: shell)

@@ -357,4 +357,13 @@ enum Preferences {
         }
         adw_style_manager_set_color_scheme(manager, scheme)
     }
+
+    /// Whether a Settings section was left folded, keyed by its page and title.
+    static func isFolded(_ section: String, byDefault: Bool) -> Bool {
+        defaults.object(forKey: "tailscode.settings.folded.\(section)") as? Bool ?? byDefault
+    }
+
+    static func setFolded(_ section: String, _ folded: Bool) {
+        write(folded, forKey: "tailscode.settings.folded.\(section)")
+    }
 }

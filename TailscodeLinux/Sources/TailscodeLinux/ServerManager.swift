@@ -5,15 +5,14 @@ import CodingAgentKitApple
 import Foundation
 import TailscodeCore
 
-/// The servers this machine knows, editable in place, in the desktop's own furniture: a
-/// preferences window whose configured group holds one expander per machine — what it is, whether
-/// it is answering, which software it runs, which account its Claude is signed into, and the three
-/// fields that define it, all editable without removing and re-adding the row.
+/// The servers this machine knows, editable in place, as the Servers page of Settings: one section
+/// per machine, folding to its name like every other section there — what it is, whether it is
+/// answering, which software it runs, which account its Claude is signed into, its cores, and the
+/// three fields that define it, all editable without removing and re-adding the machine.
 ///
-/// A window presented from a local variable is a window whose buttons do nothing: GTK owns the
-/// widgets, nothing owns the Swift object behind them, and every `[weak self]` handler wakes up
-/// holding nil. This one holds itself for exactly as long as its window is open, and lets go on
-/// `close-request`.
+/// A page built from a local variable is a page whose buttons do nothing: GTK owns the widgets,
+/// nothing owns the Swift object behind them, and every `[weak self]` handler wakes up holding nil.
+/// This one holds itself for exactly as long as its page exists, and lets go when it is destroyed.
 ///
 /// Adding a server probes it before saving — a typo fails here, named, rather than becoming a row
 /// that never loads — and the failure is the shared `ConnectDiagnosis`, so the address that didn't
@@ -22,7 +21,10 @@ import TailscodeCore
 final class ServerManager: @unchecked Sendable {
     let onChanged: @Sendable () -> Void
     var token: UInt = 0
-    var window: UnsafeMutablePointer<GtkWidget>?
+    /// The Settings page the servers are drawn on; nil once it is gone.
+    var host: UnsafeMutablePointer<GtkWidget>?
+    var onToast: (@Sendable (String) -> Void)?
+    var serverGroups: [UnsafeMutablePointer<GtkWidget>] = []
     var configuredGroup: UnsafeMutablePointer<GtkWidget>?
     var addGroup: UnsafeMutablePointer<GtkWidget>?
     var configuredRows: [UnsafeMutablePointer<GtkWidget>] = []
@@ -48,42 +50,39 @@ final class ServerManager: @unchecked Sendable {
         self.onChanged = onChanged
     }
 
-    func present(parent: UnsafeMutablePointer<GtkWidget>?) {
-        if let window {
-            gtk_window_present(ptr(window))
-            return
-        }
-        let window = adw_preferences_window_new()!
-        gtk_window_set_title(ptr(window), Localized.text("Servers"))
-        gtk_window_set_default_size(ptr(window), 640, 780)
-        gtk_window_set_modal(ptr(window), 0)
-        if let parent, let root = gtk_widget_get_root(parent) {
-            gtk_window_set_transient_for(ptr(window), ptr(UnsafeMutableRawPointer(root)))
-        }
-        self.window = window
+    /// The window the page sits in, for the dialogs a row opens over it.
+    var window: UnsafeMutablePointer<GtkWidget>? {
+        guard let host, let root = gtk_widget_get_root(host) else { return nil }
+        return ptr(UnsafeMutableRawPointer(root))
+    }
 
-        let page = adw_preferences_page_new()!
-        adw_preferences_window_add(ptr(window), ptr(page))
+    /// Draws the servers onto `page` and keeps itself alive until the page is destroyed.
+    func build(on page: UnsafeMutablePointer<GtkWidget>) {
+        host = page
         configuredGroup = makeConfiguredGroup(on: page)
         addGroup = makeAddGroup(on: page)
+        if let addGroup { SettingsCollapse.make(addGroup, key: Self.addFoldKey, foldedByDefault: true) }
 
         token = Self.hold(self)
         let token = self.token
-        Gtk.observe(UnsafeMutableRawPointer(window), "close-request") { Self.release(token) }
+        Gtk.connect(UnsafeMutableRawPointer(page), "destroy") { Self.release(token) }
         observeUpdates()
 
         reload()
         readTailnetAddress()
-        gtk_window_present(ptr(window))
     }
+
+    static let addFoldKey = "servers.add"
+
+    static func foldKey(_ profileID: String) -> String { "servers.\(profileID)" }
 
     /// Every answer any machine gives redraws that machine's own embedded card in place — the
     /// same ledger the Software window renders from, so the two can never disagree about what a
     /// reading means while both happen to be open at once.
-    /// Opens every server's expander, for a harness that has to look inside them all.
+    /// Opens every server's section, for a harness that has to look inside them all.
     func expandEverything() {
         expandAll = true
-        for row in configuredRows where !profiles.isEmpty { adw_expander_row_set_expanded(ptr(row), 1) }
+        for group in serverGroups { SettingsCollapse.set(group, folded: false, remember: false) }
     }
 
     func observeUpdates() {
@@ -98,7 +97,7 @@ final class ServerManager: @unchecked Sendable {
     }
 
     func refreshSoftwareCards() {
-        guard window != nil else { return }
+        guard host != nil else { return }
         let rollup = UpdateLedger.rollup()
         let snapshot = UpdateWatch.driver.snapshot
         for profile in profiles {
@@ -220,8 +219,7 @@ final class ServerManager: @unchecked Sendable {
     }
 
     func toast(_ text: String) {
-        guard let window, let toast = adw_toast_new(text) else { return }
-        adw_preferences_window_add_toast(ptr(window), toast)
+        onToast?(text)
     }
 
     final class Registry: @unchecked Sendable {
@@ -243,13 +241,13 @@ final class ServerManager: @unchecked Sendable {
         registry.managers[token] = nil
     }
 
-    /// Every pointer here belongs to a window GTK has destroyed. The manager itself may outlive it
-    /// — the app holds one so a second ask raises rather than rebuilds — and a probe still in
-    /// flight will come back to write into a row. Nothing may be touched again, and a reopened
-    /// window must build a fresh set rather than take back the group it used to remove rows from.
+    /// Every pointer here belongs to a page GTK has destroyed, and a probe still in flight will
+    /// come back to write into a row. Nothing may be touched again, and a reopened
+    /// page must build a fresh set rather than take back the group it used to remove rows from.
     func forgetWidgets() {
         for slots in rows.values { slots.capabilities?.stop() }
-        window = nil
+        host = nil
+        serverGroups = []
         configuredGroup = nil
         addGroup = nil
         configuredRows = []
@@ -266,7 +264,7 @@ final class ServerManager: @unchecked Sendable {
     }
 }
 
-/// The widgets one configured server's expander owns, so a probe that finishes a second later can
+/// The widgets one configured server's section owns, so a probe that finishes a second later can
 /// write into exactly its own row rather than rebuilding the list under whoever is reading it.
 final class ServerRow {
     var glyph: UnsafeMutablePointer<GtkWidget>?

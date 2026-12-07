@@ -26,7 +26,7 @@ enum SettingsSearch {
         var found: [SettingsFinding] = []
         var pending: [(UnsafeMutablePointer<GtkWidget>, String)] = [(root, "")]
         while let (widget, group) = pending.popLast() {
-            guard gtk_widget_get_visible(widget) != 0 else { continue }
+            guard gtk_widget_get_visible(widget) != 0 || SettingsCollapse.isFolded(widget) else { continue }
             var inside = group
             if isA(widget, adw_preferences_group_get_type()) {
                 inside = adw_preferences_group_get_title(ptr(widget)).map { String(cString: $0) } ?? ""

@@ -41,9 +41,9 @@ final class PreviewHostRow: @unchecked Sendable {
         task?.cancel()
     }
 
-    func add(to expander: UnsafeMutablePointer<GtkWidget>) {
-        adw_expander_row_add_row(ptr(expander), row)
-        adw_expander_row_add_row(ptr(expander), passwordRow)
+    func add(to add: (UnsafeMutablePointer<GtkWidget>) -> Void) {
+        add(row)
+        add(passwordRow)
     }
 
     var isShown: Bool { gtk_widget_get_visible(row) != 0 }

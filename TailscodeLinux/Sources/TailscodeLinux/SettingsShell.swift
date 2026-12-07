@@ -152,6 +152,7 @@ final class SettingsShell: @unchecked Sendable {
     func pageWidget(_ page: SettingsPage) -> UnsafeMutablePointer<GtkWidget> {
         if let widget = built[page] { return widget }
         let widget = page.build(context)
+        SettingsCollapse.makeAll(in: widget, prefix: page.rawValue)
         Gtk.addClass(widget, page.hue.cssClass)
         gtk_stack_add_named(op(UnsafeMutableRawPointer(stack)), widget, page.rawValue)
         built[page] = widget
@@ -178,12 +179,14 @@ final class SettingsShell: @unchecked Sendable {
     }
 
     /// Opens the page a found row is on and brings the row to the eye: scrolled to, focused, and
-    /// lit for a moment so it is the first thing seen. A row inside a closed expander opens it.
+    /// lit for a moment so it is the first thing seen. A row inside a closed expander or a folded
+    /// section opens it.
     func reveal(_ finding: SettingsFinding) {
         show(finding.page)
         guard let widget = built[finding.page],
             SettingsSearch.rows(of: finding.page, in: widget).contains(where: { $0.row == finding.row })
         else { return }
+        SettingsCollapse.unfold(around: finding.row)
         var ancestor = gtk_widget_get_parent(finding.row)
         while let current = ancestor, current != widget {
             if SettingsSearch.isA(current, adw_expander_row_get_type()) {

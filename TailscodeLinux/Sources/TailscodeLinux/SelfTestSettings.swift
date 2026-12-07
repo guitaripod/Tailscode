@@ -4,7 +4,7 @@ import Foundation
 import TailscodeCore
 
 extension SelfTest {
-    /// Settings is eight pages the shell builds from one table: each must come out as a page that
+    /// Settings is nine pages the shell builds from one table: each must come out as a page that
     /// answers to its own name (the one `adw_preferences_window_set_visible_page_name` looks for),
     /// the shell must remember the page it was left on, and the theme cards must name the theme
     /// they show as chosen.
@@ -20,9 +20,9 @@ extension SelfTest {
         defer { gtk_window_destroy(ptr(host)) }
         let context = SettingsContext(
             window: Gtk.WeakWidget(host), onLayoutChanged: {}, onShortcutsChanged: {},
-            onShowCheatsheet: {}, onOrbChanged: {}, onUsageKeysChanged: {}, onOpenServers: {},
+            onShowCheatsheet: {}, onOrbChanged: {}, onUsageKeysChanged: {}, onServersChanged: {},
             onOpenUpdates: {}, isPaneShown: { _ in true }, setPaneShown: { _, _ in })
-        try expect(SettingsPage.allCases.count == 8, "the same eight pages the Mac has")
+        try expect(SettingsPage.allCases.count == 9, "the same nine pages the Mac has")
         for page in SettingsPage.allCases {
             let built = page.build(context)
             let name = adw_preferences_page_get_name(ptr(built)).map { String(cString: $0) }
@@ -106,13 +106,29 @@ extension SelfTest {
         let nothing = shell.search("zzqx no such setting")
         try expect(nothing.isEmpty, "a search that matches nothing finds nothing")
         if let vim = found.first(where: { $0.page == .conversation }) {
+            let section = enclosingGroup(of: vim.row)
+            try expect(section.flatMap(SettingsCollapse.folded) != nil, "every titled section of a page can fold")
+            if let section { SettingsCollapse.set(section, folded: true, remember: false) }
+            try expect(
+                shell.search("vim mode").contains { $0.row == vim.row },
+                "a row in a folded section still answers a search")
             shell.reveal(vim)
+            try expect(section.flatMap(SettingsCollapse.folded) == false, "revealing a row opens the section it is folded in")
             try expect(
                 shell.current == .conversation && shell.visibleChildName == "conversation",
                 "a result leads to the page its row is on")
             try expect(shell.search("").isEmpty && shell.visibleChildName == "conversation", "clearing the search goes back to the page")
         }
         return checks
+    }
+
+    static func enclosingGroup(of row: UnsafeMutablePointer<GtkWidget>) -> UnsafeMutablePointer<GtkWidget>? {
+        var ancestor = gtk_widget_get_parent(row)
+        while let current = ancestor {
+            if SettingsSearch.isA(current, adw_preferences_group_get_type()) { return current }
+            ancestor = gtk_widget_get_parent(current)
+        }
+        return nil
     }
 
     static func firstTile(in root: UnsafeMutablePointer<GtkWidget>) -> UnsafeMutablePointer<GtkWidget>? {

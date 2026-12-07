@@ -130,7 +130,6 @@ final class MainWindow: @unchecked Sendable {
     var welcomeFixture: FirstRunState?
     var readingTailscaleForWelcome = false
     var mintingPanes: Set<PaneID> = []
-    var servers: ServerManager?
     /// Sessions whose delete is confirmed but not yet acknowledged by the server. Every listing
     /// keeps reporting the session until the delete lands, and each report would resurrect the
     /// row; the tombstone outlives them all. Keyed on `(profileID, sessionID)` like every store
