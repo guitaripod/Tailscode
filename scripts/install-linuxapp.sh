@@ -117,6 +117,21 @@ done
 # against the binary actually running — hence the size and mtime, read after the install.
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/tailscode"
 SRC=$(cd .. && pwd)
+
+# The checkout the stamp names, which the app later pulls and rebuilds. A linked worktree is a
+# side tree made for one job and removed after it, often detached and never tracking an upstream,
+# so a build from one names the main checkout that shares its objects instead.
+home_checkout() {
+    local common own
+    common=$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || { echo "$1"; return; }
+    own=$(git -C "$1" rev-parse --absolute-git-dir 2>/dev/null)
+    if [ "$common" != "$own" ] && [ "$(basename "$common")" = ".git" ] && [ -d "$common" ]; then
+        dirname "$common"
+    else
+        echo "$1"
+    fi
+}
+HOME_SRC=$(home_checkout "$SRC")
 mkdir -p "$STATE_DIR"
 BIN="$BIN_DIR/tailscode"
 DIRTY=false
@@ -126,11 +141,11 @@ printf '{"schema":1,"component":"tailscode-linux","installedAt":"%s","installedB
     "$BIN" \
     "$(stat -c %s "$BIN")" \
     "$(date -u -r "$BIN" +%Y-%m-%dT%H:%M:%SZ)" \
-    "$SRC" \
+    "$HOME_SRC" \
     "$(git -C "$SRC" describe --tags --always --dirty 2>/dev/null)" \
     "$(git -C "$SRC" rev-parse HEAD 2>/dev/null)" \
-    "$(git -C "$SRC" rev-parse --abbrev-ref HEAD 2>/dev/null)" \
-    "$(git -C "$SRC" rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null)" \
+    "$(git -C "$HOME_SRC" rev-parse --abbrev-ref HEAD 2>/dev/null)" \
+    "$(git -C "$HOME_SRC" rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null)" \
     "$DIRTY" \
     "$("$BIN" --version 2>/dev/null | awk '{print $NF}')" \
     > "$STATE_DIR/install.json"
