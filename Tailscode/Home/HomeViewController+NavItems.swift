@@ -1,5 +1,6 @@
 import TailscodeCore
 import CodingAgentKitApple
+import MidgarUI
 import UIKit
 
 extension HomeViewController {
@@ -32,8 +33,9 @@ extension HomeViewController {
     /// items rebuilds its buttons all the same, which is a frame spent on nothing for every one of
     /// them, behind whatever sheet is up.
     private func show(_ items: [UIBarButtonItem]) {
-        guard (navigationItem.leftBarButtonItems ?? []) != items else { return }
-        navigationItem.leftBarButtonItems = items
+        let own = (navigationItem.leftBarButtonItems ?? []).filter { $0.accessibilityIdentifier != MidgarSidebar.buttonIdentifier }
+        if own != items { navigationItem.leftBarButtonItems = items }
+        phoneSidebar?.sidebar.offerButton(on: self)
     }
 
     /// The marketing set is shot in the demo world, and a badge that honestly brands every

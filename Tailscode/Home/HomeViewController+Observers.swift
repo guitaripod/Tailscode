@@ -231,7 +231,8 @@ extension HomeViewController {
 
     /// The card's own button: a copy that can still start its Pro week starts it here, on the person's press, and the
     /// invitation is answered; any other copy opens the Pro sheet.
-    func acceptProInvitation(noteAlone: Bool) {
+    /// - Parameter placement: where the Pro sheet counts itself opened from, when the week cannot be started.
+    func acceptProInvitation(noteAlone: Bool, placement: MidgarSignal.Placement = .entry) {
         ProPriceNote.dismiss()
         if noteAlone {
             Theme.Haptics.tap()
@@ -245,7 +246,7 @@ extension HomeViewController {
             return
         }
         Theme.Haptics.tap()
-        ProUpgradeViewController.present(from: self, placement: .entry)
+        ProUpgradeViewController.present(from: self, placement: placement)
     }
 
     func declineProInvitation(noteAlone: Bool) {

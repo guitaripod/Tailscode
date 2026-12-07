@@ -1,0 +1,280 @@
+import CodingAgentKit
+import MidgarUI
+import TailscodeCore
+import UIKit
+
+/// The iPhone's sidebar over Home: the chat last touched, every place the iPad's sidebar lists from the same outline,
+/// and, while this copy has no Pro, Pro or its free week. A swipe from the leading edge or Home's bar button opens it;
+/// a window wide enough for the workspace's own columns has those instead.
+@MainActor
+final class PhoneSidebar: NSObject {
+    enum Identifier {
+        static let lead = "lead"
+        static let offer = "card.pro"
+        static let cards = "cards"
+    }
+
+    /// Everything the drawer is made from.
+    struct Facts {
+        var digest = ChatListDigest()
+        var latest: SessionEntry?
+        var machine: String?
+        var address: String?
+        var version = ""
+    }
+
+    /// The engine, for the calls the workspace and Home make as the window changes: the bar button and leaving.
+    let sidebar: MidgarSidebar
+    private weak var workspace: WorkspaceSplitViewController?
+    private var listed: MidgarSidebarContent?
+    private var outline: [String: SidebarOutline.Item] = [:]
+    private var isStale = true
+    private var pending: Task<Void, Never>?
+    /// How long the listing holds still before the drawer reads it again: a finished turn moves it three or four times
+    /// in a row.
+    private static let settle = Duration.milliseconds(800)
+    private static let ages = RelativeDateTimeFormatter()
+
+    init(workspace: WorkspaceSplitViewController) {
+        self.workspace = workspace
+        sidebar = MidgarSidebar(host: workspace, configuration: MidgarSidebarConfiguration(isStaged: { PhoneSidebar.isStaged }))
+        super.init()
+        sidebar.delegate = self
+    }
+
+    /// Starts listening for the swipe, and follows the theme and everything the outline reads.
+    func install() {
+        sidebar.install()
+        MidgarTheme.install(Theme.midgar)
+        workspace?.registerForTraitChanges([ThemeIdentityTrait.self]) { (_: WorkspaceSplitViewController, _: UITraitCollection) in
+            MidgarTheme.install(Theme.midgar)
+        }
+        for name: Notification.Name in [
+            ProAccess.didChange, ProInvitation.didChange, MasterDesk.didChange, SavedChatStore.didChange,
+            SessionPinStore.didChange, ImageGenStore.didChange, ImageStudio.didChange,
+        ] {
+            NotificationCenter.default.addObserver(self, selector: #selector(listingChanged), name: name, object: nil)
+        }
+    }
+
+    /// Home's board or a store moved. The drawer reads the listing again once it has held still and no finger is on
+    /// Home, so no frame of a scroll, a swipe or a landing pays for it, and shows it when what it lists changed.
+    @objc func listingChanged() {
+        guard sidebar.isAvailable else { return }
+        isStale = true
+        guard pending == nil else { return }
+        pending = Task { [weak self] in
+            try? await Task.sleep(for: Self.settle)
+            self?.readWhenStill()
+        }
+    }
+
+    /// The window changed width: a drawer it now has lists what it missed while the window had columns.
+    func widthChanged() {
+        sidebar.widthChanged()
+        listingChanged()
+    }
+
+    private func readWhenStill() {
+        pending = nil
+        guard isStale, sidebar.isAvailable else { return }
+        if workspace?.home.isUnderFinger == true { return listingChanged() }
+        let shown = listed
+        if read() != shown { sidebar.reload() }
+    }
+
+    /// What the drawer lists now, kept for every later ask until the listing moves again.
+    private func read() -> MidgarSidebarContent {
+        let facts = facts ?? Facts()
+        let items = SidebarOutline.sections(SidebarReading(digest: facts.digest, place: .home)).flatMap(\.1)
+        outline = Dictionary(items.map { (SidebarOutline.id($0), $0) }) { first, _ in first }
+        let content = Self.content(facts)
+        listed = content
+        isStale = false
+        return content
+    }
+
+    /// A launch that drives itself, a tour, a bench or a screenshot, never spends the first look.
+    nonisolated static var isStaged: Bool {
+        let process = ProcessInfo.processInfo
+        return process.environment.keys.contains { $0.hasPrefix("TAILSCODE_") } || process.arguments.contains("--demo")
+    }
+
+    private var facts: Facts? {
+        guard let home = workspace?.home else { return nil }
+        let servers = home.viewModel.servers
+        let target = AppPreferences.lastComposeTarget?.profileID
+        let machine = servers.first { $0.id == target } ?? servers.first
+        return Facts(
+            digest: ChatListDigest(listing: home.viewModel, isLive: home.isLive), latest: home.viewModel.entries.first,
+            machine: machine?.name, address: machine?.baseURL.host,
+            version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+    }
+
+    static func content(_ facts: Facts) -> MidgarSidebarContent {
+        let digest = facts.digest
+        let outline = SidebarOutline.sections(SidebarReading(digest: digest, place: .home))
+        var sections: [MidgarSidebarSection] = []
+        if let latest = facts.latest {
+            sections.append(MidgarSidebarSection(id: Identifier.lead, items: [MidgarSidebarItem(id: Identifier.lead, kind: .lead(lead(latest)))]))
+        }
+        if let offer = offer() {
+            sections.append(MidgarSidebarSection(id: Identifier.cards, items: [MidgarSidebarItem(id: Identifier.offer, kind: .offer(offer))]))
+        }
+        for (section, items) in outline {
+            let title = SidebarOutline.title(of: section)
+            sections.append(MidgarSidebarSection(
+                id: SidebarOutline.id(.header(section)), title: title.isEmpty ? nil : title,
+                items: items.compactMap { row($0, digest: digest) }))
+        }
+        return MidgarSidebarContent(header: header(facts), sections: sections, footer: footer(facts.version))
+    }
+
+    /// The ids the drawer lists from the outline, in order: what a test holds to the iPad sidebar's `listedIDs`.
+    static func listedIDs(_ facts: Facts) -> [String] {
+        let cards: Set<String> = [Identifier.lead, Identifier.cards]
+        return content(facts).sections.filter { !cards.contains($0.id) }.flatMap(\.items).map(\.id)
+    }
+
+    private static func row(_ item: SidebarOutline.Item, digest: ChatListDigest) -> MidgarSidebarItem? {
+        let id = SidebarOutline.id(item)
+        switch item {
+        case .header: return nil
+        case .place(let place):
+            return .row(id, title: SidebarOutline.title(of: place), symbol: SidebarOutline.symbol(of: place))
+        case .scope(let scope):
+            let title = SidebarOutline.title(of: scope, in: digest)
+            let badge = SidebarOutline.count(of: scope, in: digest)?.nonZero
+            let unreachable = digest.servers.contains { scope == .server($0.id) && $0.unreachable }
+            return .row(
+                id, title: title, symbol: SidebarOutline.symbol(of: scope, in: digest), badge: badge,
+                spokenLabel: unreachable ? "\(title), \(String(localized: "Server unreachable"))" : nil)
+        case .pinned(let key):
+            guard let pinned = digest.pinned.first(where: { $0.key == key }) else { return nil }
+            return .row(id, title: SessionListViewController.displayTitle(pinned.title), symbol: pinned.backend.symbolName)
+        case .master(let master):
+            guard let row = MasterDesk.shared.board.rows.first(where: { $0.id == master }) else { return nil }
+            return .row(id, title: row.master.name, symbol: MasterStyle.symbol, badge: MasterReading.badge(row.master)?.nonZero,
+                        spokenLabel: "\(row.master.name), \(MasterReading.state(row.master).text)")
+        case .newMaster:
+            return .row(id, title: MasterWords.newMaster, symbol: "plus")
+        }
+    }
+
+    private static func lead(_ entry: SessionEntry) -> MidgarSidebarLead {
+        let when = ages.localizedString(for: entry.session.updatedAt, relativeTo: Date())
+        return MidgarSidebarLead(
+            action: String(localized: "Resume"), actionSymbol: "arrow.uturn.backward",
+            title: SessionListViewController.displayTitle(entry.session.title), detail: "\(entry.profileName) · \(when)",
+            shape: .square, placeholderSymbol: entry.backendType.symbolName)
+    }
+
+    /// Pro's free week while it can be started, Pro itself after it, and nothing for a copy that has Pro or sells none.
+    private static func offer() -> MidgarSidebarOffer? {
+        let access = ProAccess.shared
+        guard access.sellsPro, !access.hasProAccess else { return nil }
+        if access.canStartProWeek {
+            return MidgarSidebarOffer(symbol: "sparkles", title: ProWeek.offerTitle, body: ProWeek.offerBody, action: ProWeek.startTitle)
+        }
+        return MidgarSidebarOffer(symbol: "sparkles", title: ProOffer.headline, body: ProInvitation.body(.pro), action: String(localized: "Unlock Pro"))
+    }
+
+    /// The machine new chats go to, over the plan, or over its address while this copy has no plan to name.
+    private static func header(_ facts: Facts) -> MidgarSidebarHeader {
+        let access = ProAccess.shared
+        let plan: String? = access.isPro ? ProOffer.title : access.proWeekEndsAt.map { ProWeek.runningLine(endsAt: $0) }
+        return MidgarSidebarHeader(
+            name: facts.machine ?? "Tailscode", subtitle: plan ?? facts.address ?? "", spokenLabel: String(localized: "Settings"))
+    }
+
+    private static func footer(_ version: String) -> MidgarSidebarFooter {
+        MidgarSidebarFooter(
+            text: "Tailscode \(version)", symbol: "arrow.down.circle", spokenLabel: String(localized: "Software Updates"))
+    }
+}
+
+extension PhoneSidebar: MidgarSidebarDelegate {
+    func sidebarContent(_ sidebar: MidgarSidebar) -> MidgarSidebarContent {
+        listed ?? read()
+    }
+
+    func sidebarStandingItem(_ sidebar: MidgarSidebar) -> String? {
+        SidebarOutline.id(.place(.home))
+    }
+
+    /// Home, as the root of the phone's one stack, at rest and with nothing over it.
+    func sidebarFront(_ sidebar: MidgarSidebar) -> UIViewController? {
+        guard let workspace, !workspace.isShowingColumns, workspace.presentedViewController == nil,
+            let stack = workspace.home.navigationController, stack.viewControllers.count == 1,
+            stack.topViewController === workspace.home, stack.transitionCoordinator == nil
+        else { return nil }
+        return workspace.home
+    }
+
+    func sidebar(_ sidebar: MidgarSidebar, didSelect item: MidgarSidebarItem) { go(to: item.id) }
+
+    func sidebar(_ sidebar: MidgarSidebar, didSelectLocked item: MidgarSidebarItem) { go(to: item.id) }
+
+    func sidebarDidSelectHeader(_ sidebar: MidgarSidebar) { workspace?.openSettings() }
+
+    func sidebarDidSelectFooter(_ sidebar: MidgarSidebar) {
+        guard let home = workspace?.home else { return }
+        UpdateCenterViewController.present(from: home)
+    }
+
+    func sidebarYieldsToSystem(_ sidebar: MidgarSidebar) -> Bool {
+        workspace?.isShowingColumns ?? true
+    }
+
+    private func go(to id: String) {
+        guard let workspace else { return }
+        let home = workspace.home
+        if id == Identifier.lead, let latest = home.viewModel.entries.first {
+            _ = home.openChat(for: latest)
+        } else if id == Identifier.offer {
+            home.acceptProInvitation(noteAlone: false, placement: .sidebar)
+        } else if let item = outline[id] {
+            open(item, from: home)
+        }
+    }
+
+    private func open(_ item: SidebarOutline.Item, from home: HomeViewController) {
+        let stack = home.navigationController
+        switch item {
+        case .header, .place(.home): return
+        case .place(.agents): AgentsPresenter.present(from: home)
+        case .place(.usage): home.pushUsage()
+        case .place(.schedules): stack?.pushViewController(SchedulesViewController(), animated: true)
+        case .place(.masters): stack?.pushViewController(MastersViewController(), animated: true)
+        case .place(.delegate):
+            let middle = CGRect(origin: CGPoint(x: home.view.bounds.midX, y: home.view.bounds.midY), size: .zero)
+            SidebarOutline.openDelegate(from: home, anchor: home.view, rect: middle) { [weak home] profile in
+                if let home { DelegateGate.open(from: home, profile: profile) }
+            }
+        case .place(.video): home.presentVideo()
+        case .place(.images): home.presentImage()
+        case .scope(.all): home.pushChats()
+        case .scope(.live):
+            let list = SessionListViewController()
+            list.listFilter = .live
+            stack?.pushViewController(list, animated: true)
+        case .scope(.saved): home.pushSaved()
+        case .scope(.archived): stack?.pushViewController(ArchivedChatsViewController(), animated: true)
+        case .scope(.server(let id)): home.openServer(withID: id)
+        case .pinned(let key):
+            guard let entry = home.viewModel.entries.first(where: { ChatSelection.key($0) == key }) else { return }
+            SessionSeenStore.markSeen(entry.session.id)
+            _ = home.openChat(for: entry)
+        case .master(let id):
+            guard let row = MasterDesk.shared.board.rows.first(where: { $0.id == id }) else { return }
+            home.openMaster(row)
+        case .newMaster: MasterRouter.newMaster(from: home)
+        }
+    }
+
+}
+
+extension Int {
+    /// The count as a badge, or nil for none.
+    fileprivate var nonZero: String? { self > 0 ? "\(self)" : nil }
+}

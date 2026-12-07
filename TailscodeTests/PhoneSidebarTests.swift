@@ -1,0 +1,101 @@
+import CodingAgentKit
+import CodingAgentKitApple
+import Foundation
+import Testing
+import TailscodeCore
+import UIKit
+
+@testable import Tailscode
+
+/// The iPhone's drawer and the iPad's sidebar read one outline, so whatever the iPad lists the phone lists too, in the
+/// same order, from a listing with every kind of row down to an empty one.
+@MainActor
+struct PhoneSidebarTests {
+    private static var full: ChatListDigest {
+        ChatListDigest(
+            servers: [
+                ChatListDigest.Server(id: "arch", name: "Arch", backend: .openCode, live: 2, unreachable: false),
+                ChatListDigest.Server(id: "mac", name: "Mac", backend: .claudeCode, live: 0, unreachable: true),
+            ],
+            live: 2, archived: 3,
+            pinned: [
+                ChatListDigest.Pinned(key: "arch/one", title: "Fix the build", backend: .openCode, activity: nil, unread: true),
+                ChatListDigest.Pinned(key: "mac/two", title: "Ship it", backend: .claudeCode, activity: nil, unread: false),
+            ])
+    }
+
+    private func iPadListing(_ digest: ChatListDigest) -> [String] {
+        let sidebar = SidebarViewController()
+        sidebar.loadViewIfNeeded()
+        sidebar.render(SidebarReading(digest: digest))
+        return sidebar.listedIDs
+    }
+
+    @Test(arguments: [true, false])
+    func drawerListsWhatTheIPadLists(full: Bool) {
+        let digest = full ? Self.full : ChatListDigest()
+        let iPad = iPadListing(digest)
+        #expect(iPad.contains("place.home"))
+        #expect(PhoneSidebar.listedIDs(PhoneSidebar.Facts(digest: digest)) == iPad)
+    }
+
+    @Test func fullListingReachesEveryKindOfRow() {
+        let ids = PhoneSidebar.listedIDs(PhoneSidebar.Facts(digest: Self.full))
+        for id in ["chats.archived", "server.arch", "server.mac", "pinned.arch/one", "pinned.mac/two"] {
+            #expect(ids.contains(id))
+        }
+    }
+
+    @Test func emptyListingHasNoServersPinsOrArchive() {
+        let ids = PhoneSidebar.listedIDs(PhoneSidebar.Facts())
+        #expect(!ids.contains { $0.hasPrefix("server.") || $0.hasPrefix("pinned.") || $0 == "chats.archived" })
+    }
+
+    /// The drawer's digest skips the joined key per chat; it must still count and order exactly what joining every key
+    /// would, over a fleet where one session id lives on two machines, a pin points at a chat that is gone and the
+    /// archive holds a chat that is not listed.
+    @Test(arguments: 0..<40)
+    func digestAgreesWithJoiningEveryKey(seed: Int) {
+        var random = SeededRandom(seed: UInt64(seed + 1))
+        let machines = ["arch", "mac", "deck"]
+        let servers = machines.map {
+            ConnectionProfile(id: $0, name: $0.capitalized, backend: .openCode, baseURL: URL(string: "http://\($0):4096")!)
+        }
+        let entries = (0..<random.below(60)).map { index in
+            let machine = machines[random.below(machines.count)]
+            let session = AgentSession(
+                id: "s\(random.below(30))", agentType: .openCode, title: "Chat \(index)",
+                createdAt: Date(timeIntervalSince1970: 1), updatedAt: Date(timeIntervalSince1970: Double(index)))
+            return SessionEntry(profileID: machine, profileName: machine, host: machine, backendType: .openCode, session: session)
+        }
+        let keys = entries.map { SessionPinStore.key($0.profileID, $0.session.id) } + ["arch/gone", "deck/s99"]
+        let pins = (0..<random.below(8)).map { _ in keys[random.below(keys.count)] }
+        let archivedLines = Set((0..<random.below(10)).map { _ in keys[random.below(keys.count)] })
+        let archived = Set(archivedLines.map {
+            let slash = $0.firstIndex(of: "/")!
+            return ArchivedChatStore.ChatKey(profileID: String($0[..<slash]), sessionID: String($0[$0.index(after: slash)...]))
+        })
+        let isLive: (SessionEntry) -> Bool = { $0.session.updatedAt.timeIntervalSince1970.truncatingRemainder(dividingBy: 3) == 0 }
+        let digest = ChatListDigest(
+            entries: entries, servers: servers, unreachable: ["mac"], pins: pins, archived: archived, isLive: isLive)
+
+        let byKey = Dictionary(entries.map { (SessionPinStore.key($0.profileID, $0.session.id), $0) }) { first, _ in first }
+        #expect(digest.pinned.map(\.key) == pins.compactMap { byKey[$0].map { ChatSelection.key($0) } })
+        #expect(digest.archived == entries.count { archivedLines.contains(ArchivedChatStore.key($0.profileID, $0.session.id)) })
+        #expect(digest.live == entries.count(where: isLive))
+        #expect(digest.servers.map(\.live) == machines.map { machine in entries.count { $0.profileID == machine && isLive($0) } })
+        #expect(digest.servers.map(\.unreachable) == [false, true, false])
+    }
+}
+
+/// A generator that gives the same fleet for the same seed, so a failing case can be run again.
+private struct SeededRandom {
+    private var state: UInt64
+
+    init(seed: UInt64) { state = seed }
+
+    mutating func below(_ bound: Int) -> Int {
+        state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+        return Int((state >> 33) % UInt64(max(bound, 1)))
+    }
+}

@@ -201,6 +201,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case splitFromTerminal
     case listBesideConversation
     case twoThumbReach
+    case narrowWindowSidebar
     case splitPanes
     case newPaneChooser
     case chatDragToPane

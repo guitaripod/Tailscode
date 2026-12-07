@@ -460,6 +460,7 @@ final class HomeViewController: UIViewController {
         DelegateGate.watchNotices()
         presentProWeekEndIfDue()
         receivePendingHandoffs()
+        phoneSidebar?.sidebar.peekWhenDue()
         #if DEBUG
             DelegateGate.debugOpenIfAsked(from: self)
             BoardBench.startIfAsked(in: self)
@@ -494,6 +495,7 @@ final class HomeViewController: UIViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         isLeaving = true
+        phoneSidebar?.sidebar.leave()
         composerFollowsKeyboard(false)
         hideCommandPalette()
         stopLiveRefresh()

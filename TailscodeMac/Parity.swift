@@ -236,6 +236,7 @@ enum ParityManifest {
         case .splitFromTerminal: return .implemented("splitAtTerminal")
         case .listBesideConversation: return .implemented("NSSplitViewItem(sidebarWithViewController")
         case .twoThumbReach: return .notApplicable("a Mac is not held in the hands; the pointer reaches every edge of a window alike")
+        case .narrowWindowSidebar: return .notApplicable("a Mac window keeps its sidebar at every width it can be made")
         case .paneDensity: return .implemented("GlanceTileView")
         case .paneArrangements: return .implemented("PaneMenu")
         case .paneOverflow: return .implemented("OverflowStripView")

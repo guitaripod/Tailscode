@@ -128,11 +128,13 @@ extension HomeViewController {
     #if DEBUG
         private func present(_ walk: HomeBoardWalk, plan: BoardPlan, bench: inout BoardBench.Stages) {
             presentBoard(walk, plan: plan) { bench.mark($0) }
+            phoneSidebar?.listingChanged()
         }
     #endif
 
     private func present(_ walk: HomeBoardWalk, plan: BoardPlan) {
         presentBoard(walk, plan: plan) { _ in }
+        phoneSidebar?.listingChanged()
     }
 
     /// Draws what a walk found: the cards for the rows that are drawn, the snapshot, and only the

@@ -23,6 +23,8 @@ final class WorkspaceSplitViewController: UISplitViewController {
     private let detailNav: UINavigationController
     private let compactNav: UINavigationController
     private var arrangedCollapsed: Bool?
+    /// The phone's way between places while the window holds one stack.
+    private(set) lazy var phoneSidebar = PhoneSidebar(workspace: self)
 
     init(home: HomeViewController, startsCollapsed: Bool) {
         self.home = home
@@ -62,6 +64,7 @@ final class WorkspaceSplitViewController: UISplitViewController {
         super.viewDidLoad()
         view.backgroundColor = Theme.Color.background
         installPressRouting()
+        phoneSidebar.install()
         #if DEBUG
             flipWidthForVerification()
             walkForVerification()
@@ -90,6 +93,12 @@ final class WorkspaceSplitViewController: UISplitViewController {
         super.viewIsAppearing(animated)
         arrange(collapsed: traitCollection.horizontalSizeClass == .compact)
         refreshMarks()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        phoneSidebar.sidebar.warm()
+        phoneSidebar.sidebar.peekWhenDue()
     }
 
     override func viewWillLayoutSubviews() {
@@ -261,6 +270,7 @@ final class WorkspaceSplitViewController: UISplitViewController {
             list.showsAsColumn = false
         }
         if !carrying { home.workspaceDidRearrange() }
+        phoneSidebar.widthChanged()
         refreshMarks()
     }
 
@@ -828,5 +838,12 @@ extension UIViewController {
         } else if let navigationController {
             ChatNavigator.shared.push(chat, on: navigationController, animated: animated)
         }
+    }
+}
+
+extension HomeViewController {
+    /// The sidebar of the window Home lives in, which it has while the window holds one stack.
+    var phoneSidebar: PhoneSidebar? {
+        (splitViewController as? WorkspaceSplitViewController)?.phoneSidebar
     }
 }
