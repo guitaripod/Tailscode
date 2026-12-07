@@ -17,10 +17,22 @@ extension ServerDetailViewController {
         }
     }
 
-    func setCoreAway(enabled: Bool?, after: Int?) {
+    func setCoreAway(_ edit: MachineCoresView.AwayEdit) {
         guard let backend = backend as? any CoreYieldingBackend else { return }
         Task { [weak self] in
-            let updated = try? await backend.setCoreAway(enabled: enabled, after: after)
+            let updated = try? await backend.setCoreAway(
+                enabled: edit.enabled, after: edit.after, onLock: edit.onLock, holds: edit.holds)
+            guard let self else { return }
+            if let updated { self.cores = updated }
+            self.coresFailed = updated == nil
+            self.reconfigure([.cores])
+        }
+    }
+
+    func setCoreLend(_ count: Int) {
+        guard let backend = backend as? any CoreYieldingBackend else { return }
+        Task { [weak self] in
+            let updated = try? await backend.setCoreLend(count)
             guard let self else { return }
             if let updated { self.cores = updated }
             self.coresFailed = updated == nil
@@ -64,7 +76,7 @@ extension ServerDetailViewController {
     }
 
     #if DEBUG
-        /// `TAILSCODE_CORES_DRIVE=away:on,after:60` presses the card's controls in order, two
+        /// `TAILSCODE_CORES_DRIVE=away:on,after:60,lock:off,holds:off,lend:2` presses the card's controls in order, two
         /// seconds apart, so a device run walks the switch and the time with no hand on the phone.
         func driveCores(_ drive: String) async {
             for step in drive.split(separator: ",").map(String.init) {

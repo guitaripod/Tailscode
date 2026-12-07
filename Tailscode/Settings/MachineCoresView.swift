@@ -4,12 +4,23 @@ import UIKit
 
 /// A server's cores, drawn the way every client draws them (`MachineCoresReading`): one bar per
 /// core, fast first, as tall as it measured, in the accent where agents may run; the switch that
-/// leaves the fast ones free; the measured sentence and Measure.
+/// leaves the fast ones free and how many of them agents may still borrow; the switch that hands
+/// every core back while the person is away, with how long counts as away and whether a lock or a
+/// screen held awake counts; the measured sentence and Measure.
 @MainActor
 final class MachineCoresView: UIStackView {
+    /// One change to the second switch's settings; whatever is nil stays as the machine has it.
+    struct AwayEdit {
+        var enabled: Bool?
+        var after: Int?
+        var onLock: Bool?
+        var holds: Bool?
+    }
+
     var onToggle: ((Bool) -> Void)?
     var onMeasure: (() -> Void)?
-    var onAway: ((Bool?, Int?) -> Void)?
+    var onAway: ((AwayEdit) -> Void)?
+    var onLend: ((Int) -> Void)?
 
     private let toggle = UISwitch()
     private let bars = MachineCoreBarsView()
@@ -18,9 +29,18 @@ final class MachineCoresView: UIStackView {
     private let detailLabel = UILabel()
     private let measurementLabel = UILabel()
     private let measureButton = UIButton(configuration: .gray())
+    private let lendSection = UIStackView()
+    private let lendButton = UIButton(configuration: .gray())
+    private let lendDetail = UILabel()
     private let awaySection = UIStackView()
     private let awayToggle = UISwitch()
+    private let awayChoices = UIStackView()
     private let awayAfter = UIButton(configuration: .gray())
+    private let lockRow = UIStackView()
+    private let lockToggle = UISwitch()
+    private let holdsRow = UIStackView()
+    private let holdsToggle = UISwitch()
+    private let holdsFixed = UILabel()
     private let awayDetail = UILabel()
     private let awayStatus = UILabel()
 
@@ -64,6 +84,8 @@ final class MachineCoresView: UIStackView {
         detailLabel.font = Theme.Ramp.font(.panelDetail)
         detailLabel.numberOfLines = 0
         addArrangedSubview(detailLabel)
+        setCustomSpacing(Theme.Spacing.m, after: detailLabel)
+        buildLend()
         buildAway()
 
         measurementLabel.numberOfLines = 0
@@ -79,16 +101,50 @@ final class MachineCoresView: UIStackView {
 
     @available(*, unavailable) required init(coder: NSCoder) { fatalError() }
 
-    /// The second switch under the first: its words, how long counts as away in a menu, and the
-    /// live line that says when agents have every core.
-    private func buildAway() {
-        setCustomSpacing(Theme.Spacing.m, after: detailLabel)
+    private static func title(_ text: String) -> UILabel {
         let label = UILabel()
-        label.text = MachineCoresReading.awayToggle
+        label.text = text
         label.font = Theme.Ramp.font(.cardTitle)
         label.textColor = Theme.Color.label
         label.numberOfLines = 0
         label.adjustsFontForContentSizeCategory = true
+        return label
+    }
+
+    private static func footnote(_ label: UILabel) {
+        label.font = Theme.Ramp.font(.panelFootnote)
+        label.textColor = Theme.Color.secondaryLabel
+        label.numberOfLines = 0
+        label.adjustsFontForContentSizeCategory = true
+    }
+
+    private static func menuButton(_ button: UIButton, title: String) {
+        button.configuration?.cornerStyle = .capsule
+        button.showsMenuAsPrimaryAction = true
+        button.accessibilityLabel = title
+        button.setContentHuggingPriority(.required, for: .horizontal)
+        button.setContentCompressionResistancePriority(.required, for: .horizontal)
+    }
+
+    /// How many fast cores agents may borrow while the person is here, counted from the last.
+    private func buildLend() {
+        Self.menuButton(lendButton, title: MachineCoresReading.lendTitle)
+        let row = UIStackView(arrangedSubviews: [Self.title(MachineCoresReading.lendTitle), lendButton])
+        row.alignment = .center
+        row.spacing = Theme.Spacing.s
+        Self.footnote(lendDetail)
+        lendSection.axis = .vertical
+        lendSection.spacing = Theme.Spacing.xs
+        lendSection.addArrangedSubview(row)
+        lendSection.addArrangedSubview(lendDetail)
+        lendSection.isHidden = true
+        addArrangedSubview(lendSection)
+        setCustomSpacing(Theme.Spacing.m, after: lendSection)
+    }
+
+    /// The second switch under the first: its words, the live line that says when agents have
+    /// every core, and under it, while it is on, how long counts as away and what else does.
+    private func buildAway() {
         awayToggle.onTintColor = Theme.Color.accent
         awayToggle.accessibilityLabel = MachineCoresReading.awayToggle
         awayToggle.setContentHuggingPriority(.required, for: .horizontal)
@@ -96,30 +152,81 @@ final class MachineCoresView: UIStackView {
             UIAction { [weak self] _ in
                 guard let self else { return }
                 Theme.Haptics.tap()
-                self.onAway?(self.awayToggle.isOn, nil)
+                self.onAway?(AwayEdit(enabled: self.awayToggle.isOn))
             }, for: .valueChanged)
-        awayAfter.configuration?.cornerStyle = .capsule
-        awayAfter.showsMenuAsPrimaryAction = true
-        awayAfter.accessibilityLabel = MachineCoresReading.awayAfterTitle
-        awayAfter.setContentHuggingPriority(.required, for: .horizontal)
-        awayAfter.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let row = UIStackView(arrangedSubviews: [label, awayAfter, awayToggle])
+        let row = UIStackView(arrangedSubviews: [Self.title(MachineCoresReading.awayToggle), awayToggle])
         row.alignment = .center
         row.spacing = Theme.Spacing.s
-        for line in [awayDetail, awayStatus] {
-            line.font = Theme.Ramp.font(.panelFootnote)
-            line.numberOfLines = 0
-            line.adjustsFontForContentSizeCategory = true
+        Self.footnote(awayDetail)
+        Self.footnote(awayStatus)
+
+        Self.menuButton(awayAfter, title: MachineCoresReading.awayAfterTitle)
+        let afterRow = UIStackView(arrangedSubviews: [Self.choiceLabel(MachineCoresReading.awayAfterTitle), awayAfter])
+        afterRow.alignment = .center
+        afterRow.spacing = Theme.Spacing.s
+        fill(lockRow, MachineCoresReading.lockToggle, control: lockToggle) { [weak self] on in
+            self?.onAway?(AwayEdit(onLock: on))
         }
-        awayDetail.textColor = Theme.Color.secondaryLabel
+        fill(holdsRow, MachineCoresReading.holdsToggle, control: holdsToggle) { [weak self] on in
+            self?.onAway?(AwayEdit(holds: on))
+        }
+        Self.footnote(holdsFixed)
+        holdsFixed.text = MachineCoresReading.holdsFixed
+        awayChoices.axis = .vertical
+        awayChoices.spacing = Theme.Spacing.s
+        awayChoices.isLayoutMarginsRelativeArrangement = true
+        awayChoices.directionalLayoutMargins = NSDirectionalEdgeInsets(
+            top: Theme.Spacing.xs, leading: Theme.Spacing.m, bottom: 0, trailing: 0)
+        for view in [afterRow, lockRow, holdsRow, holdsFixed] { awayChoices.addArrangedSubview(view) }
+
         awaySection.axis = .vertical
         awaySection.spacing = Theme.Spacing.xs
-        awaySection.addArrangedSubview(row)
-        awaySection.addArrangedSubview(awayDetail)
-        awaySection.addArrangedSubview(awayStatus)
+        for view in [row, awayDetail, awayStatus, awayChoices] { awaySection.addArrangedSubview(view) }
         awaySection.isHidden = true
         addArrangedSubview(awaySection)
         setCustomSpacing(Theme.Spacing.m, after: awaySection)
+    }
+
+    private static func choiceLabel(_ text: String) -> UILabel {
+        let label = UILabel()
+        label.text = text
+        label.font = Theme.Ramp.font(.panelDetail)
+        label.textColor = Theme.Color.label
+        label.numberOfLines = 0
+        label.adjustsFontForContentSizeCategory = true
+        return label
+    }
+
+    private func fill(_ row: UIStackView, _ title: String, control: UISwitch, changed: @escaping (Bool) -> Void) {
+        control.onTintColor = Theme.Color.accent
+        control.accessibilityLabel = title
+        control.setContentHuggingPriority(.required, for: .horizontal)
+        control.addAction(
+            UIAction { [weak control] _ in
+                guard let control else { return }
+                Theme.Haptics.tap()
+                changed(control.isOn)
+            }, for: .valueChanged)
+        row.addArrangedSubview(Self.choiceLabel(title))
+        row.addArrangedSubview(control)
+        row.alignment = .center
+        row.spacing = Theme.Spacing.s
+    }
+
+    private func applyLend(_ cores: MachineCores) {
+        let shown = MachineCoresReading.showsLend(cores)
+        lendSection.isHidden = !shown
+        guard shown else { return }
+        let chosen = cores.lend ?? 0
+        lendButton.configuration?.title = MachineCoresReading.lendLabel(chosen)
+        lendButton.menu = UIMenu(
+            title: MachineCoresReading.lendTitle,
+            children: MachineCoresReading.lendChoices(cores).map { count in
+                UIAction(title: MachineCoresReading.lendLabel(count), state: count == chosen ? .on : .off) {
+                    [weak self] _ in self?.onLend?(count)
+                }
+            })
+        lendDetail.text = MachineCoresReading.lendDetail(cores)
     }
 
     #if DEBUG
@@ -133,7 +240,15 @@ final class MachineCoresView: UIStackView {
                 awayToggle.setOn(parts[1] == "on", animated: true)
                 awayToggle.sendActions(for: .valueChanged)
             case "after":
-                if let seconds = Int(parts[1]) { onAway?(nil, seconds) }
+                if let seconds = Int(parts[1]) { onAway?(AwayEdit(after: seconds)) }
+            case "lock":
+                lockToggle.setOn(parts[1] == "on", animated: true)
+                lockToggle.sendActions(for: .valueChanged)
+            case "holds":
+                holdsToggle.setOn(parts[1] == "on", animated: true)
+                holdsToggle.sendActions(for: .valueChanged)
+            case "lend":
+                if let count = Int(parts[1]) { onLend?(count) }
             default:
                 break
             }
@@ -145,15 +260,25 @@ final class MachineCoresView: UIStackView {
         awaySection.isHidden = !shown
         guard shown, let away = cores.away else { return }
         awayToggle.setOn(away.enabled, animated: window != nil)
-        awayAfter.configuration?.title = MachineCoresReading.afterLabel(away.after)
-        awayAfter.isEnabled = away.enabled
+        let choices = MachineCoresReading.afterChoices(cores)
+        let nearest = choices.min { abs($0 - away.after) < abs($1 - away.after) } ?? away.after
+        awayAfter.configuration?.title = MachineCoresReading.afterLabel(nearest)
         awayAfter.menu = UIMenu(
             title: MachineCoresReading.awayAfterTitle,
-            children: MachineCoresReading.afterChoices.map { seconds in
+            children: choices.map { seconds in
                 UIAction(
-                    title: MachineCoresReading.afterLabel(seconds), state: seconds == away.after ? .on : .off
-                ) { [weak self] _ in self?.onAway?(nil, seconds) }
+                    title: MachineCoresReading.afterLabel(seconds), state: seconds == nearest ? .on : .off
+                ) { [weak self] _ in self?.onAway?(AwayEdit(after: seconds)) }
             })
+        awayChoices.isHidden = !away.enabled
+        let choosing = MachineCoresReading.showsAwayChoices(cores)
+        lockRow.isHidden = !choosing
+        holdsRow.isHidden = !choosing
+        lockToggle.setOn(away.countsLock, animated: window != nil)
+        holdsToggle.setOn(away.countsHolds, animated: window != nil)
+        let adjustable = MachineCoresReading.holdsAdjustable(cores)
+        holdsToggle.isEnabled = adjustable
+        holdsFixed.isHidden = !choosing || adjustable
         awayDetail.text = MachineCoresReading.awayDetail(cores)
         let status = MachineCoresReading.awayStatus(cores)
         awayStatus.text = status
@@ -172,6 +297,7 @@ final class MachineCoresView: UIStackView {
         measureButton.isEnabled = !measuring
         bars.apply(MachineCoresReading.bars(cores), measuredAt: cores.probe?.at, scanning: measuring)
         bars.accessibilityLabel = MachineCoresReading.accessibility(cores)
+        applyLend(cores)
         applyAway(cores)
     }
 
