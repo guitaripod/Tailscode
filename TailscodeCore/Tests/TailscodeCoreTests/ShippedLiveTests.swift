@@ -46,7 +46,7 @@ private final class SlowModel: NeuralGistTransport, @unchecked Sendable {
 
 private final class PickingDevice: ShippedDeviceReader, @unchecked Sendable {
     let name = NeuralGistDeviceWords.appleIntelligence
-    let place = "on this iPhone"
+    let place = "this iPhone"
     private let lock = NSLock()
     private var picks = 0
     private var may = true

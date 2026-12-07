@@ -208,7 +208,7 @@ public final class ShippedDesk: @unchecked Sendable {
         public var place: String {
             switch self {
             case .yours(let helper): YourModelWords.place(helper)
-            case .device(let model): model.place
+            case .device(let model): Localized.text("on %@", model.place)
             }
         }
 
