@@ -87,9 +87,12 @@ extension SidebarViewController {
 
     #if DEBUG
         /// `TAILSCODE_CALENDAR=day|month|year|past`: the sidebar opens on the calendar, so `--shot`
-        /// can draw it from a Mac nobody is sitting at.
+        /// can draw it from a Mac nobody is sitting at; `TAILSCODE_CALENDAR_FIXTURE=1` lists the
+        /// seeded chats, with their read marks, in place of the fleet.
         func openCalendarIfAsked() {
-            guard calendarFocus == nil, let mode = ProcessInfo.processInfo.environment["TAILSCODE_CALENDAR"] else { return }
+            let environment = ProcessInfo.processInfo.environment
+            guard calendarFocus == nil, let mode = environment["TAILSCODE_CALENDAR"] else { return }
+            if environment["TAILSCODE_CALENDAR_FIXTURE"] != nil { listCalendarFixture() }
             let today = ChatDay(Date(), calendar: .current)
             switch mode {
             case "year": openCalendar(at: ChatCalendarFocus(mode: .year, month: today.chatMonth))
@@ -97,6 +100,15 @@ extension SidebarViewController {
             case "past": openCalendar(at: .showing(today.adding(days: -16, calendar: .current)))
             default: openCalendar(at: .today())
             }
+        }
+
+        private func listCalendarFixture() {
+            let models = ChatCalendarFixture.models()
+            SessionSeenStore.markSeen(models.filter { !$0.unread }.map(\.entry.session.id))
+            for model in models where model.unread {
+                SessionSeenStore.markUnread(model.entry.session.id, updatedAt: model.entry.session.updatedAt)
+            }
+            calendarFixture = models.map(\.entry)
         }
     #endif
 

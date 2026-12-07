@@ -119,6 +119,7 @@ screen_env() {
     carry) echo "TAILSCODE_OPEN_SESSION=demo-o6" ;;
     party) echo "TAILSCODE_OPEN_SESSION=demo-c2,TAILSCODE_DIAL=fleetparty" ;;
     wall) echo "TAILSCODE_WATCH=squad,TAILSCODE_WATCH_EVENTS=1,TAILSCODE_HIDE_DEMO_BADGE=1" ;;
+    calendar) echo "TAILSCODE_OPEN_CHATS=1,TAILSCODE_CALENDAR_FIXTURE=past" ;;
   esac
 }
 

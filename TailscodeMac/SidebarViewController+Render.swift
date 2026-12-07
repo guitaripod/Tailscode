@@ -268,7 +268,7 @@ extension SidebarViewController {
         let presence = presenceSource?() ?? [:]
         lastPresence = presence
         let input = SidebarWalk.Input(
-            entries: entries, pendingDeletes: pendingDeletes, unreachable: unreachable,
+            entries: calendarFixture ?? entries, pendingDeletes: pendingDeletes, unreachable: unreachable,
             savedChats: readings.savedChats, saved: readings.saved, pins: readings.pins,
             archived: readings.archived, unread: readings.unread, presence: presence,
             lastHeard: ServerDirectory.shared.lastHeard, memo: rowMemo, scope: listScope,

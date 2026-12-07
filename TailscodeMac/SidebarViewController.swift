@@ -147,6 +147,8 @@ final class SidebarViewController: NSViewController {
     var calendarFocus: ChatCalendarFocus?
     var calendarTally: ChatCalendarTally?
     var calendarRows: [SessionRowModel] = []
+    /// A seeded year and a half of chats listed in place of the fleet, for the store's pictures.
+    var calendarFixture: [SessionEntry]?
     let calendarBar = SidebarCalendarBar()
     var calendarPanel: SidebarCalendarPanel?
     var listTop: NSLayoutConstraint?
