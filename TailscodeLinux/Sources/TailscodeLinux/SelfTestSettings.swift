@@ -79,17 +79,24 @@ extension SelfTest {
                 "\(page.rawValue)'s row leads with its tile")
         }
         try expect(shell.current == .appearance && shell.visibleChildName == "appearance", "opens on the page asked for")
+        try expect(shell.builtPageCount == 1, "opening builds only the page shown")
         try expect(
-            gtk_widget_has_css_class(shell.contentWidget, SettingsPage.appearance.hue.cssClass) != 0,
-            "the page wears its hue behind the header")
+            gtk_widget_has_css_class(shell.pageWidget(.appearance), SettingsPage.appearance.hue.cssClass) != 0
+                && gtk_widget_has_css_class(shell.headerTile, SettingsPage.appearance.hue.cssClass) != 0,
+            "the page and the tile over it wear the page's hue")
         shell.show(.notifications)
         try expect(shell.visibleChildName == "notifications", "a page shown is the page on screen")
         try expect(
-            gtk_widget_has_css_class(shell.contentWidget, SettingsHue.danger.cssClass) != 0
-                && gtk_widget_has_css_class(shell.contentWidget, SettingsPage.appearance.hue.cssClass) == 0,
-            "moving pages changes the hue rather than adding one")
+            gtk_widget_has_css_class(shell.headerTile, SettingsHue.danger.cssClass) != 0
+                && gtk_widget_has_css_class(shell.headerTile, SettingsPage.appearance.hue.cssClass) == 0,
+            "moving pages changes the header tile's hue rather than adding one")
+        try expect(
+            gtk_widget_has_css_class(shell.pageWidget(.appearance), SettingsPage.appearance.hue.cssClass) != 0
+                && gtk_widget_has_css_class(shell.pageWidget(.appearance), SettingsHue.danger.cssClass) == 0,
+            "a page keeps its own hue whichever page is shown")
 
         let found = shell.search("vim mode")
+        try expect(shell.builtPageCount == SettingsPage.allCases.count, "a search reads every page, built or not")
         try expect(shell.visibleChildName == SettingsShell.searchName, "a search shows its results in place of the page")
         try expect(
             found.contains { $0.page == .conversation && $0.title == Localized.text("Vim mode") },

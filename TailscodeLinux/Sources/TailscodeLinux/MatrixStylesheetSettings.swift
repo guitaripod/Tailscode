@@ -63,7 +63,7 @@ extension MatrixStylesheet {
                 + "{ background-color: alpha(\(settingsHex($0)), 0.16); }"
         }
         let marks = hues.map {
-            ".settings-content.\($0.cssClass) preferencesgroup > box > box.header label.heading, "
+            ".settings-content preferencespage.\($0.cssClass) preferencesgroup > box > box.header label.heading, "
                 + ".settings-content preferencesgroup.\($0.cssClass) > box > box.header label.heading "
                 + "{ border-left-color: \(settingsHex($0)); }"
         }
@@ -78,7 +78,7 @@ extension MatrixStylesheet {
             padding: 6px 10px 6px 7px;
             margin: 1px 0;
             min-height: 36px;
-            transition: background-color 180ms ease-out, box-shadow 240ms ease-out;
+            transition: background-color 120ms ease-out, box-shadow 160ms ease-out;
         }
         .settings-sidebar list.navigation-sidebar > row:hover { background-color: alpha(\(text), 0.05); }
         .settings-sidebar-name { \(t(.rowTitle)) color: \(text); }
@@ -99,13 +99,12 @@ extension MatrixStylesheet {
             border-left: 3px solid \(textDim);
         }
         \(marks.joined(separator: "\n"))
-        .settings-content list.boxed-list > row {
-            transition: background-color 900ms ease-out, box-shadow 900ms ease-out;
-        }
         .settings-content list.boxed-list > row.settings-found {
             background-color: alpha(\(accent), 0.22);
             box-shadow: inset 3px 0 0 \(accent);
-            transition: none;
+        }
+        .settings-content list.boxed-list > row.settings-fading {
+            transition: background-color 900ms ease-out, box-shadow 900ms ease-out;
         }
         """
     }

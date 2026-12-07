@@ -165,13 +165,24 @@ enum SettingsWindow {
             onUsageKeysChanged: onUsageKeysChanged, onOpenServers: onOpenServers,
             onOpenUpdates: onOpenUpdates, isPaneShown: isPaneShown, setPaneShown: setPaneShown)
         let shell = SettingsShell(context: context, page: requested ?? remembered)
-        shell.onPageShown = { Preferences.setSettingsPage($0.rawValue) }
+        rememberOnClose(window, shell: shell)
         adw_window_set_content(ptr(window), shell.root)
         shell.attach(to: window)
         SettingsRows.keep(shell, alive: window)
         current.window = Gtk.WeakWidget(window)
         current.shell = shell
         gtk_window_present(ptr(window))
+    }
+
+    static var openShell: SettingsShell? { current.window?.widget == nil ? nil : current.shell }
+
+    /// The page is remembered once, as the window goes: written on every move it cost a write
+    /// through the defaults in the middle of the click that moved.
+    private static func rememberOnClose(_ window: UnsafeMutablePointer<GtkWidget>, shell: SettingsShell) {
+        Gtk.connect(UnsafeMutableRawPointer(window), "destroy") { [weak shell] in
+            guard let page = shell?.current else { return }
+            Preferences.setSettingsPage(page.rawValue)
+        }
     }
 
     private static var remembered: SettingsPage {

@@ -67,9 +67,17 @@ enum SettingsTile {
         make(icon: page.icon, hue: page.hue, size: size)
     }
 
-    /// The hue class a widget wears, swapped for another, or taken off: the page behind the header
-    /// changes hue as the person moves between pages, and wears none while a search shows rows
-    /// from every page, each group of which wears its own.
+    /// The same tile showing another page: the glyph swapped and the hue class traded, so the
+    /// header changes what it names without a widget made or thrown away.
+    static func retint(_ tile: UnsafeMutablePointer<GtkWidget>, icon: String, hue: SettingsHue) {
+        if let glyph = gtk_widget_get_first_child(tile) {
+            gtk_image_set_from_icon_name(op(UnsafeMutableRawPointer(glyph)), icon)
+        }
+        wear(hue, on: tile)
+    }
+
+    /// The hue class a widget wears, swapped for another, or taken off. A class traded on a widget
+    /// restyles everything inside it, so it goes on a tile or a card, never on what holds a page.
     static func wear(_ hue: SettingsHue?, on widget: UnsafeMutablePointer<GtkWidget>) {
         for other in SettingsHue.allCases where other != hue { Gtk.removeClass(widget, other.cssClass) }
         if let hue { Gtk.addClass(widget, hue.cssClass) }

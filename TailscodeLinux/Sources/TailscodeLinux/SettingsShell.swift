@@ -18,27 +18,27 @@ final class SettingsShell: @unchecked Sendable {
     private let stack: UnsafeMutablePointer<GtkWidget>
     private let content: UnsafeMutablePointer<GtkWidget>
     private let contentPage: UnsafeMutablePointer<AdwNavigationPage>
-    private let headerTile: UnsafeMutablePointer<GtkWidget>
+    private let context: SettingsContext
+    let headerTile: UnsafeMutablePointer<GtkWidget>
     private let headerTitle: UnsafeMutablePointer<GtkWidget>
     private let results: UnsafeMutablePointer<GtkWidget>
     private var resultGroups: [UnsafeMutablePointer<GtkWidget>] = []
-    private var pages: [(page: SettingsPage, widget: UnsafeMutablePointer<GtkWidget>)] = []
+    private var built: [SettingsPage: UnsafeMutablePointer<GtkWidget>] = [:]
     private var sidebarRows: [UnsafeMutablePointer<GtkWidget>] = []
     private var choosing = false
     private(set) var current: SettingsPage
     private(set) var shownFindings: [SettingsFinding] = []
 
-    var onPageShown: (@Sendable (SettingsPage) -> Void)?
-
     static let searchName = "search"
 
     init(context: SettingsContext, page: SettingsPage) {
         current = page
+        self.context = context
         searchEntry = gtk_search_entry_new()!
         sidebar = gtk_list_box_new()!
         stack = gtk_stack_new()!
         content = adw_toolbar_view_new()!
-        headerTile = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+        headerTile = SettingsTile.make(page, size: .header)
         headerTitle = Gtk.label(page.title, css: "settings-page-title", selectable: false)
         results = adw_preferences_page_new()!
         toasts = adw_toast_overlay_new()!
@@ -48,7 +48,7 @@ final class SettingsShell: @unchecked Sendable {
         root = toasts
 
         buildSidebar()
-        buildContent(context)
+        buildContent()
         adw_navigation_split_view_set_sidebar(op(UnsafeMutableRawPointer(split)), sidebarPage)
         adw_navigation_split_view_set_content(op(UnsafeMutableRawPointer(split)), contentPage)
         adw_navigation_split_view_set_min_sidebar_width(op(UnsafeMutableRawPointer(split)), 210)
@@ -89,17 +89,84 @@ final class SettingsShell: @unchecked Sendable {
         gtk_shortcut_controller_add_shortcut(op(UnsafeMutableRawPointer(shortcuts)), close)
         gtk_widget_add_controller(window, op(UnsafeMutableRawPointer(shortcuts)))
         if let row = sidebarRow(current) { gtk_widget_grab_focus(row) }
+        let held = Gtk.WeakWidget(window)
+        Gtk.connect(UnsafeMutableRawPointer(window), "map") { [weak self] in
+            guard let self, let window = held.widget else { return }
+            self.prebuildAfterFirstFrame(of: window)
+        }
     }
+
+    private func prebuildAfterFirstFrame(of window: UnsafeMutablePointer<GtkWidget>) {
+        Gtk.betweenFrames(of: window) { [weak self] in
+            guard let self else { return }
+            let shell = self
+            Gtk.after(Self.prebuildDelay) { shell.prebuild() }
+        }
+    }
+
+    /// How long the window rests on its first frame before the pages not shown start being built.
+    private static let prebuildDelay: UInt32 = 300
+
+    /// Builds the pages not shown yet, one between each pair of frames: the window opens on one
+    /// page's worth of work instead of eight, and a move or a search a moment later finds the rest
+    /// already there. Every page that exists is styled on every frame that restyles the window,
+    /// shown or not, so the order is the sidebar's and each one gets a frame of its own.
+    private func prebuild() {
+        guard let next = SettingsPage.allCases.first(where: { built[$0] == nil }) else { return }
+        premeasure(pageWidget(next))
+        Gtk.betweenFrames(of: root) { [weak self] in self?.prebuild() }
+    }
+
+    /// Lays a page built out of sight out at the width the page in front has, so the frame that
+    /// first shows it finds every row already measured: a stack measures only the page it shows,
+    /// and Keyboard's hundred rows measured in that one frame were most of a first visit.
+    private func premeasure(_ page: UnsafeMutablePointer<GtkWidget>) {
+        guard let shown = gtk_stack_get_visible_child(op(UnsafeMutableRawPointer(stack))) else { return }
+        let width = gtk_widget_get_width(shown)
+        guard width > 0 else { return }
+        var minimum: Int32 = 0
+        var natural: Int32 = 0
+        gtk_widget_measure(page, GTK_ORIENTATION_HORIZONTAL, -1, &minimum, &natural, nil, nil)
+        gtk_widget_measure(page, GTK_ORIENTATION_VERTICAL, width, &minimum, &natural, nil, nil)
+        guard let viewport = Self.first(gtk_viewport_get_type(), in: page) else { return }
+        gtk_widget_measure(viewport, GTK_ORIENTATION_VERTICAL, width, &minimum, &natural, nil, nil)
+    }
+
+    private static func first(_ type: GType, in root: UnsafeMutablePointer<GtkWidget>) -> UnsafeMutablePointer<GtkWidget>? {
+        var pending = [root]
+        while !pending.isEmpty {
+            let widget = pending.removeFirst()
+            if SettingsSearch.isA(widget, type) { return widget }
+            var child = gtk_widget_get_first_child(widget)
+            while let current = child {
+                pending.append(current)
+                child = gtk_widget_get_next_sibling(current)
+            }
+        }
+        return nil
+    }
+
+    /// The widget of `page`, built the first time anything asks for it. It wears its hue from
+    /// birth and never changes it, so moving between pages restyles the header's tile and nothing
+    /// else: a hue class swapped on an ancestor of the pages restyled every row of all eight.
+    func pageWidget(_ page: SettingsPage) -> UnsafeMutablePointer<GtkWidget> {
+        if let widget = built[page] { return widget }
+        let widget = page.build(context)
+        Gtk.addClass(widget, page.hue.cssClass)
+        gtk_stack_add_named(op(UnsafeMutableRawPointer(stack)), widget, page.rawValue)
+        built[page] = widget
+        return widget
+    }
+
+    var builtPageCount: Int { built.count }
 
     /// Puts `page` on screen and lights its row; a search in progress gives way to it.
     func show(_ page: SettingsPage) {
         current = page
         if !query.isEmpty { gtk_editable_set_text(op(UnsafeMutableRawPointer(searchEntry)), "") }
-        gtk_stack_set_visible_child_name(op(UnsafeMutableRawPointer(stack)), page.rawValue)
+        gtk_stack_set_visible_child(op(UnsafeMutableRawPointer(stack)), pageWidget(page))
         title(page.title, icon: page.icon, hue: page.hue)
-        SettingsTile.wear(page.hue, on: content)
         select(page)
-        onPageShown?(page)
     }
 
     /// Runs a search as typing into the field would, and answers what it shows.
@@ -114,7 +181,7 @@ final class SettingsShell: @unchecked Sendable {
     /// lit for a moment so it is the first thing seen. A row inside a closed expander opens it.
     func reveal(_ finding: SettingsFinding) {
         show(finding.page)
-        guard let widget = pages.first(where: { $0.page == finding.page })?.widget,
+        guard let widget = built[finding.page],
             SettingsSearch.rows(of: finding.page, in: widget).contains(where: { $0.row == finding.row })
         else { return }
         var ancestor = gtk_widget_get_parent(finding.row)
@@ -131,7 +198,12 @@ final class SettingsShell: @unchecked Sendable {
             Gtk.addClass(held, "settings-found")
             Gtk.after(1500) {
                 guard let held = row.widget else { return }
+                Gtk.addClass(held, "settings-fading")
                 Gtk.removeClass(held, "settings-found")
+                Gtk.after(1000) {
+                    guard let held = row.widget else { return }
+                    Gtk.removeClass(held, "settings-fading")
+                }
             }
         }
     }
@@ -151,12 +223,6 @@ final class SettingsShell: @unchecked Sendable {
         SettingsPage.allCases.firstIndex(of: page).flatMap { sidebarRows.indices.contains($0) ? sidebarRows[$0] : nil }
     }
 
-    func pageWidget(_ page: SettingsPage) -> UnsafeMutablePointer<GtkWidget>? {
-        pages.first(where: { $0.page == page })?.widget
-    }
-
-    var contentWidget: UnsafeMutablePointer<GtkWidget> { content }
-
     private var query: String {
         gtk_editable_get_text(op(UnsafeMutableRawPointer(searchEntry))).map { String(cString: $0) } ?? ""
     }
@@ -173,6 +239,7 @@ final class SettingsShell: @unchecked Sendable {
 
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
         gtk_search_entry_set_placeholder_text(op(UnsafeMutableRawPointer(search)), Localized.text("Search settings"))
+        gtk_search_entry_set_search_delay(op(UnsafeMutableRawPointer(search)), 0)
         Gtk.addClass(search, "settings-search")
         gtk_box_append(ptr(column), search)
         let scroller = gtk_scrolled_window_new()!
@@ -204,7 +271,10 @@ final class SettingsShell: @unchecked Sendable {
         }
     }
 
-    private func buildContent(_ context: SettingsContext) {
+    /// The pages stand in a stack that switches at once and measures only the page in front: a
+    /// cross-fade drew two whole pages through an offscreen for every frame of it, and a
+    /// homogeneous stack measured all eight to size the one shown.
+    private func buildContent() {
         Gtk.addClass(content, "settings-content")
         let header = adw_header_bar_new()!
         Gtk.addClass(header, "settings-content-header")
@@ -214,13 +284,9 @@ final class SettingsShell: @unchecked Sendable {
         adw_header_bar_set_title_widget(op(UnsafeMutableRawPointer(header)), title)
         adw_toolbar_view_add_top_bar(op(UnsafeMutableRawPointer(content)), header)
 
-        gtk_stack_set_transition_type(op(UnsafeMutableRawPointer(stack)), GTK_STACK_TRANSITION_TYPE_CROSSFADE)
-        gtk_stack_set_transition_duration(op(UnsafeMutableRawPointer(stack)), 140)
-        for page in SettingsPage.allCases {
-            let widget = page.build(context)
-            gtk_stack_add_named(op(UnsafeMutableRawPointer(stack)), widget, page.rawValue)
-            pages.append((page, widget))
-        }
+        gtk_stack_set_transition_type(op(UnsafeMutableRawPointer(stack)), GTK_STACK_TRANSITION_TYPE_NONE)
+        gtk_stack_set_hhomogeneous(op(UnsafeMutableRawPointer(stack)), 0)
+        gtk_stack_set_vhomogeneous(op(UnsafeMutableRawPointer(stack)), 0)
         Gtk.addClass(results, "settings-results")
         gtk_stack_add_named(op(UnsafeMutableRawPointer(stack)), results, Self.searchName)
         adw_toolbar_view_set_content(op(UnsafeMutableRawPointer(content)), stack)
@@ -260,8 +326,7 @@ final class SettingsShell: @unchecked Sendable {
     }
 
     private func title(_ words: String, icon: String, hue: SettingsHue) {
-        Gtk.removeChildren(of: headerTile)
-        gtk_box_append(ptr(headerTile), SettingsTile.make(icon: icon, hue: hue, size: .header))
+        SettingsTile.retint(headerTile, icon: icon, hue: hue)
         gtk_label_set_text(op(UnsafeMutableRawPointer(headerTitle)), words)
         adw_navigation_page_set_title(contentPage, words)
     }
@@ -270,18 +335,16 @@ final class SettingsShell: @unchecked Sendable {
         let text = query.trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty else {
             shownFindings = []
-            gtk_stack_set_visible_child_name(op(UnsafeMutableRawPointer(stack)), current.rawValue)
+            gtk_stack_set_visible_child(op(UnsafeMutableRawPointer(stack)), pageWidget(current))
             title(current.title, icon: current.icon, hue: current.hue)
-            SettingsTile.wear(current.hue, on: content)
             select(current)
             return
         }
-        let everything = pages.flatMap { SettingsSearch.rows(of: $0.page, in: $0.widget) }
+        let everything = SettingsPage.allCases.flatMap { SettingsSearch.rows(of: $0, in: pageWidget($0)) }
         shownFindings = SettingsSearch.matches(text, in: everything)
         fillResults(shownFindings, query: text)
         gtk_stack_set_visible_child_name(op(UnsafeMutableRawPointer(stack)), Self.searchName)
         title(Localized.text("Search"), icon: "system-search-symbolic", hue: .neutral)
-        SettingsTile.wear(nil, on: content)
         choosing = true
         gtk_list_box_unselect_all(op(UnsafeMutableRawPointer(sidebar)))
         choosing = false

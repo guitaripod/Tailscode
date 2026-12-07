@@ -307,6 +307,10 @@ extension MainWindow {
             self.presentUpdates()
         case "settings":
             self.presentSettings(page: SettingsPage(rawValue: argument))
+        case "settings-bench":
+            SettingsBench.runSettings { [weak self] page in self?.presentSettings(page: page) }
+        case "updates-bench":
+            SettingsBench.runUpdates { [weak self] in self?.presentUpdates() }
         case "models", "modelsnews":
             if verb == "modelsnews" { ModelNewsDemo.plant() }
             ModelChooserWindow.present(
