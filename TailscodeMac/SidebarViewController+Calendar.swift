@@ -114,7 +114,7 @@ extension SidebarViewController {
             switch mode {
             case "year": openCalendar(at: ChatCalendarFocus(mode: .year, month: today.chatMonth))
             case "month": openCalendar(at: ChatCalendarFocus(month: today.chatMonth))
-            case "past": openCalendar(at: .showing(today.adding(days: -16, calendar: .current)))
+            case "past": openCalendar(at: .showing(ChatCalendarFixture.showcaseDay()))
             default: openCalendar(at: .today())
             }
         }

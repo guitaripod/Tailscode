@@ -300,6 +300,18 @@ struct ChatCalendarTests {
         }
         #expect(past(morning) == past(evening))
     }
+
+    @Test("The showcase day always has chats")
+    func showcaseDayIsBusy() {
+        for back in 0..<30 {
+            let at = now.addingTimeInterval(Double(-back) * 86_400)
+            let day = ChatCalendarFixture.showcaseDay(now: at, calendar: calendar)
+            let chats = ChatCalendarFixture.models(now: at, calendar: calendar).filter {
+                ChatDay($0.entry.session.createdAt, calendar: calendar) == day
+            }
+            #expect(chats.count >= 3)
+        }
+    }
 }
 
 private struct CivilDayDice {

@@ -53,6 +53,16 @@ public enum ChatCalendarFixture {
         return rows
     }
 
+    /// The busiest day two to three weeks back, so a picture of a past day always shows chats.
+    public static func showcaseDay(now: Date = Date(), calendar: Calendar = .current) -> ChatDay {
+        let today = ChatDay(now, calendar: calendar)
+        let counts = Dictionary(grouping: models(now: now, calendar: calendar)) {
+            ChatDay($0.entry.session.createdAt, calendar: calendar)
+        }.mapValues(\.count)
+        let window = (12...20).map { today.adding(days: -$0, calendar: calendar) }
+        return window.max { (counts[$0] ?? 0, $1) < (counts[$1] ?? 0, $0) } ?? today
+    }
+
     private static let projects = ["pulse-server", "pulse-ios", "acme-api", "acme-web", "acme-ml", "pulse-infra"]
 
     private static let titles = [

@@ -207,7 +207,7 @@ extension MainWindow {
             reportCalendarMenu(.showing(day))
         case "month": openCalendar(at: ChatCalendarFocus(month: today.chatMonth))
         case "year": openCalendar(at: ChatCalendarFocus(mode: .year, month: today.chatMonth))
-        case "past": openCalendar(at: .showing(today.adding(days: -16, calendar: .current)))
+        case "past": openCalendar(at: .showing(ChatCalendarFixture.showcaseDay()))
         default: openCalendar(at: .today())
         }
         let focus = calendarFocus.map { "\($0.mode.rawValue) \($0.month.key) \($0.day?.key ?? "all")" } ?? "list"

@@ -361,7 +361,7 @@ extension SessionListViewController {
             switch mode {
             case "year": focus = ChatCalendarFocus(mode: .year, month: today.chatMonth)
             case "month": focus = ChatCalendarFocus(month: today.chatMonth)
-            case "past": focus = .showing(today.adding(days: -16, calendar: .current))
+            case "past": focus = .showing(ChatCalendarFixture.showcaseDay())
             default: focus = .showing(today)
             }
             pushCalendar(at: focus)
