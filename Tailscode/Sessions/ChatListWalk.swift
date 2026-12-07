@@ -57,6 +57,10 @@ struct ChatListWalk: Sendable {
     let tally: ChatCalendarTally?
     /// Every row the scope and the filter kept, which a calendar's day and month verbs act on.
     let calendarRows: [SessionRowModel]
+    /// What each facet would show in the scope with the words typed.
+    let counts: ChatListFacetCounts
+    /// The rows the list may show before any scope or filter, which the places are counted from.
+    let listed: [SessionRowModel]
 
     /// The walk, on whatever thread asks. A draw the listing asked for calls ``away(_:)``.
     static func make(_ input: Input) -> ChatListWalk {
@@ -80,14 +84,16 @@ struct ChatListWalk: Sendable {
             return laid(
                 groupIntoListSections(narrowed.rows, now: input.now, grouping: input.grouping), cache: cache,
                 rebuilt: rebuilt, boards: input.boards, digest: digest(input, pins: pins), readAll: readAll(input),
-                candidates: narrowed.candidates, outsideNeedsYou: narrowed.outsideNeedsYou)
+                candidates: narrowed.candidates, outsideNeedsYou: narrowed.outsideNeedsYou,
+                counts: narrowed.counts, listed: rows)
         }
         return laid(
             ChatCalendarFiling.sections(
                 narrowed.rows, focus: focus, now: input.now, order: input.grouping.recentOrder),
             cache: cache, rebuilt: rebuilt, boards: input.boards, digest: digest(input, pins: pins),
             readAll: readAll(input), candidates: narrowed.candidates, outsideNeedsYou: narrowed.outsideNeedsYou,
-            tally: ChatCalendarFiling.tally(narrowed.rows, now: input.now), calendarRows: narrowed.rows)
+            tally: ChatCalendarFiling.tally(narrowed.rows, now: input.now), calendarRows: narrowed.rows,
+            counts: narrowed.counts, listed: rows)
     }
 
     /// The tables a draw reads, laid out from rows already grouped. The screenshot fixture, whose
@@ -96,7 +102,8 @@ struct ChatListWalk: Sendable {
         _ sections: [(ChatListSection, [SessionRowModel])], cache: SessionRowModelCache,
         rebuilt: Set<String>? = nil, boards previous: [String: SessionSection], digest: ChatListDigest,
         readAll: Bool, candidates: Int? = nil, outsideNeedsYou: Int = 0, tally: ChatCalendarTally? = nil,
-        calendarRows: [SessionRowModel] = []
+        calendarRows: [SessionRowModel] = [], counts: ChatListFacetCounts = ChatListFacetCounts(),
+        listed: [SessionRowModel] = []
     ) -> ChatListWalk {
         var rowModels: [String: SessionRowModel] = [:]
         var keys: [[String]] = []
@@ -125,7 +132,7 @@ struct ChatListWalk: Sendable {
             visible: visible, vocabulary: ChatListVocabulary(rows: sections.flatMap(\.1)),
             headings: headings, boards: boards, boardsMoved: boardsMoved, readAll: readAll, digest: digest,
             candidates: candidates ?? visible.count, outsideNeedsYou: outsideNeedsYou, tally: tally,
-            calendarRows: calendarRows)
+            calendarRows: calendarRows, counts: counts, listed: listed)
     }
 
     /// The walk on the cooperative pool, never on the main actor.

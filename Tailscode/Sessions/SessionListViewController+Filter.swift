@@ -13,6 +13,34 @@ extension SessionListViewController {
         ChatListFilter(states: listFilter.states, unreadOnly: listFilter.unreadOnly, text: searchQuery)
     }
 
+    /// Where the list is and what narrows it, as one value.
+    var listLens: ChatListLens { ChatListLens(scope: listScope, filter: effectiveFilter) }
+
+    /// The saved view the list is showing now, if it shows one.
+    var activeView: SavedChatView? {
+        ChatListViews.active(ChatListSettingsStore.current.sortedViews, lens: listLens)
+    }
+
+    /// Moves the list to `next` in one draw: its place, unless a column's place is the sidebar's,
+    /// its facets and its words, which the search field then shows.
+    func show(lens next: ChatListLens, announce: Bool = true) {
+        guard next != listLens else { return }
+        let typed = next.filter.text
+        if typed != searchQuery {
+            searchQuery = typed
+            searchController.searchBar.text = typed.isEmpty ? nil : typed
+        }
+        if !showsAsColumn { listScope = next.scope }
+        listFilter = next.filter.facets
+        announcesFilter = announce
+        guard isViewLoaded else { return }
+        drawnChrome = nil
+        updateTitle()
+        updateComposeButton()
+        applySnapshot()
+        onListingChange?()
+    }
+
     /// The chat open beside the list, which the facets never take out from under its reader while
     /// the person keeps the filter on through reading.
     func heldChats() -> Set<String> {
@@ -73,7 +101,11 @@ extension SessionListViewController {
     /// that something does, which is the one filter a person reaches for without thinking.
     func funnelPressed() {
         Theme.Haptics.selection()
-        show(filter: listFilter.narrows ? .none : ChatListFilter(unreadOnly: true))
+        if listFilter.narrows || activeView != nil {
+            show(lens: activeView != nil ? listLens.cleared.placed(showsAsColumn ? listScope : .all) : listLens.cleared)
+        } else {
+            show(lens: listLens.togglingUnread())
+        }
     }
 
     /// Brings in the chats that need the person but sit outside the facets.
@@ -92,9 +124,9 @@ extension SessionListViewController {
     /// The filter's own button: a tap toggles Unread, a hold opens the menu of facets, views and
     /// the row preset. Filled while a facet narrows the list.
     func funnelItem() -> UIBarButtonItem {
-        let active = listFilter.narrows
+        let active = listFilter.narrows || activeView != nil
         let item = UIBarButtonItem(
-            title: Localized.text("Filter"),
+            title: ChatListViews.controlTitle(ChatListSettingsStore.current.sortedViews, lens: listLens),
             image: UIImage(
                 systemName: active
                     ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle"),
@@ -103,32 +135,32 @@ extension SessionListViewController {
                 UIDeferredMenuElement.uncached { [weak self] done in done(self?.funnelMenu() ?? []) }
             ]))
         item.accessibilityLabel = Localized.text("Filter")
-        item.accessibilityValue = listFilter.facetTitle
+        item.accessibilityValue = active ? item.title : nil
         item.accessibilityHint = Localized.text("Shows only unread chats. Hold for every filter and view.")
         return item
     }
 
     private func funnelMenu() -> [UIMenuElement] {
+        let lens = listLens
         var show: [UIMenuElement] = ChatStateBucket.allCases.map { bucket in
             UIAction(
-                title: bucket.title, image: UIImage(systemName: Self.symbol(for: bucket)),
-                state: listFilter.states.contains(bucket) ? .on : .off
+                title: bucket.title, subtitle: ChatListStatus.count(listCounts.count(bucket)),
+                image: UIImage(systemName: Self.symbol(for: bucket)),
+                state: lens.filter.states.contains(bucket) ? .on : .off
             ) { [weak self] _ in
                 guard let self else { return }
-                var next = self.listFilter
-                next.toggle(bucket)
-                self.show(filter: next)
+                Theme.Haptics.selection()
+                self.show(lens: self.listLens.toggling(bucket))
             }
         }
         show.append(
             UIAction(
-                title: Localized.text("Unread"), image: UIImage(systemName: "circle.fill"),
-                state: listFilter.unreadOnly ? .on : .off
+                title: Localized.text("Unread"), subtitle: ChatListStatus.count(listCounts.unread),
+                image: UIImage(systemName: "circle.fill"), state: lens.filter.unreadOnly ? .on : .off
             ) { [weak self] _ in
                 guard let self else { return }
-                var next = self.listFilter
-                next.unreadOnly.toggle()
-                self.show(filter: next)
+                Theme.Haptics.selection()
+                self.show(lens: self.listLens.togglingUnread())
             })
         var menu: [UIMenuElement] = [arrangementMenu(), UIMenu(options: .displayInline, children: show)]
         menu.append(UIMenu(options: .displayInline, children: viewMenu()))
@@ -158,24 +190,31 @@ extension SessionListViewController {
         return menu
     }
 
-    /// The saved views as menu entries, each applied on purpose, then the way to keep another.
+    /// The saved views as menu entries, the one showing marked and pressed again to show every
+    /// chat, then the way to keep the list as one when it narrows and is not one already.
     func viewMenu() -> [UIMenuElement] {
         let settings = ChatListSettingsStore.current
         let profiles = Set(viewModel.servers.map(\.id))
         let projects = listedProjects()
+        let lens = listLens
+        let active = ChatListViews.active(settings.sortedViews, lens: lens)
         var items: [UIMenuElement] = settings.sortedViews.map { view in
             let reason = view.unavailable(profiles: profiles, projects: projects)
             return UIAction(
-                title: view.name, subtitle: reason ?? viewSubtitle(view),
+                title: view.name,
+                subtitle: ChatListViews.detail(view, profiles: profiles, projects: projects, serverName: serverName),
                 image: UIImage(systemName: "line.3.horizontal.decrease"),
                 attributes: reason == nil ? [] : .disabled,
-                state: applies(view) ? .on : .off
+                state: view.id == active?.id ? .on : .off
             ) { [weak self] _ in self?.apply(view) }
         }
-        items.append(
-            UIAction(title: Localized.text("Save View…"), image: UIImage(systemName: "plus")) {
-                [weak self] _ in self?.askToSaveView()
-            })
+        if lens.narrows && active == nil {
+            items.append(
+                UIAction(
+                    title: Localized.text("Save View…"), subtitle: lens.suggestedName(serverName: serverName),
+                    image: UIImage(systemName: "plus")
+                ) { [weak self] _ in self?.askToSaveView() })
+        }
         if !settings.views.isEmpty {
             items.append(
                 UIAction(title: Localized.text("Manage Views…"), image: UIImage(systemName: "pencil")) {
@@ -185,13 +224,9 @@ extension SessionListViewController {
         return items
     }
 
-    private func viewSubtitle(_ view: SavedChatView) -> String? {
-        [view.filter.facetTitle, view.scopeTitle].compactMap { $0 }.joined(separator: " · ").nilIfEmpty
-    }
-
     /// Whether the list is showing exactly this view now.
     func applies(_ view: SavedChatView) -> Bool {
-        listFilter == view.filter && (view.scope ?? .all) == listScope
+        activeView?.id == view.id
     }
 
     /// Every project the listing holds a chat in, which is what a project view needs to be applied.
@@ -201,40 +236,43 @@ extension SessionListViewController {
         })
     }
 
-    /// Applies a view: its facets, and its place unless a column's place is the sidebar's.
+    /// A view pressed: the list goes into it, or back to every chat when it already shows it. A
+    /// column's place is the sidebar's, so the workspace moves it there.
     func apply(_ view: SavedChatView) {
         Theme.Haptics.selection()
+        let next = ChatListViews.pressing(view, from: listLens)
         if let workspace, showsAsColumn {
-            workspace.showChats(view.scope ?? .all, filter: view.filter)
+            workspace.showChats(next.scope, filter: next.filter, words: next.filter.text)
             return
         }
-        show(scope: view.scope ?? .all)
-        show(filter: view.filter)
+        show(lens: next)
     }
 
     /// Names what the list is showing and keeps it. Six are kept at most; saving under a kept name
     /// replaces that view.
     func askToSaveView() {
+        let lens = listLens
+        guard lens.narrows else { return }
         let alert = UIAlertController(
-            title: Localized.text("Save View"),
-            message: Localized.text("Keeps the filter and the place, never the words typed."),
+            title: Localized.text("Save View"), message: lens.summary(serverName: serverName),
             preferredStyle: .alert)
         alert.addTextField { field in
             field.placeholder = Localized.text("Name")
             field.autocapitalizationType = .sentences
-            field.text = self.listFilter.facetTitle
+            field.text = lens.suggestedName(serverName: self.serverName)
         }
         alert.addAction(UIAlertAction(title: Localized.text("Cancel"), style: .cancel))
         alert.addAction(
             UIAlertAction(title: Localized.text("Save"), style: .default) { [weak self, weak alert] _ in
                 guard let self, let name = alert?.textFields?.first?.text else { return }
-                guard ChatListSettingsStore.canSave(name: name) else {
+                guard ChatListSettingsStore.canSave(name: name, lens: lens) else {
                     self.presentViewsFull()
                     return
                 }
-                let scopeTitle = self.listScope.title(serverName: self.serverName)
                 ChatListSettingsStore.saveView(
-                    name: name, filter: self.listFilter, scope: self.listScope, scopeTitle: scopeTitle)
+                    name: name, lens: lens, scopeTitle: lens.scope.title(serverName: self.serverName))
+                self.drawnChrome = nil
+                self.updateComposeButton()
                 Theme.Haptics.success()
             })
         present(alert, animated: true)
@@ -290,22 +328,30 @@ extension SessionListViewController {
                 image: UIImage(systemName: "tray.full"), state: listScope == .all ? .on : .off
             ) { [weak self] _ in self?.show(scope: .all) }
         ]
+        let counted = ChatListPlaces.reading(listedRows, lens: listLens)
         for profile in viewModel.servers {
             let scope = ChatListScope.machine(profileID: profile.id)
             places.append(
                 UIAction(
-                    title: profile.name, subtitle: profile.backend.displayName,
+                    title: profile.name, subtitle: ChatListStatus.count(counted.machines[profile.id] ?? 0),
                     image: Self.serverIcon(for: profile.backend), state: listScope == scope ? .on : .off
                 ) { [weak self] _ in self?.show(scope: scope) })
         }
-        if listScope.project != nil {
-            places.append(
-                UIAction(
-                    title: listScope.title(serverName: serverName), image: UIImage(systemName: "folder"),
-                    state: .on
-                ) { _ in })
+        let projects: [UIMenuElement] = counted.projects.map { project in
+            let scope = ChatListScope.project(project.scope)
+            return UIAction(
+                title: project.scope.name,
+                subtitle: viewModel.servers.count > 1
+                    ? "\(serverName(project.scope.profileID) ?? "") · \(ChatListStatus.count(project.count))"
+                    : ChatListStatus.count(project.count),
+                image: UIImage(systemName: "folder"), state: listScope == scope ? .on : .off
+            ) { [weak self] _ in self?.show(scope: scope) }
         }
-        return UIMenu(options: .singleSelection, children: places)
+        var menu: [UIMenuElement] = [UIMenu(options: [.displayInline, .singleSelection], children: places)]
+        if !projects.isEmpty {
+            menu.append(UIMenu(options: [.displayInline, .singleSelection], children: projects))
+        }
+        return UIMenu(options: .singleSelection, children: menu)
     }
 
     /// What the status line says after a draw, and the empty list's words when nothing matched.
@@ -313,7 +359,7 @@ extension SessionListViewController {
         let scopeTitle: String? = listScope == .all ? nil : listScope.title(serverName: serverName)
         let status = ChatListStatus.reading(
             filter: effectiveFilter, scopeTitle: scopeTitle, matched: matched, candidates: candidates,
-            outsideNeedsYou: outsideNeedsYou)
+            outsideNeedsYou: outsideNeedsYou, view: activeView?.name)
         listStatus = status
         statusView.show(status)
         statusHeight.isActive = status == nil

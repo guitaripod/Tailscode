@@ -527,6 +527,8 @@ extension SessionListViewController {
         refreshControl.endRefreshing()
         clampKeyCursor()
         if isSelecting || !selectionBar.isHidden { updateSelectionBar() }
+        listCounts = walk.counts
+        listedRows = walk.listed
         refreshStatus(
             matched: walk.tally == nil ? walk.rowModels.count : walk.calendarRows.count,
             candidates: walk.candidates, outsideNeedsYou: walk.outsideNeedsYou)

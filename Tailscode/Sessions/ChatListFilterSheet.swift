@@ -102,7 +102,7 @@ final class ChatListFilterSheet: UIViewController, UICollectionViewDelegate {
         case .rows:
             return ChatListSettingsWords.rowsFooter
         case .views:
-            return Localized.text("A view keeps the filter and the place, never the words typed. Six are kept at most.")
+            return Localized.text("A view keeps the filter, the words and the place. Six are kept at most.")
         case .place, .clear:
             return nil
         }
@@ -116,15 +116,19 @@ final class ChatListFilterSheet: UIViewController, UICollectionViewDelegate {
         if !list.showsAsColumn {
             snapshot.appendSections([.place])
             var places: [Item] = [.scope(.all)]
-            places += list.viewModel.servers.map { .scope(.machine(profileID: $0.id)) }
-            if let project = list.listScope.project { places.append(.scope(.project(project))) }
+            let counted = ChatListPlaces.reading(list.listedRows, lens: list.listLens)
+            for server in list.viewModel.servers {
+                places.append(.scope(.machine(profileID: server.id)))
+                places += counted.projects.filter { $0.scope.profileID == server.id }.map { .scope(.project($0.scope)) }
+            }
             snapshot.appendItems(places, toSection: .place)
         }
         snapshot.appendSections([.rows])
         snapshot.appendItems(ChatRowPreset.allCases.map(Item.preset), toSection: .rows)
         snapshot.appendSections([.views])
         let views = ChatListSettingsStore.current.sortedViews
-        snapshot.appendItems(views.map { .view($0.id) } + [.saveView], toSection: .views)
+        let canSave = list.listLens.narrows && list.activeView == nil
+        snapshot.appendItems(views.map { .view($0.id) } + (canSave ? [.saveView] : []), toSection: .views)
         if !views.isEmpty { snapshot.appendItems([.manageViews], toSection: .views) }
         if list.effectiveFilter.isActive {
             snapshot.appendSections([.clear])
@@ -143,12 +147,14 @@ final class ChatListFilterSheet: UIViewController, UICollectionViewDelegate {
         switch item {
         case .state(let bucket):
             content.text = bucket.title
+            content.secondaryText = ChatListStatus.count(list.listCounts.count(bucket))
             content.image = UIImage(systemName: SessionListViewController.symbol(for: bucket))
             on = list.listFilter.states.contains(bucket)
         case .unread:
             content.text = Localized.text("Unread")
             content.image = UIImage(systemName: "circle.fill")
             content.imageProperties.tintColor = Theme.Color.accent
+            content.secondaryText = ChatListStatus.count(list.listCounts.unread)
             on = list.listFilter.unreadOnly
         case .scope(let scope):
             content.text = scope.title(serverName: list.serverName)
@@ -157,7 +163,10 @@ final class ChatListFilterSheet: UIViewController, UICollectionViewDelegate {
             case .machine(let id):
                 let backend = list.viewModel.servers.first { $0.id == id }?.backend
                 content.image = backend.flatMap(SessionListViewController.serverIcon(for:))
-            case .project: content.image = UIImage(systemName: "folder")
+            case .project(let project):
+                content.image = UIImage(systemName: "folder")
+                content.text = project.name
+                content.directionalLayoutMargins.leading += 16
             }
             on = list.listScope == scope
         case .preset(let preset):
@@ -169,13 +178,15 @@ final class ChatListFilterSheet: UIViewController, UICollectionViewDelegate {
             content.text = view.name
             let reason = view.unavailable(
                 profiles: Set(list.viewModel.servers.map(\.id)), projects: list.listedProjects())
-            content.secondaryText =
-                reason ?? [view.filter.facetTitle, view.scopeTitle].compactMap { $0 }.joined(separator: " · ")
+            content.secondaryText = ChatListViews.detail(
+                view, profiles: Set(list.viewModel.servers.map(\.id)), projects: list.listedProjects(),
+                serverName: list.serverName)
             content.image = UIImage(systemName: "line.3.horizontal.decrease")
             enabled = reason == nil
             on = list.applies(view)
         case .saveView:
             content.text = Localized.text("Save View…")
+            content.secondaryText = list.listLens.suggestedName(serverName: list.serverName)
             content.textProperties.color = Theme.Color.accent
             content.image = UIImage(systemName: "plus")
         case .manageViews:
@@ -201,13 +212,9 @@ final class ChatListFilterSheet: UIViewController, UICollectionViewDelegate {
         Theme.Haptics.selection()
         switch item {
         case .state(let bucket):
-            var next = list.listFilter
-            next.toggle(bucket)
-            list.show(filter: next)
+            list.show(lens: list.listLens.toggling(bucket))
         case .unread:
-            var next = list.listFilter
-            next.unreadOnly.toggle()
-            list.show(filter: next)
+            list.show(lens: list.listLens.togglingUnread())
         case .scope(let scope):
             list.show(scope: scope)
         case .preset(let preset):
@@ -325,8 +332,7 @@ final class ChatViewsViewController: UIViewController, UICollectionViewDelegate 
         var content = UIListContentConfiguration.subtitleCell()
         content.text = view.name
         let reason = profiles.map { view.unavailable(profiles: $0, projects: projects ?? []) } ?? nil
-        content.secondaryText =
-            reason ?? [view.filter.facetTitle, view.scopeTitle].compactMap { $0 }.joined(separator: " · ")
+        content.secondaryText = reason ?? view.lens.summary(serverName: { _ in nil }, scopeTitle: view.scopeTitle)
         content.secondaryTextProperties.color = reason == nil ? Theme.Color.secondaryLabel : Theme.Color.warning
         cell.contentConfiguration = content
         cell.accessories = [.delete(displayed: .whenEditing)]

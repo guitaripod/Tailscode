@@ -22,6 +22,8 @@ final class SessionListViewController: UIViewController {
     var listScope: ChatListScope
     /// What the funnel narrows the list by. The words are the search field's.
     var listFilter = ChatListFilter.none
+    var listCounts = ChatListFacetCounts()
+    var listedRows: [SessionRowModel] = []
     /// What the status line said after the last draw, nil while nothing narrows the list.
     var listStatus: ChatListStatus?
     /// Set when the person moved the filter, and spent by the next draw, which says the new line

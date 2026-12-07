@@ -399,12 +399,20 @@ final class WorkspaceSplitViewController: UISplitViewController {
 
     /// Puts a chat list in the column beside the conversation, held to `scope` and narrowed by
     /// `filter`, and makes sure the column is out. The sidebar is where a column's place is chosen.
-    func showChats(_ scope: ChatListScope, filter: ChatListFilter = .none) {
+    ///
+    /// - Parameter words: the words to narrow by too, nil to keep whatever the search field holds.
+    func showChats(_ scope: ChatListScope, filter: ChatListFilter = .none, words: String? = nil) {
         if listNav.topViewController !== chatList || listNav.viewControllers.count > 1 {
             listNav.setViewControllers([chatList], animated: false)
         }
         chatList.show(scope: scope)
-        chatList.show(filter: filter)
+        if let words {
+            var lens = chatList.listLens
+            lens.filter = ChatListFilter(states: filter.states, unreadOnly: filter.unreadOnly, text: words)
+            chatList.show(lens: lens)
+        } else {
+            chatList.show(filter: filter)
+        }
         revealList()
     }
 
