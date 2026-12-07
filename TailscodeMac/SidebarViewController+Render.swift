@@ -288,7 +288,9 @@ extension SidebarViewController {
         rowMemo = walk.memo
         takeCalendar(walk)
         narrowing = SidebarNarrowing(
-            candidates: walk.candidates, matched: walk.matched, outsideNeedsYou: walk.outsideNeedsYou)
+            candidates: walk.candidates, matched: walk.matched, outsideNeedsYou: walk.outsideNeedsYou,
+            counts: walk.counts)
+        listedRows = walk.listed
         refreshFilterStatus()
         let models = walk.models
         known = models

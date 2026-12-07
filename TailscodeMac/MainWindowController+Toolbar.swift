@@ -164,10 +164,11 @@ extension MainWindowController: NSToolbarDelegate {
     /// Draws the funnel as full while a facet or a place narrows the list.
     func refreshFilterItem() {
         guard let filterItem else { return }
-        let narrows = sidebar.listFilter.narrows || sidebar.listScope != .all
+        let narrows = sidebar.listLens.narrows
         let symbol = narrows ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle"
-        let words = sidebar.listFilter.facetTitle ?? Localized.text("Filter")
+        let words = sidebar.filterControlTitle
         filterItem.image = NSImage(systemSymbolName: symbol, accessibilityDescription: words)
+        filterItem.toolTip = words
     }
 
     @objc private func toolbarToggleSidebar() {

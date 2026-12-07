@@ -3,11 +3,12 @@ import CodingAgentKit
 import TailscodeCore
 
 /// What the last walk of the chat list counted: the chats the scope holds, the ones the filter
-/// kept, and the ones that need the person outside it.
+/// kept, the ones that need the person outside it, and what each facet would show.
 struct SidebarNarrowing: Equatable {
     var candidates = 0
     var matched = 0
     var outsideNeedsYou = 0
+    var counts = ChatListFacetCounts()
 }
 
 extension SidebarViewController {
@@ -23,6 +24,14 @@ extension SidebarViewController {
         ChatListFilter(states: listFilter.states, unreadOnly: listFilter.unreadOnly, text: filter)
     }
 
+    /// Where the list is and what narrows it, as one value.
+    var listLens: ChatListLens { ChatListLens(scope: listScope, filter: effectiveFilter) }
+
+    /// The saved view the list is showing now, if it shows one.
+    var activeView: SavedChatView? {
+        ChatListViews.active(ChatListSettingsStore.current.sortedViews, lens: listLens)
+    }
+
     /// The chat open in the window, which the facets never take out of the list while it is read,
     /// while the person keeps the filter on through reading.
     func heldChats() -> Set<String> {
@@ -36,50 +45,60 @@ extension SidebarViewController {
         ServerDirectory.shared.profiles.first { $0.id == profileID }?.name
     }
 
-    /// Narrows the list by the facets of `next`. The table moves to the rows that are left by
-    /// diff, as for any other draw: a filter is never a reason to make every cell again.
+    /// Moves the list to `next`: its place, its facets and its words, in one draw. The table moves
+    /// to the rows that are left by diff, as for any other draw; only a project, whose list is a
+    /// board of its own, makes every row again.
     ///
     /// - Parameter announce: whether a screen reader hears the new line once it is drawn; a filter
     ///   let go of because a chat opened says nothing over the chat.
-    func setListFilter(_ next: ChatListFilter, announce: Bool = true) {
-        let facets = next.facets
-        guard facets != listFilter else { return }
-        listFilter = facets
+    func setLens(_ next: ChatListLens, announce: Bool = true) {
+        guard next != listLens else { return }
+        let typed = next.filter.text
+        if typed != filter {
+            if searchBoard != nil || searchRunning { leaveTranscriptSearch(render: false) }
+            filter = typed
+            searchField.stringValue = typed
+        }
+        switch next.scope {
+        case .all:
+            placeProject(nil)
+            machineScope = nil
+        case .machine(let profileID):
+            placeProject(nil)
+            machineScope = profileID
+        case .project(let project):
+            machineScope = nil
+            placeProject(project)
+        }
+        listFilter = next.filter.facets
         announcesFilter = announce
         cursor = 0
         render()
+        if tableView.numberOfRows > 0 { tableView.scrollRowToVisible(0) }
         onFilterChange?()
+    }
+
+    /// Narrows the list by the facets of `next`, the place and the words kept.
+    func setListFilter(_ next: ChatListFilter, announce: Bool = true) {
+        var lens = listLens
+        lens.filter = ChatListFilter(states: next.states, unreadOnly: next.unreadOnly, text: filter)
+        setLens(lens, announce: announce)
     }
 
     /// Holds the list to one machine, or lets go of the machine with nil.
     func setMachineScope(_ profileID: String?) {
-        guard machineScope != profileID || projectScope != nil else { return }
-        if projectScope != nil { setProjectScope(nil) }
-        machineScope = profileID
-        cursor = 0
-        render()
-        onFilterChange?()
+        setLens(listLens.placed(profileID.map { .machine(profileID: $0) } ?? .all))
     }
 
     /// ⌥⌘U: the Unread facet on or off, the other facets left as they are, exactly as the
     /// funnel's Unread item does.
     func toggleUnreadFilter() {
-        var next = listFilter
-        next.unreadOnly.toggle()
-        setListFilter(next)
+        setLens(listLens.togglingUnread())
     }
 
-    /// Takes the facets and the typed words off in one press.
+    /// Takes the facets and the typed words off in one press; the place has its own way out.
     func clearListFilter() {
-        if !filter.isEmpty {
-            searchField.stringValue = ""
-            filter = ""
-            if searchBoard != nil || searchRunning { leaveTranscriptSearch(render: false) }
-        }
-        listFilter = .none
-        announcesFilter = true
-        render()
-        onFilterChange?()
+        setLens(listLens.cleared)
     }
 
     /// Brings in the chats that need the person but sit outside the facets.
@@ -95,30 +114,66 @@ extension SidebarViewController {
         setListFilter(.none, announce: false)
     }
 
-    /// The funnel's menu: the facets, the place, the views, the row preset and the way out.
+    /// The funnel's title: the view showing, else the facets on, else Filter.
+    var filterControlTitle: String {
+        ChatListViews.controlTitle(ChatListSettingsStore.current.sortedViews, lens: listLens)
+    }
+
+    /// The funnel's menu: the facets with what each would show, the views, the place with its
+    /// projects, the rows and the way out.
     func filterMenu() -> NSMenu {
         let menu = NSMenu(title: Localized.text("Filter"))
+        let lens = listLens
+        let counts = narrowing.counts
         for bucket in ChatStateBucket.allCases {
             let item = ClosureMenuItem(title: bucket.title) { [weak self] in
                 guard let self else { return }
-                var next = self.listFilter
-                next.toggle(bucket)
-                self.setListFilter(next)
+                self.setLens(self.listLens.toggling(bucket))
             }
-            item.state = listFilter.states.contains(bucket) ? .on : .off
+            item.state = lens.filter.states.contains(bucket) ? .on : .off
+            item.badge = NSMenuItemBadge(count: counts.count(bucket))
             menu.addItem(item)
         }
         let unread = ClosureMenuItem(title: Localized.text("Unread")) { [weak self] in
             self?.toggleUnreadFilter()
         }
-        unread.state = listFilter.unreadOnly ? .on : .off
+        unread.state = lens.filter.unreadOnly ? .on : .off
+        unread.badge = NSMenuItemBadge(count: counts.unread)
         unread.keyEquivalent = "u"
         unread.keyEquivalentModifierMask = [.command, .option]
         menu.addItem(unread)
 
+        let views = ChatListSettingsStore.current.sortedViews
+        let active = ChatListViews.active(views, lens: lens)
+        let canSave = lens.narrows && active == nil
+        if !views.isEmpty || canSave {
+            menu.addItem(.separator())
+            menu.addItem(.sectionHeader(title: ChatListSettingsWords.viewsTitle))
+        }
+        let profiles = Set(ServerDirectory.shared.profiles.map(\.id))
+        let projects = listedProjects()
+        for saved in views {
+            let reason = saved.unavailable(profiles: profiles, projects: projects)
+            let item = ClosureMenuItem(title: saved.name) { [weak self] in self?.pressView(saved) }
+            item.state = saved.id == active?.id ? .on : .off
+            item.isEnabled = reason == nil
+            item.subtitle = ChatListViews.detail(saved, profiles: profiles, projects: projects, serverName: serverName)
+            menu.addItem(item)
+        }
+        if canSave {
+            let save = ClosureMenuItem(title: Localized.text("Save View…")) { [weak self] in self?.askToSaveView() }
+            save.subtitle = lens.suggestedName(serverName: serverName)
+            menu.addItem(save)
+        }
+        if !views.isEmpty {
+            menu.addItem(
+                ClosureMenuItem(title: Localized.text("Manage Views…")) { [weak self] in self?.presentFilterSheet() })
+        }
+
         menu.addItem(.separator())
         let place = NSMenuItem(title: Localized.text("Where"), action: nil, keyEquivalent: "")
         place.submenu = placeMenu()
+        place.subtitle = lens.scope == .all ? nil : lens.scope.title(serverName: serverName)
         menu.addItem(place)
         let rows = NSMenuItem(title: ChatListSettingsWords.rowsTitle, action: nil, keyEquivalent: "")
         let presets = NSMenu()
@@ -134,51 +189,45 @@ extension SidebarViewController {
         menu.addItem(rows)
 
         menu.addItem(.separator())
-        menu.addItem(.sectionHeader(title: ChatListSettingsWords.viewsTitle))
-        let profiles = Set(ServerDirectory.shared.profiles.map(\.id))
-        let projects = listedProjects()
-        for saved in ChatListSettingsStore.current.sortedViews {
-            let reason = saved.unavailable(profiles: profiles, projects: projects)
-            let item = ClosureMenuItem(title: saved.name) { [weak self] in self?.applyView(saved) }
-            item.state = applies(saved) ? .on : .off
-            item.isEnabled = reason == nil
-            item.toolTip = reason ?? [saved.filter.facetTitle, saved.scopeTitle].compactMap { $0 }.joined(separator: " · ")
-            menu.addItem(item)
-        }
-        menu.addItem(ClosureMenuItem(title: Localized.text("Save View…")) { [weak self] in self?.askToSaveView() })
-        if !ChatListSettingsStore.current.views.isEmpty {
-            menu.addItem(
-                ClosureMenuItem(title: Localized.text("Manage Views…")) { [weak self] in self?.presentFilterSheet() })
-        }
-
-        menu.addItem(.separator())
         menu.addItem(
             ClosureMenuItem(title: Localized.text("Filter & View…")) { [weak self] in self?.presentFilterSheet() })
-        if effectiveFilter.isActive {
-            menu.addItem(ClosureMenuItem(title: ChatListStatus.clearTitle) { [weak self] in self?.clearListFilter() })
+        if lens.narrows {
+            menu.addItem(
+                ClosureMenuItem(title: ChatListScope.all.title(serverName: serverName)) { [weak self] in
+                    self?.setLens(.everything)
+                })
         }
         menu.autoenablesItems = false
         return menu
     }
 
+    /// Every chat, each machine and, under the machine, the projects it was busiest in lately,
+    /// each with the chats the filter would keep there.
     private func placeMenu() -> NSMenu {
         let menu = NSMenu()
+        let lens = listLens
+        let places = ChatListPlaces.reading(listedRows, lens: lens)
         let all = ClosureMenuItem(title: ChatListScope.all.title(serverName: serverName)) { [weak self] in
-            self?.setMachineScope(nil)
+            self?.setLens(lens.placed(.all))
         }
-        all.state = listScope == .all ? .on : .off
+        all.state = lens.scope == .all ? .on : .off
+        all.badge = NSMenuItemBadge(count: places.all)
         menu.addItem(all)
         for profile in ServerDirectory.shared.profiles {
-            let item = ClosureMenuItem(title: profile.name) { [weak self] in self?.setMachineScope(profile.id) }
-            item.state = listScope == .machine(profileID: profile.id) ? .on : .off
+            let scope = ChatListScope.machine(profileID: profile.id)
+            let item = ClosureMenuItem(title: profile.name) { [weak self] in self?.setLens(lens.placed(scope)) }
+            item.state = lens.scope == scope ? .on : .off
+            item.badge = NSMenuItemBadge(count: places.machines[profile.id] ?? 0)
             menu.addItem(item)
-        }
-        if let projectScope {
-            let item = NSMenuItem(
-                title: listScope.title(serverName: serverName), action: nil, keyEquivalent: "")
-            item.state = .on
-            item.toolTip = projectScope.directory
-            menu.addItem(item)
+            for project in places.projects where project.scope.profileID == profile.id {
+                let place = ChatListScope.project(project.scope)
+                let item = ClosureMenuItem(title: project.scope.name) { [weak self] in self?.setLens(lens.placed(place)) }
+                item.state = lens.scope == place ? .on : .off
+                item.indentationLevel = 1
+                item.toolTip = project.scope.directory
+                item.badge = NSMenuItemBadge(count: project.count)
+                menu.addItem(item)
+            }
         }
         return menu
     }
@@ -190,38 +239,22 @@ extension SidebarViewController {
         })
     }
 
-    /// Whether the list is showing exactly this view now.
-    func applies(_ saved: SavedChatView) -> Bool {
-        listFilter == saved.filter && (saved.scope ?? .all) == listScope
+    /// A view pressed: the list goes into it, or back to every chat when it already shows it.
+    func pressView(_ saved: SavedChatView) {
+        setLens(ChatListViews.pressing(saved, from: listLens))
     }
 
-    /// Applies a view: its facets and its place.
-    func applyView(_ saved: SavedChatView) {
-        switch saved.scope ?? .all {
-        case .all:
-            if projectScope != nil { setProjectScope(nil) }
-            machineScope = nil
-        case .machine(let profileID):
-            if projectScope != nil { setProjectScope(nil) }
-            machineScope = profileID
-        case .project(let project):
-            machineScope = nil
-            setProjectScope(project)
-        }
-        listFilter = saved.filter
-        cursor = 0
-        render()
-        onFilterChange?()
-    }
-
-    /// Names what the list is showing and keeps it. Saving under a kept name replaces that view.
+    /// Names what the list is showing and keeps it, words and place included. Saving a list a
+    /// view already shows renames that view.
     func askToSaveView() {
         guard let window = view.window else { return }
+        let lens = listLens
+        guard lens.narrows else { return }
         let alert = NSAlert()
         alert.messageText = Localized.text("Save View")
-        alert.informativeText = Localized.text("Keeps the filter and the place, never the words typed.")
+        alert.informativeText = lens.summary(serverName: serverName) ?? ""
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
-        field.stringValue = listFilter.facetTitle ?? ""
+        field.stringValue = lens.suggestedName(serverName: serverName)
         field.placeholderString = Localized.text("Name")
         alert.accessoryView = field
         alert.addButton(withTitle: Localized.text("Save"))
@@ -230,7 +263,7 @@ extension SidebarViewController {
         alert.beginSheetModal(for: window) { [weak self] response in
             guard let self, response == .alertFirstButtonReturn else { return }
             let name = field.stringValue
-            guard ChatListSettingsStore.canSave(name: name) else {
+            guard ChatListSettingsStore.canSave(name: name, lens: lens) else {
                 let full = NSAlert()
                 full.messageText = Localized.text("Save View")
                 full.informativeText = ChatListSettingsStore.fullLine
@@ -238,8 +271,7 @@ extension SidebarViewController {
                 return
             }
             ChatListSettingsStore.saveView(
-                name: name, filter: self.listFilter, scope: self.listScope,
-                scopeTitle: self.listScope.title(serverName: self.serverName))
+                name: name, lens: lens, scopeTitle: lens.scope.title(serverName: self.serverName))
             self.onFilterChange?()
         }
     }
@@ -256,7 +288,7 @@ extension SidebarViewController {
         let scopeTitle: String? = listScope == .all ? nil : listScope.title(serverName: serverName)
         let status = ChatListStatus.reading(
             filter: effectiveFilter, scopeTitle: scopeTitle, matched: narrowing.matched,
-            candidates: narrowing.candidates, outsideNeedsYou: narrowing.outsideNeedsYou)
+            candidates: narrowing.candidates, outsideNeedsYou: narrowing.outsideNeedsYou, view: activeView?.name)
         filterStatus.show(status)
         filterStatusHeight?.isActive = status == nil
         if announcesFilter {
@@ -423,38 +455,40 @@ final class SidebarFilterSheet: NSObject {
         column.addArrangedSubview(heading(Localized.text("Show")))
         for bucket in ChatStateBucket.allCases {
             column.addArrangedSubview(
-                check(bucket.title, on: sidebar.listFilter.states.contains(bucket)) { [weak self] in
-                    var next = sidebar.listFilter
-                    next.toggle(bucket)
-                    sidebar.setListFilter(next)
+                check(
+                    "\(bucket.title)  \(ChatListStatus.count(sidebar.narrowing.counts.count(bucket)))",
+                    on: sidebar.listFilter.states.contains(bucket)
+                ) { [weak self] in
+                    sidebar.setLens(sidebar.listLens.toggling(bucket))
                     self?.rebuild()
                 })
         }
         column.addArrangedSubview(
-            check(Localized.text("Unread"), on: sidebar.listFilter.unreadOnly) { [weak self] in
-                var next = sidebar.listFilter
-                next.unreadOnly.toggle()
-                sidebar.setListFilter(next)
+            check(
+                "\(Localized.text("Unread"))  \(ChatListStatus.count(sidebar.narrowing.counts.unread))",
+                on: sidebar.listFilter.unreadOnly
+            ) { [weak self] in
+                sidebar.toggleUnreadFilter()
                 self?.rebuild()
             })
 
         column.addArrangedSubview(heading(Localized.text("Where")))
         let place = NSPopUpButton()
-        let scopes: [ChatListScope] =
-            [.all] + ServerDirectory.shared.profiles.map { .machine(profileID: $0.id) }
-            + (sidebar.listScope.project.map { [.project($0)] } ?? [])
+        let places = ChatListPlaces.reading(sidebar.listedRows, lens: sidebar.listLens)
+        var scopes: [ChatListScope] = [.all]
+        for profile in ServerDirectory.shared.profiles {
+            scopes.append(.machine(profileID: profile.id))
+            scopes += places.projects.filter { $0.scope.profileID == profile.id }.map { .project($0.scope) }
+        }
         for scope in scopes {
             place.addItem(withTitle: scope.title(serverName: sidebar.serverName))
+            if case .project = scope { place.lastItem?.indentationLevel = 1 }
         }
         place.selectItem(at: scopes.firstIndex(of: sidebar.listScope) ?? 0)
         wire(place) { [weak self] control in
             let index = (control as? NSPopUpButton)?.indexOfSelectedItem ?? 0
             guard scopes.indices.contains(index) else { return }
-            switch scopes[index] {
-            case .all: sidebar.setMachineScope(nil)
-            case .machine(let id): sidebar.setMachineScope(id)
-            case .project: break
-            }
+            sidebar.setLens(sidebar.listLens.placed(scopes[index]))
             self?.rebuild()
         }
         column.addArrangedSubview(place)
@@ -473,14 +507,17 @@ final class SidebarFilterSheet: NSObject {
         column.addArrangedSubview(heading(ChatListSettingsWords.viewsTitle))
         let profiles = Set(ServerDirectory.shared.profiles.map(\.id))
         let projects = sidebar.listedProjects()
-        for saved in ChatListSettingsStore.current.sortedViews {
+        let views = ChatListSettingsStore.current.sortedViews
+        let active = ChatListViews.active(views, lens: sidebar.listLens)
+        for saved in views {
             let reason = saved.unavailable(profiles: profiles, projects: projects)
             let apply = NSButton(title: saved.name, target: nil, action: nil)
             apply.bezelStyle = .push
             apply.isEnabled = reason == nil
+            if saved.id == active?.id { apply.contentTintColor = MacTheme.Color.accent }
             apply.toolTip = reason
             wire(apply) { [weak self] _ in
-                sidebar.applyView(saved)
+                sidebar.pressView(saved)
                 self?.rebuild()
             }
             let rename = NSButton(title: Localized.text("Rename…"), target: nil, action: nil)
@@ -490,8 +527,8 @@ final class SidebarFilterSheet: NSObject {
             delete.bezelStyle = .inline
             wire(delete) { _ in ChatListSettingsStore.deleteView(id: saved.id) }
             let detail = NSTextField(
-                labelWithString: reason ?? [saved.filter.facetTitle, saved.scopeTitle].compactMap { $0 }
-                    .joined(separator: " · "))
+                labelWithString: ChatListViews.detail(
+                    saved, profiles: profiles, projects: projects, serverName: sidebar.serverName) ?? "")
             detail.font = MacTheme.Ramp.font(.panelFootnote)
             detail.textColor = reason == nil ? MacTheme.Color.tertiaryLabel : MacTheme.Color.warning
             let row = NSStackView(views: [apply, detail, rename, delete])
@@ -501,6 +538,7 @@ final class SidebarFilterSheet: NSObject {
         }
         let save = NSButton(title: Localized.text("Save View…"), target: nil, action: nil)
         save.bezelStyle = .push
+        save.isEnabled = sidebar.listLens.narrows && active == nil
         wire(save) { [weak self] _ in
             guard let self else { return }
             self.close()

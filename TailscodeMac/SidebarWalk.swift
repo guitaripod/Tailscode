@@ -48,6 +48,10 @@ struct SidebarWalk: Sendable {
     let candidates: Int
     let matched: Int
     let outsideNeedsYou: Int
+    /// What each facet would show in the scope with the words typed.
+    let counts: ChatListFacetCounts
+    /// The rows the list may show before any scope or filter, which the places are counted from.
+    let listed: [SessionRowModel]
     /// What the fleet says for the notices, made only when the listing moved since they last heard.
     let observations: [ActivityObservation]?
     /// What every day of the narrowed rows holds, and the rows, read only for a calendar.
@@ -115,6 +119,7 @@ struct SidebarWalk: Sendable {
                 sections: days.map { ($0.0, $0.1.map(ChatListItem.chat)) },
                 vocabulary: narrowed.vocabulary, candidates: narrowed.candidates,
                 matched: narrowed.rows.count, outsideNeedsYou: narrowed.outsideNeedsYou,
+                counts: narrowed.counts, listed: listed,
                 observations: observations, tally: ChatCalendarFiling.tally(narrowed.rows, now: input.now),
                 calendarRows: narrowed.rows)
         }
@@ -128,7 +133,8 @@ struct SidebarWalk: Sendable {
             models: models, memo: memo, archivedTotal: archivedTotal, sections: sections,
             vocabulary: narrowed.vocabulary, candidates: narrowed.candidates,
             matched: narrowed.rows.count, outsideNeedsYou: narrowed.outsideNeedsYou,
-            observations: observations, tally: nil, calendarRows: [])
+            counts: narrowed.counts, listed: listed, observations: observations, tally: nil,
+            calendarRows: [])
     }
 
     /// The walk on the cooperative pool, never on the main actor, with the CPU time it took there.

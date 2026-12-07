@@ -161,6 +161,7 @@ final class SidebarViewController: NSViewController {
     var machineScope: String?
     /// What the last walk counted for the status line.
     var narrowing = SidebarNarrowing()
+    var listedRows: [SessionRowModel] = []
     /// The line a filtered list wears between the search field and the rows.
     let filterStatus = SidebarFilterStatusView()
     var filterStatusHeight: NSLayoutConstraint?

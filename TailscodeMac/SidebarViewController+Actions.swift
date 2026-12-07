@@ -305,10 +305,15 @@ extension SidebarViewController {
     }
 
     func setProjectScope(_ scope: ProjectScope?) {
+        setLens(listLens.placed(scope.map { .project($0) } ?? .all))
+    }
+
+    /// Moves the project the list is held to, the one thing about the scope that makes every row
+    /// again, since a project's list is a board of its own.
+    func placeProject(_ scope: ProjectScope?) {
+        guard projectScope != scope else { return }
         projectScope = scope
         listNeedsRebuild = true
-        render()
-        if tableView.numberOfRows > 0 { tableView.scrollRowToVisible(0) }
     }
 
     func presentRename(entry: SessionEntry, backend: any CodingAgentBackend) {
