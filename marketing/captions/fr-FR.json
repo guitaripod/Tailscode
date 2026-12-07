@@ -187,11 +187,11 @@
       "highlight": "côte à côte"
     },
     {
-      "master": "fl-later",
-      "slug": "07-every-morning",
-      "headline": "Chaque matin, votre\nmachine s'en charge.",
-      "subline": "Un horaire : en semaine 7:30. Elle demande, téléphone éteint.",
-      "highlight": "machine s'en charge."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "Votre travail,\njour après jour.",
+      "subline": "Un mois et une année de discussions dans la barre latérale. Les jours chargés brillent ; un clic montre ce qui a tourné.",
+      "highlight": "jour après jour."
     },
     {
       "master": "04-quickask",
