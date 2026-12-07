@@ -439,6 +439,43 @@ struct MatrixStylesheet {
         .pill-offline { color: \(textDim); border: 1px solid alpha(\(textDim), 0.5); }
         .shipped-why { color: \(special); \(t(.panelDetail)) }
         .shipped-offer { border-radius: 8px; background-color: alpha(\(special), 0.08); }
+        .shipped-peek {
+            border-radius: 10px;
+            background-color: alpha(\(special), 0.05);
+            border: 1px solid alpha(\(special), 0.22);
+            transition: border-color 300ms ease-out, background-color 300ms ease-out;
+        }
+        .shipped-peek.reading {
+            background-color: alpha(\(special), 0.09);
+            animation: shipped-breathe 1100ms ease-in-out infinite alternate;
+        }
+        @keyframes shipped-breathe {
+            from { border-color: alpha(\(special), 0.25); }
+            to { border-color: alpha(\(special), 0.75); }
+        }
+        .shipped-spark { color: \(special); \(t(.panelDetail)) }
+        .shipped-spark.reading { animation: shipped-twinkle 700ms ease-in-out infinite alternate; }
+        @keyframes shipped-twinkle {
+            from { opacity: 0.3; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1.15); }
+        }
+        .shipped-why.reading { animation: shipped-shimmer 1100ms ease-in-out infinite alternate; }
+        @keyframes shipped-shimmer {
+            from { opacity: 0.55; }
+            to { opacity: 1; }
+        }
+        .shipped-rise { animation: shipped-rise 360ms cubic-bezier(0.2, 0.9, 0.3, 1.0); }
+        @keyframes shipped-rise {
+            from { opacity: 0; transform: translateY(18px); }
+            to { opacity: 1; transform: none; }
+        }
+        .shipped-sink { animation: shipped-sink 360ms ease-out; }
+        @keyframes shipped-sink {
+            from { opacity: 0.4; transform: translateY(-10px); }
+            to { opacity: 1; transform: none; }
+        }
+        .shipped-more { color: \(textDim); \(t(.panelDetail)) min-height: 0; padding: 4px 8px; }
+        .shipped-more:hover { color: \(special); }
         .beta-badge {
             \(t(.pill))
             padding: 2px 9px;

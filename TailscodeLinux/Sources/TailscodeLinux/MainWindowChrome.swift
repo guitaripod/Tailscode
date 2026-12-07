@@ -167,6 +167,7 @@ extension MainWindow {
         gtk_box_append(ptr(column), sidebarStatus)
         gtk_box_append(ptr(column), sidebarBanner)
         gtk_box_append(ptr(column), calendarSlot)
+        gtk_box_append(ptr(column), makeShippedPeek())
 
         let scroller = gtk_scrolled_window_new()!
         gtk_scrolled_window_set_policy(op(scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC)

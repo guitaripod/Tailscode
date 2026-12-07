@@ -248,7 +248,10 @@ final class MainWindow: @unchecked Sendable {
     var shippedBoard: ShippedDesk.Board?
     var shippedOffer: YourModelCandidate?
     var shippedReading: String?
-    var shippedTask: Task<Void, Never>?
+    var shippedInvites = false
+    /// The Shipped section of the search box, following the typing and the submitted search alike.
+    lazy var shippedLive: ShippedLive = makeShippedLive()
+    let shippedPeek = ShippedPeek()
     var pendingChords: [KeyChord] = []
     /// The key the last press was, so an action that has to watch for the same key rising (hold to
     /// talk) knows which one to watch.

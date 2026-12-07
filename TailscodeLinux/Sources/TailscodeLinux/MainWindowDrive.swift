@@ -127,6 +127,37 @@ extension MainWindow {
                 FileHandle.standardOutput.write(
                     Data("SHIPPED \(state.rawValue) rows=\(scene.board.rows.count) of \(scene.board.total)\n".utf8))
             }
+        case "peek":
+            let state = ShippedDemo.State(rawValue: argument) ?? .plain
+            let face = ShippedDemo.face(state)
+            self.driveSearchBox(face.query) { window in
+                window.shippedLive.stop()
+                Gtk.after(120) { [weak window] in
+                    guard let window else { return }
+                    window.shippedPeek.show(face, namesServer: true)
+                    window.renderSidebar()
+                    FileHandle.standardOutput.write(
+                        Data("PEEK \(state.rawValue) shown=\(window.shippedPeek.isShown ? 1 : 0)\n".utf8))
+                }
+            }
+        case "peektype":
+            ShippedDesk.shared.place(ShippedDemo.index())
+            var typed = ""
+            for (offset, letter) in argument.enumerated() {
+                typed.append(letter)
+                let words = typed
+                Gtk.after(UInt32(offset * 90)) { [weak self] in
+                    guard let self else { return }
+                    gtk_editable_set_text(op(self.searchEntry), words)
+                }
+            }
+            FileHandle.standardOutput.write(Data("PEEKTYPE \(argument)\n".utf8))
+        case "peeksay":
+            let face = self.shippedLive.face
+            FileHandle.standardOutput.write(
+                Data(
+                    "PEEKSAY t=\(String(format: "%.2f", Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 1000))) box=\(String(cString: gtk_editable_get_text(op(self.searchEntry)))) shown=\(self.shippedPeek.isShown ? 1 : 0) query=\(face?.query ?? "") rows=\(face?.rows.map(\.commit.short).joined(separator: ",") ?? "") note=\(face?.note ?? "") invites=\(face?.invites == true ? 1 : 0) asked=\(ShippedDesk.shared.requests)\n"
+                        .utf8))
         case "shippedplace":
             ShippedDesk.shared.place(ShippedDemo.index())
             FileHandle.standardOutput.write(Data("SHIPPEDPLACE \(ShippedDesk.shared.held?.entries.count ?? 0)\n".utf8))

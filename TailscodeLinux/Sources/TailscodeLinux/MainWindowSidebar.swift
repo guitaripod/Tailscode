@@ -310,7 +310,7 @@ extension MainWindow {
         let vocabulary = walk.vocabulary
         let snapshot = (
             walk.order, unreachable, filter,
-            "\(sidebarLimit)|\(showingArchive)|\(archivedTotal)|\(splitHost.paneCount)|\(marks.keys.sorted().joined(separator: ","))|\(missed.total)|\(missed.shown.map(\.identifier).joined(separator: ","))|\(projectScope.map { "\($0.profileID):\($0.directory ?? "")" } ?? "")|\(machineScope ?? "")|\(listFilter.facetTitle ?? "")|\(ChatListSettingsStore.current.preset.rawValue)|\(sections.map { "\($0.0.key):\($0.1.count)" }.joined(separator: ","))|\(vocabulary.namesServer)\(vocabulary.namesBackend)\(vocabulary.namesAgent)\(ModelNaming.namesAgent)|\(knownProfiles.isEmpty)|\(calendarFocus.map { "\($0.mode.rawValue)\($0.month.key)\($0.day?.key ?? "")" } ?? "")"
+            "\(sidebarLimit)|\(showingArchive)|\(archivedTotal)|\(splitHost.paneCount)|\(marks.keys.sorted().joined(separator: ","))|\(missed.total)|\(missed.shown.map(\.identifier).joined(separator: ","))|\(projectScope.map { "\($0.profileID):\($0.directory ?? "")" } ?? "")|\(machineScope ?? "")|\(listFilter.facetTitle ?? "")|\(ChatListSettingsStore.current.preset.rawValue)|\(sections.map { "\($0.0.key):\($0.1.count)" }.joined(separator: ","))|\(vocabulary.namesServer)\(vocabulary.namesBackend)\(vocabulary.namesAgent)\(ModelNaming.namesAgent)|\(knownProfiles.isEmpty)|\(visible.isEmpty && shippedPeek.isShown)|\(calendarFocus.map { "\($0.mode.rawValue)\($0.month.key)\($0.day?.key ?? "")" } ?? "")"
         )
         let previous = lastVisible
         lastVisible = visible
@@ -449,16 +449,19 @@ extension MainWindow {
                 }
                 return
             }
-            gtk_box_append(
-                ptr(sidebarList),
-                SidebarRow.empty(
-                    showingArchive
-                        ? Localized.text("Nothing archived")
-                        : filteredEmptyReading()
-                            ?? (!filter.isEmpty
-                                ? Localized.text("Nothing matches “%@”", filter)
-                                : projectScope.map { Localized.text("Nothing in %@ yet", $0.name) }
-                                    ?? Localized.text("No conversations yet"))))
+            let filtered = filteredEmptyReading()
+            if showingArchive || filter.isEmpty || !shippedPeek.isShown {
+                gtk_box_append(
+                    ptr(sidebarList),
+                    SidebarRow.empty(
+                        showingArchive
+                            ? Localized.text("Nothing archived")
+                            : filtered
+                                ?? (!filter.isEmpty
+                                    ? Localized.text("Nothing matches “%@”", filter)
+                                    : projectScope.map { Localized.text("Nothing in %@ yet", $0.name) }
+                                        ?? Localized.text("No conversations yet"))))
+            }
             appendArchiveFooter(archivedTotal)
             return
         }
@@ -762,6 +765,7 @@ extension MainWindow {
         filter = text
         cursor = 0
         renderSidebar()
+        followShipped(text)
     }
 
     /// The width the chat list gives its rows: the divider's position less what the list takes off

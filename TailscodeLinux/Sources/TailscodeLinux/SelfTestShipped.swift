@@ -53,21 +53,50 @@ extension SelfTest {
             ShippedWords.header(count: 3, total: 3), note: ShippedWords.ranked(by: "Pennyroyal", place: "on desk"))
         g_object_ref_sink(UnsafeMutableRawPointer(header))
         defer { g_object_unref(UnsafeMutableRawPointer(header)) }
-        try expect(words(in: header) == ["SHIPPED", "Read by Pennyroyal on desk"], "the heading says who read the rows")
+        try expect(words(in: header) == ["SHIPPED", "\u{2726}", "Read by Pennyroyal on desk"], "the heading says who read the rows")
 
         let offer = SidebarRow.shippedOffer(ShippedDemo.candidate, onAccept: {}, onDecline: {})
         g_object_ref_sink(UnsafeMutableRawPointer(offer))
         defer { g_object_unref(UnsafeMutableRawPointer(offer)) }
         let offered = words(in: offer)
-        try expect(offered.first == "Pennyroyal is running on desk", "the offer names the model and its machine")
+        try expect(offered.contains("Pennyroyal is running on desk"), "the offer names the model and its machine")
         try expect(offered.contains(ShippedWords.offerAction) && offered.contains(ShippedWords.offerDismiss), "with yes and not now")
 
         try expect(ShippedDemo.scene(.partial, now: now).board.caveat == "desk is still reading its history", "a server still reading is named")
         try expect(ShippedDemo.scene(.offer, now: now).offer?.label == "Pennyroyal", "the offer state carries the model")
         try expect(ShippedDemo.scene(.reading, now: now).reading == "Pennyroyal", "the reading state names the reader")
 
+        let peek = ShippedPeek()
+        g_object_ref_sink(UnsafeMutableRawPointer(peek.widget))
+        defer { g_object_unref(UnsafeMutableRawPointer(peek.widget)) }
+        peek.show(ShippedDemo.face(.plain, now: now), namesServer: true)
+        try expect(peek.isShown, "typed words with commits slide the card in")
+        let plainWords = words(in: peek.widget)
+        try expect(plainWords.first == "SHIPPED", "the card is headed as what shipped")
+        try expect(plainWords.contains(ShippedWords.more(0)), "and its foot says Return searches every chat")
+        try expect(
+            !plainWords.contains { $0.hasPrefix("Read by") || $0.hasSuffix("reading these…") },
+            "with no reader, no one is said to read")
+        peek.show(ShippedDemo.face(.reading, now: now, serial: 1), namesServer: true)
+        try expect(words(in: peek.widget).contains("Pennyroyal is reading these…"), "while the model reads, the card says who")
+        peek.show(ShippedDemo.face(.ranked, now: now, serial: 2), namesServer: true)
+        let rankedWords = words(in: peek.widget)
+        try expect(rankedWords.contains("Read by Pennyroyal on desk"), "once it has read, the card says who did")
+        try expect(rankedWords.contains("It stopped the row jumping when the model changes."), "and its pick leads with its sentence")
+        peek.show(ShippedDemo.face(.invite, now: now, serial: 3), namesServer: true)
+        let invited = words(in: peek.widget)
+        try expect(invited.contains(ShippedWords.invite) && invited.contains(ShippedWords.inviteAction), "nobody to read them invites a model of the person's own")
+        peek.show(ShippedDemo.face(.offer, now: now, serial: 4), namesServer: true)
+        try expect(words(in: peek.widget).contains("Pennyroyal is running on desk"), "a running model is offered in the card")
+        peek.show(ShippedLive.Face(serial: 5, query: "zzz", board: nil), namesServer: true)
+        try expect(!peek.isShown, "words with no commits take the card away")
+
         let css = MatrixTheme.css(for: MatrixTheme.palette)
-        for rule in [".shipped-why {", ".shipped-offer {", ".pill-pinned {", ".pill-offline {", ".pill-needs {"] {
+        for rule in [
+            ".shipped-why {", ".shipped-offer {", ".pill-pinned {", ".pill-offline {", ".pill-needs {", ".shipped-peek {",
+            ".shipped-peek.reading {", "@keyframes shipped-breathe", ".shipped-rise {", ".shipped-sink {", ".shipped-more {",
+            ".shipped-spark.reading {",
+        ] {
             try expect(css.contains(rule), "the stylesheet has \(rule)")
         }
         try expect(ShippedDesk.shared.isMuted, "the desk is muted under a selftest, so no model is asked")
