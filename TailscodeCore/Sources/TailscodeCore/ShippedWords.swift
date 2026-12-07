@@ -130,6 +130,26 @@ public enum ShippedWords {
             "Your own model picks the commit you mean. Only your words and these commits' subjects go to it, on your network.")
     }
 
+    /// Under the rows when nobody could read them: a model of the person's own would.
+    public static var invite: String {
+        Localized.text("Your own model can pick the commit you mean")
+    }
+
+    public static var inviteAction: String { Localized.text("Set Up…") }
+
+    public static var inviteHint: String {
+        Localized.text(
+            "A model you run on your own machine reads these commits and puts the one you mean first. Nothing leaves your network.")
+    }
+
+    /// The foot of the rows shown while typing, which runs the whole search: how many more
+    /// commits there are, and that Return asks inside every chat too.
+    public static func more(_ count: Int) -> String {
+        count > 0
+            ? Localized.text("%d more · Return searches inside every chat", count)
+            : Localized.text("Return searches inside every chat")
+    }
+
     public static var useTitle: String { Localized.text("Pick the chat you mean") }
 
     public static var useSubtitle: String {

@@ -291,6 +291,7 @@ enum ParityManifest {
         case .neuralTrace: return .implemented("NeuralBrainCell")
         case .megatronInShort: return .implemented("BrainGistView")
         case .inShortOnDevice: return .implemented("DeviceTeller")
+        case .shippedOnDevice: return .implemented("DeviceTeller")
         case .yourModelSetup: return .implemented("YourModelSetupViewController")
         case .localCurrency: return .implemented("chooseCurrency")
         case .proUnlock: return .implemented("ProAccess")

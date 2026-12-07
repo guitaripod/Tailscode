@@ -4,7 +4,8 @@ import TailscodeOnDevice
 
 /// Hands the desk that tells turns in short the model inside this Mac, where Apple Intelligence is
 /// on, and tells it whether any of the app's windows can be seen: a telling for a covered or
-/// hidden app spends power on words nobody reads.
+/// hidden app spends power on words nobody reads. The same model picks the Shipped commit a search
+/// means when no model of the person's own can.
 @MainActor
 enum DeviceTeller {
     static func install() {

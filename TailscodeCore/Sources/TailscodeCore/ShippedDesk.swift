@@ -5,10 +5,13 @@ import Foundation
 ///
 /// It keeps every server's ledger in memory for half a minute, so a second search, a chat's row
 /// and a commit in the git panel all read the same answer without another round trip, and it is
-/// the only place the person's own model is asked to pick among commits. That ask keeps the rules
-/// a turn told in short keeps: only the model the person filed, only at an address on this device
-/// or their own network, only while its server already holds it in memory, and never while a
-/// check or a bench has muted the desk. Nothing here is on a main thread and nothing waits on one.
+/// the only place a model is asked to pick among commits. That ask keeps the rules a turn told in
+/// short keeps: the model the person filed, only at an address on this device or their own
+/// network and only while its server already holds it in memory, or, when none is filed or theirs
+/// is out of memory, the device's own (Apple Intelligence, never Private Cloud Compute) while the
+/// app is in front and the device is neither hot nor saving power; never while a check or a bench
+/// has muted the desk. A pick is kept for the words and commits it was made for, so the same
+/// question is never asked twice. Nothing here is on a main thread and nothing waits on one.
 public final class ShippedDesk: @unchecked Sendable {
     public static let shared = ShippedDesk()
     /// How long a ledger is believed before the servers are asked again.
@@ -58,24 +61,58 @@ public final class ShippedDesk: @unchecked Sendable {
     private let helper: @Sendable () -> ImageGenHelper?
     private let isReady: @Sendable (ImageGenHelper) async -> Bool
     private let isOn: @Sendable () -> Bool
+    private let device: @Sendable () -> (any ShippedDeviceReader)?
     private var index: ShippedSearch.Index?
     private var loadedAt: Date?
     private var loading: Task<ShippedSearch.Index, Never>?
     private var muted = false
     private var sent = 0
+    private var readiness: (helper: ImageGenHelper, ready: Bool, at: Date)?
+    private var verdicts: [String: Kept] = [:]
+    private var deviceRestsUntil: Date?
+    private var filingObserver: NSObjectProtocol?
+    private var filed: Filing?
+
+    /// Who the picks held were read under: the model filed and whether reading was on.
+    private struct Filing: Equatable {
+        let helper: ImageGenHelper?
+        let isOn: Bool
+    }
+
+    /// A pick the reader made for one set of words over one set of commits, kept so the same
+    /// question is never asked twice: a person who types a word, takes it back and types it again,
+    /// or presses Return on words a model already read while they typed, gets the answer at once.
+    private struct Kept {
+        let verdict: ShippedAsk.Verdict
+        let writer: String
+        let place: String
+        var at: Date
+    }
 
     public init(
         transport: any NeuralGistTransport = NeuralGistURLTransport(),
         clock: @escaping @Sendable () -> Date = { Date() },
         helper: @escaping @Sendable () -> ImageGenHelper? = { YourModelStore.current() },
         isOn: @escaping @Sendable () -> Bool = { ShippedSetting.isOn },
-        isReady: @escaping @Sendable (ImageGenHelper) async -> Bool = NeuralGistDesk.inMemory
+        isReady: @escaping @Sendable (ImageGenHelper) async -> Bool = NeuralGistDesk.inMemory,
+        device: @escaping @Sendable () -> (any ShippedDeviceReader)? = {
+            NeuralGistDesk.shared.deviceModel as? any ShippedDeviceReader
+        }
     ) {
         self.transport = transport
         self.clock = clock
         self.helper = helper
         self.isOn = isOn
         self.isReady = isReady
+        self.device = device
+        filed = Filing(helper: helper(), isOn: isOn())
+        filingObserver = NotificationCenter.default.addObserver(
+            forName: ShippedSetting.didChange, object: nil, queue: nil
+        ) { [weak self] _ in self?.refile() }
+    }
+
+    deinit {
+        if let filingObserver { NotificationCenter.default.removeObserver(filingObserver) }
     }
 
     /// No model is asked and no offer is made: a check or a bench is running, which must read the
@@ -154,24 +191,189 @@ public final class ShippedDesk: @unchecked Sendable {
         return helper
     }
 
-    /// The board with the person's model's pick first and its sentence on it. Nil when no model
-    /// may be asked, when its server would have to load it, when there is nothing to choose
-    /// between, or when what it wrote cannot be read: the board stays as matching left it.
-    public func ranked(_ board: Board) async -> Board? {
-        guard let helper = writer, let ask = ShippedAsk.make(query: board.query, rows: board.rows),
-            await isReady(helper),
-            let url = URL(string: helper.address + "/v1/chat/completions")
-        else { return nil }
-        lock.withLock { sent += 1 }
-        guard let data = try? await transport.post(url, body: ask.body(model: helper.model)),
-            let verdict = ask.read(completion: data), !verdict.order.isEmpty
-        else { return nil }
+    /// Who reads the commits: the model the person runs themselves, or the one inside this device.
+    public enum Reader: Sendable {
+        case yours(ImageGenHelper)
+        case device(any ShippedDeviceReader)
+
+        /// Who it is, as a line beside the rows says it ("Pennyroyal", "Apple Intelligence").
+        public var name: String {
+            switch self {
+            case .yours(let helper): helper.label ?? helper.model
+            case .device(let model): model.name
+            }
+        }
+
+        /// Where it reads, as the same line says it ("on desk", "on this iPhone").
+        public var place: String {
+            switch self {
+            case .yours(let helper): YourModelWords.place(helper)
+            case .device(let model): model.place
+            }
+        }
+
+        var isDevice: Bool {
+            if case .device = self { return true }
+            return false
+        }
+    }
+
+    /// How long a server's word on whether the filed model is in memory is believed. Typing asks
+    /// at every pause, and the answer changes only when a model is loaded or let go.
+    public static let readinessHolds: TimeInterval = 60
+    /// The longest the device's own model may take over one pick before it is given up: a pick
+    /// that lands after the person has read the rows for themselves is noise.
+    public static let deviceLongest: TimeInterval = 10
+    /// The fewest commits the device's own model is shown: its context is a few thousand tokens.
+    static let deviceCandidates = 8
+    static let keptVerdicts = 48
+
+    /// The device's own model, when it can answer, the switch is on and the desk not muted.
+    public var deviceReader: (any ShippedDeviceReader)? {
+        guard !isMuted, isOn(), let model = device(), model.isAvailable else { return nil }
+        return model
+    }
+
+    /// Whether anybody could read the rows this moment without the person doing anything: a
+    /// model is filed, or the device has one of its own.
+    public var hasReader: Bool { writer != nil || deviceReader != nil }
+
+    /// Who reads now: the filed model while its server holds it in memory, the device's own
+    /// model when none is filed or the filed one is out of memory and the device may work (in
+    /// front, not hot, not saving power), nobody otherwise. A filed model's readiness is read
+    /// from its server once a minute at most.
+    public func reader() async -> Reader? {
+        if let helper = writer, await ready(helper) { return .yours(helper) }
+        guard let device = deviceReader, device.mayTell else { return nil }
+        return .device(device)
+    }
+
+    private func ready(_ helper: ImageGenHelper) async -> Bool {
+        let now = clock()
+        if let held = lock.withLock({ readiness }), held.helper == helper,
+            now.timeIntervalSince(held.at) < Self.readinessHolds
+        {
+            return held.ready
+        }
+        let ready = await isReady(helper)
+        lock.withLock { readiness = (helper, ready, clock()) }
+        return ready
+    }
+
+    /// How long the device's own model still rests after its last pick, zero when it may start.
+    /// It shares the device with everything else, so it works at most a third of the time, and a
+    /// ninth while the device is warm (`NeuralGistDevicePolicy`).
+    public var deviceRest: TimeInterval {
+        guard let until = lock.withLock({ deviceRestsUntil }) else { return 0 }
+        return max(0, until.timeIntervalSince(clock()))
+    }
+
+    /// The board as a reader already ranked it for these words, without asking anyone. Nil when
+    /// no pick for exactly these words over exactly these commits is held.
+    public func kept(_ board: Board) -> Board? {
+        guard board.rows.count > 1 else { return nil }
+        let key = Self.key(board)
+        guard let kept = lock.withLock({ () -> Kept? in
+            guard let kept = verdicts[key] else { return nil }
+            verdicts[key]?.at = clock()
+            return kept
+        }) else { return nil }
+        return Self.apply(kept, to: board)
+    }
+
+    /// The board with the reader's pick first and its sentence on it. Nil when no model may be
+    /// asked, when its server would have to load it, when there is nothing to choose between, or
+    /// when what it wrote cannot be read: the board stays as matching left it. A pick already
+    /// made for these words over these commits is given back without asking again.
+    public func ranked(_ board: Board, by chosen: Reader? = nil) async -> Board? {
+        if let kept = kept(board) { return kept }
+        guard board.rows.count > 1 else { return nil }
+        let found: Reader?
+        if let chosen { found = chosen } else { found = await self.reader() }
+        guard let reader = found else { return nil }
+        let verdict: ShippedAsk.Verdict?
+        switch reader {
+        case .yours(let helper):
+            guard let ask = ShippedAsk.make(query: board.query, rows: board.rows),
+                let url = URL(string: helper.address + "/v1/chat/completions")
+            else { return nil }
+            lock.withLock { sent += 1 }
+            guard let data = try? await transport.post(url, body: ask.body(model: helper.model)) else {
+                return nil
+            }
+            verdict = ask.read(completion: data)
+        case .device(let model):
+            guard deviceRest == 0, model.mayTell,
+                let ask = ShippedAsk.make(
+                    query: board.query, rows: Array(board.rows.prefix(Self.deviceCandidates)))
+            else { return nil }
+            lock.withLock { sent += 1 }
+            let began = clock()
+            verdict = await Self.within(Self.deviceLongest) { await model.pick(ask) }
+            let took = clock().timeIntervalSince(began)
+            let rest = NeuralGistDevicePolicy.rest(afterTaking: took, warm: model.isWarm)
+            lock.withLock { deviceRestsUntil = clock().addingTimeInterval(rest) }
+        }
+        guard !Task.isCancelled, let verdict, !verdict.order.isEmpty else { return nil }
+        let kept = Kept(verdict: verdict, writer: reader.name, place: reader.place, at: clock())
+        lock.withLock {
+            verdicts[Self.key(board)] = kept
+            if verdicts.count > Self.keptVerdicts,
+                let oldest = verdicts.min(by: { $0.value.at < $1.value.at })?.key
+            {
+                verdicts.removeValue(forKey: oldest)
+            }
+        }
+        return Self.apply(kept, to: board)
+    }
+
+    /// Forgets the picks once the filing they were read under has changed. The notice is shared
+    /// with everything the image and model stores keep, so most of them change nothing here.
+    private func refile() {
+        let now = Filing(helper: helper(), isOn: isOn())
+        let changed = lock.withLock { () -> Bool in
+            defer { filed = now }
+            return filed != nil && filed != now
+        }
+        if changed { forgetPicks() }
+    }
+
+    /// Forgets every pick held: the person filed another model, or turned the reading off, and a
+    /// pick one reader made is never shown as another's.
+    public func forgetPicks() {
+        lock.withLock {
+            verdicts.removeAll()
+            readiness = nil
+        }
+    }
+
+    private static func apply(_ kept: Kept, to board: Board) -> Board {
         var ranked = board
-        ranked.rows = ShippedAsk.apply(verdict, to: board.rows)
-        ranked.ranking = .ranked(
-            writer: helper.label ?? helper.model,
-            place: YourModelWords.place(helper))
+        ranked.rows = ShippedAsk.apply(kept.verdict, to: board.rows)
+        ranked.ranking = .ranked(writer: kept.writer, place: kept.place)
         return ranked
+    }
+
+    /// The words as a person means them and the commits they were matched to: the same
+    /// question, whatever the spacing or the case.
+    static func key(_ board: Board) -> String {
+        let words = board.query.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return words + "\u{1}" + board.rows.prefix(ShippedAsk.mostCandidates).map(\.id).joined(separator: "\u{2}")
+    }
+
+    private static func within<T: Sendable>(
+        _ seconds: TimeInterval, _ work: @escaping @Sendable () async -> T?
+    ) async -> T? {
+        await withTaskGroup(of: T?.self) { group in
+            group.addTask { await work() }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(seconds))
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
     }
 
     /// A model worth offering for this, when the person has filed none: one already in memory on
@@ -196,5 +398,12 @@ public final class ShippedDesk: @unchecked Sendable {
     /// Files the offered model as the person's, as the Your model page would have by default.
     public func accept(_ candidate: YourModelCandidate) {
         YourModelStore.choose(candidate, byHand: false)
+        lock.withLock { readiness = nil }
+    }
+
+    /// Whether to ask the person to set up a model of their own under the rows: there is a
+    /// choice to make between commits, nobody could read them, and they have not said not now.
+    public var invites: Bool {
+        !isMuted && isOn() && !ShippedSetting.inviteDeclined && helper() == nil && deviceReader == nil
     }
 }

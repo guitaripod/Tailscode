@@ -78,6 +78,11 @@ public struct ShippedAsk: Sendable, Equatable {
         /// Indices into the candidates, most likely first.
         public let order: [Int]
         public let why: String?
+
+        public init(order: [Int], why: String?) {
+            self.order = order
+            self.why = why
+        }
     }
 
     public func read(completion data: Data) -> Verdict? {
@@ -120,6 +125,16 @@ public struct ShippedAsk: Sendable, Equatable {
     }
 }
 
+/// The model inside the device picking among commits, where the platform has one (Apple
+/// Intelligence on an iPhone, an iPad or a Mac). It is the same model that tells turns in short,
+/// handed to `NeuralGistDesk.useDevice`, so it is installed once and paced by the same rules.
+public protocol ShippedDeviceReader: NeuralGistDeviceModel {
+    /// The commits the ask numbers, read by the device's own model: the same words a person's own
+    /// model is given, answered in the same shape and checked the same way (`ShippedAsk.read`).
+    /// Nil when it wrote nothing that could be read.
+    func pick(_ ask: ShippedAsk) async -> ShippedAsk.Verdict?
+}
+
 /// Whether the person's model may put the commit they mean first. On unless turned off, and it
 /// changes nothing until a model is filed: the switch is the person's way to say never.
 public enum ShippedSetting {
@@ -141,5 +156,18 @@ public enum ShippedSetting {
 
     public static func declineOffer() {
         UserDefaults.standard.set("declined", forKey: offerKey)
+    }
+
+    static let inviteKey = "tailscode.shipped.invite"
+
+    /// The person said not now to setting up a model of their own from the search: it is not
+    /// asked again there. The Your model page still is where one is set up.
+    public static var inviteDeclined: Bool {
+        UserDefaults.standard.string(forKey: inviteKey) == "declined"
+    }
+
+    public static func declineInvite() {
+        UserDefaults.standard.set("declined", forKey: inviteKey)
+        StoreNotice.post(didChange)
     }
 }

@@ -17,6 +17,8 @@ public enum ShippedDemo {
         case offer
         /// A server is still reading its history.
         case partial
+        /// Nobody could read the rows, and the person is asked to set up a model of their own.
+        case invite
     }
 
     public static func commits(now: Date = Date()) -> [(profile: String, commit: WorkCommit)] {
@@ -82,7 +84,7 @@ public enum ShippedDemo {
     ) -> (board: ShippedDesk.Board, reading: String?, offer: YourModelCandidate?) {
         var board = ShippedDesk.board(query: query, index: index(now: now, state: state))
         switch state {
-        case .plain, .partial:
+        case .plain, .partial, .invite:
             return (board, nil, nil)
         case .reading:
             return (board, candidate.label, nil)
@@ -97,5 +99,15 @@ public enum ShippedDemo {
             board.ranking = .ranked(writer: candidate.label, place: "on desk")
             return (board, nil, nil)
         }
+    }
+
+    /// What a search box shows in a state, as its live section is handed it.
+    public static func face(
+        _ state: State, query: String = ShippedDemo.query, now: Date = Date(), serial: Int = 0
+    ) -> ShippedLive.Face {
+        let scene = scene(state, query: query, now: now)
+        return ShippedLive.Face(
+            serial: serial, query: query, board: scene.board, reading: scene.reading, offer: scene.offer,
+            invites: state == .invite)
     }
 }

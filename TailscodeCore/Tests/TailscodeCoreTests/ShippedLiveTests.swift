@@ -1,0 +1,248 @@
+import CodingAgentKit
+import Foundation
+import Testing
+
+@testable import TailscodeCore
+
+private let noon = Date(timeIntervalSince1970: 1_800_000_000)
+
+private func made(_ hash: String, _ subject: String, _ session: String, _ title: String) -> WorkCommit {
+    WorkCommit(
+        hash: hash, short: String(hash.prefix(8)), subject: subject, at: noon.addingTimeInterval(-600),
+        root: "/home/m/Tailscode", sessionID: session, title: title, directory: "/home/m/Tailscode", files: 1,
+        paths: ["Sources/\(session).swift"], pushed: true)
+}
+
+private let ledger = ShippedSearch.Index(
+    entries: ShippedSearch.merged(
+        [
+            made("a1b2c3d4e5", "Hold a chat at 120 Hz while it scrolls", "s1", "scrolling drops frames"),
+            made("b2c3d4e5f6", "Make the sidebar chat menu compact", "s2", "menu is too tall"),
+            made("c3d4e5f6a7", "Keep the chat pill's width when its model changes", "s3", "composer jumps"),
+            made("d4e5f6a7b8", "Read the tailnet's machines once per launch", "s4", "tailnet is slow"),
+        ].map { ShippedSearch.Entry(profileID: "arch", profileName: "arch", commit: $0) }),
+    outcomes: [.init(profileID: "arch", name: "arch", coverage: .read(complete: true))])
+
+private final class SlowModel: NeuralGistTransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var bodies: [String] = []
+    let answer: String
+    let takes: Duration
+
+    init(_ answer: String = "{\"best\": [2], \"why\": \"It made the menu compact.\"}", takes: Duration = .milliseconds(30)) {
+        self.answer = answer
+        self.takes = takes
+    }
+
+    var asked: [String] { lock.withLock { bodies } }
+
+    func post(_ url: URL, body: Data) async throws -> Data {
+        let text = String(decoding: body, as: UTF8.self)
+        lock.withLock { bodies.append(text) }
+        try await Task.sleep(for: takes)
+        return try JSONSerialization.data(withJSONObject: ["choices": [["message": ["content": answer]]]])
+    }
+}
+
+private final class PickingDevice: ShippedDeviceReader, @unchecked Sendable {
+    let name = NeuralGistDeviceWords.appleIntelligence
+    let place = "on this iPhone"
+    private let lock = NSLock()
+    private var picks = 0
+    private var may = true
+    let isAvailable = true
+    let isWarm = false
+
+    var mayTell: Bool {
+        get { lock.withLock { may } }
+        set { lock.withLock { may = newValue } }
+    }
+
+    var asked: Int { lock.withLock { picks } }
+
+    func tell(fitting make: @escaping @Sendable (Int) -> NeuralGistAsk?) async -> (ask: NeuralGistAsk, text: String)? {
+        nil
+    }
+
+    func pick(_ ask: ShippedAsk) async -> ShippedAsk.Verdict? {
+        lock.withLock { picks += 1 }
+        try? await Task.sleep(for: .milliseconds(40))
+        return ask.read("{\"best\": [1], \"why\": \"It holds the chat at full rate.\"}")
+    }
+}
+
+private final class Faces: @unchecked Sendable {
+    private let lock = NSLock()
+    private var held: [ShippedLive.Face] = []
+
+    func add(_ face: ShippedLive.Face) { lock.withLock { held.append(face) } }
+    var all: [ShippedLive.Face] { lock.withLock { held } }
+    var last: ShippedLive.Face? { all.last }
+}
+
+private let penny = ImageGenHelper(address: "http://127.0.0.1:8081", model: "pennyroyal", label: "Pennyroyal")
+
+private func desk(
+    _ model: SlowModel, helper: ImageGenHelper? = penny, ready: Bool = true,
+    device: PickingDevice? = nil
+) -> ShippedDesk {
+    let desk = ShippedDesk(
+        transport: model, clock: { Date() }, helper: { helper }, isOn: { true }, isReady: { _ in ready },
+        device: { device })
+    desk.place(ledger)
+    return desk
+}
+
+private func live(_ desk: ShippedDesk, _ faces: Faces) -> ShippedLive {
+    ShippedLive(desk: desk, sources: { [] }, places: { [] }, deliver: { faces.add($0) })
+}
+
+/// Types the words a letter at a time, as a quick hand does.
+private func type(_ words: String, into live: ShippedLive, every gap: Duration = .milliseconds(60)) async {
+    var typed = ""
+    for letter in words {
+        typed.append(letter)
+        live.type(typed)
+        try? await Task.sleep(for: gap)
+    }
+}
+
+private func settle(_ faces: Faces, until done: (ShippedLive.Face) -> Bool) async {
+    for _ in 0..<150 {
+        if let last = faces.last, done(last) { return }
+        try? await Task.sleep(for: .milliseconds(20))
+    }
+}
+
+@Suite("Shipped rows follow the typing, and a model reads them once it settles", .serialized)
+struct ShippedLiveTests {
+    @Test("a word typed at speed is read once, after the pause, with who is reading said only while they are")
+    func onceAfterThePause() async {
+        let model = SlowModel()
+        let desk = desk(model)
+        let faces = Faces()
+        let box = live(desk, faces)
+        await type("chat", into: box)
+        await settle(faces) { $0.isRanked }
+        #expect(model.asked.count == 1)
+        #expect(model.asked.first?.contains("They typed: chat\\nCommits") == true)
+        let plain = faces.all.first { $0.query == "chat" && $0.board != nil }
+        #expect(plain?.rows.count == 3 && plain?.isRanked == false)
+        let last = faces.last
+        #expect(last?.query == "chat")
+        #expect(last?.rows.first?.id == plain?.rows[1].id)
+        #expect(last?.rows.first?.why == "It made the menu compact.")
+        #expect(last?.note == "Read by Pennyroyal on this device")
+        let readings = faces.all.filter(\.isReading)
+        #expect(readings.count == 1 && readings.first?.note == "Pennyroyal is reading these…")
+        #expect(faces.all.allSatisfy { $0.query.count >= ShippedLive.fewestLetters || $0.board == nil })
+    }
+
+    @Test("the same words over the same commits are never asked twice, and Return after a reading asks nothing")
+    func neverTwice() async {
+        let model = SlowModel()
+        let desk = desk(model)
+        let faces = Faces()
+        let box = live(desk, faces)
+        await type("chat", into: box)
+        await settle(faces) { $0.isRanked }
+        #expect(model.asked.count == 1)
+        box.type("chat ")
+        await type("chat menu", into: box)
+        box.type("chat")
+        try? await Task.sleep(for: .milliseconds(700))
+        #expect(faces.last?.isRanked == true && faces.last?.query == "chat")
+        box.submit("Chat")
+        await settle(faces) { $0.query == "Chat" && $0.isRanked }
+        #expect(faces.last?.isRanked == true)
+        #expect(model.asked.count == 1)
+        #expect(desk.requests == 1)
+    }
+
+    @Test("a keystroke while the model reads takes the question back, and nothing about the old words is drawn after it")
+    func keystrokeTakesItBack() async {
+        let model = SlowModel(takes: .milliseconds(400))
+        let desk = desk(model)
+        let faces = Faces()
+        let box = live(desk, faces)
+        box.type("chat")
+        await settle(faces) { $0.isReading }
+        let cut = faces.all.count
+        box.type("tailnet")
+        await settle(faces) { $0.query == "tailnet" }
+        try? await Task.sleep(for: .milliseconds(600))
+        #expect(faces.all.dropFirst(cut).allSatisfy { $0.query == "tailnet" })
+        #expect(faces.last?.rows.map(\.commit.short) == ["d4e5f6a7"])
+        #expect(faces.last?.isReading == false)
+        #expect(model.asked.count == 1)
+    }
+
+    @Test("too few letters show nothing and ask nothing; Return searches any word")
+    func fewLetters() async {
+        let model = SlowModel()
+        let desk = desk(model)
+        let faces = Faces()
+        let box = live(desk, faces)
+        box.type("ch")
+        try? await Task.sleep(for: .milliseconds(300))
+        #expect(faces.all.allSatisfy { $0.board == nil })
+        box.submit("hz")
+        await settle(faces) { $0.board != nil }
+        #expect(faces.last?.rows.map(\.commit.short) == ["a1b2c3d4"])
+        box.stop()
+        #expect(faces.last?.board == nil)
+        #expect(model.asked.isEmpty)
+    }
+
+    @Test("with no model filed, the device's own reads, rests after, and is not asked while it may not work")
+    func deviceReads() async {
+        let model = SlowModel()
+        let device = PickingDevice()
+        let desk = desk(model, helper: nil, device: device)
+        let faces = Faces()
+        let box = live(desk, faces)
+        await type("chat", into: box)
+        await settle(faces) { $0.isRanked }
+        #expect(device.asked == 1 && model.asked.isEmpty)
+        #expect(faces.last?.note == "Read by Apple Intelligence on this iPhone")
+        #expect(faces.last?.invites == false)
+        #expect(desk.deviceRest > 0)
+        device.mayTell = false
+        await type("menu", into: box)
+        try? await Task.sleep(for: .milliseconds(800))
+        #expect(device.asked == 1)
+        #expect(faces.last?.query == "menu" && faces.last?.isReading == false)
+    }
+
+    @Test("a filed model out of memory hands the reading to the device rather than loading it")
+    func asleepFallsToDevice() async {
+        let model = SlowModel()
+        let device = PickingDevice()
+        let desk = desk(model, ready: false, device: device)
+        let faces = Faces()
+        let box = live(desk, faces)
+        box.submit("chat")
+        await settle(faces) { $0.isRanked }
+        #expect(model.asked.isEmpty && device.asked == 1)
+    }
+
+    @Test("when nobody could read the rows the person is asked to set a model up, until they say not now")
+    func invites() async {
+        UserDefaults.standard.removeObject(forKey: ShippedSetting.inviteKey)
+        defer { UserDefaults.standard.removeObject(forKey: ShippedSetting.inviteKey) }
+        let model = SlowModel()
+        let desk = desk(model, helper: nil)
+        let faces = Faces()
+        let box = live(desk, faces)
+        box.submit("chat")
+        await settle(faces) { $0.invites }
+        #expect(faces.last?.invites == true && faces.last?.offer == nil)
+        box.declineInvite()
+        #expect(faces.last?.invites == false && faces.last?.shows == true)
+        #expect(!desk.invites)
+        box.submit("chat menu")
+        try? await Task.sleep(for: .milliseconds(200))
+        #expect(faces.last?.invites == false)
+        #expect(model.asked.isEmpty)
+    }
+}

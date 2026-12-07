@@ -269,6 +269,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case neuralTrace
     case megatronInShort
     case inShortOnDevice
+    case shippedOnDevice
     case yourModelSetup
     case localCurrency
     case reviewPrompt
