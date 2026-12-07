@@ -183,6 +183,8 @@ extension MainWindow {
             let described = self.visible.map { "\($0.state):\($0.title)" }
                 .joined(separator: " | ")
             FileHandle.standardOutput.write(Data("SECTIONS \(described)\n".utf8))
+        case "lens":
+            self.driveLens(argument)
         case "unread":
             let titles = self.visible.compactMap { $0.lead?.unread == true ? $0.title : nil }
             FileHandle.standardOutput.write(
@@ -196,6 +198,7 @@ extension MainWindow {
             var walks: [Double] = []
             var gtk: [Double] = []
             for _ in 0..<rounds {
+                self.sidebarFleet = nil
                 let began = Date.timeIntervalSinceReferenceDate
                 self.drawSidebar()
                 draws.append((Date.timeIntervalSinceReferenceDate - began) * 1000)
@@ -205,10 +208,25 @@ extension MainWindow {
             var forced: [Double] = []
             for _ in 0..<rounds {
                 self.lastSidebar = nil
+                self.sidebarFleet = nil
                 let began = Date.timeIntervalSinceReferenceDate
                 self.drawSidebar()
                 forced.append((Date.timeIntervalSinceReferenceDate - began) * 1000)
             }
+            var narrowed: [Double] = []
+            var cold: [Double] = []
+            let lens = self.listLens
+            for round in 0..<rounds * 2 {
+                let fresh = round >= rounds
+                if fresh { self.sidebarFleet = nil }
+                let began = Date.timeIntervalSinceReferenceDate
+                self.setLens(round.isMultiple(of: 2) ? lens.toggling(.working).togglingUnread() : lens)
+                let spent = (Date.timeIntervalSinceReferenceDate - began) * 1000
+                if fresh { cold.append(spent) } else { narrowed.append(spent) }
+            }
+            self.setLens(lens)
+            narrowed.sort()
+            cold.sort()
             draws.sort()
             forced.sort()
             walks.sort()
@@ -221,7 +239,7 @@ extension MainWindow {
             }
             FileHandle.standardOutput.write(
                 Data(
-                    "SIDEBARBENCH entries=\(self.entries.count) draws \(describe(draws)) (walk \(describe(walks)), GTK share \(describe(gtk))) · rebuild \(describe(forced))\n"
+                    "SIDEBARBENCH entries=\(self.entries.count) draws \(describe(draws)) (walk \(describe(walks)), GTK share \(describe(gtk))) · rebuild \(describe(forced)) · filter \(describe(narrowed)) · filter after a fleet change \(describe(cold))\n"
                         .utf8))
         case "gallery":
             self.activePane.driverOpenGallery()

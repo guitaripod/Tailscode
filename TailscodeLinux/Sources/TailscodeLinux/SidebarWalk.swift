@@ -38,13 +38,57 @@ struct SidebarWalk: Sendable {
         let name: String
     }
 
-    let rows: [SessionRowModel]
-    let servers: [Server]
-    let rebuilt: Set<String>
-    let orphanKeys: [String]
-    let orbTarget: SessionEntry?
-    let orbKinds: [ActivityKind?]
-    let observations: [ActivityObservation]?
+    /// The rows walked from the fleet and what they decide before any place or filter: the part
+    /// of a walk that only a change in the fleet or the stores moves.
+    struct Fleet: Sendable {
+        let rows: [SessionRowModel]
+        let servers: [Server]
+        let rebuilt: Set<String>
+        let orphanKeys: [String]
+        let orbTarget: SessionEntry?
+        let orbKinds: [ActivityKind?]
+        let observations: [ActivityObservation]?
+        /// The chats filed away, which the archive door counts in the place the list is on.
+        let archived: [SessionEntry]
+        /// The rows the list may show before any place or filter.
+        let listed: [SessionRowModel]
+    }
+
+    /// What the fleet part of a walk was read from, so a press that only moves the place or the
+    /// filter can narrow the rows walked last instead of walking two thousand chats again.
+    struct FleetKey {
+        let entries: [SessionEntry]
+        let pendingDeletes: Set<String>
+        let unreachable: [String]
+        let lastHeard: [String: Date]
+        let readings: Int
+        let presence: [String: SessionPresence]
+        let showingArchive: Bool
+        let now: Date
+
+        init(_ input: Input, readings: Int) {
+            entries = input.entries
+            pendingDeletes = input.pendingDeletes
+            unreachable = input.unreachable
+            lastHeard = input.lastHeard
+            self.readings = readings
+            presence = input.presence
+            showingArchive = input.showingArchive
+            now = input.now
+        }
+
+        /// Whether rows walked under `self` still say what a walk under `next` would: the same
+        /// fleet, stores and presence and nothing to observe. The ages the rows print may be up to
+        /// half a minute old, no older than a list nobody touched between two listings shows.
+        func holds(for next: FleetKey, observing: Bool) -> Bool {
+            !observing && readings == next.readings && showingArchive == next.showingArchive
+                && abs(next.now.timeIntervalSince(now)) < 30 && entries == next.entries
+                && pendingDeletes == next.pendingDeletes && unreachable == next.unreachable
+                && lastHeard == next.lastHeard && presence == next.presence
+        }
+    }
+
+    let fleet: Fleet
     let sections: [(ChatListSection, [ChatListItem])]
     let visible: [ChatListItem]
     let boardOfKey: [String: SessionSection]
@@ -56,12 +100,23 @@ struct SidebarWalk: Sendable {
     let matched: Int
     /// The chats waiting on the person that the facets leave out.
     let outsideNeedsYou: Int
+    /// What each facet would show in the scope with the words typed.
+    let counts: ChatListFacetCounts
     /// What every day of the narrowed rows holds, and the rows, read only for a calendar.
     let tally: ChatCalendarTally?
     let calendarRows: [SessionRowModel]
 
+    var rows: [SessionRowModel] { fleet.rows }
+    var listed: [SessionRowModel] { fleet.listed }
+
     /// The walk, on whatever thread asks, with the row cache it reads and writes handed in and out.
     static func make(_ input: Input, cache: inout SessionRowModelCache) -> SidebarWalk {
+        narrow(walkFleet(input, cache: &cache), input)
+    }
+
+    /// The fleet part of a walk: a row for every chat through the cache, what the orb and the
+    /// observations read, and which rows the list may show.
+    static func walkFleet(_ input: Input, cache: inout SessionRowModelCache) -> Fleet {
         cache.beginPass()
         var known: [Server: (unreachable: Bool, observedAt: Date?)] = [:]
         var servers: [Server] = []
@@ -105,16 +160,25 @@ struct SidebarWalk: Sendable {
             ? rows.map {
                 ActivityObservation(profileID: $0.entry.profileID, session: $0.entry.session, title: $0.title)
             } : nil
-        let isArchived: (SessionRowModel) -> Bool = {
-            input.archived.contains(
-                ArchivedChatStore.ChatKey(profileID: $0.entry.profileID, sessionID: $0.entry.session.id))
+        var archived: [SessionEntry] = []
+        var listed: [SessionRowModel] = []
+        listed.reserveCapacity(rows.count)
+        for row in rows {
+            let filed = input.archived.contains(
+                ArchivedChatStore.ChatKey(profileID: row.entry.profileID, sessionID: row.entry.session.id))
+            if filed { archived.append(row.entry) }
+            if input.showingArchive ? filed : (!filed || row.isUnfinished) { listed.append(row) }
         }
-        let archivedTotal = rows.count { input.scope.admits($0.entry) && isArchived($0) }
-        let listed =
-            input.showingArchive
-            ? rows.filter(isArchived) : rows.filter { !isArchived($0) || $0.isUnfinished }
+        return Fleet(
+            rows: rows, servers: servers, rebuilt: rebuilt, orphanKeys: orphanKeys, orbTarget: orbTarget,
+            orbKinds: rows.map { $0.state.activity }, observations: observations, archived: archived,
+            listed: listed)
+    }
+
+    /// The place and the filter laid over walked rows: the sections, the order and the counts.
+    static func narrow(_ fleet: Fleet, _ input: Input) -> SidebarWalk {
         let narrowed = ChatListNarrowing.apply(
-            listed, scope: input.scope, filter: input.filter, held: input.held)
+            fleet.listed, scope: input.scope, filter: input.filter, held: input.held)
         let calendar = input.showingArchive ? nil : input.calendar
         let sections: [(ChatListSection, [ChatListItem])]
         if let calendar {
@@ -135,13 +199,22 @@ struct SidebarWalk: Sendable {
             for item in members { boardOfKey[item.key] = board }
         }
         return SidebarWalk(
-            rows: rows, servers: servers, rebuilt: rebuilt, orphanKeys: orphanKeys, orbTarget: orbTarget,
-            orbKinds: rows.map { $0.state.activity }, observations: observations, sections: sections,
-            visible: visible, boardOfKey: boardOfKey, archivedTotal: archivedTotal,
+            fleet: fleet, sections: sections, visible: visible, boardOfKey: boardOfKey,
+            archivedTotal: fleet.archived.count { input.scope.admits($0) },
             vocabulary: narrowed.vocabulary, order: order(of: visible), candidates: narrowed.candidates,
-            matched: narrowed.rows.count, outsideNeedsYou: narrowed.outsideNeedsYou,
+            matched: narrowed.rows.count, outsideNeedsYou: narrowed.outsideNeedsYou, counts: narrowed.counts,
             tally: calendar.map { _ in ChatCalendarFiling.tally(narrowed.rows, now: input.now) },
             calendarRows: calendar == nil ? [] : narrowed.rows)
+    }
+
+    /// The same walk with the fleet part taken from the last one: nothing rebuilt to dirty and
+    /// nothing to observe, since the fleet has not moved.
+    func narrowed(_ input: Input) -> SidebarWalk {
+        let kept = Fleet(
+            rows: fleet.rows, servers: fleet.servers, rebuilt: [], orphanKeys: fleet.orphanKeys,
+            orbTarget: fleet.orbTarget, orbKinds: fleet.orbKinds, observations: nil, archived: fleet.archived,
+            listed: fleet.listed)
+        return Self.narrow(kept, input)
     }
 
     /// A 64-bit digest of the drawn order, hashed from the profile and session ids with no

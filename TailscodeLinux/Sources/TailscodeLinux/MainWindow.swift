@@ -98,6 +98,11 @@ final class MainWindow: @unchecked Sendable {
         let unread: @Sendable (String, Date) -> Bool
     }
     var sidebarReadings: SidebarReadings?
+    /// How many times the readings have been made, so a walk can tell the stores it read moved.
+    var sidebarReadingsMade = 0
+    /// The last walk and what its fleet part was read from: a press that moves only the place,
+    /// the facets or the words narrows these rows again instead of walking the fleet.
+    var sidebarFleet: (walk: SidebarWalk, key: SidebarWalk.FleetKey)?
     /// A listing change arrived: what speaks for the whole fleet — observations, the inbox, a
     /// banner for a chat read elsewhere — is due once, not on every draw in between.
     var sidebarListingVersion = 0
@@ -169,6 +174,8 @@ final class MainWindow: @unchecked Sendable {
     /// emptied before every teardown and when the window is destroyed: a pointer here must never
     /// outlive the row it names.
     var sidebarRows: [SidebarRowWidget] = []
+    /// The rows the last full redraw took off the screen, kept for the next one to put back.
+    var sidebarShelf = SidebarRowPool()
     /// One of every row, drawn in place of the listing while it is set (the `chatlist` drive verb).
     var sidebarFixture: [ChatListFixture.Section]?
     /// The label beside each standing heading that says how many rows under it are new, by the
@@ -228,6 +235,9 @@ final class MainWindow: @unchecked Sendable {
     var machineScope: String?
     var sidebarNarrowing = SidebarNarrowing()
     var filterButton: UnsafeMutablePointer<GtkWidget>?
+    var filterPanel: UnsafeMutablePointer<GtkWidget>?
+    var sidebarListed: [SessionRowModel] = []
+    var drawnFilterPanel: FilterPanelReading?
     let sidebarStatus = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
     var drawnFilterStatus: ChatListStatus?
     /// Set when the person moved the filter, and spent by the next draw, which says the new line

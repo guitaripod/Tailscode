@@ -62,6 +62,8 @@ extension MainWindow {
     func sidebarTeardown() {
         sidebarTornDown = true
         sidebarRows = []
+        sidebarFleet = nil
+        sidebarShelf.release()
         sidebarHeadings = [:]
         sidebarCoalescer.reset()
         pendingListChanges = []
@@ -84,6 +86,7 @@ extension MainWindow {
     func sidebarStoreReadings() -> SidebarReadings {
         if let sidebarReadings { return sidebarReadings }
         let savedChats = SavedChatStore.all()
+        sidebarReadingsMade += 1
         let readings = SidebarReadings(
             savedChats: savedChats,
             saved: Set(savedChats.map(\.sessionID)),
@@ -161,10 +164,17 @@ extension MainWindow {
         defer { Trace.mark("renderSidebar end") }
         let began = SidebarWalk.threadTime()
         let plan = sidebarPlan()
-        var cache = sidebarRowCache
         let walked = SidebarWalk.threadTime()
-        let walk = SidebarWalk.make(plan.input, cache: &cache)
-        sidebarRowCache = cache
+        let key = SidebarWalk.FleetKey(plan.input, readings: sidebarReadingsMade)
+        let walk: SidebarWalk
+        if let last = sidebarFleet, last.key.holds(for: key, observing: plan.input.observe) {
+            walk = last.walk.narrowed(plan.input)
+        } else {
+            var cache = sidebarRowCache
+            walk = SidebarWalk.make(plan.input, cache: &cache)
+            sidebarRowCache = cache
+            sidebarFleet = (walk, key)
+        }
         let presented = SidebarWalk.threadTime()
         presentSidebar(walk, plan: plan)
         sidebarCost = (presented - walked, SidebarWalk.threadTime() - presented + walked - began)
@@ -190,6 +200,7 @@ extension MainWindow {
         let generation = sidebarGeneration
         let began = SidebarWalk.threadTime()
         let plan = sidebarPlan()
+        let key = SidebarWalk.FleetKey(plan.input, readings: sidebarReadingsMade)
         let planned = SidebarWalk.threadTime() - began
         let cache = sidebarRowCache
         sidebarWalking = true
@@ -214,6 +225,7 @@ extension MainWindow {
                     return
                 }
                 self.sidebarRowCache = cache
+                self.sidebarFleet = (walk, key)
                 Trace.mark(
                     "renderSidebar begin \(plan.input.entries.count) entries, walked away in \(Int(walked.rounded())) ms, planned in \(Int(planned.rounded())) ms")
                 defer { Trace.mark("renderSidebar end") }
@@ -260,16 +272,16 @@ extension MainWindow {
         let rows = walk.rows
         let sections = walk.sections
         let archivedTotal = walk.archivedTotal
-        for server in walk.servers {
+        for server in walk.fleet.servers {
             Notifier.shared.noteServer(profileID: server.profileID, name: server.name)
         }
-        sidebarDirtyKeys.formUnion(walk.rebuilt)
-        sidebarDirtyKeys.formUnion(walk.orphanKeys)
-        orbTarget = walk.orbTarget
-        orbKinds = walk.orbKinds
+        sidebarDirtyKeys.formUnion(walk.fleet.rebuilt)
+        sidebarDirtyKeys.formUnion(walk.fleet.orphanKeys)
+        orbTarget = walk.fleet.orbTarget
+        orbKinds = walk.fleet.orbKinds
         refreshOrb()
         refreshAgentsEntry(rows: rows)
-        if let observations = walk.observations {
+        if let observations = walk.fleet.observations {
             Notifier.shared.observeListing(observations, windowActive: windowIsActive)
             ActivityInbox.reconcile(
                 observations,
@@ -285,7 +297,9 @@ extension MainWindow {
         takeCalendar(walk)
         sidebarBoardOfKey = walk.boardOfKey
         sidebarNarrowing = SidebarNarrowing(
-            candidates: walk.candidates, matched: walk.matched, outsideNeedsYou: walk.outsideNeedsYou)
+            candidates: walk.candidates, matched: walk.matched, outsideNeedsYou: walk.outsideNeedsYou,
+            counts: walk.counts)
+        sidebarListed = walk.listed
         refreshFilterStatus()
         sidebarMissedReasons = Dictionary(
             ActivityInbox.all().map { ($0.sessionID, $0.reason) },
@@ -339,6 +353,9 @@ extension MainWindow {
         let scrollTarget = sidebarScrollTarget ?? sidebarScrollValue()
         sidebarScrollTarget = nil
         defer { restoreSidebarScroll(scrollTarget) }
+        var reusable = SidebarRowPool(sidebarRows, shelf: sidebarShelf)
+        sidebarShelf = SidebarRowPool()
+        defer { sidebarShelf = reusable.shelve() }
         sidebarRows = []
 
         Gtk.removeChildren(of: sidebarBanner)
@@ -476,9 +493,10 @@ extension MainWindow {
             gtk_box_append(ptr(sidebarList), heading.row)
             for item in members {
                 guard built < sidebarLimit else { break }
-                let widget = makeSidebarItem(item, vocabulary: vocabulary)
-                gtk_box_append(ptr(sidebarList), widget)
                 let face = sidebarFace(of: item, vocabulary: vocabulary)
+                let widget = reusable.take(item, face: face, words: { self.sidebarNews(for: $0, key: $1) })
+                    ?? makeSidebarItem(item, vocabulary: vocabulary)
+                gtk_box_append(ptr(sidebarList), widget)
                 if let plan = face?.plan { SidebarRow.fit(widget, plan: plan, listWidth: rowWidth) }
                 sidebarRows.append(
                     SidebarRowWidget(
@@ -796,5 +814,64 @@ extension MainWindow {
             guard let plan = row.face?.plan, let widget = row.widget else { continue }
             SidebarRow.fit(widget, plan: plan, listWidth: width)
         }
+    }
+}
+
+/// The chat rows a full redraw had on screen, and the ones the redraw before it took off, held so
+/// the redraw can put back any row whose face did not change instead of building it again: a
+/// filter, a view or a place moves the list without changing most of the rows it keeps, a facet
+/// pressed off brings back the rows it hid, and building a row is most of what a redraw costs.
+struct SidebarRowPool {
+    private var held: [String: (widget: UnsafeMutablePointer<GtkWidget>, face: SidebarRow.Face)] = [:]
+    private var onScreen: Set<String> = []
+    private var taken: Set<String> = []
+
+    init() {}
+
+    /// - Parameter shelf: the rows the redraw before took off, which this pool now owns.
+    init(_ rows: [SidebarRowWidget], shelf: SidebarRowPool) {
+        held = shelf.held
+        for row in rows {
+            guard let face = row.face, let widget = row.widget, !onScreen.contains(row.key) else { continue }
+            g_object_ref(UnsafeMutableRawPointer(widget))
+            if let shelved = held[row.key] { g_object_unref(UnsafeMutableRawPointer(shelved.widget)) }
+            held[row.key] = (widget, face)
+            onScreen.insert(row.key)
+        }
+    }
+
+    /// The row drawn for `item` before, with its words brought up to date, when it looks the same
+    /// now; nil when it must be built.
+    mutating func take(
+        _ item: ChatListItem, face: SidebarRow.Face?,
+        words: (SessionRowModel, String) -> ChatRowNews?
+    ) -> UnsafeMutablePointer<GtkWidget>? {
+        guard let face, case .chat(let row) = item, !taken.contains(item.key), let kept = held[item.key],
+            kept.face == face, gtk_widget_get_parent(kept.widget) == nil,
+            SidebarRow.patchWords(kept.widget, model: row, plan: face.plan, news: words(row, item.key))
+        else { return nil }
+        taken.insert(item.key)
+        return kept.widget
+    }
+
+    /// Ends the redraw: the rows it took off the screen and did not put back are kept for the next
+    /// one, and everything else held is let go, so no more than one screen of rows waits off it.
+    mutating func shelve() -> SidebarRowPool {
+        var shelf = SidebarRowPool()
+        for (key, kept) in held {
+            if onScreen.contains(key), !taken.contains(key) {
+                shelf.held[key] = kept
+            } else {
+                g_object_unref(UnsafeMutableRawPointer(kept.widget))
+            }
+        }
+        held = [:]
+        return shelf
+    }
+
+    /// Lets go of every row held.
+    mutating func release() {
+        for kept in held.values { g_object_unref(UnsafeMutableRawPointer(kept.widget)) }
+        held = [:]
     }
 }

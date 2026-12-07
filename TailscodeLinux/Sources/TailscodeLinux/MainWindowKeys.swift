@@ -451,9 +451,7 @@ extension MainWindow {
     }
 
     func setProjectScope(_ scope: ProjectScope?) {
-        projectScope = scope
-        lastSidebar = nil
-        renderSidebar()
+        setLens(listLens.placed(scope.map { .project($0) } ?? .all))
         FileHandle.standardOutput.write(
             Data("SCOPE \(scope.map(\.name) ?? "off")\n".utf8))
     }

@@ -5,6 +5,35 @@ import TailscodeCore
 extension MatrixStylesheet {
     func panelRules() -> String {
         return """
+        menubutton.filter-on > button { color: \(accent); background-color: alpha(\(accent), 0.12); }
+        .filter-panel { min-width: 320px; }
+        .filter-panel-body { padding: 6px; }
+        .filter-heading { color: \(textDim); \(t(.sectionLabel)) margin: 10px 8px 4px 8px; }
+        .filter-facets { margin: 2px 2px 4px 2px; }
+        .filter-facet {
+            padding: 6px 10px; border-radius: 999px; border: 1px solid \(rule);
+            background: none; box-shadow: none; \(t(.chip))
+        }
+        .filter-facet:hover { border-color: alpha(\(accent), 0.55); }
+        .filter-facet.on { color: \(accent); border-color: \(accent); background-color: alpha(\(accent), 0.14); }
+        .filter-facet-count { color: \(textDim); \(t(.rowMeta)) margin-left: 6px; }
+        .filter-facet.on .filter-facet-count { color: \(accent); }
+        .filter-choice { padding: 2px 8px; min-height: 26px; border-radius: 8px; background: none; border: none; box-shadow: none; }
+        .filter-choice:hover { background-color: alpha(\(text), 0.06); }
+        .filter-choice.on { background-color: alpha(\(accent), 0.12); }
+        .filter-choice-mark { color: \(accent); min-width: 16px; \(t(.rowTitle)) }
+        .filter-choice-name { color: \(text); \(t(.rowTitle)) }
+        .filter-choice.on .filter-choice-name { color: \(accent); font-weight: 600; }
+        .filter-choice-detail { color: \(textDim); \(t(.rowMeta)) }
+        .filter-choice-count { color: \(textDim); \(t(.rowStamp)) }
+        .filter-choice-key { color: \(textDim); \(t(.badge)) opacity: 0.7; }
+        .filter-project { padding-left: 24px; min-height: 22px; }
+        .filter-project .filter-choice-name { color: \(textDim); }
+        .filter-project.on .filter-choice-name { color: \(accent); }
+        .filter-facet.empty { opacity: 0.55; }
+        .filter-foot { margin: 8px 4px 2px 4px; }
+        .filter-arrangement { margin: 2px 4px 6px 4px; }
+        .filter-arrangement button.on, .filter-foot .range-switch button.on { color: \(accent); background-color: alpha(\(accent), 0.14); }
         .watch-followed { color: \(special); \(t(.panelDetail)) }
         .watch-step { color: \(accent); \(t(.statusLine)) font-weight: 700; }
         .watch-code { color: \(accent); \(t(.pairingCode)) }
