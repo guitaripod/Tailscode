@@ -36,6 +36,7 @@ extension SelfTest {
         }
 
         checks += try checkSettingsShell(context)
+        checks += try checkUpdateTiles()
 
         let before = Preferences.settingsPage
         defer { if let before { Preferences.setSettingsPage(before) } }
@@ -114,7 +115,7 @@ extension SelfTest {
         return checks
     }
 
-    private static func firstTile(in root: UnsafeMutablePointer<GtkWidget>) -> UnsafeMutablePointer<GtkWidget>? {
+    static func firstTile(in root: UnsafeMutablePointer<GtkWidget>) -> UnsafeMutablePointer<GtkWidget>? {
         var pending = [root]
         while let widget = pending.popLast() {
             if gtk_widget_has_css_class(widget, "settings-tile") != 0 { return widget }

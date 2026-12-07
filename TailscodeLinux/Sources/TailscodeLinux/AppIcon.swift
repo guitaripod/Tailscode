@@ -1,7 +1,7 @@
 import CGtkShim
 import Foundation
 
-/// The symbolic glyphs Settings wears, drawn here so they look the same under every icon theme.
+/// The symbolic glyphs Settings and Software Updates wear, drawn here so they look the same under every icon theme.
 /// A theme is the person's choice and no two agree on which names they carry — Adwaita has
 /// `chat-message-new-symbolic` and Breeze does not, Breeze has `notifications-symbolic` and Adwaita
 /// does not — and GTK answers a name its theme lacks with a red prohibition sign. Each glyph is a
@@ -17,6 +17,9 @@ enum AppIcon: String, CaseIterable {
     case yourModel = "tailscode-your-model-symbolic"
     case advanced = "tailscode-advanced-symbolic"
     case warning = "tailscode-warning-symbolic"
+    case server = "tailscode-server-symbolic"
+    case desktop = "tailscode-desktop-symbolic"
+    case updates = "tailscode-updates-symbolic"
 
     /// The name to hand GTK. Reading it is what puts the glyphs on disk and on the search path, so a
     /// name is never offered before its file exists.
@@ -104,6 +107,23 @@ enum AppIcon: String, CaseIterable {
         case .warning:
             return """
                 <path fill-rule="evenodd" d="M8 1.6c.4 0 .8.2 1 .6l5.7 9.9c.4.7-.1 1.6-.9 1.6H2.2c-.8 0-1.3-.9-.9-1.6L7 2.2c.2-.4.6-.6 1-.6ZM7.3 5.4v3.9h1.4V5.4ZM7.3 10.3v1.4h1.4v-1.4Z"/>
+                """
+        case .server:
+            return """
+                <path fill-rule="evenodd" d="M3 1.8h10a1.5 1.5 0 0 1 1.5 1.5v2.4A1.5 1.5 0 0 1 13 7.2H3A1.5 1.5 0 0 1 1.5 5.7V3.3A1.5 1.5 0 0 1 3 1.8ZM3.6 3.8v1.4H5V3.8ZM6.2 3.8v1.4h1.4V3.8Z"/>\
+                <path fill-rule="evenodd" d="M3 8.8h10a1.5 1.5 0 0 1 1.5 1.5v2.4a1.5 1.5 0 0 1-1.5 1.5H3a1.5 1.5 0 0 1-1.5-1.5v-2.4A1.5 1.5 0 0 1 3 8.8ZM3.6 10.8v1.4H5v-1.4ZM6.2 10.8v1.4h1.4v-1.4Z"/>
+                """
+        case .desktop:
+            return """
+                <path fill-rule="evenodd" d="M2.5 1.8h11A1.5 1.5 0 0 1 15 3.3v6.9a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 10.2V3.3a1.5 1.5 0 0 1 1.5-1.5ZM2.6 3.4v6.7h10.8V3.4Z"/>\
+                <path d="M6.6 11.7h2.8l.5 1.9h1.6v1.2H4.5v-1.2h1.6Z"/>
+                """
+        case .updates:
+            return """
+                <path d="M2.65 10.49A5.9 5.9 0 0 1 12.83 4.62L11.44 5.59A4.2 4.2 0 0 0 4.19 9.77Z"/>\
+                <path d="M14.06 3.76L10.21 6.45L13.04 8.26Z"/>\
+                <g transform="rotate(180 8 8)"><path d="M2.65 10.49A5.9 5.9 0 0 1 12.83 4.62L11.44 5.59A4.2 4.2 0 0 0 4.19 9.77Z"/>\
+                <path d="M14.06 3.76L10.21 6.45L13.04 8.26Z"/></g>
                 """
         }
     }

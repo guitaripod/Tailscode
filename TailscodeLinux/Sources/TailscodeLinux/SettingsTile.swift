@@ -26,12 +26,16 @@ enum SettingsTile {
         case sidebar
         case header
         case result
+        case card
+        case hero
 
         var glyph: Int32 {
             switch self {
             case .sidebar: return 16
             case .header: return 14
             case .result: return 14
+            case .card: return 18
+            case .hero: return 28
             }
         }
 
@@ -40,6 +44,8 @@ enum SettingsTile {
             case .sidebar: return "settings-tile-sidebar"
             case .header: return "settings-tile-header"
             case .result: return "settings-tile-result"
+            case .card: return "settings-tile-card"
+            case .hero: return "settings-tile-hero"
             }
         }
     }

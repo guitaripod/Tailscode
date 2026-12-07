@@ -68,7 +68,7 @@ extension MatrixStylesheet {
                 + "{ border-left-color: \(settingsHex($0)); }"
         }
         return """
-        window.tailscode-settings { background-color: \(canvas); }
+        window.tailscode-settings, window.tailscode-updates { background-color: \(canvas); }
         .settings-sidebar { background-color: \(canvasRaised); }
         .settings-sidebar headerbar { background-color: transparent; border-bottom-color: transparent; }
         .settings-search { margin: 2px 12px 10px 12px; }
@@ -91,6 +91,8 @@ extension MatrixStylesheet {
         .settings-tile-sidebar { min-width: 28px; min-height: 28px; border-radius: 8px; }
         .settings-tile-header { min-width: 24px; min-height: 24px; border-radius: 7px; }
         .settings-tile-result { min-width: 26px; min-height: 26px; border-radius: 7px; }
+        .settings-tile-card { min-width: 34px; min-height: 34px; border-radius: 9px; }
+        .settings-tile-hero { min-width: 56px; min-height: 56px; border-radius: 15px; }
         \(tiles.joined(separator: "\n"))
         \(chosen.joined(separator: "\n"))
         .settings-page-title { \(t(.panelTitle)) color: \(text); }
@@ -99,6 +101,7 @@ extension MatrixStylesheet {
             border-left: 3px solid \(textDim);
         }
         \(marks.joined(separator: "\n"))
+        \(updatesRules())
         .settings-content list.boxed-list > row.settings-found {
             background-color: alpha(\(accent), 0.22);
             box-shadow: inset 3px 0 0 \(accent);
@@ -106,6 +109,26 @@ extension MatrixStylesheet {
         .settings-content list.boxed-list > row.settings-fading {
             transition: background-color 900ms ease-out, box-shadow 900ms ease-out;
         }
+        """
+    }
+
+    /// Software Updates, dressed as a page of Settings: a hero card holding the window's tile, and
+    /// a card per machine ringed in the hue of where its software stands.
+    private func updatesRules() -> String {
+        let rings = SettingsHue.allCases.map {
+            ".updates-card.\($0.cssClass) { border-color: alpha(\(settingsHex($0, lit: true)), 0.34); }"
+        }
+        return """
+        .updates-hero {
+            background-color: \(canvasRaised);
+            border: 1px solid \(rule);
+            border-radius: 14px;
+            padding: 16px 18px;
+        }
+        .updates-card { border-radius: 12px; padding: 14px 16px; }
+        .updates-machine { \(t(.rowTitleStrong)) color: \(text); }
+        .updates-where { \(t(.panelDetail)) color: \(textDim); }
+        \(rings.joined(separator: "\n"))
         """
     }
 
@@ -127,7 +150,8 @@ extension MatrixStylesheet {
                 box-shadow: inset 0 0 0 1px alpha(\(hex), 0.78), 0 0 7px alpha(\(hex), 0.32);
             }
             .settings-sidebar list.navigation-sidebar > row:selected .settings-tile.\(hue.cssClass),
-            .settings-content-header .settings-tile.\(hue.cssClass) {
+            .settings-content-header .settings-tile.\(hue.cssClass),
+            .updates-hero .settings-tile.\(hue.cssClass) {
                 background-color: \(hex);
                 background-image: radial-gradient(circle at 50% 28%, alpha(#ffffff, 0.55), alpha(#ffffff, 0) 74%);
                 color: \(palette.onAccent);
@@ -144,6 +168,7 @@ extension MatrixStylesheet {
         return """
         .settings-content-header { background-color: alpha(\(canvasRaised), 0.78); }
         .settings-sidebar { box-shadow: inset -1px 0 0 alpha(\(accent), 0.20); }
+        .updates-hero, window.tailscode-updates .usage-card { background-color: alpha(\(canvasRaised), 0.90); }
         .settings-content list.boxed-list {
             background-color: alpha(\(canvasRaised), 0.90);
             box-shadow: 0 0 0 1px alpha(\(accent), 0.16), 0 10px 30px alpha(#000000, 0.45);

@@ -13,9 +13,9 @@ import TailscodeCore
 /// new, the details — are laid out again only when their content actually changes; the clock
 /// beside the step under way ticks on its own, once a second, while the card's window is mapped.
 ///
-/// Two ways to sit: `standalone` draws its own boxed card and names the machine above the
-/// headline, for the window listing every machine; `embedded` draws neither, for a screen that is
-/// already about that one machine.
+/// Two ways to sit: `standalone` draws its own card, led by the machine's tile in the colour of
+/// where its software stands, for the window listing every machine; `embedded` draws neither, for
+/// a screen that is already about that one machine.
 final class UpdateCardView: @unchecked Sendable {
     enum Style {
         case standalone
@@ -28,7 +28,10 @@ final class UpdateCardView: @unchecked Sendable {
     let widget: UnsafeMutablePointer<GtkWidget>
 
     private let style: Style
-    private let machineLabel = Gtk.label("", css: "sidebar-detail", selectable: false)
+    private let machineTile: UnsafeMutablePointer<GtkWidget>
+    private let machineName = Gtk.label("", css: "updates-machine", selectable: false)
+    private let machineWhere = Gtk.label("", css: "updates-where", selectable: false)
+    private var drawnHue: SettingsHue?
     private let glyph = Gtk.label("·", selectable: false)
     private let headlineLabel = Gtk.label("", css: "card-title", wrap: true, selectable: false)
     private let versionLabel = Gtk.label("", css: "usage-plan", wrap: true, selectable: false)
@@ -68,12 +71,15 @@ final class UpdateCardView: @unchecked Sendable {
     init(style: Style) {
         self.style = style
         let root = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 10)
-        if style == .standalone { Gtk.addClass(root, "usage-card") }
+        if style == .standalone {
+            Gtk.addClass(root, "usage-card")
+            Gtk.addClass(root, "updates-card")
+        }
         widget = root
         gtk_widget_set_hexpand(root, 1)
+        machineTile = SettingsTile.make(icon: AppIcon.server.name, hue: .neutral, size: .card)
 
-        gtk_widget_set_visible(machineLabel, style == .standalone ? 1 : 0)
-        gtk_box_append(ptr(root), machineLabel)
+        if style == .standalone { gtk_box_append(ptr(root), Self.machineLine(machineTile, machineName, machineWhere)) }
 
         gtk_widget_set_valign(glyph, GTK_ALIGN_START)
         let titles = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
@@ -137,13 +143,38 @@ final class UpdateCardView: @unchecked Sendable {
         }
     }
 
+    /// The machine a standalone card is about: its tile, then its name over where it is.
+    private static func machineLine(
+        _ tile: UnsafeMutablePointer<GtkWidget>, _ name: UnsafeMutablePointer<GtkWidget>,
+        _ place: UnsafeMutablePointer<GtkWidget>
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        let words = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 1)
+        gtk_widget_set_valign(words, GTK_ALIGN_CENTER)
+        gtk_widget_set_hexpand(words, 1)
+        for label in [name, place] {
+            gtk_label_set_xalign(op(UnsafeMutableRawPointer(label)), 0)
+            gtk_label_set_ellipsize(op(UnsafeMutableRawPointer(label)), PANGO_ELLIPSIZE_END)
+            gtk_box_append(ptr(words), label)
+        }
+        let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
+        gtk_box_append(ptr(line), tile)
+        gtk_box_append(ptr(line), words)
+        return line
+    }
+
     /// One answer painted into the card it belongs to.
     func apply(_ card: UpdateCard) {
         self.card = card
         if style == .standalone {
-            gtk_label_set_text(
-                op(machineLabel),
-                [card.machine, card.subtitle].compactMap { $0 }.joined(separator: " · ").uppercased())
+            gtk_label_set_text(op(machineName), card.machine)
+            gtk_label_set_text(op(machineWhere), card.subtitle ?? "")
+            gtk_widget_set_visible(machineWhere, card.subtitle == nil ? 0 : 1)
+            let hue = card.stage.hue
+            SettingsTile.retint(machineTile, icon: card.component.glyph, hue: hue)
+            if hue != drawnHue {
+                SettingsTile.wear(hue, on: widget)
+                drawnHue = hue
+            }
         }
 
         gtk_label_set_text(op(glyph), card.icon.glyph)
@@ -468,7 +499,10 @@ enum UpdatePress {
 
 /// Every machine in the picture and what it is running: this app, and each server it talks to.
 ///
-/// A hero states the whole picture in a sentence, offers "Update all" when more than one server can
+/// It is dressed as a page of Settings: the same header with the page's tile beside its name, the
+/// same sky behind it under a theme with scenery, a tile per machine in the colour of where its
+/// software stands, and the window's own tile in the colour of the loudest of them. A hero states
+/// the whole picture in a sentence, offers "Update all" when more than one server can
 /// take its own update, and says when this device last asked. Below it, one card per machine —
 /// Core's `UpdateCard`, drawn by `UpdateCardView` and nothing else, so this window and a server's
 /// own screen can never disagree about what a reading means.
@@ -488,6 +522,8 @@ final class UpdatePanel: @unchecked Sendable {
 
     private var window: UnsafeMutablePointer<GtkWidget>?
     private var toastOverlay: UnsafeMutablePointer<GtkWidget>?
+    private var headerTile: UnsafeMutablePointer<GtkWidget>?
+    private var heroTile: UnsafeMutablePointer<GtkWidget>?
     private var cardsBox: UnsafeMutablePointer<GtkWidget>?
     private var emptyLabel: UnsafeMutablePointer<GtkWidget>?
     private var heroTitle: UnsafeMutablePointer<GtkWidget>?
@@ -504,21 +540,28 @@ final class UpdatePanel: @unchecked Sendable {
             gtk_window_present(ptr(window))
             return
         }
-        let window = gtk_window_new()!
+        let window = adw_window_new()!
         gtk_window_set_title(ptr(window), Localized.text("Software Updates"))
-        gtk_window_set_default_size(ptr(window), 640, 760)
+        gtk_window_set_default_size(ptr(window), 680, 800)
+        gtk_widget_set_size_request(window, 420, 360)
         gtk_window_set_modal(ptr(window), 0)
+        Gtk.addClass(window, "tailscode-updates")
         if let parent, let root = gtk_widget_get_root(parent) {
             gtk_window_set_transient_for(ptr(window), ptr(UnsafeMutableRawPointer(root)))
         }
         self.window = window
 
         let header = adw_header_bar_new()!
-        adw_header_bar_set_title_widget(
-            op(header), Gtk.label(Localized.text("Software Updates"), selectable: false))
-        gtk_window_set_titlebar(ptr(window), header)
+        Gtk.addClass(header, "settings-content-header")
+        let tile = SettingsTile.make(icon: AppIcon.updates.name, hue: .neutral, size: .header)
+        headerTile = tile
+        let title = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
+        gtk_box_append(ptr(title), tile)
+        gtk_box_append(
+            ptr(title), Gtk.label(Localized.text("Software Updates"), css: "settings-page-title", selectable: false))
+        adw_header_bar_set_title_widget(op(header), title)
 
-        let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 20)
+        let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 16)
         Gtk.margins(column, top: 18, bottom: 24, leading: 18, trailing: 18)
         buildHero(in: column)
 
@@ -533,9 +576,13 @@ final class UpdatePanel: @unchecked Sendable {
         emptyLabel = empty
         gtk_box_append(ptr(column), empty)
 
+        let clamp = adw_clamp_new()!
+        adw_clamp_set_maximum_size(op(UnsafeMutableRawPointer(clamp)), 760)
+        adw_clamp_set_tightening_threshold(op(UnsafeMutableRawPointer(clamp)), 560)
+        adw_clamp_set_child(op(UnsafeMutableRawPointer(clamp)), column)
         let viewport = gtk_viewport_new(nil, nil)!
         gtk_viewport_set_scroll_to_focus(op(viewport), 0)
-        gtk_viewport_set_child(op(viewport), column)
+        gtk_viewport_set_child(op(viewport), clamp)
         let scroller = gtk_scrolled_window_new()!
         gtk_scrolled_window_set_policy(op(scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC)
         gtk_scrolled_window_set_child(op(scroller), viewport)
@@ -543,8 +590,13 @@ final class UpdatePanel: @unchecked Sendable {
 
         let toastOverlay = adw_toast_overlay_new()!
         adw_toast_overlay_set_child(op(toastOverlay), scroller)
-        gtk_window_set_child(ptr(window), toastOverlay)
         self.toastOverlay = toastOverlay
+        let page = adw_toolbar_view_new()!
+        Gtk.addClass(page, "settings-content")
+        adw_toolbar_view_add_top_bar(op(UnsafeMutableRawPointer(page)), header)
+        adw_toolbar_view_set_content(op(UnsafeMutableRawPointer(page)), toastOverlay)
+        adw_window_set_content(ptr(window), page)
+        closeOnEscape(window)
 
         Gtk.observe(UnsafeMutableRawPointer(window), "close-request") { [weak self] in
             self?.forgetWidgets()
@@ -555,8 +607,27 @@ final class UpdatePanel: @unchecked Sendable {
         gtk_window_present(ptr(window))
     }
 
+    private func closeOnEscape(_ window: UnsafeMutablePointer<GtkWidget>) {
+        let shortcuts = gtk_shortcut_controller_new()!
+        let close = gtk_shortcut_new(
+            gtk_keyval_trigger_new(guint(GDK_KEY_Escape), GdkModifierType(rawValue: 0)),
+            gtk_named_action_new("window.close"))
+        gtk_shortcut_controller_add_shortcut(op(UnsafeMutableRawPointer(shortcuts)), close)
+        gtk_widget_add_controller(window, op(UnsafeMutableRawPointer(shortcuts)))
+    }
+
+    /// The whole picture in one card: the window's tile, large, in the colour of the loudest
+    /// machine, beside the sentence that says it and the presses that act on all of them.
     private func buildHero(in column: UnsafeMutablePointer<GtkWidget>) {
+        let card = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 16)
+        Gtk.addClass(card, "updates-hero")
+        let tile = SettingsTile.make(icon: AppIcon.updates.name, hue: .neutral, size: .hero)
+        gtk_widget_set_valign(tile, GTK_ALIGN_START)
+        heroTile = tile
+        gtk_box_append(ptr(card), tile)
         let hero = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
+        gtk_widget_set_hexpand(hero, 1)
+        gtk_box_append(ptr(card), hero)
 
         let title = Gtk.label("", css: "preflight-headline", wrap: true, selectable: false)
         heroTitle = title
@@ -566,7 +637,8 @@ final class UpdatePanel: @unchecked Sendable {
         heroDetail = detail
         gtk_box_append(ptr(hero), detail)
 
-        let buttons = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
+        let buttons = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+        gtk_widget_set_margin_top(buttons, 4)
         let everything = Gtk.button("", css: ["suggested-action", "pill"]) { [weak self] in
             self?.confirmUpdateEverything()
         }
@@ -586,7 +658,7 @@ final class UpdatePanel: @unchecked Sendable {
         heroChecked = checked
         gtk_box_append(ptr(hero), checked)
 
-        gtk_box_append(ptr(column), hero)
+        gtk_box_append(ptr(column), card)
     }
 
     private func observeLedger() {
@@ -610,11 +682,17 @@ final class UpdatePanel: @unchecked Sendable {
         let ids = rollup.readings.map(\.id)
         if ids != order { relayout(ids) }
         renderHero(rollup, snapshot: snapshot)
+        var stages: [UpdateCard.Stage] = []
         for reading in rollup.readings {
-            cards[reading.id]?.apply(
-                UpdateCard(
-                    reading, acknowledged: rollup.isAcknowledged(reading),
-                    busy: snapshot.isBusy(reading.component)))
+            let card = UpdateCard(
+                reading, acknowledged: rollup.isAcknowledged(reading),
+                busy: snapshot.isBusy(reading.component))
+            stages.append(card.stage)
+            cards[reading.id]?.apply(card)
+        }
+        let hue = UpdateCard.Stage.loudestHue(stages)
+        for tile in [headerTile, heroTile].compactMap({ $0 }) {
+            SettingsTile.retint(tile, icon: AppIcon.updates.name, hue: hue)
         }
         emptyLabel.map { gtk_widget_set_visible($0, rollup.readings.isEmpty ? 1 : 0) }
     }
@@ -751,6 +829,8 @@ final class UpdatePanel: @unchecked Sendable {
     private func forgetWidgets() {
         window = nil
         toastOverlay = nil
+        headerTile = nil
+        heroTile = nil
         cardsBox = nil
         emptyLabel = nil
         heroTitle = nil
@@ -760,5 +840,38 @@ final class UpdatePanel: @unchecked Sendable {
         restartAllButton = nil
         cards = [:]
         order = []
+    }
+}
+
+extension UpdateCard.Stage {
+    /// Where a machine's software stands, as one of the theme's signals: healthy in the accent,
+    /// news in the special hue, under way or being asked in info, waiting on the person in warn,
+    /// and broken in danger.
+    var hue: SettingsHue {
+        switch self {
+        case .upToDate, .updated: return .accent
+        case .available: return .special
+        case .checking, .updating, .ahead: return .info
+        case .restartNeeded, .attention: return .warn
+        case .failed: return .danger
+        }
+    }
+
+    /// The hue the window wears for every machine at once: the loudest any of them wears, and
+    /// neutral before any has answered.
+    static func loudestHue(_ stages: [Self]) -> SettingsHue {
+        let order: [SettingsHue] = [.danger, .warn, .special, .info, .accent]
+        let worn = Set(stages.map(\.hue))
+        return order.first(where: worn.contains) ?? .neutral
+    }
+}
+
+extension UpdateComponent {
+    /// This device is a desktop; everything else on the list is a server it talks to.
+    var glyph: String {
+        switch self {
+        case .app: return AppIcon.desktop.name
+        case .server: return AppIcon.server.name
+        }
     }
 }
