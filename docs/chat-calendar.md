@@ -53,30 +53,30 @@ A month heading counts its chats and its new ones; a year says its chats, the da
 - **Entry.** Every time heading in the list (TODAY, YESTERDAY, PREVIOUS 7 DAYS, PREVIOUS 30 DAYS, a month, a year) carries a small calendar button that opens the calendar there: a day for Today and Yesterday, all of the month for the others, Year for a year. The funnel's menu leads with **List** and **Calendar**, the way Notes and Files offer their views. A row's menu has **Show in Calendar** with the day as its subtitle. `C` on a keyboard. The nav bar gains no button: it already holds four.
 - **The screen** is the list controller pushed in its calendar arrangement (`SessionListViewController(calendar:)`), as a project board is pushed today: Back returns to the list. Its title is **Calendar** and keeps the scope menu; its bar keeps Select and the funnel and drops New chat and Saved.
 - **The panel** stands above the rows and does not scroll with them: a Month | Year segmented control, the month's title (a menu, see path 7) with Today and the two chevrons, the weekday initials in the locale's order from its first weekday, then six weeks of round day cells. A horizontal swipe pages months with the system's paging, a selection haptic marks each new day and month. Days after today are drawn and disabled; days of other months are blank.
-- **Rows** under it are the day's, under its heading (`MONDAY 23 NOVEMBER 2 new`, trailing **All of November**), or the whole month under a heading per day. An empty day says so: "No chats on Sunday 29 November".
+- **Rows** under it are the day's, under its heading (`MON 23 NOV 2 new`, trailing **All of November**; the year is the panel's), or the whole month under a heading per day. An empty day says so: "No chats on Sunday 29 November".
 - **Year** replaces the panel and the rows with twelve months of small squares, three across, the year's facts above and a Fewer…More legend below. Tapping a month opens it in Month with all of it listed. A swipe pages years.
-- **Sideways and wide.** Where the screen is wider than it is tall and at least 600 points across (a phone held sideways, a full-width iPad list), the panel stands at the leading side, 360 points wide, and the rows fill the rest.
+- **Sideways and wide.** Where the screen is wider than it is tall and at least 600 points across (a phone held sideways, a full-width iPad list), the panel stands at the leading side, 44% of the width and at most 460 points, and the rows fill the rest.
 
 ### iPad
 
-The column beside a conversation is the phone's screen at the column's width and pushes inside the column's own navigation, so a chosen row opens beside it as from the list and the open chat stays marked. Day cells take the pointer's lift effect. A held day offers **Open All in Splits** when the window can split.
+The column beside a conversation is the phone's screen at the column's width and pushes inside the column's own navigation, so a chosen row opens beside it as from the list and the open chat stays marked. Day cells take the pointer's lift effect. iPad has no tiling of its own, so a held day offers what the phone's does and no splits.
 
 ### Mac
 
-- **Entry.** List | Calendar under the sidebar's search, a View menu item (Show Calendar), a time heading's right-click, a row's **Show in Calendar**, and the keys.
+- **Entry.** List | Calendar under the sidebar's search, View ▸ Calendar, a time heading's right-click, a row's **Show in Calendar**, and the keys.
 - **The sidebar** keeps its search, its funnel and its bulk bar; between them and the table sits the panel (Month | Year at the right of the toggle row, the month's title, Today and chevrons, the grid in rounded squares sized to the sidebar), and the table lists the day's rows with the cells, hover verbs and menus it always has. A row opens in the focused pane.
 - A hovered day says itself in a tooltip ("Thursday 26 November · 5 chats · 1 unread"); a right-click opens the day's menu; with the grid focused the arrows step days and weeks, Page Up and Down step months, Return shows the day, Tab moves to the table.
 - **Year** fills the sidebar, two or three months across by its width; with a pointer every square is a target, so a click shows that day.
 
 ### Linux
 
-The Mac's sidebar in GTK: a List | Calendar pair of toggle buttons beside **Filter ⌄** in the column row, the panel as a `GtkGrid` of buttons with heat classes in `gtk.css` drawn from the theme's accent, a secondary click opening a popover menu whose items name their keys, the same arrows and Return. The house skin decides type and corners; the grammar is the Mac's.
+The Mac's sidebar in GTK: a List | Calendar pair of icon toggles beside **Filter ⌄** in the column row (and List and Calendar leading the funnel's menu), the panel under it with Month | Year, Today and the chevrons over the month's title, whose menu jumps. The days are a `GtkGrid` of round buttons made once and dressed in place with heat classes (`MatrixStylesheetCalendar.swift`) drawn from the theme's accent, so the arrows move between them, Return shows one and a page costs no widgets; the wheel over the month pages it, Page Up and Down page it, Home is today. Year is a `GtkFlowBox` of small months that reflows two to four across by the sidebar's width. A secondary click on a day, a month or a time heading opens a popover headed by what it is about, whose items say their key or what they reach on hover. The house skin decides type and corners; the grammar is the Mac's.
 
 ## Menus
 
 | Where | Preview | Verbs |
 |---|---|---|
-| A day (hold; right-click) | the day's chats, four rows and "and N more" (phone and iPad) | Show Day · Mark N as Read (when any are unread) · Select These Chats · Copy as List · Open All in Splits (iPad and desktops, two to four chats, when the window splits) |
+| A day (hold; right-click) | the day's chats, four rows and "and N more" (phone and iPad) | Show Day · Mark N as Read (when any are unread) · Select These Chats · Copy as List · Open All in Splits (the desktops, two to four chats, as each arrangement the count allows) |
 | A month in Year | the month's grid, larger (phone and iPad) | Show *Month* · Mark N as Read · Select These Chats · Copy as List |
 | A row, in the list | — | everything it has, plus Show in Calendar |
 | A time heading, in the list | — | Show in Calendar (the heading's button does the same on the phone) |
@@ -102,12 +102,13 @@ All of it in `TailscodeCore/Sources/TailscodeCore/ChatCalendar.swift`, toolkit-f
 
 - `ChatDay` and `ChatMonth`: a calendar date and month on the device's calendar, `Comparable`, with `ChatMonth.layout(calendar:)` giving the leading blanks and the six weeks.
 - `ChatCalendarFocus`: `mode` (month, year), `month`, and `day` (nil: all of the month), with the steps the keys take (`stepped(_:)`, clamped to the months that have chats and never past today).
-- `ChatCalendarFiling.days(of:calendar:activity:)`: the days a row is on; `tally(_:calendar:activity:)` builds `ChatCalendarTally` (each day's chats, waiting and unread, the quartile cuts, the first day, `monthTotals`, `yearFacts`); `sections(_:focus:calendar:order:)` gives `[(ChatListSection.day, [SessionRowModel])]` with each row stamped (`SessionRowModel.stamped(_:)`).
+- `ChatCalendarFiling.days(of:calendar:)`: the days a row is on; `tally(_:now:calendar:)` builds `ChatCalendarTally` (each day's chats, waiting and unread, the quartile cuts, the months that have chats, each month's and year's span, `yearFacts`); `sections(_:focus:now:calendar:order:)` gives `[(ChatListSection.day, [SessionRowModel])]` with each row stamped (`SessionRowModel.stamped(_:)`).
+- `ChatDayReader`: one walk's days off one calendar. On the Gregorian calendar a day is whole-number arithmetic on the zone's local day count instead of a components call, proved equal to the calendar's own answer across 20,000 moments and every clock change of two years in twelve zones (half-hour, quarter-hour and 13-hour offsets among them); other calendars ask Foundation.
 - `ChatListSection.day(ChatDay)`: its title is the date in words, its key `d-2026-11-23`, its heading counts new rows like every other filed heading.
 - `ChatCalendarWords`: the day's spoken label, the month and year facts, the empty-day line and Copy as List's text.
 - `KeyAction.toggleCalendar` and `.calendarStep(ChatCalendarStep)`, with `chat.calendar`, `calendar.previousDay`, `calendar.nextDay`, `calendar.previousPage`, `calendar.nextPage`, `calendar.today` and `calendar.mode` in the registry.
 
-Each client's walk takes an optional focus; with one it files the narrowed rows with `ChatCalendarFiling` instead of `groupIntoListSections` and hands the tally to the panel. The tally walks the narrowed rows once (1,800 chats: well under a millisecond on the walk thread) and is made only while a calendar is showing.
+Each client's walk takes an optional focus; with one it files the narrowed rows with `ChatCalendarFiling` instead of `groupIntoListSections` and hands the tally to the panel. The tally walks the narrowed rows once and is made only while a calendar is showing.
 
 ## Parity
 
@@ -119,8 +120,17 @@ Each client's walk takes an optional focus; with one it files the narrowed rows 
 |---|---|---|
 | 1. Core | `ChatCalendar.swift`, `.day` section, stamped rows, keys, parity case, tests | `swift test --package-path TailscodeCore --filter ChatCalendar`; `scripts/parity.sh` |
 | 2. iOS | calendar arrangement of the list, panel, Year, headings' buttons, funnel entry, row and day menus with previews, keys, fixture | build on the Mac, simulator shots of `TAILSCODE_CALENDAR_FIXTURE=1`, iPhone Air and XS on device |
-| 3. Desktops | Mac panel in the sidebar, Linux panel in the sidebar, menus, keys | `scripts/build-macapp-isolated.sh --selftest` with `--open calendar --shot`; `scripts/dev-linuxapp.sh do calendar` then `shot`; `scripts/install-linuxapp.sh` |
+| 3. Desktops | Mac panel in the sidebar, Linux panel in the sidebar, menus, keys | `scripts/build-macapp-isolated.sh --selftest`, then `TAILSCODE_CALENDAR=day` with `--shot`; `scripts/dev-linuxapp.sh do calendar` then `shot`; `scripts/install-linuxapp.sh` |
 | 4. Activity | `GET /activity?days=` on tailscode-server (each chat's turn hours from the analytics ledger), `ChatActivity` in the Kit, the filing reads it | server and Kit tests; the calendar shows a chat on every day it had a turn |
+
+## Where it stands
+
+Phases 1 to 3 are built; phase 4 is not, so a chat shows on the day it began and the day it last moved.
+
+- **Core.** 2,000 chats tally in 2.6 ms and file a month in 2.1 ms in a debug build (5.3 ms for the tally before `ChatDayReader` and the walk without per-chat sets); the test's budget is 60 ms so a loaded machine never fails it.
+- **Linux**, 1,171 seeded chats in a debug build on a machine at load 19: the sidebar walk is 13.7 ms for the list, 13.1 ms with a day shown and 12.9 ms with all of a month, so the calendar costs nothing over the list it replaces. Light and dark, Month and Year, shot on the private display; the menus are read with `calendar=menu`, which prints them as `CALMENU`, because an Xvfb display paints no popover.
+- **iPhone and iPad** in the simulator: day, month, year, a day in the past, light and dark; the iPad's column shortens the month's name when its title does not fit.
+- **Mac**: drawn with `TAILSCODE_CALENDAR=day|year` and `--shot` against a real server, 1,870 chats on 159 days; the selftest's chat list checks hold (72 claims, and 1,254 row heights) with the calendar in the sidebar.
 
 ## What is not built
 
@@ -130,5 +140,5 @@ Week view: Month with a day chosen is the week strip and its list in one, and Pr
 
 - **Round days, not tiles.** The first pass drew each day as a filled rounded square and read as a wall of buttons, half the month at the darkest steps. Circles at lower strengths read as the system's own calendar and leave the number legible at every step.
 - **Other months' days are blank.** Greyed 26–31 and 1–6 doubled the noise in the first row and the last.
-- **No Open All in Splits on the phone.** A phone has no splits; the verb is iPad's and the desktops'.
+- **No Open All in Splits on the phone or iPad.** Neither tiles chats; the verb is the desktops'.
 - **The nav bar gets no button.** The phone's bar already holds Select, Saved, the funnel and New chat; the headings carry the calendar instead, which also says where it will open.
