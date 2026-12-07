@@ -132,6 +132,10 @@ final class SessionListViewController: UIViewController {
     /// A row the calendar was opened to show, marked once the first walk puts it on screen.
     var revealKey: String?
     var listTop: NSLayoutConstraint!
+    /// The card of what shipped that says the typed words, and what feeds it while the field is
+    /// in use.
+    let shippedPeek = ShippedPeekView()
+    var shippedLive: ShippedLive?
 
     init(filterProfileID: String? = nil, scope: ProjectScope? = nil) {
         let sources = ConnectionController.shared.allBackends().map {

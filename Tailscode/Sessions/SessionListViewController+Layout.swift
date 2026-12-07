@@ -11,7 +11,8 @@ extension SessionListViewController {
         refreshControl.addTarget(self, action: #selector(refresh), for: .valueChanged)
         collectionView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(collectionView)
-        listTop = collectionView.topAnchor.constraint(equalTo: unreachableLabel.bottomAnchor, constant: Theme.Spacing.xs)
+        configureShippedPeek()
+        listTop = collectionView.topAnchor.constraint(equalTo: shippedPeek.bottomAnchor, constant: Theme.Spacing.xs)
         NSLayoutConstraint.activate([listTop, collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)])
     }
 

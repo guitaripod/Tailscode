@@ -283,8 +283,20 @@ final class AppCoordinator: NSObject {
         }
 
         /// `TAILSCODE_SHIPPED=ranked` opens the search results on one state of the Shipped
-        /// section, drawn with nothing real in it.
+        /// section, drawn with nothing real in it; `TAILSCODE_SHIPPED=peek-ranked` the chat list
+        /// with that state in the card under its search field.
         private func openShippedForDebug(state: String) {
+            if state.hasPrefix("peek") {
+                let staged = ShippedDemo.State(rawValue: String(state.dropFirst(5))) ?? .plain
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+                    self?.home?.pushChats()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+                        guard let root = self?.window.rootViewController else { return }
+                        Self.chatList(in: root)?.stageShippedPeek(staged)
+                    }
+                }
+                return
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
                 self?.home?.navigationController?.pushViewController(
                     TranscriptSearchViewController(
@@ -292,6 +304,14 @@ final class AppCoordinator: NSObject {
                         staged: ShippedDemo.State(rawValue: state) ?? .plain
                     ) { _, _ in }, animated: false)
             }
+        }
+
+        private static func chatList(in controller: UIViewController) -> SessionListViewController? {
+            if let list = controller as? SessionListViewController { return list }
+            for child in controller.children + [controller.presentedViewController].compactMap({ $0 }) {
+                if let found = chatList(in: child) { return found }
+            }
+            return nil
         }
 
         private func openUsageForDebug() {

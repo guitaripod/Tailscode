@@ -635,6 +635,12 @@ extension SessionListViewController {
         self.keyCursor = min(keyCursor, visibleEntries.count - 1)
     }
 
+    /// The empty list said again once the Shipped card came or went: commits that say the words
+    /// are results, so the list does not say there are none under them.
+    func reconsiderEmptyState() {
+        updateEmptyState(itemCount: dataSource.snapshot().numberOfItems)
+    }
+
     private func updateEmptyState(itemCount: Int) {
         let working = itemCount == 0 && !hasLoadedOnce && searchQuery.isEmpty
         collectionView.showsWork(working)
@@ -645,6 +651,8 @@ extension SessionListViewController {
         if itemCount > 0 {
             contentUnavailableConfiguration = nil
         } else if working {
+            contentUnavailableConfiguration = nil
+        } else if !searchQuery.isEmpty, shippedPeek.isShown {
             contentUnavailableConfiguration = nil
         } else if let listStatus, listFilter.narrows || listStatus.outsideNeedsYou > 0 {
             contentUnavailableConfiguration = filteredEmptyState(listStatus)

@@ -196,6 +196,11 @@ extension SessionListViewController: UISearchResultsUpdating {
     func updateSearchResults(for searchController: UISearchController) {
         searchQuery = searchController.searchBar.text?.trimmingCharacters(in: .whitespaces) ?? ""
         applySnapshot()
+        if searchController.isActive {
+            followShipped(searchController.searchBar.text ?? "")
+        } else {
+            leaveShipped()
+        }
     }
 }
 
