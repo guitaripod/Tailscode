@@ -54,8 +54,15 @@ extension ServerManager {
         coresCall(profileID: profileID, seconds: 15) { try? await $0.setCoreYield(enabled) }
     }
 
-    func setCoreAway(enabled: Bool?, after: Int?, profileID: String) {
-        coresCall(profileID: profileID, seconds: 15) { try? await $0.setCoreAway(enabled: enabled, after: after) }
+    func setCoreAway(_ change: CoreAwayChange, profileID: String) {
+        coresCall(profileID: profileID, seconds: 15) {
+            try? await $0.setCoreAway(
+                enabled: change.enabled, after: change.after, onLock: change.onLock, holds: change.holds)
+        }
+    }
+
+    func setCoreLend(_ count: Int, profileID: String) {
+        coresCall(profileID: profileID, seconds: 15) { try? await $0.setCoreLend(count) }
     }
 
     func measureCores(profileID: String) {

@@ -4,15 +4,25 @@ import CodingAgentKit
 import Foundation
 import TailscodeCore
 
+/// One change to the second switch: each field alone, nil leaves it as it is.
+struct CoreAwayChange: Sendable {
+    var enabled: Bool?
+    var after: Int?
+    var onLock: Bool?
+    var holds: Bool?
+}
+
 /// A server's cores, drawn the way every client draws them (`MachineCoresReading`): one bar per
 /// core, fast first, as tall as it measured, in the accent where agents may run; the switch that
-/// leaves the fast ones free; the measured sentence and Measure. While the machine measures, a
-/// light sweeps the bars at the pace it times them, and when the answer lands each bar grows to
-/// its height a moment after its neighbour.
+/// leaves the fast ones free and how many of them to lend; the second switch with its time and
+/// what counts as away; the measured sentence and Measure. While the machine measures, a light
+/// sweeps the bars at the pace it times them, and when the answer lands each bar grows to its
+/// height a moment after its neighbour.
 final class MachineCoresBox: @unchecked Sendable {
     var onToggle: ((Bool) -> Void)?
     var onMeasure: (() -> Void)?
-    var onAway: ((Bool?, Int?) -> Void)?
+    var onAway: ((CoreAwayChange) -> Void)?
+    var onLend: ((Int) -> Void)?
 
     let widget: UnsafeMutablePointer<GtkWidget>
 
@@ -23,9 +33,20 @@ final class MachineCoresBox: @unchecked Sendable {
     private let detailLabel = Gtk.label("", css: "dim", wrap: true, selectable: false)
     private let measurementLabel = Gtk.label("", css: "dim", wrap: true, selectable: false)
     private let measureButton: UnsafeMutablePointer<GtkWidget>
+    private let lendSection = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
+    private var lendPicker: UnsafeMutablePointer<GtkWidget>
+    private let lendRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
+    private let lendDetail = Gtk.label("", css: "dim", wrap: true, selectable: false)
+    private var lendChoices: [Int] = []
     private let awaySection = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
     private let awayToggle = gtk_switch_new()!
-    private let awayAfter: UnsafeMutablePointer<GtkWidget>
+    private let afterRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
+    private var awayAfter: UnsafeMutablePointer<GtkWidget>
+    private var afterChoices: [Int] = []
+    private let awayChoices = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 10)
+    private let lockToggle = gtk_switch_new()!
+    private let holdsToggle = gtk_switch_new()!
+    private let holdsFixed = Gtk.label(MachineCoresReading.holdsFixed, css: "dim", wrap: true, selectable: false)
     private let awayDetail = Gtk.label("", css: "dim", wrap: true, selectable: false)
     private let awayStatus = Gtk.label("", wrap: true, selectable: false)
     private var cores: MachineCores?
@@ -43,19 +64,10 @@ final class MachineCoresBox: @unchecked Sendable {
         widget = root
         gtk_widget_set_hexpand(root, 1)
         measureButton = Gtk.button(Localized.text("Measure")) {}
-        awayAfter = Self.dropdown(MachineCoresReading.afterChoices.map(MachineCoresReading.afterLabel))
+        awayAfter = Self.dropdown([])
+        lendPicker = Self.dropdown([])
 
-        let header = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
-        let title = Gtk.label(MachineCoresReading.title, css: "row-title", selectable: false)
-        gtk_widget_set_hexpand(title, 1)
-        gtk_label_set_xalign(op(title), 0)
-        let toggleLabel = Gtk.label(MachineCoresReading.toggle, selectable: false)
-        gtk_widget_set_valign(toggle, GTK_ALIGN_CENTER)
-        tailscode_set_accessible_label(toggle, MachineCoresReading.toggle)
-        gtk_box_append(ptr(header), title)
-        gtk_box_append(ptr(header), toggleLabel)
-        gtk_box_append(ptr(header), toggle)
-        gtk_box_append(ptr(root), header)
+        gtk_box_append(ptr(root), Self.line(MachineCoresReading.toggle, control: toggle, strong: true))
 
         canvas.paint = { [weak self] cr, width, height in self?.paint(cr, width: width, height: height) }
         gtk_widget_set_hexpand(canvas.layer.widget, 1)
@@ -71,6 +83,7 @@ final class MachineCoresBox: @unchecked Sendable {
 
         gtk_label_set_xalign(op(detailLabel), 0)
         gtk_box_append(ptr(root), detailLabel)
+        buildLend(in: root)
         buildAway(in: root)
 
         let footer = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
@@ -92,56 +105,159 @@ final class MachineCoresBox: @unchecked Sendable {
         }
     }
 
-    /// The second switch under the first: its words, how long counts as away, and the live line
-    /// that says when agents have every core.
-    private func buildAway(in root: UnsafeMutablePointer<GtkWidget>) {
-        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
-        let label = Gtk.label(MachineCoresReading.awayToggle, selectable: false)
+    /// A setting's line: its words on the left, its control on the right, centred on each other.
+    private static func line(
+        _ title: String, control: UnsafeMutablePointer<GtkWidget>, strong: Bool = false,
+        into row: UnsafeMutablePointer<GtkWidget>? = nil
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        let line = row ?? Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
+        let label = Gtk.label(title, css: strong ? "row-title" : nil, wrap: true, selectable: false)
         gtk_widget_set_hexpand(label, 1)
         gtk_label_set_xalign(op(label), 0)
-        gtk_widget_set_valign(awayToggle, GTK_ALIGN_CENTER)
-        gtk_widget_set_valign(awayAfter, GTK_ALIGN_CENTER)
-        tailscode_set_accessible_label(awayToggle, MachineCoresReading.awayToggle)
-        tailscode_set_accessible_label(awayAfter, MachineCoresReading.awayAfterTitle)
-        gtk_widget_set_tooltip_text(awayAfter, MachineCoresReading.awayAfterTitle)
-        gtk_box_append(ptr(row), label)
-        gtk_box_append(ptr(row), awayAfter)
-        gtk_box_append(ptr(row), awayToggle)
-        gtk_box_append(ptr(awaySection), row)
+        gtk_widget_set_valign(control, GTK_ALIGN_CENTER)
+        tailscode_set_accessible_label(control, title)
+        gtk_box_append(ptr(line), label)
+        gtk_box_append(ptr(line), control)
+        return line
+    }
+
+    /// The fast cores agents may borrow while the person is here, under the first switch.
+    private func buildLend(in root: UnsafeMutablePointer<GtkWidget>) {
+        _ = Self.line(MachineCoresReading.lendTitle, control: lendPicker, into: lendRow)
+        gtk_box_append(ptr(lendSection), lendRow)
+        gtk_label_set_xalign(op(lendDetail), 0)
+        gtk_box_append(ptr(lendSection), lendDetail)
+        gtk_widget_set_margin_top(lendSection, 6)
+        gtk_widget_set_visible(lendSection, 0)
+        gtk_box_append(ptr(root), lendSection)
+        watchLend()
+    }
+
+    private func watchLend() {
+        Gtk.onNotify(UnsafeMutableRawPointer(lendPicker), property: "selected") { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self, !self.applying else { return }
+                let index = Int(gtk_drop_down_get_selected(op(self.lendPicker)))
+                guard self.lendChoices.indices.contains(index) else { return }
+                self.onLend?(self.lendChoices[index])
+            }
+        }
+    }
+
+    /// The second switch under the first: its words, how long counts as away, whether a lock and
+    /// a screen held awake count, and the live line that says when agents have every core.
+    private func buildAway(in root: UnsafeMutablePointer<GtkWidget>) {
+        gtk_box_append(ptr(awaySection), Self.line(MachineCoresReading.awayToggle, control: awayToggle, strong: true))
         gtk_label_set_xalign(op(awayDetail), 0)
         gtk_label_set_xalign(op(awayStatus), 0)
         gtk_box_append(ptr(awaySection), awayDetail)
         gtk_box_append(ptr(awaySection), awayStatus)
-        gtk_widget_set_margin_top(awaySection, 4)
+
+        _ = Self.line(MachineCoresReading.awayAfterTitle, control: awayAfter, into: afterRow)
+        gtk_box_append(ptr(awayChoices), afterRow)
+        gtk_box_append(ptr(awayChoices), Self.line(MachineCoresReading.lockToggle, control: lockToggle))
+        gtk_box_append(ptr(awayChoices), Self.line(MachineCoresReading.holdsToggle, control: holdsToggle))
+        gtk_label_set_xalign(op(holdsFixed), 0)
+        gtk_box_append(ptr(awayChoices), holdsFixed)
+        Gtk.addClass(awayChoices, "cores-choices")
+        gtk_widget_set_margin_start(awayChoices, 14)
+        gtk_widget_set_margin_top(awayChoices, 2)
+        gtk_box_append(ptr(awaySection), awayChoices)
+
+        gtk_widget_set_margin_top(awaySection, 10)
         gtk_widget_set_visible(awaySection, 0)
         gtk_box_append(ptr(root), awaySection)
 
-        Gtk.onNotify(UnsafeMutableRawPointer(awayToggle), property: "active") { [weak self] in
+        for which in AwaySwitch.allCases { watch(which) }
+        watchAfter()
+    }
+
+    private enum AwaySwitch: CaseIterable {
+        case enabled, lock, holds
+    }
+
+    private func toggle(_ which: AwaySwitch) -> UnsafeMutablePointer<GtkWidget> {
+        switch which {
+        case .enabled: return awayToggle
+        case .lock: return lockToggle
+        case .holds: return holdsToggle
+        }
+    }
+
+    private func watch(_ which: AwaySwitch) {
+        Gtk.onNotify(UnsafeMutableRawPointer(toggle(which)), property: "active") { [weak self] in
             Gtk.onMain { [weak self] in
                 guard let self, !self.applying else { return }
-                self.onAway?(gtk_switch_get_active(op(self.awayToggle)) != 0, nil)
+                let on = gtk_switch_get_active(op(self.toggle(which))) != 0
+                switch which {
+                case .enabled: self.onAway?(CoreAwayChange(enabled: on))
+                case .lock: self.onAway?(CoreAwayChange(onLock: on))
+                case .holds: self.onAway?(CoreAwayChange(holds: on))
+                }
             }
         }
+    }
+
+    private func watchAfter() {
         Gtk.onNotify(UnsafeMutableRawPointer(awayAfter), property: "selected") { [weak self] in
             Gtk.onMain { [weak self] in
                 guard let self, !self.applying else { return }
                 let index = Int(gtk_drop_down_get_selected(op(self.awayAfter)))
-                guard MachineCoresReading.afterChoices.indices.contains(index) else { return }
-                self.onAway?(nil, MachineCoresReading.afterChoices[index])
+                guard self.afterChoices.indices.contains(index) else { return }
+                self.onAway?(CoreAwayChange(after: self.afterChoices[index]))
             }
         }
+    }
+
+    /// A picker in place of `old` holding `labels`, for when the choices it offers changed.
+    private static func refill(
+        _ old: UnsafeMutablePointer<GtkWidget>, in row: UnsafeMutablePointer<GtkWidget>, labels: [String]
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        let fresh = dropdown(labels)
+        gtk_widget_set_valign(fresh, GTK_ALIGN_CENTER)
+        gtk_box_insert_child_after(ptr(row), fresh, gtk_widget_get_prev_sibling(old))
+        gtk_box_remove(ptr(row), old)
+        return fresh
+    }
+
+    private func applyLend(_ cores: MachineCores) {
+        let shown = MachineCoresReading.showsLend(cores)
+        gtk_widget_set_visible(lendSection, shown ? 1 : 0)
+        guard shown else { return }
+        let choices = MachineCoresReading.lendChoices(cores)
+        if choices != lendChoices {
+            lendChoices = choices
+            lendPicker = Self.refill(lendPicker, in: lendRow, labels: choices.map(MachineCoresReading.lendLabel))
+            watchLend()
+            tailscode_set_accessible_label(lendPicker, MachineCoresReading.lendTitle)
+        }
+        gtk_drop_down_set_selected(op(lendPicker), UInt32(choices.firstIndex(of: cores.lend ?? 0) ?? 0))
+        gtk_label_set_text(op(lendDetail), MachineCoresReading.lendDetail(cores))
     }
 
     private func applyAway(_ cores: MachineCores) {
         let shown = MachineCoresReading.showsAway(cores)
         gtk_widget_set_visible(awaySection, shown ? 1 : 0)
         guard shown, let away = cores.away else { return }
-        applying = true
+        let choices = MachineCoresReading.afterChoices(cores)
+        if choices != afterChoices {
+            afterChoices = choices
+            awayAfter = Self.refill(awayAfter, in: afterRow, labels: choices.map(MachineCoresReading.afterLabel))
+            watchAfter()
+            tailscode_set_accessible_label(awayAfter, MachineCoresReading.awayAfterTitle)
+        }
         gtk_switch_set_active(op(awayToggle), away.enabled ? 1 : 0)
-        let index = MachineCoresReading.afterChoices.firstIndex(of: away.after) ?? 2
-        gtk_drop_down_set_selected(op(awayAfter), UInt32(index))
-        applying = false
-        gtk_widget_set_sensitive(awayAfter, away.enabled ? 1 : 0)
+        let nearest = choices.min { abs($0 - away.after) < abs($1 - away.after) } ?? away.after
+        gtk_drop_down_set_selected(op(awayAfter), UInt32(choices.firstIndex(of: nearest) ?? 0))
+        gtk_switch_set_active(op(lockToggle), away.countsLock ? 1 : 0)
+        gtk_switch_set_active(op(holdsToggle), away.countsHolds ? 1 : 0)
+        gtk_widget_set_visible(awayChoices, away.enabled ? 1 : 0)
+        let choosing = MachineCoresReading.showsAwayChoices(cores)
+        gtk_widget_set_visible(gtk_widget_get_parent(lockToggle), choosing ? 1 : 0)
+        gtk_widget_set_visible(gtk_widget_get_parent(holdsToggle), choosing ? 1 : 0)
+        let adjustable = MachineCoresReading.holdsAdjustable(cores)
+        gtk_widget_set_sensitive(holdsToggle, adjustable ? 1 : 0)
+        gtk_widget_set_visible(holdsFixed, choosing && !adjustable ? 1 : 0)
         gtk_label_set_text(op(awayDetail), MachineCoresReading.awayDetail(cores))
         let status = MachineCoresReading.awayStatus(cores)
         gtk_label_set_text(op(awayStatus), status ?? "")
@@ -177,7 +293,10 @@ final class MachineCoresBox: @unchecked Sendable {
         gtk_button_set_label(ptr(measureButton), MachineCoresReading.measure(cores))
         gtk_widget_set_sensitive(measureButton, 1)
         tailscode_set_accessible_label(canvas.layer.widget, MachineCoresReading.accessibility(cores))
+        applying = true
+        applyLend(cores)
         applyAway(cores)
+        applying = false
         bars = MachineCoresReading.bars(cores)
         scanStart = nil
         if shown.count != bars.count { shown = bars.map { _ in MachineCoresReading.unmeasuredHeight } }
