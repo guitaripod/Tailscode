@@ -25,7 +25,8 @@ public enum ChatCalendarFixture {
             for index in 0..<count {
                 let id = "cal-\(back)-\(index)"
                 var began = start.addingTimeInterval(8 * 3600 + dice.unit() * 13 * 3600)
-                if began > now { began = now.addingTimeInterval(-dice.unit() * 3 * 3600 - 60) }
+                let earlier = dice.unit()
+                if began > now { began = now.addingTimeInterval(-earlier * 3 * 3600 - 60) }
                 let runs = dice.unit() < 0.16 && back > 0
                 let moved = min(
                     began.addingTimeInterval(runs ? Double(1 + Int(dice.unit() * 4)) * 86_400 : dice.unit() * 3 * 3600),
@@ -39,7 +40,8 @@ public enum ChatCalendarFixture {
                         id: id, agentType: .claudeCode, title: title, directory: "/Users/demo/dev/\(project)",
                         createdAt: began, updatedAt: moved, model: "claude-opus-5",
                         reasoningEffort: dice.unit() < 0.6 ? "xhigh" : "high"))
-                let fresh = now.timeIntervalSince(moved) < 12 * 86_400 && dice.unit() < 0.3
+                let freshRoll = dice.unit()
+                let fresh = now.timeIntervalSince(moved) < 12 * 86_400 && freshRoll < 0.3
                 let waiting = back == 0 && index == 0
                 rows.append(
                     SessionRowModel(

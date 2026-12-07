@@ -286,6 +286,20 @@ struct ChatCalendarTests {
         #expect(Set(tally.days.keys.map { tally.level(of: $0) }) == [1, 2, 3, 4])
         #expect(tally.yearFacts(2026, calendar: calendar).longestRun > 5)
     }
+
+    @Test("The fixture's past days are the same at any hour of today")
+    func fixtureHourless() {
+        let morning = calendar.startOfDay(for: now).addingTimeInterval(9 * 3600 + 30 * 60)
+        let evening = calendar.startOfDay(for: now).addingTimeInterval(21 * 3600 + 15 * 60)
+        let today = ChatDay(now, calendar: calendar)
+        func past(_ at: Date) -> [String: [String]] {
+            let rows = ChatCalendarFixture.models(now: at, calendar: calendar)
+            return Dictionary(grouping: rows.filter { ChatDay($0.entry.session.createdAt, calendar: calendar) != today }) {
+                ChatDay($0.entry.session.createdAt, calendar: calendar).key
+            }.mapValues { $0.map(\.entry.session.id).sorted() }
+        }
+        #expect(past(morning) == past(evening))
+    }
 }
 
 private struct CivilDayDice {
