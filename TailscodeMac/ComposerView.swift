@@ -103,6 +103,7 @@ final class ComposerView: NSView {
     var commandsBySession: [String: [AgentCommand]] = [:]
     var chosenModel: ModelSelection?
     var chosenEffort: String?
+    var modelFollow = ModelFollow()
     var modelSheet: ModelChooserSheet?
     var dialPopover: ModelDialPopover?
     /// When the dial last closed. A transient popover closes on the mouse-down that lands on its
@@ -305,6 +306,7 @@ final class ComposerView: NSView {
     /// row draws, so anything else is a comparison and no refresh.
     func noteState(_ state: ConversationState) {
         lastState = state
+        followNewestTurn()
         let wasRunning = running
         running = state.status == .running || state.compaction?.isRunning == true
         if running != wasRunning {

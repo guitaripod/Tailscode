@@ -247,7 +247,7 @@ extension CapabilityRegistry {
         CapabilityDefinition(
             id: .modelEffortDisplay, area: "composer", title: "The chip tells the truth",
             spec:
-                "The model/effort chip shows what will actually answer: the explicit pick, else the model observed on the last assistant turn, else the session's own record."),
+                "The model/effort chip shows what will actually answer: the explicit pick, else the model observed on the last assistant turn, else the session's own record. One chat driven from several devices runs on the newest word about its model: a turn another device began after this device's pick outranks the pick (ModelFollow, judged once per answer against ModelPreferenceStore.pickedAt), so the chip names what the chat switched to and the next send from here keeps it instead of switching it back; a pick made after that turn stays, words are compared and never ids so an alias is its resolved model, and a followed model counts as no pick (no recents, no ledger, no server default)."),
         CapabilityDefinition(
             id: .ultracodeAura, area: "composer", title: "Ultracode looks unlocked",
             spec:

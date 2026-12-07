@@ -369,6 +369,32 @@ extension ChatPane {
         updateStatus()
     }
 
+    /// Takes the model a turn begun after this device's pick ran — another device switched this
+    /// chat — so the pill names it and the next send keeps it instead of switching it back.
+    func followNewestTurn() {
+        guard let entry, let state = lastState else { return }
+        let key = Self.preferenceKey(entry)
+        guard
+            let adoption = modelFollow.check(
+                picked: chosenModel, pickedAt: ModelPreferenceStore.pickedAt(forKey: key),
+                messages: state.messages, catalog: models, contextID: entry.profileID)
+        else { return }
+        Trace.mark("model follows newest turn model=\(adoption.model.rawValue)")
+        chosenModel = adoption.model
+        ModelPreferenceStore.follow(adoption.model, forKey: key, at: adoption.at)
+        let carry = ModelEffort.adoption(
+            chosenEffort, for: adoption.model, models: models,
+            agentOptions: backend?.reasoningEffortOptions ?? [])
+        if carry.level != chosenEffort {
+            chosenEffort = carry.level
+            EffortPreferenceStore.setEffort(carry.level, forKey: key)
+        }
+        SettingsFile.capture()
+        refreshPills()
+        refreshUltracodeAura()
+        updateStatus()
+    }
+
     func setChosenEffort(_ level: String?) {
         chosenEffort = level
         if let entry {

@@ -21,8 +21,28 @@ public enum ModelPreferenceStore {
         return ModelSelection(string: raw)
     }
 
+    static let pickedAtPrefix = "tailscode.modelPickedAt."
+
     public static func setModel(_ model: ModelSelection?, forKey key: String) {
+        setModel(model, forKey: key, at: Date())
+    }
+
+    /// When this device last chose the chat's model, "the server decides" included. A turn another
+    /// device starts after it outranks it (`ModelFollow`); a pick with no time is older than any.
+    public static func pickedAt(forKey key: String) -> Date? {
+        let seconds = UserDefaults.standard.double(forKey: pickedAtPrefix + key)
+        return seconds > 0 ? Date(timeIntervalSince1970: seconds) : nil
+    }
+
+    /// The model another device's turn ran, taken as this chat's own at the moment that turn
+    /// began: no recents, no ledger, no server default, since nobody here reached for it.
+    public static func follow(_ model: ModelSelection, forKey key: String, at moment: Date) {
+        setModel(model, forKey: key, at: moment)
+    }
+
+    private static func setModel(_ model: ModelSelection?, forKey key: String, at moment: Date) {
         let defaults = UserDefaults.standard
+        defaults.set(moment.timeIntervalSince1970, forKey: pickedAtPrefix + key)
         if let model {
             defaults.set(model.rawValue, forKey: prefix + key)
         } else {

@@ -32,7 +32,7 @@ enum SettingsFile {
     private static let removablePrefixes = ["tailscode.selectedModel.", "tailscode.effort."]
 
     private static let capturedPrefixes = [
-        "tailscode.saved.chats", "tailscode.saved.pending", "tailscode.seen.", "tailscode.selectedModel.",
+        "tailscode.saved.chats", "tailscode.saved.pending", "tailscode.seen.", "tailscode.selectedModel.", "tailscode.modelPickedAt.",
         "tailscode.effort.", "tailscode.recentModels", "tailscode.favoriteModels", "tailscode.modelPresets", "tailscode.modelParty",
         "tailscode.modelRoutes", "tailscode.modelNews",
         "tailscode.dictation.",

@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import CodingAgentKit
 import Foundation
@@ -88,6 +89,29 @@ extension ChatViewModel {
         currentEffort = level
         EffortPreferenceStore.recordPick(level, sessionKey: persistKey, contextID: contextID)
         onModelChange?()
+    }
+
+    /// Takes the model a turn begun after this device's pick ran — another device switched this
+    /// chat — so the pill names it and the next send keeps it instead of switching it back.
+    func followNewestTurn() {
+        guard supportsModelSelection,
+            let adoption = modelFollow.check(
+                picked: selectedModel, pickedAt: ModelPreferenceStore.pickedAt(forKey: persistKey),
+                messages: state.messages, catalog: knownModels, contextID: contextID)
+        else { return }
+        MidgarLog.info(
+            "model follows newest turn session=\(session.id) model=\(adoption.model.rawValue)",
+            category: .chat)
+        let asked = displayedEffort ?? currentEffort
+        selectedModel = adoption.model
+        ModelPreferenceStore.follow(adoption.model, forKey: persistKey, at: adoption.at)
+        let carry = ModelEffort.adoption(
+            asked, for: adoption.model, models: knownModels,
+            agentOptions: backend.reasoningEffortOptions)
+        if carry.level != currentEffort {
+            currentEffort = carry.level
+            EffortPreferenceStore.setEffort(carry.level, forKey: persistKey)
+        }
     }
 
     /// Applies the model and effort chosen before this session existed — Home's

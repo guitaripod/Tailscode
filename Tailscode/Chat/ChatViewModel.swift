@@ -27,6 +27,7 @@ final class ChatViewModel {
     var lastOpenReadAt: Date?
     var selectedModel: ModelSelection?
     var currentEffort: String?
+    var modelFollow = ModelFollow()
     /// A summoned turn is still running: the aura stays lit after the draft
     /// that lit it has been sent.
     var ultracodeInFlight = false

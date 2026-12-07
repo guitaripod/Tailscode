@@ -351,6 +351,7 @@ final class ChatPane: @unchecked Sendable {
     var completionMatches: [AgentCommand] { completion.matches }
     var chosenModel: ModelSelection?
     var chosenEffort: String?
+    var modelFollow = ModelFollow()
     var ultracodeInFlight = false
 
     /// What the next turn out of this pane runs on, however it is started — a typed prompt, a

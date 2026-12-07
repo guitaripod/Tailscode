@@ -56,6 +56,7 @@ extension ChatViewModel {
                 let cameBack = state.connection == .live && self.state.connection != .live
                 self.noteTranscriptMovement(state)
                 self.state = state
+                self.followNewestTurn()
                 if let waited = self.firstAnswer.answered(state) {
                     MidgarLog.info(
                         "journey firstAnswer session=\(self.session.id) ms=\(waited)", category: .performance)
