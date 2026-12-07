@@ -118,14 +118,14 @@ final class PhoneSidebar: NSObject {
         if let latest = facts.latest {
             sections.append(MidgarSidebarSection(id: Identifier.lead, items: [MidgarSidebarItem(id: Identifier.lead, kind: .lead(lead(latest)))]))
         }
-        if let offer = offer() {
-            sections.append(MidgarSidebarSection(id: Identifier.cards, items: [MidgarSidebarItem(id: Identifier.offer, kind: .offer(offer))]))
-        }
         for (section, items) in outline {
             let title = SidebarOutline.title(of: section)
             sections.append(MidgarSidebarSection(
                 id: SidebarOutline.id(.header(section)), title: title.isEmpty ? nil : title,
                 items: items.compactMap { row($0, digest: digest) }))
+        }
+        if let offer = offer() {
+            sections.append(MidgarSidebarSection(id: Identifier.cards, items: [MidgarSidebarItem(id: Identifier.offer, kind: .offer(offer))]))
         }
         return MidgarSidebarContent(header: header(facts), sections: sections, footer: footer(facts.version))
     }
