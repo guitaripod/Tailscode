@@ -4,7 +4,9 @@ import TailscodeCore
 
 /// A server's cores in its section of the servers window, drawn the way every client draws them
 /// (`MachineCoresReading`): one bar per core, fast first, as tall as it measured, in the accent
-/// where agents may run; the switch that leaves the fast ones free; the measured sentence and
+/// where agents may run; the switch that leaves the fast ones free and how many of them agents may
+/// still borrow; the switch that hands every core back while the person is away, with how long
+/// counts as away and whether a lock or a screen held awake counts; the measured sentence and
 /// Measure. Hidden until the machine says it can leave cores free.
 @MainActor
 final class MachineCoresView: NSView {
@@ -16,9 +18,20 @@ final class MachineCoresView: NSView {
     private let detailLabel = RowKit.wrapping("", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
     private let measurementLabel = RowKit.wrapping("", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
     private let measureButton = NSButton(title: Localized.text("Measure"), target: nil, action: nil)
+    private let lendSection = NSStackView()
+    private let lendPopup = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let lendDetail = RowKit.wrapping("", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
+    private var lendChoices: [Int] = []
     private let awaySection = NSStackView()
     private let awayToggle = NSSwitch()
+    private let awayChoices = NSStackView()
     private let awayAfter = NSPopUpButton(frame: .zero, pullsDown: false)
+    private var afterChoices: [Int] = []
+    private let lockRow = NSStackView()
+    private let lockToggle = NSSwitch()
+    private let holdsRow = NSStackView()
+    private let holdsToggle = NSSwitch()
+    private let holdsFixed = RowKit.wrapping("", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
     private let awayDetail = RowKit.wrapping("", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
     private let awayStatus = RowKit.wrapping("", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
     private var follow: Task<Void, Never>?
@@ -57,8 +70,9 @@ final class MachineCoresView: NSView {
         footer.alignment = .centerY
         footer.spacing = MacTheme.Spacing.s
 
+        buildLend()
         buildAway()
-        let column = NSStackView(views: [title, header, bars, groups, detailLabel, awaySection, footer])
+        let column = NSStackView(views: [title, header, bars, groups, detailLabel, lendSection, awaySection, footer])
         column.orientation = .vertical
         column.alignment = .leading
         column.spacing = MacTheme.Spacing.s
@@ -73,8 +87,9 @@ final class MachineCoresView: NSView {
             widthAnchor.constraint(greaterThanOrEqualToConstant: 320),
         ])
         column.setCustomSpacing(MacTheme.Spacing.m, after: detailLabel)
+        column.setCustomSpacing(MacTheme.Spacing.m, after: lendSection)
         column.setCustomSpacing(MacTheme.Spacing.m, after: awaySection)
-        for row in [header, bars, groups, detailLabel, awaySection, footer] {
+        for row in [header, bars, groups, detailLabel, lendSection, awaySection, footer] {
             row.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
         }
     }
@@ -82,31 +97,109 @@ final class MachineCoresView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    /// The second switch under the first: its words, how long counts as away, and the live line
-    /// that says when agents have every core.
+    /// How many fast cores agents may borrow while the person is here, counted from the last.
+    private func buildLend() {
+        let label = RowKit.label(
+            MachineCoresReading.lendTitle, font: MacTheme.Ramp.font(.panelLabel), color: MacTheme.Color.label)
+        lendPopup.target = self
+        lendPopup.action = #selector(lendChosen)
+        lendPopup.controlSize = .small
+        lendPopup.setAccessibilityLabel(MachineCoresReading.lendTitle)
+        let row = NSStackView(views: [label, RowKit.spacer(), lendPopup])
+        row.orientation = .horizontal
+        row.spacing = MacTheme.Spacing.s
+        lendSection.orientation = .vertical
+        lendSection.alignment = .leading
+        lendSection.spacing = MacTheme.Spacing.xs
+        for view in [row, lendDetail] {
+            lendSection.addArrangedSubview(view)
+            view.widthAnchor.constraint(equalTo: lendSection.widthAnchor).isActive = true
+        }
+        lendSection.isHidden = true
+    }
+
+    /// The second switch under the first: its words, the live line that says when agents have
+    /// every core, and under it, while it is on, how long counts as away and what else does.
     private func buildAway() {
         let label = RowKit.label(
             MachineCoresReading.awayToggle, font: MacTheme.Ramp.font(.panelLabel), color: MacTheme.Color.label)
         awayToggle.target = self
         awayToggle.action = #selector(awayToggled)
         awayToggle.setAccessibilityLabel(MachineCoresReading.awayToggle)
-        awayAfter.addItems(withTitles: MachineCoresReading.afterChoices.map(MachineCoresReading.afterLabel))
+        let row = NSStackView(views: [label, RowKit.spacer(), awayToggle])
+        row.orientation = .horizontal
+        row.spacing = MacTheme.Spacing.s
+
         awayAfter.target = self
         awayAfter.action = #selector(awayAfterChosen)
         awayAfter.controlSize = .small
-        awayAfter.toolTip = MachineCoresReading.awayAfterTitle
         awayAfter.setAccessibilityLabel(MachineCoresReading.awayAfterTitle)
-        let row = NSStackView(views: [label, RowKit.spacer(), awayAfter, awayToggle])
-        row.orientation = .horizontal
-        row.spacing = MacTheme.Spacing.s
+        let afterRow = choiceRow(MachineCoresReading.awayAfterTitle, control: awayAfter)
+        fill(lockRow, MachineCoresReading.lockToggle, control: lockToggle, action: #selector(lockToggled))
+        fill(holdsRow, MachineCoresReading.holdsToggle, control: holdsToggle, action: #selector(holdsToggled))
+        holdsFixed.stringValue = MachineCoresReading.holdsFixed
+        awayChoices.orientation = .vertical
+        awayChoices.alignment = .leading
+        awayChoices.spacing = MacTheme.Spacing.s
+        awayChoices.edgeInsets = NSEdgeInsets(top: MacTheme.Spacing.xs, left: MacTheme.Spacing.m, bottom: 0, right: 0)
+        for view in [afterRow, lockRow, holdsRow, holdsFixed] {
+            awayChoices.addArrangedSubview(view)
+            view.widthAnchor.constraint(equalTo: awayChoices.widthAnchor, constant: -MacTheme.Spacing.m).isActive = true
+        }
+
         awaySection.orientation = .vertical
         awaySection.alignment = .leading
         awaySection.spacing = MacTheme.Spacing.xs
-        for view in [row, awayDetail, awayStatus] {
+        for view in [row, awayDetail, awayStatus, awayChoices] {
             awaySection.addArrangedSubview(view)
             view.widthAnchor.constraint(equalTo: awaySection.widthAnchor).isActive = true
         }
         awaySection.isHidden = true
+    }
+
+    private func choiceRow(_ title: String, control: NSView) -> NSStackView {
+        let label = RowKit.label(title, font: MacTheme.Ramp.font(.panelLabel), color: MacTheme.Color.label)
+        let row = NSStackView(views: [label, RowKit.spacer(), control])
+        row.orientation = .horizontal
+        row.spacing = MacTheme.Spacing.s
+        return row
+    }
+
+    private func fill(_ row: NSStackView, _ title: String, control: NSSwitch, action: Selector) {
+        control.target = self
+        control.action = action
+        control.controlSize = .small
+        control.setAccessibilityLabel(title)
+        let label = RowKit.label(title, font: MacTheme.Ramp.font(.panelLabel), color: MacTheme.Color.label)
+        for view in [label, RowKit.spacer(), control] { row.addArrangedSubview(view) }
+        row.orientation = .horizontal
+        row.spacing = MacTheme.Spacing.s
+    }
+
+    private func applyLend(_ cores: MachineCores) {
+        let shown = MachineCoresReading.showsLend(cores)
+        lendSection.isHidden = !shown
+        guard shown else { return }
+        let choices = MachineCoresReading.lendChoices(cores)
+        if choices != lendChoices {
+            lendChoices = choices
+            lendPopup.removeAllItems()
+            lendPopup.addItems(withTitles: choices.map(MachineCoresReading.lendLabel))
+        }
+        lendPopup.selectItem(at: choices.firstIndex(of: cores.lend ?? 0) ?? 0)
+        lendDetail.stringValue = MachineCoresReading.lendDetail(cores)
+    }
+
+    @objc private func lendChosen() {
+        let index = lendPopup.indexOfSelectedItem
+        guard lendChoices.indices.contains(index) else { return }
+        let count = lendChoices[index]
+        Task { [weak self] in
+            guard let self else { return }
+            let updated = try? await self.backend.setCoreLend(count)
+            self.failed = updated == nil
+            self.apply(updated)
+        }
     }
 
     private func applyAway(_ cores: MachineCores) {
@@ -114,8 +207,23 @@ final class MachineCoresView: NSView {
         awaySection.isHidden = !shown
         guard shown, let away = cores.away else { return }
         awayToggle.state = away.enabled ? .on : .off
-        awayAfter.selectItem(at: MachineCoresReading.afterChoices.firstIndex(of: away.after) ?? 2)
-        awayAfter.isEnabled = away.enabled
+        let choices = MachineCoresReading.afterChoices(cores)
+        if choices != afterChoices {
+            afterChoices = choices
+            awayAfter.removeAllItems()
+            awayAfter.addItems(withTitles: choices.map(MachineCoresReading.afterLabel))
+        }
+        let nearest = choices.min { abs($0 - away.after) < abs($1 - away.after) } ?? away.after
+        awayAfter.selectItem(at: choices.firstIndex(of: nearest) ?? 0)
+        awayChoices.isHidden = !away.enabled
+        let choosing = MachineCoresReading.showsAwayChoices(cores)
+        lockRow.isHidden = !choosing
+        holdsRow.isHidden = !choosing
+        lockToggle.state = away.countsLock ? .on : .off
+        holdsToggle.state = away.countsHolds ? .on : .off
+        let adjustable = MachineCoresReading.holdsAdjustable(cores)
+        holdsToggle.isEnabled = adjustable
+        holdsFixed.isHidden = !choosing || adjustable
         awayDetail.stringValue = MachineCoresReading.awayDetail(cores)
         let status = MachineCoresReading.awayStatus(cores)
         awayStatus.stringValue = status ?? ""
@@ -124,19 +232,28 @@ final class MachineCoresView: NSView {
     }
 
     @objc private func awayToggled() {
-        sendAway(enabled: awayToggle.state == .on, after: nil)
+        sendAway(enabled: awayToggle.state == .on)
     }
 
     @objc private func awayAfterChosen() {
         let index = awayAfter.indexOfSelectedItem
-        guard MachineCoresReading.afterChoices.indices.contains(index) else { return }
-        sendAway(enabled: nil, after: MachineCoresReading.afterChoices[index])
+        guard afterChoices.indices.contains(index) else { return }
+        sendAway(after: afterChoices[index])
     }
 
-    private func sendAway(enabled: Bool?, after: Int?) {
+    @objc private func lockToggled() {
+        sendAway(onLock: lockToggle.state == .on)
+    }
+
+    @objc private func holdsToggled() {
+        sendAway(holds: holdsToggle.state == .on)
+    }
+
+    private func sendAway(enabled: Bool? = nil, after: Int? = nil, onLock: Bool? = nil, holds: Bool? = nil) {
         Task { [weak self] in
             guard let self else { return }
-            let updated = try? await self.backend.setCoreAway(enabled: enabled, after: after)
+            let updated = try? await self.backend.setCoreAway(
+                enabled: enabled, after: after, onLock: onLock, holds: holds)
             self.failed = updated == nil
             self.apply(updated)
         }
@@ -192,6 +309,7 @@ final class MachineCoresView: NSView {
         measureButton.isEnabled = !measuring
         bars.apply(MachineCoresReading.bars(cores), measuredAt: cores.probe?.at, scanning: measuring)
         bars.setAccessibilityLabel(MachineCoresReading.accessibility(cores))
+        applyLend(cores)
         applyAway(cores)
     }
 
