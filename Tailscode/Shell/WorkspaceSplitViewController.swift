@@ -408,7 +408,7 @@ final class WorkspaceSplitViewController: UISplitViewController {
         chatList.show(scope: scope)
         if let words {
             var lens = chatList.listLens
-            lens.filter = ChatListFilter(states: filter.states, unreadOnly: filter.unreadOnly, text: words)
+            lens.filter = filter.with(text: words)
             chatList.show(lens: lens)
         } else {
             chatList.show(filter: filter)

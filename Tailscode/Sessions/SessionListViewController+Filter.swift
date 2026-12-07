@@ -10,7 +10,7 @@ extension ChatListFilter {
 extension SessionListViewController {
     /// The facets the funnel set and the words typed in the search field, as one filter.
     var effectiveFilter: ChatListFilter {
-        ChatListFilter(states: listFilter.states, unreadOnly: listFilter.unreadOnly, text: searchQuery)
+        listFilter.with(text: searchQuery)
     }
 
     /// Where the list is and what narrows it, as one value.
@@ -163,6 +163,8 @@ extension SessionListViewController {
                 self.show(lens: self.listLens.togglingUnread())
             })
         var menu: [UIMenuElement] = [arrangementMenu(), UIMenu(options: .displayInline, children: show)]
+        let runs = runMenus(lens)
+        if !runs.isEmpty { menu.append(UIMenu(options: .displayInline, children: runs)) }
         menu.append(UIMenu(options: .displayInline, children: viewMenu()))
         let preset = ChatListSettingsStore.current.preset
         menu.append(
@@ -188,6 +190,51 @@ extension SessionListViewController {
         }
         menu.append(UIMenu(options: .displayInline, children: last))
         return menu
+    }
+
+    /// Model and Effort, each a menu of what the place's chats run on with their counts, the ones
+    /// on checked and named under it; neither when no chat in the place says which.
+    private func runMenus(_ lens: ChatListLens) -> [UIMenuElement] {
+        let filter = lens.filter
+        let counts = listCounts
+        let models: [UIMenuElement] = counts.modelChoices(keeping: filter).map { model in
+            UIAction(
+                title: model, subtitle: ChatListStatus.count(counts.models[model] ?? 0),
+                state: filter.models.contains(model) ? .on : .off
+            ) { [weak self] _ in
+                guard let self else { return }
+                Theme.Haptics.selection()
+                self.show(lens: self.listLens.toggling(model: model))
+            }
+        }
+        let efforts: [UIMenuElement] = counts.effortChoices(keeping: filter).map { effort in
+            UIAction(
+                title: effort, subtitle: ChatListStatus.count(counts.efforts[effort] ?? 0),
+                state: filter.efforts.contains(effort) ? .on : .off
+            ) { [weak self] _ in
+                guard let self else { return }
+                Theme.Haptics.selection()
+                self.show(lens: self.listLens.toggling(effort: effort))
+            }
+        }
+        let chosenModels = ChatModelFacet.ordered(models: filter.models)
+        let chosenEfforts = ChatModelFacet.ordered(efforts: filter.efforts)
+        var menus: [UIMenuElement] = []
+        if !models.isEmpty {
+            menus.append(
+                UIMenu(
+                    title: Localized.text("Model"),
+                    subtitle: chosenModels.isEmpty ? nil : chosenModels.joined(separator: ", "),
+                    image: UIImage(systemName: "cpu"), children: models))
+        }
+        if !efforts.isEmpty {
+            menus.append(
+                UIMenu(
+                    title: Localized.text("Effort"),
+                    subtitle: chosenEfforts.isEmpty ? nil : chosenEfforts.joined(separator: ", "),
+                    image: UIImage(systemName: "gauge.with.dots.needle.67percent"), children: efforts))
+        }
+        return menus
     }
 
     /// The saved views as menu entries, the one showing marked and pressed again to show every
