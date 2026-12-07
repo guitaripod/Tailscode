@@ -724519,6 +724519,208 @@
           }
         }
       }
+    },
+    "A view keeps the filter, the words and the place.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A view keeps the filter, the words and the place."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Ansicht behält den Filter, die Wörter und die Stelle."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una vista conserva el filtro, las palabras y el lugar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une vue conserve le filtre, les mots et l’endroit."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una vista conserva il filtro, le parole e la posizione."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビューはフィルタ、語句、場所を保持します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뷰는 필터, 단어, 위치를 그대로 유지합니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widok zachowuje filtr, słowa i miejsce."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma view guarda o filtro, as palavras e o lugar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "视图会保留筛选条件、文字和位置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "視圖會保留篩選條件、文字和位置。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En vy sparar filtret, orden och platsen."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En visning gemmer filteret, ordene og stedet."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En visning tar vare på filteret, ordene og stedet."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Näkymä säilyttää suodattimen, sanat ja paikan."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sýn geymir síuna, orðin og staðinn."
+          }
+        }
+      }
+    },
+    "A view keeps the filter, the words and the place. Six are kept at most.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A view keeps the filter, the words and the place. Six are kept at most."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Ansicht behält den Filter, die Wörter und die Stelle. Höchstens sechs werden behalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una vista conserva el filtro, las palabras y el lugar. Se guardan seis como máximo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une vue conserve le filtre, les mots et l’endroit. Six au plus sont conservées."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una vista conserva il filtro, le parole e la posizione. Se ne conservano al massimo sei."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビューはフィルタ、語句、場所を保持します。保存できるのは最大6つです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뷰는 필터, 단어, 위치를 그대로 유지합니다. 최대 6개까지 보관됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widok zachowuje filtr, słowa i miejsce. Zachowywanych jest najwyżej sześć."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma view guarda o filtro, as palavras e o lugar. São guardadas no máximo seis."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "视图会保留筛选条件、文字和位置。最多保留六个。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "視圖會保留篩選條件、文字和位置。最多保留六個。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En vy sparar filtret, orden och platsen. Högst sex sparas."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En visning gemmer filteret, ordene og stedet. Der gemmes højst seks."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En visning tar vare på filteret, ordene og stedet. Høyst seks blir tatt vare på."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Näkymä säilyttää suodattimen, sanat ja paikan. Niitä säilytetään enintään kuusi."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sýn geymir síuna, orðin og staðinn. Í mesta lagi sex eru geymdar."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
