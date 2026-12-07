@@ -13,6 +13,7 @@ private final class FakeBridge: SelfUpdatingBackend, @unchecked Sendable {
     private let press: Result<ServerUpdate, any Error>
     private let remote: ServerUpdate?
     private(set) var presses = 0
+    private(set) var nowPresses = 0
     private(set) var remoteChecks = 0
 
     init(
@@ -58,6 +59,13 @@ private final class FakeBridge: SelfUpdatingBackend, @unchecked Sendable {
     func restartServer() async throws -> ServerUpdate {
         try locked {
             presses += 1
+            return try press.get()
+        }
+    }
+
+    func restartServerNow() async throws -> ServerUpdate {
+        try locked {
+            nowPresses += 1
             return try press.get()
         }
     }
@@ -396,6 +404,47 @@ extension DeviceStores {
             #expect(outcome?.from == "1.9.2")
             #expect(outcome?.to == "1.10.0")
             #expect(outcome?.kind == .serverRestart)
+        }
+
+        /// Restart now is asked on its own route, never the waiting one, and a machine that is
+        /// gone the moment it answers is followed back like any other restart.
+        @Test func aRestartNowIsAskedOnItsOwnRouteAndFollowedBack() async {
+            let id = "driver-\(UUID().uuidString)"
+            defer { UpdateLedger.forget(.server(profileID: id)) }
+            seed(id, waitingToLoad)
+            var back = landed
+            back.job = nil
+            let bridge = FakeBridge(
+                press: .failure(AgentError.connection("refused")),
+                polls: [
+                    .failure(AgentError.connection("refused")),
+                    .failure(AgentError.connection("refused")),
+                    .success(back),
+                ], remote: back)
+            await driver(bridge, id: id).restart(.server(profileID: id), now: true)
+            #expect(bridge.nowPresses == 1)
+            #expect(bridge.presses == 0)
+            let done = card(id)
+            #expect(done?.stage == .updated)
+            #expect(done?.message?.contains("Couldn't ask") != true)
+            #expect(
+                UpdateLedger.remembered(.server(profileID: id), now: clock.now)?.lastOutcome?.kind
+                    == .serverRestart)
+        }
+
+        /// A server too old to restart now says so in its own words, and nothing is restarted.
+        @Test func aRestartNowOnAServerWithoutItSaysSo() async {
+            let id = "driver-\(UUID().uuidString)"
+            defer { UpdateLedger.forget(.server(profileID: id)) }
+            seed(id, waitingToLoad)
+            let bridge = FakeBridge(
+                press: .failure(
+                    AgentError.unsupported(
+                        "This server restarts only once nothing is running on it. Update it to restart it now.")),
+                polls: [.success(waitingToLoad)])
+            await driver(bridge, id: id).restart(.server(profileID: id), now: true)
+            #expect(bridge.presses == 0)
+            #expect(card(id)?.message?.contains("Update it to restart it now") == true)
         }
 
         /// An update pressed on a machine that is simply not there started nothing: only a

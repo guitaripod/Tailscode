@@ -128,6 +128,9 @@ public final class UpdateDriver: @unchecked Sendable {
     public enum Press: Sendable, Equatable {
         case update
         case restart
+        /// A restart that does not wait for the machine to go quiet; the server picks the turns it
+        /// cuts off back up once it is running again.
+        case restartNow
 
         var kind: UpdateProgress.Kind { self == .update ? .serverUpdate : .serverRestart }
     }
@@ -288,10 +291,10 @@ public final class UpdateDriver: @unchecked Sendable {
     }
 
     /// Asks the machine to load the build already on its disk, followed the same way.
-    public func restart(_ component: UpdateComponent) async {
+    public func restart(_ component: UpdateComponent, now: Bool = false) async {
         guard let machine = await machine(for: component) else { return }
-        environment.log("restart requested for \(machine.profileID.prefix(8))")
-        _ = await follow(machine, press: .restart).value
+        environment.log("restart\(now ? " now" : "") requested for \(machine.profileID.prefix(8))")
+        _ = await follow(machine, press: now ? .restartNow : .restart).value
     }
 
     /// Every server this device can rebuild, one at a time: a bridge serialises its own fetch, and
@@ -460,7 +463,11 @@ public final class UpdateDriver: @unchecked Sendable {
                     UpdateReadings.requesting(before, kind: press.kind, at: environment.now()))
             }
             switch await attempt(timing.requestTimeout, {
-                press == .update ? try await updating.startUpdate() : try await updating.restartServer()
+                switch press {
+                case .update: try await updating.startUpdate()
+                case .restart: try await updating.restartServer()
+                case .restartNow: try await updating.restartServerNow()
+                }
             }) {
             case .success(let status)?:
                 last = status
@@ -478,7 +485,7 @@ public final class UpdateDriver: @unchecked Sendable {
                     last = status
                     jobID = status.job?.id
                     record(machine, .answered(status))
-                } else if press == .restart, Self.neverReached(failure), Self.neverReached(check),
+                } else if press != .update, Self.neverReached(failure), Self.neverReached(check),
                     let asking = remembered(machine)
                 {
                     environment.log(

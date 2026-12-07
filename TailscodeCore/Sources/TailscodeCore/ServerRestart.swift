@@ -35,6 +35,22 @@ public enum ServerRestart {
         return base + "\n\n" + wait
     }
 
+    /// The same, with the second way the press offers: a machine too busy to ever be idle is
+    /// restarted now, and what it was doing is continued rather than lost, so nobody needs a
+    /// terminal on it.
+    public static func confirmBody(workingTurns: Int, offersNow: Bool) -> String {
+        let body = confirmBody(workingTurns: workingTurns)
+        guard offersNow else { return body }
+        return body + "\n\n" + nowDetail
+    }
+
+    public static var nowAction: String { Localized.text("Restart now") }
+
+    public static var nowDetail: String {
+        Localized.text(
+            "Restart now doesn't wait: whatever is running stops and is picked back up once the server is back.")
+    }
+
     public static var action: String { Localized.text("Restart") }
     public static var underway: String { Localized.text("Restarting…") }
 

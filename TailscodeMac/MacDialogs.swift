@@ -6,9 +6,13 @@ import TailscodeCore
 /// second click; a prompt takes one line of text and lets Enter stand for the default button.
 @MainActor
 enum MacDialogs {
+    /// - Parameter alternative: a second way to go ahead, beside the confirm, for a decision with
+    ///   two honest answers (restart when idle, or now).
     static func confirm(
         on window: NSWindow?, title: String, body: String, confirmLabel: String,
-        destructive: Bool = true, onConfirm: @escaping @MainActor () -> Void
+        destructive: Bool = true,
+        alternative: (label: String, action: @MainActor () -> Void)? = nil,
+        onConfirm: @escaping @MainActor () -> Void
     ) {
         let alert = NSAlert()
         alert.alertStyle = destructive ? .warning : .informational
@@ -16,15 +20,22 @@ enum MacDialogs {
         alert.informativeText = body
         let confirm = alert.addButton(withTitle: confirmLabel)
         confirm.hasDestructiveAction = destructive
+        if let alternative {
+            alert.addButton(withTitle: alternative.label).hasDestructiveAction = destructive
+        }
         alert.addButton(withTitle: Localized.text("Cancel"))
+        let answer: @MainActor (NSApplication.ModalResponse) -> Void = { response in
+            switch response {
+            case .alertFirstButtonReturn: onConfirm()
+            case .alertSecondButtonReturn: alternative?.action()
+            default: break
+            }
+        }
         guard let window else {
-            if alert.runModal() == .alertFirstButtonReturn { onConfirm() }
+            answer(alert.runModal())
             return
         }
-        alert.beginSheetModal(for: window) { response in
-            guard response == .alertFirstButtonReturn else { return }
-            onConfirm()
-        }
+        alert.beginSheetModal(for: window) { response in answer(response) }
     }
 
     /// One line of text in, two buttons out. Serves rename, the compact preflight, and every

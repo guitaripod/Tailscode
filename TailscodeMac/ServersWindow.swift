@@ -489,8 +489,15 @@ final class ServersWindow: NSWindowController {
         MacDialogs.confirm(
             on: window,
             title: ServerRestart.confirmTitle(profile.name),
-            body: ServerRestart.confirmBody(workingTurns: workingTurns?(profile.id) ?? 0),
-            confirmLabel: ServerRestart.action
+            body: ServerRestart.confirmBody(
+                workingTurns: workingTurns?(profile.id) ?? 0, offersNow: true),
+            confirmLabel: ServerRestart.action,
+            alternative: (
+                ServerRestart.nowAction,
+                { [weak self] in
+                    self?.setStatus(ServerRestart.underway)
+                    Task { await MacUpdateWatch.shared.restart(.server(profileID: profile.id), now: true) }
+                })
         ) { [weak self] in
             self?.setStatus(ServerRestart.underway)
             Task { await MacUpdateWatch.shared.restart(.server(profileID: profile.id)) }

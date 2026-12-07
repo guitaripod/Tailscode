@@ -88,26 +88,32 @@ extension ServerDetailViewController {
         applySnapshot()
     }
 
-    /// The press states its cost first. The server waits for its machine to be idle and is
-    /// followed by the driver, which is what the card on this screen draws.
+    /// The press states its cost first. The server waits for its machine to be idle, or restarts
+    /// now and picks up what it cut off, and is followed by the driver, which is what the card on
+    /// this screen draws.
     private func confirmRestart() {
         let alert = UIAlertController(
             title: ServerRestart.confirmTitle(profile.name),
             message: ServerRestart.confirmBody(
-                workingTurns: SessionActivity.shared.workingCount(onProfile: profile.id)),
+                workingTurns: SessionActivity.shared.workingCount(onProfile: profile.id),
+                offersNow: true),
             preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
         alert.addAction(
             UIAlertAction(title: ServerRestart.action, style: .destructive) { [weak self] _ in
-                self?.restartServer()
+                self?.restartServer(now: false)
+            })
+        alert.addAction(
+            UIAlertAction(title: ServerRestart.nowAction, style: .destructive) { [weak self] _ in
+                self?.restartServer(now: true)
             })
         present(alert, animated: true)
     }
 
-    private func restartServer() {
+    private func restartServer(now: Bool) {
         Theme.Haptics.tap()
         let component = UpdateComponent.server(profileID: profile.id)
-        Task { await UpdateMonitor.restart(component) }
+        Task { await UpdateMonitor.restart(component, now: now) }
     }
 
     private func confirmRemove() {

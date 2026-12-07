@@ -125,23 +125,36 @@ enum Dialogs {
     }
 
     /// A destructive action states what it destroys and waits for the second click.
+    ///
+    /// - Parameter alternative: a second way to go ahead, beside the confirm, for a decision with
+    ///   two honest answers (restart when idle, or now).
     static func confirm(
         title: String, body: String, confirmLabel: String, destructive: Bool = true,
         parent: UnsafeMutablePointer<GtkWidget>?,
+        alternative: (label: String, action: @Sendable () -> Void)? = nil,
         onConfirm: @escaping @Sendable () -> Void
     ) {
         let (window, content) = Self.window(title: title, parent: parent)
         gtk_box_append(ptr(content), Gtk.label(body, css: "agent-text", wrap: true, selectable: false))
         let windowBits = UInt(bitPattern: window)
-        let confirmButton = Gtk.button(
-            confirmLabel, css: [destructive ? "destructive-action" : "suggested-action"]
-        ) {
+        let css = [destructive ? "destructive-action" : "suggested-action"]
+        let confirmButton = Gtk.button(confirmLabel, css: css) {
             if let raw = UnsafeMutableRawPointer(bitPattern: windowBits) {
                 gtk_window_destroy(ptr(raw))
             }
             onConfirm()
         }
-        gtk_box_append(ptr(content), buttonRow(window: window, confirm: confirmButton))
+        let row = buttonRow(window: window, confirm: confirmButton)
+        if let alternative {
+            let other = Gtk.button(alternative.label, css: css) {
+                if let raw = UnsafeMutableRawPointer(bitPattern: windowBits) {
+                    gtk_window_destroy(ptr(raw))
+                }
+                alternative.action()
+            }
+            gtk_box_insert_child_after(ptr(row), other, confirmButton)
+        }
+        gtk_box_append(ptr(content), row)
         gtk_window_present(ptr(window))
         gtk_widget_grab_focus(confirmButton)
     }

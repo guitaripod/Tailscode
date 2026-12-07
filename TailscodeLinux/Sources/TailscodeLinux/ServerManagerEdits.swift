@@ -89,20 +89,23 @@ extension ServerManager {
         }
     }
 
-    /// The press states its cost first. The server waits for its machine to be idle and is
-    /// followed by the driver, which the update panel draws.
+    /// The press states its cost first. The server waits for its machine to be idle, or restarts
+    /// now and picks up what it cut off, and is followed by the driver, which the update panel
+    /// draws.
     func confirmRestart(id: String, name: String) {
         guard let window else { return }
-        Dialogs.confirm(
-            title: ServerRestart.confirmTitle(name),
-            body: ServerRestart.confirmBody(workingTurns: 0),
-            confirmLabel: ServerRestart.action, parent: window
-        ) { [weak self] in
+        let begin: @Sendable (Bool) -> Void = { [weak self] now in
             Gtk.onMain { [weak self] in
                 self?.toast(Localized.text("%@ is restarting.", name))
             }
-            Task { await UpdateWatch.restart(.server(profileID: id)) }
+            Task { await UpdateWatch.restart(.server(profileID: id), now: now) }
         }
+        Dialogs.confirm(
+            title: ServerRestart.confirmTitle(name),
+            body: ServerRestart.confirmBody(workingTurns: 0, offersNow: true),
+            confirmLabel: ServerRestart.action, parent: window,
+            alternative: (ServerRestart.nowAction, { begin(true) })
+        ) { begin(false) }
     }
 
     func confirmRemove(id: String, name: String) {

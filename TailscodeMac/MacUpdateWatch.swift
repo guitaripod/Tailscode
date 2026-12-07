@@ -118,8 +118,8 @@ final class MacUpdateWatch {
         await driver.updateEverything()
     }
 
-    func restart(_ component: UpdateComponent) async {
-        await driver.restart(component)
+    func restart(_ component: UpdateComponent, now: Bool = false) async {
+        await driver.restart(component, now: now)
     }
 
     @discardableResult

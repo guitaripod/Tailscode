@@ -109,9 +109,9 @@ enum UpdateMonitor {
         await driver.updateEverything()
     }
 
-    static func restart(_ component: UpdateComponent) async {
+    static func restart(_ component: UpdateComponent, now: Bool = false) async {
         guard !fixtures else { return }
-        await driver.restart(component)
+        await driver.restart(component, now: now)
     }
 
     @discardableResult
