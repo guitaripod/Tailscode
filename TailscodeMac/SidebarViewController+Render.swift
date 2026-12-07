@@ -272,7 +272,7 @@ extension SidebarViewController {
             savedChats: readings.savedChats, saved: readings.saved, pins: readings.pins,
             archived: readings.archived, unread: readings.unread, presence: presence,
             lastHeard: ServerDirectory.shared.lastHeard, memo: rowMemo, scope: listScope,
-            filter: ChatListFilter(states: listFilter.states, unreadOnly: listFilter.unreadOnly, text: filter),
+            filter: listFilter.with(text: filter),
             held: heldChats(), showingArchive: showingArchive, splitTab: splitTabSource?(),
             grouping: ChatListSettingsStore.current.grouping,
             observes: listingVersion != observedListingVersion || observationDirty, now: Date(),

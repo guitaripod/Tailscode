@@ -21,7 +21,7 @@ extension SidebarViewController {
 
     /// The facets the funnel set and the words typed in the search field, as one filter.
     var effectiveFilter: ChatListFilter {
-        ChatListFilter(states: listFilter.states, unreadOnly: listFilter.unreadOnly, text: filter)
+        listFilter.with(text: filter)
     }
 
     /// Where the list is and what narrows it, as one value.
@@ -81,7 +81,7 @@ extension SidebarViewController {
     /// Narrows the list by the facets of `next`, the place and the words kept.
     func setListFilter(_ next: ChatListFilter, announce: Bool = true) {
         var lens = listLens
-        lens.filter = ChatListFilter(states: next.states, unreadOnly: next.unreadOnly, text: filter)
+        lens.filter = next.with(text: filter)
         setLens(lens, announce: announce)
     }
 
@@ -142,6 +142,7 @@ extension SidebarViewController {
         unread.keyEquivalent = "u"
         unread.keyEquivalentModifierMask = [.command, .option]
         menu.addItem(unread)
+        for run in runMenus(lens: lens, counts: counts) { menu.addItem(run) }
 
         let views = ChatListSettingsStore.current.sortedViews
         let active = ChatListViews.active(views, lens: lens)
@@ -199,6 +200,40 @@ extension SidebarViewController {
         }
         menu.autoenablesItems = false
         return menu
+    }
+
+    /// Model and Effort, each a submenu of what the place's chats run on with their counts, the
+    /// ones on checked and named under the item; neither when no chat in the place says which.
+    private func runMenus(lens: ChatListLens, counts: ChatListFacetCounts) -> [NSMenuItem] {
+        let filter = lens.filter
+        let models = counts.modelChoices(keeping: filter).map { model in
+            (model, counts.models[model] ?? 0, filter.models.contains(model), { [weak self] in
+                guard let self else { return }
+                self.setLens(self.listLens.toggling(model: model))
+            } as @MainActor () -> Void)
+        }
+        let efforts = counts.effortChoices(keeping: filter).map { effort in
+            (effort, counts.efforts[effort] ?? 0, filter.efforts.contains(effort), { [weak self] in
+                guard let self else { return }
+                self.setLens(self.listLens.toggling(effort: effort))
+            } as @MainActor () -> Void)
+        }
+        return [(Localized.text("Model"), models), (Localized.text("Effort"), efforts)].compactMap { title, choices in
+            guard !choices.isEmpty else { return nil }
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            let submenu = NSMenu(title: title)
+            for (name, count, on, press) in choices {
+                let choice = ClosureMenuItem(title: name, handler: press)
+                choice.state = on ? .on : .off
+                choice.badge = NSMenuItemBadge(count: count)
+                submenu.addItem(choice)
+            }
+            submenu.autoenablesItems = false
+            item.submenu = submenu
+            let chosen = choices.filter(\.2).map(\.0)
+            item.subtitle = chosen.isEmpty ? nil : chosen.joined(separator: ", ")
+            return item
+        }
     }
 
     /// Every chat, each machine and, under the machine, the projects it was busiest in lately,
