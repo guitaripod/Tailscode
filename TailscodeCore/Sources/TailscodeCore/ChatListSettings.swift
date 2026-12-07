@@ -9,6 +9,8 @@ public struct SavedChatView: Codable, Hashable, Identifiable, Sendable {
     public var name: String
     public var states: Set<ChatStateBucket>
     public var unreadOnly: Bool
+    public var models: Set<String>
+    public var efforts: Set<String>
     /// The words the view narrows by, as they were typed. Empty for a view of facets alone.
     public var text: String
     public var scope: ChatListScope?
@@ -18,19 +20,22 @@ public struct SavedChatView: Codable, Hashable, Identifiable, Sendable {
 
     public init(
         id: String = UUID().uuidString, name: String, states: Set<ChatStateBucket>, unreadOnly: Bool,
-        text: String = "", scope: ChatListScope?, scopeTitle: String?
+        models: Set<String> = [], efforts: Set<String> = [], text: String = "", scope: ChatListScope?,
+        scopeTitle: String?
     ) {
         self.id = id
         self.name = name
         self.states = states
         self.unreadOnly = unreadOnly
+        self.models = models
+        self.efforts = efforts
         self.text = text
         self.scope = scope
         self.scopeTitle = scopeTitle
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, states, unreadOnly, text, scope, scopeTitle
+        case id, name, states, unreadOnly, models, efforts, text, scope, scopeTitle
     }
 
     public init(from decoder: Decoder) throws {
@@ -39,6 +44,8 @@ public struct SavedChatView: Codable, Hashable, Identifiable, Sendable {
         name = try container.decode(String.self, forKey: .name)
         states = try container.decode(Set<ChatStateBucket>.self, forKey: .states)
         unreadOnly = try container.decode(Bool.self, forKey: .unreadOnly)
+        models = (try? container.decodeIfPresent(Set<String>.self, forKey: .models)) ?? []
+        efforts = (try? container.decodeIfPresent(Set<String>.self, forKey: .efforts)) ?? []
         text = (try? container.decodeIfPresent(String.self, forKey: .text)) ?? ""
         scope = try container.decodeIfPresent(ChatListScope.self, forKey: .scope)
         scopeTitle = try container.decodeIfPresent(String.self, forKey: .scopeTitle)
@@ -50,13 +57,17 @@ public struct SavedChatView: Codable, Hashable, Identifiable, Sendable {
         try container.encode(name, forKey: .name)
         try container.encode(states, forKey: .states)
         try container.encode(unreadOnly, forKey: .unreadOnly)
+        if !models.isEmpty { try container.encode(models.sorted(), forKey: .models) }
+        if !efforts.isEmpty { try container.encode(efforts.sorted(), forKey: .efforts) }
         if !text.isEmpty { try container.encode(text, forKey: .text) }
         try container.encodeIfPresent(scope, forKey: .scope)
         try container.encodeIfPresent(scopeTitle, forKey: .scopeTitle)
     }
 
     /// The facets and the words the view narrows by.
-    public var filter: ChatListFilter { ChatListFilter(states: states, unreadOnly: unreadOnly, text: text) }
+    public var filter: ChatListFilter {
+        ChatListFilter(states: states, unreadOnly: unreadOnly, models: models, efforts: efforts, text: text)
+    }
 
     /// Everything the view decides: where and what.
     public var lens: ChatListLens { ChatListLens(scope: scope ?? .all, filter: filter) }
@@ -240,6 +251,8 @@ public enum ChatListSettingsStore {
                 view.name = trimmed
                 view.states = lens.filter.states
                 view.unreadOnly = lens.filter.unreadOnly
+                view.models = lens.filter.models
+                view.efforts = lens.filter.efforts
                 view.text = text
                 view.scope = kept
                 view.scopeTitle = place
@@ -248,7 +261,8 @@ public enum ChatListSettingsStore {
                 outcome = .kept(view)
             } else if settings.views.count < ChatListSettings.mostViews {
                 let view = SavedChatView(
-                    name: trimmed, states: lens.filter.states, unreadOnly: lens.filter.unreadOnly, text: text,
+                    name: trimmed, states: lens.filter.states, unreadOnly: lens.filter.unreadOnly,
+                    models: lens.filter.models, efforts: lens.filter.efforts, text: text,
                     scope: kept, scopeTitle: place)
                 settings.views.append(view)
                 outcome = .kept(view)

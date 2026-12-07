@@ -22,7 +22,8 @@ public struct ChatListLens: Hashable, Sendable {
     /// same facets, and the same words once case, accents and spacing are set aside.
     public func reads(like other: ChatListLens) -> Bool {
         scope == other.scope && filter.states == other.filter.states
-            && filter.unreadOnly == other.filter.unreadOnly
+            && filter.unreadOnly == other.filter.unreadOnly && filter.models == other.filter.models
+            && filter.efforts == other.filter.efforts
             && ChatListMatcher(filter.text).terms == ChatListMatcher(other.filter.text).terms
     }
 
@@ -30,6 +31,18 @@ public struct ChatListLens: Hashable, Sendable {
     public func toggling(_ bucket: ChatStateBucket) -> ChatListLens {
         var next = self
         next.filter.toggle(bucket)
+        return next
+    }
+
+    public func toggling(model: String) -> ChatListLens {
+        var next = self
+        next.filter.toggle(model: model)
+        return next
+    }
+
+    public func toggling(effort: String) -> ChatListLens {
+        var next = self
+        next.filter.toggle(effort: effort)
         return next
     }
 
@@ -115,11 +128,33 @@ public struct ChatListFacetCounts: Equatable, Sendable {
     public var needsYou = 0
     public var working = 0
     public var unread = 0
+    /// How many chats run on each model family, and at each effort.
+    public var models: [String: Int] = [:]
+    public var efforts: [String: Int] = [:]
 
-    public init(needsYou: Int = 0, working: Int = 0, unread: Int = 0) {
+    public init(
+        needsYou: Int = 0, working: Int = 0, unread: Int = 0, models: [String: Int] = [:],
+        efforts: [String: Int] = [:]
+    ) {
         self.needsYou = needsYou
         self.working = working
         self.unread = unread
+        self.models = models
+        self.efforts = efforts
+    }
+
+    /// The models a control offers, the busiest first, at most `limit`, with every one kept by
+    /// `filter` among them even when nothing in the place runs on it now.
+    public func modelChoices(keeping filter: ChatListFilter, limit: Int = 8) -> [String] {
+        let busiest = models.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+            .prefix(limit).map(\.key)
+        return busiest + ChatModelFacet.ordered(models: filter.models.subtracting(busiest))
+    }
+
+    /// The efforts a control offers, lowest first, with every one kept by `filter` among them.
+    public func effortChoices(keeping filter: ChatListFilter) -> [String] {
+        let offered = efforts.filter { ChatModelFacet.offers(effort: $0.key, count: $0.value) }.keys
+        return ChatModelFacet.ordered(efforts: Set(offered).union(filter.efforts))
     }
 
     public func count(_ bucket: ChatStateBucket) -> Int {

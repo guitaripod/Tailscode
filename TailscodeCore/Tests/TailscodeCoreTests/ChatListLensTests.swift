@@ -82,15 +82,16 @@ struct ChatListLensTests {
     @Test("Each facet is counted in the place with the words typed, whatever facets are on")
     func counts() {
         let all = ChatListNarrowing.apply(fleet, scope: .all, filter: .none)
-        #expect(all.counts == ChatListFacetCounts(needsYou: 2, working: 1, unread: 2))
+        #expect(all.counts.states == ChatListFacetCounts(needsYou: 2, working: 1, unread: 2))
         let studio = ChatListNarrowing.apply(
             fleet, scope: .machine(profileID: "studio"), filter: ChatListFilter(unreadOnly: true))
-        #expect(studio.counts == ChatListFacetCounts(needsYou: 1, working: 1, unread: 1))
+        #expect(studio.counts.states == ChatListFacetCounts(needsYou: 1, working: 1, unread: 1))
         #expect(F.ids(studio.rows) == ["unread"])
         #expect(studio.outsideNeedsYou == 1)
         let worded = ChatListNarrowing.apply(fleet, scope: .all, filter: ChatListFilter(text: "crucible"))
-        #expect(worded.counts == ChatListFacetCounts(needsYou: 1, working: 1, unread: 1))
+        #expect(worded.counts.states == ChatListFacetCounts(needsYou: 1, working: 1, unread: 1))
         #expect(F.ids(worded.rows) == ["asking", "working", "unread"])
+        #expect(all.counts.models == ["Opus": 7] && all.counts.efforts == ["xhigh": 7])
     }
 
     @Test("Places count what the filter keeps there, and offer the most recently busy projects of the machine")
@@ -110,4 +111,70 @@ struct ChatListLensTests {
         let held = ChatListPlaces.reading(fleet, lens: ChatListLens(scope: .project(tonight)), limit: 1)
         #expect(held.projects.map(\.scope) == [tonight], "the project the list is on is always offered")
     }
+
+    private var runs: [SessionRowModel] {
+        [
+            F.row(F.entry("opus-x", active: true, model: "opus", effort: "xhigh")),
+            F.row(F.entry("opus1m-high", model: "opus[1m]", effort: "high")),
+            F.row(F.entry("opus48-max", model: "claude-opus-4-8", effort: "MAX"), unread: true),
+            F.row(F.entry("sonnet-high", active: true, model: "sonnet", effort: "high")),
+            F.row(F.entry("local", model: "llama-swap/pennyroyal", effort: "default")),
+            F.row(F.entry("unknown", model: nil, effort: nil)),
+            F.row(F.entry("server-pick", model: "default", effort: "think")),
+        ]
+    }
+
+    @Test("A chat is filed by its model family and its level, and a level that names none is filed nowhere")
+    func filedRuns() {
+        #expect(runs.map(\.modelFacet) == ["Opus", "Opus", "Opus", "Sonnet", "pennyroyal", nil, nil])
+        #expect(runs.map(\.effortFacet) == ["xhigh", "high", "max", "high", nil, nil, "think"])
+        #expect(ChatModelFacet.ordered(efforts: ["ultracode", "high", "low", "xhigh", "max", "medium"])
+            == ["low", "medium", "high", "xhigh", "max", "ultracode"])
+    }
+
+    @Test("Models and efforts narrow what the state facets keep, each kept value an either-or")
+    func modelAndEffort() {
+        let opus = ChatListNarrowing.apply(runs, scope: .all, filter: ChatListFilter(models: ["Opus"]))
+        #expect(F.ids(opus.rows) == ["opus-x", "opus1m-high", "opus48-max"])
+        #expect(opus.counts.models == ["Opus": 3, "Sonnet": 1, "pennyroyal": 1])
+        #expect(opus.counts.efforts == ["xhigh": 1, "high": 2, "max": 1, "think": 1])
+        let high = ChatListNarrowing.apply(
+            runs, scope: .all, filter: ChatListFilter(models: ["Opus", "Sonnet"], efforts: ["high"]))
+        #expect(F.ids(high.rows) == ["opus1m-high", "sonnet-high"])
+        let working = ChatListNarrowing.apply(
+            runs, scope: .all, filter: ChatListFilter(states: [.working], unreadOnly: true, models: ["Opus"]))
+        #expect(F.ids(working.rows) == ["opus-x", "opus48-max"])
+        let filter = ChatListFilter(states: [.working], models: ["Sonnet", "Opus"], efforts: ["xhigh", "high"])
+        #expect(filter.facetTitle == "Working · Opus or Sonnet · high or xhigh")
+        #expect(ChatListLens(filter: filter).suggestedName(serverName: name) == "Working · Opus or Sonnet · high or xhigh")
+        #expect(!ChatListLens(filter: filter).reads(like: ChatListLens(filter: filter).toggling(model: "Opus")))
+        #expect(ChatListLens(filter: filter).toggling(effort: "high").filter.efforts == ["xhigh"])
+    }
+
+    @Test("A control offers the busiest models first and keeps the ones on, and the efforts in order")
+    func choices() {
+        let counts = ChatListFacetCounts(
+            models: ["Opus": 9, "Sonnet": 4, "Haiku": 1], efforts: ["max": 2, "low": 1, "think": 3, "typo": 1])
+        let on = ChatListFilter(models: ["Fable"], efforts: ["ultracode"])
+        #expect(counts.modelChoices(keeping: on, limit: 2) == ["Opus", "Sonnet", "Fable"])
+        #expect(counts.effortChoices(keeping: on) == ["low", "max", "ultracode", "think"])
+    }
+
+    @Test("A view keeps its models and efforts, and one saved before them reads as having none")
+    func viewKeepsRuns() throws {
+        let view = SavedChatView(
+            name: "Deep", states: [], unreadOnly: false, models: ["Opus"], efforts: ["max", "ultracode"],
+            scope: nil, scopeTitle: nil)
+        let back = try JSONDecoder().decode(SavedChatView.self, from: JSONEncoder().encode(view))
+        #expect(back == view)
+        #expect(back.lens.filter.narrows)
+        let older = try JSONDecoder().decode(
+            SavedChatView.self, from: Data(#"{"id":"a","name":"Old","states":[],"unreadOnly":true}"#.utf8))
+        #expect(older.models.isEmpty && older.efforts.isEmpty)
+    }
+}
+
+private extension ChatListFacetCounts {
+    /// The three state counts alone, the model and effort tallies set aside.
+    var states: ChatListFacetCounts { ChatListFacetCounts(needsYou: needsYou, working: working, unread: unread) }
 }

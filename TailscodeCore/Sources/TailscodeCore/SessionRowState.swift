@@ -204,6 +204,9 @@ public struct SessionRowModel: Equatable, Sendable {
     /// The model and effort the chat runs, read once with this device's picks, which is what the
     /// listing's vocabulary weighs to decide whether the row's chip says anything.
     public let modelRun: ChatListVocabulary.ModelRun?
+    /// The model family and the effort the filter files the chat under, read from ``modelRun``.
+    public let modelFacet: String?
+    public let effortFacet: String?
 
     /// - Parameter presence: what this device is watching first-hand. First-hand beats the
     ///   listing in both directions: a turn running here is live before the server's sweep agrees,
@@ -247,7 +250,10 @@ public struct SessionRowModel: Equatable, Sendable {
                 : Self.backgroundSnippet(entry.session.backgroundWork, state: state)
         }
         self.snippet = snippet
-        self.modelRun = .reading(entry)
+        let run = ChatListVocabulary.ModelRun.reading(entry)
+        self.modelRun = run
+        self.modelFacet = ChatModelFacet.model(of: run)
+        self.effortFacet = ChatModelFacet.effort(of: run)
     }
 
     /// The same row with its age column saying something else: a calendar's day says when on that

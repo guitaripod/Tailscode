@@ -2,8 +2,9 @@ import CodingAgentKit
 import Foundation
 
 /// The two states a person narrows the chat list to. Everything else about a row is already a
-/// section (PINNED, SAVED), a landmark in time, or vocabulary the list suppresses, so a filter that
-/// offered failed, age, agent or model would be a second way to say what the list already says.
+/// section (PINNED, SAVED) or a landmark in time, apart from the model and the effort a chat runs
+/// on, which a row only names where it differs from its neighbours and which ``ChatListFilter``
+/// narrows by as facets of their own.
 public enum ChatStateBucket: String, CaseIterable, Codable, Hashable, Sendable {
     case needsYou
     case working
@@ -69,53 +70,107 @@ public enum ChatListScope: Hashable, Codable, Sendable {
     }
 }
 
-/// What a person narrowed the list to: the states it keeps, whether it keeps only unread rows, and
-/// the words typed. The facets admit a row that is any of them — Needs you with Unread is the
-/// chats that want something — and the words narrow whatever the facets admitted.
+/// What a person narrowed the list to: the states it keeps, whether it keeps only unread rows, the
+/// models and efforts it keeps, and the words typed. The state facets admit a row that is any of
+/// them — Needs you with Unread is the chats that want something — while a model and an effort are
+/// what a chat is rather than what it wants, so each narrows whatever the others admitted: Opus,
+/// Working and xhigh is the Opus chats at xhigh that are working. The words narrow what is left.
 public struct ChatListFilter: Hashable, Sendable {
     public var states: Set<ChatStateBucket>
     /// Unread means the dot: a row at rest the person has not read. A row whose column wears a
     /// state is counted by its state, so every row the filter keeps shows on screen why it is kept.
     public var unreadOnly: Bool
+    /// The model families kept, by ``ChatModelFacet/model(of:)``: "Opus", "Sonnet", "pennyroyal".
+    public var models: Set<String>
+    /// The efforts kept, by ``ChatModelFacet/effort(of:)``: "high", "xhigh".
+    public var efforts: Set<String>
     public var text: String
 
     public static let none = ChatListFilter()
 
-    public init(states: Set<ChatStateBucket> = [], unreadOnly: Bool = false, text: String = "") {
+    public init(
+        states: Set<ChatStateBucket> = [], unreadOnly: Bool = false, models: Set<String> = [],
+        efforts: Set<String> = [], text: String = ""
+    ) {
         self.states = states
         self.unreadOnly = unreadOnly
+        self.models = models
+        self.efforts = efforts
         self.text = text
     }
 
     /// Whether a facet narrows the list, apart from the words.
-    public var narrows: Bool { !states.isEmpty || unreadOnly }
+    public var narrows: Bool { narrowsByState || !models.isEmpty || !efforts.isEmpty }
+
+    /// Whether a state facet or Unread is on.
+    public var narrowsByState: Bool { !states.isEmpty || unreadOnly }
 
     /// Whether anything at all narrows the list.
     public var isActive: Bool { narrows || !ChatListMatcher(text).isEmpty }
 
     /// The same filter with no words typed, which is what a saved view keeps.
-    public var facets: ChatListFilter { ChatListFilter(states: states, unreadOnly: unreadOnly) }
+    public var facets: ChatListFilter { with(text: "") }
+
+    /// The same facets with other words typed.
+    public func with(text: String) -> ChatListFilter {
+        var next = self
+        next.text = text
+        return next
+    }
 
     public func admitsFacets(_ row: SessionRowModel) -> Bool {
         guard narrows else { return true }
+        return admitsRun(row) && admitsState(row)
+    }
+
+    /// Whether the row's state or dot is among the state facets on, or none is on.
+    func admitsState(_ row: SessionRowModel) -> Bool {
+        guard narrowsByState else { return true }
         if unreadOnly, row.columnMark == .unread { return true }
         if let bucket = ChatStateBucket.of(row.state), states.contains(bucket) { return true }
         return false
     }
 
-    /// The facets in words, in the order the sections run: "Needs you or unread". Nil when no
-    /// facet is on.
+    /// Whether the row runs on a model and an effort kept, where either is narrowed.
+    func admitsRun(_ row: SessionRowModel) -> Bool {
+        if !models.isEmpty, !(row.modelFacet.map(models.contains) ?? false) { return false }
+        if !efforts.isEmpty, !(row.effortFacet.map(efforts.contains) ?? false) { return false }
+        return true
+    }
+
+    /// The facets in words, in the order the sections run, then the models and the efforts:
+    /// "Needs you or unread · Opus · high or xhigh". Nil when no facet is on.
     public var facetTitle: String? {
         var titles = ChatStateBucket.allCases.filter(states.contains).map(\.title)
         if unreadOnly { titles.append(Localized.text("Unread")) }
+        let parts = [
+            Self.either(titles, lowering: true),
+            Self.either(ChatModelFacet.ordered(models: models), lowering: false),
+            Self.either(ChatModelFacet.ordered(efforts: efforts), lowering: false),
+        ].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// "A", "A or b", "A, b or c", and past three the first two and how many more.
+    private static func either(_ titles: [String], lowering: Bool) -> String? {
+        let later = { (title: String) in lowering ? title.lowercased() : title }
         switch titles.count {
         case 0: return nil
         case 1: return titles[0]
-        case 2: return Localized.text("%@ or %@", titles[0], titles[1].lowercased())
+        case 2: return Localized.text("%@ or %@", titles[0], later(titles[1]))
+        case 3:
+            return Localized.text("%@, %@ or %@", titles[0], later(titles[1]), later(titles[2]))
         default:
-            return Localized.text(
-                "%@, %@ or %@", titles[0], titles[1].lowercased(), titles[2].lowercased())
+            return Localized.text("%@, %@ and %@ more", titles[0], later(titles[1]), "\(titles.count - 2)")
         }
+    }
+
+    public mutating func toggle(model: String) {
+        if models.contains(model) { models.remove(model) } else { models.insert(model) }
+    }
+
+    public mutating func toggle(effort: String) {
+        if efforts.contains(effort) { efforts.remove(effort) } else { efforts.insert(effort) }
     }
 
     /// Turns one facet on or off.
@@ -232,9 +287,12 @@ public enum ChatListNarrowing {
             }
             let unread = row.columnMark == .unread
             if unread { counts.unread += 1 }
+            if let model = row.modelFacet { counts.models[model, default: 0] += 1 }
+            if let effort = row.effortFacet { counts.efforts[effort, default: 0] += 1 }
             let admitted =
-                !filter.narrows || (filter.unreadOnly && unread)
-                || (bucket.map(filter.states.contains) ?? false)
+                (filter.admitsRun(row)
+                    && (!filter.narrowsByState || (filter.unreadOnly && unread)
+                        || (bucket.map(filter.states.contains) ?? false)))
                 || (!held.isEmpty && held.contains(SessionPinStore.key(row.entry.profileID, row.entry.session.id)))
             if admitted {
                 kept.append(row)
