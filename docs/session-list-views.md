@@ -39,6 +39,8 @@ Scope is a place; a filter is a predicate. They are separate types and separate 
 - `ChatListScope`: `.all`, `.machine(profileID)`, `.project(ProjectScope)`. Reuse `ProjectScope` (`ProjectScope.swift:8`); delete `ProjectKey`, `.noProject` and `ViewScope`. `ProjectScope` alone cannot express a machine.
 - `ChatListFilter`: `states: Set<ChatStateBucket>` (needsYou, working), `unreadOnly: Bool`, `text: String`. That is the whole type: no `must`/`not`, no nine facets.
 
+Every facet carries what it would show in the place with the words typed (`ChatListFacetCounts`, counted in the same pass that narrows), and every place what the filter would keep there (`ChatListPlaces`: every chat, each machine, and the six projects of the machine in scope most recently busy, read only while the control is open). A facet or place is never pressed blind.
+
 Cut on purpose: **failed** (an idle row can say "Last turn failed" via `MissedActivity.Reason`, and a state facet would miss it), **age** (duplicates `RecentBucket`), **machine and project** (they are scope), **marks** (PINNED and SAVED sections exist), **agent, model, effort** (vocabulary already suppresses them). Unread means the dot (`columnMark == .unread`), so every matched row is countable on screen. Text matches title, project, machine, agent and snippet through one folded matcher — never age, `lastWords` (it disappears when the chat is read) or directory (it matches every path).
 
 Apply after scope and before grouping, on the `SessionRowModel`s the walk already built. Do not filter before model construction: `resolvedState` needs presence and `observedAt`, and on Mac and Linux the same models feed MISSED, the orb and the Agents entry (`SidebarWalk.swift:76-81`). The fleet-facts split is a bench-driven optimisation, not a v1 requirement.
@@ -47,13 +49,15 @@ Apply after scope and before grouping, on the `SessionRowModel`s the walk alread
 |---|---|---|---|---|
 | iOS | Title menu; one funnel in the foot bar when footed, navigation bar otherwise; one tap to Unread | Inset-grouped sheet, medium/large detents | `navigationItem.titleMenuProvider`, disabled in a split column | 44 pt line under search, or the foot button's title on iPhone |
 | Mac | `NSMenuToolbarItem` funnel before `.sidebarTrackingSeparator`; ⌥⌘U | Filter & View sheet on the main window's `SheetView` | `scopeLink` beside search | 24 pt view between search and table |
-| Linux | `GtkMenuButton` beside `searchEntry` in the column row; `g u` | `Dialogs.windowWithActions` with `GtkCheckButton` rows | Banner chip | One summary tag in `sidebarBanner` |
+| Linux | `GtkMenuButton` beside `searchEntry`; its panel stays open while facets and places are pressed (chips, then views keyed 1-6, then places with projects, then rows); `n w u 0 1-6` inside it; `g u` | the same panel | Banner chip and the panel's Where | One summary tag in `sidebarBanner` |
 
 Do not put the funnel inside a `GtkSearchBar`: it hides its child when search mode is off. Do not use `AdwDialog`: it is not bound in `CGtkShim`, and `Dialogs` is the house modal.
 
 ### Saved views
 
-Menu entries plus a manager, not sidebar rows. Six, named, sorted; each stores name, states, unread and optional scope. Create from **Save View…**, rename and delete in the manager, disabled with the reason when a machine or directory is gone. No pin, custom order, drag, icons, colours, free text, tabs, or launch restore — a relaunch into Unread reads as vanished chats. The transient filter opens off every time.
+Menu entries plus a manager, not sidebar rows. Six, named, sorted; each stores name, states, unread, the typed words and optional scope: one `ChatListLens`. Create from **Save View…**, offered only while the list narrows and is not already a view, prefilled with `suggestedName` ("crucible", "Needs you · arch"); rename and delete in the manager, disabled with the reason when a machine or directory is gone. One view to a list: saving a list another view shows renames that view (`ChatListLens.reads(like:)`, words folded), so two views never both read as on, and a list of every chat is never saved. Pressing the view on goes back to every chat (`ChatListViews.pressing`). The control is named after the view on (`controlTitle`), and the status line says the view's name in place of its parts. No pin, custom order, drag, icons, colours, tabs, or launch restore — a relaunch into Unread reads as vanished chats. The transient filter opens off every time.
+
+Words were first cut from views; 12-07 reversed that. A person who typed "crucible" and saved it got a view of every chat, because the words were dropped and the place could not name a project. A view is now exactly what the list showed.
 
 ### The status line
 
@@ -77,7 +81,7 @@ Parity adds `.listFacets`, `.listViews` and `.listRowDensity`, amends `.listFilt
 
 ## 4. What is not built
 
-Auto. Per-fact switches. A Facts group. `must`/`not` negation. Nine filter facets. Machine, project, agent, model, age or marks as filters. Per-facet counts. The nine-section sheet. A VIEWS sidebar section. Per-view pinning, ordering, drag, colours or icons. Last-filter restore. The iOS chip rail. Tabs for views. Group by machine or project. Any sort except Recent newest/oldest. Tags. Message or unread counts. Latency, host URL, session id, draft or queued sends. Spend, tokens or context outside Rich. iCloud, CloudKit, KVS or bridge sync. `AdwDialog`. `GtkListView` virtualisation. A `GtkSearchBar` wrapper. A row-height or font-size slider. Per-section density. A hideable status line. A `.never` news budget. Any switch that hides state, unread, title, project, pin, save or schedule. Custom swipe actions. Free text inside a saved view.
+Auto. Per-fact switches. A Facts group. `must`/`not` negation. Nine filter facets. Machine, project, agent, model, age or marks as filters. The nine-section sheet. A VIEWS sidebar section. Per-view pinning, ordering, drag, colours or icons. Last-filter restore. The iOS chip rail. Tabs for views. Group by machine or project. Any sort except Recent newest/oldest. Tags. Message or unread counts. Latency, host URL, session id, draft or queued sends. Spend, tokens or context outside Rich. iCloud, CloudKit, KVS or bridge sync. `AdwDialog`. `GtkListView` virtualisation. A `GtkSearchBar` wrapper. A row-height or font-size slider. Per-section density. A hideable status line. A `.never` news budget. Any switch that hides state, unread, title, project, pin, save or schedule. Custom swipe actions.
 
 ## 5. Phases
 
@@ -108,3 +112,9 @@ Built 2026-12-06: phases 0 to 4 and 6 on all three clients. Phase 5 (Rich) waits
 - **The `Finished` cut ships unconditionally.** `lastWords` has been on every listing row that may be unread since tailscode-server 1.26.0 (2026-11-14), and bridges update themselves. A machine still on an older bridge, or an opencode server, loses only the word: the dot and the weight still say unread.
 - **Spoken.** `SessionRowSpoken` is the one sentence on every client, with the age in words from `Date.RelativeFormatStyle`, which Linux's Foundation has. iOS swipe actions reach VoiceOver as custom actions through UIKit. The Mac row offers its pin, save, archive and more verbs as accessibility actions whether or not they show on hover. GTK has no custom-action equivalent, so the Linux row's verbs stay in its menu. A facet, a view or a clear is announced once the list has been drawn with its new counts; a typed word is not.
 
+
+### 12-07: one lens
+
+Every client held the scope, the facets and the words in three variables and wrote its own `applies`, `applyView` and save rules, so a view could be checked twice, could not keep words or a project, and a Linux facet press closed the menu. `ChatListLens` (Core) is now the one value a list is moved by: `setLens` on Linux and Mac, `show(lens:)` on iOS, with `ChatListViews` deciding which view is on and what a press does. `scripts/dev-linuxapp.sh do 'lens=panel'` opens the Linux panel; `lens=u`, `lens=1`, `lens=words:crucible`, `lens=save:Name` drive it and print `LENS … button=… status=…` and `FILTERPANEL …`. `lens=window` draws the panel into a plain window, since popovers come out 1×1 in the harness Xvfb. The panel opens on a List | Calendar switch, the arrangement the chat calendar added to the old menu.
+
+A press in the panel used to walk all 2,452 chats again and build every row again. The Linux list now keeps the last walk's rows (`SidebarWalk.Fleet`) and only narrows them when the fleet, the stores and the presence are unchanged and the walk is under 30 s old, and a full redraw puts back any row whose face is unchanged, including the rows the redraw before took off (`SidebarRowPool` shelf). `do 'sidebarbench=30'` in a release build, 2,452 chats: a facet press 157 → 73 ms median, a forced redraw 172 → 108 ms, a press right after a fleet change 102 ms.
