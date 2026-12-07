@@ -58,18 +58,8 @@ struct SidebarReading: Equatable {
 final class SidebarViewController: UIViewController {
     weak var owner: WorkspaceSplitViewController?
 
-    private enum Section: Hashable, CaseIterable {
-        case places, chats, servers, pinned, masters
-    }
-
-    private enum Item: Hashable {
-        case header(Section)
-        case place(SidebarPlace)
-        case scope(SidebarScope)
-        case pinned(String)
-        case master(String)
-        case newMaster
-    }
+    private typealias Section = SidebarOutline.Section
+    private typealias Item = SidebarOutline.Item
 
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
@@ -152,7 +142,7 @@ final class SidebarViewController: UIViewController {
         let header = UICollectionView.CellRegistration<UICollectionViewListCell, Section> {
             cell, _, section in
             var content = UIListContentConfiguration.header()
-            content.text = Self.title(of: section)
+            content.text = SidebarOutline.title(of: section)
             cell.contentConfiguration = content
             cell.accessories = [.outlineDisclosure(options: .init(style: .header))]
         }
@@ -254,27 +244,17 @@ final class SidebarViewController: UIViewController {
     }
 
     private func sectionItems() -> [(Section, [Item])] {
-        var places: [Item] = [
-            .place(.home), .place(.agents), .place(.usage), .place(.schedules), .place(.delegate), .place(.video),
-        ]
-        if ImageGenDoor.current().isOpen { places.append(.place(.images)) }
-        var result: [(Section, [Item])] = [(.places, places)]
-        var chats: [Item] = [.scope(.all), .scope(.live), .scope(.saved)]
-        if reading.digest.archived > 0 || reading.scope == .archived {
-            chats.append(.scope(.archived))
+        SidebarOutline.sections(reading)
+    }
+
+    /// Every row listed, in order and with folded sections' rows too, by the outline's ids: what the phone's drawer is
+    /// held to.
+    var listedIDs: [String] {
+        guard let dataSource else { return [] }
+        return dataSource.snapshot().sectionIdentifiers.flatMap { dataSource.snapshot(for: $0).items }.compactMap { item in
+            if case .header = item { return nil }
+            return SidebarOutline.id(item)
         }
-        result.append((.chats, chats))
-        if !reading.digest.servers.isEmpty {
-            result.append((.servers, reading.digest.servers.map { .scope(.server($0.id)) }))
-        }
-        if !reading.digest.pinned.isEmpty {
-            result.append((.pinned, reading.digest.pinned.map { .pinned($0.key) }))
-        }
-        let masters = MasterDesk.shared.board
-        if masters.keepsExperts || !masters.isEmpty {
-            result.append((.masters, masters.rows.map { .master($0.id) } + (masters.machines.isEmpty ? [] : [.newMaster])))
-        }
-        return result
     }
 
     /// The selection is the list's scope and nothing else. It is set from the reading, not kept,
@@ -299,8 +279,8 @@ final class SidebarViewController: UIViewController {
         case .header:
             return
         case .place(let place):
-            content.text = Self.title(of: place)
-            content.image = UIImage(systemName: Self.symbol(of: place))
+            content.text = SidebarOutline.title(of: place)
+            content.image = UIImage(systemName: SidebarOutline.symbol(of: place))
             if reading.place == place {
                 content.textProperties.font = Theme.Ramp.font(.rowTitleStrong)
                 content.textProperties.color = Theme.Color.accent
@@ -308,7 +288,7 @@ final class SidebarViewController: UIViewController {
             }
             if isBusy(place) { accessories.append(.working(spoken: Self.busyWords(of: place))) }
         case .scope(let scope):
-            content.text = title(of: scope)
+            content.text = SidebarOutline.title(of: scope, in: reading.digest)
             content.image = image(of: scope)
             accessories += scopeAccessories(scope)
         case .master(let id):
@@ -415,66 +395,12 @@ final class SidebarViewController: UIViewController {
             options: .init(tintColor: Theme.Color.tertiaryLabel, font: Theme.Ramp.font(.rowMeta)))
     }
 
-    private func title(of scope: SidebarScope) -> String {
-        switch scope {
-        case .all: return String(localized: "All Chats")
-        case .live: return String(localized: "Live Now")
-        case .saved: return String(localized: "Saved")
-        case .archived: return String(localized: "Archived")
-        case .server(let id):
-            return reading.digest.servers.first { $0.id == id }?.name ?? id
-        }
-    }
-
     private func image(of scope: SidebarScope) -> UIImage? {
-        switch scope {
-        case .all: return UIImage(systemName: "bubble.left.and.bubble.right")
-        case .live: return UIImage(systemName: "dot.radiowaves.left.and.right")
-        case .saved: return UIImage(systemName: "bookmark")
-        case .archived: return UIImage(systemName: "archivebox")
-        case .server(let id):
-            guard let server = reading.digest.servers.first(where: { $0.id == id }) else {
-                return UIImage(systemName: "server.rack")
-            }
-            return UIImage(systemName: server.backend.symbolName)?
-                .withTintColor(server.backend.brandColor, renderingMode: .alwaysOriginal)
+        let image = UIImage(systemName: SidebarOutline.symbol(of: scope, in: reading.digest))
+        guard case .server(let id) = scope, let server = reading.digest.servers.first(where: { $0.id == id }) else {
+            return image
         }
-    }
-
-    private static func title(of section: Section) -> String {
-        switch section {
-        case .places: return ""
-        case .masters: return MasterWords.title
-        case .chats: return String(localized: "Chats")
-        case .servers: return String(localized: "Servers")
-        case .pinned: return String(localized: "Pinned")
-        }
-    }
-
-    private static func title(of place: SidebarPlace) -> String {
-        switch place {
-        case .home: return String(localized: "Home")
-        case .agents: return String(localized: "Agents")
-        case .usage: return String(localized: "Usage")
-        case .schedules: return ScheduleWords.title
-        case .masters: return MasterWords.title
-        case .delegate: return DelegateEntryPoint.title
-        case .video: return String(localized: "Video")
-        case .images: return String(localized: "Images")
-        }
-    }
-
-    private static func symbol(of place: SidebarPlace) -> String {
-        switch place {
-        case .home: return "house"
-        case .agents: return AgentsPresenter.symbol
-        case .usage: return "gauge.with.dots.needle.33percent"
-        case .schedules: return "clock"
-        case .masters: return MasterStyle.symbol
-        case .delegate: return DelegateEntryPoint.symbol
-        case .video: return "film"
-        case .images: return "photo.on.rectangle"
-        }
+        return image?.withTintColor(server.backend.brandColor, renderingMode: .alwaysOriginal)
     }
 
     /// Whether the place has work going on now: a render, a picture, or a chat the listing has live,
@@ -522,40 +448,18 @@ final class SidebarViewController: UIViewController {
         workspace.sidebarDidChoose()
     }
 
-    /// One machine opens its board outright; several are asked about first, from the row that
-    /// asked, exactly as Home's own delegate button asks.
+    /// The delegate board of the machine chosen, asked from the row that asked.
     private func openDelegate(from indexPath: IndexPath) {
         guard let workspace = owner else { return }
-        let servers = ConnectionController.shared.profiles
-        guard servers.count > 1 else {
-            guard let profile = servers.first else { return }
+        let cell = collectionView.cellForItem(at: indexPath)
+        let middle = CGRect(origin: CGPoint(x: collectionView.bounds.midX, y: collectionView.bounds.midY), size: .zero)
+        SidebarOutline.openDelegate(from: self, anchor: cell ?? collectionView, rect: cell?.bounds ?? middle) {
+            [weak workspace] profile in
+            guard let workspace else { return }
             workspace.showHome(animated: false)
             DelegateGate.open(from: workspace.home, profile: profile)
             workspace.sidebarDidChoose()
-            return
         }
-        let sheet = UIAlertController(
-            title: DelegateEntryPoint.menuTitle, message: nil, preferredStyle: .actionSheet)
-        for profile in servers {
-            sheet.addAction(
-                UIAlertAction(title: profile.name, style: .default) { [weak workspace] _ in
-                    guard let workspace else { return }
-                    workspace.showHome(animated: false)
-                    DelegateGate.open(from: workspace.home, profile: profile)
-                    workspace.sidebarDidChoose()
-                })
-        }
-        sheet.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
-        if let cell = collectionView.cellForItem(at: indexPath) {
-            sheet.popoverPresentationController?.sourceView = cell
-            sheet.popoverPresentationController?.sourceRect = cell.bounds
-        } else {
-            sheet.popoverPresentationController?.sourceView = collectionView
-            sheet.popoverPresentationController?.sourceRect = CGRect(
-                origin: CGPoint(x: collectionView.bounds.midX, y: collectionView.bounds.midY),
-                size: .zero)
-        }
-        present(sheet, animated: true)
     }
 
     private func choose(_ scope: SidebarScope) {
