@@ -18,7 +18,6 @@ extension PreferencesWindow {
         PresenceOrbSetting.setEnabled(sender.state == .on)
     }
 
-    @objc func manageServers() { actions.manageServers() }
 
     @objc func editTailnetToken() {
         guard let window else { return }

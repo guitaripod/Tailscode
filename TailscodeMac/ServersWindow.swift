@@ -44,8 +44,12 @@ enum ServerProbe {
 /// follows it through the server's own restart. A bridge too old to have the route says so and
 /// hands over the one-line install command instead. Each claude profile also answers for its
 /// account: signed in as whom, or signed out with the one button that fixes it.
+///
+/// It is the Servers page of Settings: `view` is what the page shows, and the work that only makes
+/// sense while somebody is looking (the tailnet reading, the capability checks) starts when the
+/// page lands in a window and stops when it leaves.
 @MainActor
-final class ServersWindow: NSWindowController {
+final class ServersWindow: NSObject {
     private static let log = Logger(subsystem: "com.guitaripod.tailscode", category: "persistence")
     private let onChanged: @MainActor () -> Void
     /// What to open when somebody reaches past the free copy's one server, handed what to carry on
@@ -71,6 +75,8 @@ final class ServersWindow: NSWindowController {
     /// Every row's Capabilities section, kept so the desk is asked about them only while this window
     /// is on screen and let go of when it closes.
     private var capabilityViews: [SetupCapabilitiesView] = []
+    /// Each machine's fold, by profile id, held while its row is on the page.
+    private var folds: [String: MacSettingsFold.Disclosure] = [:]
     private let listHeader = MacDialogs.sectionHeader(Localized.text("CONFIGURED"))
     private let tailnetHeader = MacDialogs.sectionHeader(Localized.text("THIS MAC"))
     private let tailnetCaption = NSTextField(labelWithString: Localized.text("Tailscale"))
@@ -90,24 +96,34 @@ final class ServersWindow: NSWindowController {
     private let nameField = NSTextField()
     private let passwordField = NSSecureTextField()
 
+    /// The page itself, made once and moved into each Settings window that shows it.
+    private(set) lazy var view: NSView = {
+        let host = ServersPageHost()
+        let content = makeContent()
+        content.translatesAutoresizingMaskIntoConstraints = false
+        host.addSubview(content)
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+            content.topAnchor.constraint(equalTo: host.topAnchor),
+            content.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+        ])
+        host.onWindow = { [weak self] window in
+            if window == nil { self?.windowClosed() } else { self?.present() }
+        }
+        return host
+    }()
+
+    /// The Settings window the page is in, for the sheets and alerts a row opens over it.
+    var window: NSWindow? { view.window }
+
     init(onChanged: @escaping @MainActor () -> Void) {
         self.onChanged = onChanged
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 560, height: 640),
-            styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-        window.title = Localized.text("Servers")
-        window.isReleasedWhenClosed = false
-        window.contentMinSize = NSSize(width: 480, height: 440)
-        super.init(window: window)
-        window.contentView = makeContent()
-        window.center()
-        window.rememberFrame(as: "TailscodeServers")
+        super.init()
         NotificationCenter.default.addObserver(
             self, selector: #selector(repaint), name: MacTheme.Chrome.didRepaint, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(updatesChanged), name: MacUpdateWatch.didChange, object: nil)
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(windowClosed), name: NSWindow.willCloseNotification, object: window)
         NotificationCenter.default.addObserver(
             self, selector: #selector(serversChanged), name: ServerDirectory.didChange, object: nil)
     }
@@ -116,7 +132,7 @@ final class ServersWindow: NSWindowController {
         renderList()
     }
 
-    @objc private func windowClosed() {
+    private func windowClosed() {
         capabilityViews.forEach { $0.stop() }
     }
 
@@ -156,12 +172,9 @@ final class ServersWindow: NSWindowController {
         passwordHint.textColor = MacTheme.Color.secondaryLabel
     }
 
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError() }
-
-    func present() {
+    /// What the page does each time it comes on screen: redraw the list and start asking.
+    private func present() {
         renderList()
-        window?.makeKeyAndOrderFront(nil)
         capabilityViews.forEach { $0.start() }
         pollTailnet()
         Task { await MachineDesk.shared.refresh() }
@@ -211,7 +224,6 @@ final class ServersWindow: NSWindowController {
 
         applyTheme()
 
-        let close = NSButton(title: Localized.text("Close"), target: self, action: #selector(closeWindow))
         let probe = probeButton
         probe.title = Localized.text("Probe and save")
         probe.bezelStyle = .rounded
@@ -219,7 +231,7 @@ final class ServersWindow: NSWindowController {
         probe.target = self
         probe.action = #selector(probeAndSave)
         probe.keyEquivalent = "\r"
-        let actions = NSStackView(views: [Self.spacer(), close, probe])
+        let actions = NSStackView(views: [Self.spacer(), probe])
         actions.orientation = .horizontal
         actions.spacing = MacTheme.Spacing.s
 
@@ -252,11 +264,8 @@ final class ServersWindow: NSWindowController {
         column.setCustomSpacing(MacTheme.Spacing.xl, after: tailnetRemedy)
         column.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
         contentColumn = column
+        MacSettingsFold.apply(to: column, prefix: "servers")
         return MacDialogs.scrollColumn(holding: column)
-    }
-
-    @objc private func closeWindow() {
-        window?.close()
     }
 
     private func renderList() {
@@ -264,6 +273,7 @@ final class ServersWindow: NSWindowController {
         capabilityViews = []
         listColumn.arrangedSubviews.forEach { $0.removeFromSuperview() }
         softwareCards = [:]
+        folds = [:]
         let profiles = ServerDirectory.shared.savedProfiles
         guard !profiles.isEmpty else {
             listColumn.addArrangedSubview(
@@ -300,6 +310,7 @@ final class ServersWindow: NSWindowController {
         let detail = MacDialogs.detailLabel(BridgeMoveReading.savedLine(offer), wraps: true)
 
         let lines = FillingStack(views: [title, detail])
+        lines.setContentHuggingPriority(.init(1), for: .horizontal)
         lines.orientation = .vertical
         lines.alignment = .leading
         lines.spacing = 2
@@ -316,8 +327,9 @@ final class ServersWindow: NSWindowController {
         remove.identifier = NSUserInterfaceItemIdentifier(profile.id)
         remove.setContentHuggingPriority(.required, for: .horizontal)
 
-        let row = NSStackView(views: [icon, lines, Self.spacer(), remove])
+        let row = NSStackView(views: [icon, lines, remove])
         row.orientation = .horizontal
+        row.distribution = .fill
         row.alignment = .top
         row.spacing = MacTheme.Spacing.s
         return row
@@ -345,9 +357,14 @@ final class ServersWindow: NSWindowController {
             "\(ServerLabel.agent(profile.backend)) · \(ServerLabel.address(profile))")
 
         let lines = FillingStack(views: [title, detail])
+        lines.setContentHuggingPriority(.init(1), for: .horizontal)
         lines.orientation = .vertical
         lines.alignment = .leading
         lines.spacing = 2
+        let body = FillingStack(views: [])
+        body.orientation = .vertical
+        body.alignment = .leading
+        body.spacing = 2
 
         let capabilities = SetupCapabilitiesView(profileURL: profile.baseURL, profileID: profile.id)
         capabilities.openChecklist = { [weak self] target in
@@ -360,14 +377,14 @@ final class ServersWindow: NSWindowController {
                 reportLines: { MacVoiceCallGate.shared.reportLines(for: VoiceSetupSource.endpoint(of: target)) })
         }
         capabilityViews.append(capabilities)
-        lines.addArrangedSubview(capabilities)
+        body.addArrangedSubview(capabilities)
 
         let machine = MachineAgentsSection(profile: profile)
         machine.onOpenAgent = { [weak self] profile, id in self?.onOpenAgent?(profile, id) }
         machine.onOpenRegistry = { [weak self] profile in self?.onOpenRegistry?(profile) }
         machine.onOpenScheduled = { [weak self] id in self?.onOpenScheduled?(id) }
         machine.onToast = { [weak self] text in self?.onToast?(text) }
-        lines.addArrangedSubview(machine)
+        body.addArrangedSubview(machine)
 
         do {
             let card = UpdateCardView(style: .embedded)
@@ -383,10 +400,10 @@ final class ServersWindow: NSWindowController {
                 UpdatePress.setAutomation(enabled, for: reading, card: card)
             }
             softwareCards[profile.id] = card
-            lines.addArrangedSubview(card)
+            body.addArrangedSubview(card)
             applySoftware(profile, into: card)
 
-            lines.addArrangedSubview(
+            body.addArrangedSubview(
                 makeInlineButton(Localized.text("All software updates")) { [weak self] in
                     self?.onOpenUpdateCenter?()
                 })
@@ -395,30 +412,37 @@ final class ServersWindow: NSWindowController {
             account.orientation = .vertical
             account.alignment = .leading
             account.spacing = 3
-            lines.addArrangedSubview(account)
+            body.addArrangedSubview(account)
             checkAccount(profile, into: account)
 
             let access = MacDialogs.detailLabel("")
             access.isHidden = true
-            lines.addArrangedSubview(access)
+            body.addArrangedSubview(access)
             checkAccess(profile, into: access)
 
             if let permissionsBackend = ServerDirectory.shared.backend(for: profile)
                 as? any PermissionReportingBackend
             {
-                lines.addArrangedSubview(MachinePermissionsView(backend: permissionsBackend))
+                body.addArrangedSubview(MachinePermissionsView(backend: permissionsBackend))
             }
             if let coresBackend = ServerDirectory.shared.backend(for: profile) as? any CoreYieldingBackend {
-                lines.addArrangedSubview(MachineCoresView(backend: coresBackend))
+                body.addArrangedSubview(MachineCoresView(backend: coresBackend))
             }
         }
+
+        lines.addArrangedSubview(body)
+        let disclosure = MacSettingsFold.Disclosure(
+            key: "servers.\(profile.id)", body: [body],
+            foldedByDefault: ServerDirectory.shared.savedProfiles.count > 1)
+        disclosure.pressable(title)
+        folds[profile.id] = disclosure
 
         let remove = NSButton(title: Localized.text("Remove"), target: self, action: #selector(removeTapped))
         remove.bezelStyle = .inline
         remove.identifier = NSUserInterfaceItemIdentifier(profile.id)
         remove.setContentHuggingPriority(.required, for: .horizontal)
 
-        var trailing: [NSView] = [icon, lines, Self.spacer()]
+        var trailing: [NSView] = [icon, lines]
         let restart = NSButton(
             title: ServerRestart.title, target: self, action: #selector(restartTapped))
         restart.bezelStyle = .inline
@@ -426,9 +450,11 @@ final class ServersWindow: NSWindowController {
         restart.setContentHuggingPriority(.required, for: .horizontal)
         trailing.append(restart)
         trailing.append(remove)
+        trailing.append(disclosure.button)
 
         let row = NSStackView(views: trailing)
         row.orientation = .horizontal
+        row.distribution = .fill
         row.alignment = .top
         row.spacing = MacTheme.Spacing.s
         return row
@@ -464,6 +490,7 @@ final class ServersWindow: NSWindowController {
         actions.spacing = MacTheme.Spacing.s
 
         let lines = FillingStack(views: [title, detail, actions])
+        lines.setContentHuggingPriority(.init(1), for: .horizontal)
         lines.orientation = .vertical
         lines.alignment = .leading
         lines.spacing = 2
@@ -473,8 +500,9 @@ final class ServersWindow: NSWindowController {
         remove.identifier = NSUserInterfaceItemIdentifier(profile.id)
         remove.setContentHuggingPriority(.required, for: .horizontal)
 
-        let row = NSStackView(views: [icon, lines, Self.spacer(), remove])
+        let row = NSStackView(views: [icon, lines, remove])
         row.orientation = .horizontal
+        row.distribution = .fill
         row.alignment = .top
         row.spacing = MacTheme.Spacing.s
         return row
@@ -813,5 +841,17 @@ private final class ClosureButton: NSButton {
 
     @objc private func fire() {
         onClick()
+    }
+}
+
+/// The page's outermost view, which says when it lands in a window and when it leaves one, so the
+/// page starts asking its machines while it is shown and stops once it is not.
+@MainActor
+private final class ServersPageHost: NSView {
+    var onWindow: ((NSWindow?) -> Void)?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        onWindow?(window)
     }
 }

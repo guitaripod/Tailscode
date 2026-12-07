@@ -341,6 +341,7 @@ enum MacDialogs {
         let label = NSTextField(labelWithString: title)
         label.font = MacTheme.Ramp.font(.sectionLabel)
         label.textColor = MacTheme.Color.secondaryLabel
+        label.identifier = MacSettingsFold.headerID
         return label
     }
 

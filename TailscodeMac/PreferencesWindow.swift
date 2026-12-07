@@ -34,7 +34,7 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
     /// What Settings asks the window it belongs to, because the servers, the updates, the pro
     /// unlock, the cheatsheet and the panes are the window's own and Settings only points at them.
     struct Actions {
-        var manageServers: @MainActor () -> Void = {}
+        var serversPane: @MainActor () -> NSView? = { nil }
         var openUpdates: @MainActor () -> Void = {}
         var openPro: @MainActor () -> Void = {}
         var showCheatsheet: @MainActor () -> Void = {}
@@ -56,6 +56,8 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
     weak var typeSection: TypeSettingsView?
     weak var chatListSection: NSStackView?
     private var tabs: NSTabViewController?
+    /// The page being drawn, so its sections are remembered folded under its own name.
+    var buildingPane: String?
     let watchAccounts = NSStackView()
     let deepseekRow = NSStackView()
     let ollamaRow = NSStackView()
@@ -151,7 +153,7 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
         window?.makeKeyAndOrderFront(nil)
     }
 
-    /// The page a name stands for — `appearance`, `conversation`, `notifications`, `accounts`,
+    /// The page a name stands for — `servers`, `appearance`, `conversation`, `notifications`, `accounts`,
     /// `keyboard`, `yourModel` or `advanced` — for a launch argument that wants to look at one.
     static func page(named name: String) -> Int? {
         Pane.allCases.firstIndex { String(describing: $0) == name }

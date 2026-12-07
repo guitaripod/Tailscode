@@ -259,33 +259,40 @@ extension MainWindowController {
         presentStudio(lane: .video)
     }
 
-    /// The servers window, one per app: add, probe, update, sign in or remove a server, with the
+    /// The servers, a page of Settings: add, probe, update, sign in or remove a server, with the
     /// sidebar refreshed behind every change.
     func presentServers() {
-        if serversWindow == nil {
-            serversWindow = ServersWindow { [weak self] in
-                MacUpdateWatch.shared.noteProfilesChanged()
-                Task { [weak self] in await self?.sidebar.refresh() }
-            }
-            serversWindow?.onNeedsPro = { [weak self] onAccess in
-                self?.presentPro(placement: .limit, onAccess: onAccess)
-            }
-            serversWindow?.onOpenAgent = { [weak self] profile, id in
-                self?.presentAgentCard(profile: profile, agentID: id)
-            }
-            serversWindow?.onOpenRegistry = { [weak self] profile in
-                self?.presentAgentRegistry(profile: profile)
-            }
-            serversWindow?.onOpenScheduled = { [weak self] _ in self?.presentScheduled() }
-            serversWindow?.onToast = { [weak self] text in self?.toast(text) }
-            serversWindow?.onOpenUpdateCenter = { [weak self] in self?.presentUpdates() }
-            serversWindow?.workingTurns = { [weak self] profileID in
-                self?.sidebar.allEntries.filter {
-                    $0.profileID == profileID && $0.session.isWorking
-                }.count ?? 0
-            }
+        presentPreferences(page: PreferencesWindow.page(named: "servers"))
+    }
+
+    /// The one controller behind the Servers page, made the first time Settings shows it and kept
+    /// so the page keeps its place and its rows between visits.
+    @discardableResult
+    func serversHub() -> ServersWindow {
+        if let serversWindow { return serversWindow }
+        let hub = ServersWindow { [weak self] in
+            MacUpdateWatch.shared.noteProfilesChanged()
+            Task { [weak self] in await self?.sidebar.refresh() }
         }
-        serversWindow?.present()
+        hub.onNeedsPro = { [weak self] onAccess in
+            self?.presentPro(placement: .limit, onAccess: onAccess)
+        }
+        hub.onOpenAgent = { [weak self] profile, id in
+            self?.presentAgentCard(profile: profile, agentID: id)
+        }
+        hub.onOpenRegistry = { [weak self] profile in
+            self?.presentAgentRegistry(profile: profile)
+        }
+        hub.onOpenScheduled = { [weak self] _ in self?.presentScheduled() }
+        hub.onToast = { [weak self] text in self?.toast(text) }
+        hub.onOpenUpdateCenter = { [weak self] in self?.presentUpdates() }
+        hub.workingTurns = { [weak self] profileID in
+            self?.sidebar.allEntries.filter {
+                $0.profileID == profileID && $0.session.isWorking
+            }.count ?? 0
+        }
+        serversWindow = hub
+        return hub
     }
 
     /// The Update Center, one window per app, held in a property for the same reason the analytics
@@ -344,7 +351,7 @@ extension MainWindowController {
                     self?.reloadShortcuts()
                 })
             preferencesWindow?.actions = PreferencesWindow.Actions(
-                manageServers: { [weak self] in self?.presentServers() },
+                serversPane: { [weak self] in self?.serversHub().view },
                 openUpdates: { [weak self] in self?.presentUpdates() },
                 openPro: { [weak self] in self?.presentPro(placement: .settings) },
                 showCheatsheet: { [weak self] in self?.presentCheatsheet() },

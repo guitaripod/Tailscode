@@ -10,6 +10,7 @@ extension PreferencesWindow {
     /// One page of Settings: a name and a symbol for the toolbar, and what it holds.
     enum Pane: CaseIterable {
         case general
+        case servers
         case appearance
         case conversation
         case notifications
@@ -21,6 +22,7 @@ extension PreferencesWindow {
         var title: String {
             switch self {
             case .general: return Localized.text("General")
+            case .servers: return Localized.text("Servers")
             case .appearance: return Localized.text("Appearance")
             case .conversation: return Localized.text("Conversation")
             case .notifications: return Localized.text("Notifications")
@@ -34,6 +36,7 @@ extension PreferencesWindow {
         var symbol: String {
             switch self {
             case .general: return "gearshape"
+            case .servers: return "server.rack"
             case .appearance: return "paintbrush"
             case .conversation: return "text.bubble"
             case .notifications: return "bell"
@@ -85,8 +88,11 @@ extension PreferencesWindow {
     }
 
     private func content(of pane: Pane) -> NSView {
+        buildingPane = String(describing: pane)
+        defer { buildingPane = nil }
         switch pane {
         case .general: return generalPane()
+        case .servers: return serversPane()
         case .appearance: return appearancePane()
         case .conversation: return conversationPane()
         case .notifications: return notificationsPane()
@@ -95,6 +101,11 @@ extension PreferencesWindow {
         case .yourModel: return yourModelPane()
         case .advanced: return advancedPane()
         }
+    }
+
+    /// The machines this app talks to, as the page Servers was a window of its own beside.
+    private func serversPane() -> NSView {
+        actions.serversPane() ?? NSView()
     }
 
     private func yourModelPane() -> NSView {
@@ -136,7 +147,8 @@ extension PreferencesWindow {
     }
 
     private func scrolled(_ column: NSStackView) -> NSView {
-        for view in column.arrangedSubviews where view is NSStackView {
+        if let buildingPane { MacSettingsFold.apply(to: column, prefix: buildingPane) }
+        for view in column.arrangedSubviews where view is NSStackView && !(view is MacSettingsFold.SectionHeaderRow) {
             view.widthAnchor.constraint(equalTo: column.widthAnchor, constant: -48).isActive = true
         }
         return MacDialogs.scrollColumn(holding: column)
@@ -159,17 +171,8 @@ extension PreferencesWindow {
             gap(column)
         }
 
-        column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("Servers")))
-        for row in serverRows() { column.addArrangedSubview(row) }
-        let manage = NSButton(
-            title: Localized.text("Manage…"), target: self, action: #selector(manageServers))
-        column.addArrangedSubview(
-            buttonRow(
-                title: Localized.text("Your machines"),
-                subtitle: Localized.text(
-                    "Add a machine, change an address or a password, or remove one"),
-                button: manage))
         #if TAILSCODE_MAS
+            column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("Tailscale")))
             let token = NSButton(
                 title: Localized.text("Change"), target: self, action: #selector(editTailnetToken))
             column.addArrangedSubview(
@@ -177,9 +180,9 @@ extension PreferencesWindow {
                     title: Localized.text("API access token"),
                     subtitle: MacTailnetCredentials.key.settingsValue,
                     button: token))
+            gap(column)
         #endif
 
-        gap(column)
         column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("About")))
         column.addArrangedSubview(
             infoRow(title: MidgarSettingsRow.version().title, detail: Self.versionLine))
@@ -228,33 +231,6 @@ extension PreferencesWindow {
     private static var versionLine: String {
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
         return build.map { "\(MacCLI.version) (\($0))" } ?? MacCLI.version
-    }
-
-    /// One row per machine the app talks to, saying when it last answered — a name and an address
-    /// alone cannot tell a machine that is up from one that has been silent since yesterday.
-    private func serverRows() -> [NSView] {
-        let profiles = ServerDirectory.shared.profiles
-        guard !profiles.isEmpty else {
-            return [
-                indented(
-                    MacDialogs.detailLabel(
-                        Localized.text("No servers yet. Add the machine your agents run on."),
-                        wraps: true), by: 0)
-            ]
-        }
-        return profiles.map { profile in
-            infoRow(
-                title: ServerLabel.display(profile),
-                detail: "\(ServerLabel.address(profile)) · \(serverState(profile))")
-        }
-    }
-
-    private func serverState(_ profile: ConnectionProfile) -> String {
-        guard !profile.id.hasPrefix(DemoWorld.profilePrefix) else { return Localized.text("Demo") }
-        guard let heard = ServerDirectory.shared.lastHeard[ServerLabel.display(profile)] else {
-            return Localized.text("Not heard from yet")
-        }
-        return Localized.text("Answered %@ ago", SessionRowModel.age(of: heard))
     }
 
     private func appearancePane() -> NSView {
