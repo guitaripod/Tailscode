@@ -21,7 +21,7 @@ enum NoticeContent {
         withFace: Bool = true
     ) {
         let reading = NoticeWords.reading(wire)
-        let presentation = NoticePresentation.of(wire.kind)
+        let presentation = NoticePresentation.of(wire)
         if let title, !title.isEmpty { content.title = title }
         content.subtitle = reading.lead
         content.body = carriedBody(wire, keeping: content.body)
@@ -53,7 +53,7 @@ enum NoticeContent {
             .joined(separator: "\n")
         if !rest.isEmpty { return rest }
         if !carried.isEmpty { return carried }
-        return reading.lead.isEmpty ? NoticePresentation.of(wire.kind).hiddenBody : reading.lead
+        return reading.lead.isEmpty ? NoticePresentation.of(wire).hiddenBody : reading.lead
     }
 
     private static func level(_ interruption: NoticePresentation.Interruption)

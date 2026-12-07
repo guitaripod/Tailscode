@@ -272,6 +272,40 @@ struct NoticeWireTests {
         #expect(Set(values).count == values.count)
     }
 
+    @Test("A turn its server cut off is picked back up from its notice, never sent again")
+    func interruptedTurnResumes() throws {
+        let pushed = try JSONDecoder().decode(
+            NoticeWire.self,
+            from: Data(#"{"v":1,"kind":"failed","seconds":600,"tools":40,"interrupted":true}"#.utf8))
+        #expect(pushed.isInterruptedTurn)
+        let reading = NoticeWords.reading(pushed)
+        #expect(reading.resumable)
+        #expect(reading.retryPrompt == nil)
+        #expect(reading.headline == NoticeWords.sentence(Localized.text("interrupted")))
+        #expect(reading.replyPlaceholder != nil)
+        let presentation = NoticePresentation.of(pushed)
+        #expect(presentation.category == "tailscode.turn.interrupted")
+        #expect(presentation.category != NoticePresentation.of(.failed).category)
+        #expect(presentation.relevance == NoticePresentation.of(.failed).relevance)
+
+        let failed = NoticeWire(kind: .failed, prompt: "Ship it")
+        #expect(!failed.isInterruptedTurn)
+        #expect(!NoticeWords.reading(failed).resumable)
+        #expect(NoticeWords.reading(failed).retryPrompt == "Ship it")
+        #expect(NoticePresentation.of(failed) == NoticePresentation.of(.failed))
+        #expect(!NoticeWire(kind: .done, interrupted: true).isInterruptedTurn)
+
+        var cut = Self.state(.idle, [Self.prompt()])
+        cut.interruption = TurnInterruption(
+            turnID: "t", prompt: "Ship it", startedAt: Self.finishedAt, detectedAt: Self.finishedAt)
+        #expect(NoticeReader.wire(turnFailed: cut).interrupted == true)
+        cut.interruption = TurnInterruption(
+            turnID: "t", prompt: "Ship it", startedAt: Self.finishedAt, detectedAt: Self.finishedAt,
+            resumedAt: Self.finishedAt)
+        #expect(NoticeReader.wire(turnFailed: cut).interrupted == nil)
+        #expect(NoticeReader.wire(turnFailed: Self.state(.idle, [Self.prompt()])).interrupted == nil)
+    }
+
     @Test("A finished turn reads the same from the conversation and from its wire notice")
     func readerAndWireAgree() {
         let state = Self.state(

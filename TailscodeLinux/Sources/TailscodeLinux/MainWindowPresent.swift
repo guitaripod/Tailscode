@@ -137,6 +137,10 @@ extension MainWindow {
                     profileID: profileID, sessionID: sessionID, words: words,
                     identifier: identifier)
             },
+            onResume: { [weak self] profileID, sessionID, identifier in
+                self?.resumeFromNotification(
+                    profileID: profileID, sessionID: sessionID, identifier: identifier)
+            },
             onAnswer: { [weak self] profileID, question, answers, identifier in
                 self?.answerFromNotification(
                     profileID: profileID, question: question, answers: answers,

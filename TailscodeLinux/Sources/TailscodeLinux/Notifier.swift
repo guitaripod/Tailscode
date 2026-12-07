@@ -28,6 +28,7 @@ final class Notifier: @unchecked Sendable {
     private static let modelNewsPrefix = "modelnews."
     private var onDecision: (@Sendable (String, PermissionRequest, Bool, String) -> Void)?
     private var onReply: (@Sendable (String, String, String, String) -> Void)?
+    private var onResume: (@Sendable (String, String, String) -> Void)?
     private var onAnswer: (@Sendable (String, QuestionRequest, [[String]], String) -> Void)?
     private var daemonID: [String: UInt32] = [:]
     private var standing: [UInt32: Standing] = [:]
@@ -54,6 +55,7 @@ final class Notifier: @unchecked Sendable {
         let question: QuestionRequest?
         let choices: [String]
         let retryPrompt: String?
+        let resumable: Bool
         let rich: Bool
         let isTest: Bool
     }
@@ -75,6 +77,7 @@ final class Notifier: @unchecked Sendable {
         var choices: [String] = []
         var replyPlaceholder: String?
         var retryPrompt: String?
+        var resumable = false
         var rich = false
         var isTest = false
         var sound: String
@@ -161,11 +164,13 @@ final class Notifier: @unchecked Sendable {
         app: UnsafeMutablePointer<AdwApplication>, onOpen: @escaping @Sendable (String) -> Void,
         onDecision: @escaping @Sendable (String, PermissionRequest, Bool, String) -> Void,
         onReply: @escaping @Sendable (String, String, String, String) -> Void,
+        onResume: @escaping @Sendable (String, String, String) -> Void,
         onAnswer: @escaping @Sendable (String, QuestionRequest, [[String]], String) -> Void
     ) {
         self.onOpen = onOpen
         self.onDecision = onDecision
         self.onReply = onReply
+        self.onResume = onResume
         self.onAnswer = onAnswer
         let raw = UnsafeMutableRawPointer(app)
         appBits = UInt(bitPattern: raw)
@@ -268,6 +273,10 @@ final class Notifier: @unchecked Sendable {
                 let prompt = notice.retryPrompt
             else { return }
             onReply?(profileID, sessionID, prompt, notice.identifier)
+        case Self.resumeActionID:
+            guard notice.resumable, let profileID = notice.profileID, let sessionID = notice.sessionID
+            else { return }
+            onResume?(profileID, sessionID, notice.identifier)
         case let choice where choice.hasPrefix(Self.choicePrefix):
             guard let index = Int(choice.dropFirst(Self.choicePrefix.count)),
                 notice.choices.indices.contains(index), let question = notice.question,
@@ -461,7 +470,8 @@ final class Notifier: @unchecked Sendable {
             profileID: alert.profileID, sessionID: alert.sessionID,
             origin: origin(for: alert.profileID), decision: decision, question: alert.question,
             choices: notice?.choices ?? [], replyPlaceholder: notice?.replyPlaceholder,
-            retryPrompt: notice?.retryPrompt, rich: notice != nil,
+            retryPrompt: notice?.retryPrompt, resumable: notice?.resumable ?? false,
+            rich: notice != nil,
             sound: NotificationPlate.sound(alert.reason),
             category: NotificationPlate.category(alert.reason), resident: waits,
             timeout: waits ? 0 : -1, urgency: waits ? 2 : 1)
@@ -527,7 +537,8 @@ final class Notifier: @unchecked Sendable {
             standing[id] = Standing(
                 identifier: notice.identifier, profileID: notice.profileID,
                 sessionID: notice.sessionID, decision: notice.decision, question: notice.question,
-                choices: notice.choices, retryPrompt: notice.retryPrompt, rich: notice.rich,
+                choices: notice.choices, retryPrompt: notice.retryPrompt,
+                resumable: notice.resumable, rich: notice.rich,
                 isTest: notice.isTest)
             noteRaised(notice)
             if let app = application { g_application_withdraw_notification(app, notice.identifier) }
@@ -538,7 +549,20 @@ final class Notifier: @unchecked Sendable {
     }
 
     private static let retryActionID = "retry"
+    private static let resumeActionID = "resume"
     private static let choicePrefix = "choice:"
+
+    /// The keys of the buttons a chat's failed-turn notice would carry, for the self-test to read
+    /// without raising one.
+    static func actionKeys(forFailedTurn reading: NoticeReading, sessionID: String) -> [String] {
+        let notice = Outgoing(
+            title: "", lines: [], face: .turnFailed, picture: nil, identifier: "selftest",
+            sessionID: sessionID, replyPlaceholder: reading.replyPlaceholder,
+            retryPrompt: reading.retryPrompt, resumable: reading.resumable, sound: "",
+            category: "", resident: false, timeout: -1, urgency: 1)
+        let pairs = actions(for: notice)
+        return stride(from: 0, to: pairs.count, by: 2).map { pairs[$0] }
+    }
 
     /// The buttons and the reply field, as the daemon is told of them: key, label, key, label.
     private static func actions(for notice: Outgoing) -> [String] {
@@ -558,6 +582,9 @@ final class Notifier: @unchecked Sendable {
         }
         if notice.retryPrompt != nil {
             actions += [retryActionID, Localized.text("Try again")]
+        }
+        if notice.resumable, notice.sessionID?.isEmpty == false {
+            actions += [resumeActionID, Localized.text("Pick it back up")]
         }
         if notice.replyPlaceholder != nil {
             actions += ["inline-reply", Localized.text("Reply")]

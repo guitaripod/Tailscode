@@ -48,7 +48,8 @@ public enum NoticeReader {
             kind: .failed, seconds: elapsed(in: state).map { Int($0.rounded()) },
             tools: LiveActivityReading.turnCalls(in: state).count, text: raw(reason),
             prompt: lastPrompt(in: state),
-            glyph: LiveActivityReading.glyph(in: state, activity: nil, ending: .failed))
+            glyph: LiveActivityReading.glyph(in: state, activity: nil, ending: .failed),
+            interrupted: state.interruption.map { $0.resumedAt == nil } == true ? true : nil)
     }
 
     public static func wire(

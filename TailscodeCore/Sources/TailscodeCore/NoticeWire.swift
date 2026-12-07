@@ -54,12 +54,17 @@ public struct NoticeWire: Codable, Sendable, Equatable {
     /// stopped. Added after version 1 and optional, so a sender that never heard of it still
     /// reads, and a notice without it wears the symbol it always did.
     public var glyph: NeuralGlyphWire?
+    /// A failed turn the server cut off by stopping rather than one that went wrong: it is picked
+    /// back up, never sent again. Optional and added after version 1, so a server that never says
+    /// it leaves a plain failure.
+    public var interrupted: Bool?
 
     public init(
         kind: Kind, seconds: Int? = nil, tools: Int? = nil, added: Int? = nil,
         removed: Int? = nil, text: String? = nil, subject: String? = nil, prompt: String? = nil,
         options: [Option]? = nil, multiple: Bool? = nil, free: Bool? = nil,
-        server: String? = nil, agent: String? = nil, glyph: NeuralGlyphWire? = nil
+        server: String? = nil, agent: String? = nil, glyph: NeuralGlyphWire? = nil,
+        interrupted: Bool? = nil
     ) {
         self.v = Self.version
         self.kind = kind
@@ -76,7 +81,11 @@ public struct NoticeWire: Codable, Sendable, Equatable {
         self.server = server
         self.agent = agent
         self.glyph = glyph
+        self.interrupted = interrupted
     }
+
+    /// Whether this is a turn the server cut off, which is answered by picking it back up.
+    public var isInterruptedTurn: Bool { kind == .failed && interrupted == true }
 
     /// The same notice, said to come from `server` and `agent`.
     public func located(on server: String?, agent: String?) -> NoticeWire {
@@ -123,6 +132,9 @@ public struct NoticeReading: Sendable, Equatable {
     public let replyPlaceholder: String?
     /// The words that began a turn that failed, ready to be sent again.
     public let retryPrompt: String?
+    /// Whether the turn was cut off by its server stopping and can be picked back up where it
+    /// stood, which takes the place of sending its words again.
+    public let resumable: Bool
     /// The passage at the length a long look can hold, where `excerpt` is the length a banner can.
     public let passage: String
     /// Every option a question offered, with the reason the agent gave for each.
@@ -139,7 +151,7 @@ public struct NoticeReading: Sendable, Equatable {
         headline: String, facts: [String] = [], excerpt: String = "", detail: String = "",
         choices: [String] = [], replyPlaceholder: String? = nil, retryPrompt: String? = nil,
         passage: String = "", options: [NoticeWire.Option] = [], subject: String? = nil,
-        summary: String = "", touched: String = ""
+        summary: String = "", touched: String = "", resumable: Bool = false
     ) {
         self.headline = headline
         self.facts = facts
@@ -148,6 +160,7 @@ public struct NoticeReading: Sendable, Equatable {
         self.choices = choices
         self.replyPlaceholder = replyPlaceholder
         self.retryPrompt = retryPrompt
+        self.resumable = resumable
         self.passage = passage.isEmpty ? excerpt : passage
         self.options = options
         self.subject = subject
@@ -217,6 +230,7 @@ public enum NoticeWords {
     }
 
     private static func failed(_ wire: NoticeWire) -> NoticeReading {
+        if wire.isInterruptedTurn { return interrupted(wire) }
         let words = collapse(wire.text ?? "")
         let prompt = wire.prompt?.trimmingCharacters(in: .whitespacesAndNewlines)
         return NoticeReading(
@@ -225,6 +239,17 @@ public enum NoticeWords {
             replyPlaceholder: Localized.text("Message your agent…"),
             retryPrompt: prompt?.isEmpty == false ? prompt : nil,
             passage: cut(words, to: passageLimit))
+    }
+
+    /// A turn its server cut off: it says so, and offers to pick the turn back up rather than its
+    /// words to send again, because the agent may have been half way through the work.
+    private static func interrupted(_ wire: NoticeWire) -> NoticeReading {
+        let words = collapse(wire.text ?? "")
+        return NoticeReading(
+            headline: sentence(Localized.text("interrupted")), facts: turnFacts(wire),
+            excerpt: cut(words, to: excerptLimit),
+            replyPlaceholder: Localized.text("Message your agent…"),
+            passage: cut(words, to: passageLimit), resumable: true)
     }
 
     private static func approval(_ wire: NoticeWire) -> NoticeReading {
@@ -341,6 +366,19 @@ public struct NoticePresentation: Sendable, Equatable {
     public let tone: Tone
     /// What the system says in place of the body where the person hides previews.
     public let hiddenBody: String
+
+    /// The presentation a notice wears: its kind's, except a turn its server cut off, which
+    /// answers to a category of its own so its button picks the turn back up.
+    public static func of(_ wire: NoticeWire) -> NoticePresentation {
+        wire.isInterruptedTurn ? interruptedTurn : of(wire.kind)
+    }
+
+    public static var interruptedTurn: NoticePresentation {
+        NoticePresentation(
+            category: "tailscode.turn.interrupted", interruption: .active, relevance: 0.7,
+            symbol: "pause.circle", tone: .attention,
+            hiddenBody: Localized.text("The server stopped mid-answer"))
+    }
 
     public static func of(_ kind: NoticeWire.Kind) -> NoticePresentation {
         switch kind {

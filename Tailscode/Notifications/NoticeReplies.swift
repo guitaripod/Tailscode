@@ -41,6 +41,27 @@ enum NoticeReplies {
         }
     }
 
+    /// A turn its server cut off, picked back up from the notice that said so: the server tells the
+    /// model it was interrupted and what had landed, where sending its words again would start the
+    /// work over blind.
+    static func resume(sessionID: String, profileID: String?, identifier: String, title: String) async {
+        await hold("resume") {
+            guard let (_, backend) = await locate(sessionID: sessionID, profileID: profileID)
+            else { return false }
+            do {
+                try await backend.resumeInterruption(sessionID: sessionID)
+                return true
+            } catch {
+                MidgarLog.error("notice resume failed: \(error)", category: .session)
+                return false
+            }
+        } done: { sent in
+            finish(
+                sent: sent, identifier: identifier, title: title,
+                words: Localized.text("Pick it back up"))
+        }
+    }
+
     /// An option picked on a button or an answer typed into the field. A notice raised here
     /// carries the request whole; one a bridge pushed carries only the question's words, which is
     /// enough, because a server that pushes a question is one that takes its answer as a message.

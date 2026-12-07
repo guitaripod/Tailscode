@@ -11,6 +11,7 @@ enum NoticeActionID {
     static let deny = "deny"
     static let reply = "reply"
     static let retry = "retry"
+    static let resume = "resume"
     static let answer = "answer"
     static let choicePrefix = "choice:"
 
@@ -19,7 +20,7 @@ enum NoticeActionID {
     /// Whether the button steers an agent (`ProSteering`): every one but opening the notice and denying, since a denial
     /// runs nothing and stopping an agent is never behind the price.
     static func steers(_ action: String) -> Bool {
-        [approve, reply, retry, answer].contains(action) || action.hasPrefix(choicePrefix)
+        [approve, reply, retry, resume, answer].contains(action) || action.hasPrefix(choicePrefix)
     }
 
     /// The category of a notice that has nothing to be done with: no chat to reply to, no request
@@ -114,6 +115,14 @@ enum NoticeCategories {
                     textAction(NoticeActionID.reply, symbol: "arrowshape.turn.up.left.fill"),
                 ]),
             make(
+                NoticePresentation.interruptedTurn,
+                [
+                    action(
+                        NoticeActionID.resume, Localized.text("Pick it back up"),
+                        symbol: "arrow.uturn.forward.circle"),
+                    textAction(NoticeActionID.reply, symbol: "arrowshape.turn.up.left.fill"),
+                ]),
+            make(
                 .approval,
                 [
                     action(
@@ -170,8 +179,13 @@ enum NoticeCategories {
     private static func make(_ kind: NoticeWire.Kind, _ actions: [UNNotificationAction])
         -> UNNotificationCategory
     {
-        let presentation = NoticePresentation.of(kind)
-        return UNNotificationCategory(
+        make(NoticePresentation.of(kind), actions)
+    }
+
+    private static func make(_ presentation: NoticePresentation, _ actions: [UNNotificationAction])
+        -> UNNotificationCategory
+    {
+        UNNotificationCategory(
             identifier: presentation.category, actions: actions, intentIdentifiers: [],
             hiddenPreviewsBodyPlaceholder: presentation.hiddenBody,
             categorySummaryFormat: Localized.text("%u more updates in %@"), options: [])

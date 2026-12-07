@@ -36,6 +36,29 @@ extension MainWindow {
         }
     }
 
+    /// A turn its server cut off, picked back up from the notice that said so: the server tells the
+    /// model it was interrupted and what had landed, where sending its words again would start the
+    /// work over blind.
+    func resumeFromNotification(profileID: String, sessionID: String, identifier: String) {
+        let key = LiveKey(profileID: profileID, sessionID: sessionID)
+        let entry = entries.first { $0.profileID == profileID && $0.session.id == sessionID }
+        let title = entry?.session.title ?? "Tailscode"
+        let hub = live.hub
+        Task {
+            do {
+                guard let conversation = await Self.noticeConversation(key, hub: hub) else {
+                    throw CancellationError()
+                }
+                try await conversation.resumeInterruptedTurn()
+                Gtk.onMain { Notifier.shared.withdraw([identifier]) }
+            } catch {
+                Gtk.onMain {
+                    Notifier.shared.reportUnsent(title: title, words: Localized.text("Pick it back up"))
+                }
+            }
+        }
+    }
+
     /// An answer picked on a notice's button or typed into its field. A server that takes answers
     /// as messages gets one on the ordinary send path, and the card in the chat is settled so it
     /// stops asking, exactly as the pane does it.

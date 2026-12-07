@@ -28,6 +28,7 @@ extension SelfTest {
         try expect(!Notifier.isMuted("selftest-chat"), "a muted chat unmutes from its menu")
         Notifier.toggleMute("selftest-chat")
         try expect(Notifier.isMuted("selftest-chat"), "and mutes again")
+        claims += try checkInterruptedNotice()
 
         var watch = ActivityWatch(rules: .standard)
         let start = Date(timeIntervalSince1970: 3_000_000)
@@ -51,6 +52,28 @@ extension SelfTest {
         try expect(
             watch.due(at: start.addingTimeInterval(1260 + WorkSettle.grace)).count == 1,
             "and the end of the work is one notice")
+        return claims
+    }
+
+    /// A turn the server cut off by stopping is picked back up from its notice, never sent again:
+    /// sending its words again would start work over blind that may have been half done.
+    private static func checkInterruptedNotice() throws -> Int {
+        var claims = 0
+        func expect(_ condition: Bool, _ claim: String) throws {
+            guard condition else { throw SelfTestFailure("notice rules: \(claim)") }
+            claims += 1
+        }
+        let cut = NoticeWords.reading(
+            NoticeWire(kind: .failed, seconds: 600, tools: 40, prompt: "Ship it", interrupted: true))
+        let cutKeys = Notifier.actionKeys(forFailedTurn: cut, sessionID: "selftest-chat")
+        try expect(
+            cutKeys.contains("resume") && !cutKeys.contains("retry"),
+            "a turn the server cut off offers to pick it back up, not to send it again")
+        let failed = NoticeWords.reading(NoticeWire(kind: .failed, seconds: 600, prompt: "Ship it"))
+        let failedKeys = Notifier.actionKeys(forFailedTurn: failed, sessionID: "selftest-chat")
+        try expect(
+            failedKeys.contains("retry") && !failedKeys.contains("resume"),
+            "while a turn that failed still offers its words again")
         return claims
     }
 }

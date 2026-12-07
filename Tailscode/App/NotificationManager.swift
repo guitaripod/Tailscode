@@ -379,7 +379,7 @@ enum NotificationManager {
         }
         content.userInfo = userInfo
         if let picture, let attachment = NoticeFace.attachment(
-            picture: picture, presentation: NoticePresentation.of(wire.kind), glyph: wire.glyph)
+            picture: picture, presentation: NoticePresentation.of(wire), glyph: wire.glyph)
         {
             content.attachments = [attachment]
         }
@@ -590,6 +590,14 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, Send
                 } else if action == NoticeActionID.retry,
                     let url = Self.destination(route: route, sessionID: sessionID)
                 {
+                    PendingRoute.deliver(url)
+                }
+            case NoticeActionID.resume:
+                if let sessionID {
+                    await NoticeReplies.resume(
+                        sessionID: sessionID, profileID: profileID, identifier: identifier,
+                        title: title)
+                } else if let url = Self.destination(route: route, sessionID: sessionID) {
                     PendingRoute.deliver(url)
                 }
             case NoticeActionID.answer:

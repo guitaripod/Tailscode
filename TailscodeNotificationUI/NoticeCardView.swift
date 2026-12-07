@@ -58,7 +58,7 @@ struct NoticeCardView: View {
     }
 
     private var presentation: NoticePresentation {
-        NoticePresentation.of(model.wire?.kind ?? .done)
+        model.wire.map { NoticePresentation.of($0) } ?? NoticePresentation.of(.done)
     }
 
     private var tint: Color { Color(NoticeFace.tint(presentation.tone)) }
