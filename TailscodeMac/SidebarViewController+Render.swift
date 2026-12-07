@@ -351,7 +351,8 @@ extension SidebarViewController {
         }
         if showingArchive { next.append(.backLink) }
         if visible.isEmpty {
-            next.append(.empty(calendarFocus.map { ChatCalendarWords.empty($0) } ?? emptyReading()))
+            let reading = calendarFocus.map { ChatCalendarWords.empty($0) } ?? emptyReading()
+            if !reading.isEmpty { next.append(.empty(reading)) }
             if ServerDirectory.shared.profiles.isEmpty, !ServerDirectory.shared.waitsForTheMove {
                 next.append(.addMachine(EmptyWelcome.setUpTitle))
             }
@@ -624,6 +625,7 @@ extension SidebarViewController {
             return EmptyWelcome.sidebarLine
         }
         if showingArchive { return Localized.text("Nothing archived") }
+        if !filter.isEmpty, shippedPeek.isShown { return "" }
         if let filtered = filteredEmptyReading() { return filtered }
         if !filter.isEmpty { return Localized.text("Nothing matches “%@”", filter) }
         if let scope = projectScope { return Localized.text("Nothing in %@ yet", scope.name) }

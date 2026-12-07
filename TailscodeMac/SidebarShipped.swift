@@ -6,43 +6,67 @@ import TailscodeCore
 extension SidebarViewController {
     /// What shipped that says the words, asked beside the every-conversation search and shown
     /// above it. The ledgers are held on this Mac, so these rows are there before the first server
-    /// has answered the search under them; the person's own model, when one may be asked, then
-    /// puts the commit they mean first.
+    /// has answered the search under them; the person's own model, or Apple Intelligence on this
+    /// Mac, then puts the commit they mean first. Words already read while they were typed are not
+    /// read again.
     func runShippedSearch(_ query: String) {
-        shippedTask?.cancel()
-        shippedBoard = nil
-        shippedOffer = nil
-        shippedReading = nil
-        shippedTask = Task { [weak self] in
-            let sources = ShippedSearch.Source.fleet()
-            let board = await ShippedDesk.shared.board(query: query, sources: sources)
-            guard !Task.isCancelled else { return }
-            let writer = board.rows.count > 1 ? ShippedDesk.shared.writer : nil
-            self?.showShipped(board, reading: writer.map { $0.label ?? $0.model })
-            if writer != nil {
-                let ranked = await ShippedDesk.shared.ranked(board)
-                guard !Task.isCancelled else { return }
-                self?.showShipped(ranked ?? board, reading: nil)
-                return
-            }
-            guard board.rows.count > 1, YourModelStore.current() == nil else { return }
-            let offer = await ShippedDesk.shared.offer(
-                places: YourModelSurvey.places(
-                    profiles: ServerDirectory.shared.profiles,
-                    painting: ImageGenDoor.current().endpoint, thisDevice: true))
-            guard !Task.isCancelled, let offer, let self, self.shippedBoard?.query == query else {
-                return
-            }
-            self.shippedOffer = offer
-            self.redrawSearch()
-        }
+        shippedPeek.hide()
+        shippedLive.submit(query)
     }
 
-    func showShipped(_ board: ShippedDesk.Board, reading: String?) {
-        guard searchRunning || searchBoard != nil else { return }
-        shippedBoard = board
-        shippedReading = reading
-        redrawSearch()
+    /// The words in the filter changed: the card under the box follows them, unless the calendar
+    /// or the archive is what the list is showing.
+    func followShipped(_ text: String) {
+        guard calendarFocus == nil, !showingArchive, searchBoard == nil, !searchRunning else {
+            shippedLive.stop()
+            return
+        }
+        shippedLive.type(text)
+    }
+
+    func makeShippedLive() -> ShippedLive {
+        ShippedLive(
+            sources: { await MainActor.run { ShippedSearch.Source.fleet() } },
+            places: {
+                await MainActor.run {
+                    YourModelSurvey.places(
+                        profiles: ServerDirectory.shared.profiles,
+                        painting: ImageGenDoor.current().endpoint, thisDevice: true)
+                }
+            },
+            deliver: { [weak self] face in
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.showShippedFace(face) } }
+            })
+    }
+
+    func wireShippedPeek() {
+        shippedPeek.onOpen = { [weak self] profileID, sessionID in
+            self?.openSearchResult(profileID: profileID, sessionID: sessionID)
+        }
+        shippedPeek.onMore = { [weak self] in self?.runTranscriptSearch() }
+        shippedPeek.onOffer = { [weak self] yes in
+            if yes { self?.shippedLive.accept() } else { self?.shippedLive.decline() }
+        }
+        shippedPeek.onInvite = { [weak self] yes in self?.answerShippedInvite(yes) }
+    }
+
+    /// A face from the search box's Shipped section: drawn in the results when words were
+    /// submitted, and in the card under the box while they are typed.
+    func showShippedFace(_ face: ShippedLive.Face) {
+        guard shippedLive.isCurrent(face) else { return }
+        let was = shippedPeek.isShown
+        defer { if was != shippedPeek.isShown, visible.isEmpty { render() } }
+        if searchRunning || searchBoard != nil {
+            shippedPeek.hide()
+            guard face.board != nil else { return }
+            shippedBoard = face.board
+            shippedReading = face.reading
+            shippedOffer = face.offer
+            shippedInvites = face.invites
+            redrawSearch()
+            return
+        }
+        shippedPeek.show(face, namesServer: Set(entries.map(\.profileID)).count > 1)
     }
 
     private func redrawSearch() {
@@ -60,7 +84,11 @@ extension SidebarViewController {
                 ShippedWords.header(count: shown.count, total: board.total, closest: board.closest),
                 shippedNote(board))
         ]
-        if let offer = shippedOffer { next.append(.shippedOffer(ShippedWords.offer(offer))) }
+        if let offer = shippedOffer {
+            next.append(.shippedOffer(ShippedWords.offer(offer)))
+        } else if shippedInvites {
+            next.append(.shippedInvite)
+        }
         let namesServer = Set(entries.map(\.profileID)).count > 1
         next.append(contentsOf: shown.map { .shipped($0, namesServer: namesServer) })
         if let caveat = board.caveat { next.append(.shippedNote(caveat)) }
@@ -77,29 +105,46 @@ extension SidebarViewController {
 
     /// Files the offered model as the person's and has it read the results that are already up.
     func acceptShippedOffer() {
-        guard let board = shippedBoard, let candidate = shippedOffer else { return }
-        ShippedDesk.shared.accept(candidate)
-        shippedOffer = nil
-        showShipped(board, reading: candidate.label)
-        shippedTask = Task { [weak self] in
-            let ranked = await ShippedDesk.shared.ranked(board)
-            guard !Task.isCancelled else { return }
-            self?.showShipped(ranked ?? board, reading: nil)
-        }
+        shippedLive.accept()
     }
 
     func declineShippedOffer() {
-        ShippedSetting.declineOffer()
-        shippedOffer = nil
-        redrawSearch()
+        shippedLive.decline()
+    }
+
+    /// Yes opens Settings at Your model; not now is remembered and the line goes.
+    func answerShippedInvite(_ yes: Bool) {
+        if yes {
+            onSetUpModel?()
+        } else {
+            shippedLive.declineInvite()
+        }
     }
 
     func leaveShippedSearch() {
-        shippedTask?.cancel()
-        shippedTask = nil
+        shippedLive.stop()
         shippedBoard = nil
         shippedOffer = nil
         shippedReading = nil
+        shippedInvites = false
+    }
+
+    /// One state of the card under the box drawn with nothing real in it
+    /// (`--open shipped-peek[:state]`), for a picture and a check.
+    func stagePeek(_ state: ShippedDemo.State) {
+        let face = ShippedDemo.face(state)
+        if searchRunning || searchBoard != nil { leaveTranscriptSearch(render: false) }
+        searchField.stringValue = face.query
+        filter = face.query
+        shippedLive.stop()
+        listNeedsRebuild = true
+        render()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+            MainActor.assumeIsolated {
+                self?.shippedPeek.show(face, namesServer: true)
+                self?.render()
+            }
+        }
     }
 
     /// One state of the section drawn with nothing real in it (`--open shipped[:state]`), for a
@@ -114,6 +159,7 @@ extension SidebarViewController {
         shippedBoard = scene.board
         shippedReading = scene.reading
         shippedOffer = scene.offer
+        shippedInvites = state == .invite
         if entering {
             listNeedsRebuild = true
             render()
@@ -139,6 +185,21 @@ extension SidebarViewController {
                 }
                 FrameWalk.shared.mark("submitted “\(words)”")
                 self?.runTranscriptSearch()
+            }
+        }
+
+        /// Types words into the search box a letter at a time and stops there, the way a person
+        /// filters before deciding whether to press Return: what the card under the box does.
+        func driveType(_ words: String) {
+            Task { [weak self] in
+                var typed = ""
+                for letter in words {
+                    typed.append(letter)
+                    self?.searchField.stringValue = typed
+                    self?.filterChanged()
+                    try? await Task.sleep(for: .milliseconds(90))
+                }
+                FrameWalk.shared.mark("typed “\(words)”")
             }
         }
 
@@ -419,6 +480,8 @@ final class SidebarShippedOfferCell: NSView {
         line.isSelectable = false
         accept.bezelStyle = .rounded
         accept.controlSize = .small
+        accept.bezelColor = MacTheme.Color.accent
+        accept.tintProminence = .primary
         accept.keyEquivalent = ""
         accept.target = self
         accept.action = #selector(accepted)
@@ -453,11 +516,19 @@ final class SidebarShippedOfferCell: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    var said: [String] { [line.stringValue, accept.title, decline.title] }
+    var said: [String] { [String(line.stringValue.dropFirst(2)), accept.title, decline.title] }
 
-    func configure(text: String, onAnswer: ((Bool) -> Void)?) {
+    /// - Parameters:
+    ///   - action: the yes button's words: a running model is let read, and a person with none is
+    ///     asked to set one up.
+    func configure(
+        text: String, action: String = ShippedWords.offerAction, hint: String = ShippedWords.offerHint,
+        onAnswer: ((Bool) -> Void)?
+    ) {
         self.onAnswer = onAnswer
-        line.stringValue = text
+        accept.title = action
+        accept.toolTip = hint
+        line.stringValue = "\u{2726} " + text
         line.font = MacTheme.Ramp.font(.rowTitleStrong)
         line.textColor = MacTheme.Color.label
         accept.font = MacTheme.Ramp.font(.panelFootnote)

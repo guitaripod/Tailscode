@@ -11,6 +11,7 @@ extension SidebarViewController {
         filter = searchField.stringValue
         cursor = 0
         render()
+        followShipped(searchField.stringValue)
     }
 
     /// Enter searches what was actually said, everywhere. The filter above it is titles-only and

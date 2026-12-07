@@ -25,6 +25,9 @@ extension MainWindowController {
         case "welcome": presentWelcomeFixture(parts.count > 1 ? parts[1] : "installing")
         case "chat-list":
             sidebar.fixture = ChatListFixture.sections(tail: parts.count > 1 && parts[1] == "tail")
+        case "shipped-peek":
+            sidebar.stagePeek(
+                parts.count > 1 ? ShippedDemo.State(rawValue: parts[1]) ?? .plain : .plain)
         case "shipped":
             sidebar.stageShipped(
                 parts.count > 1 ? ShippedDemo.State(rawValue: parts[1]) ?? .plain : .plain)

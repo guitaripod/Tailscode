@@ -176,7 +176,12 @@ final class SidebarViewController: NSViewController {
     var shippedBoard: ShippedDesk.Board?
     var shippedOffer: YourModelCandidate?
     var shippedReading: String?
-    var shippedTask: Task<Void, Never>?
+    var shippedInvites = false
+    /// The Shipped section of the search box, following the typing and the submitted search alike.
+    lazy var shippedLive: ShippedLive = makeShippedLive()
+    let shippedPeek = ShippedPeekView()
+    /// Opens the setup that finds, tries and files a model of the person's own.
+    var onSetUpModel: (() -> Void)?
     var cursor = 0
     var selectedID: String?
     /// Set where something the rows do not carry has changed — a step of the type size, a
@@ -352,6 +357,7 @@ final class SidebarViewController: NSViewController {
         let statusHeight = filterStatus.heightAnchor.constraint(equalToConstant: 0)
         statusHeight.isActive = true
         filterStatusHeight = statusHeight
+        container.addSubview(shippedPeek)
         container.addSubview(scrollView)
         container.addSubview(footer)
         NSLayoutConstraint.activate([
@@ -375,6 +381,9 @@ final class SidebarViewController: NSViewController {
                 equalTo: container.leadingAnchor, constant: MacTheme.Spacing.s + 4),
             filterStatus.trailingAnchor.constraint(
                 equalTo: container.trailingAnchor, constant: -MacTheme.Spacing.s),
+            shippedPeek.topAnchor.constraint(equalTo: filterStatus.bottomAnchor),
+            shippedPeek.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            shippedPeek.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             scrollView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             scrollView.bottomAnchor.constraint(
@@ -386,7 +395,8 @@ final class SidebarViewController: NSViewController {
             footer.bottomAnchor.constraint(
                 equalTo: container.bottomAnchor, constant: -MacTheme.Spacing.s),
         ])
-        let top = scrollView.topAnchor.constraint(equalTo: filterStatus.bottomAnchor)
+        wireShippedPeek()
+        let top = scrollView.topAnchor.constraint(equalTo: shippedPeek.bottomAnchor)
         top.isActive = true
         listTop = top
         view = container
@@ -543,7 +553,8 @@ extension SidebarViewController: NSTableViewDelegate {
             },
             onShippedOffer: { [weak self] accepted in
                 if accepted { self?.acceptShippedOffer() } else { self?.declineShippedOffer() }
-            })
+            },
+            onShippedInvite: { [weak self] yes in self?.answerShippedInvite(yes) })
         if let cell = view as? SidebarSessionCell, case .session(let model, _, _) = rows[row] {
             let entry = model.entry
             cell.onQuickAction = { [weak self] action, sender in

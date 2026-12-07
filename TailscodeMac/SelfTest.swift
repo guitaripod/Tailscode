@@ -813,6 +813,7 @@ enum SelfTest {
         do {
             switch name {
             case "firstrun": report("first run: \(try FirstRunChecks.run()) claims hold")
+            case "shipped": report("shipped: \(try checkShipped()) claims hold")
             case "machine": report("agents and schedules: \(try await checkMachine()) claims hold")
             case "movingday":
                 let claims = movingDayClaims()

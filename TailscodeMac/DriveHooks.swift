@@ -350,6 +350,19 @@
             case "shippedaccept":
                 main?.sidebar.acceptShippedOffer()
                 say("SHIPPEDACCEPT")
+            case "peek":
+                let state = ShippedDemo.State(rawValue: argument) ?? .plain
+                main?.sidebar.stagePeek(state)
+                say("PEEK \(state.rawValue)")
+            case "peektype":
+                ShippedDesk.shared.place(ShippedDemo.index())
+                main?.sidebar.driveType(argument)
+                say("PEEKTYPE \(argument)")
+            case "peeksay":
+                let face = main?.sidebar.shippedLive.face
+                let rows = face?.rows.prefix(3).map(\.commit.short).joined(separator: ",") ?? ""
+                say(
+                    "PEEKSAY shown=\(main?.sidebar.shippedPeek.isShown == true ? 1 : 0) query=\(face?.query ?? "") rows=\(rows) note=\(face?.note ?? "-") invites=\(face?.invites == true ? 1 : 0) asked=\(ShippedDesk.shared.requests) said=\(main?.sidebar.shippedPeek.said.joined(separator: " | ") ?? "")")
             case "shippedsay":
                 say(main?.sidebar.shippedSaid ?? "SHIPPED nothing")
             default:

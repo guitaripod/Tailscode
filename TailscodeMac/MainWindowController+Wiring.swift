@@ -5,6 +5,7 @@ import TailscodeCore
 
 extension MainWindowController {
     func wireChildren() {
+        sidebar.onSetUpModel = { [weak self] in YourModelSetupSheet.present(on: self?.window) }
         sidebar.onOpen = { [weak self] entry, backend in
             guard let self else { return }
             if self.splitPanes.paneCount > 1 {

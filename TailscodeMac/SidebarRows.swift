@@ -42,6 +42,8 @@ enum SidebarRow: Equatable {
     /// offer to read them, one commit with the chat that made it, and a line about coverage.
     case shippedHeader(String, String?)
     case shippedOffer(String)
+    /// Nobody could read the rows: a model of the person's own would, set up from here.
+    case shippedInvite
     case shipped(ShippedSearch.Row, namesServer: Bool)
     case shippedNote(String)
 
@@ -58,7 +60,7 @@ enum SidebarRow: Equatable {
     /// pointer. A heading, a banner and an empty list's sentence are read, not pressed.
     var isPressable: Bool {
         switch self {
-        case .banner, .header, .empty, .missedHeader, .shippedHeader, .shippedOffer, .shippedNote:
+        case .banner, .header, .empty, .missedHeader, .shippedHeader, .shippedOffer, .shippedInvite, .shippedNote:
             return false
         default: return true
         }
@@ -138,7 +140,8 @@ enum SidebarCellFactory {
     static func view(
         for row: SidebarRow, in tableView: NSTableView, onClearMissed: (() -> Void)? = nil,
         onOpenMember: ((SplitTab, Int) -> Void)? = nil,
-        onShippedOffer: ((Bool) -> Void)? = nil
+        onShippedOffer: ((Bool) -> Void)? = nil,
+        onShippedInvite: ((Bool) -> Void)? = nil
     ) -> NSView {
         switch row {
         case .session(let model, let marked, let dress):
@@ -209,6 +212,12 @@ enum SidebarCellFactory {
         case .shippedOffer(let text):
             let cell = reuse("shippedOffer", in: tableView) { SidebarShippedOfferCell() }
             cell.configure(text: text, onAnswer: onShippedOffer)
+            return cell
+        case .shippedInvite:
+            let cell = reuse("shippedOffer", in: tableView) { SidebarShippedOfferCell() }
+            cell.configure(
+                text: ShippedWords.invite, action: ShippedWords.inviteAction, hint: ShippedWords.inviteHint,
+                onAnswer: onShippedInvite)
             return cell
         case .shipped(let result, let namesServer):
             let cell = reuse("shipped", in: tableView) { SidebarShippedCell() }

@@ -70,6 +70,42 @@ extension SelfTest {
         try claim(ShippedDemo.scene(.reading, now: now).reading == "Pennyroyal", "the reading state names the reader")
         try claim(!SidebarRow.shippedHeader("Shipped", nil).isPressable && !SidebarRow.shippedOffer("x").isPressable, "a heading and an offer are not rows to press")
         try claim(SidebarRow.shipped(ranked.board.rows[0], namesServer: false).isPressable, "a commit is")
+        try claim(!SidebarRow.shippedInvite.isPressable, "and neither is the line that asks to set a model up")
+
+        let invite = SidebarShippedOfferCell()
+        invite.configure(text: ShippedWords.invite, action: ShippedWords.inviteAction, hint: ShippedWords.inviteHint) { _ in }
+        _ = laid(invite)
+        try claim(invite.said == [ShippedWords.invite, ShippedWords.inviteAction, ShippedWords.offerDismiss], "nobody to read them invites a model of the person's own")
+        try claim(!invite.hasAmbiguousLayout, "and the invitation lays out")
+
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 600))
+        let peek = ShippedPeekView()
+        host.addSubview(peek)
+        NSLayoutConstraint.activate([
+            peek.topAnchor.constraint(equalTo: host.topAnchor),
+            peek.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            peek.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+        ])
+        host.layoutSubtreeIfNeeded()
+        peek.show(ShippedDemo.face(.plain, now: now), namesServer: true)
+        host.layoutSubtreeIfNeeded()
+        try claim(peek.isShown && peek.said.first == "SHIPPED", "typed words with commits open the card under the box")
+        try claim(peek.said.last == ShippedWords.more(0), "and its foot says Return searches every chat")
+        try claim(peek.said.count == 5, "with three commits in it and nobody said to read them")
+        peek.show(ShippedDemo.face(.reading, now: now, serial: 1), namesServer: true)
+        try claim(peek.said.contains("Pennyroyal is reading these…"), "while the model reads, the card says who")
+        peek.show(ShippedDemo.face(.ranked, now: now, serial: 2), namesServer: true)
+        try claim(
+            peek.said.contains("Read by Pennyroyal on desk")
+                && peek.said.contains("It stopped the row jumping when the model changes."),
+            "once it has read, the card says who did, and its pick leads with its sentence")
+        peek.show(ShippedDemo.face(.invite, now: now, serial: 3), namesServer: true)
+        try claim(peek.said.contains(ShippedWords.inviteAction), "the card asks to set a model up when nobody could read")
+        peek.show(ShippedDemo.face(.offer, now: now, serial: 4), namesServer: true)
+        try claim(peek.said.contains("Pennyroyal is running on desk"), "and offers a model already running")
+        try claim(!peek.hasAmbiguousLayout, "the card lays out")
+        peek.show(ShippedLive.Face(serial: 5, query: "zzz", board: nil), namesServer: true)
+        try claim(!peek.isShown, "words with no commits close the card")
         try claim(ShippedDesk.shared.isMuted, "the desk is muted under a selftest, so no model is asked")
         return checks
     }
