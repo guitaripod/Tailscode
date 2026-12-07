@@ -20,9 +20,50 @@ public enum MachineCoresReading {
     /// What the switch does, said as what is true now.
     public static func detail(_ cores: MachineCores) -> String {
         if cores.isAwayNow { return Localized.text("Agents run on every core until you're back.") }
-        return cores.yielding
-            ? Localized.text("Agents run on the efficient cores. The fast ones stay free for you.")
-            : Localized.text("Agents use every core, the fast ones too.")
+        guard cores.yielding else { return Localized.text("Agents use every core, the fast ones too.") }
+        switch lent(cores) {
+        case 0: return Localized.text("Agents run on the efficient cores. The fast ones stay free for you.")
+        case 1: return Localized.text("Agents run on the efficient cores and 1 fast one. The rest stay free for you.")
+        case let count:
+            return Localized.text(
+                "Agents run on the efficient cores and %@ fast ones. The rest stay free for you.", String(count))
+        }
+    }
+
+    /// Fast physical cores agents use while the person is here.
+    public static func lent(_ cores: MachineCores) -> Int {
+        cores.yielding && !cores.isAwayNow ? min(cores.lend ?? 0, cores.mostLent) : 0
+    }
+
+    /// The lending choice shows while the fast cores are left free, on a server that lends.
+    public static func showsLend(_ cores: MachineCores) -> Bool {
+        cores.yielding && cores.canLend
+    }
+
+    public static let lendTitle = Localized.text("Fast cores for agents")
+
+    /// None, then one core at a time up to all but one.
+    public static func lendChoices(_ cores: MachineCores) -> [Int] {
+        Array(0...cores.mostLent)
+    }
+
+    public static func lendLabel(_ count: Int) -> String {
+        switch count {
+        case 0: return Localized.text("None")
+        case 1: return Localized.text("1 core")
+        default: return Localized.text("%@ cores", String(count))
+        }
+    }
+
+    /// What lending means, said with the chosen number.
+    public static func lendDetail(_ cores: MachineCores) -> String {
+        let chosen = min(cores.lend ?? 0, cores.mostLent)
+        guard chosen > 0 else {
+            return Localized.text("While you're here, every fast core stays yours. Lend some to finish agent work sooner.")
+        }
+        return Localized.text(
+            "Agents may also use %@ of your %@ fast cores, counted from the last, so the first ones stay yours.",
+            String(chosen), String(cores.fastCores ?? cores.fastCoreCount))
     }
 
     /// The measured fact, or the invitation to measure.
@@ -55,12 +96,43 @@ public enum MachineCoresReading {
     public static let awayToggle = Localized.text("Use every core while I'm away")
     public static let awayAfterTitle = Localized.text("Away after")
 
-    /// What counts as away, said with the chosen time.
+    /// What counts as away, said with the chosen time and the two choices.
     public static func awayDetail(_ cores: MachineCores) -> String {
-        Localized.text(
-            "After %@ with no input, or once you lock the screen. A video or game keeping the screen awake counts as you being here.",
-            afterLabel(cores.away?.after ?? 300))
+        let after = afterLabel(cores.away?.after ?? 300)
+        switch (cores.away?.countsLock ?? true, cores.away?.countsHolds ?? true) {
+        case (true, true):
+            return Localized.text(
+                "After %@ with no input, or once you lock the screen. A video or game keeping the screen awake counts as you being here.",
+                after)
+        case (true, false):
+            return Localized.text(
+                "After %@ with no input, or once you lock the screen. Only your keyboard, mouse and touch count, so a video playing doesn't keep you here.",
+                after)
+        case (false, true):
+            return Localized.text(
+                "After %@ with no input. A video or game keeping the screen awake counts as you being here.", after)
+        case (false, false):
+            return Localized.text("After %@ with no input from your keyboard, mouse or touch, even while a video plays.", after)
+        }
     }
+
+    /// The lock and wake-hold choices show while the away switch is on, on a server that takes
+    /// them.
+    public static func showsAwayChoices(_ cores: MachineCores) -> Bool {
+        showsAway(cores) && cores.away?.enabled == true && cores.away?.offersChoices == true
+    }
+
+    public static let lockToggle = Localized.text("Locking the screen counts as away")
+    public static let holdsToggle = Localized.text("A video or game keeps me here")
+
+    /// The holds switch can only be turned off where the desktop tells input from a screen held
+    /// awake.
+    public static func holdsAdjustable(_ cores: MachineCores) -> Bool {
+        cores.away?.canIgnoreHolds == true || cores.away?.countsHolds == false
+    }
+
+    public static let holdsFixed = Localized.text(
+        "This desktop can't tell a playing video from you, so a video or game always keeps you here.")
 
     /// The live line: away now, or a machine with nobody signed in to say so; nil while the
     /// person is here, which needs no words.
@@ -76,14 +148,20 @@ public enum MachineCoresReading {
         return nil
     }
 
-    /// The offered times as the picker shows them: minutes under an hour, then hours.
+    /// The offered times as the picker shows them: minutes under an hour, then hours, then
+    /// hours and minutes.
     public static func afterLabel(_ seconds: Int) -> String {
-        seconds < 3600
-            ? Localized.text("%@ min", String(max(1, seconds / 60)))
-            : Localized.text("%@ h", String(seconds / 3600))
+        if seconds < 3600 { return Localized.text("%@ min", String(max(1, seconds / 60))) }
+        let minutes = seconds % 3600 / 60
+        return minutes == 0
+            ? Localized.text("%@ h", String(seconds / 3600))
+            : Localized.text("%@ h %@ min", String(seconds / 3600), String(minutes))
     }
 
-    public static var afterChoices: [Int] { MachineCores.Away.choices }
+    /// The times this server offers.
+    public static func afterChoices(_ cores: MachineCores) -> [Int] {
+        cores.away?.offeredTimes ?? MachineCores.Away.earlierChoices
+    }
 
     /// How often an open card asks again while the second switch is on, so leaving and coming
     /// back show up without a pull.
@@ -99,6 +177,10 @@ public enum MachineCoresReading {
             return one
                 ? Localized.text("1 fast core · lent to agents")
                 : Localized.text("%@ fast cores · lent to agents", String(count))
+        }
+        let lent = lent(cores)
+        if !efficient, lent > 0 {
+            return Localized.text("%@ fast cores · %@ yours, %@ shared", String(count), String(count - lent), String(lent))
         }
         switch (efficient, cores.yielding) {
         case (false, true):
@@ -177,16 +259,22 @@ public enum MachineCoresFixture {
         ProcessInfo.processInfo.environment[environmentKey] != nil
     }
 
-    /// `TAILSCODE_CORES_FIXTURE=away` shows the machine while its person is away.
+    /// `TAILSCODE_CORES_FIXTURE=away` shows the machine while its person is away,
+    /// `TAILSCODE_CORES_FIXTURE=lend` while it lends agents its last fast core with the away
+    /// switch on.
     public static var cores: MachineCores {
         let fast = (0..<8).map { MachineCores.CPU(id: $0, kind: "fast", core: $0 - $0 % 2) }
         let efficient = (8..<16).map { MachineCores.CPU(id: $0, kind: "efficient", core: $0) }
-        let away = ProcessInfo.processInfo.environment[environmentKey] == "away"
+        let mode = ProcessInfo.processInfo.environment[environmentKey]
+        let away = mode == "away"
+        let lend = mode == "lend" ? 1 : 0
         return MachineCores(
             platform: "linux", cpus: fast + efficient, canYield: true, yielding: true,
-            agents: away ? Array(0..<16) : Array(8..<16),
+            agents: away ? Array(0..<16) : Array((8 - lend * 2)..<16),
             away: MachineCores.Away(
-                available: true, enabled: away, after: 300, isAway: away,
-                since: away ? Date().addingTimeInterval(-1260) : nil))
+                available: true, enabled: away || lend > 0, after: 300, isAway: away,
+                since: away ? Date().addingTimeInterval(-1260) : nil, onLock: true, holds: true,
+                canIgnoreHolds: true),
+            lend: lend, fastCores: 4)
     }
 }

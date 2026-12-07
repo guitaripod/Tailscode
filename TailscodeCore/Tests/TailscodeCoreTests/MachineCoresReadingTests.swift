@@ -74,7 +74,43 @@ import Testing
         var nobody = here
         nobody.away?.available = false
         #expect(MachineCoresReading.awayStatus(nobody)?.hasPrefix("Nobody is signed in") == true)
-        #expect(MachineCoresReading.afterChoices.map(MachineCoresReading.afterLabel).last == "1 h")
+        #expect(MachineCoresReading.afterChoices(here).map(MachineCoresReading.afterLabel).last == "1 h")
         #expect(MachineCoresReading.afterLabel(60) == "1 min")
+        #expect(MachineCoresReading.afterLabel(5400) == "1 h 30 min")
+        #expect(MachineCoresReading.afterLabel(7200) == "2 h")
+        #expect(!MachineCoresReading.showsAwayChoices(here))
+    }
+
+    /// A 1.58.0 server lends the last fast core: the bars, the labels and the words all say so,
+    /// and the away choices change what counts as away.
+    @Test func lendingAndTheAwayChoicesReadAsChosen() {
+        var lending = cores(yielding: true, measured: true)
+        lending.lend = 1
+        lending.fastCores = 4
+        lending.agents = [6, 7] + Array(8..<16)
+        lending.away = MachineCores.Away(
+            available: true, enabled: true, after: 180, isAway: false, onLock: false, holds: false,
+            canIgnoreHolds: true)
+        #expect(MachineCoresReading.showsLend(lending))
+        #expect(MachineCoresReading.lendChoices(lending) == [0, 1, 2, 3])
+        #expect(MachineCoresReading.lendLabel(0) == "None" && MachineCoresReading.lendLabel(3) == "3 cores")
+        #expect(MachineCoresReading.groupLabel(efficient: false, lending) == "4 fast cores · 3 yours, 1 shared")
+        #expect(MachineCoresReading.detail(lending).hasPrefix("Agents run on the efficient cores and 1 fast one"))
+        #expect(MachineCoresReading.lendDetail(lending).hasPrefix("Agents may also use 1 of your 4 fast cores"))
+        #expect(MachineCoresReading.bars(lending).filter { !$0.isEfficient && $0.isAgents }.map(\.id) == [6, 7])
+        #expect(MachineCoresReading.showsAwayChoices(lending) && MachineCoresReading.holdsAdjustable(lending))
+        #expect(MachineCoresReading.awayDetail(lending).hasPrefix("After 3 min with no input from your keyboard"))
+        #expect(MachineCoresReading.afterChoices(lending).count == 12)
+
+        var fixed = lending
+        fixed.away?.holds = true
+        fixed.away?.canIgnoreHolds = false
+        #expect(!MachineCoresReading.holdsAdjustable(fixed))
+
+        var away = lending
+        away.away?.isAway = true
+        away.agents = Array(0..<16)
+        #expect(MachineCoresReading.lent(away) == 0)
+        #expect(MachineCoresReading.groupLabel(efficient: false, away) == "4 fast cores · lent to agents")
     }
 }
