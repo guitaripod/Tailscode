@@ -94,8 +94,8 @@
         "dim": 0.5
       }
     },
-    "07-any-model": {
-      "crop": 0.165,
+    "07-by-the-day": {
+      "crop": 0.06,
       "fade": 26,
       "device_width": 1300
     },
@@ -152,11 +152,11 @@
         0.115
       ]
     },
-    "05-any-model": {
-      "scale": 1.4,
+    "05-by-the-day": {
+      "scale": 1.2,
       "at": [
-        0.148,
-        0.43
+        0.19,
+        0.16
       ]
     },
     "06-terminal": {
@@ -253,9 +253,9 @@
       ],
       "crop": 0.17
     },
-    "07-any-model": {
-      "master": "fl-models",
-      "screen": "models",
+    "07-by-the-day": {
+      "master": "fl-calendar",
+      "screen": "calendar",
       "state": "outer-portrait",
       "size": [
         1398,

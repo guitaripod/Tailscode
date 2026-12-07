@@ -32,7 +32,7 @@
       "master": "fl-agents",
       "slug": "05-every-agent",
       "headline": "Chaque agent.\nUn seul tableau.",
-      "subline": "Claude Code, Codex, Hermes, opencode et tout agent ACP, sur vos propres ordinateurs.",
+      "subline": "Claude Code, Codex, Hermes, opencode et tout agent ACP, avec tout modèle, sur vos propres ordinateurs.",
       "highlight": "Un seul tableau."
     },
     {
@@ -43,11 +43,11 @@
       "highlight": "Ni SSH, ni tmux."
     },
     {
-      "master": "fl-models",
-      "slug": "07-any-model",
-      "headline": "Tout agent.\nTout modèle.",
-      "subline": "Hermes ou Opus, même sur votre GPU, par chat.",
-      "highlight": "Tout modèle."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "Votre travail,\njour après jour.",
+      "subline": "Vos discussions en calendrier. Les jours chargés brillent ; touchez-en un pour les revoir.",
+      "highlight": "jour après jour."
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "en direct"
     },
     {
-      "master": "fl-models",
-      "slug": "05-any-model",
-      "headline": "Tout agent.\nTout modèle.",
-      "subline": "Hermes ou Opus, même sur votre GPU, par chat.",
-      "highlight": "Tout modèle."
+      "master": "fl-calendar",
+      "slug": "05-by-the-day",
+      "headline": "Votre travail,\njour après jour.",
+      "subline": "Vos discussions en calendrier. Les jours chargés brillent ; touchez-en un pour les revoir.",
+      "highlight": "jour après jour."
     },
     {
       "master": "fl-terminal",

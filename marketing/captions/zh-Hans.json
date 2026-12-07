@@ -32,7 +32,7 @@
       "master": "fl-agents",
       "slug": "05-every-agent",
       "headline": "所有智能体\n一块面板",
-      "subline": "Claude Code、Codex、Hermes、opencode 和任何 ACP 智能体，都在你自己的电脑上。",
+      "subline": "Claude Code、Codex、Hermes、opencode 和任何 ACP 智能体，搭配任何模型，都在你自己的电脑上。",
       "highlight": "一块面板"
     },
     {
@@ -43,11 +43,11 @@
       "highlight": "不用 SSH，不用 tmux"
     },
     {
-      "master": "fl-models",
-      "slug": "07-any-model",
-      "headline": "任何智能体，\n任何模型。",
-      "subline": "Hermes 或 Opus，哪怕跑在你自己的显卡上，每个对话单独选。",
-      "highlight": "任何模型。"
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "你的工作，\n按天回顾。",
+      "subline": "每个对话都在日历上。越忙的日子越亮，点一下就能找到当天跑过的任务。",
+      "highlight": "按天回顾。"
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "实时可见"
     },
     {
-      "master": "fl-models",
-      "slug": "05-any-model",
-      "headline": "任何智能体，\n任何模型。",
-      "subline": "Hermes 或 Opus，哪怕跑在你自己的显卡上，每个对话单独选。",
-      "highlight": "任何模型。"
+      "master": "fl-calendar",
+      "slug": "05-by-the-day",
+      "headline": "你的工作，\n按天回顾。",
+      "subline": "每个对话都在日历上。越忙的日子越亮，点一下就能找到当天跑过的任务。",
+      "highlight": "按天回顾。"
     },
     {
       "master": "fl-terminal",

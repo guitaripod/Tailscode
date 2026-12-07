@@ -32,7 +32,7 @@
       "master": "fl-agents",
       "slug": "05-every-agent",
       "headline": "Cada agente.\nUn solo tablero.",
-      "subline": "Claude Code, Codex, Hermes, opencode y cualquier agente ACP, en tus propios ordenadores.",
+      "subline": "Claude Code, Codex, Hermes, opencode y cualquier agente ACP, con cualquier modelo, en tus propios ordenadores.",
       "highlight": "Un solo tablero."
     },
     {
@@ -43,11 +43,11 @@
       "highlight": "Sin SSH ni tmux."
     },
     {
-      "master": "fl-models",
-      "slug": "07-any-model",
-      "headline": "Cualquier agente.\nCualquier modelo.",
-      "subline": "Hermes u Opus, incluso en tu propia GPU, por chat.",
-      "highlight": "Cualquier modelo."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "Tu trabajo,\ndía a día.",
+      "subline": "Un calendario de cada chat. Los días con más trabajo brillan; toca uno para ver qué se ejecutó.",
+      "highlight": "día a día."
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "en vivo"
     },
     {
-      "master": "fl-models",
-      "slug": "05-any-model",
-      "headline": "Cualquier agente.\nCualquier modelo.",
-      "subline": "Hermes u Opus, incluso en tu propia GPU, por chat.",
-      "highlight": "Cualquier modelo."
+      "master": "fl-calendar",
+      "slug": "05-by-the-day",
+      "headline": "Tu trabajo,\ndía a día.",
+      "subline": "Un calendario de cada chat. Los días con más trabajo brillan; toca uno para ver qué se ejecutó.",
+      "highlight": "día a día."
     },
     {
       "master": "fl-terminal",
@@ -187,11 +187,11 @@
       "highlight": "una junto a otra"
     },
     {
-      "master": "fl-later",
-      "slug": "07-every-morning",
-      "headline": "Cada mañana.\nTu máquina lo hace.",
-      "subline": "Elige cuándo: entre semana 7:30. Pregunta con el móvil apagado.",
-      "highlight": "Tu máquina lo hace."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "Tu trabajo,\ndía a día.",
+      "subline": "Un mes y un año de chats en la barra lateral. Los días con más trabajo brillan; haz clic en uno para ver qué se ejecutó.",
+      "highlight": "día a día."
     },
     {
       "master": "04-quickask",

@@ -32,7 +32,7 @@
       "master": "fl-agents",
       "slug": "05-every-agent",
       "headline": "Varje agent.\nEn tavla.",
-      "subline": "Claude Code, Codex, Hermes, opencode och vilken ACP-agent som helst, på dina egna datorer.",
+      "subline": "Claude Code, Codex, Hermes, opencode och alla ACP-agenter, med valfri modell, på dina egna datorer.",
       "highlight": "En tavla."
     },
     {
@@ -43,11 +43,11 @@
       "highlight": "Utan SSH och tmux."
     },
     {
-      "master": "fl-models",
-      "slug": "07-any-model",
-      "headline": "Valfri agent.\nValfri modell.",
-      "subline": "Hermes eller Opus, till och med på din egen GPU, per chatt.",
-      "highlight": "Valfri modell."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "Ditt arbete,\ndag för dag.",
+      "subline": "Alla chattar i en kalender. Fulla dagar lyser; tryck på en och se vad som kördes.",
+      "highlight": "dag för dag."
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "live"
     },
     {
-      "master": "fl-models",
-      "slug": "05-any-model",
-      "headline": "Valfri agent.\nValfri modell.",
-      "subline": "Hermes eller Opus, till och med på din egen GPU, per chatt.",
-      "highlight": "Valfri modell."
+      "master": "fl-calendar",
+      "slug": "05-by-the-day",
+      "headline": "Ditt arbete,\ndag för dag.",
+      "subline": "Alla chattar i en kalender. Fulla dagar lyser; tryck på en och se vad som kördes.",
+      "highlight": "dag för dag."
     },
     {
       "master": "fl-terminal",

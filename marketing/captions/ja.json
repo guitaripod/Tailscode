@@ -32,7 +32,7 @@
       "master": "fl-agents",
       "slug": "05-every-agent",
       "headline": "全エージェントを\nひとつのボードに",
-      "subline": "Claude Code、Codex、Hermes、opencode、そしてあらゆるACPエージェントを、手元のマシンで。",
+      "subline": "Claude Code、Codex、Hermes、opencode、そしてあらゆるACPエージェントを、どんなモデルでも、手元のマシンで。",
       "highlight": "ひとつのボードに"
     },
     {
@@ -43,11 +43,11 @@
       "highlight": "SSH も tmux も不要"
     },
     {
-      "master": "fl-models",
-      "slug": "07-any-model",
-      "headline": "どんなエージェントも\nどんなモデルも",
-      "subline": "HermesでもOpusでも、自分のGPUのモデルでも。チャットごとに。",
-      "highlight": "どんなモデルも"
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "あなたの仕事を\n日ごとに",
+      "subline": "すべてのチャットをカレンダーに。忙しい日ほど光り、タップでその日の作業へ。",
+      "highlight": "日ごとに"
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "ライブで"
     },
     {
-      "master": "fl-models",
-      "slug": "05-any-model",
-      "headline": "どんなエージェントも\nどんなモデルも",
-      "subline": "HermesでもOpusでも、自分のGPUのモデルでも。チャットごとに。",
-      "highlight": "どんなモデルも"
+      "master": "fl-calendar",
+      "slug": "05-by-the-day",
+      "headline": "あなたの仕事を\n日ごとに",
+      "subline": "すべてのチャットをカレンダーに。忙しい日ほど光り、タップでその日の作業へ。",
+      "highlight": "日ごとに"
     },
     {
       "master": "fl-terminal",

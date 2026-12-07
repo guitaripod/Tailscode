@@ -32,7 +32,7 @@
       "master": "fl-agents",
       "slug": "05-every-agent",
       "headline": "모든 에이전트,\n보드 하나에",
-      "subline": "Claude Code, Codex, Hermes, opencode, 그리고 모든 ACP 에이전트를 내 컴퓨터에서.",
+      "subline": "Claude Code, Codex, Hermes, opencode, 그리고 모든 ACP 에이전트를 어떤 모델로든 내 컴퓨터에서.",
       "highlight": "보드 하나에"
     },
     {
@@ -43,11 +43,11 @@
       "highlight": "SSH도 tmux도 없이"
     },
     {
-      "master": "fl-models",
-      "slug": "07-any-model",
-      "headline": "어떤 에이전트든,\n어떤 모델이든.",
-      "subline": "Hermes든 Opus든, 내 GPU의 모델까지, 채팅마다 골라요.",
-      "highlight": "어떤 모델이든."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "나의 작업을\n하루하루.",
+      "subline": "모든 대화를 담은 캘린더. 바쁜 날일수록 환하게 빛나고, 탭하면 그날 실행한 작업을 찾을 수 있어요.",
+      "highlight": "하루하루."
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "라이브로"
     },
     {
-      "master": "fl-models",
-      "slug": "05-any-model",
-      "headline": "어떤 에이전트든,\n어떤 모델이든.",
-      "subline": "Hermes든 Opus든, 내 GPU의 모델까지, 채팅마다 골라요.",
-      "highlight": "어떤 모델이든."
+      "master": "fl-calendar",
+      "slug": "05-by-the-day",
+      "headline": "나의 작업을\n하루하루.",
+      "subline": "모든 대화를 담은 캘린더. 바쁜 날일수록 환하게 빛나고, 탭하면 그날 실행한 작업을 찾을 수 있어요.",
+      "highlight": "하루하루."
     },
     {
       "master": "fl-terminal",

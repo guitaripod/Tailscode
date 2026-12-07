@@ -32,7 +32,7 @@
       "master": "fl-agents",
       "slug": "05-every-agent",
       "headline": "Każdy agent.\nJedna tablica.",
-      "subline": "Claude Code, Codex, Hermes, opencode i każdy agent ACP, na twoich własnych komputerach.",
+      "subline": "Claude Code, Codex, Hermes, opencode i każdy agent ACP, z dowolnym modelem, na twoich własnych komputerach.",
       "highlight": "Jedna tablica."
     },
     {
@@ -43,11 +43,11 @@
       "highlight": "Bez SSH i tmux."
     },
     {
-      "master": "fl-models",
-      "slug": "07-any-model",
-      "headline": "Każdy agent.\nKażdy model.",
-      "subline": "Hermes albo Opus, nawet na twojej GPU, dla każdego czatu.",
-      "highlight": "Każdy model."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "Twoja praca,\ndzień po dniu.",
+      "subline": "Kalendarz wszystkich rozmów. Pracowite dni świecą; stuknij jeden, by znaleźć, co działało.",
+      "highlight": "dzień po dniu."
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "na żywo"
     },
     {
-      "master": "fl-models",
-      "slug": "05-any-model",
-      "headline": "Każdy agent.\nKażdy model.",
-      "subline": "Hermes albo Opus, nawet na twojej GPU, dla każdego czatu.",
-      "highlight": "Każdy model."
+      "master": "fl-calendar",
+      "slug": "05-by-the-day",
+      "headline": "Twoja praca,\ndzień po dniu.",
+      "subline": "Kalendarz wszystkich rozmów. Pracowite dni świecą; stuknij jeden, by znaleźć, co działało.",
+      "highlight": "dzień po dniu."
     },
     {
       "master": "fl-terminal",

@@ -32,7 +32,7 @@
       "master": "fl-agents",
       "slug": "05-every-agent",
       "headline": "Hver agent.\nÉn tavle.",
-      "subline": "Claude Code, Codex, Hermes, opencode og enhver ACP-agent, på dine egne maskiner.",
+      "subline": "Claude Code, Codex, Hermes, opencode og enhver ACP-agent, med enhver modell, på dine egne maskiner.",
       "highlight": "Én tavle."
     },
     {
@@ -43,11 +43,11 @@
       "highlight": "Uten SSH og tmux."
     },
     {
-      "master": "fl-models",
-      "slug": "07-any-model",
-      "headline": "Enhver agent.\nEnhver modell.",
-      "subline": "Hermes eller Opus, til og med på din egen GPU, per chat.",
-      "highlight": "Enhver modell."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "Arbeidet ditt,\ndag for dag.",
+      "subline": "En kalender over alle chatter. Travle dager lyser; trykk på en for å finne det som kjørte.",
+      "highlight": "dag for dag."
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "live"
     },
     {
-      "master": "fl-models",
-      "slug": "05-any-model",
-      "headline": "Enhver agent.\nEnhver modell.",
-      "subline": "Hermes eller Opus, til og med på din egen GPU, per chat.",
-      "highlight": "Enhver modell."
+      "master": "fl-calendar",
+      "slug": "05-by-the-day",
+      "headline": "Arbeidet ditt,\ndag for dag.",
+      "subline": "En kalender over alle chatter. Travle dager lyser; trykk på en for å finne det som kjørte.",
+      "highlight": "dag for dag."
     },
     {
       "master": "fl-terminal",

@@ -32,7 +32,7 @@
       "master": "fl-agents",
       "slug": "05-every-agent",
       "headline": "Jeder Agent.\nEin Board.",
-      "subline": "Claude Code, Codex, Hermes, opencode und jeder ACP-Agent, auf deinen eigenen Rechnern.",
+      "subline": "Claude Code, Codex, Hermes, opencode und jeder ACP-Agent, mit jedem Modell, auf deinen eigenen Rechnern.",
       "highlight": "Ein Board."
     },
     {
@@ -43,11 +43,11 @@
       "highlight": "Kein SSH, kein tmux."
     },
     {
-      "master": "fl-models",
-      "slug": "07-any-model",
-      "headline": "Jeder Agent.\nJedes Modell.",
-      "subline": "Hermes oder Opus, sogar auf deiner eigenen GPU, pro Chat.",
-      "highlight": "Jedes Modell."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "Deine Arbeit,\nTag für Tag.",
+      "subline": "Ein Kalender aller Chats. Volle Tage leuchten; tippe auf einen und finde, was lief.",
+      "highlight": "Tag für Tag."
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "live"
     },
     {
-      "master": "fl-models",
-      "slug": "05-any-model",
-      "headline": "Jeder Agent.\nJedes Modell.",
-      "subline": "Hermes oder Opus, sogar auf deiner eigenen GPU, pro Chat.",
-      "highlight": "Jedes Modell."
+      "master": "fl-calendar",
+      "slug": "05-by-the-day",
+      "headline": "Deine Arbeit,\nTag für Tag.",
+      "subline": "Ein Kalender aller Chats. Volle Tage leuchten; tippe auf einen und finde, was lief.",
+      "highlight": "Tag für Tag."
     },
     {
       "master": "fl-terminal",
@@ -187,11 +187,11 @@
       "highlight": "nebeneinander"
     },
     {
-      "master": "fl-later",
-      "slug": "07-every-morning",
-      "headline": "Jeden Morgen.\nDein Rechner fragt.",
-      "subline": "Wann: werktags 7:30. Er fragt, auch bei ausgeschaltetem Handy.",
-      "highlight": "Dein Rechner fragt."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "Deine Arbeit,\nTag für Tag.",
+      "subline": "Monat und Jahr deiner Chats in der Seitenleiste. Volle Tage leuchten; klicke auf einen und finde, was lief.",
+      "highlight": "Tag für Tag."
     },
     {
       "master": "04-quickask",

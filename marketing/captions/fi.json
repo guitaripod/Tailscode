@@ -32,7 +32,7 @@
       "master": "fl-agents",
       "slug": "05-every-agent",
       "headline": "Jokainen agentti.\nYksi näkymä.",
-      "subline": "Claude Code, Codex, Hermes, opencode ja mikä tahansa ACP-agentti omilla tietokoneillasi.",
+      "subline": "Claude Code, Codex, Hermes, opencode ja mikä tahansa ACP-agentti millä tahansa mallilla omilla tietokoneillasi.",
       "highlight": "Yksi näkymä."
     },
     {
@@ -43,11 +43,11 @@
       "highlight": "Ei SSH:ta, ei tmuxia."
     },
     {
-      "master": "fl-models",
-      "slug": "07-any-model",
-      "headline": "Mikä vain agentti.\nMikä vain malli.",
-      "subline": "Hermes tai Opus, jopa omalla GPU:lla, jokaisessa keskustelussa.",
-      "highlight": "Mikä vain malli."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "Työsi\npäivä päivältä.",
+      "subline": "Keskustelut kalenterissa. Kiireiset päivät hehkuvat; napautus näyttää, mitä ajettiin.",
+      "highlight": "päivä päivältä."
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "reaaliajassa"
     },
     {
-      "master": "fl-models",
-      "slug": "05-any-model",
-      "headline": "Mikä tahansa agentti.\nMikä tahansa malli.",
-      "subline": "Hermes tai Opus, jopa omalla GPU:lla, jokaisessa keskustelussa.",
-      "highlight": "Mikä tahansa malli."
+      "master": "fl-calendar",
+      "slug": "05-by-the-day",
+      "headline": "Työsi\npäivä päivältä.",
+      "subline": "Keskustelut kalenterissa. Kiireiset päivät hehkuvat; napautus näyttää, mitä ajettiin.",
+      "highlight": "päivä päivältä."
     },
     {
       "master": "fl-terminal",

@@ -73,3 +73,27 @@ Dropped from the phone: "Ask every morning" (no competitor sells it and it is no
 **The Mac set keeps its ten claims and is shot again.** Its masters were the 1.84 build's (2026-11-21, the party panel 2026-12-04). Laid beside the same masters from the 2.0 build, seven of the ten panels showed an app that no longer exists: the sidebar's rows for Agents, Scheduled and Masters are three tabs, Quick Ask has a Terminal button and a ninth action, the Servers window lists Antigravity and draws Claude's own mark, and a chat's origin no longer repeats the agent its server runs. Megatron's list now starts on what the agent said, which left "Every step, live" with two quotes and no step, so that master lifts the filter (`brain=zonechip=say`) and shows the six steps with the shell running. The Mac's search impressions are mostly noise, so its story was left alone; schedules and costs stay there. The first pass came back with a chat list of a different width in each language (French a third of the window, Megatron stacked under its head): the hidden Pro invitation was sizing the sidebar through its buttons' titles. That is fixed in the app (424f3018), and the set is shot from the build with the fix, so the Mac build that goes to review with these pictures must carry it too. English, Danish, German, Spanish and Finnish came first; the Mac's screen locked during that run and the window server drew the other ten languages black, so those were shot on 2026-12-06 with the screen unlocked, and all fifteen languages now carry the 2.0 set. `shots-mac-panels.py` now refuses a black frame instead of keeping it.
 
 Judged with §3, plus the iPhone's search tap-through against 3.36 % (target 4.5 %) four weeks after 2.0 is live.
+
+## 5. The chat calendar joins every set (2026-12-07)
+
+Marcus, 2026-12-07, after the calendar shipped (7d1ca584): "marketing materials should include this".
+
+**Where it goes.** The store takes ten pictures, so the calendar replaces one in each set rather than adding an eleventh:
+
+| Set | Panel | Replaces | Why that one |
+|---|---|---|---|
+| iPhone and Duo | 7 "Your work, day by day." | "Any agent. Any model." | the model choice is not among the claims §4 found the category repeating, and panel 5's subline now says "with any model"; 23 chats a day is the use the calendar files |
+| iPad | 5 "Your work, day by day." | "Any agent. Any model." | the iPad keeps its models in panel 10, the party |
+| Mac | 7 "Your work, day by day." | "Ask every morning." | §4 found schedules unsold by the category and unused on either machine; the Mac kept them only because its story was left alone |
+
+The subline says what the screen proves: a calendar of every chat, busy days glow, a tap (on the Mac a click) finds what ran.
+
+**The master** is `fl-calendar` on every device: the month of the day a fortnight back, that day chosen and its chats listed under the month, over `ChatCalendarFixture`'s year and a half of seeded chats, so the tints show a real spread of quiet and busy days instead of the demo fleet's one afternoon. The demo's chats stay English in every language, as everywhere in the set; the month, weekday letters and buttons are the app's own words.
+
+**The iPad shows the calendar beside a chat.** Its panels are landscape crops, and a calendar column with Home's empty board beside it left two thirds of the picture black. The iPad master opens a running chat first and then All Chats (`TAILSCODE_WORKSPACE_WALK=5:open=demo-claude/demo-c1,9:all`): opening a chat narrows the list to that chat's server, which drops the seeded days, and All Chats brings the calendar back over every chat while the chat stays in the detail. The crop (`scale` 1.2 at 0.19, 0.16) holds the month, the chosen day's first chats and the working turn beside them.
+
+**Sublines that pushed the headline down.** The set's headline is one size per language, so a calendar subline that ran to three lines took the iPad's headline below its 133 px floor in Finnish, French, Italian, Japanese and Portuguese; those sublines were cut to the length of the set's next longest. Swedish panel 5 ran to three lines with "with any model" and says "alla ACP-agenter, med valfri modell" now. `market-compose.py --check-fit` is clean in all fifteen.
+
+**The Mac set has it in English, German and Spanish so far.** The other twelve languages keep "Ask every morning" as panel 7 until their master is shot: from 14:48 on 2026-12-07 every `shots-mac-panels.py` capture came back black, with the screen unlocked (loginwindow logged no lock before a Touch ID lock and unlock at 14:54), the simulators shut down, and the three external inputs turned off by `screens off`, while the window list showed the app's own windows on the virtual display, on screen and opaque. Their captions switch with their masters, so every set on master stays whole.
+
+**The store text** says it in all 18 locales on both trains: a bullet closing "Every agent at a glance" and a What's New paragraph after the Pro one. Eleven descriptions sat within 60 characters of the 4,000 limit, so room came from the least-sold words first: the scheduled ask's "remembers the last run and stays quiet when nothing changed", then on the Mac the generic notifications bullet, and only in the longest languages the calendar bullet's tail ("a tap lists what ran") and the plan limits' "with the pace and turns left".
