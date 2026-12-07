@@ -34,7 +34,7 @@ extension MainWindow {
 
     /// The facets the filter panel set and the words typed in the search entry, as one filter.
     var effectiveFilter: ChatListFilter {
-        ChatListFilter(states: listFilter.states, unreadOnly: listFilter.unreadOnly, text: filter)
+        listFilter.with(text: filter)
     }
 
     /// Where the list is and what narrows it, as one value.
@@ -88,7 +88,7 @@ extension MainWindow {
     /// Narrows the list by the facets of `next`, the place and the words kept.
     func setListFilter(_ next: ChatListFilter, announce: Bool = true) {
         var lens = listLens
-        lens.filter = ChatListFilter(states: next.states, unreadOnly: next.unreadOnly, text: filter)
+        lens.filter = next.with(text: filter)
         setLens(lens, announce: announce)
     }
 
@@ -205,6 +205,7 @@ extension MainWindow {
         Gtk.addClass(body, "filter-panel-body")
         appendArrangement(to: body, reading: reading)
         appendFacets(to: body, reading: reading)
+        appendRuns(to: body, reading: reading)
         appendViews(to: body, reading: reading)
         appendPlaces(to: body, reading: reading)
         appendFoot(to: body, reading: reading)
@@ -215,7 +216,9 @@ extension MainWindow {
     private func filterPanelSummary(_ reading: FilterPanelReading) -> String {
         let counts = reading.counts
         let views = reading.views.map { ChatListViews.active(reading.views, lens: reading.lens)?.id == $0.id ? "[\($0.name)]" : $0.name }
-        return "needs=\(counts.needsYou) working=\(counts.working) unread=\(counts.unread) all=\(reading.places.all) projects=\(reading.places.projects.map(\.scope.name).joined(separator: ",")) views=\(views.joined(separator: ","))"
+        let runs = counts.modelChoices(keeping: reading.lens.filter).map { "\($0):\(counts.models[$0] ?? 0)" }
+            + counts.effortChoices(keeping: reading.lens.filter).map { "\($0):\(counts.efforts[$0] ?? 0)" }
+        return "needs=\(counts.needsYou) working=\(counts.working) unread=\(counts.unread) runs=\(runs.joined(separator: ",")) all=\(reading.places.all) projects=\(reading.places.projects.map(\.scope.name).joined(separator: ",")) views=\(views.joined(separator: ","))"
     }
 
     func closeFilterPanelForDrive() { closeFilterPanel() }
@@ -258,8 +261,53 @@ extension MainWindow {
         gtk_box_append(ptr(body), row)
     }
 
+    /// The models the place's chats run on, the busiest first, and the efforts they run at, each
+    /// a chip with its count; nothing when no chat in the place says which.
+    private func appendRuns(to body: UnsafeMutablePointer<GtkWidget>, reading: FilterPanelReading) {
+        let facets = reading.lens.filter
+        let models = reading.counts.modelChoices(keeping: facets, limit: 6)
+        if !models.isEmpty {
+            panelHeading(Localized.text("Model"), in: body)
+            let chips = models.map { model in
+                facetChip(
+                    model, count: reading.counts.models[model] ?? 0, on: facets.models.contains(model), squeezes: true
+                ) {
+                    [weak self] in
+                    guard let self else { return }
+                    self.setLens(self.listLens.toggling(model: model))
+                }
+            }
+            appendChipRow(chips, perLine: 2, to: body)
+        }
+        let efforts = reading.counts.effortChoices(keeping: facets)
+        if !efforts.isEmpty {
+            panelHeading(Localized.text("Effort"), in: body)
+            let chips = efforts.map { effort in
+                facetChip(effort, count: reading.counts.efforts[effort] ?? 0, on: facets.efforts.contains(effort)) {
+                    [weak self] in
+                    guard let self else { return }
+                    self.setLens(self.listLens.toggling(effort: effort))
+                }
+            }
+            appendChipRow(chips, perLine: 3, to: body)
+        }
+    }
+
+    private func appendChipRow(
+        _ chips: [UnsafeMutablePointer<GtkWidget>], perLine: UInt32, to body: UnsafeMutablePointer<GtkWidget>
+    ) {
+        let row = Gtk.wrapRow(chips, spacing: 4)
+        gtk_flow_box_set_max_children_per_line(op(row), perLine)
+        gtk_flow_box_set_min_children_per_line(op(row), perLine)
+        gtk_flow_box_set_homogeneous(op(row), 1)
+        gtk_widget_set_halign(row, GTK_ALIGN_FILL)
+        Gtk.addClass(row, "filter-runs")
+        gtk_box_append(ptr(body), row)
+    }
+
     private func facetChip(
-        _ title: String, count: Int, on: Bool, key: String, press: @escaping @Sendable () -> Void
+        _ title: String, count: Int, on: Bool, key: String? = nil, squeezes: Bool = false,
+        press: @escaping @Sendable () -> Void
     ) -> UnsafeMutablePointer<GtkWidget> {
         let chip = gtk_button_new()!
         Gtk.addClass(chip, "filter-facet")
@@ -267,10 +315,14 @@ extension MainWindow {
         if count == 0, !on { Gtk.addClass(chip, "empty") }
         let words = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         gtk_widget_set_halign(words, GTK_ALIGN_CENTER)
-        gtk_box_append(ptr(words), Gtk.label(title, selectable: false))
-        gtk_box_append(ptr(words), Gtk.label(ChatListStatus.count(count), css: "filter-facet-count", selectable: false))
+        let name = Gtk.label(title, selectable: false)
+        gtk_label_set_ellipsize(op(name), squeezes ? PANGO_ELLIPSIZE_MIDDLE : PANGO_ELLIPSIZE_NONE)
+        gtk_box_append(ptr(words), name)
+        let figure = Gtk.label(ChatListStatus.count(count), css: "filter-facet-count", selectable: false)
+        gtk_label_set_ellipsize(op(figure), PANGO_ELLIPSIZE_NONE)
+        gtk_box_append(ptr(words), figure)
         gtk_button_set_child(ptr(chip), words)
-        Tip.set(chip, "\(title)  ·  \(key)")
+        Tip.set(chip, key.map { "\(title)  ·  \($0)" } ?? title)
         tailscode_set_accessible_label(chip, "\(title), \(ChatListStatus.count(count))")
         Gtk.connect(UnsafeMutableRawPointer(chip), "clicked") { Gtk.onMain { press() } }
         return chip
@@ -675,6 +727,10 @@ extension MainWindow {
         case "words":
             gtk_editable_set_text(op(searchEntry), rest)
             applyFilterFromEntry()
+        case "model":
+            setLens(listLens.toggling(model: rest))
+        case "effort":
+            setLens(listLens.toggling(effort: rest))
         case "machine":
             setLens(listLens.placed(.machine(profileID: rest)))
         case "project":

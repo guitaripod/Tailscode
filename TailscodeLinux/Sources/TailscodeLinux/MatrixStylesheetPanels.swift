@@ -33,6 +33,9 @@ extension MatrixStylesheet {
         .filter-facet.empty { opacity: 0.55; }
         .filter-foot { margin: 8px 4px 2px 4px; }
         .filter-arrangement { margin: 2px 4px 6px 4px; }
+        .filter-runs { margin: 0 4px 4px 4px; }
+        .filter-runs flowboxchild { padding: 0; }
+        .filter-runs .filter-facet { padding: 1px 8px; min-height: 24px; font-size: 0.92em; }
         .filter-arrangement button.on, .filter-foot .range-switch button.on { color: \(accent); background-color: alpha(\(accent), 0.14); }
         .watch-followed { color: \(special); \(t(.panelDetail)) }
         .watch-step { color: \(accent); \(t(.statusLine)) font-weight: 700; }
