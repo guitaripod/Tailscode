@@ -17,6 +17,7 @@ import os
 enum LockedBoot {
     nonisolated private static let opened = OSAllocatedUnfairLock(initialState: false)
     private static var held: (() -> Void)?
+    private static var waiting: [() -> Void] = []
 
     /// Whether the launch has been finished. Read from any thread: a background task's handler
     /// runs on a queue of the system's choosing.
@@ -37,33 +38,64 @@ enum LockedBoot {
             "launched before the first unlock: the launch waits until saved data can be read",
             category: .lifecycle)
         held = boot
-        observer = NotificationCenter.default.addObserver(
-            forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main
-        ) { _ in
-            MainActor.assumeIsolated { open(forAWindow: false) }
-        }
+        waitForUnlock()
+    }
+
+    /// Runs `work` now when the launch has finished, and once saved data can be read when it has
+    /// not. A scene that connects before the unlock builds its window against data nobody can
+    /// read, so what it would read waits here beside the launch itself.
+    static func whenOpen(_ work: @escaping () -> Void) {
+        guard !isOpen else { return work() }
+        waiting.append(work)
     }
 
     private static func isSealed(_ application: UIApplication) -> Bool {
         #if DEBUG
-            if ProcessInfo.processInfo.environment["TAILSCODE_BOOT_SEALED"] != nil { return true }
+            if let until = simulatedUnlockUntil { return Date() < until }
         #endif
         return BootSeal.isSealed(evidence(application))
     }
 
-    /// Finishes a held launch. The unlock calls it, and so does a window about to be shown, which
-    /// iOS allows only on a phone that has been unlocked: nothing a person can see ever waits on
-    /// the seal's own reading of the disk. Preferences are asked for again first, because this
-    /// process met them sealed.
+    #if DEBUG
+        /// A launch that says its data is sealed for `TAILSCODE_BOOT_SEALED` seconds and then
+        /// unlocks the way the system does, so the wait can be seen without restarting a phone.
+        private static let simulatedUnlockUntil: Date? = {
+            guard let raw = ProcessInfo.processInfo.environment["TAILSCODE_BOOT_SEALED"] else {
+                return nil
+            }
+            let seconds = TimeInterval(raw) ?? 4
+            let until = Date().addingTimeInterval(seconds)
+            DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+                NotificationCenter.default.post(
+                    name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
+            }
+            return until
+        }()
+    #endif
+
+    /// Finishes a held launch, once what the app saved can be read. A window waiting on it is no
+    /// reason to go on: iOS prewarms an app and connects its scene before the phone's first unlock
+    /// after a restart, and a launch that read that as the unlock built itself from an
+    /// unreadable server list, drew the welcome screen over servers that had never been lost, and
+    /// kept it for as long as the process lived. Preferences are asked for again first, because
+    /// this process met them sealed.
     static func open(forAWindow: Bool) {
         guard !isOpen else { return }
+        let application = UIApplication.shared
+        guard !isSealed(application) else {
+            MidgarLog.info(
+                "a window waits while saved data is sealed: the launch keeps waiting for the unlock",
+                category: .lifecycle)
+            waitForUnlock()
+            return
+        }
         opened.withLock { $0 = true }
         if let observer { NotificationCenter.default.removeObserver(observer) }
         observer = nil
         CFPreferencesAppSynchronize(kCFPreferencesCurrentApplication)
         let boot = held
         held = nil
-        if !forAWindow, staysBlind(application: UIApplication.shared) {
+        if !forAWindow, staysBlind(application: application) {
             MidgarLog.error(
                 "preferences still read empty after the unlock: ending this background launch so the next one starts clean",
                 category: .lifecycle)
@@ -72,6 +104,19 @@ enum LockedBoot {
         MidgarLog.info("saved data is readable: finishing the launch", category: .lifecycle)
         noteOpened()
         boot?()
+        let queued = waiting
+        waiting = []
+        for work in queued { work() }
+    }
+
+    /// One observer for the unlock, whether the launch met the seal at its start or at a window's.
+    private static func waitForUnlock() {
+        guard observer == nil else { return }
+        observer = NotificationCenter.default.addObserver(
+            forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { open(forAWindow: false) }
+        }
     }
 
     /// Whether this process still cannot see preferences an unlocked phone holds: the system says

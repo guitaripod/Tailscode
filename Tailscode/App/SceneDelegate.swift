@@ -115,6 +115,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
+        LockedBoot.open(forAWindow: true)
+        coordinator?.reconcileRoot()
         AppActivityController.shared.setInFront(true)
         DeskHold.shared.cameForward()
         ProAccess.shared.refreshProWeek()

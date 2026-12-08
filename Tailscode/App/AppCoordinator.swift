@@ -23,6 +23,10 @@ final class AppCoordinator: NSObject {
     }
 
     func start() {
+        guard LockedBoot.isOpen else {
+            LockedBoot.whenOpen { [weak self] in self?.start() }
+            return
+        }
         #if DEBUG
             MidgarFrameWatch.shared.startIfRequested()
             FrameWalk.startIfRequested(in: window)
@@ -529,12 +533,7 @@ final class AppCoordinator: NSObject {
     @objc private func connectionsDidChange() {
         BridgeMoveDesk.shared.look(at: ConnectionController.shared.savedProfiles)
         guard !isEnteringDemo else { return }
-        guard ConnectionController.shared.hasConnection != showingMain else { return }
-        guard !isSettingUp, window.rootViewController?.presentedViewController == nil else {
-            needsRootSync = true
-            return
-        }
-        route(animated: true)
+        reconcileRoot()
     }
 
     /// The setup screen saves a server before it is done with it: Claude's sign-in and the
@@ -546,15 +545,16 @@ final class AppCoordinator: NSObject {
     }
 
     private var showingMain = false
-    private var needsRootSync = false
 
-    /// Deferred until Settings closes: swapping the root out from under a modal
-    /// tears the modal down mid-interaction, and removing your last server is
-    /// usually followed by adding another one.
-    private func syncRootIfNeeded() {
-        guard needsRootSync else { return }
-        needsRootSync = false
+    /// Brings the root back in line with what this copy has saved. A launch can meet that data
+    /// sealed and draw the welcome for a phone that never lost its servers, so the first moment
+    /// the truth can be read again is also the moment to look. The setup screen and a presented
+    /// modal keep the answer for when they close: swapping the root out from under one tears it
+    /// down mid-interaction, and removing your last server is usually followed by adding another.
+    func reconcileRoot() {
+        guard LockedBoot.isOpen else { return }
         guard ConnectionController.shared.hasConnection != showingMain else { return }
+        guard !isSettingUp, window.rootViewController?.presentedViewController == nil else { return }
         route(animated: true)
     }
 
@@ -936,7 +936,7 @@ final class AppCoordinator: NSObject {
         from presenter: UIViewController, page: SettingsViewController.Page? = nil
     ) {
         let settings = SettingsViewController()
-        settings.onFinish = { [weak self] in self?.syncRootIfNeeded() }
+        settings.onFinish = { [weak self] in self?.reconcileRoot() }
         let nav = SettingsNavigationController(rootViewController: settings)
         if let page, page != .root {
             nav.pushViewController(SettingsViewController(page: page), animated: false)
@@ -949,6 +949,6 @@ final class AppCoordinator: NSObject {
 
 extension AppCoordinator: UIAdaptivePresentationControllerDelegate {
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
-        syncRootIfNeeded()
+        reconcileRoot()
     }
 }
