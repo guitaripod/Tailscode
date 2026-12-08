@@ -22,6 +22,8 @@ struct FilterPanelReading: Equatable {
     let views: [SavedChatView]
     let preset: ChatRowPreset
     let calendar: Bool
+    let matched: Int
+    let candidates: Int
 }
 
 extension MainWindow {
@@ -178,14 +180,17 @@ extension MainWindow {
         let reading = currentFilterPanelReading()
         guard reading != drawnFilterPanel else { return }
         drawnFilterPanel = reading
-        let body = filterPanelBody(reading)
+        let shell = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        Gtk.addClass(shell, "filter-panel-body")
+        appendHead(to: shell, reading: reading)
         let scroller = gtk_scrolled_window_new()!
         gtk_scrolled_window_set_policy(op(scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC)
         gtk_scrolled_window_set_max_content_height(op(scroller), 620)
         gtk_scrolled_window_set_propagate_natural_height(op(scroller), 1)
         gtk_scrolled_window_set_propagate_natural_width(op(scroller), 1)
-        gtk_scrolled_window_set_child(op(scroller), body)
-        gtk_popover_set_child(ptr(filterPanel), scroller)
+        gtk_scrolled_window_set_child(op(scroller), filterPanelSections(reading))
+        gtk_box_append(ptr(shell), scroller)
+        gtk_popover_set_child(ptr(filterPanel), shell)
         FileHandle.standardOutput.write(Data("FILTERPANEL \(filterPanelSummary(reading))\n".utf8))
     }
 
@@ -196,20 +201,88 @@ extension MainWindow {
         return FilterPanelReading(
             lens: lens, counts: sidebarNarrowing.counts, places: ChatListPlaces.reading(sidebarListed, lens: lens),
             machines: knownProfiles.map(\.id), views: settings.sortedViews, preset: settings.preset,
-            calendar: calendarFocus != nil)
+            calendar: calendarFocus != nil, matched: sidebarNarrowing.matched,
+            candidates: sidebarNarrowing.candidates)
     }
 
-    /// The panel's column: the facets, the views, the places and the rows.
+    /// The panel's frame: what the filter keeps in one line, then the facets, runs, places, views
+    /// and the two settings that change how the list is read.
     func filterPanelBody(_ reading: FilterPanelReading) -> UnsafeMutablePointer<GtkWidget> {
         let body = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
         Gtk.addClass(body, "filter-panel-body")
-        appendArrangement(to: body, reading: reading)
-        appendFacets(to: body, reading: reading)
-        appendRuns(to: body, reading: reading)
-        appendViews(to: body, reading: reading)
-        appendPlaces(to: body, reading: reading)
-        appendFoot(to: body, reading: reading)
+        appendHead(to: body, reading: reading)
+        gtk_box_append(ptr(body), filterPanelSections(reading))
         return body
+    }
+
+    private func filterPanelSections(_ reading: FilterPanelReading) -> UnsafeMutablePointer<GtkWidget> {
+        let sections = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        Gtk.addClass(sections, "filter-sections")
+        appendFacets(to: sections, reading: reading, first: true)
+        appendRuns(to: sections, reading: reading)
+        appendPlaces(to: sections, reading: reading)
+        appendViews(to: sections, reading: reading)
+        appendFoot(to: sections, reading: reading)
+        return sections
+    }
+
+    /// What the panel says about the whole list before a facet is pressed: how many chats the
+    /// filter keeps out of the place's own, and the way back to all of them.
+    private func appendHead(to body: UnsafeMutablePointer<GtkWidget>, reading: FilterPanelReading) {
+        let head = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+        Gtk.addClass(head, "filter-head")
+        let words = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 1)
+        gtk_widget_set_hexpand(words, 1)
+        gtk_box_append(ptr(words), Gtk.label(Localized.text("Filter"), css: "filter-head-title", selectable: false))
+        let summary = Gtk.label(
+            reading.lens.filter.isActive
+                ? Localized.text(
+                    "%@ of %@", ChatListStatus.count(reading.matched),
+                    ChatCalendarWords.chats(reading.candidates))
+                : ChatCalendarWords.chats(reading.candidates),
+            css: "filter-summary", selectable: false)
+        gtk_box_append(ptr(words), summary)
+        gtk_box_append(ptr(head), words)
+        let clear = Gtk.button("✕", css: ["flat", "filter-head-clear"]) { [weak self] in
+            Gtk.onMain { [weak self] in self?.clearListFilter() }
+        }
+        gtk_widget_set_valign(clear, GTK_ALIGN_CENTER)
+        Tip.set(clear, ChatListStatus.clearTitle)
+        tailscode_set_accessible_label(clear, ChatListStatus.clearTitle)
+        gtk_widget_set_visible(clear, reading.lens.filter.isActive ? 1 : 0)
+        gtk_box_append(ptr(head), clear)
+        gtk_box_append(ptr(body), head)
+    }
+
+    /// A section of the panel: a rule above all but the first, a quiet heading, and the box its
+    /// rows are written into. The heading may carry one small action on its right.
+    private func panelSection(
+        _ title: String?, first: Bool = false, action: UnsafeMutablePointer<GtkWidget>? = nil,
+        in body: UnsafeMutablePointer<GtkWidget>
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        let section = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        Gtk.addClass(section, "filter-section")
+        if first { Gtk.addClass(section, "filter-section-first") }
+        if let title {
+            let heading = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+            Gtk.addClass(heading, "filter-section-head")
+            let label = Gtk.label(title, css: "filter-heading", selectable: false)
+            gtk_widget_set_hexpand(label, 1)
+            gtk_label_set_ellipsize(op(label), PANGO_ELLIPSIZE_END)
+            gtk_box_append(ptr(heading), label)
+            if let action { gtk_box_append(ptr(heading), action) }
+            gtk_box_append(ptr(section), heading)
+        }
+        gtk_box_append(ptr(body), section)
+        return section
+    }
+
+    private func panelAction(
+        _ title: String, press: @escaping @Sendable () -> Void
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        let button = Gtk.button(title, css: ["flat", "filter-heading-action"]) { Gtk.onMain { press() } }
+        gtk_widget_set_valign(button, GTK_ALIGN_CENTER)
+        return button
     }
 
     /// The panel in one line, for the harness: what is on, the counts and the views.
@@ -230,66 +303,82 @@ extension MainWindow {
         gtk_popover_popdown(ptr(filterPanel))
     }
 
-    private func panelHeading(_ words: String, in body: UnsafeMutablePointer<GtkWidget>) {
-        let heading = Gtk.label(words, css: "filter-heading", selectable: false)
-        gtk_label_set_xalign(op(heading), 0)
-        gtk_box_append(ptr(body), heading)
-    }
-
-    /// Needs you, Working and Unread as three chips, each with what it would show.
-    private func appendFacets(to body: UnsafeMutablePointer<GtkWidget>, reading: FilterPanelReading) {
-        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+    /// Needs you, Working and Unread as three chips, each with the state's own glyph, what it
+    /// would show and the key that reaches it.
+    private func appendFacets(
+        to body: UnsafeMutablePointer<GtkWidget>, reading: FilterPanelReading, first: Bool = false
+    ) {
+        let section = panelSection(nil, first: first, in: body)
+        let row = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
         Gtk.addClass(row, "filter-facets")
-        gtk_box_set_homogeneous(ptr(row), 1)
         let facets = reading.lens.filter
-        for bucket in ChatStateBucket.allCases {
-            let key = bucket == .needsYou ? "n" : "w"
+        let buckets = [
+            FacetChoice(
+                bucket: .needsYou, title: ChatStateBucket.needsYou.title, glyph: "⏸",
+                glyphCSS: "glyph-needs", count: reading.counts.count(.needsYou),
+                on: facets.states.contains(.needsYou), key: "n",
+                empty: Localized.text("No chats need you")),
+            FacetChoice(
+                bucket: .working, title: ChatStateBucket.working.title, glyph: "◐",
+                glyphCSS: "glyph-running", count: reading.counts.count(.working),
+                on: facets.states.contains(.working), key: "w",
+                empty: Localized.text("No chats are working")),
+            FacetChoice(
+                bucket: nil, title: Localized.text("Unread"), glyph: "●",
+                glyphCSS: "glyph-running", count: reading.counts.unread, on: facets.unreadOnly,
+                key: "u", empty: Localized.text("Everything is read")),
+        ]
+        for facet in buckets {
             gtk_box_append(
                 ptr(row),
                 facetChip(
-                    bucket.title, count: reading.counts.count(bucket), on: facets.states.contains(bucket), key: key
+                    facet.title, glyph: facet.glyph, glyphCSS: facet.glyphCSS, count: facet.count,
+                    on: facet.on, key: facet.key, empty: facet.empty
                 ) { [weak self] in
                     guard let self else { return }
-                    self.setLens(self.listLens.toggling(bucket))
+                    if let bucket = facet.bucket {
+                        self.setLens(self.listLens.toggling(bucket))
+                    } else {
+                        self.toggleUnreadFilter()
+                    }
                 })
         }
-        gtk_box_append(
-            ptr(row),
-            facetChip(
-                Localized.text("Unread"), count: reading.counts.unread, on: facets.unreadOnly, key: "u"
-            ) { [weak self] in self?.toggleUnreadFilter() })
-        gtk_box_append(ptr(body), row)
+        gtk_box_append(ptr(section), row)
     }
 
     /// The models the place's chats run on, the busiest first, and the efforts they run at, each
-    /// a chip with its count; nothing when no chat in the place says which.
+    /// a row with the company's own mark, its count and the way to reach it again.
     private func appendRuns(to body: UnsafeMutablePointer<GtkWidget>, reading: FilterPanelReading) {
         let facets = reading.lens.filter
         let models = reading.counts.modelChoices(keeping: facets, limit: 6)
         if !models.isEmpty {
-            panelHeading(Localized.text("Model"), in: body)
-            let chips = models.map { model in
-                facetChip(
-                    model, count: reading.counts.models[model] ?? 0, on: facets.models.contains(model), squeezes: true
-                ) {
-                    [weak self] in
+            let section = panelSection(Localized.text("Model"), in: body)
+            let stack = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
+            Gtk.addClass(stack, "filter-models")
+            for model in models {
+                let chip = modelChip(
+                    model, count: reading.counts.models[model] ?? 0, on: facets.models.contains(model)
+                ) { [weak self] in
                     guard let self else { return }
                     self.setLens(self.listLens.toggling(model: model))
                 }
+                gtk_box_append(ptr(stack), chip)
             }
-            appendChipRow(chips, perLine: 2, to: body)
+            gtk_box_append(ptr(section), stack)
         }
         let efforts = reading.counts.effortChoices(keeping: facets)
         if !efforts.isEmpty {
-            panelHeading(Localized.text("Effort"), in: body)
+            let section = panelSection(Localized.text("Effort"), in: body)
             let chips = efforts.map { effort in
-                facetChip(effort, count: reading.counts.efforts[effort] ?? 0, on: facets.efforts.contains(effort)) {
-                    [weak self] in
+                effortChip(
+                    effort, options: efforts, count: reading.counts.efforts[effort] ?? 0,
+                    on: facets.efforts.contains(effort)
+                ) { [weak self] in
                     guard let self else { return }
                     self.setLens(self.listLens.toggling(effort: effort))
                 }
             }
-            appendChipRow(chips, perLine: 3, to: body)
+            appendChipRow(chips, perLine: 2, to: section)
         }
     }
 
@@ -300,48 +389,182 @@ extension MainWindow {
         gtk_flow_box_set_max_children_per_line(op(row), perLine)
         gtk_flow_box_set_min_children_per_line(op(row), perLine)
         gtk_flow_box_set_homogeneous(op(row), 1)
+        gtk_flow_box_set_row_spacing(op(row), 4)
         gtk_widget_set_halign(row, GTK_ALIGN_FILL)
         Gtk.addClass(row, "filter-runs")
         gtk_box_append(ptr(body), row)
     }
 
     private func facetChip(
-        _ title: String, count: Int, on: Bool, key: String? = nil, squeezes: Bool = false,
+        _ title: String, glyph: String, glyphCSS: String, count: Int, on: Bool, key: String, empty: String,
         press: @escaping @Sendable () -> Void
     ) -> UnsafeMutablePointer<GtkWidget> {
         let chip = gtk_button_new()!
         Gtk.addClass(chip, "filter-facet")
         if on { Gtk.addClass(chip, "on") }
         if count == 0, !on { Gtk.addClass(chip, "empty") }
-        let words = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
-        gtk_widget_set_halign(words, GTK_ALIGN_CENTER)
-        let name = Gtk.label(title, selectable: false)
-        gtk_label_set_ellipsize(op(name), squeezes ? PANGO_ELLIPSIZE_MIDDLE : PANGO_ELLIPSIZE_NONE)
+        let words = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+        gtk_widget_set_halign(words, GTK_ALIGN_FILL)
+        let mark = Gtk.label(glyph, css: glyphCSS, selectable: false)
+        gtk_label_set_xalign(op(mark), 0.5)
+        gtk_widget_set_size_request(mark, 14, -1)
+        gtk_box_append(ptr(words), mark)
+        let name = Gtk.label(title, css: "filter-facet-name", selectable: false)
+        gtk_label_set_ellipsize(op(name), PANGO_ELLIPSIZE_END)
+        gtk_widget_set_hexpand(name, 1)
         gtk_box_append(ptr(words), name)
         let figure = Gtk.label(ChatListStatus.count(count), css: "filter-facet-count", selectable: false)
         gtk_label_set_ellipsize(op(figure), PANGO_ELLIPSIZE_NONE)
+        gtk_label_set_xalign(op(figure), 1)
         gtk_box_append(ptr(words), figure)
         gtk_button_set_child(ptr(chip), words)
-        Tip.set(chip, key.map { "\(title)  ·  \($0)" } ?? title)
-        tailscode_set_accessible_label(chip, "\(title), \(ChatListStatus.count(count))")
+        gtk_widget_set_hexpand(chip, 1)
+        gtk_widget_set_halign(chip, GTK_ALIGN_FILL)
+        Tip.set(
+            chip,
+            count == 0 && !on
+                ? "\(empty)  ·  \(key)"
+                : "\(title)  ·  \(ChatListStatus.count(count))  ·  \(key)")
+        tailscode_set_accessible_label(
+            chip, "\(title), \(ChatListStatus.count(count))\(on ? ", on" : ""), key \(key)")
         Gtk.connect(UnsafeMutableRawPointer(chip), "clicked") { Gtk.onMain { press() } }
         return chip
+    }
+
+    /// A model's row: the company's own mark where the name is one this app can place, a dot in
+    /// the family's hue where it cannot, the name and the chats that run on it.
+    private func modelChip(
+        _ model: String, count: Int, on: Bool, press: @escaping @Sendable () -> Void
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        let chip = gtk_button_new()!
+        Gtk.addClass(chip, "filter-token")
+        if on { Gtk.addClass(chip, "on") }
+        let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+        let mark = BrandMark.maker(id: model)
+        if let mark {
+            gtk_box_append(ptr(line), BrandMarkView.widget(mark, side: BrandMarkView.rowSide))
+        } else {
+            let dot = Gtk.label("●", css: "filter-model-dot", selectable: false)
+            Gtk.addClass(dot, ModelTint.identityClass(family: ModelTint.family(model), name: model))
+            gtk_label_set_xalign(op(dot), 0.5)
+            gtk_widget_set_size_request(dot, BrandMarkView.rowSide, -1)
+            gtk_box_append(ptr(line), dot)
+        }
+        let name = Gtk.label(model, css: "filter-token-name", selectable: false)
+        gtk_label_set_ellipsize(op(name), PANGO_ELLIPSIZE_END)
+        gtk_widget_set_hexpand(name, 1)
+        gtk_box_append(ptr(line), name)
+        let figure = Gtk.label(ChatListStatus.count(count), css: "filter-token-count", selectable: false)
+        gtk_label_set_xalign(op(figure), 1)
+        gtk_box_append(ptr(line), figure)
+        gtk_button_set_child(ptr(chip), line)
+        gtk_widget_set_hexpand(chip, 1)
+        gtk_widget_set_halign(chip, GTK_ALIGN_FILL)
+        Tip.set(chip, "\(model)  ·  \(ChatListStatus.count(count))")
+        tailscode_set_accessible_label(
+            chip, "\(model), \(ChatListStatus.count(count))\(on ? ", on" : "")")
+        Gtk.connect(UnsafeMutableRawPointer(chip), "clicked") { Gtk.onMain { press() } }
+        return chip
+    }
+
+    /// An effort row: the level in its own heat, the same bars the dial draws, and its count.
+    private func effortChip(
+        _ effort: String, options: [String], count: Int, on: Bool,
+        press: @escaping @Sendable () -> Void
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        let chip = gtk_button_new()!
+        Gtk.addClass(chip, "filter-token")
+        if on { Gtk.addClass(chip, "on") }
+        let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+        let power = ModelDial.isPower(effort)
+        let name: UnsafeMutablePointer<GtkWidget>
+        if power {
+            name = Gtk.markupLabel(ModelDialPopover.rainbowMarkup(effort), css: "filter-effort-name", wrap: false)
+            gtk_label_set_selectable(op(name), 0)
+        } else {
+            name = Gtk.label(effort, css: "filter-effort-name", selectable: false)
+            gtk_label_set_ellipsize(op(name), PANGO_ELLIPSIZE_END)
+        }
+        if let tint = ModelTint.effortClass(effort) { Gtk.addClass(name, tint) }
+        gtk_widget_set_hexpand(name, 1)
+        gtk_box_append(ptr(line), name)
+        let meter = ModelDialPopover.meter(
+            heat: ModelDial.heat(effort, options: options),
+            tint: ModelTint.effortClass(effort), rainbow: power, ember: ModelDial.isEmber(effort))
+        Gtk.addClass(meter, "filter-meter")
+        gtk_box_append(ptr(line), meter)
+        let figure = Gtk.label(ChatListStatus.count(count), css: "filter-token-count", selectable: false)
+        gtk_label_set_xalign(op(figure), 1)
+        gtk_box_append(ptr(line), figure)
+        gtk_button_set_child(ptr(chip), line)
+        gtk_widget_set_hexpand(chip, 1)
+        Tip.set(chip, "\(effort)  ·  \(ChatListStatus.count(count))")
+        tailscode_set_accessible_label(
+            chip, "\(effort), \(ChatListStatus.count(count))\(on ? ", on" : "")")
+        Gtk.connect(UnsafeMutableRawPointer(chip), "clicked") { Gtk.onMain { press() } }
+        return chip
+    }
+
+    /// One of the three state chips at the head of the panel: what it files, how it reads and
+    /// what it says when nothing is there.
+    private struct FacetChoice {
+        let bucket: ChatStateBucket?
+        let title: String
+        let glyph: String
+        let glyphCSS: String
+        let count: Int
+        let on: Bool
+        let key: String
+        let empty: String
+    }
+
+    /// The mark a choice's first column holds: a tick for a saved view, a radio for the place the
+    /// list is in, a warning where the choice cannot be taken, and a plus for saving one.
+    private enum ChoiceMark {
+        case check
+        case radio
+        case warn
+        case plus
+
+        func glyph(on: Bool, fallback: String) -> String {
+            switch self {
+            case .check: return on ? "✓" : fallback
+            case .radio: return on ? "●" : "○"
+            case .warn: return "⚠"
+            case .plus: return "+"
+            }
+        }
+
+        var css: String { "filter-choice-mark" }
+
+        var extraCSS: String? {
+            switch self {
+            case .warn: return "filter-choice-mark-warn"
+            case .check, .radio: return "filter-choice-mark-off"
+            case .plus: return nil
+            }
+        }
     }
 
     /// One choice of the panel: a mark column so every name starts on one line, the name, a dim
     /// second line, and a figure or key at the end.
     private func choice(
-        _ name: String, detail: String? = nil, trailing: String? = nil, trailingKey: Bool = false, on: Bool,
-        indent: Bool = false, enabled: Bool = true, press: @escaping @Sendable () -> Void
+        _ name: String, detail: String? = nil, trailing: String? = nil, trailingKey: Bool = false,
+        on: Bool, indent: Bool = false, enabled: Bool = true, glyph: String = "",
+        mark: ChoiceMark = .check, reason: Bool = false,
+        press: @escaping @Sendable () -> Void
     ) -> UnsafeMutablePointer<GtkWidget> {
         let item = gtk_button_new()!
         Gtk.addClass(item, "filter-choice")
         if on { Gtk.addClass(item, "on") }
         if indent { Gtk.addClass(item, "filter-project") }
         let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
-        let mark = Gtk.label(on ? "✓" : "", css: "filter-choice-mark", selectable: false)
-        gtk_label_set_xalign(op(mark), 0)
-        gtk_box_append(ptr(line), mark)
+        let markLabel = Gtk.label(
+            mark.glyph(on: on, fallback: glyph), css: mark.css, selectable: false)
+        if let extra = mark.extraCSS, !on { Gtk.addClass(markLabel, extra) }
+        gtk_label_set_xalign(op(markLabel), 0)
+        gtk_widget_set_size_request(markLabel, 16, -1)
+        gtk_box_append(ptr(line), markLabel)
         let words = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
         gtk_widget_set_hexpand(words, 1)
         let title = Gtk.label(name, css: "filter-choice-name", selectable: false)
@@ -349,7 +572,8 @@ extension MainWindow {
         gtk_label_set_ellipsize(op(title), PANGO_ELLIPSIZE_END)
         gtk_box_append(ptr(words), title)
         if let detail, !detail.isEmpty {
-            let second = Gtk.label(detail, css: "filter-choice-detail", selectable: false)
+            let second = Gtk.label(
+                detail, css: reason ? "filter-choice-reason" : "filter-choice-detail", selectable: false)
             gtk_label_set_xalign(op(second), 0)
             gtk_label_set_ellipsize(op(second), PANGO_ELLIPSIZE_END)
             gtk_label_set_max_width_chars(op(second), 40)
@@ -357,12 +581,17 @@ extension MainWindow {
         }
         gtk_box_append(ptr(line), words)
         if let trailing {
-            let end = Gtk.label(trailing, css: trailingKey ? "filter-choice-key" : "filter-choice-count", selectable: false)
+            let end = Gtk.label(
+                trailing, css: trailingKey ? "filter-choice-key" : "filter-choice-count", selectable: false)
+            gtk_label_set_xalign(op(end), 1)
             gtk_widget_set_valign(end, GTK_ALIGN_CENTER)
             gtk_box_append(ptr(line), end)
         }
         gtk_button_set_child(ptr(item), line)
         gtk_widget_set_sensitive(item, enabled ? 1 : 0)
+        let spoken = [name, detail, trailing].compactMap { $0 }.joined(separator: ", ")
+        tailscode_set_accessible_label(
+            item, enabled ? spoken : spoken + ", " + Localized.text("unavailable"))
         Gtk.connect(UnsafeMutableRawPointer(item), "clicked") { Gtk.onMain { press() } }
         return item
     }
@@ -373,34 +602,37 @@ extension MainWindow {
         let active = ChatListViews.active(reading.views, lens: reading.lens)
         let canSave = reading.lens.narrows && active == nil
         guard !reading.views.isEmpty || canSave else { return }
-        panelHeading(ChatListSettingsWords.viewsTitle, in: body)
+        let action: UnsafeMutablePointer<GtkWidget>? =
+            reading.views.isEmpty
+            ? nil
+            : panelAction(Localized.text("Manage Views…")) { [weak self] in
+                self?.closeFilterPanel()
+                self?.presentViewManager()
+            }
+        let section = panelSection(ChatListSettingsWords.viewsTitle, action: action, in: body)
         let profiles = Set(reading.machines)
         let projects = listedProjects()
         for (index, saved) in reading.views.enumerated() {
             let reason = saved.unavailable(profiles: profiles, projects: projects)
             let detail = ChatListViews.detail(saved, profiles: profiles, projects: projects, serverName: serverName)
+            let available = reason == nil
             gtk_box_append(
-                ptr(body),
+                ptr(section),
                 choice(
-                    saved.name, detail: detail, trailing: "\(index + 1)", trailingKey: true,
-                    on: saved.id == active?.id, enabled: reason == nil
+                    saved.name, detail: detail, trailing: available ? "\(index + 1)" : nil,
+                    trailingKey: true, on: saved.id == active?.id, enabled: available,
+                    glyph: available ? "▤" : "⚠", mark: available ? .check : .warn, reason: !available
                 ) { [weak self] in self?.pressView(saved) })
         }
         if canSave {
             let suggested = reading.lens.suggestedName(serverName: serverName)
             gtk_box_append(
-                ptr(body),
-                choice(Localized.text("Save View…"), detail: suggested, on: false) { [weak self] in
+                ptr(section),
+                choice(
+                    Localized.text("Save View…"), detail: suggested, on: false, glyph: "+", mark: .plus
+                ) { [weak self] in
                     self?.closeFilterPanel()
                     self?.askToSaveView()
-                })
-        }
-        if !reading.views.isEmpty {
-            gtk_box_append(
-                ptr(body),
-                choice(Localized.text("Manage Views…"), on: false) { [weak self] in
-                    self?.closeFilterPanel()
-                    self?.presentViewManager()
                 })
         }
     }
@@ -408,14 +640,14 @@ extension MainWindow {
     /// Every chat, each machine with the projects it was busiest in lately under it, each with
     /// the chats the filter would keep there.
     private func appendPlaces(to body: UnsafeMutablePointer<GtkWidget>, reading: FilterPanelReading) {
-        panelHeading(Localized.text("Where"), in: body)
+        let section = panelSection(Localized.text("Where"), in: body)
         let lens = reading.lens
         let places = reading.places
         gtk_box_append(
-            ptr(body),
+            ptr(section),
             choice(
                 ChatListScope.all.title(serverName: serverName), trailing: ChatListStatus.count(places.all),
-                on: lens.scope == .all
+                on: lens.scope == .all, glyph: "≡", mark: .radio
             ) { [weak self] in self?.setLens(lens.placed(.all)) })
         var machines = reading.machines
         for project in places.projects where !machines.contains(project.scope.profileID) {
@@ -424,71 +656,80 @@ extension MainWindow {
         for profileID in machines {
             let scope = ChatListScope.machine(profileID: profileID)
             gtk_box_append(
-                ptr(body),
+                ptr(section),
                 choice(
-                    serverName(profileID) ?? profileID, trailing: ChatListStatus.count(places.machines[profileID] ?? 0),
-                    on: lens.scope == scope
+                    serverName(profileID) ?? profileID,
+                    trailing: ChatListStatus.count(places.machines[profileID] ?? 0),
+                    on: lens.scope == scope, glyph: "▣", mark: .radio
                 ) { [weak self] in self?.setLens(lens.placed(scope)) })
             for project in places.projects where project.scope.profileID == profileID {
                 let place = ChatListScope.project(project.scope)
                 let on = lens.scope == place
                 gtk_box_append(
-                    ptr(body),
+                    ptr(section),
                     choice(
-                        project.scope.name, trailing: ChatListStatus.count(project.count), on: on, indent: true
+                        project.scope.name, trailing: ChatListStatus.count(project.count), on: on,
+                        indent: true, glyph: "▸", mark: .radio
                     ) { [weak self] in self?.setLens(lens.placed(on ? scope : place)) })
             }
         }
     }
 
-    /// How much a row says, and the way back to every chat.
-    /// The list filed by when or as a calendar, which closes the panel since the calendar takes
-    /// the place the panel narrows.
-    private func appendArrangement(to body: UnsafeMutablePointer<GtkWidget>, reading: FilterPanelReading) {
-        let arrangement = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
-        Gtk.addClass(arrangement, "linked")
-        Gtk.addClass(arrangement, "range-switch")
-        Gtk.addClass(arrangement, "filter-arrangement")
-        for (title, shows) in [(ChatCalendarWords.list, false), (ChatCalendarWords.calendar, true)] {
-            let button = Gtk.button(title) { [weak self] in
-                Gtk.onMain { [weak self] in
-                    self?.closeFilterPanel()
-                    self?.setCalendar(shows)
-                }
-            }
-            gtk_widget_set_hexpand(button, 1)
-            if shows == reading.calendar { Gtk.addClass(button, "on") }
-            gtk_box_append(ptr(arrangement), button)
-        }
-        gtk_box_append(ptr(body), arrangement)
+    /// The way the list is filed and how much a row says: the two settings that outlive a filter
+    /// and so sit below it rather than above it.
+    private func appendFoot(to body: UnsafeMutablePointer<GtkWidget>, reading: FilterPanelReading) {
+        let section = panelSection(nil, in: body)
+        let hint = Gtk.label(
+            Localized.text("n w u facets · 1–6 views · 0 every chat"), css: "filter-hint",
+            wrap: true, selectable: false)
+        gtk_box_append(ptr(section), hint)
+        gtk_box_append(
+            ptr(section),
+            panelSetting(
+                Localized.text("View"),
+                options: [
+                    (ChatCalendarWords.list, !reading.calendar, nil),
+                    (ChatCalendarWords.calendar, reading.calendar, nil),
+                ]
+            ) { [weak self] index in
+                self?.closeFilterPanel()
+                self?.setCalendar(index == 1)
+            })
+        gtk_box_append(
+            ptr(section),
+            panelSetting(
+                Localized.text("Rows"),
+                options: ChatRowPreset.allCases.map { ($0.title, $0 == reading.preset, $0.explanation) }
+            ) { index in
+                ChatListSettingsStore.update { $0.preset = ChatRowPreset.allCases[index] }
+            })
     }
 
-    private func appendFoot(to body: UnsafeMutablePointer<GtkWidget>, reading: FilterPanelReading) {
-        panelHeading(ChatListSettingsWords.rowsTitle, in: body)
-        let foot = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-        Gtk.addClass(foot, "filter-foot")
-        let presets = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
-        Gtk.addClass(presets, "linked")
-        Gtk.addClass(presets, "range-switch")
-        for preset in ChatRowPreset.allCases {
-            let button = Gtk.button(preset.title) {
-                Gtk.onMain { ChatListSettingsStore.update { $0.preset = preset } }
-            }
-            if preset == reading.preset { Gtk.addClass(button, "on") }
-            Tip.set(button, preset.explanation)
-            gtk_box_append(ptr(presets), button)
+    /// One labelled pair or triple of segmented buttons, held to a column so the two settings in
+    /// the foot line up with each other.
+    private func panelSetting(
+        _ title: String, options: [(String, Bool, String?)],
+        press: @escaping @Sendable (Int) -> Void
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+        Gtk.addClass(row, "filter-setting")
+        let label = Gtk.label(title, css: "filter-setting-label", selectable: false)
+        gtk_label_set_ellipsize(op(label), PANGO_ELLIPSIZE_END)
+        gtk_box_append(ptr(row), label)
+        let control = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+        Gtk.addClass(control, "linked")
+        Gtk.addClass(control, "range-switch")
+        Gtk.addClass(control, "filter-setting-control")
+        gtk_widget_set_hexpand(control, 1)
+        for (index, option) in options.enumerated() {
+            let button = Gtk.button(option.0) { Gtk.onMain { press(index) } }
+            if option.1 { Gtk.addClass(button, "on") }
+            if let tip = option.2 { Tip.set(button, tip) }
+            gtk_widget_set_hexpand(button, 1)
+            gtk_box_append(ptr(control), button)
         }
-        gtk_widget_set_hexpand(presets, 1)
-        gtk_widget_set_halign(presets, GTK_ALIGN_START)
-        gtk_box_append(ptr(foot), presets)
-        if reading.lens.narrows {
-            let clear = Gtk.button(ChatListScope.all.title(serverName: serverName), css: ["flat"]) { [weak self] in
-                Gtk.onMain { [weak self] in self?.setLens(.everything) }
-            }
-            Tip.set(clear, Localized.text("Show the chats of every machine"))
-            gtk_box_append(ptr(foot), clear)
-        }
-        gtk_box_append(ptr(body), foot)
+        gtk_box_append(ptr(row), control)
+        return row
     }
 
     /// n, w and u turn the facets on and off, 1 to 6 press a view, 0 shows every chat.

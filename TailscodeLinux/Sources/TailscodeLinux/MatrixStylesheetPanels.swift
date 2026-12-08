@@ -6,37 +6,98 @@ extension MatrixStylesheet {
     func panelRules() -> String {
         return """
         menubutton.filter-on > button { color: \(accent); background-color: alpha(\(accent), 0.12); }
-        .filter-panel { min-width: 320px; }
-        .filter-panel-body { padding: 6px; }
-        .filter-heading { color: \(textDim); \(t(.sectionLabel)) margin: 10px 8px 4px 8px; }
-        .filter-facets { margin: 2px 2px 4px 2px; }
-        .filter-facet {
-            padding: 6px 10px; border-radius: 999px; border: 1px solid \(rule);
-            background: none; box-shadow: none; \(t(.chip))
+        .filter-panel { min-width: 380px; }
+        .filter-panel-body { padding: 0; }
+        .filter-head {
+            padding: 10px 12px 8px 12px;
+            border-bottom: 1px solid alpha(\(rule), 0.9);
+            background-color: alpha(\(canvasRaised), 0.6);
         }
-        .filter-facet:hover { border-color: alpha(\(accent), 0.55); }
+        .filter-head-title { color: \(text); \(t(.rowTitleStrong)) }
+        .filter-summary { color: \(textDim); \(t(.rowStamp)) }
+        .filter-head-clear {
+            min-width: 26px; min-height: 26px; padding: 0; border-radius: 7px;
+            color: \(textDim); background: none; border: none; box-shadow: none;
+        }
+        .filter-head-clear:hover { color: \(accent); background-color: alpha(\(accent), 0.10); }
+        .filter-sections { padding: 4px 10px 10px 10px; }
+        .filter-section {
+            margin-top: 10px; padding-top: 10px;
+            border-top: 1px solid alpha(\(rule), 0.9);
+        }
+        .filter-section-first { margin-top: 0; padding-top: 10px; border-top: none; }
+        .filter-section-head { margin-bottom: 6px; }
+        .filter-heading { color: \(textDim); \(t(.sectionLabel)) opacity: 0.9; }
+        .filter-heading-action {
+            color: \(textDim); \(t(.badge)) padding: 0 2px; min-height: 0;
+            background: none; border: none; box-shadow: none;
+        }
+        .filter-heading-action:hover { color: \(accent); }
+        .filter-facets { margin: 0; }
+        .filter-facet {
+            padding: 0 10px; min-height: 34px; border-radius: 8px;
+            border: 1px solid \(rule); background: none; box-shadow: none; \(t(.rowTitle))
+        }
+        .filter-facet:hover { background-color: alpha(\(text), 0.04); border-color: alpha(\(accent), 0.5); }
         .filter-facet.on { color: \(accent); border-color: \(accent); background-color: alpha(\(accent), 0.14); }
-        .filter-facet-count { color: \(textDim); \(t(.rowMeta)) margin-left: 6px; }
-        .filter-facet.on .filter-facet-count { color: \(accent); }
-        .filter-choice { padding: 2px 8px; min-height: 26px; border-radius: 8px; background: none; border: none; box-shadow: none; }
+        .filter-facet-name { color: \(text); \(t(.rowTitle)) }
+        .filter-facet.on .filter-facet-name { color: \(accent); font-weight: 600; }
+        .filter-facet-count {
+            color: \(textDim); \(t(.rowStamp)) min-width: 22px; margin-left: 6px;
+        }
+        .filter-facet.on .filter-facet-count { color: alpha(\(accent), 0.85); }
+        .filter-facet.empty { opacity: 0.5; }
+        .filter-facet.empty:hover { opacity: 0.75; }
+        .filter-runs { margin: 0; }
+        .filter-runs flowboxchild { padding: 0; }
+        .filter-models { margin: 0; }
+        .filter-token {
+            padding: 0 8px 0 6px; min-height: 30px; border-radius: 7px;
+            border: 1px solid \(rule); background: none; box-shadow: none; \(t(.rowTitle))
+        }
+        .filter-token:hover { background-color: alpha(\(text), 0.04); border-color: alpha(\(accent), 0.5); }
+        .filter-token.on { background-color: alpha(\(accent), 0.12); border-color: alpha(\(accent), 0.8); }
+        .filter-token-name { color: \(text); \(t(.rowTitle)) }
+        .filter-token.on .filter-token-name { color: \(accent); font-weight: 600; }
+        .filter-token-count {
+            color: \(textDim); \(t(.rowStamp)) min-width: 38px; margin-left: 6px;
+        }
+        .filter-token.on .filter-token-count { color: alpha(\(accent), 0.85); }
+        .filter-model-dot { min-width: 16px; \(t(.rowTitle)) }
+        .filter-effort-name { \(t(.rowTitle)) font-weight: 600; }
+        .filter-meter { margin-left: 6px; }
+        .filter-meter .dial-bar { min-width: 2px; border-radius: 1px; }
+        .filter-meter .dial-bar-0 { min-height: 3px; }
+        .filter-meter .dial-bar-1 { min-height: 5px; }
+        .filter-meter .dial-bar-2 { min-height: 7px; }
+        .filter-meter .dial-bar-3 { min-height: 9px; }
+        .filter-meter .dial-bar-4 { min-height: 11px; }
+        .filter-choice {
+            padding: 0 8px; min-height: 30px; border-radius: 7px;
+            background: none; border: none; box-shadow: none;
+        }
         .filter-choice:hover { background-color: alpha(\(text), 0.06); }
         .filter-choice.on { background-color: alpha(\(accent), 0.12); }
+        .filter-choice:disabled { opacity: 1; }
         .filter-choice-mark { color: \(accent); min-width: 16px; \(t(.rowTitle)) }
+        .filter-choice-mark-off { color: \(textDim); opacity: 0.7; }
+        .filter-choice-mark-warn { color: \(warn); }
         .filter-choice-name { color: \(text); \(t(.rowTitle)) }
         .filter-choice.on .filter-choice-name { color: \(accent); font-weight: 600; }
-        .filter-choice-detail { color: \(textDim); \(t(.rowMeta)) }
-        .filter-choice-count { color: \(textDim); \(t(.rowStamp)) }
-        .filter-choice-key { color: \(textDim); \(t(.badge)) opacity: 0.7; }
-        .filter-project { padding-left: 24px; min-height: 22px; }
+        .filter-choice:disabled .filter-choice-name { color: \(textDim); }
+        .filter-choice-detail { color: \(textDim); opacity: 0.75; \(t(.rowDetail)) }
+        .filter-choice-reason { color: \(warn); opacity: 0.9; \(t(.rowDetail)) }
+        .filter-choice-count { color: \(textDim); \(t(.rowStamp)) min-width: 32px; }
+        .filter-choice-key { color: \(textDim); \(t(.badge)) min-width: 22px; opacity: 0.7; }
+        .filter-project { padding-left: 26px; }
         .filter-project .filter-choice-name { color: \(textDim); }
         .filter-project.on .filter-choice-name { color: \(accent); }
-        .filter-facet.empty { opacity: 0.55; }
-        .filter-foot { margin: 8px 4px 2px 4px; }
-        .filter-arrangement { margin: 2px 4px 6px 4px; }
-        .filter-runs { margin: 0 4px 4px 4px; }
-        .filter-runs flowboxchild { padding: 0; }
-        .filter-runs .filter-facet { padding: 1px 8px; min-height: 24px; font-size: 0.92em; }
-        .filter-arrangement button.on, .filter-foot .range-switch button.on { color: \(accent); background-color: alpha(\(accent), 0.14); }
+        .filter-setting { margin-top: 6px; }
+        .filter-setting-label { min-width: 52px; color: \(textDim); \(t(.rowTitle)) }
+        .filter-setting-control { min-width: 200px; }
+        .filter-setting button { min-height: 28px; }
+        .filter-setting button.on { color: \(accent); background-color: alpha(\(accent), 0.14); }
+        .filter-hint { color: \(textDim); opacity: 0.7; \(t(.hint)) margin: 2px 0 8px 0; }
         .watch-followed { color: \(special); \(t(.panelDetail)) }
         .watch-step { color: \(accent); \(t(.statusLine)) font-weight: 700; }
         .watch-code { color: \(accent); \(t(.pairingCode)) }

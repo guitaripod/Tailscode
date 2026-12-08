@@ -106,7 +106,8 @@ enum MatrixTheme {
             }
         }
         for pair in pairs {
-            lines.append(".dial-dot.\(pair.cls), .dial-row-dot.\(pair.cls) { color: \(pair.hex); }")
+            lines.append(
+                ".dial-dot.\(pair.cls), .dial-row-dot.\(pair.cls), .filter-model-dot.\(pair.cls) { color: \(pair.hex); }")
         }
         return lines.joined(separator: "\n        ")
     }
@@ -125,6 +126,7 @@ enum MatrixTheme {
                 ".dial-bar-lit.dial-bar-ember.effort-\(tier) { background-color: transparent; "
                     + "border: 1px solid alpha(\(hex), 0.9); box-shadow: none; }")
             lines.append(".dial-rung.effort-\(tier) .dial-rung-title { color: \(hex); }")
+            lines.append(".filter-effort-name.effort-\(tier) { color: \(hex); }")
             lines.append(
                 ".dial-pop button.dial-rung.effort-\(tier).dial-rung-current { "
                     + "background-color: alpha(\(hex), 0.14); border-color: alpha(\(hex), 0.55); }")
