@@ -120,7 +120,7 @@ extension QuickAskWindow {
                 guard let self else { return }
                 if failure == nil {
                     QuickAskDefaults.record(profileID: server.id)
-                    Self.sent(text, on: server.id, settling: onOffer)
+                    Self.sent(words, on: server.id, settling: onOffer)
                     AppLog.write(.ui, "ASK sent server=\(server.name)")
                 }
                 guard self.isServing(visit) else { return }
@@ -157,14 +157,16 @@ extension QuickAskWindow {
     /// What a question that went out leaves behind, whether or not the window is still up for it,
     /// since it may have been put away while the machine was minting: what was copied is set
     /// aside, and the words stop being a draft unless something new was written over them since.
-    static func sent(_ text: String, on profileID: String, settling offer: String?) {
+    /// It is given the words as typed, never the wrapped wire text, because that is what the
+    /// draft holds.
+    static func sent(_ words: String, on profileID: String, settling offer: String?) {
         if let offer { QuickAskClipboardMemory.settle(offer) }
         let scope = DraftScope.quickAsk(profileID: profileID)
         let filed = DraftStore.text(for: scope).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard filed == text else { return }
+        guard filed == words else { return }
         DraftStore.clear(scope)
         guard let open, open.targetServer.id == profileID,
-            open.editor.text.trimmingCharacters(in: .whitespacesAndNewlines) == text
+            open.editor.text.trimmingCharacters(in: .whitespacesAndNewlines) == words
         else { return }
         open.write("")
     }

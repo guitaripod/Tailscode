@@ -135,6 +135,20 @@ extension SelfTest {
         try expect(waiting.count == 1 && waiting[0].repeats == .daily, "a question put off is kept with its repeat")
         try expect(waiting[0].profileID == "arch" && waiting[0].model != nil, "and with the aim showing")
         try expect(ask.editor.text.isEmpty, "and leaves the box empty")
+
+        let profileID = ask.targetServer.id
+        let keptEffort = QuickAskDefaults.effort(forProfileID: profileID)
+        QuickAskDefaults.recordEffort(Ultracode.effortLevel, forProfileID: profileID)
+        defer { QuickAskDefaults.recordEffort(keptEffort, forProfileID: profileID) }
+        ask.write("Which machine answers this?")
+        ask.submit()
+        pump(0.5)
+        try expect(
+            DraftStore.text(for: .quickAsk(profileID: profileID)).isEmpty,
+            "a send at ultracode leaves no draft")
+        try expect(
+            QuickAskWindow.standby?.editor.text.isEmpty == true,
+            "and the box is empty for the next summon")
         return claims
     }
 }
