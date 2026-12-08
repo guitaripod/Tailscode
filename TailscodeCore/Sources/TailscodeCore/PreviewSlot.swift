@@ -84,19 +84,43 @@ public struct PreviewChecklistRow: Sendable, Equatable, Identifiable {
 }
 
 /// What a keystroke means inside a preview pane. Narrow on purpose: the picture takes no keys, so
-/// only these plain letters are claimed, and only while the pane is focused.
+/// only these plain chords are claimed, and only while the pane is focused. The digits, brackets
+/// and question mark fold a live iPhone Duo; the letters change the picture.
 public enum PreviewCommand: Sendable, Equatable {
     case toggleAppearance
     case rebuild
     case copyPicture
+    /// A pose in degrees: 1, 2 and 3 mean 0, 130 and 180.
+    case pose(Double)
+    /// A step from the angle in hand: the left and right brackets move ten degrees either way.
+    case stepPose(Double)
+    /// The fold's shortcuts, in a note over the picture.
+    case poseHelp
 
     public static func command(for chord: KeyChord) -> PreviewCommand? {
-        guard !chord.control, !chord.alt, let character = Keymap.scalar(chord.keyval) else { return nil }
+        guard !chord.control, !chord.alt, !chord.shift,
+            let character = Keymap.scalar(chord.keyval)
+        else { return nil }
         switch character {
         case "a": return .toggleAppearance
         case "r": return .rebuild
         case "y": return .copyPicture
+        case "1": return .pose(0)
+        case "2": return .pose(130)
+        case "3": return .pose(180)
+        case "[": return .stepPose(-10)
+        case "]": return .stepPose(10)
+        case "?": return .poseHelp
         default: return nil
+        }
+    }
+
+    /// Whether the command folds an iPhone Duo rather than changing the picture, which a client
+    /// with no fold control leaves to the window.
+    public var foldsDuo: Bool {
+        switch self {
+        case .pose, .stepPose, .poseHelp: return true
+        case .toggleAppearance, .rebuild, .copyPicture: return false
         }
     }
 }

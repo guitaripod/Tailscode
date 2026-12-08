@@ -120,6 +120,35 @@ import Testing
         #expect(slot.nextAppearance == "light")
     }
 
+    @Test func foldChordsAreThePoseDigitsBracketsAndHelp() {
+        func command(_ character: Character, _ state: UInt32 = 0) -> PreviewCommand? {
+            let keyval = character.unicodeScalars.first?.value ?? 0
+            return KeyChord.canonical(keyval: keyval, state: state)
+                .flatMap(PreviewCommand.command(for:))
+        }
+        #expect(command("1") == .pose(0))
+        #expect(command("2") == .pose(130))
+        #expect(command("3") == .pose(180))
+        #expect(command("[") == .stepPose(-10))
+        #expect(command("]") == .stepPose(10))
+        #expect(command("?") == .poseHelp)
+        #expect(command("?", KeyChord.shiftMask) == .poseHelp, "the question mark is typed with shift")
+        #expect(command("a") == .toggleAppearance)
+        #expect(command("r") == .rebuild)
+        #expect(command("y") == .copyPicture)
+        #expect(command("4") == nil)
+        #expect(command("z") == nil)
+        #expect(command("a", KeyChord.shiftMask) == nil, "a shifted letter is not a command")
+        for character in ["1", "2", "3", "[", "]", "?", "a", "r", "y"] as [Character] {
+            #expect(command(character, KeyChord.controlMask) == nil, "control-\(character) belongs to the window")
+            #expect(command(character, KeyChord.altMask) == nil, "alt-\(character) belongs to the window")
+        }
+        #expect(PreviewCommand.pose(0).foldsDuo)
+        #expect(PreviewCommand.stepPose(10).foldsDuo)
+        #expect(PreviewCommand.poseHelp.foldsDuo)
+        #expect(!PreviewCommand.toggleAppearance.foldsDuo)
+    }
+
     @Test func theRunnerChoosesAnIPhoneAndPrefersTheProModel() {
         func status(_ names: [String]) -> PreviewStatus {
             PreviewStatus(

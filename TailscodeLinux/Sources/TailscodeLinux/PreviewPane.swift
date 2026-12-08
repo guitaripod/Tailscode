@@ -81,11 +81,15 @@ final class PreviewPane: @unchecked Sendable {
     let crease = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
     let poseScale = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 180, 15)!
     let poseRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+    let poseAngleLabel = Gtk.label("", css: "dim", selectable: false)
     let touchGroup = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
     let deviceGroup = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
     let extraGroup = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
     var rotateStep = 0
     var poseAngle = 180.0
+    var foldStart: Double?
+    var foldHeight = 1.0
+    lazy var hinge = PreviewHingeStream { [weak self] angle in self?.runner?.setHinge(angle) }
     let touchNote = Gtk.label("", css: "preview-chip", selectable: false)
     let touchLayer = PreviewTouchLayer()
     var touchOn = PreviewTouchPreference.isOn()
@@ -235,6 +239,16 @@ final class PreviewPane: @unchecked Sendable {
             }
         }
         gtk_overlay_add_overlay(op(overlay), touchLayer.widget)
+        Gtk.onShiftDrag(
+            overlay,
+            begin: { [weak self] _, _ in
+                guard let self else { return false }
+                let height = Double(max(gtk_widget_get_height(self.picture), 1))
+                return self.beginFoldDrag(height: height)
+            },
+            update: { [weak self] _, translation in self?.updateFoldDrag(translation) },
+            end: { [weak self] _, translation in self?.endFoldDrag(translation) },
+            cancel: { [weak self] in _ = self?.cancelFoldDrag() })
         gtk_widget_set_size_request(crease, 1, -1)
         gtk_widget_set_halign(crease, GTK_ALIGN_CENTER)
         gtk_widget_set_valign(crease, GTK_ALIGN_FILL)
@@ -245,6 +259,10 @@ final class PreviewPane: @unchecked Sendable {
         gtk_widget_set_halign(touchNote, GTK_ALIGN_CENTER)
         gtk_widget_set_valign(touchNote, GTK_ALIGN_START)
         gtk_widget_set_margin_top(touchNote, 48)
+        gtk_widget_set_margin_start(touchNote, 12)
+        gtk_widget_set_margin_end(touchNote, 12)
+        gtk_label_set_wrap(op(touchNote), 1)
+        gtk_label_set_justify(op(touchNote), GTK_JUSTIFY_CENTER)
         gtk_widget_set_visible(touchNote, 0)
         gtk_overlay_add_overlay(op(overlay), touchNote)
 
@@ -306,13 +324,17 @@ final class PreviewPane: @unchecked Sendable {
         gtk_widget_set_size_request(poseScale, 180, -1)
         gtk_range_set_value(UnsafeMutablePointer<GtkRange>(op(poseScale)), 180)
         Gtk.addClass(poseScale, "preview-fold")
+        gtk_widget_set_size_request(poseAngleLabel, 80, -1)
+        gtk_label_set_xalign(op(poseAngleLabel), 0)
         let foldLabel = Gtk.label(Localized.text("Fold"), css: "dim", selectable: false)
         gtk_box_append(ptr(poseRow), foldLabel)
+        gtk_box_append(ptr(poseRow), poseAngleLabel)
         gtk_box_append(ptr(poseRow), poseScale)
         gtk_widget_set_halign(poseRow, GTK_ALIGN_CENTER)
         Gtk.margins(poseRow, top: 0, bottom: 10, leading: 12, trailing: 12)
         gtk_widget_set_visible(poseRow, 0)
         gtk_box_append(ptr(stage), poseRow)
+        paintPose()
         let lenses = PreviewLenses(look: look, stageChips: chips, context: context, inspect: inspecting)
         self.lenses = lenses
         lenses.onLensChanged = { [weak self] in self?.refreshTouch() }
@@ -588,6 +610,7 @@ final class PreviewPane: @unchecked Sendable {
         case .toggleAppearance: choose(appearance: slot.nextAppearance)
         case .rebuild: rebuild()
         case .copyPicture: copyPicture()
+        case .pose, .stepPose, .poseHelp: handleFold(command)
         }
     }
 
@@ -767,6 +790,8 @@ final class PreviewPane: @unchecked Sendable {
     private func endRun() {
         pictureGeneration += 1
         decoding = false
+        hinge.cancel()
+        foldStart = nil
         lifetime.cancelAll()
         letGoOfTouch()
         touchLayer.setSink(nil)
@@ -778,6 +803,8 @@ final class PreviewPane: @unchecked Sendable {
     func park() {
         guard !isParked else { return }
         isParked = true
+        hinge.cancel()
+        foldStart = nil
         lifetime.cancelAll()
         letGoOfTouch()
         lenses.suspend()
@@ -798,6 +825,8 @@ final class PreviewPane: @unchecked Sendable {
         isShutDown = true
         pictureGeneration += 1
         decoding = false
+        hinge.cancel()
+        foldStart = nil
         probeTask?.cancel()
         probeTask = nil
         lifetime.cancelAll()

@@ -88,6 +88,16 @@ void tailscode_on_press_drag(
     GtkWidget *widget, void (*begin)(double x, double y, void *), void (*update)(double dx, double dy, void *),
     void (*end)(double dx, double dy, void *), void (*cancel)(void *), void *data);
 
+/// A primary drag on `widget` that only begins with Shift: `begin` is told where the press landed
+/// and answers whether the drag is the pane's. Shift is read from the event that crossed the drag
+/// threshold; a drag without it, or one `begin` turns down, is denied in the capture phase, so the
+/// touch layer under the pointer keeps every plain drag. `update` and `end` carry how far the
+/// pointer has travelled since it went down; `cancel` says the sequence was taken away.
+void tailscode_on_shift_drag(
+    GtkWidget *widget, gboolean (*begin)(double x, double y, void *),
+    void (*update)(double dx, double dy, void *), void (*end)(double dx, double dy, void *),
+    void (*cancel)(void *), void *data);
+
 void tailscode_connect_key(
     GtkWidget *widget, gboolean (*handler)(guint keyval, guint state, void *), void *data);
 

@@ -185,9 +185,9 @@ extension TranscriptViewController {
     /// A preview pane claims only plain letters, and only while the person is not typing into one
     /// of its fields: the picture takes no keys, so everything else belongs to the window.
     func handlePreviewChord(_ chord: KeyChord) -> Bool {
-        guard let preview, !preview.isAsking, let command = PreviewCommand.command(for: chord) else {
-            return false
-        }
+        guard let preview, !preview.isAsking, let command = PreviewCommand.command(for: chord),
+            !command.foldsDuo
+        else { return false }
         preview.handle(command)
         return true
     }

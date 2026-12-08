@@ -82,6 +82,89 @@ extension SelfTest {
         asking.shutdown()
         checks += try checkPreviewLenses()
         checks += try checkPreviewTouch()
+        checks += try checkPreviewFold()
+        return checks
+    }
+
+    /// The Duo's fold from the pane's side: its angle label, the pose digits, the bracket steps,
+    /// the drag's mapping, snapping and cancel, and the stream that keeps a drag to thirty angles
+    /// a second while always sending where it stopped.
+    static func checkPreviewFold() throws -> Int {
+        var checks = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            guard condition else { throw SelfTestFailure("preview: fold: \(label)") }
+            checks += 1
+        }
+        func near(_ value: Double, _ expected: Double) -> Bool { abs(value - expected) < 0.01 }
+
+        var duoState = try fixture("live")
+        duoState.acceptsTouch = true
+        duoState.session = SessionInfo(
+            id: "duo", state: .live, step: nil,
+            device: DeviceInfo(
+                udid: "DUO", name: "iPhone Duo", deviceType: "iPhone Duo", runtime: "iOS 27.0"),
+            app: AppInfo(name: "PhotoNotes", bundleID: "com.example.PhotoNotes"),
+            project: ProjectRef(path: PreviewFixtures.project), lastBuild: nil,
+            frame: FrameInfo(width: 12, height: 26), startedAt: Date(), restarts: 0)
+        let target = PreviewTarget(host: "mac.local", project: PreviewFixtures.project)
+        let duo = PreviewPane(target: target, runs: false)
+        duo.applyForTest(duoState, jpeg: PreviewFixtures.tinyJPEG)
+        try expect(duo.canFold && gtk_widget_get_visible(duo.poseRow) != 0, "a live Duo grows its fold row")
+        try expect(gtk_widget_get_visible(duo.crease) != 0, "and keeps its crease")
+        try expect(duo.poseText == "180 degrees", "the fold starts open: \(duo.poseText)")
+
+        try expect(duo.handleFold(.pose(130)), "a pose command folds the Duo")
+        try expect(near(duo.poseAngle, 130) && duo.poseText == "130 degrees", "the label reads the pose")
+        try expect(
+            near(gtk_range_get_value(UnsafeMutablePointer<GtkRange>(op(duo.poseScale))), 130),
+            "and the slider follows it")
+        try expect(duo.handleFold(.stepPose(-10)) && near(duo.poseAngle, 120), "a bracket steps down")
+        try expect(duo.handleFold(.stepPose(10)) && near(duo.poseAngle, 130), "and up")
+        try expect(duo.handleFold(.stepPose(100)) && near(duo.poseAngle, 180), "a step clamps open")
+        try expect(
+            duo.handleFold(.poseHelp) && duo.touchNoteText?.contains("Shift") == true,
+            "the question mark explains the fold: \(duo.touchNoteText ?? "no note")")
+        try expect(!duo.handleFold(.toggleAppearance), "the other commands are not fold commands")
+
+        try expect(duo.beginFoldDrag(height: 100), "a drag starts from the angle in hand")
+        duo.updateFoldDrag(50)
+        try expect(near(duo.poseAngle, 180) && duo.poseText == "180 degrees", "dragging down opens")
+        try expect(duo.beginFoldDrag(height: 100) == false, "a second drag does not start over it")
+        try expect(duo.cancelFoldDrag() && near(duo.poseAngle, 180), "a cancel keeps the angle it had")
+
+        try expect(duo.handleFold(.pose(100)) && near(duo.poseAngle, 100), "a pose before a drag")
+        try expect(duo.beginFoldDrag(height: 100), "a drag from a hundred")
+        duo.endFoldDrag(0)
+        try expect(near(duo.poseAngle, 90), "a release within twenty degrees lands on halfway")
+        try expect(duo.beginFoldDrag(height: 100), "a drag from halfway")
+        duo.endFoldDrag(20)
+        try expect(near(duo.poseAngle, 126), "a release away from every pose keeps its angle")
+
+        try expect(duo.beginFoldDrag(height: 100), "a drag to escape from")
+        duo.updateFoldDrag(50)
+        try expect(duo.cancelFoldDrag() && near(duo.poseAngle, 126), "Escape puts the starting angle back")
+
+        try expect(PreviewFold.snapped(84) == 90 && PreviewFold.snapped(18) == 0, "releases snap to a pose")
+        try expect(PreviewFold.snapped(69) == 69, "and leave an angle between poses alone")
+
+        let sink = PoseSink()
+        let stream = PreviewHingeStream(send: { sink.note($0) }, schedule: { _, _ in })
+        let moment = Date()
+        stream.offer(10, at: moment)
+        stream.offer(20, at: moment.addingTimeInterval(0.01))
+        stream.offer(30, at: moment.addingTimeInterval(0.02))
+        stream.finish(40, at: moment.addingTimeInterval(0.03))
+        try expect(sink.angles == [10, 40], "a stream coalesces and always sends its last: \(sink.angles)")
+
+        var phoneState = try fixture("live")
+        phoneState.acceptsTouch = true
+        let phone = PreviewPane(target: target, runs: false)
+        phone.applyForTest(phoneState, jpeg: PreviewFixtures.tinyJPEG)
+        try expect(!phone.canFold, "a phone does not fold")
+        try expect(!phone.handleFold(.pose(0)), "and its digits stay lenses")
+        try expect(!phone.beginFoldDrag(height: 100), "and its drags stay touches")
+        duo.shutdown()
+        phone.shutdown()
         return checks
     }
 
@@ -413,6 +496,24 @@ extension SelfTest {
             throw SelfTestFailure("preview: no fixture named \(name)")
         }
         return state
+    }
+}
+
+/// The fold angles a stream sent, collected from whichever thread asked.
+private final class PoseSink: @unchecked Sendable {
+    private let lock = NSLock()
+    private var seen: [Double] = []
+
+    func note(_ angle: Double) {
+        lock.lock()
+        seen.append(angle)
+        lock.unlock()
+    }
+
+    var angles: [Double] {
+        lock.lock()
+        defer { lock.unlock() }
+        return seen
     }
 }
 

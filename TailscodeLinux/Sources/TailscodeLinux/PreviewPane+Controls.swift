@@ -15,9 +15,8 @@ extension PreviewPane {
         lenses?.setTouchChips(shown: surface.showsChips)
         gtk_widget_set_visible(deviceGroup, surface.showsChips ? 1 : 0)
         gtk_widget_set_visible(extraGroup, surface.showsChips ? 1 : 0)
-        let isDuo = slot.state.session?.device.deviceType.localizedCaseInsensitiveContains("duo") == true
-        gtk_widget_set_visible(poseRow, surface.showsChips && isDuo ? 1 : 0)
-        gtk_widget_set_visible(crease, isDuo && slot.state.phase == .live ? 1 : 0)
+        gtk_widget_set_visible(poseRow, surface.showsChips && isDuoSession ? 1 : 0)
+        gtk_widget_set_visible(crease, canFold ? 1 : 0)
         for chip in [
             homeChip, lockChip, rotateChip, switcherChip, volumeUpChip, volumeDownChip, siriChip, sideChip,
             poseChip,
@@ -62,19 +61,107 @@ extension PreviewPane {
         Task { try? await runner.sendTouch(.button(button)) }
     }
 
+    /// Whether the session on screen is a Duo: the pane grows a crease, a fold row and the
+    /// gestures that move them only for that device.
+    var isDuoSession: Bool {
+        slot.state.session?.device.deviceType.localizedCaseInsensitiveContains("duo") == true
+    }
+
+    /// Whether the Duo is live enough to fold. A pose typed over a checklist or a reconnecting
+    /// session is left to the window, as is every fold chord on a phone that does not fold.
+    var canFold: Bool {
+        !slot.isAsking && slot.state.phase == .live && isDuoSession
+    }
+
     func nextPose() {
-        guard touchSurface.homeEnabled, let runner else { return }
-        poseAngle = poseAngle >= 180 ? 90 : (poseAngle > 0 ? 0 : 180)
-        gtk_range_set_value(UnsafeMutablePointer<GtkRange>(op(poseScale)), poseAngle)
-        runner.setHinge(poseAngle)
+        guard touchSurface.homeEnabled else { return }
+        let next: Double = poseAngle >= 180 ? 90 : (poseAngle > 0 ? 0 : 180)
+        fold(to: next, sent: true)
     }
 
     func poseChanged() {
-        guard touchSurface.homeEnabled, let runner else { return }
         let angle = gtk_range_get_value(UnsafeMutablePointer<GtkRange>(op(poseScale)))
         guard abs(angle - poseAngle) >= 0.5 else { return }
         poseAngle = angle
-        runner.setHinge(angle)
+        paintPose()
+        guard touchSurface.homeEnabled else { return }
+        hinge.offer(angle)
+    }
+
+    /// A fold chord from the keyboard, handled only on a live Duo. False for every other command
+    /// and for every other pane, so a digit keeps the lens it means elsewhere.
+    @discardableResult
+    func handleFold(_ command: PreviewCommand) -> Bool {
+        guard canFold else { return false }
+        switch command {
+        case .pose(let angle):
+            fold(to: angle, sent: true)
+            return true
+        case .stepPose(let degrees):
+            fold(to: poseAngle + degrees, sent: true)
+            return true
+        case .poseHelp:
+            showTouchNote(PreviewFold.help)
+            return true
+        case .toggleAppearance, .rebuild, .copyPicture:
+            return false
+        }
+    }
+
+    /// A Shift+drag over the picture, coalesced to the pace the Mac follows; the final angle always
+    /// goes.
+    @discardableResult
+    func beginFoldDrag(height: Double) -> Bool {
+        guard canFold, foldStart == nil else { return false }
+        foldStart = poseAngle
+        foldHeight = max(height, 1)
+        return true
+    }
+
+    func updateFoldDrag(_ translation: Double) {
+        guard let start = foldStart else { return }
+        let angle = PreviewFold.angle(from: start, translation: translation, height: foldHeight)
+        showPose(angle)
+        hinge.offer(angle)
+    }
+
+    func endFoldDrag(_ translation: Double) {
+        guard let start = foldStart else { return }
+        foldStart = nil
+        let angle = PreviewFold.snapped(
+            PreviewFold.angle(from: start, translation: translation, height: foldHeight))
+        showPose(angle)
+        hinge.finish(angle)
+    }
+
+    /// Escape, or a sequence the pointer lost, puts the angle the drag started from back.
+    @discardableResult
+    func cancelFoldDrag() -> Bool {
+        guard let start = foldStart else { return false }
+        foldStart = nil
+        showPose(start)
+        hinge.finish(start)
+        return true
+    }
+
+    func paintPose() {
+        gtk_label_set_text(op(poseAngleLabel), PreviewFold.reading(poseAngle))
+    }
+
+    var poseText: String {
+        gtk_label_get_text(op(poseAngleLabel)).map(String.init(cString:)) ?? ""
+    }
+
+    private func fold(to angle: Double, sent: Bool) {
+        foldStart = nil
+        showPose(PreviewFold.clamp(angle))
+        if sent { hinge.finish(poseAngle) }
+    }
+
+    private func showPose(_ angle: Double) {
+        poseAngle = PreviewFold.clamp(angle)
+        gtk_range_set_value(UnsafeMutablePointer<GtkRange>(op(poseScale)), poseAngle)
+        paintPose()
     }
 
     func setKeys(_ on: Bool) {

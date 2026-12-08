@@ -506,6 +506,7 @@ final class PreviewSlotView: NSView {
         case .toggleAppearance: choose(appearance: slot.nextAppearance)
         case .rebuild: rebuild()
         case .copyPicture: copyPicture()
+        case .pose, .stepPose, .poseHelp: break
         }
     }
 

@@ -299,11 +299,14 @@ extension ChatPane {
 
     var previewLensSummary: String? { preview?.lensSummary }
 
-    /// A preview pane claims only plain letters, and only while the person is not typing into one
-    /// of its fields: the picture takes no keys, so everything else belongs to the window.
+    /// A preview pane claims only plain chords, and only while the person is not typing into one
+    /// of its fields: a live Duo takes its fold chords before its lenses, and the picture takes no
+    /// keys, so everything else belongs to the window.
     func handlePreviewChord(_ chord: KeyChord) -> Bool {
         guard let preview, !preview.isAsking else { return false }
+        if PreviewLensKeys.isEscape(chord), preview.cancelFoldDrag() { return true }
         if preview.keysOn, preview.forwardKey(chord) { return true }
+        if let command = PreviewCommand.command(for: chord), preview.handleFold(command) { return true }
         if let lens = PreviewLensKeys.lens(for: chord) { return preview.chooseLens(lens) }
         if PreviewLensKeys.isEscape(chord) { return preview.escape() }
         guard let command = PreviewCommand.command(for: chord) else { return false }

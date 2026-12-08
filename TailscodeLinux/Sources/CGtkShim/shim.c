@@ -422,6 +422,70 @@ void tailscode_on_press_drag(
 }
 
 typedef struct {
+    gboolean (*begin)(double, double, void *);
+    void (*update)(double, double, void *);
+    void (*end)(double, double, void *);
+    void (*cancel)(void *);
+    void *data;
+} TailscodeShiftDrag;
+
+static gboolean tailscode_shift_drag_held(GtkGestureDrag *gesture) {
+    GdkEvent *event = gtk_event_controller_get_current_event(GTK_EVENT_CONTROLLER(gesture));
+    if (event == NULL) return FALSE;
+    return (gdk_event_get_modifier_state(event) & GDK_SHIFT_MASK) != 0;
+}
+
+static void tailscode_shift_drag_begin(GtkGestureDrag *gesture, double x, double y, gpointer raw) {
+    TailscodeShiftDrag *box = raw;
+    if (!tailscode_shift_drag_held(gesture) || !box->begin(x, y, box->data)) {
+        gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_DENIED);
+        return;
+    }
+    gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+}
+
+static void tailscode_shift_drag_update(GtkGestureDrag *gesture, double dx, double dy, gpointer raw) {
+    (void)gesture;
+    TailscodeShiftDrag *box = raw;
+    box->update(dx, dy, box->data);
+}
+
+static void tailscode_shift_drag_end(GtkGestureDrag *gesture, double dx, double dy, gpointer raw) {
+    (void)gesture;
+    TailscodeShiftDrag *box = raw;
+    box->end(dx, dy, box->data);
+}
+
+static void tailscode_shift_drag_cancel(GtkGesture *gesture, GdkEventSequence *sequence, gpointer raw) {
+    (void)gesture;
+    (void)sequence;
+    TailscodeShiftDrag *box = raw;
+    box->cancel(box->data);
+}
+
+void tailscode_on_shift_drag(
+    GtkWidget *widget, gboolean (*begin)(double x, double y, void *),
+    void (*update)(double dx, double dy, void *), void (*end)(double dx, double dy, void *),
+    void (*cancel)(void *), void *data) {
+    TailscodeShiftDrag *box = g_new0(TailscodeShiftDrag, 1);
+    box->begin = begin;
+    box->update = update;
+    box->end = end;
+    box->cancel = cancel;
+    box->data = data;
+    GtkGesture *drag = gtk_gesture_drag_new();
+    gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(drag), GDK_BUTTON_PRIMARY);
+    gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(drag), GTK_PHASE_CAPTURE);
+    g_signal_connect(drag, "drag-begin", G_CALLBACK(tailscode_shift_drag_begin), box);
+    g_signal_connect(drag, "drag-update", G_CALLBACK(tailscode_shift_drag_update), box);
+    g_signal_connect(drag, "drag-end", G_CALLBACK(tailscode_shift_drag_end), box);
+    g_signal_connect_data(
+        drag, "cancel", G_CALLBACK(tailscode_shift_drag_cancel), box,
+        (GClosureNotify)(void (*)(void))g_free, 0);
+    gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(drag));
+}
+
+typedef struct {
     gboolean (*handler)(double, void *);
     void *data;
 } TailscodeScroll;

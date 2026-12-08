@@ -200,6 +200,9 @@ extension SelfTest {
             case "restore": report("safe restore: \(try checkRestorePlan()) claims hold")
             case "audio": report("voice audio: \(try runBlocking { try await checkVoiceAudio() }) claims hold")
             case "themes": report("themes: \(try checkPalettes()) themes read in both appearances")
+            case "fold":
+                if gtk_init_check() == 0 { report("preview fold: no display"); exit(2) }
+                report("preview fold: \(try checkPreviewFold()) claims hold — the angle, its chords and its drag")
             default: report("no check named \(name)"); exit(2)
             }
             report("SELFTEST_OK")
