@@ -31,7 +31,8 @@ extension MainWindow {
             }
             if keyval == Keymap.escape {
                 let pane = self.splitHost.activePane
-                if pane.preview != nil {
+                if let preview = pane.preview {
+                    if preview.cancelFoldDrag() { return true }
                     pane.leaveSlots(except: nil)
                     return true
                 }
