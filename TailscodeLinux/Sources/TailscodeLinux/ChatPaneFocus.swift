@@ -309,7 +309,9 @@ extension ChatPane {
         if let command = PreviewCommand.command(for: chord), preview.handleFold(command) { return true }
         if let lens = PreviewLensKeys.lens(for: chord) { return preview.chooseLens(lens) }
         if PreviewLensKeys.isEscape(chord) { return preview.escape() }
-        guard let command = PreviewCommand.command(for: chord) else { return false }
+        guard let command = PreviewCommand.command(for: chord), !command.foldsDuo else {
+            return false
+        }
         preview.handle(command)
         return true
     }
