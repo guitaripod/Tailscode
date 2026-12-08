@@ -51,8 +51,8 @@ extension MainWindow {
             lastSidebar = nil
             renderSidebar()
         case "agents-sidebar":
-            guard let width = Int32(argument), let splitWidget else { return }
-            gtk_paned_set_position(op(splitWidget), width)
+            guard let width = Int32(argument) else { return }
+            setSidebarWidth(width)
         default: break
         }
     }

@@ -212,6 +212,7 @@ enum ParityManifest {
         case .watchDirectory: return .notApplicable("the board is what an empty video slot shows instead of a text box, and a phone has no slot to show it in; a full-screen browser of what is on would be a different app, not this capability")
         case .watchAccounts: return .notApplicable("nothing on a phone reads a follow list — there is no board and no slot to put one in, so an account here would sign in to feed a surface that does not exist")
         case .listBesideConversation: return .implemented("WorkspaceSplitViewController")
+        case .sidebarEdge: return .notApplicable("a phone has no standing chat-list column, and on an iPad the chat list is the system split view's column whose edge and reveal gesture are the system's, not a setting")
         case .twoThumbReach: return .implemented("HandReach")
         case .narrowWindowSidebar: return .implemented("PhoneSidebar")
         case .paneDensity: return .notApplicable("one conversation fills a phone; there are no peer panes to share a live budget")

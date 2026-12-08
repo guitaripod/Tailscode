@@ -292,6 +292,7 @@ extension MainWindow {
         case .terminal:
             gtk_widget_set_visible(terminal.widget, shown ? 1 : 0)
         }
+        updateTitleButtonSides()
     }
 
     func applyPanePreferences() {
@@ -302,9 +303,7 @@ extension MainWindow {
     /// Everything the settings window can change that is not a colour: the window's own pane
     /// sizes here, and each conversation pane restyling itself.
     func applyLayoutPreferences() {
-        if let splitWidget {
-            gtk_paned_set_position(op(splitWidget), Preferences.divider(.sidebar) ?? 300)
-        }
+        applySidebarEdge()
         if let terminalPaned {
             gtk_paned_set_position(op(terminalPaned), Preferences.divider(.terminal) ?? 600)
         }
@@ -315,6 +314,94 @@ extension MainWindow {
         videoRing?.retheme()
         splitHost.eachPane { $0.applyLayoutPreferences() }
         splitHost.applyRatios()
+    }
+
+    /// The chat list's width, read from whichever side of the divider it stands on.
+    func sidebarWidth() -> Int32 {
+        guard let splitWidget else { return sidebarPane.map { gtk_widget_get_width($0) } ?? 0 }
+        guard paneShown(.sidebar) else { return Int32(Preferences.divider(.sidebar) ?? 300) }
+        let total = gtk_widget_get_width(splitWidget)
+        guard total > 0 else { return Int32(Preferences.divider(.sidebar) ?? 300) }
+        return SidebarPlacement.width(
+            position: gtk_paned_get_position(op(splitWidget)), total: total,
+            handle: sidebarHandleWidth, edge: sidebarEdge ?? Preferences.sidebarEdge)
+    }
+
+    /// Places the divider so the chat list keeps `width`, on whichever edge it stands.
+    func setSidebarWidth(_ width: Int32) {
+        guard let splitWidget else { return }
+        let total = gtk_widget_get_width(splitWidget)
+        guard total > 0 else {
+            gtk_paned_set_position(op(splitWidget), max(width, 0))
+            return
+        }
+        let edge = Preferences.sidebarEdge
+        let clamped = SidebarPlacement.clampedWidth(
+            width, total: total, handle: sidebarHandleWidth, edge: edge)
+        gtk_paned_set_position(
+            op(splitWidget),
+            SidebarPlacement.position(
+                width: clamped, total: total, handle: sidebarHandleWidth, edge: edge))
+    }
+
+    /// A window that has not been allocated yet cannot turn a width into a position; wait for the
+    /// first layout and try again rather than guess with a width of zero. The window is presented
+    /// before its allocation is known, and the listing tick is close enough behind that a wrong
+    /// position must not be left for it to save.
+    private func applySidebarWidth(_ width: Int32, attempts: Int = 10) {
+        guard let splitWidget else { return }
+        if gtk_widget_get_width(splitWidget) > 0 || attempts == 0 {
+            setSidebarWidth(width)
+            return
+        }
+        Gtk.after(50) { [weak self] in self?.applySidebarWidth(width, attempts: attempts - 1) }
+    }
+
+    /// Puts the chat list on the edge the preference names, keeping its width and the divider's
+    /// meaning. The children are referenced across the detach because the paned owns the only
+    /// reference to either of them.
+    func applySidebarEdge() {
+        guard let splitWidget, let sidebarPane, let contentPane else { return }
+        let edge = Preferences.sidebarEdge
+        if sidebarEdge != edge {
+            let width = sidebarWidth()
+            g_object_ref(UnsafeMutableRawPointer(sidebarPane))
+            g_object_ref(UnsafeMutableRawPointer(contentPane))
+            Gtk.detachFromParent(sidebarPane)
+            Gtk.detachFromParent(contentPane)
+            if edge == .left {
+                gtk_paned_set_start_child(op(splitWidget), sidebarPane)
+                gtk_paned_set_end_child(op(splitWidget), contentPane)
+                gtk_paned_set_resize_start_child(op(splitWidget), 0)
+                gtk_paned_set_resize_end_child(op(splitWidget), 1)
+            } else {
+                gtk_paned_set_start_child(op(splitWidget), contentPane)
+                gtk_paned_set_end_child(op(splitWidget), sidebarPane)
+                gtk_paned_set_resize_start_child(op(splitWidget), 1)
+                gtk_paned_set_resize_end_child(op(splitWidget), 0)
+            }
+            g_object_unref(UnsafeMutableRawPointer(sidebarPane))
+            g_object_unref(UnsafeMutableRawPointer(contentPane))
+            sidebarEdge = edge
+            updateTitleButtonSides()
+            let kept = width > 0 ? width : Int32(Preferences.divider(.sidebar) ?? 300)
+            Preferences.setDivider(.sidebar, position: kept)
+            applySidebarWidth(kept)
+        } else {
+            applySidebarWidth(Int32(Preferences.divider(.sidebar) ?? 300))
+        }
+    }
+
+    /// The divider's handle is the room the two panes do not fill; measured once the children have
+    /// an allocation so a width does not lose a point every time it is saved and restored.
+    func learnSidebarHandle() {
+        guard let splitWidget, let sidebarPane, let contentPane else { return }
+        let total = gtk_widget_get_width(splitWidget)
+        let children = gtk_widget_get_width(sidebarPane) + gtk_widget_get_width(contentPane)
+        guard total > 0, children > 0, total > children else { return }
+        let handle = total - children
+        guard handle > 0, handle < 32 else { return }
+        sidebarHandleWidth = handle
     }
 
     /// The desktop's dark preference flipped: reload the stylesheet for the other palette and let
@@ -334,13 +421,17 @@ extension MainWindow {
     static let sidebarFloor: Int32 = 190
 
     func holdSidebarFloor() {
+        learnSidebarHandle()
         fitSidebarTitle()
         fitUsageStrip()
         Gtk.after(60) { [weak self] in self?.fitSidebarTitle() }
         guard let splitWidget else { return }
-        let position = gtk_paned_get_position(op(splitWidget))
-        guard position < Self.sidebarFloor, gtk_widget_get_width(splitWidget) > 400 else { return }
-        gtk_paned_set_position(op(splitWidget), Self.sidebarFloor)
+        let total = gtk_widget_get_width(splitWidget)
+        guard total > 400 else { return }
+        let width = sidebarWidth()
+        let clamped = SidebarPlacement.clampedWidth(
+            width, total: total, handle: sidebarHandleWidth, edge: Preferences.sidebarEdge)
+        if clamped != width { setSidebarWidth(clamped) }
     }
 
     /// The dividers are read back rather than watched: a size saved a few seconds after the drag
@@ -348,12 +439,15 @@ extension MainWindow {
     /// leave nothing for the other pane on a narrow one, so every divider is pulled back inside
     /// the window it is actually in before it is saved.
     func clampDividers() {
-        for paned in [splitWidget].compactMap({ $0 }) {
-            let width = gtk_widget_get_width(paned)
-            guard width > 400 else { continue }
-            let position = gtk_paned_get_position(op(paned))
-            let ceiling = width - 200
-            if position > ceiling { gtk_paned_set_position(op(paned), ceiling) }
+        if let splitWidget {
+            let total = gtk_widget_get_width(splitWidget)
+            if total > 400 {
+                let width = sidebarWidth()
+                let clamped = SidebarPlacement.clampedWidth(
+                    width, total: total, handle: sidebarHandleWidth,
+                    edge: Preferences.sidebarEdge)
+                if clamped != width { setSidebarWidth(clamped) }
+            }
         }
         if let terminalPaned {
             let height = gtk_widget_get_height(terminalPaned)
@@ -374,13 +468,15 @@ extension MainWindow {
     }
 
     func rememberDividers() {
+        learnSidebarHandle()
         clampDividers()
         fitSidebarTitle()
         fitUsageStrip()
         rememberWindow()
         Preferences.setLastSession(activePane.sessionID)
         if let splitWidget, gtk_widget_get_visible(sidebarPane ?? splitWidget) != 0 {
-            Preferences.setDivider(.sidebar, position: gtk_paned_get_position(op(splitWidget)))
+            let width = sidebarWidth()
+            if width > 0 { Preferences.setDivider(.sidebar, position: width) }
         }
         if let terminalPaned, gtk_widget_get_visible(terminal.widget) != 0 {
             Preferences.setDivider(.terminal, position: gtk_paned_get_position(op(terminalPaned)))

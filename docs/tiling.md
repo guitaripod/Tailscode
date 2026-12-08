@@ -512,7 +512,7 @@ A non-modal strip at the top of the canvas (not a toast: it must wait for the pe
 
 ### 7.1 Window
 
-Unchanged outside the tree: `AdwApplicationWindow` → `AdwToastOverlay` → vertical `GtkPaned` (top: horizontal `GtkPaned` of sidebar and content; bottom: terminal) → content `AdwToolbarView` → the container. The container is now `TileCanvas` instead of `GtkOverlay` + `treeBox` + nested paned. `holdSidebarFloor` (190) stays. The window has no minimum size today; the canvas reports a small minimum (220 × 120 plus the strip) so any window size is valid and the placement hides panes instead of overflowing.
+Unchanged outside the tree: `AdwApplicationWindow` → `AdwToastOverlay` → vertical `GtkPaned` (top: horizontal `GtkPaned` of the chat list and content, the chat list on either edge by `tailscode.sidebarEdge`; bottom: terminal) → content `AdwToolbarView` → the container. The container is now `TileCanvas` instead of `GtkOverlay` + `treeBox` + nested paned. `holdSidebarFloor` (190) stays, and the divider is held as the chat list's own width so the side can change without changing it. The window has no minimum size today; the canvas reports a small minimum (220 × 120 plus the strip) so any window size is valid and the placement hides panes instead of overflowing.
 
 ### 7.2 TileCanvas
 

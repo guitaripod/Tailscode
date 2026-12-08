@@ -28,6 +28,17 @@ enum Preferences {
         case terminal
     }
 
+    /// The edge the chat list stands on. The divider keeps the chat list's own width, so moving the
+    /// column across the window does not reinterpret a size somebody chose.
+    static var sidebarEdge: SidebarEdge {
+        defaults.string(forKey: "tailscode.sidebarEdge").flatMap(SidebarEdge.init) ?? .left
+    }
+
+    static func setSidebarEdge(_ edge: SidebarEdge) {
+        guard edge != sidebarEdge else { return }
+        write(edge.rawValue, forKey: "tailscode.sidebarEdge")
+    }
+
     private static var defaults: UserDefaults { .standard }
 
     /// Every setting is written through the file, not merely to the defaults: the defaults are
@@ -365,5 +376,14 @@ enum Preferences {
 
     static func setFolded(_ section: String, _ folded: Bool) {
         write(folded, forKey: "tailscode.settings.folded.\(section)")
+    }
+}
+
+extension SidebarEdge {
+    var title: String {
+        switch self {
+        case .left: return Localized.text("Left")
+        case .right: return Localized.text("Right")
+        }
     }
 }

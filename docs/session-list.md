@@ -20,7 +20,7 @@ Ranked by what it costs a person looking for the chat that needs them.
 
 ## Principles
 
-- **The left column is where the eye runs, and a mark in it always means something.** A state (waiting, working, failed, offline) or the unread dot. A read row at rest has nothing there. The dot never trails a title again.
+- **The chat-list column is where the eye runs, and a mark in it always means something.** A state (waiting, working, failed, offline) or the unread dot. A read row at rest has nothing there. The dot never trails a title again.
 - **Three rungs of ink.** Waiting on you and unread are semibold at full strength. Working is regular at full strength. Read is regular one step back (84% title, 62% chip). Read must still pass for body text: the mocks tried 68% and it greys the nine rows in ten a person scans to resume something.
 - **A row with news says it, in words, on its own line.** What a waiting turn wants, what a working one is on, that it failed, that its machine went quiet, and for a finished turn nobody has seen: the first words of the answer. A read row at rest says nothing and stays two lines, so height itself is a signal.
 - **The title has its line to itself.** No pills. State is the mark in the column plus the news line. Pinned and saved are a small glyph, drawn only where the heading does not already say it (a pinned chat listed under WORKING).

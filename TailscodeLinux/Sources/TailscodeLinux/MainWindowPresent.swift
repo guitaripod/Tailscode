@@ -62,16 +62,30 @@ extension MainWindow {
         self.window = window
 
         let split = gtk_paned_new(GTK_ORIENTATION_HORIZONTAL)!
-        gtk_paned_set_start_child(op(split), makeSidebarPane())
-        gtk_paned_set_end_child(op(split), makeContentPane())
+        let sidebar = makeSidebarPane()
+        let content = makeContentPane()
+        sidebarPane = sidebar
+        contentPane = content
+        let edge = Preferences.sidebarEdge
+        if edge == .left {
+            gtk_paned_set_start_child(op(split), sidebar)
+            gtk_paned_set_end_child(op(split), content)
+            gtk_paned_set_resize_start_child(op(split), 0)
+            gtk_paned_set_resize_end_child(op(split), 1)
+        } else {
+            gtk_paned_set_start_child(op(split), content)
+            gtk_paned_set_end_child(op(split), sidebar)
+            gtk_paned_set_resize_start_child(op(split), 1)
+            gtk_paned_set_resize_end_child(op(split), 0)
+        }
         gtk_paned_set_position(op(split), Preferences.divider(.sidebar) ?? 300)
-        gtk_paned_set_resize_start_child(op(split), 0)
         gtk_paned_set_shrink_start_child(op(split), 1)
-        gtk_paned_set_resize_end_child(op(split), 1)
+        gtk_paned_set_shrink_end_child(op(split), 1)
         Gtk.onNotify(UnsafeMutableRawPointer(split), property: "position") { [weak self] in
             self?.holdSidebarFloor()
         }
         splitWidget = split
+        sidebarEdge = edge
 
         let stack = gtk_paned_new(GTK_ORIENTATION_VERTICAL)!
         gtk_paned_set_start_child(op(stack), split)

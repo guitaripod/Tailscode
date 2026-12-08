@@ -358,6 +358,10 @@ extension MainWindow {
             self.presentUpdates()
         case "settings":
             self.presentSettings(page: SettingsPage(rawValue: argument))
+        case "sidebar":
+            guard let edge = SidebarEdge(rawValue: argument) else { return }
+            Preferences.setSidebarEdge(edge)
+            self.applyLayoutPreferences()
         case "settings-bench":
             SettingsBench.runSettings { [weak self] page in self?.presentSettings(page: page) }
         case "updates-bench":

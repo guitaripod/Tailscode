@@ -200,6 +200,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case terminalPane
     case splitFromTerminal
     case listBesideConversation
+    case sidebarEdge
     case twoThumbReach
     case narrowWindowSidebar
     case splitPanes

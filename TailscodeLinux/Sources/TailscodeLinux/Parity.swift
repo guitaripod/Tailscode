@@ -185,6 +185,7 @@ enum ParityManifest {
         case .terminalPane: return .implemented("TerminalPane")
         case .splitFromTerminal: return .implemented("splitAtTerminal")
         case .listBesideConversation: return .implemented("makeSidebarPane")
+        case .sidebarEdge: return .implemented("applySidebarEdge")
         case .twoThumbReach: return .notApplicable("a desktop is not held in the hands; the pointer reaches every edge of a window alike")
         case .narrowWindowSidebar: return .notApplicable("the window keeps its sidebar pane at every width it can be made")
         case .paneDensity: return .implemented("GlanceTile")

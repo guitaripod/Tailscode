@@ -786,21 +786,17 @@ extension MainWindow {
         followShipped(text)
     }
 
-    /// The width the chat list gives its rows: the divider's position less what the list takes off
-    /// it, so a drag fits the rows to where the divider is going rather than where it was.
+    /// The width the chat list gives its rows: its own width less what the list takes off it, so a
+    /// drag fits the rows to where the divider is going rather than where it was, on either edge.
     func sidebarRowWidth() -> Double {
-        let pane =
-            splitWidget.map { Double(gtk_paned_get_position(op($0))) }
-            ?? sidebarPane.map { Double(gtk_widget_get_width($0)) } ?? 0
+        let pane = Double(sidebarWidth())
         guard pane > 0 else { return 0 }
         return pane - (sidebarRowInset ?? 12)
     }
 
     /// Reads what the list takes off the pane once both have been laid out at the same width.
     func learnSidebarInset() {
-        let pane =
-            splitWidget.map { Double(gtk_paned_get_position(op($0))) }
-            ?? sidebarPane.map { Double(gtk_widget_get_width($0)) } ?? 0
+        let pane = Double(sidebarWidth())
         let list = Double(gtk_widget_get_width(sidebarList))
         guard pane > 0, list > 0, pane > list else { return }
         sidebarRowInset = pane - list

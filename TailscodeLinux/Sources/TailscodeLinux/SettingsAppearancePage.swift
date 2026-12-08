@@ -152,6 +152,18 @@ enum SettingsAppearancePage {
             Localized.text("Layout"), on: page,
             description: Localized.text(
                 "Drag any divider to size a pane; the sizes are remembered."))
+        let edges = SidebarEdge.allCases
+        SettingsRows.add(
+            SettingsRows.segmentedRow(
+                title: Localized.text("Sidebar"),
+                subtitle: Localized.text("Which edge of the window the chat list stands on"),
+                options: edges.map(\.title),
+                selected: edges.firstIndex(of: Preferences.sidebarEdge) ?? 0
+            ) { index in
+                Preferences.setSidebarEdge(edges[index])
+                context.onLayoutChanged()
+            },
+            to: group)
         SettingsRows.add(
             SettingsRows.switchRow(
                 title: Localized.text("Chat list"),

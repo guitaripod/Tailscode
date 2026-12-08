@@ -147,12 +147,10 @@ extension MainWindow {
     }
 
     /// The strip's bars are the first thing a narrow sidebar gives up, and the decision is the
-    /// divider's position rather than the pane's allocation for the same reason the title's is:
+    /// chat list's width rather than the pane's allocation for the same reason the title's is:
     /// this runs from `notify::position`, before GTK has laid the pane out again.
     func fitUsageStrip() {
-        let width =
-            splitWidget.map { gtk_paned_get_position(op($0)) }
-            ?? sidebarPane.map { gtk_widget_get_width($0) } ?? 0
+        let width = sidebarWidth()
         guard width > 0 else { return }
         let fits = width >= UsageStrip.barsNeed
         guard fits != usageBarsFit else { return }

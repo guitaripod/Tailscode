@@ -67,6 +67,7 @@ extension MainWindow {
     func makeSidebarPane() -> UnsafeMutablePointer<GtkWidget> {
         let toolbar = adw_toolbar_view_new()!
         let header = adw_header_bar_new()!
+        sidebarHeader = header
         adw_header_bar_set_show_end_title_buttons(op(header), 0)
         adw_header_bar_set_title_widget(op(header), makeSidebarTitle())
         let newChat = Gtk.button("+", css: ["flat"]) { [weak self] in self?.presentNewChat() }
@@ -299,11 +300,10 @@ extension MainWindow {
     /// where the drag has already moved the divider and GTK has not yet laid the pane out, so the
     /// allocation is still the width the title was last judged against — and a header that decides
     /// on a stale width is a `+` button that disappears for one drag and comes back on the next.
+    /// `sidebarWidth` turns that position into the chat list's width whichever edge it stands on.
     func fitSidebarTitle() {
         guard let sidebarTitle else { return }
-        let width =
-            splitWidget.map { gtk_paned_get_position(op($0)) }
-            ?? sidebarPane.map { gtk_widget_get_width($0) } ?? 0
+        let width = sidebarWidth()
         guard width > 0 else { return }
         if width != sidebarFittedWidth {
             sidebarFittedWidth = width
@@ -365,7 +365,24 @@ extension MainWindow {
         contentHeader = header
 
         adw_toolbar_view_set_content(op(toolbar), splitHost.container)
+        contentPane = toolbar
         return toolbar
+    }
+
+    /// Window controls belong to the panes on the window's outer edges: the content's leading edge
+    /// when the chat list is on the right, the chat list's when it is on the left, and both on the
+    /// content while the chat list is hidden and the content is the whole window.
+    func updateTitleButtonSides() {
+        let edge = sidebarEdge ?? Preferences.sidebarEdge
+        let sidebarShown = paneShown(.sidebar)
+        if let sidebarHeader {
+            adw_header_bar_set_show_start_title_buttons(op(sidebarHeader), sidebarShown && edge == .left ? 1 : 0)
+            adw_header_bar_set_show_end_title_buttons(op(sidebarHeader), sidebarShown && edge == .right ? 1 : 0)
+        }
+        if let contentHeader {
+            adw_header_bar_set_show_start_title_buttons(op(contentHeader), !sidebarShown || edge == .right ? 1 : 0)
+            adw_header_bar_set_show_end_title_buttons(op(contentHeader), !sidebarShown || edge == .left ? 1 : 0)
+        }
     }
 
     func makeActionsButton() -> UnsafeMutablePointer<GtkWidget> {

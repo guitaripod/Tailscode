@@ -18,6 +18,8 @@ import TailscodeCore
 final class MainWindow: @unchecked Sendable {
     var window: UnsafeMutablePointer<GtkWidget>?
     var contentHeader: UnsafeMutablePointer<GtkWidget>?
+    var sidebarHeader: UnsafeMutablePointer<GtkWidget>?
+    var contentPane: UnsafeMutablePointer<GtkWidget>?
     var studioSheet: StudioSheet?
     let sidebarList = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
     let sidebarBanner = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
@@ -79,6 +81,8 @@ final class MainWindow: @unchecked Sendable {
     var terminalPaned: UnsafeMutablePointer<GtkWidget>?
     var terminalStandsDown = false
     var sidebarPane: UnsafeMutablePointer<GtkWidget>?
+    var sidebarEdge: SidebarEdge?
+    var sidebarHandleWidth: Int32 = 1
     var sidebarTitle: UnsafeMutablePointer<GtkWidget>?
     /// The name's own width, remembered rather than re-measured: GTK measures a hidden widget as
     /// nothing, so a title taken off for being too wide would measure zero, look like it fits, and
