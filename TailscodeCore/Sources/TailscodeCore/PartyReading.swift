@@ -19,7 +19,9 @@ public struct PartyCard: Sendable, Hashable, Identifiable {
     public let machine: String?
     /// The server that runs this slot, named whether or not it is the one the surface is aimed at:
     /// `machine` is what a take would move the work to and is empty on the server in hand, this is
-    /// where the model lives, and it is empty only when no server has the model.
+    /// where the slot lives — the server it was filed on — and it is empty only when no server has
+    /// the model. A take of a slot filed elsewhere may still stay in the chat in hand; `machine`
+    /// being empty says so, and `runsNow` marks that server in the list the route is changed in.
     public let server: String?
     /// The door a take goes through — the subscription, key or gateway that runs and bills the
     /// model — named only on a server that has more than one, where the same model through two
@@ -49,13 +51,18 @@ public struct PartyCard: Sendable, Hashable, Identifiable {
     /// Every server that could run this slot, with how much each has been used, for the list a
     /// person changes the route from. One entry or none where there is nothing to choose.
     public let routes: [ModelRoute]
+    /// Whether the server the card names is the one the surface is aimed at: the slot lives here.
+    /// A take of it may still stay in the chat in hand on another machine that runs the same agent
+    /// through the same door, which is what `machine` being empty says.
+    public let isHere: Bool
 
     init(
         slot: Int, preset: ModelPreset?, name: String?, modelWord: String, title: String,
         subtitle: String, chip: ModelChip?, bars: Int, takesLevels: Bool, machine: String?,
         server: String?, door: String?, profileID: String?, resolved: ModelPreset?, isInUse: Bool,
         isAway: Bool, isSpent: Bool, serverAnswers: Bool?, spoken: String, place: String = "",
-        level: String? = nil, note: String? = nil, home: String? = nil, routes: [ModelRoute] = []
+        level: String? = nil, note: String? = nil, home: String? = nil, routes: [ModelRoute] = [],
+        isHere: Bool = false
     ) {
         self.slot = slot
         self.preset = preset
@@ -81,12 +88,12 @@ public struct PartyCard: Sendable, Hashable, Identifiable {
         self.note = note
         self.home = home
         self.routes = routes
+        self.isHere = isHere
     }
 
     public var id: Int { slot }
     public var isHollow: Bool { preset == nil }
     public var chord: Int { slot + 1 }
-    public var isHere: Bool { server != nil && machine == nil }
     /// Whether there is another server this slot could run on.
     public var hasRoutes: Bool { routes.count > 1 }
     /// Whether the slot is filed on the server of this route.
@@ -158,10 +165,11 @@ public struct PartyNow: Sendable, Hashable {
 }
 
 public enum PartyReading {
-    /// The six cards for a surface aimed at the current machine. A slot is read on the route it
-    /// takes (`ModelRoutes.choose`): the server it was filed on, or the one the person uses it on
-    /// most, and the chat's own server only when that is the same agent with the same door. A
-    /// slot no server can run is away without a place to go.
+    /// The six cards for a surface aimed at the current machine. A slot is named on the server it
+    /// was filed on (`ModelRoutes.home`), or where a take of it runs for a slot filed on none:
+    /// the server the person uses it on most, with the chat's own server only when that runs the
+    /// same agent through the same door (`ModelRoutes.choose`). A slot no server can run is away
+    /// without a place to go.
     public static func cards(
         slots: [PartySlot?], sources: [ModelSource], model: ModelSelection?, effort: String?,
         agentOptions: [String], quotas: [UsageQuota] = [],
@@ -181,8 +189,8 @@ public enum PartyReading {
         uses: [String: ModelRouteUse]
     ) -> PartyCard {
         let routes = ModelRoutes.of(slot.preset, among: sources, uses: uses)
-        guard let route = ModelRoutes.choose(routes, home: slot.home),
-            let source = sources.first(where: { $0.profileID == route.profileID })
+        guard let taken = ModelRoutes.choose(routes, home: slot.home),
+            let source = sources.first(where: { $0.profileID == taken.profileID })
         else {
             let word = ModelBadge.shortName(
                 slot.preset.selection.modelID, catalogName: nil,
@@ -199,11 +207,15 @@ public enum PartyReading {
                 spoken: spoken(index, slot.name ?? word, word, nil, away: true),
                 place: nowhere, level: nil, note: nil, home: slot.home, routes: [])
         }
-        let resolved = ModelPreset(selection: route.selection, effort: slot.preset.effort)
-        let word = ModelBadge.word(for: resolved.selection, in: source.models)
-        let named = ModelBadge.fullName(for: resolved.selection, in: source.models)
+        let shown = Self.shown(routes, filed: slot.home, taken: taken)
+        let shownSource = sources.first(where: { $0.profileID == shown.profileID }) ?? source
+        let resolved = ModelPreset(selection: taken.selection, effort: slot.preset.effort)
+        let shownPreset = ModelPreset(selection: shown.selection, effort: slot.preset.effort)
+        let word = ModelBadge.word(for: shownPreset.selection, in: shownSource.models)
+        let named = ModelBadge.fullName(for: shownPreset.selection, in: shownSource.models)
         let options = ModelEffort.options(
-            models: source.models, selection: resolved.selection, agentOptions: agentOptions)
+            models: shownSource.models, selection: shownPreset.selection,
+            agentOptions: agentOptions)
         let asked = resolved.asks(current: effort)
         let face = ModelDial.face(modelWord: word, effort: asked, options: options)
         let takesLevels = ModelEffort.isOffered(options: options)
@@ -217,11 +229,12 @@ public enum PartyReading {
         }
         let title = slot.name ?? named
         let subtitle = subtitle(
-            word: word, isNamed: slot.name != nil, door: route.door, level: levelWord)
+            word: word, isNamed: slot.name != nil, door: shown.door, level: levelWord)
         let away = source.isReachable == false
-        let machine = elsewhere(route, on: source)
+        let machine = elsewhere(taken, on: source)
+        let here = taken.keepsChat && shown.profileID == taken.profileID
         let spent = isSpent(resolved.selection, on: source, quotas: quotas)
-        let where_ = ModelRoute.place(server: source.title, door: route.door)
+        let where_ = ModelRoute.place(server: shownSource.title, door: shown.door)
         let place = slot.name == nil ? where_ : unbroken(named) + "\u{00A0}· " + where_
         let note: String?
         if away {
@@ -235,16 +248,18 @@ public enum PartyReading {
             slot: index, preset: slot.preset, name: slot.name, modelWord: word, title: title,
             subtitle: subtitle,
             chip: ModelBadge.chip(
-                selection: resolved.selection, effort: nil, catalog: source.models),
+                selection: shownPreset.selection, effort: nil, catalog: shownSource.models),
             bars: takesLevels && resolved.effort != .keep ? face.heat : 0,
-            takesLevels: takesLevels, machine: machine, server: source.title, door: route.door,
+            takesLevels: takesLevels, machine: machine, server: shownSource.title,
+            door: shown.door,
             profileID: source.profileID, resolved: resolved,
-            isInUse: route.keepsChat && resolved.matches(model: model, effort: effort),
-            isAway: away, isSpent: spent, serverAnswers: source.isReachable,
+            isInUse: taken.keepsChat && resolved.matches(model: model, effort: effort),
+            isAway: away, isSpent: spent, serverAnswers: shownSource.isReachable,
             spoken: spoken(
-                index, title, subtitle, machine ?? source.title, here: route.keepsChat,
-                away: away, spent: spent),
-            place: place, level: levelWord, note: note, home: slot.home, routes: routes)
+                index, title, subtitle, machine ?? shownSource.title, here: here, away: away,
+                spent: spent),
+            place: place, level: levelWord, note: note, home: slot.home, routes: routes,
+            isHere: here)
     }
 
     /// Where a take of this route leaves the chat in hand for, or nothing when it stays: another
@@ -253,6 +268,15 @@ public enum PartyReading {
     static func elsewhere(_ route: ModelRoute, on source: ModelSource) -> String? {
         if route.keepsChat { return nil }
         return source.isCurrent ? ModelChooser.engineWords(route.selection, on: source) : source.title
+    }
+
+    /// The route a surface says a slot is on: the server it was filed on while that server still
+    /// runs the model, so filing a slot elsewhere is something the person sees, and where a take
+    /// of it runs for a slot filed on none. The name, the door and the levels are read from here
+    /// while `profileID` and `machine` keep saying where a take runs.
+    static func shown(_ routes: [ModelRoute], filed: String?, taken: ModelRoute) -> ModelRoute {
+        guard let filed else { return taken }
+        return routes.first(where: { $0.profileID == filed }) ?? taken
     }
 
     /// The door a selection goes through on a server, or nothing on a server with a single door.
@@ -303,15 +327,17 @@ public enum PartyReading {
         return parts.joined(separator: ", ")
     }
 
-    /// What holding a card shows: the model's own facts from the server that runs it, and what a
+    /// What holding a card shows: the model's own facts from the server the card names, and what a
     /// take would do to the conversation in hand. Empty for a hollow slot and for a model no
     /// server has.
     public static func peek(
         _ card: PartyCard, sources: [ModelSource], selected: ModelSelection?, effort: String?,
         agentOptions: [String], contextTokens: Int?, quotas: [UsageQuota] = []
     ) -> ModelPeekReading? {
+        let taken = card.routes.first { $0.profileID == card.profileID }
+        let named = taken.map { shown(card.routes, filed: card.home, taken: $0) }
         guard let resolved = card.resolved,
-            let source = sources.first(where: { $0.profileID == card.profileID }),
+            let source = sources.first(where: { $0.profileID == (named?.profileID ?? card.profileID) }),
             let candidate = ModelChooser.fold(source: source, preferred: selected)
                 .first(where: { $0.carries(resolved.selection) })
         else { return nil }
@@ -337,10 +363,12 @@ public enum PartyReading {
             let pair = ModelPreset(selection: selection, effort: .keep)
             let routes = ModelRoutes.of(pair, among: sources, uses: uses(selection))
                 .filter { $0.selection == selection }
-            guard let route = ModelRoutes.choose(routes, home: homes(selection)),
-                let source = sources.first(where: { $0.profileID == route.profileID })
+            guard let taken = ModelRoutes.choose(routes, home: homes(selection)),
+                let takeSource = sources.first(where: { $0.profileID == taken.profileID })
             else { continue }
-            if selection == running, source.profileID == current?.profileID { continue }
+            if selection == running, takeSource.profileID == current?.profileID { continue }
+            let shown = Self.shown(routes, filed: homes(selection), taken: taken)
+            let source = sources.first(where: { $0.profileID == shown.profileID }) ?? takeSource
             let options = ModelEffort.options(
                 models: source.models, selection: selection, agentOptions: agentOptions)
             let carried = ModelEffort.carry(effort, options: options)
@@ -351,8 +379,8 @@ public enum PartyReading {
                 PartyRecent(
                     selection: selection, word: word,
                     chip: ModelBadge.chip(selection: selection, effort: nil, catalog: source.models),
-                    profileID: source.profileID, machine: elsewhere(route, on: source),
-                    server: source.title, door: route.door,
+                    profileID: source.profileID, machine: elsewhere(taken, on: takeSource),
+                    server: source.title, door: shown.door,
                     serverAnswers: source.isReachable,
                     title: ModelBadge.fullName(for: selection, in: source.models),
                     level: takes

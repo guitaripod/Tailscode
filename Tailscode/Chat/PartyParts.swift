@@ -96,8 +96,8 @@ final class PartyPillView: UIControl {
         }
     }
 
-    /// The pill of the server the surface is aimed at wears a wash of the accent; the others a
-    /// quiet grey, which is what tells a take that stays from one that moves the work.
+    /// The pill of the server this chat is aimed at wears a wash of the accent; the others a
+    /// quiet grey, so a slot that lives elsewhere reads as elsewhere at a glance.
     var isHere = false {
         didSet { paintFill() }
     }

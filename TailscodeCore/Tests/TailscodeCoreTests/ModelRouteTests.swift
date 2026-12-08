@@ -169,15 +169,18 @@ extension DeviceStores {
             #expect(cards(gone, current: "studio", with: .own)[0].profileID == "desk")
         }
 
-        @Test func aFiledSlotIsTickedWhereItIsFiledAndSaysWhereATakeRunsNow() {
+        @Test func aFiledSlotIsNamedOnItsServerAndSaysWhereATakeRunsNow() {
             let filed = PartySlot(
                 preset: ModelPreset(selection: opus, effort: .level("high")), home: "studio")
             let kept = cards(filed, current: "desk", with: .own)[0]
-            #expect(kept.profileID == "desk" && kept.isHere, "a chat that runs the model keeps the take")
+            #expect(
+                kept.server == "studio" && kept.profileID == "desk" && !kept.isHere,
+                "the card names the server it is filed on; the take stays in the chat in hand")
+            #expect(kept.machine == nil && kept.resolved?.selection == opus)
             #expect(kept.routes.filter(kept.isFiled).map(\.profileID) == ["studio"])
             #expect(kept.routes.filter(kept.runsNow).map(\.profileID) == ["desk"])
             let moved = cards(filed, current: "desk", with: .agent("opencode"))[0]
-            #expect(moved.profileID == "studio" && moved.machine == "studio")
+            #expect(moved.server == "studio" && moved.profileID == "studio" && moved.machine == "studio")
             #expect(moved.routes.filter(moved.isFiled).map(\.profileID) == ["studio"])
             #expect(moved.routes.filter(moved.runsNow).isEmpty, "filed and taken there: one tick, no second mark")
             let following = cards(
@@ -185,6 +188,45 @@ extension DeviceStores {
                 current: "desk", with: .agent("opencode"))[0]
             #expect(following.routes.filter(following.isFiled).isEmpty)
             #expect(following.routes.filter(following.runsNow).map(\.profileID) == [following.profileID])
+        }
+
+        @Test func filingASlotOnAnotherServerChangesTheNameOnTheCard() {
+            fresh {
+                let pair = ModelPreset(selection: flash, effort: .level("high"))
+                #expect(ModelParty.place(pair, home: "desk") == .placed(0))
+                let before = cards(ModelParty.slots()[0]!, current: "desk", with: .agent("opencode"))
+                #expect(before[0].server == "desk" && before[0].machine == nil)
+                ModelParty.setHome(slot: 0, "laptop")
+                let after = cards(ModelParty.slots()[0]!, current: "desk", with: .agent("opencode"))[0]
+                #expect(
+                    after.server == "laptop" && after.profileID == "desk",
+                    "the card names the server it was filed on, while the take runs in the chat")
+                #expect(after.place == "laptop\u{00A0}· opencode")
+                #expect(
+                    after.machine == nil,
+                    "a take stays in the chat in hand on the same agent and door")
+                #expect(after.routes.filter(after.isFiled).map(\.profileID) == ["laptop"])
+                #expect(after.routes.filter(after.runsNow).map(\.profileID) == ["desk"])
+                let sources = fleet(current: "desk", with: .agent("opencode"))
+                let peek = PartyReading.peek(
+                    after, sources: sources, selected: nil, effort: nil, agentOptions: [],
+                    contextTokens: nil)
+                #expect(
+                    peek?.detail.hasPrefix("laptop") == true,
+                    "the hold reads the server the card names, not the one the take runs on")
+                ModelParty.setHome(slot: 0, nil)
+                let following = cards(ModelParty.slots()[0]!, current: "desk", with: .agent("opencode"))[0]
+                #expect(following.server == "desk" && following.machine == nil, "on none it follows the chat")
+            }
+        }
+
+        @Test func aRecentNamesTheServerItWasPickedOnWhileTheTakeStaysInHand() {
+            let recents = PartyReading.recents(
+                slots: [nil, nil, nil, nil, nil, nil],
+                sources: fleet(current: "desk", with: .agent("opencode")), recent: [flash],
+                homes: { _ in "laptop" }, uses: { _ in self.used })
+            #expect(recents.first?.server == "laptop" && recents.first?.profileID == "laptop")
+            #expect(recents.first?.machine == nil && recents.first?.place == "laptop\u{00A0}· opencode")
         }
 
         @Test func aModelNeverUsedAnywhereStaysInTheChatInHand() {
