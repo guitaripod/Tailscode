@@ -789,11 +789,21 @@ enum SidebarRow {
     /// is two emphasised words whose colour is the fact. Ultracode is not a heat, so its word is
     /// set letter by letter from the shared rainbow — the same stops the aura runs — held to the
     /// canvas's own contrast floor.
-    static func modelLabel(_ chip: ModelChip) -> UnsafeMutablePointer<GtkWidget> {
+    /// The model's words in its family's hue, and — where the caller can afford the room — the
+    /// company's mark before them. The chat list takes the words alone: its rows are measured
+    /// against the fit ladder and drawn by the hundred, so an icon there would cost a measurement
+    /// and a drawing area per row.
+    static func modelLabel(_ chip: ModelChip, marked: Bool = false) -> UnsafeMutablePointer<GtkWidget> {
         let label = Gtk.markupLabel(modelMarkup(chip, effort: true), css: "row-model", wrap: false)
         gtk_label_set_ellipsize(op(label), PANGO_ELLIPSIZE_END)
         gtk_label_set_selectable(op(label), 0)
-        return label
+        guard marked, let mark = BrandMark.maker(id: chip.name) else { return label }
+        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
+        gtk_widget_set_valign(row, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(row), BrandMarkView.widget(mark, side: BrandMarkView.rowSide))
+        gtk_widget_set_valign(label, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(row), label)
+        return row
     }
 
     /// The model's words in its family's hue, with the effort in its heat when `effort` asks.

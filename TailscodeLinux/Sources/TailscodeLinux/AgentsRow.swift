@@ -159,7 +159,7 @@ final class AgentsRow: AgentsItemView, @unchecked Sendable {
         chipFor = chip
         AgentsParts.clearChildren(modelHolder)
         guard let chip else { return }
-        gtk_box_append(ptr(modelHolder), SidebarRow.modelLabel(chip))
+        gtk_box_append(ptr(modelHolder), SidebarRow.modelLabel(chip, marked: true))
     }
 
     private func applyTree(_ row: AgentRow, now: Date) {

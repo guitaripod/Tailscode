@@ -12,8 +12,10 @@ final class DialPill: @unchecked Sendable {
     let button: UnsafeMutablePointer<GtkWidget>
     let dial: ModelDialPopover
     let party: PartyPopover?
+    private let markSlot = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
     private let dot = Gtk.label("●", css: "dial-dot", selectable: false)
     private let modelLabel = Gtk.label("", css: "dial-model", selectable: false)
+    private var wornMark: BrandMark?
     private let separator = Gtk.label("·", css: "dial-sep", selectable: false)
     private let effortLabel = Gtk.label("", css: "dial-effort", selectable: false)
     private let meterSlot = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
@@ -49,6 +51,9 @@ final class DialPill: @unchecked Sendable {
         Gtk.addClass(button, "dial-pill")
         for name in css { Gtk.addClass(button, name) }
         let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+        gtk_widget_set_valign(markSlot, GTK_ALIGN_CENTER)
+        gtk_widget_set_visible(markSlot, 0)
+        gtk_box_append(ptr(line), markSlot)
         for widget in [dot, modelLabel, separator, effortLabel] {
             gtk_widget_set_valign(widget, GTK_ALIGN_CENTER)
             gtk_label_set_ellipsize(
@@ -152,6 +157,7 @@ final class DialPill: @unchecked Sendable {
     /// the shared rainbow and its bars each take a stop of it.
     func render(_ face: DialFace, modelTint: String?) {
         tailscode_set_accessible_label(button, face.spoken)
+        wearMark(for: face.modelWord)
         Self.swapClass(on: dot, among: Self.modelTintClasses, chosen: modelTint)
         gtk_label_set_text(op(modelLabel), face.modelWord)
         Gtk.fitWrap(modelLabel, to: face.modelWord, ceiling: 20)
@@ -183,6 +189,21 @@ final class DialPill: @unchecked Sendable {
         }
         if face.isPower { gtk_widget_add_css_class(button, "dial-pill-power") }
         if face.isServer { gtk_widget_add_css_class(button, "dial-pill-server") }
+    }
+
+    /// The company's own mark in front of the model's word where it can be placed, and the family
+    /// dot where it cannot. A mark is taken down and put up only when the model changes maker, so
+    /// a pill redrawn for an effort keeps the drawing area it already has.
+    private func wearMark(for modelWord: String) {
+        let mark = BrandMark.maker(id: modelWord)
+        guard mark != wornMark else { return }
+        wornMark = mark
+        Gtk.removeChildren(of: markSlot)
+        if let mark {
+            gtk_box_append(ptr(markSlot), BrandMarkView.widget(mark, side: BrandMarkView.rowSide))
+        }
+        gtk_widget_set_visible(markSlot, mark == nil ? 0 : 1)
+        gtk_widget_set_visible(dot, mark == nil ? 1 : 0)
     }
 
     /// The one lap the pill ever runs. A pill is drawn again whenever what it names changes — a

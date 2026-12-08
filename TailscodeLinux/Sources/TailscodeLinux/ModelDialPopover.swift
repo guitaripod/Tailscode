@@ -264,7 +264,7 @@ final class ModelDialPopover: @unchecked Sendable {
         gtk_widget_set_size_request(star, 12, -1)
         gtk_widget_set_valign(star, GTK_ALIGN_CENTER)
         gtk_box_append(ptr(line), star)
-        gtk_box_append(ptr(line), Self.familyDot(for: row))
+        gtk_box_append(ptr(line), Self.rowMark(for: row))
         let title = Gtk.label(row.title, css: "dial-title", wrap: true, selectable: false)
         Gtk.fitWrap(title, to: row.title, ceiling: 28)
         Tip.set(title, row.title)
@@ -319,8 +319,20 @@ final class ModelDialPopover: @unchecked Sendable {
         return button
     }
 
-    /// Who answers, as a dot in the family's hue: the server's own choice is a ring, because it
-    /// names no model, and the door to the catalog wears nothing.
+    /// Who answers: the company's own mark where the model can be placed, and the family's hue as
+    /// a dot where it cannot. The server's own choice is a ring, because it names no model, and
+    /// the door to the catalog wears nothing.
+    private static func rowMark(for row: ModelDialRow) -> UnsafeMutablePointer<GtkWidget> {
+        if let candidate = row.candidate,
+            let mark = BrandMark.maker(
+                id: candidate.selection.modelID, name: candidate.name,
+                providerID: candidate.selection.providerID)
+        {
+            return BrandMarkView.widget(mark, side: BrandMarkView.rowSide)
+        }
+        return familyDot(for: row)
+    }
+
     private static func familyDot(for row: ModelDialRow) -> UnsafeMutablePointer<GtkWidget> {
         let dot = Gtk.label("", css: "dial-row-dot", selectable: false)
         gtk_widget_set_size_request(dot, 10, -1)

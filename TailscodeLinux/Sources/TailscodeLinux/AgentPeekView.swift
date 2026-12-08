@@ -227,7 +227,7 @@ final class AgentPeekView: @unchecked Sendable {
         guard chip != chipFor else { return }
         chipFor = chip
         AgentsParts.clearChildren(modelHolder)
-        if let chip { gtk_box_append(ptr(modelHolder), SidebarRow.modelLabel(chip)) }
+        if let chip { gtk_box_append(ptr(modelHolder), SidebarRow.modelLabel(chip, marked: true)) }
     }
 
     private func applyAsk(_ subject: AgentPeekSubject, now: Date) {
