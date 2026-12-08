@@ -76,6 +76,45 @@ import Testing
         #expect(MediaMentions.paths(in: text) == ["/mnt/nvme8tb/Clips/launch film.mp4"])
     }
 
+    @Test func aPathInASentenceMayHoldSpaces() {
+        let text = """
+            Framed: /home/marcus/Downloads/ScreenRecording_12-08-2026 16-47-24_1_framed.mp4
+
+            iPhone Air Portrait, Black, 1370×2828, 6.11 s, audio kept, 8.3 MB.
+            """
+        let path = "/home/marcus/Downloads/ScreenRecording_12-08-2026 16-47-24_1_framed.mp4"
+        #expect(MediaMentions.paths(in: text) == [path])
+        let expanded = MediaMentions.expanded([prompt("u1"), answer("a1", [words("t", text)])])
+        #expect(expanded[1].parts.map(\.id) == ["t", "t#media0"])
+        let shown = files(expanded[1]).first?.file
+        #expect(shown.map(MediaKind.of) == .video)
+        #expect(ServerFile.path(of: shown ?? FileReference()) == path)
+        #expect(shown?.url?.contains("%20") == true)
+    }
+
+    @Test func aSpacedPathNeverSwallowsASecondFile() {
+        let text = """
+            The clip is /tmp/out/clip.mp4 from raw.mov, and the bounce is /tmp/mix/My Song.mp3 \
+            plus /tmp/mix/other.ogg.
+            """
+        #expect(
+            MediaMentions.paths(in: text) == [
+                "/tmp/out/clip.mp4",
+                "/tmp/mix/My Song.mp3",
+                "/tmp/mix/other.ogg",
+            ])
+    }
+
+    @Test func aSentenceDoesNotBecomeAPath() {
+        let text = "Rendered /tmp/a b.mp4 and then wrote notes.md for /tmp/c.png today.\n"
+        #expect(MediaMentions.paths(in: text) == ["/tmp/a b.mp4", "/tmp/c.png"])
+    }
+
+    @Test func aSpacedPathInADirectoryOfItsOwnCounts() {
+        let text = "Saved to /tmp/My Videos/launch 2.mov just now."
+        #expect(MediaMentions.paths(in: text) == ["/tmp/My Videos/launch 2.mov"])
+    }
+
     @Test func aSettledReplyCarriesItsMediaAfterTheWordsThatNameIt() throws {
         let messages = [
             prompt("u1"),

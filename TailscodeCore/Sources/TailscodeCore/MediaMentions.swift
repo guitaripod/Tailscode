@@ -63,10 +63,12 @@ public enum MediaKind: String, Sendable, CaseIterable {
 ///
 /// Only settled words count: a path is complete only once the sentence around it is, so a reply
 /// still streaming, and the newest message of a turn still open (which a bridge does not mark as
-/// streaming), is read when it settles, never once per token. A command is not a showing, so inside fenced
-/// code a path counts only when it is the whole line. A turn shows each file once, after the last
-/// paragraph that names it, and a picture a tool already handed back in that turn under the same
-/// name is left to `PictureShowing`, which draws it from its own copy.
+/// streaming), is read when it settles, never once per token. A path may hold spaces, in its
+/// directories or its name, wherever it is written: a line of its own, a code span, a link, or a
+/// sentence that names it after a colon. A command is not a showing, so inside fenced code a path
+/// counts only when it is the whole line. A turn shows each file once, after the last paragraph
+/// that names it, and a picture a tool already handed back in that turn under the same name is left
+/// to `PictureShowing`, which draws it from its own copy.
 public enum MediaMentions {
     /// The part id a mention is drawn under, after the text part `part` that names it.
     public static func partID(after part: String, index: Int) -> String { "\(part)\(marker)\(index)" }
@@ -161,9 +163,10 @@ public enum MediaMentions {
                 continue
             }
             if wholeLinePath(line) { keep(unwrapped(line)) }
+            let words = line.split(whereSeparator: \.isWhitespace)
             let candidates =
-                codeSpans(in: line) + linkTargets(in: line)
-                + line.split(whereSeparator: \.isWhitespace).map(trimmed)
+                codeSpans(in: line) + linkTargets(in: line) + words.map(trimmed)
+                + spacedPaths(in: line, words: words)
             for candidate in candidates.sorted(by: { $0.startIndex < $1.startIndex }) {
                 keep(candidate)
             }
@@ -239,6 +242,53 @@ public enum MediaMentions {
         let bare = unwrapped(line)
         return bare.contains(" ") && onePath(bare)
     }
+
+    /// The paths a sentence names that hold spaces, read from the word that ends them back to the
+    /// word that starts them: "Framed: /home/me/Clips/launch film.mp4" is one file, though its
+    /// words are three, and so is one under "My Videos".
+    ///
+    /// A path ends where a media name does, so a run of words that already held one never swallows
+    /// the next: "/tmp/out/clip.mp4 from raw.mov" is the clip alone. A run also stops at a flag and
+    /// at a word that closes its phrase, and a sentence has no length to it, so a run of more than
+    /// eight words is prose that happens to end in a media name.
+    private static func spacedPaths(in line: Substring, words: [Substring]) -> [Substring] {
+        guard words.count > 1, line.contains(" ") else { return [] }
+        var found: [Substring] = []
+        for (end, word) in words.enumerated() where namesAMediaFile(trimmed(word)) {
+            let started = words[..<end].lastIndex { startsAPath(trimmed($0)) }
+            guard let start = started ?? (startsAPath(trimmed(word)) ? end : nil),
+                start < end, continuesOnePath(words[start...end])
+            else { continue }
+            found.append(trimmed(line[words[start].startIndex..<words[end].endIndex]))
+        }
+        return found
+    }
+
+    /// Whether a word, once trimmed, is a media file's whole name: the end of a path.
+    private static func namesAMediaFile(_ word: Substring) -> Bool {
+        guard !word.isEmpty, word.last != "/" else { return false }
+        return MediaKind.of(path: String(word)) != nil
+    }
+
+    private static func startsAPath(_ word: Substring) -> Bool {
+        word.hasPrefix("/") || word.hasPrefix("~/") || word.hasPrefix("file://")
+    }
+
+    /// Whether a run of words is one path's name all the way to the word that ends it, rather than
+    /// two files, a flag or the end of a sentence in the middle.
+    private static func continuesOnePath(_ words: ArraySlice<Substring>) -> Bool {
+        guard words.count > 1, words.count <= 8 else { return false }
+        guard let start = words.first.map(trimmed), !start.hasSuffix("/") else { return false }
+        for (offset, word) in words.enumerated() where offset < words.count - 1 {
+            let bare = trimmed(word)
+            if namesAMediaFile(bare) || bare.hasPrefix("-") { return false }
+            if let last = word.last, phraseEnds.contains(last) { return false }
+        }
+        return true
+    }
+
+    /// The words a path never continues through: they close the sentence around it.
+    private static let phraseEnds: Set<Character> = [".", "!", "?", ":", ";"]
 
     /// Whether words that start like a path are one path rather than a command line: no second
     /// path and no flag after a space.
