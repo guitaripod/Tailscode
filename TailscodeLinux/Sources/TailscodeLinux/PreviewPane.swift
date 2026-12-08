@@ -90,7 +90,7 @@ final class PreviewPane: @unchecked Sendable {
     var foldStart: Double?
     var foldHeight = 1.0
     lazy var hinge = PreviewHingeStream { [weak self] angle in self?.runner?.setHinge(angle) }
-    let touchNote = Gtk.label("", css: "preview-chip", selectable: false)
+    let touchNote = Gtk.label("", css: "preview-chip", wrap: true, selectable: false)
     let touchLayer = PreviewTouchLayer()
     var touchOn = PreviewTouchPreference.isOn()
     var keysOn = false
@@ -261,7 +261,6 @@ final class PreviewPane: @unchecked Sendable {
         gtk_widget_set_margin_top(touchNote, 48)
         gtk_widget_set_margin_start(touchNote, 12)
         gtk_widget_set_margin_end(touchNote, 12)
-        gtk_label_set_wrap(op(touchNote), 1)
         gtk_label_set_justify(op(touchNote), GTK_JUSTIFY_CENTER)
         gtk_widget_set_visible(touchNote, 0)
         gtk_overlay_add_overlay(op(overlay), touchNote)
