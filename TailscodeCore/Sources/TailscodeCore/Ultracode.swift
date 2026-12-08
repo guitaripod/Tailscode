@@ -7,7 +7,7 @@ import Foundation
 /// drift between toolkits (or between a client and the bridge, whose
 /// `SessionStore.invokesUltracode` mirrors ``invokes(_:)``).
 public enum Ultracode {
-    public static let effortLevel = "ultracode"
+    public static let effortLevel = SessionTitle.summoningWord
 
     private static let invocation = try! NSRegularExpression(pattern: #"(?i)\bultracode\b"#)
 

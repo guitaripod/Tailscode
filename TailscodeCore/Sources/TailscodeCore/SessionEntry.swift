@@ -20,7 +20,9 @@ public struct SessionEntry: Hashable, Sendable {
         self.profileName = profileName
         self.host = host
         self.backendType = backendType
-        self.session = session
+        var named = session
+        named.title = SessionTitle.plain(session.title)
+        self.session = named
     }
 
     public static func == (lhs: SessionEntry, rhs: SessionEntry) -> Bool {

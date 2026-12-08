@@ -13,7 +13,7 @@ import Foundation
 /// level *this send* asks for is ``effortLevel``, so a chat sitting at high effort can never
 /// inherit a fan-out because another chat on the same machine was left at ultracode.
 public enum UltracodeSwitch {
-    public static let word = "ultracode"
+    public static let word = SessionTitle.summoningWord
     /// The one word on the chip. The lit glyph is the state, so the word never changes.
     public static let label = "ultracode"
 
@@ -44,10 +44,13 @@ public enum UltracodeSwitch {
 
     /// The prompt as it goes out. A command keeps its own grammar — a slash command is not a
     /// prompt and must never carry the word — and everything else that is typed, dictated or
-    /// re-sent at this effort leads with it.
+    /// re-sent at this effort carries it on a line of its own after the words. It used to lead
+    /// them, which put the mechanism into the first line the agent names a chat after, so every
+    /// list read "Ultracode: …" beside a chip already saying the same; the end of the prompt is
+    /// out of the name's way and the agents find the word wherever it is written.
     public static func prompt(_ text: String, effort: String?) -> String {
-        guard effort == Ultracode.effortLevel, !text.hasPrefix("/"), !text.hasPrefix(word)
+        guard effort == Ultracode.effortLevel, !text.hasPrefix("/"), !Ultracode.invokes(text)
         else { return text }
-        return "\(word): \(text)"
+        return "\(text)\n\n\(word)"
     }
 }

@@ -95,7 +95,7 @@ final class ChatViewModel {
 
     let serverName: String
 
-    private(set) lazy var displayTitle: String = session.title
+    private(set) lazy var displayTitle: String = SessionTitle.plain(session.title)
     var title: String { displayTitle }
 
     /// What a notice about this chat calls it. A turn that ends is news before the server has
@@ -185,8 +185,9 @@ final class ChatViewModel {
                 ).first(where: { $0.id == session.id }),
                 !fresh.hasPlaceholderTitle, fresh.title != displayTitle
             else { return }
-            displayTitle = fresh.title
-            AppActivityController.shared.retitle(sessionID: session.id, title: fresh.title)
+            displayTitle = SessionTitle.plain(fresh.title)
+            AppActivityController.shared.retitle(
+                sessionID: session.id, title: displayTitle)
             onTitleChange?()
         }
     }

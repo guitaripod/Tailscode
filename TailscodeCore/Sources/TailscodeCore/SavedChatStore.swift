@@ -35,7 +35,7 @@ public struct SavedChat: Codable, Hashable, Sendable {
     }
 
     public var displayTitle: String {
-        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = SessionTitle.plain(title).trimmingCharacters(in: .whitespacesAndNewlines)
         guard AgentSession.isPlaceholderTitle(trimmed) else { return trimmed }
         return trimmed.isEmpty
             ? Localized.text("Empty conversation")

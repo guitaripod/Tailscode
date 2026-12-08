@@ -23,6 +23,7 @@ enum NoticeContent {
         let reading = NoticeWords.reading(wire)
         let presentation = NoticePresentation.of(wire)
         if let title, !title.isEmpty { content.title = title }
+        content.title = SessionTitle.plain(content.title)
         content.subtitle = reading.lead
         content.body = carriedBody(wire, keeping: content.body)
         content.categoryIdentifier = category ?? presentation.category

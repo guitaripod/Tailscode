@@ -422,6 +422,7 @@ targets:
       - path: Tailscode/Notifications/NoticeHead.swift
       - path: TailscodeCore/Sources/TailscodeCore/NoticeWire.swift
       - path: TailscodeCore/Sources/TailscodeCore/Localized.swift
+      - path: TailscodeCore/Sources/TailscodeCore/SessionTitle.swift
       - path: TailscodeCore/Sources/TailscodeCore/Neural/NeuralGlyphGeometry.swift
       - path: TailscodeCore/Sources/TailscodeCore/Neural/NeuralGlyphWire.swift
       - path: TailscodeCore/Sources/TailscodeCore/Neural/NeuralNoticeLine.swift

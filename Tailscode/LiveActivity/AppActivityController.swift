@@ -243,7 +243,8 @@ final class AppActivityController {
         }
         let attributes = ChatActivityAttributes(
             sessionID: sessionID,
-            sessionTitle: sessionTitle.isEmpty ? String(localized: "Agent session") : sessionTitle,
+            sessionTitle: SessionTitle.plain(
+                sessionTitle.isEmpty ? String(localized: "Agent session") : sessionTitle),
             serverName: serverName, profileID: profileID)
         let startedAt = min(turnBegan ?? Date(), Date())
         let state = Self.liveState(
@@ -538,6 +539,7 @@ final class AppActivityController {
 
     /// The conversation has a better name than the card started with.
     func retitle(sessionID: String, title: String) {
+        let title = SessionTitle.plain(title)
         guard !title.isEmpty, isTracking(sessionID), var entry = entries[sessionID] else { return }
         entry.title = title
         var state = current(sessionID, entry)

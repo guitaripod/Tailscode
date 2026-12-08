@@ -238,7 +238,7 @@ public enum TranscriptSearch {
         result.hits.map {
             Row(
                 profileID: profileID, profileName: profileName, sessionID: $0.sessionID,
-                title: $0.title, directory: $0.directory, updatedAt: $0.updatedAt,
+                title: SessionTitle.plain($0.title), directory: $0.directory, updatedAt: $0.updatedAt,
                 matches: $0.matches, total: $0.total)
         }
     }

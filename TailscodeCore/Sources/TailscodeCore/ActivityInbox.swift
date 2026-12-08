@@ -58,11 +58,11 @@ public struct MissedActivity: Codable, Hashable, Sendable, Identifiable {
     /// the one the person will recognise, because they wrote it; only a chat with neither gets a
     /// stand-in. Shared so a banner, a row and a desktop notice never disagree about a chat.
     public static func name(title: String, latestPrompt: String?) -> String {
-        guard AgentSession.isPlaceholderTitle(title) else { return title }
+        guard AgentSession.isPlaceholderTitle(title) else { return SessionTitle.plain(title) }
         guard let prompt = latestPrompt?.trimmingCharacters(in: .whitespacesAndNewlines),
             !prompt.isEmpty
         else { return Localized.text("New conversation") }
-        let named = AgentSession.provisionalTitle(fromPrompt: prompt)
+        let named = SessionTitle.plain(AgentSession.provisionalTitle(fromPrompt: prompt))
         return AgentSession.isPlaceholderTitle(named) ? Localized.text("New conversation") : named
     }
 

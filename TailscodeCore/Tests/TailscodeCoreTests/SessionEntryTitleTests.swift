@@ -73,4 +73,19 @@ import Testing
         #expect(entry("Fix login").adoptingListing(from: entry("Other", id: "s2")) == nil)
         #expect(entry("Fix login").adoptingListing(from: entry("Other", profile: "p2")) == nil)
     }
+
+    @Test func anEntryIsNamedWithoutTheWordTheChatWasSummonedWith() {
+        #expect(entry("ultracode: fix the login").session.title == "Fix the login")
+        #expect(entry("Fix login").session.title == "Fix login")
+        #expect(entry(AgentSession.untitledTitle).session.title == AgentSession.untitledTitle)
+    }
+
+    @Test func aNameTheServerGivesLaterIsAdoptedWithoutTheWord() {
+        let adopted = entry(AgentSession.untitledTitle)
+            .adoptingTitle(from: entry("Ultracode: fix the login"))
+        #expect(adopted?.session.title == "Fix the login")
+        let moved = entry("Old name")
+            .adoptingListing(from: entry("Ultracode: fix the login"))
+        #expect(moved?.session.title == "Fix the login")
+    }
 }

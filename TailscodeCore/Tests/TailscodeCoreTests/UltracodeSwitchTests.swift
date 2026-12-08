@@ -10,7 +10,7 @@ struct UltracodeSwitchTests {
     func perChat() {
         let high = "high"
         let ultracode = Ultracode.effortLevel
-        #expect(UltracodeSwitch.prompt("count the files", effort: ultracode) == "ultracode: count the files")
+        #expect(UltracodeSwitch.prompt("count the files", effort: ultracode) == "count the files\n\nultracode")
         #expect(UltracodeSwitch.prompt("count the files", effort: high) == "count the files")
         #expect(UltracodeSwitch.prompt("count the files", effort: nil) == "count the files")
     }
@@ -88,15 +88,21 @@ struct UltracodeSwitchTests {
         #expect(UltracodeSwitch.sending("ultracode", options: deepseek) == "max")
         #expect(UltracodeSwitch.sending("ultracode", options: ladder("omp", "deepseek/deepseek-flash")) == "xhigh")
         #expect(UltracodeSwitch.sending("ultracode", options: ladder("omp", "local/quiet")) == nil)
-        #expect(UltracodeSwitch.prompt("count the files", effort: "ultracode") == "ultracode: count the files")
+        #expect(UltracodeSwitch.prompt("count the files", effort: "ultracode") == "count the files\n\nultracode")
     }
 
-    @Test("the word leads every prompt sent at ultracode, and only prompts")
+    @Test("the word follows every prompt sent at ultracode, and only prompts")
     func prompting() {
         #expect(UltracodeSwitch.prompt("/compact", effort: Ultracode.effortLevel) == "/compact")
         #expect(
             UltracodeSwitch.prompt("ultracode: already worded", effort: Ultracode.effortLevel)
                 == "ultracode: already worded")
+        #expect(
+            UltracodeSwitch.prompt("ultracode at the end", effort: Ultracode.effortLevel)
+                == "ultracode at the end")
+        #expect(
+            UltracodeSwitch.prompt("plan the move\nkeep the order", effort: Ultracode.effortLevel)
+                == "plan the move\nkeep the order\n\nultracode")
     }
 
     @Test("a machine with no ultracode level is asked for its hottest one while the word travels")

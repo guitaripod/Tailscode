@@ -211,7 +211,7 @@ extension ChatViewModel {
     /// Pro keeps going; a card turned off in settings was the person's own call and says nothing.
     private func openSendCard(for text: String) {
         let activityTitle = AgentSession.isPlaceholderTitle(displayTitle)
-            ? AgentSession.provisionalTitle(fromPrompt: text) : displayTitle
+            ? SessionTitle.plain(AgentSession.provisionalTitle(fromPrompt: text)) : displayTitle
         let started = AppActivityController.shared.start(
             sessionID: session.id, sessionTitle: activityTitle, serverName: serverName,
             profileID: contextID, onPushToken: cardPushSink(title: activityTitle),
