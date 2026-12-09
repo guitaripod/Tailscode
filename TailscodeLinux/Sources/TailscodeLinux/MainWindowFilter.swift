@@ -229,11 +229,10 @@ extension MainWindow {
     /// What the panel says about the whole list before a facet is pressed: how many chats the
     /// filter keeps out of the place's own, and the way back to all of them.
     private func appendHead(to body: UnsafeMutablePointer<GtkWidget>, reading: FilterPanelReading) {
-        let head = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+        let head = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
         Gtk.addClass(head, "filter-head")
-        let words = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 1)
-        gtk_widget_set_hexpand(words, 1)
-        gtk_box_append(ptr(words), Gtk.label(Localized.text("Filter"), css: "filter-head-title", selectable: false))
+        gtk_box_append(
+            ptr(head), Gtk.label(Localized.text("Filter"), css: "filter-head-title", selectable: false))
         let summary = Gtk.label(
             reading.lens.filter.isActive
                 ? Localized.text(
@@ -241,8 +240,9 @@ extension MainWindow {
                     ChatCalendarWords.chats(reading.candidates))
                 : ChatCalendarWords.chats(reading.candidates),
             css: "filter-summary", selectable: false)
-        gtk_box_append(ptr(words), summary)
-        gtk_box_append(ptr(head), words)
+        gtk_label_set_ellipsize(op(summary), PANGO_ELLIPSIZE_END)
+        gtk_widget_set_hexpand(summary, 1)
+        gtk_box_append(ptr(head), summary)
         let clear = Gtk.button("✕", css: ["flat", "filter-head-clear"]) { [weak self] in
             Gtk.onMain { [weak self] in self?.clearListFilter() }
         }
@@ -309,8 +309,9 @@ extension MainWindow {
         to body: UnsafeMutablePointer<GtkWidget>, reading: FilterPanelReading, first: Bool = false
     ) {
         let section = panelSection(nil, first: first, in: body)
-        let row = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
+        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
         Gtk.addClass(row, "filter-facets")
+        gtk_box_set_homogeneous(ptr(row), 1)
         let facets = reading.lens.filter
         let buckets = [
             FacetChoice(
@@ -353,18 +354,15 @@ extension MainWindow {
         let models = reading.counts.modelChoices(keeping: facets, limit: 6)
         if !models.isEmpty {
             let section = panelSection(Localized.text("Model"), in: body)
-            let stack = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
-            Gtk.addClass(stack, "filter-models")
-            for model in models {
-                let chip = modelChip(
+            let chips = models.map { model in
+                modelChip(
                     model, count: reading.counts.models[model] ?? 0, on: facets.models.contains(model)
                 ) { [weak self] in
                     guard let self else { return }
                     self.setLens(self.listLens.toggling(model: model))
                 }
-                gtk_box_append(ptr(stack), chip)
             }
-            gtk_box_append(ptr(section), stack)
+            appendChipRow(chips, perLine: 2, to: section)
         }
         let efforts = reading.counts.effortChoices(keeping: facets)
         if !efforts.isEmpty {
@@ -378,18 +376,18 @@ extension MainWindow {
                     self.setLens(self.listLens.toggling(effort: effort))
                 }
             }
-            appendChipRow(chips, perLine: 2, to: section)
+            appendChipRow(chips, perLine: 3, to: section)
         }
     }
 
     private func appendChipRow(
         _ chips: [UnsafeMutablePointer<GtkWidget>], perLine: UInt32, to body: UnsafeMutablePointer<GtkWidget>
     ) {
-        let row = Gtk.wrapRow(chips, spacing: 4)
+        let row = Gtk.wrapRow(chips, spacing: 3)
         gtk_flow_box_set_max_children_per_line(op(row), perLine)
         gtk_flow_box_set_min_children_per_line(op(row), perLine)
         gtk_flow_box_set_homogeneous(op(row), 1)
-        gtk_flow_box_set_row_spacing(op(row), 4)
+        gtk_flow_box_set_row_spacing(op(row), 3)
         gtk_widget_set_halign(row, GTK_ALIGN_FILL)
         Gtk.addClass(row, "filter-runs")
         gtk_box_append(ptr(body), row)
@@ -439,7 +437,7 @@ extension MainWindow {
         let chip = gtk_button_new()!
         Gtk.addClass(chip, "filter-token")
         if on { Gtk.addClass(chip, "on") }
-        let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+        let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
         let mark = BrandMark.maker(id: model)
         if let mark {
             gtk_box_append(ptr(line), BrandMarkView.widget(mark, side: BrandMarkView.rowSide))
@@ -452,6 +450,7 @@ extension MainWindow {
         }
         let name = Gtk.label(model, css: "filter-token-name", selectable: false)
         gtk_label_set_ellipsize(op(name), PANGO_ELLIPSIZE_END)
+        gtk_label_set_max_width_chars(op(name), 20)
         gtk_widget_set_hexpand(name, 1)
         gtk_box_append(ptr(line), name)
         let figure = Gtk.label(ChatListStatus.count(count), css: "filter-token-count", selectable: false)
@@ -475,7 +474,7 @@ extension MainWindow {
         let chip = gtk_button_new()!
         Gtk.addClass(chip, "filter-token")
         if on { Gtk.addClass(chip, "on") }
-        let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+        let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
         let power = ModelDial.isPower(effort)
         let name: UnsafeMutablePointer<GtkWidget>
         if power {
@@ -679,10 +678,6 @@ extension MainWindow {
     /// and so sit below it rather than above it.
     private func appendFoot(to body: UnsafeMutablePointer<GtkWidget>, reading: FilterPanelReading) {
         let section = panelSection(nil, in: body)
-        let hint = Gtk.label(
-            Localized.text("n w u facets · 1–6 views · 0 every chat"), css: "filter-hint",
-            wrap: true, selectable: false)
-        gtk_box_append(ptr(section), hint)
         gtk_box_append(
             ptr(section),
             panelSetting(
