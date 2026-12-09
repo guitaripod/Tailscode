@@ -139,10 +139,16 @@ extension ChatViewController {
 }
 
 extension ChatViewController {
+    /// The conversation as a person can read it back: their prompts, the agent's answers, and each
+    /// turn's work as Megatron reads it — its in-short account and counts, or one line per run, one
+    /// per workflow, one per agent. Nothing here prints a command, a thought, a tool's output or a
+    /// workflow's JSON: those are what the app's brain holds, not what a transcript is for.
     private func transcriptMarkdown() -> String {
         var out: [String] = []
-        for id in orderedIDs {
+        var prompt: String?
+        for (index, id) in orderedIDs.enumerated() {
             guard let row = rowsByID[id], !id.hasPrefix("ts:") else { continue }
+            if row.role == .user, case .text(let text) = row.content { prompt = text }
             let who = row.role == .user ? String(localized: "You") : String(localized: "Agent")
             let body: String
             switch row.content {
@@ -156,18 +162,14 @@ extension ChatViewController {
             case .tableDraft(let draft):
                 body = draft.reading
             case .activity(let steps):
-                body = steps.map {
-                    switch $0 {
-                    case .reasoning(let text): return text
-                    case .tool(let call): return "[\(call.title ?? call.name)]"
-                    }
-                }.joined(separator: "\n")
+                body = ChatTranscriptLines.activity(steps)
             case .brain(let brainRow):
-                body = brain.markdown(for: brainRow.turnID)
+                body = brain.summary(
+                    for: brainRow.turnID, prompt: prompt, answer: answer(after: index))
             case .subagent(let card):
-                body = Self.subagentMarkdown(card)
+                body = ChatTranscriptLines.subagent(card)
             case .workflow(let run):
-                body = Self.workflowMarkdown(run)
+                body = ChatTranscriptLines.workflow(run, at: workflowNow)
             case .subagentGroup(let group):
                 body = "_" + String(localized: "\(group.total) agents") + "_"
             case .taskBoard(let board):
@@ -210,9 +212,23 @@ extension ChatViewController {
                 out.append("_\(line.text)_")
                 continue
             }
+            guard !body.isEmpty else { continue }
             out.append("**\(who):** \(body)")
         }
         return out.joined(separator: "\n\n")
+    }
+
+    /// The words a turn ends on, for the account the brain row above them is drawn from: the last
+    /// words the agent wrote before the next prompt. A turn still running has none yet.
+    private func answer(after index: Int) -> String? {
+        guard index + 1 < orderedIDs.count else { return nil }
+        var answer: String?
+        for id in orderedIDs[(index + 1)...] {
+            guard let row = rowsByID[id] else { continue }
+            if row.role == .user { break }
+            if case .text(let text) = row.content { answer = text }
+        }
+        return answer
     }
 
     func copyTranscript() {

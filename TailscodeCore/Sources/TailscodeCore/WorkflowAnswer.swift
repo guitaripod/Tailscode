@@ -24,8 +24,13 @@ public enum WorkflowAnswer {
 
     /// The result as paragraphs: an object's string values in the order their keys sort, an array's
     /// string members in order, a JSON string as itself, and anything else as it arrived.
+    ///
+    /// A finished script's output carries the engine's own line after its answer (`workflow
+    /// discovery-core: 1 agents, 0 failed, 1460.9s`), which is not part of what the script said.
+    /// Left in, it made every answer fail the JSON read and come back as a document of braces; the
+    /// line is dropped first, and a result that was only that line has nothing to say.
     private static func paragraphs(from result: String?) -> String? {
-        let raw = result?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let raw = withoutEngineLine(result?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
         guard !raw.isEmpty else { return nil }
         guard let data = raw.data(using: .utf8),
             let value = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
@@ -49,6 +54,24 @@ public enum WorkflowAnswer {
 
     private static func trimmed(_ text: String) -> String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The engine's account of a run, which it writes under whatever the script answered:
+    /// `workflow <name>: <n> agents, <n> failed, <seconds>s`. Matched on the last line only, so a
+    /// script that happens to talk about a workflow keeps its words.
+    private static func withoutEngineLine(_ text: String) -> String {
+        var lines = text.components(separatedBy: .newlines)
+        while let last = lines.last, trimmed(last).isEmpty { lines.removeLast() }
+        guard let last = lines.last, isEngineLine(last) else { return trimmed(lines.joined(separator: "\n")) }
+        lines.removeLast()
+        return trimmed(lines.joined(separator: "\n"))
+    }
+
+    private static func isEngineLine(_ line: String) -> Bool {
+        let pattern = #"^\s*workflow\s+\S.*:\s+\d+\s+agents?,\s+\d+\s+failed,\s+[0-9.]+s\s*$"#
+        guard let expression = try? NSRegularExpression(pattern: pattern) else { return false }
+        let range = NSRange(line.startIndex..<line.endIndex, in: line)
+        return expression.firstMatch(in: line, range: range) != nil
     }
 
     /// A result with no prose in it is still shown, with the line breaks a reader can follow rather

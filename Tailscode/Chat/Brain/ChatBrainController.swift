@@ -68,15 +68,13 @@ final class ChatBrainController {
         return layout
     }
 
-    /// A turn's work as the lines an exported transcript carries: each thought and note in its own
-    /// words, each tool call as its name and argument in brackets.
-    func markdown(for turnID: String) -> String {
+    /// A turn's work as an exported transcript reads it: Megatron's own account — the in-short
+    /// title and stages, then the counts its collapsed card carries — never the commands, thoughts
+    /// and outputs the brain is there to hold instead.
+    func summary(for turnID: String, prompt: String? = nil, answer: String? = nil) -> String {
         guard let model = store.model(for: turnID) else { return "" }
-        return model.steps.map { step in
-            if NeuralReading.isThought(step) || NeuralReading.isNote(step) { return step.text }
-            let title = NeuralReading.title(of: step)
-            return step.detail.isEmpty ? "[\(title)]" : "[\(title) \(step.detail)]"
-        }.joined(separator: "\n")
+        return NeuralTurnSummary.lines(model: model, prompt: prompt, answer: answer)
+            .joined(separator: "\n")
     }
 
     /// A node of the live turn firing is a step of the work landing while the person waits, and

@@ -231,18 +231,13 @@ extension ChatViewController: UICollectionViewDelegate {
         case .tableDraft(let draft):
             return draft.reading
         case .activity(let steps):
-            return steps.map { step in
-                switch step {
-                case .reasoning(let text): return text
-                case .tool(let call): return call.output ?? call.title ?? call.name
-                }
-            }.joined(separator: "\n\n")
+            return ChatTranscriptLines.activity(steps)
         case .brain(let brainRow):
-            return brain.markdown(for: brainRow.turnID)
+            return brain.summary(for: brainRow.turnID)
         case .subagent(let card):
-            return Self.subagentMarkdown(card)
+            return ChatTranscriptLines.subagent(card)
         case .workflow(let run):
-            return Self.workflowMarkdown(run)
+            return ChatTranscriptLines.workflow(run)
         case .subagentGroup:
             return nil
         case .taskBoard(let board):
@@ -289,23 +284,6 @@ extension ChatViewController: UICollectionViewDelegate {
         let heading = String(localized: "Summary")
         return line
             + "\n\n<details><summary>\(heading)</summary>\n\n\(summary)\n\n</details>"
-    }
-
-    /// A shared transcript keeps a spawned agent inside the conversation it
-    /// belongs to, indented under the line that spawned it.
-    static func subagentMarkdown(_ card: SubagentCard) -> String {
-        var lines = [
-            "_" + String(localized: "Agent") + "\(card.agentType.map { " · \($0)" } ?? "")"
-                + "_: \(card.title)"
-        ]
-        for step in card.steps {
-            switch step {
-            case .reasoning(let text): lines.append("> \(text)")
-            case .tool(let call): lines.append("> [\(call.title ?? call.name)]")
-            }
-        }
-        if let report = card.report { lines.append("> \(report)") }
-        return lines.joined(separator: "\n")
     }
 
     private func shareText(_ text: String, from source: UIView) {

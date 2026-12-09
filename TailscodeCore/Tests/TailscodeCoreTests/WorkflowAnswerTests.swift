@@ -38,4 +38,15 @@ struct WorkflowAnswerTests {
         #expect(text?.count == 601)
         #expect(text?.hasSuffix("…") == true)
     }
+
+    @Test func theEnginesOwnLineIsNotPartOfTheAnswer() {
+        let result =
+            #"{"build":"Build complete!","notes":"Two files changed."}"#
+            + "\nworkflow discovery-core: 1 agents, 0 failed, 1460.9s"
+        #expect(WorkflowAnswer.text(result) == "Build complete!\n\nTwo files changed.")
+    }
+
+    @Test func aResultThatIsOnlyTheEnginesLineHasNothingToSay() {
+        #expect(WorkflowAnswer.text("workflow discovery-core: 1 agents, 0 failed, 1460.9s") == nil)
+    }
 }

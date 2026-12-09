@@ -47,21 +47,6 @@ extension ChatViewController {
 
     /// A workflow agent has no spawning tool call to reveal, so opening one goes straight to its
     /// own transcript inside this conversation — never a chat screen of its own.
-    /// A run copied out of the transcript reads as what it did, not as the launch receipt: the
-    /// workflow, its phases, its agents, and the answer it came back with.
-    static func workflowMarkdown(_ run: WorkflowRun) -> String {
-        var lines = ["**" + String(localized: "Workflow · \(run.name)") + "**"]
-        if let summary = run.summary { lines.append(summary) }
-        if !run.phases.isEmpty {
-            lines.append(run.phases.map(\.title).joined(separator: " → "))
-        }
-        if !run.agents.isEmpty {
-            lines.append(String(localized: "\(run.doneCount) of \(run.agents.count) agents"))
-        }
-        if let result = WorkflowAnswer.text(run.result, limit: .max) { lines.append(result) }
-        return lines.joined(separator: "\n\n")
-    }
-
     func openWorkflowAgent(_ agentID: String) {
         revealSubagent(id: agentID)
     }
