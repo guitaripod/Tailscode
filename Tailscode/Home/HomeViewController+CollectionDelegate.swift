@@ -232,6 +232,7 @@ extension HomeViewController: UICollectionViewDelegate {
                         }
                     })
             }
+            actions.append(SessionCopy.sessionID(entry.session.id))
             if allowDelete, self.viewModel.supportsMultipleSessions(entry) {
                 actions.append(
                     UIAction(

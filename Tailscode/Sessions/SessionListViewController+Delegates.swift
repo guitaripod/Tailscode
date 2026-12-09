@@ -178,6 +178,7 @@ extension SessionListViewController: UICollectionViewDelegate {
                     UIPasteboard.general.string = entry.session.title
                     Theme.Haptics.success()
                 })
+            actions.append(SessionCopy.sessionID(entry.session.id))
             if self.viewModel.supportsMultipleSessions(entry) {
                 actions.append(
                     UIAction(

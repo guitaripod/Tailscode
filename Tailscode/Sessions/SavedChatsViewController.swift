@@ -389,6 +389,7 @@ extension SavedChatsViewController: UICollectionViewDelegate {
                     UIPasteboard.general.string = row.chat.displayTitle
                     Theme.Haptics.success()
                 })
+            actions.append(SessionCopy.sessionID(row.chat.sessionID))
             actions.append(
                 UIAction(
                     title: String(localized: "Remove from Saved"),

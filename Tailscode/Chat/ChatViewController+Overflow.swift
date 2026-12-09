@@ -190,6 +190,7 @@ extension ChatViewController {
                 title: String(localized: "Share transcript"),
                 image: UIImage(systemName: "square.and.arrow.up")
             ) { [weak self] _ in self?.shareTranscript() })
+        children.append(SessionCopy.sessionID(viewModel.session.id))
         if viewModel.canRename {
             children.append(
                 UIAction(

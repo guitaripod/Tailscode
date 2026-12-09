@@ -118,7 +118,7 @@ extension CapabilityRegistry {
         CapabilityDefinition(
             id: .rowContextActions, area: "chat list", title: "Per-row action menu",
             spec:
-                "Long-press/right-click on a row offers save, archive, rename, fork, delete, read/unread — the same verbs on every platform."),
+                "Long-press/right-click on a row offers save, archive, rename, fork, delete, read/unread and copying its title or the session id its server knows it by — the same verbs on every platform, the copied id carried as the item's subtitle so the person sees what will land on the pasteboard."),
         CapabilityDefinition(
             id: .rowSnippet, area: "chat list", title: "A row says its news",
             spec:

@@ -251,6 +251,7 @@ extension ArchivedChatsViewController: UICollectionViewDelegate {
                     UIPasteboard.general.string = entry.session.title
                     Theme.Haptics.success()
                 },
+                SessionCopy.sessionID(entry.session.id),
             ]
             if self.viewModel.supportsMultipleSessions(entry) {
                 actions.append(
