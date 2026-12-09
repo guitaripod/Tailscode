@@ -252,7 +252,8 @@ extension ChatViewController {
                 as! WorkflowCardCell
             let runID = run.id
             cell.configure(
-                run, at: self.workflowNow,
+                run, at: self.workflowNow, expanded: self.expandedReasoning.contains(id),
+                onToggle: { [weak self] in self?.toggleWorkflow(id) },
                 onAgentTap: { [weak self] agentID in self?.openWorkflowAgent(agentID) },
                 onMoreAgents: { [weak self] in self?.presentWorkflowAgents(runID: runID) })
             return cell

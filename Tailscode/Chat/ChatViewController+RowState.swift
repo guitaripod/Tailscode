@@ -232,6 +232,24 @@ extension ChatViewController {
         if opened { revealToggledRow(id) }
     }
 
+    /// Opens or folds one workflow card where it stands. A run rests as its one line — the name,
+    /// how it stands and how long it took — and the phases, agents and answer are the detail a
+    /// press asks for, never a plate a transcript has to scroll past.
+    func toggleWorkflow(_ id: String) {
+        userScrolledUp = true
+        let opened = !expandedReasoning.contains(id)
+        if opened {
+            expandedReasoning.insert(id)
+        } else {
+            expandedReasoning.remove(id)
+        }
+        var snapshot = dataSource.snapshot()
+        guard snapshot.indexOfItem(id) != nil else { return }
+        snapshot.reconfigureItems([id])
+        dataSource.apply(snapshot, animatingDifferences: false)
+        if opened { revealToggledRow(id) }
+    }
+
     /// The gentlest scroll that shows a just-opened body: down only as far as the row's end (or
     /// the screen can hold), and never past the point where the tapped header would leave the
     /// top — a header that flies off the screen is the person losing what they pointed at.

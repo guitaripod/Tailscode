@@ -31,11 +31,15 @@ final class WorkflowCardCell: UICollectionViewCell {
     private let moreButton = UIButton(type: .system)
     private let answerLabel = UILabel()
     private let mark = ActivityBadgeView(pointSize: 12)
+    private let chevron = UIImageView()
     private let column = UIStackView()
+    private let body = UIStackView()
+    private let toggle = UIButton(type: .system)
     private var fillWidth: NSLayoutConstraint?
     private var containerTop: NSLayoutConstraint!
     private var onAgentTap: ((String) -> Void)?
     private var onMoreAgents: (() -> Void)?
+    private var onToggle: (() -> Void)?
     private var phaseSignature: [String] = []
     private var phaseHandles: [PhaseHandle] = []
     private var agentHandles: [AgentHandle] = []
@@ -143,27 +147,45 @@ final class WorkflowCardCell: UICollectionViewCell {
             UIAction { [weak self] _ in self?.onMoreAgents?() }, for: .touchUpInside)
 
         let header = UIStackView(arrangedSubviews: [
-            iconView, titleLabel, UIView(), headlineLabel, mark, elapsedLabel,
+            iconView, titleLabel, UIView(), headlineLabel, mark, elapsedLabel, chevron,
         ])
         header.axis = .horizontal
         header.spacing = 6
         header.alignment = .center
+
+        chevron.image = UIImage(
+            systemName: "chevron.right",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 9, weight: .bold))
+        chevron.tintColor = Theme.Color.tertiaryLabel
+        chevron.contentMode = .center
+        chevron.setContentHuggingPriority(.required, for: .horizontal)
 
         let meterRow = UIStackView(arrangedSubviews: [track, meterLabel])
         meterRow.axis = .horizontal
         meterRow.spacing = 8
         meterRow.alignment = .center
 
+        body.axis = .vertical
+        body.spacing = 8
+        body.isHidden = true
+        for view in [summaryLabel, meterRow, phaseStack, agentStack, moreButton, answerLabel] {
+            body.addArrangedSubview(view)
+        }
+        body.setCustomSpacing(4, after: agentStack)
+
         column.axis = .vertical
         column.spacing = 8
         column.translatesAutoresizingMaskIntoConstraints = false
-        for view in [header, summaryLabel, meterRow, phaseStack, agentStack, moreButton, answerLabel] {
-            column.addArrangedSubview(view)
-        }
-        column.setCustomSpacing(4, after: agentStack)
+        column.addArrangedSubview(header)
+        column.addArrangedSubview(body)
+
+        toggle.translatesAutoresizingMaskIntoConstraints = false
+        toggle.addTarget(self, action: #selector(toggleTapped), for: .touchUpInside)
+        toggle.answersPointer(cornerRadius: Theme.Radius.control)
 
         container.addSubview(rail)
         container.addSubview(column)
+        container.addSubview(toggle)
         contentView.addSubview(container)
 
         let fillWidth = fill.widthAnchor.constraint(equalTo: track.widthAnchor, multiplier: 0)
@@ -193,17 +215,27 @@ final class WorkflowCardCell: UICollectionViewCell {
             fill.topAnchor.constraint(equalTo: track.topAnchor),
             fill.bottomAnchor.constraint(equalTo: track.bottomAnchor),
             fillWidth,
+            toggle.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            toggle.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            toggle.topAnchor.constraint(equalTo: container.topAnchor),
+            toggle.heightAnchor.constraint(equalToConstant: 44),
         ])
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     func configure(
-        _ run: WorkflowRun, at now: Date, onAgentTap: @escaping (String) -> Void,
-        onMoreAgents: @escaping () -> Void
+        _ run: WorkflowRun, at now: Date, expanded: Bool, onToggle: @escaping () -> Void,
+        onAgentTap: @escaping (String) -> Void, onMoreAgents: @escaping () -> Void
     ) {
+        self.onToggle = onToggle
         self.onAgentTap = onAgentTap
         self.onMoreAgents = onMoreAgents
+        body.isHidden = !expanded
+        chevron.transform = expanded ? CGAffineTransform(rotationAngle: .pi / 2) : .identity
+        toggle.accessibilityLabel = run.name
+        toggle.accessibilityValue =
+            expanded ? String(localized: "Expanded") : String(localized: "Collapsed")
         titleLabel.text = run.name
         headlineLabel.text = run.headline(at: now)
         summaryLabel.text = run.summary
@@ -256,6 +288,11 @@ final class WorkflowCardCell: UICollectionViewCell {
         let answer = WorkflowAnswer.text(run.result)
         answerLabel.text = answer
         answerLabel.isHidden = (answer ?? "").isEmpty
+    }
+
+    @objc private func toggleTapped() {
+        Theme.Haptics.selection()
+        onToggle?()
     }
 
     /// The one mark this card wears, and the colours that have to agree with it.
