@@ -26,7 +26,7 @@ enum ModelNeedles {
         House(needles: ["gemini"], title: "Gemini", tint: .gemini, mark: .gemini),
         House(needles: ["grok"], title: "Grok", tint: .grok, mark: .grok),
         House(needles: ["deepseek"], title: "DeepSeek", tint: .deepseek, mark: .deepSeek),
-        House(needles: ["qwen", "qwq"], title: "Qwen", tint: .qwen, mark: .qwen),
+        House(needles: ["qwen", "qwq", "pennyroyal"], title: "Qwen", tint: .qwen, mark: .qwen),
         House(needles: ["kimi"], title: "Kimi", tint: .kimi, mark: .kimi),
         House(needles: ["glm", "chatglm"], title: "GLM", tint: .glm, mark: .zai),
         House(needles: ["llama"], title: "Llama", tint: .llama, mark: .meta),

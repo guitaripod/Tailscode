@@ -66,6 +66,12 @@ extension DeviceStores {
             }
         }
 
+        @Test func aHouseIsNamedByItsAliases() {
+            #expect(ModelTint.family("pennyroyal") == .qwen)
+            #expect(ModelTint.family("llama-swap/pennyroyal") == .qwen)
+            #expect(ModelTint.family("Pennyroyal") == .qwen)
+        }
+
         @Test func aNamelessModelStillGetsAStableIdentity() {
             #expect(ModelTint.hueBucket("Glm-4.7 Air") == ModelTint.hueBucket("glm-4.7 air"))
             #expect(ModelTint.identityClass(family: nil, name: "Glm-4.7 Air").hasPrefix("model-hue-"))

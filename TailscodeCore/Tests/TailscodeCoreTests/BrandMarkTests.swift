@@ -60,6 +60,8 @@ struct BrandMarkTests {
         #expect(BrandMark.maker(id: "ollama-cloud/hy4", name: "hy4") == .hunyuan)
         #expect(BrandMark.maker(id: "openrouter/meta/muse-spark-1.2") == .meta)
         #expect(BrandMark.maker(id: "ollama-cloud/mimo-v2.6-flash") == .xiaomi)
+        #expect(BrandMark.maker(id: "llama-swap/pennyroyal") == .qwen)
+        #expect(BrandMark.maker(id: "pennyroyal", name: "Pennyroyal") == .qwen)
         #expect(BrandMark.maker(id: "openrouter/openrouter/auto") == .openRouter)
         #expect(BrandMark.maker(id: "ollama-cloud/inkling-2-small") == nil)
         #expect(BrandMark.maker(id: "openrouter/free") == nil)

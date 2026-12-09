@@ -490,7 +490,6 @@ extension MainWindow {
         let meter = ModelDialPopover.meter(
             heat: ModelDial.heat(effort, options: options),
             tint: ModelTint.effortClass(effort), rainbow: power, ember: ModelDial.isEmber(effort))
-        Gtk.addClass(meter, "filter-meter")
         gtk_box_append(ptr(line), meter)
         let figure = Gtk.label(ChatListStatus.count(count), css: "filter-token-count", selectable: false)
         gtk_label_set_xalign(op(figure), 1)

@@ -66,13 +66,6 @@ extension MatrixStylesheet {
         .filter-token.on .filter-token-count { color: alpha(\(accent), 0.85); }
         .filter-model-dot { min-width: 16px; \(t(.rowTitle)) }
         .filter-effort-name { \(t(.rowTitle)) font-weight: 600; }
-        .filter-meter { margin-left: 6px; }
-        .filter-meter .dial-bar { min-width: 2px; border-radius: 1px; }
-        .filter-meter .dial-bar-0 { min-height: 3px; }
-        .filter-meter .dial-bar-1 { min-height: 5px; }
-        .filter-meter .dial-bar-2 { min-height: 7px; }
-        .filter-meter .dial-bar-3 { min-height: 9px; }
-        .filter-meter .dial-bar-4 { min-height: 11px; }
         .filter-choice {
             padding: 0 7px; min-height: 26px; border-radius: 6px;
             background: none; border: none; box-shadow: none;
