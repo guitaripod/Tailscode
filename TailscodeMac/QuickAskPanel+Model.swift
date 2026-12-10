@@ -236,14 +236,16 @@ extension QuickAskPanel {
 
     /// How hard the machine is asked to think, which is half of what a question costs and the
     /// other half of the aim: the levels are the picked model's own where the catalog names them
-    /// and the agent's otherwise, and a pick is the quick ask's own memory on that server rather
-    /// than the machine's — the same bargain the dial's model half strikes.
+    /// and the agent's otherwise, ultracode is the ladder's last rung wherever the model's agent
+    /// answers the word, and a pick is the quick ask's own memory on that server rather than the
+    /// machine's — the same bargain the dial's model half strikes.
     private func effortOptions() -> [String] {
         let server = targetServer
         let agent = ServerDirectory.shared.backend(for: server)?.reasoningEffortOptions ?? []
-        return ModelEffort.options(
+        return ModelEffort.ladder(
             models: ModelCatalogStore.cached(server.id),
-            selection: QuickAskDefaults.model(forProfileID: server.id), agentOptions: agent)
+            selection: QuickAskDefaults.model(forProfileID: server.id), agent: server.backend,
+            agentOptions: agent)
     }
 
     /// The pill's second half, and the open dial with it: the level the aim remembers against

@@ -173,6 +173,15 @@ enum SelfTest {
         }
 
         do {
+            let checks = try await checkQuickAskEffort()
+            report(
+                "quick ask effort: \(checks) claims hold — the wheel climbs the model's ladder to ultracode and pins there")
+        } catch {
+            report("quick ask effort: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try await checkMachine()
             report(
                 "agents and schedules: \(checks) claims hold — the desk reads both, Scheduled lists and explains every run, Ask later shows the date before it saves and refuses what it cannot read, a schedule reaches the machine, the Agents section and cards draw the machine's checklist, the registry filters, news is said once")
@@ -842,6 +851,8 @@ enum SelfTest {
                 report("chapters: \(try checkChapters()) claims hold, the compactions between them among them")
             case "quickask":
                 report("quick ask party: \(try await checkQuickAskParty()) claims hold")
+            case "quickask-effort":
+                report("quick ask effort: \(try await checkQuickAskEffort()) claims hold")
             case "dictation":
                 report("dictation: \(try await checkDictation()) claims hold")
                 report("quick ask dictation: \(try await checkQuickAskDictation()) claims hold")
