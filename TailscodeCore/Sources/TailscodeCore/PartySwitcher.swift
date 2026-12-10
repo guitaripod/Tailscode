@@ -306,9 +306,11 @@ public struct PartySwitcher: Sendable, Equatable {
         }
         let chosen = chosenRoute(id: id, routes: routes, slot: held.flatMap { slots[$0] })
         let route = routes[chosen]
-        let models = chooser.sources.first { $0.profileID == route.profileID }?.models ?? []
-        let options = ModelEffort.options(
-            models: models, selection: route.selection, agentOptions: agentOptions)
+        let source = chooser.sources.first { $0.profileID == route.profileID }
+        let models = source?.models ?? []
+        let options = ModelEffort.ladder(
+            models: models, selection: route.selection, agent: source?.backend,
+            agentOptions: agentOptions)
         let takes = ModelEffort.isOffered(options: options)
         let asked: String?
         let pair: PresetEffort

@@ -405,7 +405,9 @@ extension DeviceStores {
                 slots: [PartySlot(preset: ModelPreset(selection: flash, effort: .level("medium")))])
             #expect(now?.title == "opencode · deepseek-v4.1-flash")
             #expect(now?.place == "desk\u{00A0}· opencode")
-            #expect(now?.rungs.map(\.id) == ["low", "medium", "high", "·server"])
+            #expect(
+                now?.rungs.map(\.id) == ["low", "medium", "high", "ultracode", "·server"],
+                "the party's ladder carries the power where the model's agent answers it")
             #expect(now?.rung == "medium" && now?.slot == 0)
             let options = ["low", "medium", "high"]
             #expect(PartyReading.nextLevel(after: .level("low"), options: options) == .level("medium"))

@@ -396,7 +396,8 @@ extension ModelPickerViewController {
         else { return nil }
         return ModelPeekReading.of(
             candidate, selected: chooser.selected, effort: dial?.effort,
-            agentOptions: dial?.agentOptions ?? [], contextTokens: dial?.contextTokens,
-            quotas: quotas)
+            agentOptions: dial?.agentOptions ?? [],
+            agent: chooser.sources.first { $0.profileID == candidate.profileID }?.backend,
+            contextTokens: dial?.contextTokens, quotas: quotas)
     }
 }

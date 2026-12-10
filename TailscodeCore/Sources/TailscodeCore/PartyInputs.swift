@@ -64,9 +64,10 @@ public struct PartyInputs: Sendable {
     }
 
     public func preset(for selection: ModelSelection, profileID: String) -> ModelPreset {
-        let models = sources.first { $0.profileID == profileID }?.models ?? []
-        let options = ModelEffort.options(
-            models: models, selection: selection, agentOptions: agentOptions)
+        let source = sources.first { $0.profileID == profileID }
+        let options = ModelEffort.ladder(
+            models: source?.models ?? [], selection: selection, agent: source?.backend,
+            agentOptions: agentOptions)
         let carried = ModelEffort.carry(effort, options: options)
         return ModelPreset(selection: selection, effort: carried.level.map { .level($0) } ?? .server)
     }

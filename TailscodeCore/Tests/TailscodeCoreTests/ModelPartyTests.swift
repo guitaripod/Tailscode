@@ -155,6 +155,42 @@ extension DeviceStores {
                 allowsServerDefault: true, acceptsAnyModelID: false, isReachable: reachable)
         }
 
+        @Test func aPartyOnAnAgentThatAnswersTheWordOffersUltracodeLast() {
+            let opencode = source("arch · opencode", current: true, models: [
+                ModelInfo(
+                    id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash",
+                    providerID: "opencode-go", variants: ["low", "high", "max"]),
+            ])
+            let running = ModelSelection(
+                providerID: "opencode-go", modelID: "deepseek-v4.1-flash")
+            let now = PartyReading.now(
+                sources: [opencode], model: running, effort: "max", agentOptions: [],
+                slots: [nil, nil, nil, nil, nil, nil])
+            #expect(now?.rungs.map(\.level) == ["low", "high", "max", "ultracode", nil])
+
+            let card = PartyReading.cards(
+                slots: [
+                    PartySlot(
+                        preset: ModelPreset(selection: running, effort: .level("max"))),
+                    nil, nil, nil, nil, nil,
+                ], sources: [opencode], model: running, effort: "max", agentOptions: [])[0]
+            let choices = PartyReading.levelChoices(
+                for: card, sources: [opencode], agentOptions: [])
+            #expect(choices.contains { $0.effort == .level("ultracode") })
+
+            let claude = ModelSource(
+                profileID: "macbook", name: "macbook", backend: .claudeCode,
+                models: [
+                    ModelInfo(
+                        id: "opus", name: "Opus", providerID: "anthropic",
+                        variants: ["low", "high"]),
+                ], isCurrent: true, allowsServerDefault: true, acceptsAnyModelID: false)
+            let claudeNow = PartyReading.now(
+                sources: [claude], model: ModelSelection(providerID: "anthropic", modelID: "opus"),
+                effort: "high", agentOptions: [], slots: [nil, nil, nil, nil, nil, nil])
+            #expect(claudeNow?.rungs.map(\.level) == ["low", "high", nil])
+        }
+
         @Test func cardsReadHollowHeldAwayAndInUse() {
             let here = source("arch", current: true, models: [
                 ModelInfo(id: "qwen-daily", name: "Qwen Daily", providerID: "llama", variants: ["think", "nothink"]),

@@ -481,9 +481,10 @@ extension PartyViewController {
     static func carried(
         _ selection: ModelSelection, profileID: String, sources: [ModelSource], aim: PartyAim
     ) -> ModelPreset {
-        let models = sources.first { $0.profileID == profileID }?.models ?? []
-        let options = ModelEffort.options(
-            models: models, selection: selection, agentOptions: aim.agentOptions)
+        let source = sources.first { $0.profileID == profileID }
+        let options = ModelEffort.ladder(
+            models: source?.models ?? [], selection: selection, agent: source?.backend,
+            agentOptions: aim.agentOptions)
         let level = ModelEffort.carry(aim.effort, options: options).level
         return ModelPreset(selection: selection, effort: level.map(PresetEffort.level) ?? .server)
     }
@@ -504,8 +505,9 @@ extension PartyViewController {
             cards[slot].takesLevels, let resolved = cards[slot].resolved,
             let source = currentSources.first(where: { $0.profileID == cards[slot].profileID })
         else { return }
-        let options = ModelEffort.options(
-            models: source.models, selection: resolved.selection, agentOptions: aim().agentOptions)
+        let options = ModelEffort.ladder(
+            models: source.models, selection: resolved.selection, agent: source.backend,
+            agentOptions: aim().agentOptions)
         guard let next = Self.nextLevel(after: held.preset.effort, options: options) else { return }
         ModelParty.setEffort(slot: slot, next)
         Theme.Haptics.notch()

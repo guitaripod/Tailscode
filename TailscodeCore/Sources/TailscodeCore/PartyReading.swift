@@ -213,9 +213,9 @@ public enum PartyReading {
         let shownPreset = ModelPreset(selection: shown.selection, effort: slot.preset.effort)
         let word = ModelBadge.word(for: shownPreset.selection, in: shownSource.models)
         let named = ModelBadge.fullName(for: shownPreset.selection, in: shownSource.models)
-        let options = ModelEffort.options(
+        let options = ModelEffort.ladder(
             models: shownSource.models, selection: shownPreset.selection,
-            agentOptions: agentOptions)
+            agent: shownSource.backend, agentOptions: agentOptions)
         let asked = resolved.asks(current: effort)
         let face = ModelDial.face(modelWord: word, effort: asked, options: options)
         let takesLevels = ModelEffort.isOffered(options: options)
@@ -343,7 +343,8 @@ public enum PartyReading {
         else { return nil }
         return ModelPeekReading.of(
             candidate, selected: selected, effort: effort, agentOptions: agentOptions,
-            contextTokens: contextTokens, quotas: quotas, server: source.title)
+            agent: source.backend, contextTokens: contextTokens, quotas: quotas,
+            server: source.title)
     }
 
     /// The models used lately that no slot already holds and the chat is not running, as rows:
@@ -369,8 +370,9 @@ public enum PartyReading {
             if selection == running, takeSource.profileID == current?.profileID { continue }
             let shown = Self.shown(routes, filed: homes(selection), taken: taken)
             let source = sources.first(where: { $0.profileID == shown.profileID }) ?? takeSource
-            let options = ModelEffort.options(
-                models: source.models, selection: selection, agentOptions: agentOptions)
+            let options = ModelEffort.ladder(
+                models: source.models, selection: selection, agent: source.backend,
+                agentOptions: agentOptions)
             let carried = ModelEffort.carry(effort, options: options)
             let takes = ModelEffort.isOffered(options: options)
             let word = ModelBadge.word(for: selection, in: source.models)
@@ -397,8 +399,9 @@ public enum PartyReading {
         slots: [PartySlot?] = ModelParty.slots()
     ) -> PartyNow? {
         guard let source = sources.first(where: \.isCurrent) else { return nil }
-        let options = ModelEffort.options(
-            models: source.models, selection: model, agentOptions: agentOptions)
+        let options = ModelEffort.ladder(
+            models: source.models, selection: model, agent: source.backend,
+            agentOptions: agentOptions)
         let rungs: [EffortRung] =
             ModelEffort.isOffered(options: options)
             ? Array(ModelDial.rungs(options: options).dropLast().reversed())
@@ -456,8 +459,9 @@ public enum PartyReading {
         guard let resolved = card.resolved, card.takesLevels,
             let source = sources.first(where: { $0.profileID == card.profileID })
         else { return [] }
-        let options = ModelEffort.options(
-            models: source.models, selection: resolved.selection, agentOptions: agentOptions)
+        let options = ModelEffort.ladder(
+            models: source.models, selection: resolved.selection, agent: source.backend,
+            agentOptions: agentOptions)
         var choices: [(title: String, effort: PresetEffort, isOn: Bool)] = ModelDial.ascending(
             options: options
         )

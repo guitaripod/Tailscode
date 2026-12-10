@@ -25,12 +25,13 @@ public struct ModelPeekReading: Sendable, Equatable {
 
     public static func of(
         _ candidate: ModelCandidate, selected: ModelSelection?, effort: String?,
-        agentOptions: [String], contextTokens: Int?, quotas: [UsageQuota] = [],
-        server: String? = nil
+        agentOptions: [String], agent: AgentType? = nil, contextTokens: Int?,
+        quotas: [UsageQuota] = [], server: String? = nil
     ) -> ModelPeekReading {
         let model = candidate.primary.model
-        let options = ModelEffort.options(
-            models: [model], selection: candidate.selection, agentOptions: agentOptions)
+        let options = ModelEffort.ladder(
+            models: [model], selection: candidate.selection, agent: agent,
+            agentOptions: agentOptions)
         let levels = ModelDial.ascending(options: options)
         var facts: [Fact] = []
         if let window = model.contextWindow, window > 0 {

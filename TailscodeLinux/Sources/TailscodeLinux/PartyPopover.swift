@@ -757,8 +757,8 @@ final class PartyPopover: @unchecked Sendable {
             let resolved = card.resolved, card.takesLevels,
             let source = hooks.inputs().sources.first(where: { $0.profileID == card.profileID })
         else { return }
-        let options = ModelEffort.options(
-            models: source.models, selection: resolved.selection,
+        let options = ModelEffort.ladder(
+            models: source.models, selection: resolved.selection, agent: source.backend,
             agentOptions: hooks.inputs().agentOptions)
         guard let next = PartyEdits.nextLevel(after: preset.effort, options: options) else { return }
         PartyEdits.setEffort(slot, next)

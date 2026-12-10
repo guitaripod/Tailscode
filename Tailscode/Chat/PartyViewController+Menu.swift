@@ -70,8 +70,9 @@ extension PartyViewController {
             let resolved = cards[slot].resolved,
             let source = currentSources.first(where: { $0.profileID == cards[slot].profileID })
         else { return nil }
-        let options = ModelEffort.options(
-            models: source.models, selection: resolved.selection, agentOptions: aim().agentOptions)
+        let options = ModelEffort.ladder(
+            models: source.models, selection: resolved.selection, agent: source.backend,
+            agentOptions: aim().agentOptions)
         let rungs = ModelDial.rungs(options: options)
         guard !rungs.isEmpty else { return nil }
         let children = rungs.map { rung -> UIAction in
