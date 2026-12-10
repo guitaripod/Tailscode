@@ -125,7 +125,7 @@ final class DelegateWindowController: NSWindowController {
 
     override func showWindow(_ sender: Any?) {
         super.showWindow(sender)
-        MidgarSignals.noteScreen(MacDelegateGate.isOpen ? "delegate" : "delegate-rehearsal", feature: true)
+        MidgarSignals.noteScreen(MacDelegateGate.isOpen ? "delegate" : "delegate_rehearsal", feature: true)
     }
 
     func present() {
@@ -487,7 +487,7 @@ final class DelegateWindowController: NSWindowController {
         Task { [weak self] in
             guard let self else { return }
             if let runID = try? await self.desk.start(DelegateRehearsal.practice, host: host) {
-                MidgarSignals.noteScreen("delegate-practice", feature: true)
+                MidgarSignals.noteScreen("delegate_practice", feature: true)
                 self.select(runID: runID)
             }
             self.practicing = false

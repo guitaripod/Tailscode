@@ -255,7 +255,11 @@ final class SessionListViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        MidgarSignals.noteScreen(calendarFocus == nil ? "sessions" : "calendar")
+        if calendarFocus != nil {
+            MidgarSignals.noteScreen("calendar")
+        } else {
+            MidgarSignals.noteScreen("sessions")
+        }
         becomeFirstResponder()
         refreshFootInsets()
         #if DEBUG

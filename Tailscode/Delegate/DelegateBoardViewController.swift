@@ -89,7 +89,11 @@ final class DelegateBoardViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        MidgarSignals.noteScreen(unlocks == nil ? "delegate" : "delegate-rehearsal", feature: true)
+        if isRehearsal {
+            MidgarSignals.noteScreen("delegate_rehearsal", feature: true)
+        } else {
+            MidgarSignals.noteScreen("delegate", feature: true)
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -421,7 +425,7 @@ final class DelegateBoardViewController: UIViewController {
             guard let self else { return }
             do {
                 let runID = try await self.desk.start(DelegateRehearsal.practice, host: self.host)
-                MidgarSignals.noteScreen("delegate-practice", feature: true)
+                MidgarSignals.noteScreen("delegate_practice", feature: true)
                 DelegateGate.showRun(runID, host: self.host, serverName: self.serverName, from: self, unlocks: self.unlocks)
             } catch {
                 MidgarLog.error("delegate practice packet did not start: \(error.localizedDescription)", category: .ui)
