@@ -54,6 +54,14 @@ public enum NeuralReading {
 
     public static func isTool(_ step: NeuralStep) -> Bool { !isThought(step) && !isNote(step) }
 
+    /// Whether a step is setup rather than work: taking up a skill loads the instructions the agent
+    /// works under, which is the same kind of act as being handed its system prompt. It reads
+    /// nothing of the project, runs nothing and writes nothing, so a turn's calls are counted
+    /// without it — a skill named beside the commands made a single lookup look like the work.
+    public static func isSetup(_ step: NeuralStep) -> Bool {
+        step.call?.call.cachedKind == .skill
+    }
+
     public static func line(for turn: NeuralTurn, now: Date = Date()) -> Line {
         line(for: turn, now: now, census: Census(turn.steps))
     }
@@ -378,6 +386,11 @@ public enum NeuralReading {
                 }
                 if NeuralReading.isNote(step) {
                     notes += 1
+                    continue
+                }
+                if NeuralReading.isSetup(step) {
+                    if step.status == .failed && !step.recovered { failed += 1 }
+                    if step.status == .failed && step.recovered { recovered += 1 }
                     continue
                 }
                 tools += 1

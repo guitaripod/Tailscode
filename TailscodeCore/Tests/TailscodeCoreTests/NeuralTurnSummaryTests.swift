@@ -1,3 +1,4 @@
+import CodingAgentKit
 import Foundation
 import Testing
 @testable import TailscodeCore
@@ -49,5 +50,38 @@ struct NeuralTurnSummaryTests {
     @Test func aTurnWithNoWorkHasNothingToSay() {
         let empty = NeuralBrainModel(turn: NeuralTurn(id: "m", outcome: .settled))
         #expect(NeuralTurnSummary.lines(model: empty, prompt: "Hello", answer: "Hi").isEmpty)
+    }
+
+    @Test func anExportCarriesCountsAndNeverTheToolsNames() {
+        let text = NeuralTurnSummary.lines(
+            model: model(says: 0, tools: 10), prompt: "Build a Discovery tab",
+            answer: "The build passed."
+        ).joined(separator: "\n")
+        #expect(text.contains("10 tools"))
+        #expect(!text.contains("Bash"))
+        #expect(!text.contains("\u{00D7}"))
+    }
+
+    @Test func aTurnOfOneCallIsItsAnswerAndNothingElse() {
+        let lines = NeuralTurnSummary.lines(
+            model: model(says: 0, tools: 1), prompt: "Trim it",
+            answer: "/tmp/clip.mp4 — 10.08 s, audio kept.")
+        #expect(lines.allSatisfy { !$0.hasPrefix("_") })
+    }
+
+    @Test func aSkillTakenUpIsNotCountedAsWork() {
+        let skill = NeuralStep(
+            id: "m:skill", index: 0, zone: .delegate, group: 0, messageID: "m", title: "skill",
+            detail: "frames-cli",
+            call: NeuralStepCall(
+                ToolCall(
+                    id: "s", name: "skill", status: .completed,
+                    input: .object(["skill": .string("frames-cli")]))))
+        let turn = NeuralTurn(
+            id: "m", steps: [skill], outcome: .settled,
+            startedAt: Date(timeIntervalSince1970: 0), endedAt: Date(timeIntervalSince1970: 3))
+        let lines = NeuralTurnSummary.lines(
+            model: NeuralBrainModel(turn: turn), prompt: "Frame it", answer: "Framed, audio kept.")
+        #expect(lines.allSatisfy { !$0.hasPrefix("_") })
     }
 }

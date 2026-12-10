@@ -1,3 +1,4 @@
+import CodingAgentKit
 import Foundation
 import Testing
 
@@ -11,14 +12,15 @@ enum ReadingFixtures {
         _ index: Int, _ zone: NeuralZone, _ title: String, group: Int? = nil,
         status: NeuralStatus = .ok, detail: String = "", text: String = "", added: Int? = nil,
         removed: Int? = nil, tieKey: String? = nil, tieIsCommand: Bool = false,
-        recovered: Bool = false, at seconds: TimeInterval? = nil
+        recovered: Bool = false, at seconds: TimeInterval? = nil, tool: ToolCall? = nil
     ) -> NeuralStep {
         NeuralStep(
             id: "m\(group ?? index):p\(index)", index: index, zone: zone, status: status,
             group: group ?? index, messageID: "m\(group ?? index)",
             at: start.addingTimeInterval(seconds ?? Double(index) * 10),
             title: title, detail: detail, text: text, added: added, removed: removed, tieKey: tieKey,
-            tieIsCommand: tieIsCommand, recovered: recovered)
+            tieIsCommand: tieIsCommand, recovered: recovered,
+            call: tool.map(NeuralStepCall.init))
     }
 
     /// A turn of 29 steps: 25 tools (18 commands, one failed and passed on retry; 3 reads in one
@@ -208,6 +210,25 @@ enum ReadingFixtures {
         #expect(
             NeuralReading.announcement(for: turn.steps[27], of: turn.steps.count)
                 == "Step 28 of 29, Thinking, done, Check the Mac manifest too.")
+    }
+
+    @Test func aSkillTakenUpIsSetupRatherThanWork() {
+        let skill = ReadingFixtures.step(
+            0, .delegate, "skill", detail: "frames-cli",
+            tool: ToolCall(
+                id: "s", name: "skill", status: .completed,
+                input: .object(["skill": .string("frames-cli")])))
+        let bash = ReadingFixtures.step(1, .shell, "Bash", detail: "frames --version")
+        let turn = NeuralTurn(id: "m", steps: [skill, bash], outcome: .settled)
+        let line = NeuralReading.line(for: turn, now: ReadingFixtures.start)
+        #expect(line.tools == 1)
+        #expect(line.count == "1 tool")
+        #expect(line.toolMix == "Bash")
+        #expect(!NeuralReading.spoken(turn, now: ReadingFixtures.start).contains("delegat"))
+        let alone = NeuralReading.line(
+            for: NeuralTurn(id: "m", steps: [skill], outcome: .settled), now: ReadingFixtures.start)
+        #expect(alone.count == "1 step")
+        #expect(alone.toolMix.isEmpty)
     }
 
     @Test func labelsAreTheMocksOwn() {

@@ -10,8 +10,7 @@ import Foundation
 /// and no request made.
 public enum NeuralTurnSummary {
     /// The lines an exported turn carries: the in-short title and its stages where the turn has
-    /// enough said in it to be told, then the counts Megatron's collapsed row wears. Empty for a
-    /// turn with no work.
+    /// enough said in it to be told, then how much work it took. Empty for a turn with no work.
     public static func lines(
         model: NeuralBrainModel, prompt: String?, answer: String?, at now: Date = Date()
     ) -> [String] {
@@ -28,11 +27,21 @@ public enum NeuralTurnSummary {
             }
             lines.append(contentsOf: gist.stages.map { "- " + $0.says })
         }
-        let reading = NeuralReading.line(for: turn, now: now)
+        if let counts = counts(NeuralReading.line(for: turn, now: now)) { lines.append(counts) }
+        return lines
+    }
+
+    /// How much work a turn took as one quiet line, and nothing at all where there is nothing worth
+    /// counting: a turn that ran one call and answered is its answer, and the names of the tools
+    /// are the plumbing the rest of this file leaves out. A clock or a tool's name alone does not
+    /// earn a line of its own.
+    private static func counts(_ reading: NeuralReading.Line) -> String? {
+        let worked =
+            reading.tools > 1 || reading.thoughts != nil || reading.notes != nil
+            || reading.failure != nil || reading.tally != nil
+        guard worked else { return nil }
         var facts = [reading.count]
         if !reading.detail.isEmpty { facts.append(reading.detail) }
-        if !reading.toolMix.isEmpty { facts.append(reading.toolMix) }
-        lines.append("_" + facts.joined(separator: " · ") + "_")
-        return lines
+        return "_" + facts.joined(separator: " · ") + "_"
     }
 }

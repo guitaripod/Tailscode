@@ -589,7 +589,7 @@ struct NeuralBrainModelTests {
         let now = ReadingFixtures.start
         #expect(model.line(now: now) == NeuralReading.line(for: model.turn, now: now))
         #expect(model.spoken(now: now) == NeuralReading.spoken(model.turn, now: now))
-        #expect(model.line.tools == 25)
+        #expect(model.line.tools == 24)
     }
 
     @Test("the context reads a status line's own facts")

@@ -143,13 +143,17 @@ extension ChatViewController {
     /// turn's work as Megatron reads it — its in-short account and counts, or one line per run, one
     /// per workflow, one per agent. Nothing here prints a command, a thought, a tool's output or a
     /// workflow's JSON: those are what the app's brain holds, not what a transcript is for.
+    ///
+    /// One speaker writes one block per turn rather than one per row, and a file the turn's own
+    /// words already name is not written beneath them, because a transcript read later is one
+    /// message per turn and one fact once.
     private func transcriptMarkdown() -> String {
-        var out: [String] = []
+        var sheet = TranscriptMarkdown()
         var prompt: String?
+
         for (index, id) in orderedIDs.enumerated() {
             guard let row = rowsByID[id], !id.hasPrefix("ts:") else { continue }
             if row.role == .user, case .text(let text) = row.content { prompt = text }
-            let who = row.role == .user ? String(localized: "You") : String(localized: "Agent")
             let body: String
             switch row.content {
             case .text(let text):
@@ -178,18 +182,19 @@ extension ChatViewController {
                     return "- [\(mark)] \(item.subject)"
                 }.joined(separator: "\n")
             case .file(let file), .image(let file):
-                body = "[file: \(file.path ?? file.filename ?? String(localized: "attachment"))]"
+                guard !sheet.names(file) else { continue }
+                body = Self.fileLine(file)
             case .compaction(let row):
-                out.append(Self.compactionMarkdown(row))
+                sheet.line(Self.compactionMarkdown(row))
                 continue
             case .modelSeam(let seam):
-                out.append("_\(seam.line)_")
+                sheet.line("_\(seam.line)_")
                 continue
             case .chapterHeading(let heading):
-                out.append("### \(heading.label): \(heading.title)")
+                sheet.line("### \(heading.label): \(heading.title)")
                 continue
             case .carried(let reading):
-                out.append("_\(reading.line)_")
+                sheet.line("_\(reading.line)_")
                 continue
             case .pasted(let paste):
                 body = "```\n\(paste.text)\n```"
@@ -205,17 +210,21 @@ extension ChatViewController {
             case .linkRail:
                 continue
             case .pictures(let files):
-                body = files.map {
-                    "[file: \($0.path ?? $0.filename ?? String(localized: "attachment"))]"
-                }.joined(separator: " ")
+                let kept = files.filter { !sheet.names($0) }
+                guard !kept.isEmpty else { continue }
+                body = kept.map(Self.fileLine).joined(separator: " ")
             case .note(let line):
-                out.append("_\(line.text)_")
+                sheet.line("_\(line.text)_")
                 continue
             }
-            guard !body.isEmpty else { continue }
-            out.append("**\(who):** \(body)")
+            sheet.add(body, from: row.role)
         }
-        return out.joined(separator: "\n\n")
+        return sheet.markdown()
+    }
+
+    /// "[file: path]": the one way a transcript names a file a turn came back with.
+    private static func fileLine(_ file: FileReference) -> String {
+        "[file: \(file.path ?? file.filename ?? String(localized: "attachment"))]"
     }
 
     /// The words a turn ends on, for the account the brain row above them is drawn from: the last
