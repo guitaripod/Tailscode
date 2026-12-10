@@ -289,8 +289,9 @@ extension ChatChecks {
                     ModelParty.slot(shared.slot)?.home != nil && checked == other.title,
                     "filing the slot on another server is kept and checked in its menu: \(other.title)")
                 try expect(
-                    filed.server == (shared.machine == nil ? shared.server : other.title),
-                    "a chat that runs the model itself keeps the take, and any other follows the filing")
+                    filed.server == other.title
+                        && filed.machine == (shared.machine == nil ? nil : other.title),
+                    "a slot filed on another server is named there, while a chat that runs the model itself keeps the take and any other follows the filing")
                 ModelParty.setHome(slot: shared.slot, nil)
                 panel.reload()
             }
