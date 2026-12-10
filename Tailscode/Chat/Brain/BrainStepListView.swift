@@ -362,6 +362,9 @@ final class BrainStepListView: UIView, UIScrollViewDelegate {
         }
         view.onHover = { [weak self] id in self?.host?.browse(id.map { .hover($0) } ?? .hoverLeft) }
         view.onMenu = { [weak self] item, id in self?.host?.browse(.menu(item, id)) }
+        view.menuSections = { [weak self] row in
+            self?.host?.browseModel.map { NeuralBrowse.menuSections(for: row, in: $0.stepList) } ?? []
+        }
         view.onCopy = { [weak self] id in self?.host?.copySubject(of: id) }
         scroll.addSubview(view)
         created += 1

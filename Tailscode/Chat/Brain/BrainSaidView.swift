@@ -226,16 +226,18 @@ extension BrainSaidView: UIContextMenuInteractionDelegate {
     func contextMenuInteraction(
         _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {
-        guard let said, let env else { return nil }
+        guard let said, let env, let row = env.list.row(id: said.stepID) else { return nil }
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
-            UIMenu(children: [
-                UIAction(title: NeuralReading.copyLabel, image: UIImage(systemName: "doc.on.doc")) { _ in
-                    env.copyStep(said.stepID)
-                },
-                UIAction(title: NeuralReading.replyLabel, image: UIImage(systemName: "arrowshape.turn.up.left")) { _ in
-                    env.replyStep(said.stepID)
-                },
-            ])
+            UIMenu(
+                children: NeuralBrowse.menuSections(for: row, in: env.list).map { section in
+                    UIMenu(
+                        title: NeuralBrowse.title(of: section.group), options: .displayInline,
+                        children: section.items.map { item in
+                            UIAction(title: NeuralBrowse.title(of: item)) { _ in
+                                env.menu(item, said.stepID)
+                            }
+                        })
+                })
         }
     }
 }

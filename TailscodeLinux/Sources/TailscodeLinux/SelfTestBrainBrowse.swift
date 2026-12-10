@@ -136,13 +136,18 @@ extension SelfTest {
         let effects = view.model.browse(.key(.escape))
         try expect(effects.contains(.collapseBrain), "and only the one after that collapses the brain")
 
-        let withRelated = view.model.browseState.list.row(id: failedStep.id)!
-        let plain = view.model.browseState.list.rows.first { $0.related == nil }!
+        let browsed = view.model.browseState.list
+        let withRelated = browsed.row(id: failedStep.id)!
+        let plain = browsed.rows.first { $0.related == nil }!
+        let sections = NeuralBrowse.menuSections(for: withRelated, in: browsed)
+        let items = sections.flatMap(\.items)
         try expect(
-            NeuralBrowse.menuItems(for: withRelated).count == 6 && NeuralBrowse.menuItems(for: plain).count == 5
-                && !NeuralBrowse.menuItems(for: plain).contains(.goToRelated),
-            "the row menu offers its six entries, Go to related only where there is one")
-        view.presentMenu(for: failedStep.id, items: NeuralBrowse.menuItems(for: withRelated), at: (120, 60), holding: true)
+            sections.first?.group == NeuralBrowse.MenuGroup.copy
+                && sections.last?.group == NeuralBrowse.MenuGroup.show
+                && items.contains(.goToRelated)
+                && !NeuralBrowse.menuItems(for: plain, in: browsed).contains(.goToRelated),
+            "the row menu offers its groups and entries (\(sections.count) groups, \(items.count) entries), Go to related only where there is one")
+        view.presentMenu(for: failedStep.id, sections: sections, at: (120, 60), holding: true)
         _ = brainPump(0.3)
         let menu = view.menuPopover?.widget
         var buttons = 0
@@ -153,7 +158,7 @@ extension SelfTest {
                 node = gtk_widget_get_next_sibling(node)
             }
         }
-        try expect(menu.map { gtk_widget_get_mapped($0) != 0 } == true && buttons == 6, "the menu stands with six entries (\(buttons))")
+        try expect(menu.map { gtk_widget_get_mapped($0) != 0 } == true && buttons == items.count + sections.count - 1, "the menu stands with its entries and a rule between the groups (\(buttons))")
         view.browse(.menu(.copyOutput, failedStep.id))
         try expect(list.copiedID == failedStep.id, "Copy output copies and the row says Copied")
         if let menu { gtk_popover_popdown(ptr(menu)) }

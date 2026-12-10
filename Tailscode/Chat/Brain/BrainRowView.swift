@@ -98,6 +98,19 @@ final class BrainRowView: UIView {
             guard let self else { return }
             self.actions?.share(self.turnID)
         }
+        card.onGoToAnswer = { [weak self] in
+            guard let self else { return }
+            self.actions?.goToAnswer(self.turnID)
+        }
+        card.onGoToAsk = { [weak self] in
+            guard let self else { return }
+            self.actions?.goToAsk(self.turnID)
+        }
+        card.onCopy = { text in
+            UIPasteboard.general.string = text
+            Theme.Haptics.tap()
+            UIAccessibility.post(notification: .announcement, argument: Localized.text("Copied"))
+        }
         card.onDive = { [weak self] zone in
             guard let self else { return }
             self.actions?.openDiving(self.turnID, zone)

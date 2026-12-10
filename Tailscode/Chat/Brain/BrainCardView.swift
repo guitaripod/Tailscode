@@ -16,6 +16,9 @@ final class BrainCardView: UIView {
     var onReplay: (() -> Void)?
     var onRows: (() -> Void)?
     var onShare: (() -> Void)?
+    var onGoToAnswer: (() -> Void)?
+    var onGoToAsk: (() -> Void)?
+    var onCopy: ((String) -> Void)?
     var onDive: ((NeuralZone) -> Void)?
     var onPrefetch: (() -> Void)?
 
@@ -340,25 +343,82 @@ extension BrainCardView: UIContextMenuInteractionDelegate {
     ) -> UIContextMenuConfiguration? {
         UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
             guard let self, let model = self.model else { return nil }
-            var items: [UIMenuElement] = []
-            if model.turn.outcome != .running {
-                items.append(
-                    UIAction(
-                        title: Localized.text("Share this turn"),
-                        image: UIImage(systemName: "square.and.arrow.up")
-                    ) { _ in self.onShare?() })
-                items.append(
-                    UIAction(
-                        title: NeuralReading.replayLabel, image: UIImage(systemName: "play.circle")
-                    ) { _ in self.onReplay?() })
-            }
-            items.append(
-                UIAction(
-                    title: NeuralReading.rowsLabel, image: UIImage(systemName: "list.bullet"),
-                    state: self.row?.showsRows == true ? .on : .off
-                ) { _ in self.onRows?() })
-            return UIMenu(children: items)
+            return UIMenu(children: self.menuSections(model))
         }
+    }
+
+    /// The card's menu, in its groups: the turn itself, where it can be read from, the turn's own
+    /// words, and sharing it. Replay, Share and the answer are a settled turn's; a running one
+    /// offers where it is waiting and what it is doing so far.
+    private func menuSections(_ model: NeuralBrainModel) -> [UIMenuElement] {
+        let settled = model.turn.outcome != .running
+        var turn: [UIMenuElement] = [
+            UIAction(title: Localized.text("Open Megatron"), image: UIImage(systemName: "brain.head.profile")) {
+                [weak self] _ in
+                self?.onOpen?()
+            }
+        ]
+        if settled {
+            turn.append(
+                UIAction(title: NeuralReading.replayLabel, image: UIImage(systemName: "play.circle")) {
+                    [weak self] _ in
+                    self?.onReplay?()
+                })
+        }
+        turn.append(
+            UIAction(
+                title: NeuralReading.rowsLabel, image: UIImage(systemName: "list.bullet"),
+                state: row?.showsRows == true ? .on : .off
+            ) { [weak self] _ in
+                self?.onRows?()
+            })
+        var sections = [UIMenu(title: "", options: .displayInline, children: turn)]
+        var go: [UIMenuElement] = []
+        if settled {
+            go.append(
+                UIAction(title: Localized.text("Go to the answer"), image: UIImage(systemName: "text.bubble")) {
+                    [weak self] _ in
+                    self?.onGoToAnswer?()
+                })
+        }
+        if model.stepList.pendingAskID != nil {
+            go.append(
+                UIAction(
+                    title: Localized.text("Go to what it is waiting for"),
+                    image: UIImage(systemName: "hand.raised")
+                ) { [weak self] _ in
+                    self?.onGoToAsk?()
+                })
+        }
+        if !go.isEmpty { sections.append(UIMenu(title: "", options: .displayInline, children: go)) }
+        var copy: [UIMenuElement] = [
+            UIAction(title: Localized.text("Copy the turn in short"), image: UIImage(systemName: "text.quote")) {
+                [weak self] _ in
+                self?.onCopy?(NeuralTurnCopy.inShort(of: self?.card ?? model.brainCard(now: BrainDebug.now)))
+            }
+        ]
+        if !model.turn.steps.isEmpty {
+            copy.append(
+                UIAction(title: Localized.text("Copy the steps"), image: UIImage(systemName: "list.bullet.rectangle")) {
+                    [weak self] _ in
+                    self?.onCopy?(NeuralTurnCopy.steps(of: model.turn))
+                })
+        }
+        sections.append(UIMenu(title: "", options: .displayInline, children: copy))
+        if settled {
+            sections.append(
+                UIMenu(
+                    title: "", options: .displayInline,
+                    children: [
+                        UIAction(
+                            title: Localized.text("Share this turn"),
+                            image: UIImage(systemName: "square.and.arrow.up")
+                        ) { [weak self] _ in
+                            self?.onShare?()
+                        }
+                    ]))
+        }
+        return sections
     }
 }
 

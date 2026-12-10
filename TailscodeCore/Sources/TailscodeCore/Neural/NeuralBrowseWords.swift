@@ -19,9 +19,23 @@ extension NeuralBrowse {
         case .copySubject: return Localized.text("Copy command or path")
         case .copyOutput: return Localized.text("Copy output")
         case .copyMarkdown: return Localized.text("Copy step as Markdown")
+        case .reply: return Localized.text("Reply with this step")
         case .showOnlyThisZone: return Localized.text("Show only this zone")
+        case .failedOnly: return Localized.text("Failed steps only")
         case .goToRelated: return Localized.text("Go to related")
+        case .goToAsk: return Localized.text("Go to what it is waiting for")
         case .showInRows: return Localized.text("Show in Rows")
+        }
+    }
+
+    /// What a menu says over a group of its entries.
+    public static func title(of group: MenuGroup) -> String {
+        switch group {
+        case .copy: return Localized.text("Copy")
+        case .respond: return Localized.text("Answer")
+        case .filter: return Localized.text("Filter")
+        case .find: return Localized.text("Find")
+        case .show: return Localized.text("Show")
         }
     }
 

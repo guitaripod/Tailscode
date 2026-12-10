@@ -46,8 +46,11 @@ extension BrainWords {
         case .copySubject: return "c"
         case .copyOutput: return "C"
         case .copyMarkdown: return nil
+        case .reply: return nil
         case .showOnlyThisZone: return "\(zone.filterKey)"
+        case .failedOnly: return "!"
         case .goToRelated: return "r"
+        case .goToAsk: return "a"
         case .showInRows: return nil
         }
     }

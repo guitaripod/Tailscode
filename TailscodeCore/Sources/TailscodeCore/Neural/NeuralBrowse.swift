@@ -46,13 +46,33 @@ public enum NeuralBrowse {
         case search
     }
 
+    /// The entries a context menu offers, in the order they stand.
     public enum MenuItem: Sendable, Equatable, CaseIterable {
         case copySubject
         case copyOutput
         case copyMarkdown
+        case reply
         case showOnlyThisZone
+        case failedOnly
         case goToRelated
+        case goToAsk
         case showInRows
+    }
+
+    /// The menu's own groups: a client draws a heading, a rule or nothing between them, so the
+    /// copy entries, what a client can answer with, and what changes the list stand apart.
+    public enum MenuGroup: Sendable, Equatable, CaseIterable {
+        case copy
+        case respond
+        case filter
+        case find
+        case show
+    }
+
+    /// The entries one group offers a row, in the order they stand.
+    public struct MenuSection: Sendable, Equatable {
+        public let group: MenuGroup
+        public let items: [MenuItem]
     }
 
     public enum Action: Sendable, Equatable {
@@ -208,7 +228,7 @@ public enum NeuralBrowse {
             resumeFollowing(&state, &effects)
         case .contextMenu(let id):
             guard let row = state.list.row(id: id) else { break }
-            effects.append(.showMenu(id, menuItems(for: row)))
+            effects.append(.showMenu(id, menuItems(for: row, in: state.list)))
         case .copyItem(let id):
             copyItem(id, in: &state, effects: &effects)
         case .reply(let id):
@@ -219,9 +239,41 @@ public enum NeuralBrowse {
         return (state, effects)
     }
 
-    /// The menu a right-click offers on a row: Go to related only where the row has one.
-    public static func menuItems(for row: NeuralStepList.Row) -> [MenuItem] {
-        MenuItem.allCases.filter { $0 != .goToRelated || row.related != nil }
+    /// The menu a right-click offers on a row, in its groups: Copy always, Reply only where the
+    /// row has words to answer, the failed steps only while the turn has failures and shows them,
+    /// Go to related only where the row has one, and the ask only while the turn is waiting on the
+    /// person.
+    public static func menuSections(
+        for row: NeuralStepList.Row, in list: NeuralStepList
+    ) -> [MenuSection] {
+        MenuGroup.allCases.compactMap { group in
+            let items = offers(group, row: row, list: list)
+            return items.isEmpty ? nil : MenuSection(group: group, items: items)
+        }
+    }
+
+    /// The same entries flat, for a client that draws one list and no headings.
+    public static func menuItems(for row: NeuralStepList.Row, in list: NeuralStepList) -> [MenuItem] {
+        menuSections(for: row, in: list).flatMap(\.items)
+    }
+
+    private static func offers(
+        _ group: MenuGroup, row: NeuralStepList.Row, list: NeuralStepList
+    ) -> [MenuItem] {
+        switch group {
+        case .copy: return [.copySubject, .copyOutput, .copyMarkdown]
+        case .respond: return row.kind == .tool ? [] : [.reply]
+        case .filter:
+            var items: [MenuItem] = [.showOnlyThisZone]
+            if list.failedCount > 0 && !list.filter.failedOnly { items.append(.failedOnly) }
+            return items
+        case .find:
+            var items: [MenuItem] = []
+            if row.related != nil { items.append(.goToRelated) }
+            if list.pendingAskID != nil { items.append(.goToAsk) }
+            return items
+        case .show: return [.showInRows]
+        }
     }
 
     // MARK: Keys
@@ -538,10 +590,13 @@ public enum NeuralBrowse {
         case .showOnlyThisZone:
             state.list.soloZone(row.zone)
             filtersChanged(&state, &effects)
+        case .reply: replyTo(id, in: &state)
+        case .failedOnly: toggleFailed(&state, &effects)
         case .goToRelated:
             guard let related = row.related else { return }
             reveal(related.stepID, &state, &effects)
             setCursor(related.stepID, &state, &effects)
+        case .goToAsk: goToAsk(&state, &effects)
         case .showInRows: effects.append(.showInRows(id))
         }
     }

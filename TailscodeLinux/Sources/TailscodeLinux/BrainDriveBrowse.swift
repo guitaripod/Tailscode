@@ -45,14 +45,14 @@ extension BrainView {
                 let row = model.browseState.list.row(id: step)
             {
                 presentMenu(
-                    for: step, items: NeuralBrowse.menuItems(for: row), at: (160, 60),
-                    holding: value.hasSuffix(",hold"))
+                    for: step, sections: NeuralBrowse.menuSections(for: row, in: model.browseState.list),
+                    at: (160, 60), holding: value.hasSuffix(",hold"))
             }
         case "menuitem":
             guard let cursor = model.pinnedStep, let row = model.browseState.list.row(id: cursor),
                 let index = Int(value)
             else { return }
-            let items = NeuralBrowse.menuItems(for: row)
+            let items = NeuralBrowse.menuItems(for: row, in: model.browseState.list)
             guard index >= 1, index <= items.count else { return }
             browse(.menu(items[index - 1], cursor))
         case "legend":

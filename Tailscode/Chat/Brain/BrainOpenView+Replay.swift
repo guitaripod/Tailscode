@@ -109,11 +109,15 @@ extension BrainOpenView {
     }
 
     func menu(for id: String) -> [UIMenuElement] {
-        guard let row = browseModel?.stepList.row(id: id) else { return [] }
-        return NeuralBrowse.menuItems(for: row).map { item in
-            UIAction(title: NeuralBrowse.title(of: item)) { [weak self] _ in
-                self?.browse(.menu(item, id))
-            }
+        guard let model = browseModel, let row = model.stepList.row(id: id) else { return [] }
+        return NeuralBrowse.menuSections(for: row, in: model.stepList).map { section in
+            UIMenu(
+                title: NeuralBrowse.title(of: section.group), options: .displayInline,
+                children: section.items.map { item in
+                    UIAction(title: NeuralBrowse.title(of: item)) { [weak self] _ in
+                        self?.browse(.menu(item, id))
+                    }
+                })
         }
     }
 }

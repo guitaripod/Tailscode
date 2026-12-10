@@ -491,15 +491,40 @@ struct NeuralBrowseMouseTests {
         #expect(effects.contains(.dim(hidden)))
     }
 
-    @Test("a context menu offers the six items, Go to related only where there is one")
+    @Test("a context menu offers its groups, and Go to related only where the row has one")
     func contextMenu() {
         var state = B.state()
+        let sections = NeuralBrowse.menuSections(for: state.list.rows[5], in: state.list)
+        #expect(sections.first?.group == .copy)
+        #expect(sections.first?.items == [.copySubject, .copyOutput, .copyMarkdown])
+        #expect(!sections.contains { $0.group == .respond })
+        #expect(sections.contains { $0.group == .find && $0.items.contains(.goToRelated) })
+        #expect(sections.last?.group == .show && sections.last?.items == [.showInRows])
+        let note = NeuralStepList(steps: [ReadingFixtures.step(0, .say, "Said", text: "one")])
+        #expect(NeuralBrowse.menuSections(for: note.rows[0], in: note).contains { $0.group == .respond && $0.items == [.reply] })
         let withRelated = B.run(&state, .contextMenu(B.id(state, 5)))
-        #expect(withRelated == [.showMenu(B.id(state, 5), NeuralBrowse.MenuItem.allCases)])
-        let without = B.run(&state, .contextMenu(B.id(state, 11)))
-        #expect(without == [.showMenu(B.id(state, 11), [.copySubject, .copyOutput, .copyMarkdown, .showOnlyThisZone, .showInRows])])
+        #expect(withRelated == [.showMenu(B.id(state, 5), sections.flatMap(\.items))])
+        let without = NeuralBrowse.menuItems(for: state.list.rows[11], in: state.list)
+        #expect(!without.contains(.goToRelated))
+        #expect(B.run(&state, .contextMenu(B.id(state, 11))) == [.showMenu(B.id(state, 11), without)])
         #expect(state.cursor == nil)
         #expect(B.run(&state, .contextMenu("nope")).isEmpty)
+    }
+
+    @Test("the failed filter is offered while the turn has failures and is off, the ask only while it waits")
+    func conditionalMenuItems() {
+        let clean = NeuralStepList(steps: [ReadingFixtures.step(0, .shell, "Bash")])
+        let failed = NeuralStepList(steps: [ReadingFixtures.step(0, .shell, "Bash", status: .failed)])
+        let waiting = NeuralStepList(steps: [ReadingFixtures.step(0, .shell, "Bash", status: .waitingApproval)])
+        #expect(!NeuralBrowse.menuItems(for: clean.rows[0], in: clean).contains(.failedOnly))
+        #expect(NeuralBrowse.menuItems(for: failed.rows[0], in: failed).contains(.failedOnly))
+        #expect(!NeuralBrowse.menuItems(for: clean.rows[0], in: clean).contains(.goToAsk))
+        #expect(NeuralBrowse.menuItems(for: waiting.rows[0], in: waiting).contains(.goToAsk))
+        #expect(!NeuralBrowse.menuSections(for: clean.rows[0], in: clean).contains { $0.group == .find })
+        var on = NeuralBrowse.State(steps: failed.steps)
+        B.run(&on, .menu(.failedOnly, failed.rows[0].id))
+        #expect(on.list.filter.failedOnly)
+        #expect(!NeuralBrowse.menuItems(for: failed.rows[0], in: on.list).contains(.failedOnly))
     }
 
     @Test("each menu item does what it names")
@@ -510,15 +535,59 @@ struct NeuralBrowseMouseTests {
         #expect(B.run(&state, .menu(.copyOutput, id)) == [.copyOutput(id)])
         #expect(B.run(&state, .menu(.copyMarkdown, id)) == [.copyMarkdown(id)])
         #expect(B.run(&state, .menu(.showInRows, id)) == [.showInRows(id)])
+        let note = ReadingFixtures.step(0, .say, "Said", text: "one")
+        var words = NeuralBrowse.State(steps: [note])
+        B.run(&words, .menu(.reply, note.id))
+        #expect(words.outbox == [.reply(quote: "> one\n\n")])
         B.run(&state, .menu(.showOnlyThisZone, id))
         #expect(state.list.filter.zones == [.shell])
         B.run(&state, .menu(.goToRelated, id))
         #expect(state.cursor == B.id(state, 10))
     }
 
+    @Test("the ask a turn is waiting on is reached from its menu")
+    func menuGoToAsk() {
+        let waiting = NeuralStepList(steps: [ReadingFixtures.step(0, .shell, "Bash", status: .waitingApproval)])
+        var ask = NeuralBrowse.State(steps: waiting.steps)
+        let effects = B.run(&ask, .menu(.goToAsk, waiting.rows[0].id))
+        #expect(ask.cursor == waiting.rows[0].id)
+        #expect(ask.outbox == [.goToAsk(waiting.rows[0].id)])
+        #expect(effects.contains(.scrollTo(waiting.rows[0].id)))
+    }
+
+    @Test("a reply quotes the words of a note and nothing a call ran")
+    func replyQuote() {
+        let note = ReadingFixtures.step(1, .say, "Said", text: "one\ntwo")
+        #expect(NeuralBrowse.replyQuote(of: note) == "> one\n> two\n\n")
+        var state = B.state()
+        let tool = state.list.rows.first { $0.kind == .tool }!
+        #expect(!NeuralBrowse.menuItems(for: tool, in: state.list).contains(.reply))
+        B.run(&state, .menu(.reply, tool.id))
+        #expect(state.outbox.isEmpty)
+    }
+
+    @Test("a turn is copied as its one line and its steps, one per line")
+    func turnCopy() {
+        let model = BrainFixtures.model(BrainFixtures.buildFix())
+        let card = model.brainCard(now: Date(timeIntervalSinceReferenceDate: 800_000_000))
+        let short = NeuralTurnCopy.inShort(of: card)
+        #expect(short.hasPrefix(card.thirdLine(fittingChars: Int.max)))
+        #expect(short.split(separator: "\n").count >= 2)
+        let steps = NeuralTurnCopy.steps(of: model.turn)
+        let lines = steps.split(separator: "\n")
+        #expect(lines.count == model.turn.steps.count)
+        #expect(steps.hasPrefix("1. Thinking \u{2014} "))
+        #expect(steps.contains("6. Bash \u{2014} swift build -c release"))
+        #expect(
+            steps.contains("\u{00B7} failed")
+                == model.turn.steps.contains { $0.status == .failed })
+        #expect(NeuralTurnCopy.steps(of: NeuralTurn(id: "t")).isEmpty)
+    }
+
     @Test("the words a menu and the legend speak are real and the legend lists every key")
     func words() {
         for item in NeuralBrowse.MenuItem.allCases { #expect(!NeuralBrowse.title(of: item).isEmpty) }
+        for group in NeuralBrowse.MenuGroup.allCases { #expect(!NeuralBrowse.title(of: group).isEmpty) }
         #expect(NeuralBrowse.legend.count == 16)
         #expect(NeuralBrowse.legend.allSatisfy { !$0.keys.isEmpty && !$0.does.isEmpty })
         #expect(NeuralBrowse.hint == "up down browse \u{00B7} / filter \u{00B7} c copy \u{00B7} ? keys")

@@ -30,6 +30,9 @@ final class BrainStepRowView: UIControl {
     var onHover: ((String?) -> Void)?
     var onMenu: ((NeuralBrowse.MenuItem, String) -> Void)?
     var onCopy: ((String) -> Void)?
+    /// The entries the row's menu offers: the list it belongs to decides which of them a turn
+    /// waiting on the person or holding failures has room for.
+    var menuSections: ((NeuralStepList.Row) -> [NeuralBrowse.MenuSection])?
 
     private(set) var row: NeuralStepList.Row?
     private var context = Context()
@@ -416,7 +419,8 @@ final class BrainStepRowView: UIControl {
     }
 }
 
-/// The menu a long press on a row opens: the entries Core's reducer offers for it.
+/// The menu a long press on a row opens: the entries Core's reducer offers for it, drawn in the
+/// groups it names so copying, answering, filtering and finding stand apart.
 @MainActor
 final class RowMenuDelegate: NSObject, UIContextMenuInteractionDelegate {
     weak var row: BrainStepRowView?
@@ -426,14 +430,21 @@ final class RowMenuDelegate: NSObject, UIContextMenuInteractionDelegate {
     ) -> UIContextMenuConfiguration? {
         guard let row, let step = row.row else { return nil }
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak row] _ in
-            guard let row else { return nil }
-            let items = NeuralBrowse.menuItems(for: step).map { item in
+            guard let row, let sections = row.menuSections?(step) else { return nil }
+            return UIMenu(children: sections.map { self.group($0, row: row, step: step) })
+        }
+    }
+
+    private func group(
+        _ section: NeuralBrowse.MenuSection, row: BrainStepRowView, step: NeuralStepList.Row
+    ) -> UIMenu {
+        UIMenu(
+            title: NeuralBrowse.title(of: section.group), options: .displayInline,
+            children: section.items.map { item in
                 UIAction(title: NeuralBrowse.title(of: item), image: Self.icon(item)) { _ in
                     row.onMenu?(item, step.id)
                 }
-            }
-            return UIMenu(children: items)
-        }
+            })
     }
 
     private static func icon(_ item: NeuralBrowse.MenuItem) -> UIImage? {
@@ -441,8 +452,11 @@ final class RowMenuDelegate: NSObject, UIContextMenuInteractionDelegate {
         case .copySubject: return UIImage(systemName: "terminal")
         case .copyOutput: return UIImage(systemName: "doc.on.doc")
         case .copyMarkdown: return UIImage(systemName: "doc.richtext")
+        case .reply: return UIImage(systemName: "arrowshape.turn.up.left")
         case .showOnlyThisZone: return UIImage(systemName: "line.3.horizontal.decrease")
+        case .failedOnly: return UIImage(systemName: "exclamationmark.triangle")
         case .goToRelated: return UIImage(systemName: "arrow.turn.down.right")
+        case .goToAsk: return UIImage(systemName: "hand.raised")
         case .showInRows: return UIImage(systemName: "list.bullet")
         }
     }

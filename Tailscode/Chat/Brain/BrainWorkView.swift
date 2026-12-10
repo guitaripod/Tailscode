@@ -194,6 +194,9 @@ final class BrainWorkView: UIView, BrainAccountContent {
             view.onClick = { [weak self] id, double in self?.env?.chooseStep(id, double) }
             view.onHover = { [weak self] id in self?.env?.hoverStep(id) }
             view.onMenu = { [weak self] item, id in self?.env?.menu(item, id) }
+            view.menuSections = { [weak self] row in
+                self?.env.map { NeuralBrowse.menuSections(for: row, in: $0.list) } ?? []
+            }
             view.onCopy = { [weak self] id in self?.env?.copyStep(id) }
             frameView.addSubview(view)
             rowViews.append(view)

@@ -43,8 +43,11 @@ extension BrainRowView {
                 break
             case .announce(let words):
                 announce(words)
-            case .showMenu(let id, let items):
-                presentMenu(for: id, items: items, event: NSApp.currentEvent, in: list ?? self)
+            case .showMenu(let id, _):
+                guard let row = model.browseState.list.row(id: id) else { break }
+                presentMenu(
+                    for: id, sections: NeuralBrowse.menuSections(for: row, in: model.browseState.list),
+                    event: NSApp.currentEvent, in: list ?? self)
             case .showInRows(let id):
                 showInRows(id)
             }
@@ -289,21 +292,27 @@ extension BrainRowView {
 
     func presentMenu(forStep id: String, event: NSEvent, in view: NSView) {
         guard let row = model.browseState.list.row(id: id) else { return }
-        presentMenu(for: id, items: NeuralBrowse.menuItems(for: row), event: event, in: view)
+        presentMenu(
+            for: id, sections: NeuralBrowse.menuSections(for: row, in: model.browseState.list),
+            event: event, in: view)
     }
 
     func presentMenu(
-        for id: String, items: [NeuralBrowse.MenuItem], event: NSEvent?, in view: NSView
+        for id: String, sections: [NeuralBrowse.MenuSection], event: NSEvent?, in view: NSView
     ) {
         guard model.browseState.list.row(id: id) != nil else { return }
         let menu = NSMenu()
         menu.autoenablesItems = false
-        for item in items {
-            let entry = NSMenuItem(
-                title: NeuralBrowse.title(of: item), action: #selector(menuChosen(_:)), keyEquivalent: "")
-            entry.target = self
-            entry.representedObject = BrainMenuChoice(item: item, id: id)
-            menu.addItem(entry)
+        for (index, section) in sections.enumerated() {
+            if index > 0 { menu.addItem(.separator()) }
+            for item in section.items {
+                let entry = NSMenuItem(
+                    title: NeuralBrowse.title(of: item), action: #selector(menuChosen(_:)),
+                    keyEquivalent: "")
+                entry.target = self
+                entry.representedObject = BrainMenuChoice(item: item, id: id)
+                menu.addItem(entry)
+            }
         }
         if let event {
             NSMenu.popUpContextMenu(menu, with: event, for: view)

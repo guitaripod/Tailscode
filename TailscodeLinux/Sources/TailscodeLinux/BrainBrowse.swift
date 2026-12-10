@@ -56,8 +56,11 @@ extension BrainView {
                 refreshDimming()
             case .announce(let words):
                 announce(words)
-            case .showMenu(let id, let items):
-                presentMenu(for: id, items: items, at: menuAt, parent: menuParent)
+            case .showMenu(let id, _):
+                guard let row = model.browseState.list.row(id: id) else { break }
+                presentMenu(
+                    for: id, sections: NeuralBrowse.menuSections(for: row, in: model.browseState.list),
+                    at: menuAt, parent: menuParent)
             case .showInRows(let id):
                 showInRows(id)
             }
@@ -496,8 +499,8 @@ extension BrainView {
     }
 
     func presentMenu(
-        for id: String, items: [NeuralBrowse.MenuItem], at point: (Double, Double)?, holding: Bool = false,
-        parent: UnsafeMutablePointer<GtkWidget>? = nil
+        for id: String, sections: [NeuralBrowse.MenuSection], at point: (Double, Double)?,
+        holding: Bool = false, parent: UnsafeMutablePointer<GtkWidget>? = nil
     ) {
         guard let list, let row = model.browseState.list.row(id: id) else { return }
         let popover = gtk_popover_new()!
@@ -512,26 +515,33 @@ extension BrainView {
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
         let hold = Gtk.WeakWidget(popover)
         let ref = WeakBrainView(self)
-        for item in items {
-            let button = gtk_button_new()!
-            Gtk.addClass(button, "flat")
-            Gtk.addClass(button, "bn-menu-item")
-            let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 18)
-            let title = BrainUI.label(NeuralBrowse.title(of: item), "bn-menu-title")
-            gtk_widget_set_hexpand(title, 1)
-            gtk_widget_set_halign(title, GTK_ALIGN_START)
-            gtk_box_append(ptr(line), title)
-            if let key = BrainWords.menuKey(item, zone: row.zone) {
-                gtk_box_append(ptr(line), BrainUI.label(key, "bn-menu-key"))
+        for (index, section) in sections.enumerated() {
+            if index > 0 {
+                let rule = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL)!
+                Gtk.addClass(rule, "bn-menu-rule")
+                gtk_box_append(ptr(column), rule)
             }
-            gtk_button_set_child(ptr(button), line)
-            Gtk.connect(UnsafeMutableRawPointer(button), "clicked") {
-                Gtk.onMain {
-                    if let held = hold.widget { gtk_popover_popdown(ptr(held)) }
-                    ref.view?.browse(.menu(item, id), grabFocus: true)
+            for item in section.items {
+                let button = gtk_button_new()!
+                Gtk.addClass(button, "flat")
+                Gtk.addClass(button, "bn-menu-item")
+                let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 18)
+                let title = BrainUI.label(NeuralBrowse.title(of: item), "bn-menu-title")
+                gtk_widget_set_hexpand(title, 1)
+                gtk_widget_set_halign(title, GTK_ALIGN_START)
+                gtk_box_append(ptr(line), title)
+                if let key = BrainWords.menuKey(item, zone: row.zone) {
+                    gtk_box_append(ptr(line), BrainUI.label(key, "bn-menu-key"))
                 }
+                gtk_button_set_child(ptr(button), line)
+                Gtk.connect(UnsafeMutableRawPointer(button), "clicked") {
+                    Gtk.onMain {
+                        if let held = hold.widget { gtk_popover_popdown(ptr(held)) }
+                        ref.view?.browse(.menu(item, id), grabFocus: true)
+                    }
+                }
+                gtk_box_append(ptr(column), button)
             }
-            gtk_box_append(ptr(column), button)
         }
         gtk_popover_set_child(ptr(popover), column)
         Gtk.connect(UnsafeMutableRawPointer(popover), "closed") {
