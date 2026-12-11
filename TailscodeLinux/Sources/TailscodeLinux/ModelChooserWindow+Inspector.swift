@@ -186,11 +186,21 @@ extension ModelChooserWindow {
     /// Moves the cursor to a row without rebuilding the list under the pointer that asked.
     func inspect(_ index: Int) {
         guard index < rowWidgets.count, index != chooser.cursor else { return }
-        if chooser.cursor < rowWidgets.count, let old = rowWidgets[chooser.cursor].widget {
+        let before = chooser.cursor
+        chooser.focus(index)
+        moveFocusMark(from: before)
+        syncInspector()
+    }
+
+    /// Moves the focus mark from the row that wore it to the cursor's row. A walk changes nothing
+    /// else a row draws, so the rows already on screen are kept rather than rebuilt.
+    func moveFocusMark(from before: Int) {
+        guard before != chooser.cursor else { return }
+        if before < rowWidgets.count, let old = rowWidgets[before].widget {
             gtk_widget_remove_css_class(old, "row-focused")
         }
-        chooser.focus(index)
-        if let now = rowWidgets[index].widget { gtk_widget_add_css_class(now, "row-focused") }
-        syncInspector()
+        if chooser.cursor < rowWidgets.count, let now = rowWidgets[chooser.cursor].widget {
+            gtk_widget_add_css_class(now, "row-focused")
+        }
     }
 }

@@ -48,6 +48,10 @@ final class ModelChooserWindow: @unchecked Sendable {
     /// a ragged edge that moves with the length of the name beside it.
     var markColumns: [UnsafeMutableRawPointer] = []
     var rowWidgets: [Gtk.WeakWidget] = []
+    /// The lines of the current answer not yet drawn, and which answer they belong to.
+    private var unfilled: ArraySlice<ListSlot> = []
+    private var fillGeneration = 0
+    private var queryQueued = false
     /// Where the list must land once GTK knows how tall the rebuilt box is. A scroller whose
     /// children were replaced this frame reports the old height — often one screenful — so a
     /// position set before that is clamped to the top and then stays there. Held until the
@@ -151,6 +155,7 @@ final class ModelChooserWindow: @unchecked Sendable {
         onAddToParty: (@Sendable (ModelPick, UnsafeMutablePointer<GtkWidget>) -> Void)?,
         onPick: @escaping @Sendable (ModelPick) -> Void
     ) {
+        let opened = ContinuousClock.now
         self.context = context
         self.contextTokens = contextTokens
         self.onAddToParty = onAddToParty
@@ -262,7 +267,7 @@ final class ModelChooserWindow: @unchecked Sendable {
         wireInspector()
 
         Gtk.connect(UnsafeMutableRawPointer(entry), "changed") { [weak self] in
-            Gtk.onMain { [weak self] in self?.queryChanged() }
+            self?.queryChangedSoon()
         }
         Gtk.connect(UnsafeMutableRawPointer(entry), "icon-release") { [weak self] in
             Gtk.onMain { [weak self] in
@@ -300,6 +305,8 @@ final class ModelChooserWindow: @unchecked Sendable {
         buildBand()
         syncFold()
         render(keepingScroll: false, revealingCursor: true)
+        Trace.mark("chooser built \(AskTimer.microseconds(since: opened))us rows=\(rowWidgets.count)")
+        Trace.markAfterFrames(of: entry, 2) { "chooser shown \(AskTimer.microseconds(since: opened))us" }
         if let window {
             gtk_window_present(ptr(window))
             gtk_widget_grab_focus(entry)
@@ -676,13 +683,30 @@ final class ModelChooserWindow: @unchecked Sendable {
         }
     }
 
+    /// Keys typed faster than one answer is drawn ask one question: the field is read when the
+    /// answer is made, so the keys queued behind the first fold into it.
+    private func queryChangedSoon() {
+        guard !queryQueued else { return }
+        queryQueued = true
+        Gtk.onMain { [weak self] in
+            guard let self else { return }
+            self.queryQueued = false
+            self.queryChanged()
+        }
+    }
+
     private func queryChanged() {
         guard let raw = gtk_editable_get_text(op(entry)) else { return }
         let typed = String(cString: raw)
         gtk_entry_set_icon_from_icon_name(
             ptr(entry), GTK_ENTRY_ICON_SECONDARY, typed.isEmpty ? nil : "edit-clear-symbolic")
+        let start = ContinuousClock.now
         chooser.search(typed)
+        let searched = AskTimer.microseconds(since: start)
         refresh(keepingScroll: false)
+        Trace.mark(
+            "chooser query search \(searched)us total \(AskTimer.microseconds(since: start))us rows=\(rowWidgets.count)")
+        Trace.markAfterFrames(of: entry, 2) { "chooser query drawn \(AskTimer.microseconds(since: start))us" }
     }
 
     func key(keyval: UInt32, state: UInt32) -> Bool {
@@ -701,6 +725,7 @@ final class ModelChooserWindow: @unchecked Sendable {
             return turnRoute()
         }
         guard let command = ModelChooser.command(for: chord) else { return false }
+        let before = chooser.cursor
         let outcome = chooser.handle(command)
         guard outcome.handled else { return false }
         if outcome.dismissed {
@@ -711,8 +736,33 @@ final class ModelChooserWindow: @unchecked Sendable {
             pick(chosen)
             return true
         }
-        refresh(keepingScroll: true)
+        let start = ContinuousClock.now
+        if Self.walks(command) {
+            walked(from: before)
+        } else {
+            refresh(keepingScroll: true)
+        }
+        Trace.mark("chooser key \(AskTimer.microseconds(since: start))us rows=\(rowWidgets.count)")
         return true
+    }
+
+    /// The keys that only move the cursor: nothing in the list changes but which row is read.
+    private static func walks(_ command: ModelChooserCommand) -> Bool {
+        switch command {
+        case .up, .down, .top, .bottom: return true
+        default: return false
+        }
+    }
+
+    /// A walk moves the mark, re-reads the inspector and brings the row into view, leaving every
+    /// row on screen standing: rebuilding three hundred rows to move one highlight cost a frame.
+    private func walked(from before: Int) {
+        fill(rows: chooser.cursor + 1)
+        hoverToken += 1
+        hoverRow = nil
+        moveFocusMark(from: before)
+        syncInspector()
+        settle(at: nil, revealingCursor: true)
     }
 
     /// Offers a row's model to the party: from the keyboard the focused row, from the pointer the
@@ -772,6 +822,8 @@ final class ModelChooserWindow: @unchecked Sendable {
         syncInspector()
         Gtk.removeChildren(of: list)
         rowWidgets = []
+        unfilled = []
+        fillGeneration += 1
         for group in markColumns { g_object_unref(group) }
         markColumns = chooser.policy.capabilitySlots.map { _ in
             UnsafeMutableRawPointer(gtk_size_group_new(GTK_SIZE_GROUP_HORIZONTAL))
@@ -783,21 +835,68 @@ final class ModelChooserWindow: @unchecked Sendable {
             gtk_box_append(ptr(list), notice)
             return
         }
+        var slots: [ListSlot] = []
         var index = 0
         for section in chooser.sections {
-            if !section.title.isEmpty {
-                gtk_box_append(ptr(list), header(section))
-            }
+            if !section.title.isEmpty { slots.append(.heading(section)) }
             for row in section.rows {
-                let widget = make(row, index: index)
-                rowWidgets.append(Gtk.WeakWidget(widget))
-                gtk_box_append(ptr(list), widget)
+                slots.append(.row(row, index))
                 index += 1
             }
+        }
+        unfilled = slots[...]
+        if held == nil {
+            fill(rows: max(Self.firstScreen, chooser.cursor + 1))
+            fillLater(fillGeneration)
+        } else {
+            fill(rows: Int.max)
         }
         gtk_widget_queue_draw(list)
         gtk_widget_queue_draw(scroller)
         settle(at: held, revealingCursor: revealingCursor)
+    }
+
+    /// One line of the list waiting to be drawn: a family's heading, or a row and its place.
+    enum ListSlot {
+        case heading(ModelChooserSection)
+        case row(ModelChooserRow, Int)
+    }
+
+    /// How many rows a new answer draws before its first frame: more than the tallest window
+    /// shows, so the reader never sees the list arrive. The rest follow a chunk a frame.
+    private static let firstScreen = 30
+    private static let fillChunk = 40
+
+    /// Appends waiting lines until `count` rows stand, or none are left.
+    private func fill(rows count: Int) {
+        while rowWidgets.count < count, let slot = unfilled.popFirst() {
+            switch slot {
+            case .heading(let section):
+                gtk_box_append(ptr(list), header(section))
+            case .row(let row, let index):
+                let widget = make(row, index: index)
+                rowWidgets.append(Gtk.WeakWidget(widget))
+                gtk_box_append(ptr(list), widget)
+            }
+        }
+        if unfilled.allSatisfy({ if case .heading = $0 { true } else { false } }) {
+            for case .heading(let section) in unfilled { gtk_box_append(ptr(list), header(section)) }
+            unfilled = []
+        }
+    }
+
+    /// Draws the rest of an answer a chunk per painted frame, so a query that matches three hundred
+    /// rows shows its top at once instead of laying out all three hundred first. A newer answer
+    /// stops an older one's fill.
+    private func fillLater(_ generation: Int) {
+        guard !unfilled.isEmpty else { return }
+        Gtk.betweenFrames(of: list) { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self, self.fillGeneration == generation else { return }
+                self.fill(rows: self.rowWidgets.count + Self.fillChunk)
+                self.fillLater(generation)
+            }
+        }
     }
 
     func scrollOffset() -> Double? {
