@@ -1,10 +1,11 @@
 #!/bin/bash
 # The Linux figures of midgarcorp.cc/tailscode: the window in Outer Rim, by night and by day.
 #
-#   scripts/landing-linux/outer-rim.sh <output folder>
+#   scripts/landing-linux/outer-rim.sh <output folder> [split] [terminal] [models]
 #
-# Writes linux-split.png, linux-split-day.png, linux-terminal.png and linux-terminal-day.png at
-# 3840x2160, the names scripts/landing-figures.py reads from <shots>/linux.
+# Writes linux-split.png, linux-terminal.png and linux-models.png, each with its -day twin, at
+# 3840x2160, the names scripts/landing-figures.py reads from <shots>/linux. Naming scenes shoots
+# only those; none shoots all three.
 #
 # Every scene is one launch of the headless harness (scripts/dev-linuxapp.sh, display
 # ${TAILSCODE_DEV_DISPLAY_NUM:-84}, a 3840x2300 screen at GDK_SCALE=2) on a home this script writes
@@ -15,6 +16,8 @@ set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${1:?output folder}
+shift
+SCENES=" ${*:-split terminal models} "
 export TAILSCODE_DEV_DISPLAY_NUM=${TAILSCODE_DEV_DISPLAY_NUM:-84} TAILSCODE_DEV_GEOM=3840x2300x24 GDK_SCALE=2
 unset TAILSCODE_HOST TAILSCODE_PASSWORD
 HOME_DIR=${XDG_RUNTIME_DIR:?}/tailscode-dev/$TAILSCODE_DEV_DISPLAY_NUM/home
@@ -77,11 +80,19 @@ run_commands() {
 
 for face in dark light; do
     suffix=$([ "$face" = light ] && echo -day || true)
-    launch "$SPLIT" 18 "tailscode.appearance=\"$face\""
-    capture "linux-split$suffix"
-    launch "3500:openid=demo-c3" 10 "tailscode.appearance=\"$face\"" "tailscode.pane.terminal=true"
-    run_commands
-    capture "linux-terminal$suffix"
+    if [[ $SCENES == *" split "* ]]; then
+        launch "$SPLIT" 18 "tailscode.appearance=\"$face\""
+        capture "linux-split$suffix"
+    fi
+    if [[ $SCENES == *" terminal "* ]]; then
+        launch "3500:openid=demo-c3" 10 "tailscode.appearance=\"$face\"" "tailscode.pane.terminal=true"
+        run_commands
+        capture "linux-terminal$suffix"
+    fi
+    if [[ $SCENES == *" models "* ]]; then
+        launch "3000:modelsintel" 12 "tailscode.appearance=\"$face\""
+        capture "linux-models$suffix"
+    fi
 done
 h stop >/dev/null 2>&1 || true
 echo "-> $OUT"

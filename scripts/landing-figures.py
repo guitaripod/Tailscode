@@ -36,7 +36,7 @@ PHONES = {
 }
 PADS = {"wall": "fl-wall", "terminal": "fl-terminal", "live": "01-live"}
 MACS = {"terminal": "mac-terminal", "megatron": "mac-megatron", "split": "mac-split", "switcher": "mac-switcher"}
-DESKS = {"split": "linux-split", "terminal": "linux-terminal"}
+DESKS = {"split": "linux-split", "terminal": "linux-terminal", "models": "linux-models"}
 
 
 def framed(path, color=None, upscale=None):
