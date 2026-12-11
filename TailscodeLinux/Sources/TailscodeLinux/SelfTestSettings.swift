@@ -37,6 +37,7 @@ extension SelfTest {
 
         checks += try checkSettingsShell(context)
         checks += try checkUpdateTiles()
+        checks += try checkGroupInsert()
 
         let before = Preferences.settingsPage
         defer { if let before { Preferences.setSettingsPage(before) } }
@@ -53,6 +54,60 @@ extension SelfTest {
                 == true,
             "the caption under the cards names the chosen theme")
         return checks
+    }
+
+    /// A machine's section goes above the Servers page's own groups by position. libadwaita has a
+    /// call for that only from 1.8, and the release tarball is built against 1.5, where the shim
+    /// places the group itself: both ways must leave the same order, with an index past the last
+    /// group appending.
+    private static func checkGroupInsert() throws -> Int {
+        var checks = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            guard condition else { throw SelfTestFailure("settings: \(label)") }
+            checks += 1
+        }
+        typealias Insert = @convention(c) (
+            UnsafeMutablePointer<AdwPreferencesPage>?, UnsafeMutablePointer<AdwPreferencesGroup>?, Int32
+        ) -> Void
+        let ways: [(name: String, insert: Insert)] = [
+            ("the insert in use", tailscode_preferences_page_insert),
+            ("the placing for libadwaita 1.5", tailscode_preferences_page_insert_placing),
+        ]
+        for way in ways {
+            let page = adw_preferences_page_new()!
+            let holder = g_object_ref_sink(UnsafeMutableRawPointer(page))
+            defer { g_object_unref(holder) }
+            adw_preferences_page_set_description(ptr(page), "The page's own words")
+            let own = (0..<2).map { _ in adw_preferences_group_new()! }
+            for group in own { adw_preferences_page_add(ptr(page), ptr(group)) }
+            let machines = (0..<3).map { _ in adw_preferences_group_new()! }
+            for (index, group) in machines.enumerated() {
+                way.insert(ptr(page), ptr(group), Int32(index))
+            }
+            let last = adw_preferences_group_new()!
+            way.insert(ptr(page), ptr(last), 99)
+            try expect(
+                groupOrder(around: own[0]) == machines + own + [last],
+                "\(way.name) puts each machine above the page's own groups, in order, and appends past the end"
+            )
+        }
+        return checks
+    }
+
+    /// The preferences groups that share a page with `group`, top to bottom.
+    private static func groupOrder(around group: UnsafeMutablePointer<GtkWidget>)
+        -> [UnsafeMutablePointer<GtkWidget>]
+    {
+        var order: [UnsafeMutablePointer<GtkWidget>] = []
+        var child = gtk_widget_get_first_child(gtk_widget_get_parent(group))
+        while let widget = child {
+            let instance = UnsafeMutableRawPointer(widget).assumingMemoryBound(to: GTypeInstance.self)
+            if g_type_check_instance_is_a(instance, adw_preferences_group_get_type()) != 0 {
+                order.append(widget)
+            }
+            child = gtk_widget_get_next_sibling(widget)
+        }
+        return order
     }
 
     /// The window around the pages: a sidebar row per page wearing that page's tile and hue, a

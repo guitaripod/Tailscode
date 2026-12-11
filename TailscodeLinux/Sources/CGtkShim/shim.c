@@ -5449,3 +5449,40 @@ void tailscode_soak_track_row(GtkWidget *widget) {
 }
 
 long tailscode_soak_rows(void) { return atomic_load(&tailscode_soak_rows_alive); }
+
+/// The child of a preferences page's box a group goes after to stand at `index` among the groups:
+/// the page's description label and every group before that position stay above it, and NULL
+/// means the very top of the box.
+static GtkWidget *tailscode_preferences_group_anchor(GtkWidget *box, GtkWidget *group, int index) {
+    GtkWidget *anchor = NULL;
+    int groups = 0;
+    for (GtkWidget *child = gtk_widget_get_first_child(box); child;
+         child = gtk_widget_get_next_sibling(child)) {
+        if (child == group) continue;
+        if (ADW_IS_PREFERENCES_GROUP(child)) {
+            if (groups == index) break;
+            groups++;
+        }
+        anchor = child;
+    }
+    return anchor;
+}
+
+void tailscode_preferences_page_insert_placing(
+    AdwPreferencesPage *page, AdwPreferencesGroup *group, int index) {
+    adw_preferences_page_add(page, group);
+    GtkWidget *box = gtk_widget_get_parent(GTK_WIDGET(group));
+    if (index < 0 || !GTK_IS_BOX(box)) return;
+    gtk_box_reorder_child_after(
+        GTK_BOX(box), GTK_WIDGET(group),
+        tailscode_preferences_group_anchor(box, GTK_WIDGET(group), index));
+}
+
+void tailscode_preferences_page_insert(
+    AdwPreferencesPage *page, AdwPreferencesGroup *group, int index) {
+#if ADW_CHECK_VERSION(1, 8, 0)
+    adw_preferences_page_insert(page, group, index);
+#else
+    tailscode_preferences_page_insert_placing(page, group, index);
+#endif
+}

@@ -112,7 +112,7 @@ extension ServerManager {
 
         for (index, profile) in profiles.enumerated() {
             let section = makeRow(profile)
-            adw_preferences_page_insert(ptr(page), ptr(section), Int32(index))
+            tailscode_preferences_page_insert(ptr(page), ptr(section), Int32(index))
             SettingsCollapse.make(section, key: Self.foldKey(profile.id), foldedByDefault: profiles.count > 1)
             if expandAll || profile.id == expanding {
                 SettingsCollapse.set(section, folded: false, remember: false)
