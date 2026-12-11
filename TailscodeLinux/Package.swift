@@ -235,7 +235,7 @@ enum Kit {
     /// 0.88.0 lends them back to agents while the person is away. 0.89.0 restarts a server now,
     /// without waiting for quiet. 0.90.0 lends some fast cores while the person is here and asks
     /// whether a lock and a screen held awake count.
-    static let version = Version(0, 90, 0)
+    static let version = Version(0, 91, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""
