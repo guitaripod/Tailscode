@@ -188,6 +188,8 @@ final class WorkflowCardCell: UICollectionViewCell {
         container.addSubview(toggle)
         contentView.addSubview(container)
 
+        let toggleSnug = toggle.heightAnchor.constraint(equalToConstant: 44)
+        toggleSnug.priority = .defaultLow
         let fillWidth = fill.widthAnchor.constraint(equalTo: track.widthAnchor, multiplier: 0)
         self.fillWidth = fillWidth
         containerTop = container.topAnchor.constraint(equalTo: contentView.topAnchor)
@@ -218,7 +220,9 @@ final class WorkflowCardCell: UICollectionViewCell {
             toggle.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             toggle.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             toggle.topAnchor.constraint(equalTo: container.topAnchor),
-            toggle.heightAnchor.constraint(equalToConstant: 44),
+            toggle.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+            toggle.bottomAnchor.constraint(greaterThanOrEqualTo: header.bottomAnchor, constant: column.spacing / 2),
+            toggleSnug,
         ])
     }
 
