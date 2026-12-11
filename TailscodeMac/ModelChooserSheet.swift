@@ -97,6 +97,7 @@ final class ModelChooserSheet: NSObject {
             contextTokens: contextTokens,
             onAddToParty: onAddToParty, masters: masters, onMaster: onMaster, onPick: onPick)
         active.append(controller)
+        ModelIntelDesk.shared.refreshIfStale()
         host.beginSheet(controller.sheet) { _ in
             controller.teardown()
             active.removeAll { $0 === controller }
@@ -182,7 +183,7 @@ final class ModelChooserSheet: NSObject {
         table.delegate = self
         table.target = self
         table.action = #selector(clicked)
-        table.menuForRow = { [weak self] row in self?.partyMenu(entry: row) }
+        table.menuForRow = { [weak self] row in self?.rowMenu(entry: row) }
         scroll.documentView = table
         scroll.hasVerticalScroller = true
         scroll.drawsBackground = false
@@ -246,6 +247,9 @@ final class ModelChooserSheet: NSObject {
     private func teardown() {
         briefingPopover?.close()
         briefingPopover = nil
+        weekPopover?.close()
+        weekPopover = nil
+        shownWeek = nil
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         if let size = sheet.contentView?.frame.size {
@@ -506,6 +510,8 @@ final class ModelChooserSheet: NSObject {
     }
 
     private var briefingPopover: NSPopover?
+    private var weekPopover: NSPopover?
+    private(set) var shownWeek: ModelIntelBoardController?
 
     /// The card behind a chip, in a popover off the chip itself.
     private func presentBriefing(_ card: ChooserBriefing, from anchor: NSView) {
@@ -641,6 +647,9 @@ final class ModelChooserSheet: NSObject {
             }
         }
         table.onHover = { [weak self] row in self?.pointerRests(on: row) }
+        if chooser.knowsTheWeek {
+            inspector.onWeek = { [weak self] anchor in self?.openWeek(from: anchor) }
+        }
     }
 
     private func reading() -> ModelInspector? {
@@ -762,21 +771,109 @@ final class ModelChooserSheet: NSObject {
         return true
     }
 
-    private func partyMenu(entry index: Int) -> NSMenu? {
-        guard onAddToParty != nil, entries.indices.contains(index),
-            case .row(let row, let cursor) = entries[index], row.selection != nil
-        else { return nil }
+    /// What a right press on a row offers: the party, turning the suggestion down, and the week.
+    private func rowMenu(entry index: Int) -> NSMenu? {
+        guard entries.indices.contains(index), case .row(let row, let cursor) = entries[index] else {
+            return nil
+        }
+        let menu = NSMenu()
+        if onAddToParty != nil, row.selection != nil {
+            let item = NSMenuItem(
+                title: Localized.text("Add to party"), action: #selector(addToPartyFromMenu(_:)),
+                keyEquivalent: "p")
+            item.keyEquivalentModifierMask = .command
+            item.target = self
+            item.tag = index
+            menu.addItem(item)
+        }
+        if row.sectionID == ModelChooser.lookID {
+            let item = NSMenuItem(
+                title: Localized.text("Don't suggest it"), action: #selector(skipSuggestion), keyEquivalent: "")
+            item.target = self
+            menu.addItem(item)
+        }
+        if chooser.knowsTheWeek {
+            if !menu.items.isEmpty { menu.addItem(.separator()) }
+            let item = NSMenuItem(
+                title: Localized.text("This week on OpenRouter"), action: #selector(openWeekFromMenu),
+                keyEquivalent: "")
+            item.target = self
+            menu.addItem(item)
+        }
+        guard !menu.items.isEmpty else { return nil }
         chooser.focus(cursor)
         syncSelection()
-        let menu = NSMenu()
-        let item = NSMenuItem(
-            title: Localized.text("Add to party"), action: #selector(addToPartyFromMenu(_:)),
-            keyEquivalent: "p")
-        item.keyEquivalentModifierMask = .command
-        item.target = self
-        item.tag = index
-        menu.addItem(item)
+        syncInspector()
         return menu
+    }
+
+    /// The suggestion turned down from its menu: the same as folding its heading.
+    @objc private func skipSuggestion() {
+        guard chooser.setCollapsed(true, section: ModelChooser.lookID) else { return }
+        rebuildKeepingScroll()
+        syncInspector()
+    }
+
+    @objc private func openWeekFromMenu() {
+        let row = table.selectedRow >= 0 ? table.selectedRow : 0
+        guard table.numberOfRows > 0 else {
+            openWeek(from: inspector)
+            return
+        }
+        openWeek(from: table.rowView(atRow: row, makeIfNecessary: false) ?? table)
+    }
+
+    /// The week on OpenRouter for this fleet, beside what asked for it. A press on a model a
+    /// machine runs closes it and moves the list onto that model, so the board is a way into the
+    /// catalog, never around it.
+    private func openWeek(from anchor: NSView) {
+        weekPopover?.close()
+        let chooser = chooser
+        let board = ModelIntelBoardController(read: { chooser.intelBoard(order: $0) }) { [weak self] route in
+            self?.reach(route)
+        }
+        let popover = NSPopover()
+        popover.behavior = .transient
+        popover.animates = true
+        popover.ground(board)
+        popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minX)
+        weekPopover = popover
+        shownWeek = board
+    }
+
+    private func reach(_ route: ModelRoute) {
+        weekPopover?.close()
+        weekPopover = nil
+        shownWeek = nil
+        reveal(route)
+        sheet.makeFirstResponder(field)
+    }
+
+    /// The week's board, opened for a harness from the inspector, and a press on one of its rows.
+    func demonstrateWeek() { openWeek(from: inspector) }
+    func demonstrateReach(_ route: ModelRoute) -> Bool {
+        guard shownWeek?.board.reachable.contains(where: { $0.route == route }) == true else { return false }
+        reach(route)
+        return true
+    }
+
+    /// The rows the list shows and the views drawing them, for a harness.
+    var shownRows: [ModelChooserRow] { chooser.rows }
+    var visibleRowViews: [NSView] {
+        let range = table.rows(in: table.visibleRect)
+        return (range.location..<(range.location + range.length)).compactMap {
+            table.view(atColumn: 0, row: $0, makeIfNecessary: false)
+        }
+    }
+
+    /// Puts the cursor on a row, as the arrows would, and reads it into the pane.
+    func demonstrateFocus(on row: ModelChooserRow) -> Bool {
+        guard let index = chooser.rows.firstIndex(where: { $0.id == row.id }) else { return false }
+        chooser.focus(index)
+        syncSelection()
+        syncInspector()
+        revealCursor()
+        return true
     }
 
     @objc private func addToPartyFromMenu(_ sender: NSMenuItem) {

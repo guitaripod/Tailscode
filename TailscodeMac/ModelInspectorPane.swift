@@ -133,6 +133,8 @@ final class ModelInspectorPane: NSView {
     var onRoute: ((ModelRoute) -> Void)?
     var onTake: (() -> Void)?
     var onParty: (() -> Void)?
+    /// Opens the week's board from the press that asked; nil when the week is not known.
+    var onWeek: ((NSView) -> Void)?
 
     static var width: CGFloat { 304 * MacTheme.UIScale.factor }
     private static let pad: CGFloat = 16
@@ -215,6 +217,7 @@ final class ModelInspectorPane: NSView {
     var spoken: [String] {
         guard let shown else { return shownEmpty.map { [$0] } ?? [] }
         return [shown.title, shown.id] + shown.routes.map(\.place) + [shown.consequence]
+            + (shown.intel.map { [$0.spoken] } ?? [])
     }
 
     private var lineWidth: CGFloat { Self.width - Self.pad - 4 - 12 }
@@ -252,6 +255,9 @@ final class ModelInspectorPane: NSView {
         if !inspector.facts.isEmpty { add(facts(inspector.facts), top: 12) }
         if inspector.takesLevels { levels(inspector) }
         routes(inspector)
+        if let card = inspector.intel {
+            add(ModelIntelCardView(card: card, width: lineWidth, onWeek: onWeek), top: 14)
+        }
         fillFoot(inspector, verbs: verbs)
     }
 

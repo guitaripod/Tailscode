@@ -118,6 +118,9 @@ final class ModelChooserRowView: NSTableCellView {
                 Self.pill(
                     text: Localized.text("New").uppercased(), tint: MacTheme.Color.accent,
                     tooltip: Localized.text("Newer than models you use")))
+        } else if let pulse = row.pulse {
+            line.addArrangedSubview(
+                Self.pill(text: pulse.word.uppercased(), tint: MacTheme.Color.info, tooltip: pulse.spoken))
         }
         if let wall = row.wall {
             let note = NSTextField(labelWithString: QuotaSurface.rowNote(wall))

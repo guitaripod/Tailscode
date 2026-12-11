@@ -116,7 +116,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         openRequestedSurface()
         MacShot.schedule()
         #if DEBUG
-            if DemoMode.isActive { Task { await DemoCatalogs.warm() } }
+            if DemoMode.isActive {
+                ModelIntelDesk.shared.plant(ModelIntelDemo.book())
+                Task { await DemoCatalogs.warm() }
+            }
             DriveHooks.install(main: controller)
             LiveShot.install()
         #endif

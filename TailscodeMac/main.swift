@@ -142,6 +142,7 @@ if TranscriptBench.isRequested {
     NeuralListStart.override = .everything
     Money.speaksDollarsOnly = true
     ModelNews.isMuted = true
+    ModelIntelDesk.isMuted = true
     TranscriptBench.run()
 }
 

@@ -25,6 +25,7 @@ enum SelfTest {
         NeuralListStart.override = .everything
         Money.speaksDollarsOnly = true
         ModelNews.isMuted = true
+        ModelIntelDesk.isMuted = true
         startWatchdog()
         if let only = ProcessInfo.processInfo.environment["TAILSCODE_SELFTEST_ONLY"] { await runOnly(only) }
         var failures = 0
@@ -151,6 +152,15 @@ enum SelfTest {
                     + "its plate, the picture gallery, seams, timing")
         } else {
             report("compact chat: \(chat.failures.joined(separator: " · "))")
+            failures += 1
+        }
+
+        do {
+            let checks = try await checkModelIntel()
+            report(
+                "model intel: \(checks) claims hold — a few rows wear one short word, one model is suggested, the pane compares it with yours, the week's board leads with your machines")
+        } catch {
+            report("\(error)")
             failures += 1
         }
 
@@ -844,6 +854,8 @@ enum SelfTest {
                 }
                 claims += try await checkChooserInspector()
                 report("party: \(claims) claims hold")
+            case "intel":
+                report("model intel: \(try await checkModelIntel()) claims hold")
             case "sidebar":
                 report("chat list: \(try checkSidebarRows()) claims hold")
                 report("chat list heights: \(try await checkSidebarHeights()) claims hold")
