@@ -1,15 +1,140 @@
 {
   "version": 1,
-  "subscriptionGroups": [],
+  "subscriptionGroups": [
+    {
+      "referenceName": "Tailscode Pro",
+      "localizations": {
+        "en-US": {
+          "name": "Tailscode Pro"
+        },
+        "da": {
+          "name": "Tailscode Pro"
+        },
+        "de-DE": {
+          "name": "Tailscode Pro"
+        },
+        "es-ES": {
+          "name": "Tailscode Pro"
+        },
+        "fi": {
+          "name": "Tailscode Pro"
+        },
+        "fr-FR": {
+          "name": "Tailscode Pro"
+        },
+        "it": {
+          "name": "Tailscode Pro"
+        },
+        "ja": {
+          "name": "Tailscode Pro"
+        },
+        "ko": {
+          "name": "Tailscode Pro"
+        },
+        "no": {
+          "name": "Tailscode Pro"
+        },
+        "pl": {
+          "name": "Tailscode Pro"
+        },
+        "pt-BR": {
+          "name": "Tailscode Pro"
+        },
+        "sv": {
+          "name": "Tailscode Pro"
+        },
+        "zh-Hans": {
+          "name": "Tailscode Pro"
+        },
+        "zh-Hant": {
+          "name": "Tailscode Pro"
+        }
+      },
+      "subscriptions": [
+        {
+          "productId": "com.guitaripod.tailscode.pro.yearly",
+          "referenceName": "Tailscode Pro Yearly",
+          "duration": "ONE_YEAR",
+          "groupLevel": 1,
+          "familySharable": false,
+          "price": {
+            "territory": "USA",
+            "amount": "39.99"
+          },
+          "introductoryOffers": [],
+          "localizations": {
+            "en-US": {
+              "name": "Tailscode Pro Yearly",
+              "description": "Every Pro feature. Yours for good after 3 payments."
+            },
+            "da": {
+              "name": "Tailscode Pro, årligt",
+              "description": "Alt i Pro. Dit for altid efter 3 betalinger."
+            },
+            "de-DE": {
+              "name": "Tailscode Pro, jährlich",
+              "description": "Alles in Pro. Nach 3 Zahlungen für immer deins."
+            },
+            "es-ES": {
+              "name": "Tailscode Pro anual",
+              "description": "Todo Pro. Tuyo para siempre tras 3 pagos."
+            },
+            "fi": {
+              "name": "Tailscode Pro, vuosi",
+              "description": "Kaikki Pro-ominaisuudet. Omasi 3 maksun jälkeen."
+            },
+            "fr-FR": {
+              "name": "Tailscode Pro annuel",
+              "description": "Tout Pro. À vous pour de bon après 3 paiements."
+            },
+            "it": {
+              "name": "Tailscode Pro annuale",
+              "description": "Tutto Pro. Tuo per sempre dopo 3 pagamenti."
+            },
+            "ja": {
+              "name": "Tailscode Pro(年額)",
+              "description": "Proの全機能。3回の支払いでずっとあなたのものに。"
+            },
+            "ko": {
+              "name": "Tailscode Pro 연간",
+              "description": "Pro의 모든 기능. 3회 결제 후 영구 소유."
+            },
+            "no": {
+              "name": "Tailscode Pro, årlig",
+              "description": "Alt i Pro. Ditt for godt etter 3 betalinger."
+            },
+            "pl": {
+              "name": "Tailscode Pro, rocznie",
+              "description": "Całe Pro. Twoje na zawsze po 3 płatnościach."
+            },
+            "pt-BR": {
+              "name": "Tailscode Pro anual",
+              "description": "Todo o Pro. Seu para sempre após 3 pagamentos."
+            },
+            "sv": {
+              "name": "Tailscode Pro, årsvis",
+              "description": "Allt i Pro. Ditt för gott efter 3 betalningar."
+            },
+            "zh-Hans": {
+              "name": "Tailscode Pro 年付",
+              "description": "全部 Pro 功能。付满 3 次后永久归你。"
+            },
+            "zh-Hant": {
+              "name": "Tailscode Pro 年付",
+              "description": "全部 Pro 功能。付滿 3 次後永久歸你。"
+            }
+          },
+          "reviewScreenshot": "shots/review/pro-plans.png",
+          "reviewNote": "Tailscode Pro has two plans. This yearly plan ends in ownership: after the third yearly payment the app keeps Pro unlocked for good whether or not the subscription continues, tells the customer so, and shows the way to turn renewal off (Settings > Tailscode Pro > Manage Subscription). To see the plans: open Settings > Tailscode Pro."
+        }
+      ]
+    }
+  ],
   "inAppPurchases": [
     {
       "productId": "com.guitaripod.tailscode.pro",
       "type": "NON_CONSUMABLE",
       "referenceName": "Tailscode Pro",
-      "price": {
-        "territory": "USA",
-        "amount": "14.99"
-      },
       "localizations": {
         "da": {
           "name": "Tailscode Pro",
@@ -73,6 +198,79 @@
         }
       },
       "reviewScreenshotMd5": "7badf4ca2e95ef816847f9d2c82c21f4"
+    },
+    {
+      "productId": "com.guitaripod.tailscode.pro.once",
+      "type": "NON_CONSUMABLE",
+      "referenceName": "Tailscode Pro Once",
+      "familySharable": false,
+      "price": {
+        "territory": "USA",
+        "amount": "119.99"
+      },
+      "localizations": {
+        "en-US": {
+          "name": "Tailscode Pro Once",
+          "description": "Every Pro feature for good, on iPhone and Mac."
+        },
+        "da": {
+          "name": "Tailscode Pro, én gang",
+          "description": "Alt i Pro for altid, på iPhone og Mac."
+        },
+        "de-DE": {
+          "name": "Tailscode Pro, einmalig",
+          "description": "Alles in Pro für immer, auf iPhone und Mac."
+        },
+        "es-ES": {
+          "name": "Tailscode Pro, pago único",
+          "description": "Todo Pro para siempre, en iPhone y Mac."
+        },
+        "fi": {
+          "name": "Tailscode Pro, kertamaksu",
+          "description": "Kaikki Pro-ominaisuudet pysyvästi, iPhone ja Mac."
+        },
+        "fr-FR": {
+          "name": "Tailscode Pro, achat unique",
+          "description": "Tout Pro pour de bon, sur iPhone et Mac."
+        },
+        "it": {
+          "name": "Tailscode Pro, una tantum",
+          "description": "Tutto Pro per sempre, su iPhone e Mac."
+        },
+        "ja": {
+          "name": "Tailscode Pro(買い切り)",
+          "description": "Proの全機能をずっと。iPhoneとMacで。"
+        },
+        "ko": {
+          "name": "Tailscode Pro 일회 결제",
+          "description": "Pro의 모든 기능을 영구히, iPhone과 Mac에서."
+        },
+        "no": {
+          "name": "Tailscode Pro, én gang",
+          "description": "Alt i Pro for godt, på iPhone og Mac."
+        },
+        "pl": {
+          "name": "Tailscode Pro, jednorazowo",
+          "description": "Całe Pro na zawsze, na iPhonie i Macu."
+        },
+        "pt-BR": {
+          "name": "Tailscode Pro, pagamento único",
+          "description": "Todo o Pro para sempre, no iPhone e no Mac."
+        },
+        "sv": {
+          "name": "Tailscode Pro, engångsköp",
+          "description": "Allt i Pro för gott, på iPhone och Mac."
+        },
+        "zh-Hans": {
+          "name": "Tailscode Pro 买断",
+          "description": "全部 Pro 功能,永久拥有,适用于 iPhone 和 Mac。"
+        },
+        "zh-Hant": {
+          "name": "Tailscode Pro 買斷",
+          "description": "全部 Pro 功能,永久擁有,適用於 iPhone 和 Mac。"
+        }
+      },
+      "reviewScreenshot": "shots/review/pro-plans.png"
     }
   ]
 }
