@@ -68,6 +68,9 @@ final class ModelPickerViewController: UIViewController {
     var bandLastOffset: CGFloat = 0
     let bandMask = CALayer()
     private var didScrollToSelected = false
+    /// Whether the list may still be set at its top as the band and the week's column settle: true
+    /// until the chooser is on screen, unless it opened on a row further down.
+    private(set) var opensAtTop = true
     var sectionIDs: [String] = []
     var rowsByID: [String: ModelChooserRow] = [:]
     /// The masters the chooser offers above the models, and what a pick of one does: a new task,
@@ -180,15 +183,30 @@ final class ModelPickerViewController: UIViewController {
             let seen = collectionView.bounds.height - inset.top - inset.bottom
             if frame.maxY <= seen * openingReach { return }
         }
+        opensAtTop = false
         collectionView.scrollToItem(at: indexPath, at: .centeredVertically, animated: false)
     }
 
-    /// How many screens down the selected row may sit before the list opens on it. While Worth a
-    /// look leads the list, the list opens at its top on a short screen too, so the suggestion is
-    /// seen; the model in use is already named in the card above the list.
-    private var openingReach: CGFloat {
-        chooser.suggestion != nil && (rail?.isHidden ?? true) ? 2 : 1
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        opensAtTop = false
     }
+
+    /// How many screens down the selected row may sit before the list opens on it. While the week
+    /// suggests a model, the list opens at its top on a short screen too, so the suggestion and the
+    /// pinned models above the catalog are seen; the model in use is already named in the card
+    /// above the list.
+    private var openingReach: CGFloat {
+        chooser.suggestion != nil ? 2 : 1
+    }
+
+    #if DEBUG
+        /// A window turned a quarter by `TAILSCODE_WINDOW` would wear the portrait status bar down
+        /// its side over the chooser held full screen, as the workspace under it goes without one.
+        override var prefersStatusBarHidden: Bool {
+            view.window.map { !$0.transform.isIdentity } ?? false
+        }
+    #endif
 
     private func configureSearch() {
         search.searchResultsUpdater = self

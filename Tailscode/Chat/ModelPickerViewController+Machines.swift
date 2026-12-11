@@ -179,10 +179,13 @@ extension ModelPickerViewController {
         let inset = showing ? bandHeight + Theme.Spacing.xs : 0
         let was = collectionView.contentInset.top
         defer { placeBand() }
-        guard abs(was - inset) > 0.5 else { return }
-        let atTop = collectionView.contentOffset.y <= -collectionView.adjustedContentInset.top + 1
-        collectionView.contentInset.top = inset
-        collectionView.verticalScrollIndicatorInsets.top = inset
+        let moves = abs(was - inset) > 0.5
+        guard moves || opensAtTop else { return }
+        let atTop = opensAtTop || collectionView.contentOffset.y <= -collectionView.adjustedContentInset.top + 1
+        if moves {
+            collectionView.contentInset.top = inset
+            collectionView.verticalScrollIndicatorInsets.top = inset
+        }
         if atTop { collectionView.contentOffset.y = -collectionView.adjustedContentInset.top }
         bandLastOffset = collectionView.contentOffset.y
     }
