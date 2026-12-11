@@ -438,6 +438,37 @@ extension MatrixStylesheet {
         .context-summary { color: \(textDim); \(t(.panelDetail)) }
         .context-advice { color: \(warn); \(t(.panelDetail)) }
         .context-advice-danger { color: \(danger); \(t(.panelDetail)) }
+        .outage-hero { border-left-width: 3px; }
+        .outage-hero.tone-danger { border-left-color: \(danger); background-color: alpha(\(danger), 0.06); }
+        .outage-hero.tone-attention { border-left-color: \(warn); background-color: alpha(\(warn), 0.06); }
+        .outage-hero.tone-quiet { border-left-color: \(info); background-color: alpha(\(info), 0.05); }
+        .outage-company { color: \(textDim); \(t(.sectionLabel)) }
+        .outage-headline { color: \(text); \(t(.panelTitle)) }
+        .outage-stage { color: \(textDim); \(t(.panelDetail)) }
+        .outage-chip {
+            \(t(.metricLabel))
+            border: 1px solid alpha(currentColor, 0.45);
+            border-radius: 99px;
+            padding: 1px 9px;
+        }
+        .outage-chip.tone-danger, .outage-state.tone-danger { color: \(danger); }
+        .outage-chip.tone-attention, .outage-state.tone-attention { color: \(warn); }
+        .outage-chip.tone-quiet, .outage-state.tone-quiet { color: \(info); }
+        .outage-chip.tone-fine, .outage-state.tone-fine { color: \(accent); }
+        .outage-dot { min-width: 8px; min-height: 8px; border-radius: 99px; background-color: \(accent); }
+        .outage-dot.tone-danger { background-color: \(danger); }
+        .outage-dot.tone-attention { background-color: \(warn); }
+        .outage-dot.tone-quiet { background-color: \(info); }
+        .outage-part { color: \(text); \(t(.panelDetail)) }
+        .outage-state { \(t(.panelDetail)) }
+        .outage-step-rail { min-width: 2px; background-color: alpha(\(rule), 1); margin: 4px 0px; }
+        .outage-step-rail.tone-danger { background-color: \(danger); }
+        .outage-step-rail.tone-attention { background-color: \(warn); }
+        .outage-step-rail.tone-quiet { background-color: \(info); }
+        .outage-link { color: \(accent); }
+        .outage-step-phase { color: \(text); \(t(.panelLabel)) }
+        .outage-step-when { color: \(textDim); \(t(.metricLabel)) }
+        .outage-step-body { color: \(textDim); \(t(.panelDetail)) }
         .context-track { background-color: \(rule); border-radius: 4px; }
         .context-band-cacheRead { background-color: \(info); }
         .context-band-cacheWrite { background-color: alpha(\(info), 0.55); }

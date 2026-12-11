@@ -53,6 +53,7 @@ enum ParityManifest {
         case .modelIdentityTint: return .implemented("modelLabel")
         case .usageGauges: return .implemented("usage-footer")
         case .quotaExhaustion: return .implemented("quotaNotice")
+        case .providerStatus: return .implemented("ProviderStatusPanel")
         case .quotaScoping: return .implemented("model-fact-spent")
         case .markdownRendering: return .implemented("PangoMarkdown")
         case .tableRendering: return .implemented("TableView")

@@ -23,6 +23,7 @@ public enum SelfTest {
         Money.speaksDollarsOnly = true
         ModelNews.isMuted = true
         ModelIntelDesk.isMuted = true
+        ProviderStatusDesk.isMuted = true
         let only = ProcessInfo.processInfo.environment["TAILSCODE_SELFTEST_ONLY"]
         startWatchdog(seconds: only == nil ? 420 : 600)
         if let only { runOnly(only) }

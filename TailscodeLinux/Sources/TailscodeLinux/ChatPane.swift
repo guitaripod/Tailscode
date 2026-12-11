@@ -305,6 +305,7 @@ final class ChatPane: @unchecked Sendable {
     /// as one quiet line.
     var missesObserver: NSObjectProtocol?
     var cleanObserver: NSObjectProtocol?
+    var providerStatusObserver: NSObjectProtocol?
     var cleanRebuildPending = false
     var cleanPinch: Double = 1
     var inFlightDesignBoards: Set<String> = []

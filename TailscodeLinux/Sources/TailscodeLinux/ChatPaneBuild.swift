@@ -609,6 +609,13 @@ extension ChatPane {
                 Gtk.onMain { [weak self] in self?.cleanChanged() }
             }
         }
+        if providerStatusObserver == nil {
+            providerStatusObserver = NotificationCenter.default.addObserver(
+                forName: ProviderStatusDesk.didChange, object: nil, queue: nil
+            ) { [weak self] _ in
+                Gtk.onMain { [weak self] in self?.updateStatus() }
+            }
+        }
         if mediaListener == nil {
             mediaListener = MediaDeck.shared.listen { [weak self] key in
                 Gtk.onMain { [weak self] in self?.pictureLanded(key) }

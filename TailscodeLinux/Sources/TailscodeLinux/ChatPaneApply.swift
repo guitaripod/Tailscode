@@ -363,6 +363,9 @@ extension ChatPane {
             queued: queueDisplay.count, spend: spend, git: git, model: activeModelID,
             selection: activeSelection, trail: RangeStore.trail)
         facts.compactions = compactionTally.marks(in: state.messages).count
+        facts.outage = ProviderStatusDesk.shared.outage(
+            agent: backend?.agentType, selection: activeSelection, model: activeModelID,
+            includingPutAway: true)
         RangePanel.transcriptChanged()
         if identityActivity != facts.activity {
             identityActivity = facts.activity
@@ -509,6 +512,13 @@ extension ChatPane {
             Task { await conversation.reconnect() }
         case .chapters:
             openChapters(at: nil)
+        case .providerStatus:
+            guard
+                let outage = ProviderStatusDesk.shared.outage(
+                    agent: backend?.agentType, selection: activeSelection, model: activeModelID,
+                    includingPutAway: true)
+            else { return }
+            ProviderStatusPanel.present(parent: host?.windowWidget, outage: outage)
         }
     }
 

@@ -409,6 +409,8 @@ extension ChatPane {
         mediaListener = nil
         if let missesObserver { NotificationCenter.default.removeObserver(missesObserver) }
         missesObserver = nil
+        if let providerStatusObserver { NotificationCenter.default.removeObserver(providerStatusObserver) }
+        providerStatusObserver = nil
         MediaDeck.shared.release(owner: ObjectIdentifier(self))
         dictation.shutdown()
         stashDraft()
