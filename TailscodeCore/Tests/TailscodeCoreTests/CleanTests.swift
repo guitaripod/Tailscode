@@ -1,0 +1,417 @@
+import Foundation
+import Testing
+
+@testable import TailscodeCore
+
+private let reply = """
+    Sure! Yes, and the iPad can share most of it. Today every detail page on Linux and iPad is one long column: the hero takes 36% of the window on desktop, then actions, then the sections stack down the page. On a wide monitor that means a lot of scrolling past empty space on both sides. The model picker solves the same problem by deciding the layout in shared code, drawing several columns at once, and adding a side pane.
+
+    **The layout: a "board" for wide windows**
+    - **Header that stays put:** a short band, about 22% of the height, holding the title, meta, ratings and actions. Only the columns below it scroll, each on its own.
+    - **Show page, three columns:**
+      - Seasons as a list, each with its watched count. This replaces the season chip.
+      - A side pane for the episode under the pointer: a big still, the full summary and Play.
+    - **Person page:** portrait and biography fixed on the left, the filmography as one grid on the right.
+    - **Goal I'd hold it to:** at 2560×1440 the median show page needs no page scrolling at all. I'd prove it with captures in `Gallery/DetailBoard.swift`.
+
+    ```swift
+    let columns = DetailBoard.columns(for: width)
+    ```
+
+    In summary, the board removes most scrolling on wide windows. Let me know if you want me to change anything.
+
+    **Decisions I need from you:**
+    - Show page: three columns (seasons, episodes, side pane), or seasons kept in a menu and two wider columns?
+    - Person page: one filmography grid with department tabs instead of a shelf per department?
+    - Order: Linux first and judge it in daily use, then the iPad on the shared Core layout?
+    """
+
+@Suite struct CleanTextTests {
+    @Test func blocksKnowHeadingsItemsCodeAndBoldLines() {
+        let blocks = CleanText.blocks(reply)
+        #expect(blocks.contains { $0.kind == .heading(0) && $0.body.hasPrefix("The layout") })
+        #expect(blocks.contains { $0.kind == .code })
+        #expect(blocks.filter { $0.depth == 1 }.count == 2)
+        #expect(blocks.filter { $0.isItem }.count == 9)
+    }
+
+    @Test func sentencesDoNotEndAtAFileNameAnAbbreviationOrAVersion() {
+        let said = CleanText.sentences("Edit docs/clean.md first, e.g. the table. Then ship 2.0.1 today. Done!")
+        #expect(said == ["Edit docs/clean.md first, e.g. the table.", "Then ship 2.0.1 today.", "Done!"])
+    }
+
+    @Test func wordsCountOnlyWhatHasLettersOrDigits() {
+        #expect(CleanText.words("Ship it — now, 2 times · ok") == 6)
+    }
+}
+
+@Suite struct CleanDecisionTests {
+    @Test func questionsBecomeButtonsWithTheirOwnOptions() {
+        let (decisions, rest) = CleanDecisions.read(CleanText.blocks(reply))
+        #expect(decisions.count == 3)
+        #expect(decisions[0].topic == "Show page")
+        #expect(decisions[0].options.map(\.label) == ["Three columns", "Seasons kept in a menu and two wider\u{2026}"])
+        #expect(decisions[0].options[0].answer == "three columns (seasons, episodes, side pane)")
+        #expect(decisions[1].isYesNo && decisions[1].topic == "Person page")
+        #expect(decisions[2].isYesNo && decisions[2].topic == "Order")
+        #expect(!rest.contains { $0.body.contains("Decisions I need") })
+        #expect(!CleanText.markdown(rest).contains("?"))
+    }
+
+    @Test func listsOfThreeSplitOnTheirCommas() {
+        let decision = CleanDecisions.decision("Ship to TestFlight, the App Store, or both?", topic: nil)
+        #expect(decision?.options.map(\.answer) == ["Ship to TestFlight", "the App Store", "both"])
+    }
+
+    @Test func anOpenQuestionHasNoButtonsAndAnOfferIsYesOrNo() {
+        #expect(CleanDecisions.decision("Which port should it listen on?", topic: nil)?.options.isEmpty == true)
+        #expect(CleanDecisions.decision("Want me to push it?", topic: nil)?.isYesNo == true)
+    }
+
+    @Test func picksBecomeOneLinePerQuestion() {
+        let (decisions, _) = CleanDecisions.read(CleanText.blocks(reply))
+        let answer = CleanDecisions.answer([0: "three columns (seasons, episodes, side pane)", 2: "Yes"], to: decisions)
+        #expect(answer == "Show page: three columns (seasons, episodes, side pane)\nOrder: Yes")
+    }
+}
+
+@Suite struct CleanRulesTests {
+    @Test func editedTakesOutFillerAndKeepsEveryOtherSentenceWordForWord() {
+        let edited = CleanText.markdown(CleanRules.edited(CleanText.blocks(reply), isNarration: false))
+        #expect(!edited.contains("Let me know"))
+        #expect(!edited.contains("Sure!"))
+        #expect(!edited.contains("In summary"))
+        #expect(edited.hasPrefix("Yes, and the iPad can share most of it."))
+        #expect(edited.contains("about 22% of the height"))
+        #expect(edited.contains("```swift"))
+        #expect(edited.contains("Order: Linux first"))
+    }
+
+    @Test func narrationOfWhatComesNextGoesWhenItCarriesNoFact() {
+        let blocks = CleanText.blocks("Now the iPad side. Surveying the iOS detail controllers.")
+        #expect(CleanRules.edited(blocks, isNarration: true).count == 1)
+        #expect(CleanRules.edited(CleanText.blocks("Now the iPad side."), isNarration: true).isEmpty)
+    }
+
+    @Test(arguments: [CleanLevel.briefing, .telegram, .grunt])
+    func eachStopStaysUnderItsWords(level: CleanLevel) {
+        let result = CleanDesk.rules(reply, level: level, recipe: .standard)
+        let questions = result.decisions.reduce(0) { $0 + CleanText.words($1.question) }
+        let prose = CleanText.proseWords(CleanText.blocks(result.text).filter { !$0.isVerbatim })
+        #expect(prose <= level.wordCeiling! + 1)
+        #expect(result.wordsAfter == prose + questions)
+        #expect(result.decisions.count == 3)
+    }
+
+    @Test func telegramCutsFourFifthsOfTheReplyAndLosesNoQuestion() {
+        let recipe = CleanRecipe(
+            level: .telegram, keeps: [], rules: "", smallerScreensShorter: false, tellsAgent: false, names: [:])
+        let result = CleanDesk.rules(reply, level: .telegram, recipe: recipe)
+        let prose = result.wordsAfter - result.decisions.reduce(0) { $0 + CleanText.words($1.question) }
+        #expect(Double(prose) <= Double(result.wordsBefore) * 0.2)
+        #expect(result.decisions.count == 3)
+        #expect(!result.text.contains("```"))
+    }
+
+    @Test func keptCodeRidesAfterTheShortWords() {
+        let result = CleanDesk.rules(reply, level: .grunt, recipe: .standard)
+        #expect(result.text.hasPrefix("Yes, and the iPad can share most of it."))
+        #expect(result.text.hasSuffix("```"))
+    }
+}
+
+@Suite struct CleanCheckTests {
+    private var prose: [CleanBlock] { CleanDecisions.read(CleanText.blocks(reply)).rest }
+
+    @Test func aRewriteThatInventsANumberIsThrownAway() {
+        let verdict = CleanCheck.rewrite(
+            "The iPad shares it; the hero takes 40% today.", source: prose, level: .telegram, keeps: [])
+        #expect(verdict == .rejected("invented"))
+    }
+
+    @Test func aRewriteThatInventsAFileIsThrownAway() {
+        let verdict = CleanCheck.rewrite(
+            "Yes. The board lives in `Sources/Board.swift`.", source: prose, level: .telegram, keeps: [])
+        #expect(verdict == .rejected("invented"))
+    }
+
+    @Test func aFaithfulRewriteStandsAndKeptNumbersComeBack() {
+        let verdict = CleanCheck.rewrite(
+            "Yes, the iPad shares most of it: a fixed header and scrolling columns replace one long page.",
+            source: prose, level: .telegram, keeps: [.numbers])
+        guard case .accepted(let blocks) = verdict else {
+            Issue.record("rejected")
+            return
+        }
+        let text = CleanText.markdown(blocks)
+        #expect(text.contains("36%") && text.contains("2560×1440"))
+    }
+
+    @Test func aRewriteLongerThanTheStopAllowsIsThrownAway() {
+        let long = Array(repeating: "Yes the iPad shares it.", count: 30).joined(separator: " ")
+        #expect(CleanCheck.rewrite(long, source: prose, level: .grunt, keeps: []) == .rejected("long"))
+    }
+
+    @Test func aDroppedSentenceWithAFactOrAQuestionStays() {
+        let blocks = CleanText.blocks("Done. The hero takes 36% now. Okay then. Ship it?")
+        let kept = CleanCheck.applying(
+            drop: ["The hero takes 36% now.", "Okay then.", "Ship it?"], to: blocks, keeps: [])
+        #expect(CleanText.markdown(kept) == "Done. The hero takes 36% now. Ship it?")
+    }
+}
+
+@Suite struct CleanAskTests {
+    @Test func editedNeverOffersAModelASentenceWithAFact() throws {
+        let ask = try #require(
+            CleanAsk.make(blocks: CleanText.blocks(reply), level: .edited, rules: "", language: "English"))
+        guard case .drop(let sentences) = ask.shape else {
+            Issue.record("not a drop ask")
+            return
+        }
+        #expect(!sentences.contains { $0.contains("36%") || $0.contains("?") })
+        let answer = ask.read(#"{"drop": [1, "2", 99]}"#)
+        #expect(answer?.drop == Set(sentences.prefix(2)))
+    }
+
+    @Test func aRewriteAskNeverCarriesCode() throws {
+        let rest = CleanDecisions.read(CleanText.blocks(reply)).rest
+        let ask = try #require(CleanAsk.make(blocks: rest, level: .telegram, rules: "No jargon.", language: "English"))
+        #expect(!ask.user.contains("DetailBoard.columns"))
+        #expect(ask.system.contains("No jargon."))
+        let body = try #require(JSONSerialization.jsonObject(with: ask.body(model: "m")) as? [String: Any])
+        #expect(body["reasoning_effort"] as? String == "none")
+        #expect(ask.read("<think>x</think>{\"text\": \"Yes.\"}")?.text == "Yes.")
+    }
+}
+
+@Suite struct CleanSettingTests {
+    @Test func aRecipeRoundTripsAndFillsWhatAnOlderOneLacks() throws {
+        var recipe = CleanRecipe.standard
+        recipe.level = .telegram
+        recipe.keeps = [.files, .numbers]
+        recipe.names = ["grunt": "Caveman"]
+        let data = try JSONEncoder().encode(recipe)
+        #expect(try JSONDecoder().decode(CleanRecipe.self, from: data) == recipe)
+        let old = try JSONDecoder().decode(CleanRecipe.self, from: Data(#"{"level": 2}"#.utf8))
+        #expect(old.level == .briefing && old.keeps == CleanRecipe.standard.keeps && old.modelTidies)
+        #expect(recipe.name(of: .grunt) == "Caveman")
+    }
+
+    @Test func aPhoneReadsOneStopShorterUnlessAChatWasPinched() {
+        let recipe = CleanRecipe.standard
+        #expect(recipe.level(chat: nil, surface: .small) == .briefing)
+        #expect(recipe.level(chat: nil, surface: .regular) == .edited)
+        #expect(recipe.level(chat: .telegram, surface: .small) == .telegram)
+        var every = recipe
+        every.level = .everyWord
+        #expect(every.level(chat: nil, surface: .small) == .everyWord)
+    }
+
+    @Test func theAgentIsToldNothingAtEveryWordOrWhenTellingIsOff() {
+        var recipe = CleanRecipe.standard
+        #expect(CleanBrief.text(for: .everyWord, recipe: recipe) == nil)
+        recipe.rules = "Lead with numbers."
+        let brief = CleanBrief.text(for: .telegram, recipe: recipe)
+        #expect(brief?.contains("at most two sentences") == true && brief?.contains("Lead with numbers.") == true)
+        recipe.tellsAgent = false
+        #expect(CleanBrief.text(for: .grunt, recipe: recipe) == nil)
+    }
+}
+
+private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
+    let name = "Apple Intelligence"
+    let place = "on this iPad"
+    let isAvailable = true
+    let mayTell = true
+    let isWarm = false
+    let answer: @Sendable (CleanAsk) -> CleanAnswer?
+    private let lock = NSLock()
+    private var asked = 0
+
+    init(_ answer: @escaping @Sendable (CleanAsk) -> CleanAnswer?) { self.answer = answer }
+
+    var asks: Int { lock.withLock { asked } }
+
+    func clean(_ ask: CleanAsk) async -> CleanAnswer? {
+        lock.withLock { asked += 1 }
+        return answer(ask)
+    }
+}
+
+@Suite(.serialized) struct CleanDeskTests {
+    private func desk(_ device: FakeDevice) -> CleanDesk {
+        let desk = CleanDesk(helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty())
+        desk.useDevice(device)
+        return desk
+    }
+
+    private func settle(_ desk: CleanDesk, until done: () -> Bool) async {
+        for _ in 0..<200 where !done() { try? await Task.sleep(for: .milliseconds(10)) }
+    }
+
+    @Test func theRulesAnswerAtOnceAndTheModelsVersionLandsChecked() async {
+        let device = FakeDevice { _ in
+            CleanAnswer(drop: [], text: "Yes, the iPad shares most of it with a fixed header and columns.", promptTokens: 900, answerTokens: 20)
+        }
+        let desk = desk(device)
+        let first = desk.result(key: "a", text: reply, level: .telegram, recipe: .standard, eligible: true)
+        #expect(first.result.writer == nil)
+        await settle(desk) { desk.cost.accepted == 1 }
+        let second = desk.result(key: "a", text: reply, level: .telegram, recipe: .standard, eligible: true)
+        #expect(second.result.writer == "Apple Intelligence")
+        #expect(second.result.text.hasPrefix("Yes, the iPad shares most of it with a fixed header"))
+        #expect(device.asks == 1)
+        #expect(desk.cost.promptTokens == 900)
+    }
+
+    @Test func aModelThatInventsKeepsTheRulesVersion() async {
+        let device = FakeDevice { _ in CleanAnswer(drop: [], text: "Done in 3 days.", promptTokens: nil, answerTokens: nil) }
+        let desk = desk(device)
+        _ = desk.result(key: "b", text: reply, level: .grunt, recipe: .standard, eligible: true)
+        await settle(desk) { desk.cost.rejected["invented"] == 1 }
+        let again = desk.result(key: "b", text: reply, level: .grunt, recipe: .standard, eligible: true)
+        #expect(again.result.writer == nil)
+        #expect(device.asks == 1)
+    }
+
+    @Test func aReplyNotMarkedEligibleNeverWakesTheModel() async {
+        let device = FakeDevice { _ in nil }
+        let desk = desk(device)
+        _ = desk.result(key: "c", text: reply, level: .briefing, recipe: .standard, eligible: false)
+        try? await Task.sleep(for: .milliseconds(80))
+        #expect(device.asks == 0)
+    }
+
+    @Test func rulesAloneNeverAskAModel() async {
+        let device = FakeDevice { _ in nil }
+        let desk = desk(device)
+        var recipe = CleanRecipe.standard
+        recipe.modelTidies = false
+        #expect(desk.teller(for: recipe) == nil)
+    }
+
+    /// The processor time this thread has used, so a suite running beside a hundred others on a
+    /// busy machine measures the rules' work and not its wait for a core.
+    private static func threadNanoseconds() -> UInt64 {
+        var spec = timespec()
+        clock_gettime(CLOCK_THREAD_CPUTIME_ID, &spec)
+        return UInt64(spec.tv_sec) * 1_000_000_000 + UInt64(spec.tv_nsec)
+    }
+
+    /// An unoptimised build: the budget is loose here, and the device bench (`CleanDeviceBench`)
+    /// measures the optimised cost on the hardware that pays it. A reply already tidied is
+    /// answered from the desk's memo at a small fraction of that.
+    @Test func theRulesStayWithinAFrameAndAHeldReplyIsNearlyFree() {
+        let desk = desk(FakeDevice { _ in nil })
+        desk.isMuted = true
+        _ = CleanDesk.rules(reply, level: .briefing, recipe: .standard)
+        var times: [UInt64] = []
+        for round in 0..<60 {
+            for level in CleanLevel.allCases.dropFirst() {
+                let began = Self.threadNanoseconds()
+                _ = desk.result(key: "warm\(round)", text: reply, level: level, recipe: .standard, eligible: false)
+                times.append(Self.threadNanoseconds() - began)
+            }
+        }
+        times.sort()
+        let median = times[times.count / 2]
+        let held = Self.threadNanoseconds()
+        _ = desk.result(key: "warm59", text: reply, level: .telegram, recipe: .standard, eligible: false)
+        let hit = Self.threadNanoseconds() - held
+        print("CLEAN_RULES_WARM median=\(median)ns p90=\(times[times.count * 9 / 10])ns held=\(hit)ns")
+        #expect(median < 8_000_000)
+        #expect(hit * 10 < median)
+    }
+
+    @Test func theRulesCostAFewMillisecondsAReplyUnoptimised() {
+        let desk = desk(FakeDevice { _ in nil })
+        desk.isMuted = true
+        let began = Self.threadNanoseconds()
+        for (index, level) in CleanLevel.allCases.dropFirst().enumerated() {
+            _ = desk.result(key: "cost\(index)", text: reply, level: level, recipe: .standard, eligible: false)
+        }
+        let perReply = Double(Self.threadNanoseconds() - began) / 4
+        #expect(desk.cost.rules == 4)
+        print("CLEAN_RULES_NS_PER_REPLY \(Int(perReply))")
+        #expect(perReply < 5_000_000)
+    }
+}
+
+@Suite struct CleanTranscriptTests {
+    @Test func streamingWordsAndEveryWordAreDrawnAsWritten() {
+        let desk = CleanDesk(helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty())
+        desk.isMuted = true
+        let open = CleanTranscript.shown(
+            reply, key: "s", chat: nil, surface: .regular, isAnswer: true, sealed: false, eligible: false, desk: desk)
+        #expect(open == .plain(reply))
+    }
+
+    @Test func narrationGoesAtBriefingAndAReplyGetsItsBar() {
+        let desk = CleanDesk(helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty())
+        desk.isMuted = true
+        CleanChatLevels.set(.briefing, for: "chat-test")
+        defer { CleanChatLevels.set(nil, for: "chat-test") }
+        let narration = CleanTranscript.shown(
+            "Now the iPad side.", key: "n", chat: "chat-test", surface: .regular, isAnswer: false, sealed: true,
+            eligible: false, desk: desk)
+        #expect(narration.text.isEmpty)
+        let shown = CleanTranscript.shown(
+            reply, key: "r", chat: "chat-test", surface: .regular, isAnswer: true, sealed: true, eligible: false,
+            desk: desk)
+        #expect(shown.bar?.level == .briefing && shown.bar?.writer == nil)
+        #expect(shown.decisions.count == 3)
+        #expect(shown.bar?.line.hasPrefix("Briefing · ") == true)
+    }
+}
+
+/// The gate over real replies, which stay on the machine that has them: `CLEAN_CORPUS` names a JSON
+/// array of reply strings, and the test reports each stop's words cut and what it kept. Without
+/// it the test says nothing, because a repository is no place for somebody's conversations.
+@Suite struct CleanCorpusGate {
+    /// Questions set in bold as a label and answered in the same paragraph ("**Is it SwiftUI?** It
+    /// was not…"): the agent asking itself, not the reader.
+    static func boldLabels(_ text: String) -> Set<String> {
+        let pattern = try! NSRegularExpression(pattern: #"\*\*([^*\n]+\?)\*\*[ \t]+\S"#)
+        let range = NSRange(text.startIndex..., in: text)
+        return Set(pattern.matches(in: text, range: range).compactMap { Range($0.range(at: 1), in: text).map { String(text[$0]) } })
+    }
+
+    @Test func eachStopOverRealReplies() throws {
+        guard let path = ProcessInfo.processInfo.environment["CLEAN_CORPUS"] else { return }
+        let replies = try JSONDecoder().decode([String].self, from: Data(contentsOf: URL(fileURLWithPath: path)))
+        var everything = CleanRecipe.standard
+        everything.keeps = Set(CleanKeep.allCases)
+        for (name, recipe) in [("standard", CleanRecipe.standard), ("keepAll", everything)] {
+        for level in CleanLevel.allCases.dropFirst() {
+            var before = 0
+            var after = 0
+            var facts = 0
+            var factsKept = 0
+            var asked = 0
+            var asking = 0
+            var keptAll = 0
+            for reply in replies {
+                let result = CleanDesk.rules(reply, level: level, recipe: recipe)
+                before += result.wordsBefore
+                after += result.wordsAfter
+                let source = CleanFacts(reply)
+                let shown = CleanFacts(result.text + "\n" + result.decisions.map(\.question).joined(separator: "\n"))
+                let wanted = source.numbers.union(source.files).union(source.links)
+                let kept = wanted.intersection(shown.numbers.union(shown.files).union(shown.links))
+                facts += wanted.count
+                factsKept += kept.count
+                if kept.count == wanted.count { keptAll += 1 }
+                let labels = Self.boldLabels(reply)
+                let questions = CleanText.sentences(CleanText.plain(reply)).filter { $0.hasSuffix("?") && !labels.contains($0) }.count
+                let stillAsked = CleanText.sentences(CleanText.plain(result.text)).filter { $0.hasSuffix("?") }.count
+                asked += questions
+                asking += min(questions, result.decisions.count + stillAsked)
+            }
+            let cut = 1 - Double(after) / Double(max(before, 1))
+            print(
+                "CLEAN_GATE recipe=\(name) level=\(level.id) replies=\(replies.count) words=\(before)->\(after) cut=\(String(format: "%.1f", cut * 100))% facts=\(factsKept)/\(facts) repliesWithEveryFact=\(keptAll)/\(replies.count) questions=\(asking)/\(asked)"
+            )
+        }
+        }
+    }
+}

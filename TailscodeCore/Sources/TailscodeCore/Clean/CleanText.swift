@@ -1,0 +1,304 @@
+import Foundation
+
+/// One block of a reply's Markdown, as much as Clean needs to know about it: what it is, its words
+/// without the marker, and how to write it back.
+public struct CleanBlock: Sendable, Equatable {
+    public enum Kind: Sendable, Equatable {
+        case paragraph
+        /// A `#` heading, or a line set wholly in bold, which agents use as one (level 0).
+        case heading(Int)
+        case item(depth: Int, marker: String)
+        case code
+        case table
+        case quote
+        case rule
+    }
+
+    public var kind: Kind
+    /// The words without a list marker, heading hashes or quote marks; code and tables whole.
+    public var body: String
+
+    public init(kind: Kind, body: String) {
+        self.kind = kind
+        self.body = body
+    }
+
+    /// Never rewritten or cut by a model: code and tables are carried whole or left out whole.
+    public var isVerbatim: Bool {
+        switch kind {
+        case .code, .table: true
+        default: false
+        }
+    }
+
+    public var isHeading: Bool {
+        if case .heading = kind { return true }
+        return false
+    }
+
+    public var isItem: Bool {
+        if case .item = kind { return true }
+        return false
+    }
+
+    public var depth: Int {
+        if case .item(let depth, _) = kind { return depth }
+        return 0
+    }
+
+    /// The block as Markdown.
+    public var markdown: String {
+        switch kind {
+        case .paragraph, .code, .table: body
+        case .heading(let level): level == 0 ? "**\(body)**" : String(repeating: "#", count: level) + " " + body
+        case .item(let depth, let marker): String(repeating: "  ", count: depth) + marker + " " + body
+        case .quote: body.split(separator: "\n", omittingEmptySubsequences: false).map { "> " + $0 }.joined(separator: "\n")
+        case .rule: "---"
+        }
+    }
+}
+
+/// Reads a reply into blocks and sentences and writes blocks back, without a Markdown library: the
+/// same few rules every client's renderer follows, and nothing that costs the size of a
+/// conversation.
+public enum CleanText {
+    public static func blocks(_ text: String) -> [CleanBlock] {
+        var blocks: [CleanBlock] = []
+        var paragraph: [String] = []
+        var fence: (marker: String, lines: [String])?
+        var table: [String] = []
+        var quote: [String] = []
+
+        func flushParagraph() {
+            guard !paragraph.isEmpty else { return }
+            blocks.append(CleanBlock(kind: .paragraph, body: paragraph.joined(separator: "\n")))
+            paragraph.removeAll()
+        }
+        func flushTable() {
+            guard !table.isEmpty else { return }
+            blocks.append(CleanBlock(kind: .table, body: table.joined(separator: "\n")))
+            table.removeAll()
+        }
+        func flushQuote() {
+            guard !quote.isEmpty else { return }
+            blocks.append(CleanBlock(kind: .quote, body: quote.joined(separator: "\n")))
+            quote.removeAll()
+        }
+        func flushAll() {
+            flushParagraph()
+            flushTable()
+            flushQuote()
+        }
+
+        for raw in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            let line = String(raw)
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if var open = fence {
+                open.lines.append(line)
+                if trimmed.hasPrefix(open.marker) && trimmed.allSatisfy({ $0 == open.marker.first }) {
+                    blocks.append(CleanBlock(kind: .code, body: open.lines.joined(separator: "\n")))
+                    fence = nil
+                } else {
+                    fence = open
+                }
+                continue
+            }
+            if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
+                flushAll()
+                fence = (String(trimmed.prefix(3)), [line])
+                continue
+            }
+            if trimmed.isEmpty {
+                flushAll()
+                continue
+            }
+            if trimmed.hasPrefix("|") {
+                flushParagraph()
+                flushQuote()
+                table.append(line)
+                continue
+            }
+            flushTable()
+            if trimmed.hasPrefix(">") {
+                flushParagraph()
+                quote.append(String(trimmed.dropFirst()).trimmingCharacters(in: .whitespaces))
+                continue
+            }
+            flushQuote()
+            if let heading = Self.heading(trimmed) {
+                flushParagraph()
+                blocks.append(heading)
+                continue
+            }
+            if ["---", "***", "___"].contains(trimmed) {
+                flushParagraph()
+                blocks.append(CleanBlock(kind: .rule, body: ""))
+                continue
+            }
+            if let item = Self.item(line) {
+                flushParagraph()
+                blocks.append(item)
+                continue
+            }
+            if paragraph.isEmpty, let last = blocks.last, last.isItem, line.first == " " || line.first == "\t" {
+                blocks[blocks.count - 1].body += " " + trimmed
+                continue
+            }
+            paragraph.append(trimmed)
+        }
+        if let open = fence { blocks.append(CleanBlock(kind: .code, body: open.lines.joined(separator: "\n"))) }
+        flushAll()
+        return blocks
+    }
+
+    private static func heading(_ trimmed: String) -> CleanBlock? {
+        if trimmed.hasPrefix("#") {
+            let hashes = trimmed.prefix { $0 == "#" }.count
+            let rest = trimmed.dropFirst(hashes)
+            guard hashes <= 6, rest.first == " " else { return nil }
+            return CleanBlock(kind: .heading(hashes), body: rest.trimmingCharacters(in: .whitespaces))
+        }
+        guard trimmed.count > 4, trimmed.hasPrefix("**"), trimmed.hasSuffix("**") || trimmed.hasSuffix("**:") else {
+            return nil
+        }
+        var inner = trimmed.dropFirst(2)
+        if inner.hasSuffix(":") { inner = inner.dropLast() }
+        inner = inner.dropLast(2)
+        guard !inner.contains("**") else { return nil }
+        return CleanBlock(kind: .heading(0), body: String(inner))
+    }
+
+    private static func item(_ line: String) -> CleanBlock? {
+        let indent = line.prefix { $0 == " " || $0 == "\t" }
+        let width = indent.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
+        let rest = line.dropFirst(indent.count)
+        var marker = ""
+        if let first = rest.first, "-*+•".contains(first), rest.dropFirst().first == " " {
+            marker = String(first)
+        } else {
+            let digits = rest.prefix { $0.isNumber }
+            let after = rest.dropFirst(digits.count)
+            guard !digits.isEmpty, digits.count <= 3, let dot = after.first, dot == "." || dot == ")",
+                after.dropFirst().first == " "
+            else { return nil }
+            marker = String(digits) + String(dot)
+        }
+        let body = rest.dropFirst(marker.count).trimmingCharacters(in: .whitespaces)
+        guard !body.isEmpty else { return nil }
+        return CleanBlock(kind: .item(depth: min(4, width / 2), marker: marker), body: body)
+    }
+
+    /// Writes blocks back: list items close together, everything else a paragraph apart.
+    public static func markdown(_ blocks: [CleanBlock]) -> String {
+        var out = ""
+        var previous: CleanBlock?
+        for block in blocks {
+            if let previous { out += previous.isItem && block.isItem ? "\n" : "\n\n" }
+            out += block.markdown
+            previous = block
+        }
+        return out
+    }
+
+    private static let abbreviations: Set<String> = [
+        "e.g", "i.e", "etc", "vs", "approx", "mr", "mrs", "ms", "dr", "st", "no", "fig", "cf", "al", "ca", "incl",
+    ]
+
+    /// A run of prose cut into sentences: a stop, a question or an exclamation mark, then a space
+    /// and something that starts a sentence. A dot inside a version, a file name or an
+    /// abbreviation does not end one.
+    public static func sentences(_ text: String) -> [String] {
+        let chars = Array(text)
+        var out: [String] = []
+        var start = 0
+        var index = 0
+        var depth = 0
+        var inCode = false
+        while index < chars.count {
+            let char = chars[index]
+            if char == "`" { inCode.toggle() }
+            if !inCode {
+                if char == "(" { depth += 1 }
+                if char == ")" { depth = max(0, depth - 1) }
+            }
+            if !inCode, depth == 0, ".!?…".contains(char) {
+                var end = index + 1
+                while end < chars.count, ".!?…\"'”’)*".contains(chars[end]) { end += 1 }
+                if end >= chars.count {
+                    index = end
+                    break
+                }
+                if chars[end].isWhitespace {
+                    var next = end
+                    while next < chars.count, chars[next].isWhitespace { next += 1 }
+                    let opens = next >= chars.count || Self.opensSentence(chars[next])
+                    if opens && !Self.endsAbbreviation(chars, at: index) {
+                        let sentence = String(chars[start..<end]).trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !sentence.isEmpty { out.append(sentence) }
+                        start = next
+                        index = next
+                        continue
+                    }
+                }
+            }
+            index += 1
+        }
+        let tail = String(chars[min(start, chars.count)...]).trimmingCharacters(in: .whitespacesAndNewlines)
+        if !tail.isEmpty { out.append(tail) }
+        return out
+    }
+
+    private static func opensSentence(_ char: Character) -> Bool {
+        char.isUppercase || char.isNumber || "\"'“‘*`[(_".contains(char) || (char.isLetter && !char.isLowercase)
+    }
+
+    private static func endsAbbreviation(_ chars: [Character], at index: Int) -> Bool {
+        guard chars[index] == "." else { return false }
+        var start = index
+        while start > 0, chars[start - 1].isLetter || chars[start - 1] == "." { start -= 1 }
+        let word = String(chars[start..<index]).lowercased()
+        if abbreviations.contains(word) { return true }
+        return word.count == 1 && word.first?.isLetter == true && index >= 2 && chars[index - 2] == "."
+    }
+
+    /// Words a person reads: anything between spaces that holds a letter or a digit.
+    public static func words(_ text: String) -> Int {
+        var count = 0
+        var inWord = false
+        var counted = false
+        for scalar in text.unicodeScalars {
+            if CharacterSet.whitespacesAndNewlines.contains(scalar) {
+                inWord = false
+                counted = false
+                continue
+            }
+            if !inWord { inWord = true }
+            if !counted, CharacterSet.alphanumerics.contains(scalar) {
+                count += 1
+                counted = true
+            }
+        }
+        return count
+    }
+
+    /// The prose words of blocks: code and tables are not reading.
+    public static func proseWords(_ blocks: [CleanBlock]) -> Int {
+        blocks.filter { !$0.isVerbatim }.reduce(0) { $0 + words($1.body) }
+    }
+
+    /// The text without Markdown emphasis, for a model and for comparing facts.
+    public static func plain(_ text: String) -> String {
+        text.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "__", with: "")
+    }
+
+    /// The first `limit` words of a sentence, cut at a word and closed with an ellipsis.
+    public static func clip(_ text: String, words limit: Int) -> String {
+        let parts = text.split(separator: " ", omittingEmptySubsequences: true)
+        guard parts.count > limit else { return text }
+        var cut = parts.prefix(limit).joined(separator: " ")
+        while let last = cut.last, ",;:-–(".contains(last) { cut.removeLast() }
+        let opens = cut.components(separatedBy: "**").count - 1
+        if opens % 2 == 1 { cut += "**" }
+        return cut + "\u{2026}"
+    }
+}

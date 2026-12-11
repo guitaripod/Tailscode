@@ -173,6 +173,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
     private let helper: @Sendable () -> ImageGenHelper?
     private let isOn: @Sendable () -> Bool
     private let isReady: @Sendable (ImageGenHelper) async -> Bool
+    private let duty: DeviceModelDuty
     private var entries: [String: Entry] = [:]
     private var busy = false
     private var spent = Cost()
@@ -191,8 +192,10 @@ public final class NeuralGistDesk: @unchecked Sendable {
         clock: @escaping @Sendable () -> Date = { Date() },
         helper: @escaping @Sendable () -> ImageGenHelper? = { YourModelStore.current() },
         isOn: @escaping @Sendable () -> Bool = { NeuralGistSetting.isOn },
-        isReady: @escaping @Sendable (ImageGenHelper) async -> Bool = NeuralGistDesk.inMemory
+        isReady: @escaping @Sendable (ImageGenHelper) async -> Bool = NeuralGistDesk.inMemory,
+        duty: DeviceModelDuty = .shared
     ) {
+        self.duty = duty
         self.transport = transport
         self.clock = clock
         self.helper = helper
@@ -569,8 +572,11 @@ public final class NeuralGistDesk: @unchecked Sendable {
     private var mayStartNow: Bool {
         if writer != nil { return true }
         guard case .device(let device)? = teller else { return false }
-        return device.mayTell
+        return device.mayTell && duty.isFree(clock())
     }
+
+    /// Whether a telling is being written now, by either model.
+    public var isBusy: Bool { lock.withLock { busy } }
 
     /// Lets go of every model nobody has shown for `fresh` seconds. Called with the lock held.
     private func shed(_ now: Date) {

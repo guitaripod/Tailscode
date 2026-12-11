@@ -1,0 +1,116 @@
+import Foundation
+
+/// A model's tidying is checked, never trusted. Dropped sentences that carry a fact or ask
+/// something stay; rewritten words that name a number, a file, a link or a code span the reply
+/// never did are thrown away whole; and whatever the person asked to keep that the rewrite lost
+/// comes back word for word.
+public enum CleanCheck {
+    /// The blocks with the model's dropped sentences out, protected sentences kept whatever it said.
+    public static func applying(drop: Set<String>, to blocks: [CleanBlock], keeps: Set<CleanKeep>) -> [CleanBlock] {
+        guard !drop.isEmpty else { return blocks }
+        var out: [CleanBlock] = []
+        for block in blocks {
+            guard !block.isVerbatim, !block.isHeading, block.kind != .rule else {
+                out.append(block)
+                continue
+            }
+            let sentences = CleanText.sentences(block.body)
+            let kept = sentences.filter { sentence in
+                !drop.contains(sentence) || CleanAsk.isProtected(sentence) || Self.isKept(sentence, keeps: keeps)
+            }
+            guard !kept.isEmpty else { continue }
+            var edited = block
+            if kept.count != sentences.count { edited.body = kept.joined(separator: " ") }
+            out.append(edited)
+        }
+        return CleanDecisions.droppingEmptySections(out)
+    }
+
+    static func isKept(_ sentence: String, keeps: Set<CleanKeep>) -> Bool {
+        if keeps.contains(.errors), CleanFacts.isAboutErrors(sentence) { return true }
+        guard !keeps.isDisjoint(with: [.numbers, .files, .links]) else { return false }
+        return CleanFacts(sentence).holds(keeps)
+    }
+
+    public enum Verdict: Sendable, Equatable {
+        case accepted([CleanBlock])
+        /// Why the words were thrown away, for a bench to count.
+        case rejected(String)
+    }
+
+    /// A rewrite read into blocks, held to the reply it came from. `source` is the reply's prose,
+    /// questions out.
+    public static func rewrite(_ text: String, source: [CleanBlock], level: CleanLevel, keeps: Set<CleanKeep>) -> Verdict {
+        var blocks = CleanText.blocks(Self.unwrapped(text)).filter { block in
+            switch block.kind {
+            case .heading, .code, .table, .rule: false
+            default: true
+            }
+        }
+        blocks = blocks.compactMap { block in
+            let sentences = CleanText.sentences(block.body).filter {
+                !CleanText.plain($0).trimmingCharacters(in: .whitespaces).hasSuffix("?")
+            }
+            guard !sentences.isEmpty else { return nil }
+            var kept = block
+            kept.body = sentences.joined(separator: " ")
+            return kept
+        }
+        guard !blocks.isEmpty else { return .rejected("empty") }
+        let written = CleanText.proseWords(blocks)
+        let sourceText = CleanText.markdown(source.filter { !$0.isVerbatim })
+        let sourceWords = CleanText.words(sourceText)
+        if let ceiling = level.wordCeiling, written > Int(Double(ceiling) * 1.6) { return .rejected("long") }
+        if written >= sourceWords { return .rejected("not shorter") }
+        let facts = CleanFacts(CleanText.markdown(blocks))
+        if !facts.isCovered(by: CleanFacts(sourceText)) { return .rejected("invented") }
+        return .accepted(Self.restoring(keeps: keeps, into: blocks, from: source))
+    }
+
+    /// The sentences of the reply holding something the person keeps that the shorter words lost,
+    /// put back after them as a list, every one of them: a keep is a promise, and so is a question,
+    /// which is kept whatever the person ticked.
+    public static func restoring(keeps: Set<CleanKeep>, into blocks: [CleanBlock], from source: [CleanBlock]) -> [CleanBlock] {
+        let sentenceKeeps = keeps.subtracting([.code])
+        let written = CleanText.markdown(blocks)
+        let plainWritten = CleanText.plain(written)
+        let have = CleanFacts(written)
+        var missing: [String] = []
+        for block in source where !block.isVerbatim {
+            for sentence in CleanText.sentences(block.body) {
+                let lost: Bool
+                if Self.isQuestion(sentence) {
+                    lost = !plainWritten.contains(CleanText.plain(sentence).prefix(24))
+                } else if Self.isKept(sentence, keeps: sentenceKeeps) {
+                    let facts = CleanFacts(sentence)
+                    lost =
+                        (sentenceKeeps.contains(.numbers) && !facts.numbers.isSubset(of: have.numbers))
+                        || (sentenceKeeps.contains(.files) && !facts.files.isSubset(of: have.files.union(have.code)))
+                        || (sentenceKeeps.contains(.links) && !facts.links.isSubset(of: have.links))
+                        || (sentenceKeeps.contains(.errors) && CleanFacts.isAboutErrors(sentence)
+                            && !plainWritten.contains(CleanText.plain(sentence).prefix(24)))
+                } else {
+                    lost = false
+                }
+                if lost, !missing.contains(sentence) { missing.append(sentence) }
+            }
+        }
+        guard !missing.isEmpty else { return blocks }
+        return blocks + missing.map { CleanBlock(kind: .item(depth: 0, marker: "-"), body: $0) }
+    }
+
+    /// Whether a sentence asks the reader something.
+    static func isQuestion(_ sentence: String) -> Bool {
+        CleanText.plain(sentence).trimmingCharacters(in: .whitespaces).hasSuffix("?")
+    }
+
+    /// The model's words without a label or quotes around them.
+    static func unwrapped(_ text: String) -> String {
+        var out = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        for label in ["TL;DR:", "TLDR:", "Summary:", "In short:", "Verdict:"] where out.hasPrefix(label) {
+            out = String(out.dropFirst(label.count)).trimmingCharacters(in: .whitespaces)
+        }
+        if out.count > 2, out.first == "\"", out.last == "\"" { out = String(out.dropFirst().dropLast()) }
+        return out
+    }
+}

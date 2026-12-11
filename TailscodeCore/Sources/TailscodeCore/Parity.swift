@@ -158,6 +158,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case modelSeam
     case carryChat
     case responseStats
+    case cleanMode
     case ultracodeAura
     case stopTurn
     case statusBand

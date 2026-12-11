@@ -1,0 +1,356 @@
+import CodingAgentKit
+import Foundation
+
+/// The line under a tidied reply: the stop, how many words it saved, who tidied it, and the press
+/// that shows the reply whole.
+public struct CleanBar: Sendable, Equatable, Hashable {
+    public let key: String
+    public let chat: String?
+    public let level: CleanLevel
+    public let name: String
+    public let wordsBefore: Int
+    public let wordsAfter: Int
+    /// The model that tidied it, with where it runs; nil when the rules did.
+    public let writer: String?
+    public let place: String?
+    public let unfolded: Bool
+    /// A model's version is being written.
+    public let writing: Bool
+    /// The stop the chat could move to, because the person keeps opening replies whole.
+    public let suggestion: CleanLevel?
+
+    /// "✦ Telegram · 619 → 48 words"; the mark only when a model wrote.
+    public var line: String {
+        let counts = Localized.text("%ld → %ld words", wordsBefore, wordsAfter)
+        let mark = writer == nil ? "" : "\u{2726} "
+        return "\(mark)\(name) · \(counts)"
+    }
+
+    /// Who tidied, for an accessibility label and a tooltip.
+    public var credit: String {
+        guard let writer else { return Localized.text("Tidied by the rules on this device") }
+        if let place, !place.isEmpty { return Localized.text("Tidied by %@ %@", writer, place) }
+        return Localized.text("Tidied by %@", writer)
+    }
+
+    public var toggleTitle: String { unfolded ? Localized.text("Show less") : Localized.text("Show all") }
+
+    public var suggestionTitle: String? {
+        suggestion.map { Localized.text("Read this chat at %@?", $0.title) }
+    }
+}
+
+/// What a transcript draws for one run of an agent's words.
+public struct CleanShown: Sendable, Equatable {
+    public let text: String
+    public let bar: CleanBar?
+    public let decisions: [CleanDecision]
+
+    public static func plain(_ text: String) -> CleanShown { CleanShown(text: text, bar: nil, decisions: []) }
+}
+
+/// The one call each client's row builder makes for an agent's words: what to draw at the stop the
+/// chat is read at. Nothing changes while words are still streaming in, nothing waits on a model,
+/// and nothing here costs more than the rules on one reply.
+public enum CleanTranscript {
+    /// A reply this short is read as it is; only its questions become buttons.
+    public static let shortest = 40
+    /// How many of a chat's newest answers a model may tidy; older ones keep the rules' version.
+    public static let newestForModel = 3
+
+    /// - Parameters:
+    ///   - key: the words' own row id, stable while the message stands.
+    ///   - isAnswer: the words end the message (no tool call after them), which is what a reply is;
+    ///     words between tool calls are narration.
+    ///   - sealed: the words will not grow (`MessageSegment.isSealed`).
+    ///   - eligible: one of the chat's newest answers, which a model may tidy.
+    public static func shown(
+        _ text: String, key: String, chat: String?, surface: CleanSurface, isAnswer: Bool, sealed: Bool,
+        eligible: Bool, desk: CleanDesk = .shared
+    ) -> CleanShown {
+        guard sealed else { return .plain(text) }
+        let recipe = CleanSetting.current
+        let level = recipe.level(chat: CleanChatLevels.level(for: chat), surface: surface)
+        guard level > .everyWord else { return .plain(text) }
+        guard isAnswer else {
+            if level.hidesNarration { return CleanShown(text: "", bar: nil, decisions: []) }
+            let edited = CleanRules.edited(CleanText.blocks(text), isNarration: true)
+            return .plain(edited.isEmpty ? "" : CleanText.markdown(edited))
+        }
+        let unfolded = CleanUnfold.isOpen(key)
+        let short = CleanText.words(text) <= shortest
+        let (result, writing) = desk.result(
+            key: key, text: text, level: level, recipe: recipe, eligible: eligible && !short && !unfolded)
+        let cut = result.wordsAfter < result.wordsBefore
+        if short || (!cut && result.decisions.isEmpty) {
+            guard !result.decisions.isEmpty, !unfolded else { return .plain(text) }
+            return CleanShown(text: result.text, bar: nil, decisions: result.decisions)
+        }
+        CleanReceipt.count(key, saved: unfolded ? 0 : result.wordsBefore - result.wordsAfter)
+        if result.wordsBefore >= previewWords { CleanPreviewSource.offer(text) }
+        let bar = CleanBar(
+            key: key, chat: chat, level: level, name: recipe.name(of: level), wordsBefore: result.wordsBefore,
+            wordsAfter: result.wordsAfter, writer: result.writer, place: result.place, unfolded: unfolded,
+            writing: writing, suggestion: CleanUnfold.suggestion(for: chat, at: level))
+        return CleanShown(text: unfolded ? text : result.text, bar: bar, decisions: result.decisions)
+    }
+
+    /// The keys of a chat's newest answers a model may tidy, newest last: what a row builder
+    /// passes as `eligible`.
+    public static func eligibleKeys(_ answerKeys: [String]) -> Set<String> {
+        Set(answerKeys.suffix(newestForModel))
+    }
+
+    /// The settings preview: the same reply at any stop. A model is asked only for the stop the
+    /// slider rests on (`settled`), never for every stop dragged past.
+    public static func preview(
+        _ text: String, level: CleanLevel, settled: Bool, desk: CleanDesk = .shared
+    ) -> CleanShown {
+        let recipe = CleanSetting.current
+        guard level > .everyWord else { return .plain(text) }
+        let (result, writing) = desk.result(
+            key: "preview", text: text, level: level, recipe: recipe, eligible: settled)
+        let bar = CleanBar(
+            key: "preview", chat: nil, level: level, name: recipe.name(of: level), wordsBefore: result.wordsBefore,
+            wordsAfter: result.wordsAfter, writer: result.writer, place: result.place, unfolded: false,
+            writing: writing, suggestion: nil)
+        return CleanShown(text: result.text, bar: bar, decisions: result.decisions)
+    }
+
+    /// The fewest words a reply of the person's needs to stand in the preview.
+    public static let previewWords = 120
+
+    /// A reply to show in the preview when the person has none yet.
+    public static var sample: String {
+        Localized.text(
+            """
+            Yes, the iPad can share most of it. Today every detail page is one long column, so on a wide monitor you scroll past empty space on both sides. The model picker already solves this by deciding the layout in shared code and drawing several columns at once.
+
+            **The plan**
+            - **A header that stays put:** title, ratings and actions in a short band, with Resume on the right. Only the columns below it scroll.
+            - **Show page, three columns:** seasons, the open season's episodes, and a side pane for the episode under the pointer.
+            - **Person page:** portrait fixed on the left and the whole filmography as one grid on the right.
+
+            I'd hold it to one goal: at 2560×1440 the median show page needs no scrolling at all. Let me know if you want me to adjust anything.
+
+            **Decisions I need from you**
+            - Show page: three columns, or seasons in a menu and two wider columns?
+            - Order: Linux first, then the iPad?
+            """)
+    }
+}
+
+/// How many words Clean kept a person from having to read, by day, for the last fortnight.
+public enum CleanReceipt {
+    public static let key = "tailscode.clean.receipt"
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var counted: Set<String> = []
+
+    static func count(_ key: String, saved: Int, at date: Date = Date()) {
+        guard saved > 0, lock.withLock({ counted.insert(key).inserted }) else { return }
+        let day = Self.day(date)
+        var days = UserDefaults.standard.dictionary(forKey: Self.key) as? [String: Int] ?? [:]
+        days[day, default: 0] += saved
+        let oldest = Self.day(date.addingTimeInterval(-14 * 86_400))
+        days = days.filter { $0.key >= oldest }
+        UserDefaults.standard.set(days, forKey: Self.key)
+    }
+
+    /// Words not read in the last seven days, today included.
+    public static func week(at date: Date = Date()) -> Int {
+        let days = UserDefaults.standard.dictionary(forKey: key) as? [String: Int] ?? [:]
+        let from = day(date.addingTimeInterval(-6 * 86_400))
+        return days.filter { $0.key >= from }.reduce(0) { $0 + $1.value }
+    }
+
+    public static func line(at date: Date = Date()) -> String? {
+        let saved = week(at: date)
+        guard saved > 0 else { return nil }
+        let minutes = max(1, Int((Double(saved) / readingWordsPerMinute).rounded()))
+        return Localized.text("This week: %ld words you didn’t have to read, about %ld minutes.", saved, minutes)
+    }
+
+    /// An adult reading English on a screen, the figure behind every "minutes saved".
+    public static let readingWordsPerMinute = 238.0
+
+    private static func day(_ date: Date) -> String {
+        let parts = Calendar(identifier: .gregorian).dateComponents(in: .current, from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+}
+
+extension CleanTranscript {
+    /// The keys of a message's answer: its words after its last tool call, as
+    /// `"<message id>:<part id>"`.
+    public static func answerKeys(of message: ChatMessage) -> [String] {
+        guard message.role == .assistant else { return [] }
+        let lastTool = message.parts.lastIndex { part in
+            if case .tool = part.kind { return true }
+            return false
+        } ?? -1
+        return message.parts.enumerated().compactMap { index, part in
+            guard index > lastTool, case .text(let text) = part.kind, !text.isEmpty else { return nil }
+            return "\(message.id):\(part.id)"
+        }
+    }
+
+    /// The key of the conversation's newest answer, whose questions are still open.
+    public static func newestAnswer(_ messages: [ChatMessage]) -> String? {
+        for message in messages.reversed() {
+            if message.role == .user { return nil }
+            if let last = answerKeys(of: message).last { return last }
+        }
+        return nil
+    }
+
+    /// The newest answers of a conversation a model may tidy, read from the end so a long
+    /// conversation costs its last few messages.
+    public static func eligible(_ messages: [ChatMessage]) -> Set<String> {
+        var keys: [String] = []
+        for message in messages.reversed() where message.role == .assistant {
+            keys = answerKeys(of: message) + keys
+            if keys.count >= newestForModel { break }
+        }
+        return Set(keys.suffix(newestForModel))
+    }
+}
+
+/// The questions a tidied reply asks, as a transcript row carries them.
+public struct CleanAsking: Sendable, Hashable {
+    public let key: String
+    public let chat: String?
+    public let decisions: [CleanDecision]
+    /// Under the newest reply of a settled turn: the questions are still open, so they are buttons.
+    /// Older ones stand as lines.
+    public let active: Bool
+
+    public init(key: String, chat: String?, decisions: [CleanDecision], active: Bool) {
+        self.key = key
+        self.chat = chat
+        self.decisions = decisions
+        self.active = active
+    }
+
+    /// What the person picked so far, by question.
+    public var picks: [Int: String] { CleanPicks.picks(key) }
+
+    /// The reply the picks make, nil before any.
+    public var answer: String? {
+        let picks = picks
+        guard !picks.isEmpty else { return nil }
+        return CleanDecisions.answer(picks, to: decisions)
+    }
+
+    /// Whether a press sends at once: one question, and an answer is a tap.
+    public var sendsOnPick: Bool { decisions.count == 1 }
+
+    public var sendTitle: String {
+        let count = picks.count
+        guard decisions.count > 1 else { return Localized.text("Send") }
+        return Localized.text("Send %ld of %ld", count, decisions.count)
+    }
+
+    /// How a question reads above its buttons: its topic when it has one, the question otherwise.
+    public static func heading(_ decision: CleanDecision) -> String {
+        decision.question
+    }
+
+    public static var accessibilityHint: String { Localized.text("Picks an answer to send to the agent.") }
+}
+
+/// The answers a person picked under a reply, in memory until sent.
+public enum CleanPicks {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var held: [String: [Int: String]] = [:]
+
+    public static func picks(_ key: String) -> [Int: String] { lock.withLock { held[key] ?? [:] } }
+
+    /// Picks an answer, or takes it back when it was the one picked.
+    public static func pick(_ answer: String, question: Int, in key: String) {
+        lock.withLock {
+            var picks = held[key] ?? [:]
+            picks[question] = picks[question] == answer ? nil : answer
+            held[key] = picks.isEmpty ? nil : picks
+        }
+        CleanState.bump(key)
+    }
+
+    public static func clear(_ key: String) {
+        lock.withLock { held[key] = nil }
+        CleanState.bump(key)
+    }
+}
+
+/// The newest long reply the person read, in memory only, so the settings preview shows Clean on
+/// their own words rather than a sample.
+public enum CleanPreviewSource {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var held: String?
+
+    static func offer(_ text: String) { lock.withLock { held = text } }
+
+    public static var text: String { lock.withLock { held } ?? CleanTranscript.sample }
+
+    public static var isSample: Bool { lock.withLock { held == nil } }
+}
+
+/// Who tidies with a model now, said in Settings.
+public enum CleanTellerWords {
+    public static func line(_ teller: CleanDesk.Teller?, recipe: CleanRecipe) -> String {
+        guard recipe.modelTidies else { return Localized.text("The rules on this device tidy. No model is asked.") }
+        switch teller {
+        case .yours(let helper):
+            return Localized.text(
+                "%@ %@ tidies the newest replies while it is in memory.", helper.label ?? helper.model,
+                YourModelWords.inSentence(YourModelWords.machine(of: helper)))
+        case .device(let model):
+            return Localized.text("%@ %@ tidies the newest replies while the app is open and the device is cool.", model.name, model.place)
+        case nil:
+            return Localized.text("No model is set up, so the rules on this device tidy. Set up Your model for better short versions.")
+        }
+    }
+}
+
+/// Clean as one conversation reads it, made once per rebuild: the chat, the screen, the newest
+/// answers a model may tidy, and the one whose questions are still open. `off` draws every word as
+/// written, which is what a bench and a check build.
+public struct CleanReading: Sendable {
+    public let chat: String?
+    public let surface: CleanSurface
+    public let eligible: Set<String>
+    public let open: String?
+    public let isOn: Bool
+
+    public static let off = CleanReading(chat: nil, surface: .regular, eligible: [], open: nil, isOn: false)
+
+    public static func of(
+        _ messages: [ChatMessage], chat: String, surface: CleanSurface, turnOpen: Bool
+    ) -> CleanReading {
+        CleanReading(
+            chat: chat, surface: surface, eligible: CleanTranscript.eligible(messages),
+            open: turnOpen ? nil : CleanTranscript.newestAnswer(messages), isOn: true)
+    }
+
+    /// The words as Clean shows them, or nil when Clean is off and they are drawn as written.
+    /// `isAnswer` is whether `key` is one of `CleanTranscript.answerKeys(of:)` of its message.
+    public func shown(_ text: String, key: String, isAnswer: Bool, sealed: Bool) -> CleanShown? {
+        guard isOn else { return nil }
+        return CleanTranscript.shown(
+            text, key: key, chat: chat, surface: surface, isAnswer: isAnswer, sealed: sealed,
+            eligible: eligible.contains(key))
+    }
+
+    /// The questions row of a tidied reply.
+    public func asking(_ shown: CleanShown, key: String) -> CleanAsking? {
+        guard !shown.decisions.isEmpty else { return nil }
+        return CleanAsking(key: key, chat: chat, decisions: shown.decisions, active: key == open)
+    }
+
+    /// The number a message's rows depend on: its reply's own Clean number, and whether its
+    /// questions are the open ones. A client keys a settled message's memo on it.
+    public func stamp(of message: ChatMessage) -> Int {
+        guard isOn else { return 0 }
+        let open = open.map { $0.hasPrefix(message.id + ":") } ?? false
+        return CleanState.generation(of: message) &* 2 &+ (open ? 1 : 0)
+    }
+}
