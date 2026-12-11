@@ -62,6 +62,13 @@ final class DiscoveryPanel: @unchecked Sendable {
         adw_preferences_group_add(ptr(group), ptr(row))
 
         rest()
+        Gtk.connect(UnsafeMutableRawPointer(group), "destroy") { [weak self] in self?.letGo() }
+    }
+
+    /// The panel's window closed while a scan was still asking: every answer still on its way is
+    /// for widgets that no longer exist, so the scan it belongs to is forgotten.
+    private func letGo() {
+        scanID += 1
     }
 
     /// Which servers are already saved, so a machine the app already has offers a fact rather
