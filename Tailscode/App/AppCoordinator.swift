@@ -76,6 +76,7 @@ final class AppCoordinator: NSObject {
         if CommandLine.arguments.contains("--demo"), !ConnectionController.shared.isDemoMode {
             ConnectionController.shared.enterDemoMode(forThisLaunch: true)
         }
+        if ConnectionController.shared.isDemoMode { ModelIntelDesk.shared.plant(ModelIntelDemo.book()) }
         #if DEBUG
             seedDebugConnectionIfNeeded()
             ProAccess.shared.stageProWeekIfAsked(

@@ -36,7 +36,23 @@ extension ModelPickerViewController {
                             image: UIImage(systemName: "plus.circle")
                         ) { [weak self] _ in self?.addToParty(row) })
                 }
-                return UIMenu(children: actions)
+                var world: [UIMenuElement] = []
+                if row.sectionID == ModelChooser.lookID {
+                    world.append(
+                        UIAction(
+                            title: String(localized: "Don't suggest it"),
+                            image: UIImage(systemName: "hand.thumbsdown")
+                        ) { [weak self] _ in self?.skipSuggestion() })
+                }
+                if self.chooser.knowsTheWeek {
+                    world.append(
+                        UIAction(
+                            title: String(localized: "This week on OpenRouter"),
+                            image: UIImage(systemName: "chart.line.uptrend.xyaxis")
+                        ) { [weak self] _ in self?.openWeek() })
+                }
+                guard !world.isEmpty else { return UIMenu(children: actions) }
+                return UIMenu(children: actions + [UIMenu(options: .displayInline, children: world)])
             })
     }
 

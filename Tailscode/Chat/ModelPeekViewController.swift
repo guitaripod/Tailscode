@@ -40,6 +40,7 @@ final class ModelPeekViewController: UIViewController {
         if let wall = reading.wall { rows.append(Self.note(wall, color: Theme.Color.danger)) }
         if let carry = reading.carry { rows.append(Self.note(carry, color: Theme.Color.secondaryLabel)) }
         if let cost = reading.switchCost { rows.append(switchCost(cost)) }
+        if let intel = reading.intel { rows.append(ModelIntelCardView(card: intel)) }
 
         let stack = UIStackView(arrangedSubviews: rows)
         stack.axis = .vertical

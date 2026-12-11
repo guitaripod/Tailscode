@@ -269,6 +269,14 @@ extension ModelPickerViewController {
                         .font: UIFont.systemFont(ofSize: font.pointSize * 0.85, weight: .heavy),
                         .foregroundColor: Theme.Color.accent, .kern: 0.6,
                     ]))
+        } else if let pulse = row.pulse {
+            text.append(
+                NSAttributedString(
+                    string: pulse.word.uppercased(),
+                    attributes: [
+                        .font: UIFont.monospacedDigitSystemFont(ofSize: font.pointSize * 0.85, weight: .heavy),
+                        .foregroundColor: Theme.Color.info, .kern: 0.4,
+                    ]))
         }
         if let wall = row.wall { add(QuotaSurface.rowNote(wall), Theme.Color.danger) }
         if !row.detail.isEmpty {
@@ -297,6 +305,7 @@ extension ModelPickerViewController {
     private static func spoken(_ row: ModelChooserRow) -> String {
         var parts = [row.title]
         if row.isNew { parts.append(Localized.text("Newer than models you use")) }
+        if let pulse = row.pulse { parts.append(pulse.spoken) }
         if !row.detail.isEmpty { parts.append(row.detail) }
         if let wall = row.wall { parts.append(QuotaSurface.bannerBody(wall)) }
         parts += row.facts.map(\.label)
@@ -392,12 +401,12 @@ extension ModelPickerViewController {
 
     func peekReading(for row: ModelChooserRow) -> ModelPeekReading? {
         guard !row.isAuto, let selection = row.selection,
-            let candidate = chooser.candidates.first(where: { $0.carries(selection) })
+            let candidate = row.candidate ?? chooser.candidates.first(where: { $0.carries(selection) })
         else { return nil }
         return ModelPeekReading.of(
             candidate, selected: chooser.selected, effort: dial?.effort,
             agentOptions: dial?.agentOptions ?? [],
             agent: chooser.sources.first { $0.profileID == candidate.profileID }?.backend,
-            contextTokens: dial?.contextTokens, quotas: quotas)
+            contextTokens: dial?.contextTokens, quotas: quotas, intel: chooser.intelCard(for: row))
     }
 }

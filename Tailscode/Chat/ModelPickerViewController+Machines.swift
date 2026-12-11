@@ -78,7 +78,7 @@ extension ModelPickerViewController {
 
     /// The doors under the machine: every door first, then each provider the machine reaches its
     /// models through, biggest first. Drawn only past one door.
-    private func syncDoors() {
+    func syncDoors() {
         let shown = chooser.showsDoors
         doorStrip.isHidden = !shown
         guard shown else { return }
@@ -122,7 +122,7 @@ extension ModelPickerViewController {
         scrollToFocused()
     }
 
-    private func scrollToFocused() {
+    func scrollToFocused() {
         guard let focused = chooser.focused, let indexPath = dataSource.indexPath(for: focused.id)
         else { return }
         collectionView.scrollToItem(at: indexPath, at: .centeredVertically, animated: false)

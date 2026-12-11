@@ -525,6 +525,10 @@ final class ChatViewController: UIViewController {
                         try? await Task.sleep(for: .seconds(1))
                         self?.modelPicker?.tourDoor(door)
                     }
+                    if ProcessInfo.processInfo.environment["TAILSCODE_MODELS_WEEK"] != nil {
+                        try? await Task.sleep(for: .seconds(1))
+                        self?.modelPicker?.openWeek()
+                    }
                     if ProcessInfo.processInfo.environment["TAILSCODE_MODELS_EXPAND"] != nil {
                         try? await Task.sleep(for: .seconds(1))
                         self?.modelPicker?.tourExpand()

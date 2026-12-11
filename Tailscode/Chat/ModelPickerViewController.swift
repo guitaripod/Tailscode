@@ -119,6 +119,7 @@ final class ModelPickerViewController: UIViewController {
         configureCollectionView()
         configureMachines()
         applySnapshot()
+        ModelIntelDesk.shared.refreshIfStale()
         registerForTraitChanges([
             UITraitPreferredContentSizeCategory.self, UITraitVerticalSizeClass.self,
         ]) {

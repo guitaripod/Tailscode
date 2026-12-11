@@ -156,6 +156,7 @@ final class ConnectionController {
     func enterDemoMode(forThisLaunch: Bool = false) {
         if forThisLaunch { DemoMode.enterForThisLaunch() } else { DemoMode.enter() }
         isDemoMode = true
+        ModelIntelDesk.shared.plant(ModelIntelDemo.book())
         setActive(DemoWorld.claudeProfile.id)
         MidgarLog.info("entered demo mode", category: .connection)
     }
@@ -163,6 +164,7 @@ final class ConnectionController {
     func leaveDemoMode() {
         DemoMode.leave()
         isDemoMode = false
+        ModelIntelDesk.shared.plant(nil)
         let remaining = profiles.first?.id
         setActive(activeProfileID.flatMap { id in profiles.contains { $0.id == id } ? id : nil } ?? remaining)
         MidgarLog.info("left demo mode", category: .connection)
