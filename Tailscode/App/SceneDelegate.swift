@@ -39,6 +39,20 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         coordinator.start()
         Task { @MainActor in BrainPictures.prewarm() }
         WallRenderer.prewarm()
+        LockedBoot.whenOpen { [weak coordinator] in
+            guard let coordinator else { return }
+            Self.route(connectionOptions, session: session, to: coordinator)
+        }
+    }
+
+    /// Hands the links, files, shortcut and restored chat a scene connected with to its
+    /// coordinator. A scene iOS prewarms before the first unlock meets a coordinator that has not
+    /// started, and a link parked then would be dropped as stale long before the person unlocks, so
+    /// this runs only once the launch has opened, right after the coordinator's own start.
+    private static func route(
+        _ connectionOptions: UIScene.ConnectionOptions, session: UISceneSession,
+        to coordinator: AppCoordinator
+    ) {
         let opened = connectionOptions.urlContexts.map(\.url)
         if let url = opened.first(where: { !$0.isFileURL }) {
             coordinator.handle(url)
