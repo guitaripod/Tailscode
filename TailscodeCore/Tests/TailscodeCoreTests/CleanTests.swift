@@ -415,3 +415,36 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
         }
     }
 }
+
+@Suite struct CleanLadderTests {
+    @Test func eachStopKeepsNoMoreThanTheOneAboveIt() {
+        let rungs = CleanLadder.rungs(reply, recipe: .standard)
+        #expect(rungs.map(\.level) == CleanLevel.allCases)
+        #expect(rungs.first?.kept == 1)
+        #expect(rungs.first?.words == CleanText.words(reply))
+        for (upper, lower) in zip(rungs, rungs.dropFirst()) {
+            #expect(lower.words <= upper.words, "\(lower.level) keeps more than \(upper.level)")
+        }
+        #expect(rungs.allSatisfy { (0...1).contains($0.kept) })
+    }
+
+    @Test func aRungMatchesWhatTheRulesWriteAtThatStop() {
+        for rung in CleanLadder.rungs(reply, recipe: .standard) where rung.level != .everyWord {
+            #expect(rung.words == CleanDesk.rules(reply, level: rung.level, recipe: .standard).wordsAfter)
+        }
+    }
+
+    @Test func anEmptyReplyKeepsAllOfNothing() {
+        let rungs = CleanLadder.rungs("", recipe: .standard)
+        #expect(rungs.count == CleanLevel.allCases.count)
+        #expect(rungs.allSatisfy { $0.kept <= 1 && $0.kept >= 0 })
+    }
+
+    @Test func readingTimeIsSaidInSecondsThenMinutes() {
+        #expect(CleanReceipt.seconds(reading: 0) == 0)
+        #expect(CleanReceipt.seconds(reading: 238) == 60)
+        #expect(CleanReceipt.duration(reading: 100).hasSuffix("s"))
+        #expect(!CleanReceipt.duration(reading: 100).contains("min"))
+        #expect(CleanReceipt.duration(reading: 476).contains("min"))
+    }
+}
