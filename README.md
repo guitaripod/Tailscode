@@ -10,7 +10,7 @@
   <a href="LICENSE">GPL-3.0</a>
 </p>
 
-Free is the whole core with one server; **Pro** is a one-time purchase for unlimited servers, concurrent Live Activities and the delegate board.
+Free watches every session on one server, live, with seven days of everything to try, counted only on the days you use them; **Pro** steers: sending, approving and answering, unlimited servers, concurrent Live Activities and the delegate board. Pro is paid by the year and is yours for good after the third payment, or bought once. The direct Mac build and Linux sell nothing and are whole.
 
 ## Quick start
 

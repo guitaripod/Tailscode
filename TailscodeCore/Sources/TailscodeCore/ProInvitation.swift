@@ -6,7 +6,8 @@ import Foundation
 /// stance still binds (no wall, no countdown, nothing on launch), so this is a single dismissible card, earned by
 /// use rather than by time: it appears once at least ten turns have finished well, never while Pro is open, and
 /// never again after it is set aside, taken up or a purchase lands. A copy that can still start its Pro week is
-/// handed the week; one whose week is spent is told what Pro does for it. Only the *when* and the words live here;
+/// handed the week; one whose week is spent is told what Pro does for it. While `ProNotice` has something to say the
+/// card waits, since Home shows one card about Pro at a time. Only the *when* and the words live here;
 /// each client draws the card its own way.
 public enum ProInvitation: Sendable {
     nonisolated(unsafe) private static let defaults = UserDefaults.standard
@@ -105,18 +106,15 @@ public enum ProInvitation: Sendable {
             return ProWeek.offerBody
         case .pro:
             return Localized.text(
-                "Pro puts every machine on your tailnet in one session list, with a Live Activity for every running session and Delegate. One purchase, yours on iPhone and Mac, no subscription.")
+                "Pro lets you send, approve and answer on every session, with every machine on your tailnet in one session list. Pay by the year until it is yours, or once.")
         }
     }
 
-    /// The week's own start button, or the unlock by name with its price once the store has answered.
-    public static func primaryAction(_ gift: Gift, price: String?) -> String {
+    /// The week's own start button, or Pro by name, which opens the sheet that holds the plans.
+    public static func primaryAction(_ gift: Gift) -> String {
         switch gift {
-        case .week:
-            return ProWeek.startTitle
-        case .pro:
-            guard let price else { return ProOffer.title }
-            return Localized.text("%1$@ · %2$@", ProOffer.title, price)
+        case .week: return ProWeek.startTitle
+        case .pro: return ProOffer.title
         }
     }
 

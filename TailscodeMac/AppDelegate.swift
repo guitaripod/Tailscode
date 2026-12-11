@@ -229,7 +229,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidBecomeActive(_ notification: Notification) {
         CommitSpotlight.cameForward(sources: ShippedSearch.Source.fleet)
         MacAgent.shared.read()
-        ProAccess.shared.refreshProWeek()
+        ProAccess.shared.appBecameActive(
+            savedServers: ServerDirectory.shared.savedProfiles.map(\.id).filter { !$0.hasPrefix(DemoWorld.profilePrefix) })
         main?.handleDidBecomeActive()
         main?.presentProWeekEndIfDue()
         showMovingDayIfDue()

@@ -281,6 +281,7 @@ extension TranscriptViewController {
         Task { [weak self] in
             do {
                 try await conversation.respond(to: permission, decision: decision)
+                ProLedger.recordDecision()
             } catch {
                 self?.onToast?(AgentErrorText.readable(error))
             }
@@ -305,6 +306,7 @@ extension TranscriptViewController {
                 } else {
                     try await conversation.answer(question, answers: answers)
                 }
+                ProLedger.recordDecision()
             } catch {
                 self?.onToast?(AgentErrorText.readable(error))
             }

@@ -7,8 +7,9 @@ import TailscodeCore
 /// The Pro window, opened by hand — from the menu, or from the one gate in the app when somebody
 /// reaches for a second machine. Never on launch, never on a timer, and never in front of work: an
 /// open-source app that nags is a fork waiting to happen. It leads with the person
-/// (`ProPersonalDetails`) and lists what they get; nothing on it asks for anything. A copy that never
-/// had a Pro week is offered one here as the default button, with the purchase beside it. Its top is
+/// (`ProPersonalDetails`), reads their own use back to them as a receipt and lists what they get;
+/// nothing on it asks for anything. A copy that never had a Pro week is offered one here as the default
+/// button, with the plans beside it (`ProPlans`); a copy that pays by the year reads where it stands. Its top is
 /// the stage every Midgar app shares, dressed by `ProStage`: it swells when the person reaches for the
 /// purchase or a restore and celebrates when Pro arrives, and a window that closes itself lets that
 /// be watched first.
@@ -22,11 +23,14 @@ final class ProWindowController: NSWindowController {
 
     private let column = FillingStack(views: [])
     private let scroll = NSScrollView()
-    private let purchase = RowKit.ActionButton(title: Localized.text("Unlock Pro")) {}
+    private let purchase = RowKit.ActionButton(title: ProOffer.title) {}
+    private let single = RowKit.ActionButton(title: ProOffer.title) {}
     private let restore = RowKit.ActionButton(title: ProOffer.restoreTitle) {}
     private let status = RowKit.wrapping(
         "", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
-    private var proProduct: StoreProduct?
+    private var plans = ProAccess.Plans()
+    /// Whether a plan is the page's default button, which it is not while the week is offered.
+    private var planLeads = false
     private var onAccess: (@MainActor () -> Void)?
     private var placement: MidgarSignal.Placement?
     private var hasChosenSize = false
@@ -61,6 +65,7 @@ final class ProWindowController: NSWindowController {
         hasChosenSize = window.rememberFrame(as: Self.frameName)
         restore.setAction { [weak self] in self?.restorePurchases() }
         status.isHidden = true
+        single.isHidden = true
         NotificationCenter.default.addObserver(
             self, selector: #selector(proChanged), name: ProAccess.didChange, object: nil)
         NotificationCenter.default.addObserver(
@@ -191,15 +196,22 @@ final class ProWindowController: NSWindowController {
             RowKit.wrapping(
                 ProPersonalDetails.headline(facts, isPro: isPro), font: MacTheme.Ramp.font(.cardTitle),
                 color: MacTheme.Color.label))
+        for line in ProPersonalDetails.receipt(facts) {
+            column.addArrangedSubview(RowKit.wrapping(line, font: MacTheme.Ramp.font(.cardBody), color: MacTheme.Color.label))
+        }
         if let subline = ProPersonalDetails.subline(facts, isPro: isPro) {
             column.addArrangedSubview(
                 RowKit.wrapping(subline, font: MacTheme.Ramp.font(.cardBody), color: MacTheme.Color.secondaryLabel))
         }
-        for perk in ProPersonalDetails.perks(facts, steering: ProAccess.shared.steeringIsPro) {
+        for perk in ProPersonalDetails.perks(facts) {
             column.addArrangedSubview(perkRow(perk))
         }
 
-        if !isPro { addOffer() }
+        if !isPro {
+            addOffer()
+        } else if let line = ProPlans.statusLine(ProAccess.shared.standing) {
+            addSubscription(line)
+        }
 
         let clip = RowKit.FlippedClip()
         clip.drawsBackground = false
@@ -229,7 +241,7 @@ final class ProWindowController: NSWindowController {
     }
 
     /// What a copy without Pro is asked, once: the week as the first button when it was never
-    /// started, the purchase as the first button after that, and the way to restore under both.
+    /// started, the plans after it, and the way to restore under both.
     private func addOffer() {
         if let last = column.arrangedSubviews.last { column.setCustomSpacing(MacTheme.Spacing.xl, after: last) }
         let offersWeek = ProAccess.shared.canStartProWeek
@@ -237,34 +249,68 @@ final class ProWindowController: NSWindowController {
             column.addArrangedSubview(
                 RowKit.label(ProWeek.offerTitle, font: MacTheme.Ramp.font(.cardTitle), color: MacTheme.Color.label))
             column.addArrangedSubview(
-                RowKit.wrapping(
-                    ProAccess.shared.steeringIsPro ? ProSteering.weekOfferBody : ProWeek.offerBody, font: MacTheme.Ramp.font(.cardBody), color: MacTheme.Color.secondaryLabel))
+                RowKit.wrapping(ProWeek.offerBody, font: MacTheme.Ramp.font(.cardBody), color: MacTheme.Color.secondaryLabel))
             let week = RowKit.ActionButton(title: ProWeek.startTitle) { [weak self] in self?.startWeek() }
             prominent(week)
             column.addArrangedSubview(week)
             column.setCustomSpacing(MacTheme.Spacing.s, after: week)
-        } else if let endsAt = ProAccess.shared.proWeekEndsAt {
+        } else if let used = ProAccess.shared.proWeekDaysUsed {
             column.addArrangedSubview(
                 RowKit.wrapping(
-                    ProAccess.shared.steeringIsPro
-                        ? ProSteering.weekRunningLine(endsAt: endsAt) : ProWeek.runningLine(endsAt: endsAt),
-                    font: MacTheme.Ramp.font(.cardBody),
-                    color: MacTheme.Color.accent))
+                    ProWeek.runningLine(used: used), font: MacTheme.Ramp.font(.cardBody), color: MacTheme.Color.accent))
         }
-        purchase.controlSize = .large
-        if offersWeek {
-            purchase.keyEquivalent = ""
-            purchase.bezelColor = nil
-        } else {
-            prominent(purchase)
-        }
-        column.addArrangedSubview(purchase)
+        planLeads = !offersWeek
+        addPlans()
         column.addArrangedSubview(status)
         restore.bezelStyle = .inline
-        let restoreRow = NSStackView(views: [restore])
-        restoreRow.orientation = .horizontal
-        restoreRow.alignment = .centerY
-        column.addArrangedSubview(restoreRow)
+        column.addArrangedSubview(inlineRow([restore, link(ProPlans.termsTitle, ProPlans.termsURL), link(ProPlans.privacyTitle, ProPlans.privacyURL)]))
+    }
+
+    /// The plans (`ProPlans`): by the year with what that comes to said under it, then one payment, which for a copy
+    /// from before 2.0 is the unlock it was promised at its own price, with until when said under it.
+    private func addPlans() {
+        let yearlyNote = RowKit.wrapping(
+            ProPlans.yearlyCaption, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
+        yearlyNote.isHidden = plans.yearly == nil
+        let earlyNote = RowKit.wrapping(
+            plans.earlyEnds.map(ProPlans.earlyCaption(until:)) ?? "", font: MacTheme.Ramp.font(.panelFootnote),
+            color: MacTheme.Color.accent)
+        earlyNote.isHidden = plans.early == nil || plans.earlyEnds == nil
+        for button in [purchase, single] {
+            button.controlSize = .large
+            button.keyEquivalent = ""
+            button.bezelColor = nil
+        }
+        if planLeads { prominent(plans.early == nil ? purchase : single) }
+        column.addArrangedSubview(purchase)
+        column.setCustomSpacing(MacTheme.Spacing.xs, after: purchase)
+        column.addArrangedSubview(yearlyNote)
+        column.addArrangedSubview(single)
+        column.setCustomSpacing(MacTheme.Spacing.xs, after: single)
+        column.addArrangedSubview(earlyNote)
+    }
+
+    /// Where a copy that pays by the year stands, with the way to the store's own page for the subscription.
+    private func addSubscription(_ line: String) {
+        if let last = column.arrangedSubviews.last { column.setCustomSpacing(MacTheme.Spacing.xl, after: last) }
+        column.addArrangedSubview(RowKit.wrapping(line, font: MacTheme.Ramp.font(.cardBody), color: MacTheme.Color.accent))
+        let manage = RowKit.ActionButton(title: ProPlans.manageTitle) { NSWorkspace.shared.open(ProPlans.manageURL) }
+        manage.controlSize = .large
+        column.addArrangedSubview(manage)
+    }
+
+    private func link(_ title: String, _ url: URL) -> NSButton {
+        let button = RowKit.ActionButton(title: title) { NSWorkspace.shared.open(url) }
+        button.bezelStyle = .inline
+        return button
+    }
+
+    private func inlineRow(_ views: [NSView]) -> NSStackView {
+        let row = NSStackView(views: views)
+        row.orientation = .horizontal
+        row.alignment = .centerY
+        row.spacing = MacTheme.Spacing.s
+        return row
     }
 
     /// The button the page leads to: the accent, large, and the one Return presses.
@@ -342,33 +388,47 @@ final class ProWindowController: NSWindowController {
     /// into a second one.
     private func setBusy(_ busy: Bool) {
         purchase.isEnabled = !busy && !isLoading
+        single.isEnabled = !busy && !isLoading
         restore.isEnabled = !busy
     }
 
-    /// Asks the App Store for the price. The button reads "Unlock Pro" and waits until it has one;
-    /// a store that does not answer turns it into the way to ask again, as on the iPhone.
+    /// Asks the App Store for the plans. The button reads "Tailscode Pro" and waits until they are priced; a store
+    /// that does not answer turns it into the way to ask again, as on the iPhone.
     private func load() async {
         guard !ProAccess.shared.isPro, !isLoading else { return }
         isLoading = true
         purchase.isEnabled = false
-        purchase.title = Localized.text("Unlock Pro")
+        single.isEnabled = false
         say("")
-        let pro = await ProAccess.shared.proProduct()
+        let answered = await ProAccess.shared.plans()
         isLoading = false
-        proProduct = pro
         guard !ProAccess.shared.isPro else { return }
+        show(answered)
+    }
+
+    /// Prices the buttons with what the store answered and rebuilds the page around them, since which plan leads and
+    /// which notes stand depend on it.
+    private func show(_ answered: ProAccess.Plans) {
+        plans = answered
         purchase.isEnabled = true
-        if let pro {
-            purchase.title = Localized.text("Unlock Pro · %@", pro.displayPrice)
-            purchase.setAction { [weak self] in self?.buy(pro) }
-            if ProPriceNote.appliesToPurchase(isPro: ProAccess.shared.isPro, sellsPro: ProAccess.shared.sellsPro) {
-                say(ProPriceNote.purchaseLine(price: pro.displayPrice))
-            }
-        } else {
+        single.isEnabled = true
+        if let yearly = answered.yearly {
+            purchase.title = ProPlans.yearlyTitle(price: yearly.displayPrice)
+            purchase.setAction { [weak self] in self?.buy(yearly) }
+        } else if answered.isEmpty {
             purchase.title = Localized.text("Try again")
             purchase.setAction { [weak self] in Task { await self?.load() } }
-            say(Localized.text("Couldn't reach the App Store. Check your connection and try again."))
         }
+        purchase.isHidden = answered.yearly == nil && !answered.isEmpty
+        if let one = answered.early ?? answered.once {
+            single.title =
+                answered.early == nil
+                ? ProPlans.onceTitle(price: one.displayPrice) : ProPlans.earlyTitle(price: one.displayPrice)
+            single.setAction { [weak self] in self?.buy(one) }
+        }
+        single.isHidden = answered.early == nil && answered.once == nil
+        repaint()
+        say(answered.isEmpty ? Localized.text("Couldn't reach the App Store. Check your connection and try again.") : "")
     }
 
     private func buy(_ product: StoreProduct) {

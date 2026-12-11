@@ -33,10 +33,12 @@ extension ChatViewModel {
                 #endif
                 if state.connection == .live { self.streamRestarts = 0 }
                 self.reconcileOptimisticState(with: state)
+                let worked = self.turnClock.note(running: state.status == .running)
                 if self.state.status == .running, state.status != .running {
                     if TurnSuccessReading.succeeded(state) {
                         ReviewPromptCoordinator.shared.turnCompleted()
                         ProInvitation.recordSuccessfulTurn()
+                        if let worked, !ConnectionController.shared.isDemoMode { ProLedger.recordTurn(seconds: worked) }
                         if !ConnectionController.shared.isDemoMode { MidgarSignals.noteValue() }
                     }
                     self.cachedUsage = nil

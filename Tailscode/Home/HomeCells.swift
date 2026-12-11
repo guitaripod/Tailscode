@@ -106,7 +106,9 @@ extension HomeItem {
         case .masters(let card):
             hasher.combine(MasterShelf.signature(card.board))
         case .proInvitation(let card):
-            hasher.combine(card.price)
+            hasher.combine(card.gift)
+            hasher.combine(card.notice)
+            hasher.combine(card.noticePrice)
         case .chat(let card):
             hasher.combine(card.facts.signature)
             hasher.combine(card.band)
@@ -469,16 +471,15 @@ final class DemoNudgeCell: ContentCardCell {
     }
 }
 
-/// The one invitation to Pro, keyed by nothing but its own existence: what it gives, the person's turns and the price
-/// are content, so a store answer reconfigures the card rather than replacing it.
+/// Home's one card about Pro, keyed by nothing but its own existence: what it gives, the person's turns and a price are
+/// content, so a store answer reconfigures the card rather than replacing it.
 struct ProInvitationCard: Hashable {
     let gift: ProInvitation.Gift
-    let price: String?
     let facts: ProPersonalDetails.Facts
-    /// Today's price while `ProPriceNote` is due, so the card can say Pro's price goes up.
-    var notePrice: String? = nil
-    /// The card is only the price note: the invitation itself is not due or was answered.
-    var noteAlone = false
+    /// What `ProNotice` has to say now, which the card then says in place of the invitation.
+    var notice: ProNotice? = nil
+    /// The price the notice names, once the store has answered.
+    var noticePrice: String? = nil
 
     static func == (lhs: ProInvitationCard, rhs: ProInvitationCard) -> Bool { true }
     func hash(into hasher: inout Hasher) {}
@@ -556,16 +557,17 @@ final class ProInvitationCell: ContentCardCell {
     }
 
     func configure(_ card: ProInvitationCard) {
-        if card.noteAlone, let price = card.notePrice {
-            titleLabel.text = ProPriceNote.title
-            bodyLabel.text = ProPriceNote.body(price: price)
-            acceptButton.setTitle(ProInvitation.primaryAction(.pro, price: price))
+        if let notice = card.notice {
+            titleLabel.text = notice.title
+            bodyLabel.text = notice.body(price: card.noticePrice)
+            acceptButton.setTitle(notice.primaryAction)
+            notNowButton.configuration?.title = notice.secondaryAction
             return
         }
         titleLabel.text = ProInvitation.title(card.facts)
-        let body = ProInvitation.body(card.gift)
-        bodyLabel.text = card.notePrice.map { body + "\n\n" + ProPriceNote.purchaseLine(price: $0) } ?? body
-        acceptButton.setTitle(ProInvitation.primaryAction(card.gift, price: card.price))
+        bodyLabel.text = ProInvitation.body(card.gift)
+        acceptButton.setTitle(ProInvitation.primaryAction(card.gift))
+        notNowButton.configuration?.title = ProInvitation.secondaryAction
     }
 }
 

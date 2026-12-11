@@ -75,6 +75,7 @@ extension TranscriptViewController {
         agentStreamTask = nil
         agentStreamSessionID = nil
         wasRunningForHaptics = false
+        turnClock = TurnClock()
         hapticPermissionID = nil
         hapticQuestionID = nil
         updateStatus()

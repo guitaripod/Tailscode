@@ -11,6 +11,7 @@ extension ProPersonalDetails.Facts {
         return ProPersonalDetails.Facts(
             turns: ReviewPromptPolicy.successCount,
             connected: saved.filter { !directory.isResting($0.id) }.map(\.name),
-            resting: saved.filter { directory.isResting($0.id) }.map(\.name))
+            resting: saved.filter { directory.isResting($0.id) }.map(\.name),
+            agentSeconds: ProLedger.agentSeconds, decisions: ProLedger.decisions)
     }
 }

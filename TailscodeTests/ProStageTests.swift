@@ -103,7 +103,7 @@ struct ProStageTests {
     }
 
     @Test func everyPerkTheSheetListsHasACardNamedAfterIt() {
-        let perks = ProPersonalDetails.perks(ProPersonalDetails.Facts(), liveActivities: true, steering: true)
+        let perks = ProPersonalDetails.perks(ProPersonalDetails.Facts(), liveActivities: true)
         #expect(perks.map { ProStage.Benefit(perkSymbol: $0.symbol) } == [.steering, .servers, .activities, .devices, .delegate])
         #expect(ProStage.Benefit(perkSymbol: "sparkles") == nil)
         #expect(Set(ProStage.Benefit.allCases.map(\.rawValue)).count == ProStage.Benefit.allCases.count)
@@ -148,13 +148,6 @@ struct ProStageTests {
         #expect(try pixel(of: lockScreen, x: 4, fromTop: 596)[0] < 0x2C)
         let deep = ProTourCards.deepened(light)
         #expect(deep.red < light.surface.red && deep.red > 0.9)
-    }
-
-    @Test func thePurchaseButtonNamesTheStoresPriceOnceItIsKnown() {
-        let priced = ProUpgradeViewController.purchaseTitle(price: "19,99 €")
-        #expect(priced.contains("19,99 €"))
-        #expect(priced != ProUpgradeViewController.purchaseTitle(price: nil))
-        #expect(!ProUpgradeViewController.purchaseTitle(price: nil).isEmpty)
     }
 
     @Test func theCaptionNamesTheCardInFrontAndTheOneAfterIt() {

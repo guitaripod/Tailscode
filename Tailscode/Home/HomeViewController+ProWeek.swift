@@ -4,8 +4,8 @@ import TailscodeCore
 import UIKit
 
 extension HomeViewController {
-    /// The one note after the Pro week, shown when Home is in front with nothing over it: which server stays connected and
-    /// which rest, with the way to Pro and to choosing the server that stays.
+    /// The one note after the Pro week, shown when Home is in front with nothing over it: that watching stays and steering
+    /// is Pro again, which server stays connected and which rest, with the way to Pro and to choosing the server that stays.
     func presentProWeekEndIfDue() {
         guard ProAccess.shared.isProWeekEndNoticeDue, view.window != nil,
             (navigationController ?? self).presentedViewController == nil
@@ -16,9 +16,7 @@ extension HomeViewController {
         ProAccess.shared.markProWeekEndNoticeShown()
         let alert = UIAlertController(
             title: ProWeek.endedTitle,
-            message: ProAccess.shared.steeringIsPro
-                ? ProSteering.weekEndedBody(kept: kept.map(\.name), resting: resting.map(\.name))
-                : ProWeek.endedBody(kept: kept.map(\.name), resting: resting.map(\.name)),
+            message: ProWeek.endedBody(kept: kept.map(\.name), resting: resting.map(\.name)),
             preferredStyle: .alert)
         let pro = UIAlertAction(title: String(localized: "Get Tailscode Pro"), style: .default) { [weak self] _ in
             guard let self else { return }

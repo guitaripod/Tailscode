@@ -1,78 +1,114 @@
 import Foundation
 
-/// A week of every Pro feature, once per device, that a person starts themselves at the gate they just met: the second
-/// server, Delegate, the Pro sheet. Nothing is charged and nothing renews. What it lends is honest about coming back: a
-/// server added during the week rests once it is over (still saved, never deleted) until Pro is bought, and the person
-/// chooses which server stays connected. Servers configured before the week are never taken away.
+/// Seven days of every Pro feature, once per device, and only the days the copy is put to use are spent: a day counts when
+/// the person steers an agent or opens the app with a server the week lent, so a quiet stretch costs nothing. It starts
+/// at the gate the person just met (their first steer, the second server, Delegate, the Pro sheet). Nothing is charged
+/// and nothing renews. What it lends is honest about coming back: steering is part of Pro again afterwards while watching
+/// stays, and a server added during the week rests once it is over (still saved, never deleted) until Pro is bought, the
+/// person choosing which server stays connected. Servers configured before the week are never taken away.
 ///
-/// The calendar is derived from the start date alone, so a relaunch, a reinstall or a clock change all agree.
+/// The week is the days it has spent, so a relaunch and a reinstall agree, and a clock wound back reads as the latest
+/// day spent instead of a new one.
 public enum ProWeek {
-    public static let length: TimeInterval = 7 * 86_400
+    public static let days = 7
+
+    /// What a device remembers of its week: the days spent, as `day(of:timeZone:)` numbers them, and whether it is over.
+    public struct Record: Equatable, Sendable, Codable {
+        public var spent: [Int]
+        public var isOver: Bool
+
+        public init(spent: [Int] = [], isOver: Bool = false) {
+            self.spent = spent
+            self.isOver = isOver
+        }
+    }
 
     public enum Phase: Equatable, Sendable {
         case notStarted
-        case active(endsAt: Date)
-        case ended(at: Date)
+        /// `used` days are spent, today among them once it counts. `endsAt` is set on the last day alone: its midnight.
+        case active(used: Int, endsAt: Date?)
+        case ended
 
         public var isActive: Bool {
             if case .active = self { return true }
             return false
         }
 
-        public var hasEnded: Bool {
-            if case .ended = self { return true }
-            return false
-        }
+        public var hasEnded: Bool { self == .ended }
     }
 
-    /// A clock wound back before the start reads as the week's first moment, never as a week that has not begun.
-    public static func phase(start: Date?, now: Date) -> Phase {
-        guard let start else { return .notStarted }
-        let end = start.addingTimeInterval(length)
-        return max(0, now.timeIntervalSince(start)) < length ? .active(endsAt: end) : .ended(at: end)
+    /// The day `date` falls on where the person is, numbered so that the next day is one more.
+    public static func day(of date: Date, timeZone: TimeZone = .current) -> Int {
+        Int(((date.timeIntervalSince1970 + Double(timeZone.secondsFromGMT(for: date))) / 86_400).rounded(.down))
     }
 
-    /// Whole days left until `end`, counting a part day as a day, so the last day reads as the last day and never as zero.
-    public static func daysLeft(until end: Date, now: Date) -> Int {
-        max(1, Int((end.timeIntervalSince(now) / 86_400).rounded(.up)))
+    /// The week runs while a day is left to spend, and through the whole of the seventh day once that is spent.
+    public static func phase(_ record: Record, now: Date, timeZone: TimeZone = .current) -> Phase {
+        guard let latest = record.spent.max() else { return .notStarted }
+        guard !record.isOver else { return .ended }
+        let used = record.spent.count
+        guard used >= days else { return .active(used: used, endsAt: nil) }
+        guard day(of: now, timeZone: timeZone) <= latest else { return .ended }
+        let zoned = calendar(timeZone)
+        let midnight = zoned.date(byAdding: .day, value: 1, to: zoned.startOfDay(for: now)) ?? now.addingTimeInterval(86_400)
+        return .active(used: used, endsAt: midnight)
     }
 
-    /// "Pro week · 5 days left", or "Pro week · last day" on the last one, which keeps every catalog line free of plurals.
-    public static func daysLeftText(until end: Date, now: Date = Date()) -> String {
-        let days = daysLeft(until: end, now: now)
-        return days == 1 ? Localized.text("Pro week · last day") : Localized.text("Pro week · %lld days left", days)
+    /// The record after the copy was put to use at `now`: today joins the days spent unless it is one already, and a
+    /// week whose days are gone is closed for good, so nothing reopens it.
+    public static func spending(_ record: Record, now: Date, timeZone: TimeZone = .current) -> Record {
+        var next = closing(record, now: now, timeZone: timeZone)
+        guard !next.isOver else { return next }
+        let today = max(day(of: now, timeZone: timeZone), next.spent.max() ?? .min)
+        if !next.spent.contains(today), next.spent.count < days { next.spent.append(today) }
+        return next
     }
 
-    /// "Saturday, November 9" in the person's language and calendar.
-    public static func endDateText(_ end: Date) -> String {
-        end.formatted(.dateTime.weekday(.wide).month(.wide).day())
+    /// The record with a week that has run out marked as over.
+    public static func closing(_ record: Record, now: Date, timeZone: TimeZone = .current) -> Record {
+        guard !record.isOver, phase(record, now: now, timeZone: timeZone) == .ended else { return record }
+        return Record(spent: record.spent, isOver: true)
+    }
+
+    /// "Pro week · 3 of 7 days used", or "Pro week · last day" on the seventh, which keeps every catalog line free of
+    /// plurals.
+    public static func progressText(used: Int) -> String {
+        used >= days
+            ? Localized.text("Pro week · last day") : Localized.text("Pro week · %1$lld of %2$lld days used", used, days)
     }
 
     public static var offerTitle: String { Localized.text("Try every Pro feature free for a week") }
 
-    /// What the week is, said before it starts: what it opens, that it costs nothing, and what happens after.
+    /// What the week is, said before it starts: what it opens, how its days are counted, that it costs nothing, and what
+    /// stays afterwards.
     public static var offerBody: String {
         Localized.text(
-            "Unlimited servers, Delegate and every Live Activity, for seven days. Nothing is charged and nothing renews. Afterwards, servers you added rest until you get Pro; nothing is deleted.")
+            "Sending, approving and answering, unlimited servers, Delegate and every Live Activity, for seven days. Only the days you use Tailscode count. Nothing is charged and nothing renews. Afterwards you keep watching every session.")
     }
 
     public static var startTitle: String { Localized.text("Start My Free Pro Week") }
 
     /// The line the Pro sheet leads with while the week runs.
-    public static func runningLine(endsAt: Date) -> String {
-        Localized.text("Your Pro week runs until %@. Get Pro to keep every server connected after that.", endDateText(endsAt))
+    public static func runningLine(used: Int) -> String {
+        used >= days
+            ? Localized.text(
+                "Today is the last day of your Pro week. Get Pro to keep sending, approving and answering after it.")
+            : Localized.text(
+                "%1$lld of the %2$lld days of your Pro week are used. Get Pro to keep sending, approving and answering after it.",
+                used, days)
     }
 
     public static var endedTitle: String { Localized.text("Your Pro week has ended") }
 
-    /// The one note after the week: which server stays connected and which rest, or, with nothing resting, what went back.
+    /// The one note after the week: what the copy keeps and what is Pro again, then which servers rest, if any do.
     public static func endedBody(kept: [String], resting: [String]) -> String {
-        guard !resting.isEmpty else {
-            return Localized.text("Delegate and more than one Live Activity at a time are part of Tailscode Pro again.")
-        }
-        return Localized.text(
-            "Connected: %1$@. Resting until you get Pro: %2$@. Nothing is deleted, and you can choose which server stays connected.",
-            kept.formatted(.list(type: .and)), resting.formatted(.list(type: .and)))
+        let line = Localized.text(
+            "You keep watching every session. Sending, approving and answering are part of Tailscode Pro again.")
+        guard !resting.isEmpty else { return line }
+        return line + "\n\n"
+            + Localized.text(
+                "Connected: %1$@. Resting until you get Pro: %2$@. Nothing is deleted, and you can choose which server stays connected.",
+                kept.formatted(.list(type: .and)), resting.formatted(.list(type: .and)))
     }
 
     public static var restingTitle: String { Localized.text("Resting") }
@@ -87,10 +123,17 @@ public enum ProWeek {
     }
 
     public static var chooseServerTitle: String { Localized.text("Choose Server") }
+
+    private static func calendar(_ timeZone: TimeZone) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar
+    }
 }
 
-/// Which saved servers stay connected and which rest. Nothing rests unless the week lent it: Pro, a week still running, a
-/// week never started, or a week in which no server was added all leave every server connected. After the week the free
+/// Which saved servers stay connected and which rest. Nothing rests unless a week lent it: Pro, a week still running, or
+/// no server ever added during one all leave every server connected. A server an earlier week lent rests whenever no
+/// week runs, so a copy that has its week again wakes it for those days and no longer. After the week the free
 /// copy keeps as many servers as it had when the week began (at least `ProOffer.freeServerLimit`), chosen in this order:
 /// the person's own picks, most recent first, then the servers that were already there, then the ones the week added, each
 /// in the order they were saved. Deleting a connected server therefore wakes the next one rather than leaving none.
@@ -98,7 +141,7 @@ public enum ServerAllowance {
     public static func resting(
         saved: [String], lent: Set<String>, picks: [String], keeps: Int, isPro: Bool, phase: ProWeek.Phase
     ) -> Set<String> {
-        guard !isPro, phase.hasEnded, saved.contains(where: lent.contains) else { return [] }
+        guard !isPro, !phase.isActive, saved.contains(where: lent.contains) else { return [] }
         let budget = max(ProOffer.freeServerLimit, keeps)
         let order = picks.filter(saved.contains)
             + saved.filter { !lent.contains($0) }

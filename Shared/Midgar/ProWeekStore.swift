@@ -1,19 +1,20 @@
 import Foundation
 import MidgarCore
 import Security
+import TailscodeCore
 
-/// Where the Pro week is remembered on this device: its start, the servers it lent, the servers the person chose to keep
-/// connected, how many servers the free copy keeps afterwards, and whether the end note was shown. The start is also kept
-/// in the keychain, because a reinstall would otherwise hand out another week; the item is never synchronizable, so a week
-/// belongs to one device. Tests get a store that leaves the keychain alone.
+/// Where the Pro week is remembered on this device: the days it has spent, the servers it lent, the servers the person
+/// chose to keep connected, how many servers the free copy keeps afterwards, and whether the end note was shown. The days
+/// are also kept in the keychain, because a reinstall would otherwise hand out another week; the item is never
+/// synchronizable, so a week belongs to one device. Tests get a store that leaves the keychain alone.
 struct ProWeekStore {
-    private static let startKey = "tailscode.proWeek.start"
+    private static let recordKey = "tailscode.proWeek.days"
     private static let lentKey = "tailscode.proWeek.lent"
     private static let picksKey = "tailscode.proWeek.picks"
     private static let keepsKey = "tailscode.proWeek.keeps"
-    private static let endNoticeKey = "tailscode.proWeek.endNoticeShown"
+    private static let endNoticeKey = "tailscode.proWeek.daysEndNoticeShown"
     private static let keychainService = "com.guitaripod.tailscode.proweek"
-    private static let keychainAccount = "start"
+    private static let keychainAccount = "days"
 
     let defaults: UserDefaults
     let usesKeychain: Bool
@@ -22,15 +23,18 @@ struct ProWeekStore {
         ProWeekStore(defaults: defaults, usesKeychain: true)
     }
 
-    var start: Date? {
-        let stored = usesKeychain ? Self.keychainStart() : nil
-        guard let seconds = stored ?? (defaults.object(forKey: Self.startKey) as? Double) else { return nil }
-        return Date(timeIntervalSince1970: seconds)
+    /// The week as remembered. Where the keychain and the defaults disagree, as after a reinstall, the one further
+    /// along stands.
+    var record: ProWeek.Record {
+        let local = defaults.data(forKey: Self.recordKey).flatMap(Self.decode)
+        let kept = usesKeychain ? Self.keychainData().flatMap(Self.decode) : nil
+        return [local, kept].compactMap { $0 }.max { Self.progress($0) < Self.progress($1) } ?? ProWeek.Record()
     }
 
-    func saveStart(_ date: Date) {
-        defaults.set(date.timeIntervalSince1970, forKey: Self.startKey)
-        if usesKeychain { Self.writeKeychainStart(date.timeIntervalSince1970) }
+    func save(_ record: ProWeek.Record) {
+        guard let data = try? JSONEncoder().encode(record) else { return }
+        defaults.set(data, forKey: Self.recordKey)
+        if usesKeychain { Self.writeKeychain(data) }
     }
 
     var lent: Set<String> {
@@ -56,12 +60,21 @@ struct ProWeekStore {
     #if DEBUG
         /// Forgets the week and everything it lent, keychain item included, for debug launches that restage it.
         func reset() {
-            for key in [Self.startKey, Self.lentKey, Self.picksKey, Self.keepsKey, Self.endNoticeKey] {
+            for key in [Self.recordKey, Self.lentKey, Self.picksKey, Self.keepsKey, Self.endNoticeKey] {
                 defaults.removeObject(forKey: key)
             }
             if usesKeychain { SecItemDelete(Self.baseQuery as CFDictionary) }
         }
     #endif
+
+    private static func decode(_ data: Data) -> ProWeek.Record? {
+        try? JSONDecoder().decode(ProWeek.Record.self, from: data)
+    }
+
+    /// How far along a record is: over beats running, then the days spent.
+    private static func progress(_ record: ProWeek.Record) -> Int {
+        (record.isOver ? ProWeek.days + 1 : 0) + record.spent.count
+    }
 
     private static var baseQuery: [String: Any] {
         [
@@ -72,26 +85,26 @@ struct ProWeekStore {
         ]
     }
 
-    private static func keychainStart() -> Double? {
+    private static func keychainData() -> Data? {
         var query = baseQuery
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-            let data = result as? Data,
-            let text = String(data: data, encoding: .utf8)
-        else { return nil }
-        return Double(text)
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess else { return nil }
+        return result as? Data
     }
 
-    /// Adds the item once; a start already stored is never moved.
-    private static func writeKeychainStart(_ seconds: Double) {
-        var query = baseQuery
-        query[kSecValueData as String] = Data(String(seconds).utf8)
-        query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        let status = SecItemAdd(query as CFDictionary, nil)
-        if status != errSecSuccess && status != errSecDuplicateItem {
-            MidgarLog.notice("Pro week start not written to the keychain: \(status)", category: .commerce)
+    /// Adds the item, or replaces the days of one already there.
+    private static func writeKeychain(_ data: Data) {
+        var item = baseQuery
+        item[kSecValueData as String] = data
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        var status = SecItemAdd(item as CFDictionary, nil)
+        if status == errSecDuplicateItem {
+            status = SecItemUpdate(baseQuery as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        }
+        if status != errSecSuccess {
+            MidgarLog.notice("Pro week not written to the keychain: \(status)", category: .commerce)
         }
     }
 }

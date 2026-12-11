@@ -43,7 +43,7 @@ struct StoreHarness {
             configuration: TailscodeMidgar.storeConfiguration(directory: directory),
             identity: StubIdentity(),
             http: LedgerStub.client())
-        access = ProAccess(store: store, sellsPro: true, defaults: defaults)
+        access = ProAccess(store: store, sellsPro: true, defaults: defaults, storeStanding: ProAccess.storeKitStanding)
     }
 
     /// A second launch of the app over the same StoreKit session: a new store and a new model with nothing

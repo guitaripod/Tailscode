@@ -301,6 +301,7 @@ enum ParityManifest {
         case .proInvitation: return .implemented("ProInvitationCell")
         case .proWeek: return .implemented("presentRestingChoices")
         case .proSteering: return .implemented("SteerGate")
+        case .proPlans: return .implemented("ProPlanButtons")
         case .reviewPrompt: return .implemented("ReviewPromptCoordinator")
         case .rateAndShare: return .implemented("AppStoreLinks")
         case .phoneHandoff: return .notApplicable("this is the phone app: it has no phone app to hand over")

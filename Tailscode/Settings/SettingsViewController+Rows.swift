@@ -552,14 +552,13 @@ extension SettingsViewController {
             content = quiet(.subtitleCell())
             content.text = "Tailscode Pro"
             if ProAccess.shared.isPro {
-                content.secondaryText = ProOffer.ownedDetail
+                content.secondaryText = ProPlans.rowDetail(ProAccess.shared.standing) ?? ProOffer.ownedDetail
                 content.image = tile(SettingsTile("checkmark.seal.fill", .purple))
-            } else if let endsAt = ProAccess.shared.proWeekEndsAt {
-                content.secondaryText = ProWeek.daysLeftText(until: endsAt)
+            } else if let used = ProAccess.shared.proWeekDaysUsed {
+                content.secondaryText = ProWeek.progressText(used: used)
                 content.image = tile(SettingsTile("sparkles", .purple))
             } else {
-                content.secondaryText = String(
-                    localized: "Unlimited servers, concurrent Live Activities, Delegate")
+                content.secondaryText = ProOffer.summary
                 content.image = tile(SettingsTile("sparkles", .purple))
             }
             cell.accessories = [.disclosureIndicator()]

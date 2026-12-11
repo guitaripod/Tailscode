@@ -445,6 +445,7 @@ extension ChatViewModel {
         Task {
             do {
                 try await conversation.respond(to: permission, decision: decision)
+                ProLedger.recordDecision()
             } catch {
                 onError?(Self.readable(error))
             }
@@ -469,12 +470,14 @@ extension ChatViewModel {
             let text = question.answerMessage(answers)
             guard !text.isEmpty else { return }
             send(text, model: selectedModel, effort: currentEffort)
+            ProLedger.recordDecision()
             Task { await conversation.markAnswered(question) }
             return
         }
         Task {
             do {
                 try await conversation.answer(question, answers: answers)
+                ProLedger.recordDecision()
             } catch {
                 onQuestionFailed?(question.id)
                 onError?(Self.readable(error))

@@ -2,16 +2,17 @@ import Foundation
 
 /// What Pro is, in one place, so the phone and the Mac sell the same thing.
 ///
-/// Tailscode is GPL-3.0 and every screen is in the free app, so Pro is not a wall around the product. It is what a
-/// person gets once one machine is no longer enough: every machine on their tailnet in one session list, a Live
-/// Activity for every running session, Delegate, on iPhone and Mac for one purchase, and for a copy downloaded from
-/// 2.0 on, steering its agents at all (`ProSteering`, D48). That decides the shape of it: honest gates that name what
-/// they hold, every word about what the buyer gets and none about what the app needs, and no countdown and no screen
-/// that nags on launch.
+/// Tailscode is GPL-3.0 and every screen is in the free app, so the free copy is a live mirror: it watches every
+/// session, and what Pro adds is acting on them. Pro is steering (`ProSteering`, D48, D58), every machine on the tailnet
+/// in one session list, a Live Activity for every running session and Delegate, on iPhone and Mac. How it is paid for is
+/// `ProPlans`. That decides the shape of it: honest gates that name what they hold, every word about what the buyer gets
+/// and none about what the app needs, and no countdown and no screen that nags on launch.
 ///
 /// The store record is shared with iOS, so the product identifiers are the same on both and one
 /// purchase covers both. That is worth saying out loud rather than leaving somebody to discover it.
 public enum ProOffer: Sendable {
+    /// The one-time unlock sold before 2.0. Whoever bought it owns Pro for good, and a copy from before 2.0 is still
+    /// offered it for a while (`ProPlans.earlyOfferEnds`).
     public static let productID = "com.guitaripod.tailscode.pro"
 
     /// The tips an earlier version sold. Nothing offers them any more, because a tip gave the buyer nothing; the
@@ -38,7 +39,7 @@ public enum ProOffer: Sendable {
     /// What the buyer gets and keeps, said under the headline.
     public static var pitch: String {
         Localized.text(
-            "Pay once and Pro is yours on iPhone and Mac. No subscription, no ads, no tracking, and no server between you and your agents.")
+            "Pay by the year and after the third payment Pro is yours for good, or pay once. No ads, no tracking, and no server between you and your agents.")
     }
 
     public struct Perk: Sendable, Equatable {
@@ -54,11 +55,9 @@ public enum ProOffer: Sendable {
     /// reorder that moves it, so finding the perk by its mark never depends on a copy of it.
     public static let activitySymbol = "bolt.badge.clock"
 
-    /// What Pro gives, in the order the sheet lists it, Delegate last.
-    /// - Parameters:
-    ///   - liveActivities: whether this client has Live Activities to offer, which only the phone does.
-    ///   - steering: whether this copy's steering is part of Pro (`ProSteering`), which then leads the list.
-    public static func perks(liveActivities: Bool = false, steering: Bool = false) -> [Perk] {
+    /// What Pro gives, in the order the sheet lists it: steering first, Delegate last.
+    /// - Parameter liveActivities: whether this client has Live Activities to offer, which only the phone does.
+    public static func perks(liveActivities: Bool = false) -> [Perk] {
         let servers = Perk(
             symbol: "server.rack",
             text: Localized.text(
@@ -69,9 +68,11 @@ public enum ProOffer: Sendable {
         let devices = Perk(
             symbol: "macbook.and.iphone",
             text: Localized.text("One purchase covers iPhone and Mac, on the same Apple Account"))
-        return (steering ? [ProSteering.perk] : []) + [servers] + (liveActivities ? [activities] : [])
-            + [devices, DelegateProGate.perk]
+        return [ProSteering.perk, servers] + (liveActivities ? [activities] : []) + [devices, DelegateProGate.perk]
     }
+
+    /// What Pro is in a few words, under its name on a settings row.
+    public static var summary: String { Localized.text("Send, approve and answer, unlimited servers, Delegate") }
 
     /// What the app says at the gate. It names the limit and what lifting it costs, and it never
     /// pretends the refusal came from anywhere but a price.

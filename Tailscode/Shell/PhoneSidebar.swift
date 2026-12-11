@@ -182,7 +182,7 @@ final class PhoneSidebar: NSObject {
     /// The machine new chats go to, over the plan, or over its address while this copy has no plan to name.
     private static func header(_ facts: Facts) -> MidgarSidebarHeader {
         let access = ProAccess.shared
-        let plan: String? = access.isPro ? ProOffer.title : access.proWeekEndsAt.map { ProWeek.runningLine(endsAt: $0) }
+        let plan: String? = access.isPro ? ProOffer.title : access.proWeekDaysUsed.map(ProWeek.progressText(used:))
         return MidgarSidebarHeader(
             name: facts.machine ?? "Tailscode", subtitle: plan ?? facts.address ?? "", spokenLabel: String(localized: "Settings"))
     }
@@ -232,7 +232,7 @@ extension PhoneSidebar: MidgarSidebarDelegate {
         if id == Identifier.lead, let latest = home.viewModel.entries.first {
             _ = home.openChat(for: latest)
         } else if id == Identifier.offer {
-            home.acceptProInvitation(noteAlone: false, placement: .sidebar)
+            home.acceptProInvitation(placement: .sidebar)
         } else if let item = outline[id] {
             home.open(item)
         }

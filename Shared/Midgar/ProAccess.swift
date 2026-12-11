@@ -13,17 +13,20 @@ import TailscodeCore
 
 /// Whether Pro is held, and the one way the iPhone app and the Mac app buy and restore it.
 ///
-/// The app is open source and every screen is in the free copy, so Pro is what a person gets past one machine, and for
-/// a copy downloaded from 2.0 on, steering its agents past its Pro week (`ProSteering`); every check here is an honest
-/// gate. The purchase engine is `MidgarStore`: it listens to `Transaction.updates`, finishes what it grants,
-/// carries the Midgar ID as the `appAccountToken` and reports every purchase to the Midgar ledger. This
-/// model reads `store.isEntitled(to: "pro")` and keeps three things the engine does not:
+/// The app is open source and every screen is in the free copy, which watches; Pro is steering its agents past the Pro
+/// week (`ProSteering`) and everything past one machine, and every check here is an honest gate. The purchase engine is
+/// `MidgarStore`: it listens to `Transaction.updates`, finishes what it grants, carries the Midgar ID as the
+/// `appAccountToken` and reports every purchase to the Midgar ledger. This model reads `store.isEntitled(to: "pro")` and
+/// keeps what the engine does not:
 ///
 /// - A cached flag, so a launch without a network still opens as Pro until the engine has answered.
 /// - A copy that sells nothing, the direct Mac build, which is unlocked rather than pretending to sell.
 /// - A developer unlock for debug builds on the phone, switched off by `--simulate-free`.
 /// - The Pro week (`ProWeek`): every gate reads `hasProAccess`, which it opens; only the purchase screens read `isPro`.
-/// - Which side of the steering gate this copy was downloaded on (`ProSteering`, D48), read once from `AppTransaction`.
+/// - How Pro is paid for here (`ProPlans.Standing`), read from StoreKit's own history without finishing anything: a copy
+///   whose three yearly payments stand holds Pro whether or not the subscription goes on.
+/// - Whether this copy was first downloaded before 2.0, read once from `AppTransaction`, which is what its early price
+///   hangs on.
 @MainActor
 @Observable
 final class ProAccess {
@@ -35,12 +38,17 @@ final class ProAccess {
         case restored, nothingFound, cancelled
     }
 
-    static let shared = ProAccess(
-        store: TailscodeMidgar.shared.store,
-        sellsPro: TailscodeMidgar.sellsPro,
-        debugUnlock: debugUnlockByDefault,
-        week: .live(),
-        appTransaction: liveAppTransaction)
+    static let shared: ProAccess = {
+        let access = ProAccess(
+            store: TailscodeMidgar.shared.store,
+            sellsPro: TailscodeMidgar.sellsPro,
+            debugUnlock: debugUnlockByDefault,
+            week: .live(),
+            appTransaction: liveAppTransaction,
+            storeStanding: storeKitStanding)
+        access.remindsOfCharges = true
+        return access
+    }()
 
     /// The first download as StoreKit verified it: the version it was, and whether a Mac made it, where StoreKit says.
     struct FirstDownload: Sendable, Equatable {
@@ -48,10 +56,23 @@ final class ProAccess {
         let originalPlatformIsMac: Bool?
     }
 
+    /// The plans as the store prices them for this storefront. A plan the store did not answer for is nil, and the early
+    /// price is there only while it stands for this copy.
+    struct Plans: Sendable, Equatable {
+        var yearly: StoreProduct?
+        var once: StoreProduct?
+        var early: StoreProduct?
+        var earlyEnds: Date?
+
+        var isEmpty: Bool { yearly == nil && once == nil && early == nil }
+    }
+
     static let didChange = Notification.Name("ProAccess.didChange")
 
     private static let cacheKey = "tailscode.isPro"
-    private static let steeringKey = "tailscode.steering.gate"
+    private static let firstDownloadKey = "tailscode.steering.gate"
+    private static let standingKey = "tailscode.plans.standing"
+    private static let firstRanKey = "tailscode.plans.firstRan"
 
     /// Whether this copy can sell anything. Every surface that would offer a purchase reads this rather
     /// than the compile flag.
@@ -62,8 +83,11 @@ final class ProAccess {
     /// The Pro week as of the last check. `didChange` is posted when it begins and when it ends.
     private(set) var proWeekPhase: ProWeek.Phase
 
-    /// Whether this copy was first downloaded before the steering gate; nil until StoreKit has answered once.
-    private(set) var startedBeforeSteeringGate: Bool?
+    /// Whether this copy was first downloaded before 2.0; nil until StoreKit has answered once.
+    private(set) var startedBeforeGate: Bool?
+
+    /// How Pro is paid for on this Apple Account, as of the last read of the store.
+    private(set) var standing: ProPlans.Standing
 
     @ObservationIgnored private let store: MidgarStore?
     @ObservationIgnored private let defaults: UserDefaults
@@ -73,12 +97,28 @@ final class ProAccess {
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private var weekTimer: Task<Void, Never>?
     @ObservationIgnored private let appTransaction: (@Sendable () async -> FirstDownload?)?
+    @ObservationIgnored private let storeStanding: (@Sendable () async -> ProPlans.Standing)?
+    @ObservationIgnored private var weekRecord: ProWeek.Record
+    @ObservationIgnored private var standingIsStaged = false
+    /// Whether a change of standing sets the reminder of the next charge (`ProChargeReminder`), which only the app's own
+    /// instance does.
+    @ObservationIgnored var remindsOfCharges = false
 
     /// Debug builds on the phone are Pro by default so the developer's own device is never gated; pass
     /// `--simulate-free` to exercise the paywall and gates.
     static var debugUnlockByDefault: Bool {
         #if DEBUG && os(iOS)
-            return !CommandLine.arguments.contains("--simulate-free")
+            return !simulatesFree
+        #else
+            return false
+        #endif
+    }
+
+    /// Whether a debug launch asked to be a copy without Pro, `--simulate-free`: the phone's developer unlock is off
+    /// and what an earlier launch cached is not believed, so a Mac whose settings remember Pro shows the plans too.
+    static var simulatesFree: Bool {
+        #if DEBUG
+            return CommandLine.arguments.contains("--simulate-free")
         #else
             return false
         #endif
@@ -88,11 +128,13 @@ final class ProAccess {
     ///   - week: Where the Pro week is remembered. Only the shared instance passes the live store, keychain included;
     ///     every other instance, as in tests, keeps the week in `defaults` alone.
     ///   - now: The clock, injectable for tests.
-    ///   - appTransaction: Reads the first download from StoreKit; nil, as in tests, leaves the steering gate undecided.
+    ///   - appTransaction: Reads the first download from StoreKit; nil, as in tests, leaves it unknown.
+    ///   - storeStanding: Reads how Pro is paid for from StoreKit; nil, as in tests, leaves the standing as cached.
     init(
         store: MidgarStore?, sellsPro: Bool, defaults: UserDefaults = .standard,
         debugUnlock: Bool = false, week: ProWeekStore? = nil, now: @escaping () -> Date = Date.init,
-        appTransaction: (@Sendable () async -> FirstDownload?)? = nil
+        appTransaction: (@Sendable () async -> FirstDownload?)? = nil,
+        storeStanding: (@Sendable () async -> ProPlans.Standing)? = nil
     ) {
         self.store = store
         self.sellsPro = sellsPro
@@ -101,9 +143,17 @@ final class ProAccess {
         self.week = week ?? ProWeekStore(defaults: defaults, usesKeychain: false)
         self.now = now
         self.appTransaction = appTransaction
-        isPro = debugUnlock || !sellsPro || defaults.bool(forKey: Self.cacheKey)
-        proWeekPhase = ProWeek.phase(start: self.week.start, now: now())
-        startedBeforeSteeringGate = defaults.string(forKey: Self.steeringKey).map { $0 != "gated" }
+        self.storeStanding = storeStanding
+        isPro = debugUnlock || !sellsPro || (!Self.simulatesFree && defaults.bool(forKey: Self.cacheKey))
+        weekRecord = self.week.record
+        proWeekPhase = ProWeek.phase(weekRecord, now: now())
+        startedBeforeGate = defaults.string(forKey: Self.firstDownloadKey).map { $0 != "gated" }
+        standing =
+            defaults.data(forKey: Self.standingKey).flatMap { try? JSONDecoder().decode(ProPlans.Standing.self, from: $0) }
+            ?? ProPlans.Standing()
+        if sellsPro, defaults.object(forKey: Self.firstRanKey) == nil {
+            defaults.set(now().timeIntervalSince1970, forKey: Self.firstRanKey)
+        }
     }
 
     /// Pro is held or the Pro week runs. Every gate reads this.
@@ -112,17 +162,26 @@ final class ProAccess {
     /// Whether this copy may send, approve, answer and start chats (`ProSteering`). The demo world is the platform gate's to
     /// add.
     var canSteer: Bool {
-        ProSteering.allows(
-            hasProAccess: hasProAccess, sellsPro: sellsPro, demo: false, startedBeforeGate: startedBeforeSteeringGate)
+        ProSteering.allows(hasProAccess: hasProAccess, sellsPro: sellsPro, demo: false)
     }
 
-    /// Whether steering is part of Pro for this copy, so the Pro sheet and the week speak of it.
-    var steeringIsPro: Bool { sellsPro && startedBeforeSteeringGate == false }
+    /// How many days of the Pro week are used, while it runs for a copy that has not bought Pro.
+    var proWeekDaysUsed: Int? {
+        guard !isPro, case .active(let used, _) = proWeekPhase else { return nil }
+        return used
+    }
 
-    /// When the Pro week ends, while it runs for a copy that has not bought Pro.
-    var proWeekEndsAt: Date? {
-        guard !isPro, case .active(let endsAt) = proWeekPhase else { return nil }
-        return endsAt
+    /// Until when this copy is offered the unlock sold before 2.0 at its own price (`ProPlans.earlyOfferEnds`), while it
+    /// holds no Pro.
+    var earlyOfferEnds: Date? {
+        guard sellsPro, !isPro else { return nil }
+        let firstRan = (defaults.object(forKey: Self.firstRanKey) as? Double).map(Date.init(timeIntervalSince1970:))
+        return ProPlans.earlyOfferEnds(startedBeforeGate: startedBeforeGate, firstRan: firstRan, now: now())
+    }
+
+    /// What Home's card about money has to say now (`ProNotice`), given the turns finished on this device.
+    func notice(turns: Int) -> ProNotice? {
+        ProNotice.due(standing: standing, sellsPro: sellsPro, earlyOfferEnds: earlyOfferEnds, turns: turns, now: now())
     }
 
     /// Whether the Pro sheet may offer the week: a copy that sells Pro, has not bought it and never had a week here.
@@ -135,26 +194,53 @@ final class ProAccess {
         week.endNoticeShown = true
     }
 
-    /// Starts the week for the person who asked for it. `servers` is how many servers are saved now, which is how many the
-    /// free copy keeps connected afterwards. Returns whether it started.
+    /// Starts the week for the person who asked for it, spending today as its first day. `servers` is how many servers
+    /// are saved now, which is how many the free copy keeps connected afterwards; a count an earlier week left stands.
+    /// Returns whether it started.
     @discardableResult
     func startProWeek(servers: Int) -> Bool {
         guard canStartProWeek else { return false }
-        let start = now()
-        week.keeps = max(ProOffer.freeServerLimit, servers)
-        week.saveStart(start)
-        MidgarLog.info("pro week started, ends \(start.addingTimeInterval(ProWeek.length))", category: .commerce)
-        refreshProWeek()
-        return true
+        if week.keeps == 0 { week.keeps = max(ProOffer.freeServerLimit, servers) }
+        spendToday()
+        MidgarLog.info("pro week started", category: .commerce)
+        return proWeekPhase.isActive
     }
 
-    /// Brings the phase up to date, tells the screens when it changed, and wakes again when the week ends, so an app left
-    /// open closes the week on time.
+    /// The copy was put to use while its week runs: a steer, or the app opened with a server the week lent. Today is
+    /// spent, once.
+    func noteProWeekUse() {
+        guard sellsPro, !isPro, proWeekPhase.isActive else { return }
+        spendToday()
+    }
+
+    /// The app came to the front: the week is brought up to date, and a day on which a server it lent is saved counts
+    /// as used.
+    func appBecameActive(savedServers: [String]) {
+        refreshProWeek()
+        if savedServers.contains(where: week.lent.contains) { noteProWeekUse() }
+    }
+
+    private func spendToday() {
+        let next = ProWeek.spending(weekRecord, now: now())
+        guard next != weekRecord else { return }
+        weekRecord = next
+        week.save(next)
+        MidgarLog.info("pro week: \(next.spent.count) of \(ProWeek.days) days spent", category: .commerce)
+        refreshProWeek()
+    }
+
+    /// Brings the phase up to date, closes a week that ran out, tells the screens when it changed, and wakes again at the
+    /// last day's midnight, so an app left open closes the week on time.
     func refreshProWeek() {
         let current = now()
-        let phase = ProWeek.phase(start: week.start, now: current)
+        let closed = ProWeek.closing(weekRecord, now: current)
+        if closed != weekRecord {
+            weekRecord = closed
+            week.save(closed)
+        }
+        let phase = ProWeek.phase(weekRecord, now: current)
         weekTimer?.cancel()
-        if case .active(let endsAt) = phase {
+        if case .active(_, let endsAt?) = phase {
             let delay = max(1, endsAt.timeIntervalSince(current))
             weekTimer = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(delay))
@@ -193,19 +279,40 @@ final class ProAccess {
     }
 
     #if DEBUG
-        /// `TAILSCODE_PRO_WEEK=<days>` starts the week that many days ago with its note unseen and every saved server but the
-        /// first lent by it, so 8 shows the end note and a resting server; `none` forgets the week.
+        /// `TAILSCODE_PRO_WEEK=<days>` stages a week with that many days spent before today, its note unseen and every saved
+        /// server but the first lent by it, so 3 shows it running and 8 shows the end note and a resting server; `over` is
+        /// a week that ended with its note already read, and `none` forgets the week.
         func stageProWeekIfAsked(savedServers: [String]) {
             guard let value = ProcessInfo.processInfo.environment["TAILSCODE_PRO_WEEK"] else { return }
             week.reset()
-            if let days = Double(value) {
-                week.saveStart(now().addingTimeInterval(-days * 86_400))
+            weekRecord = ProWeek.Record()
+            if let days = value == "over" ? ProWeek.days : Int(value) {
+                week.endNoticeShown = value == "over"
+                let today = ProWeek.day(of: now())
+                let spent = min(days, ProWeek.days)
+                weekRecord = ProWeek.Record(spent: Array((today - spent)..<today), isOver: days >= ProWeek.days)
+                week.save(weekRecord)
                 week.keeps = ProOffer.freeServerLimit
                 week.lent = Set(savedServers.dropFirst())
             }
             refreshProWeek()
             NotificationCenter.default.post(name: Self.didChange, object: nil)
             MidgarLog.info("debug: pro week staged \(value)", category: .commerce)
+        }
+
+        /// `TAILSCODE_PRO_STANDING=<payments>,<days until the period ends>,<1 when it renews>` stages a yearly plan, so
+        /// `1,5,1` shows a renewal a week ahead and `3,200,1` a paid-up copy still renewing; Pro follows it. Nothing is
+        /// kept and no reminder is set, so a device in real use is left as it was.
+        private func stageStandingIfAsked() {
+            guard let value = ProcessInfo.processInfo.environment["TAILSCODE_PRO_STANDING"] else { return }
+            let parts = value.split(separator: ",").compactMap { Double($0) }
+            guard parts.count == 3 else { return }
+            standingIsStaged = true
+            standing = ProPlans.Standing(
+                payments: Int(parts[0]), periodEnds: now().addingTimeInterval(parts[1] * 86_400), willRenew: parts[2] == 1)
+            isPro = true
+            NotificationCenter.default.post(name: Self.didChange, object: nil)
+            MidgarLog.info("debug: pro standing staged \(value)", category: .commerce)
         }
     #endif
 
@@ -214,7 +321,10 @@ final class ProAccess {
     /// made on another device all arrive as events.
     func start() {
         refreshProWeek()
-        if sellsPro { Task { await decideSteeringGateIfNeeded() } }
+        #if DEBUG
+            stageStandingIfAsked()
+        #endif
+        if sellsPro { Task { await readFirstDownloadIfNeeded() } }
         guard sellsPro, let store, eventsTask == nil else { return }
         eventsTask = Task { [weak self] in
             let events = await store.events()
@@ -233,12 +343,49 @@ final class ProAccess {
         await adoptEntitlement(of: store)
     }
 
-    /// The unlock as StoreKit prices it for this storefront. An unreachable store answers with nothing rather than
+    /// The plans as StoreKit prices them for this storefront. An unreachable store answers with none rather than
     /// failing.
-    func proProduct() async -> StoreProduct? {
-        guard let store else { return nil }
-        return (try? await store.products())?.first { $0.id == ProOffer.productID }
+    func plans() async -> Plans {
+        let early = earlyOfferEnds
+        #if DEBUG
+            if let staged = ProcessInfo.processInfo.environment["TAILSCODE_DEBUG_PRICE"] {
+                return Self.stagedPlans(staged, earlyEnds: early)
+            }
+        #endif
+        guard let store, let products = try? await store.products() else { return Plans() }
+        return Plans(
+            yearly: products.first { $0.id == ProPlans.yearlyID },
+            once: products.first { $0.id == ProPlans.onceID },
+            early: early == nil ? nil : products.first { $0.id == ProOffer.productID },
+            earlyEnds: early)
     }
+
+    /// One plan's price as the store shows it, for a line that names it.
+    func displayPrice(of productID: String) async -> String? {
+        #if DEBUG
+            if let staged = ProcessInfo.processInfo.environment["TAILSCODE_DEBUG_PRICE"] {
+                let plans = Self.stagedPlans(staged, earlyEnds: .distantFuture)
+                return [plans.yearly, plans.once, plans.early].compactMap { $0 }.first { $0.id == productID }?.displayPrice
+            }
+        #endif
+        guard let store else { return nil }
+        return (try? await store.products())?.first { $0.id == productID }?.displayPrice
+    }
+
+    #if DEBUG
+        /// `TAILSCODE_DEBUG_PRICE=<yearly>,<once>,<early>` stands in for a store that cannot answer, as on a screenshot
+        /// launch: the buttons carry these prices and buy nothing.
+        private static func stagedPlans(_ value: String, earlyEnds: Date?) -> Plans {
+            let prices = value.split(separator: ",").map(String.init)
+            func product(_ id: String, _ index: Int) -> StoreProduct? {
+                guard index < prices.count else { return nil }
+                return StoreProduct(id: id, displayName: ProOffer.title, description: "", displayPrice: prices[index])
+            }
+            return Plans(
+                yearly: product(ProPlans.yearlyID, 0), once: product(ProPlans.onceID, 1),
+                early: earlyEnds == nil ? nil : product(ProOffer.productID, 2), earlyEnds: earlyEnds)
+        }
+    #endif
 
     #if os(iOS)
         /// - Parameter scene: the scene the confirmation sheet hangs from. Without one StoreKit finds the
@@ -318,28 +465,29 @@ final class ProAccess {
         }
     }
 
-    /// Decides once, from the first download, which side of the steering gate this copy is on, and keeps the answer, so a
-    /// later launch without a network reads it at once. Until it is known, or when StoreKit cannot say, the copy steers.
-    private func decideSteeringGateIfNeeded() async {
+    /// Reads once, from the first download, whether this copy is from before 2.0, and keeps the answer, so a later launch
+    /// without a network has it at once. Until StoreKit says, the copy is not offered the early price.
+    private func readFirstDownloadIfNeeded() async {
         #if DEBUG
             if let staged = ProcessInfo.processInfo.environment["TAILSCODE_STEERING"] {
-                startedBeforeSteeringGate = !staged.hasPrefix("gated")
-                MidgarLog.info("steering gate: staged \(staged)", category: .commerce)
+                startedBeforeGate = !staged.hasPrefix("gated")
+                MidgarLog.info("first download: staged \(staged)", category: .commerce)
                 NotificationCenter.default.post(name: Self.didChange, object: nil)
                 return
             }
         #endif
-        guard defaults.string(forKey: Self.steeringKey) == nil, let appTransaction else { return }
+        guard defaults.string(forKey: Self.firstDownloadKey) == nil, let appTransaction else { return }
         guard let first = await appTransaction() else {
-            MidgarLog.notice("steering gate: no verified app transaction, steering stays open", category: .commerce)
+            MidgarLog.notice("first download: no verified app transaction yet", category: .commerce)
             return
         }
         let before = ProSteering.startedBeforeGate(
             originalAppVersion: first.originalAppVersion, originalPlatformIsMac: first.originalPlatformIsMac)
-        defaults.set(before ? "open" : "gated", forKey: Self.steeringKey)
-        startedBeforeSteeringGate = before
+        defaults.set(before ? "open" : "gated", forKey: Self.firstDownloadKey)
+        startedBeforeGate = before
         MidgarLog.info(
-            "steering gate: \(before ? "open" : "gated") (originalAppVersion=\(first.originalAppVersion))", category: .commerce)
+            "first download: \(before ? "before 2.0" : "2.0 or later") (originalAppVersion=\(first.originalAppVersion))",
+            category: .commerce)
         NotificationCenter.default.post(name: Self.didChange, object: nil)
     }
 
@@ -351,8 +499,50 @@ final class ProAccess {
         return FirstDownload(originalAppVersion: transaction.originalAppVersion, originalPlatformIsMac: isMac)
     }
 
+    /// How Pro is paid for, from StoreKit's own history, read and never finished: yearly payments that stand, a one-time
+    /// purchase, and the yearly period in force with whether it renews.
+    static let storeKitStanding: @Sendable () async -> ProPlans.Standing = {
+        var payments = Set<UInt64>()
+        var ownsOutright = false
+        for await result in Transaction.all {
+            guard case .verified(let transaction) = result, transaction.revocationDate == nil else { continue }
+            switch transaction.productID {
+            case ProPlans.yearlyID: payments.insert(transaction.id)
+            case ProPlans.onceID, ProOffer.productID: ownsOutright = true
+            default: break
+            }
+        }
+        var standing = ProPlans.Standing(ownsOutright: ownsOutright, payments: payments.count)
+        guard case .verified(let latest)? = await Transaction.latest(for: ProPlans.yearlyID),
+            latest.revocationDate == nil, let end = latest.expirationDate, end > Date()
+        else { return standing }
+        standing.periodEnds = end
+        if let status = await latest.subscriptionStatus, case .verified(let renewal) = status.renewalInfo {
+            standing.willRenew = renewal.willAutoRenew
+        }
+        return standing
+    }
+
+    /// Pro is held when the store grants it now, or when three yearly payments stand, which own it even after the
+    /// subscription has lapsed. A one-time purchase is the store's to grant and to take back, so a refund of one
+    /// ends Pro on the store's word alone, whatever the list of transactions says at that moment.
     private func adoptEntitlement(of store: MidgarStore) async {
-        setPro(await store.isEntitled(to: TailscodeMidgar.entitlement))
+        let entitled = await store.isEntitled(to: TailscodeMidgar.entitlement)
+        if let storeStanding, !standingIsStaged { setStanding(await storeStanding()) }
+        guard !standingIsStaged else { return }
+        setPro(entitled || standing.isPaidUp)
+    }
+
+    private func setStanding(_ value: ProPlans.Standing) {
+        guard standing != value else { return }
+        standing = value
+        defaults.set(try? JSONEncoder().encode(value), forKey: Self.standingKey)
+        MidgarLog.info(
+            "pro standing -> payments \(value.payments), outright \(value.ownsOutright), renews \(value.willRenew)",
+            category: .commerce)
+        NotificationCenter.default.post(name: Self.didChange, object: nil)
+        guard remindsOfCharges else { return }
+        Task { await ProChargeReminder.schedule(for: value, price: await displayPrice(of: ProPlans.yearlyID)) }
     }
 
     private func setPro(_ value: Bool) {

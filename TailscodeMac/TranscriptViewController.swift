@@ -171,6 +171,8 @@ final class TranscriptViewController: NSViewController {
     /// rather than scanning the transcript for it a second time.
     var lastFacts: StatusFacts?
     var wasRunningForHaptics = false
+    /// Times each turn for the receipt the Pro window reads back (`ProLedger`).
+    var turnClock = TurnClock()
     var hapticPermissionID: String?
     var hapticQuestionID: String?
 

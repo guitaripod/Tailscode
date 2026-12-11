@@ -201,9 +201,8 @@ extension PreferencesWindow {
                 buttonRow(
                     title: Localized.text("Tailscode Pro"),
                     subtitle: ProAccess.shared.isPro
-                        ? ProOffer.ownedDetail
-                        : ProAccess.shared.proWeekEndsAt.map { ProWeek.daysLeftText(until: $0) }
-                            ?? Localized.text("Unlimited servers, and delegation to cheaper models"),
+                        ? ProPlans.rowDetail(ProAccess.shared.standing) ?? ProOffer.ownedDetail
+                        : ProAccess.shared.proWeekDaysUsed.map(ProWeek.progressText(used:)) ?? ProOffer.summary,
                     button: pro))
             let usage = NSButton(
                 title: Localized.text("Open…"), target: self, action: #selector(openUsageCounts))

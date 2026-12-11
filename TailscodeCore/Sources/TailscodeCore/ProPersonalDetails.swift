@@ -1,8 +1,8 @@
 import Foundation
 
 /// The Pro sheet and the invitation told about the person, where this copy of the app knows enough to say something
-/// true: the turns their agents have finished on this device, the server they connect to, the servers resting since
-/// their Pro week. Every figure is one the app already keeps on the device and none of it is sent anywhere. Below its
+/// true: the turns their agents have finished on this device, how long those agents worked, the approvals and answers
+/// given from here, the server they connect to, the servers resting since their Pro week. Every figure is one the app already keeps on the device and none of it is sent anywhere. Below its
 /// threshold a line keeps the general wording, and `ProOffer`'s stance binds here too: a fact about their own use and
 /// what they would get, never a countdown, never a reproach, and never a word about what the app needs.
 public enum ProPersonalDetails: Sendable {
@@ -15,12 +15,44 @@ public enum ProPersonalDetails: Sendable {
         public var connected: [String]
         /// The names of the saved servers resting since the Pro week.
         public var resting: [String]
+        /// How long the person's agents worked on turns that finished here (`ProLedger`).
+        public var agentSeconds: TimeInterval
+        /// Approvals and answers given from this copy (`ProLedger`).
+        public var decisions: Int
 
-        public init(turns: Int = 0, connected: [String] = [], resting: [String] = []) {
+        public init(
+            turns: Int = 0, connected: [String] = [], resting: [String] = [], agentSeconds: TimeInterval = 0,
+            decisions: Int = 0
+        ) {
             self.turns = turns
             self.connected = connected
             self.resting = resting
+            self.agentSeconds = agentSeconds
+            self.decisions = decisions
         }
+    }
+
+    /// Agent work before a line counts it, and approvals and answers before a line counts them.
+    public static let secondsWorthCounting: TimeInterval = 3_600
+    public static let decisionsWorthCounting = 5
+
+    /// "37 hours of work by your agents, steered from here", once there is an hour of it.
+    public static func workLine(_ facts: Facts) -> String? {
+        guard facts.agentSeconds >= secondsWorthCounting else { return nil }
+        let hours = Duration.seconds(facts.agentSeconds.rounded()).formatted(.units(allowed: [.hours], width: .wide))
+        return Localized.text("%@ of work by your agents, steered from here", hours)
+    }
+
+    /// "58 approvals and answers given from here", once there are enough to count.
+    public static func decisionsLine(_ facts: Facts) -> String? {
+        guard facts.decisions >= decisionsWorthCounting else { return nil }
+        return Localized.text("%lld approvals and answers given from here", facts.decisions)
+    }
+
+    /// The person's own use, read back under the headline where the sheet sells: the work and the decisions, the turns
+    /// too once the headline is not already saying them. Empty until there is something worth counting.
+    public static func receipt(_ facts: Facts, headlineCountsTurns: Bool = true) -> [String] {
+        [headlineCountsTurns ? nil : turnsLine(facts), workLine(facts), decisionsLine(facts)].compactMap { $0 }
     }
 
     /// Finished turns before a line counts them: the invitation's own measure of enough use to know what a second
@@ -62,27 +94,23 @@ public enum ProPersonalDetails: Sendable {
             "You connect to %@. Pro adds every other machine on your tailnet to the same session list.", name)
     }
 
-    /// `ProOffer.perks` with the servers perk told about the person where there is something to tell. On a copy that
-    /// connects one server, the Live Activity perk moves ahead of the servers line — behind steering where steering
-    /// leads, since that is what such a copy sells first — because the card a second running session did not get is
-    /// nearer to the person than the tailnet they have not met yet. A sheet opened by that very refusal asks for it
-    /// with `activityFirst`, which leads with the card whatever the server count.
+    /// `ProOffer.perks` with the servers perk told about the person where there is something to tell. Steering leads. On
+    /// a copy that connects one server, the Live Activity perk moves ahead of the servers line, because the card a second
+    /// running session did not get is nearer to the person than the tailnet they have not met yet. A sheet opened by that
+    /// very refusal asks for the same with `activityFirst`, whatever the server count.
     public static func perks(
-        _ facts: Facts, liveActivities: Bool = false, steering: Bool = false,
-        activityFirst: Bool = false
+        _ facts: Facts, liveActivities: Bool = false, activityFirst: Bool = false
     ) -> [ProOffer.Perk] {
         let general = ProOffer.perks(liveActivities: liveActivities)
-        let lead = steering ? [ProSteering.perk] : []
-        let ordered: [ProOffer.Perk]
+        var ordered = general
         if liveActivities, activityFirst || facts.connected.count == 1,
             let activity = general.first(where: { $0.symbol == ProOffer.activitySymbol })
         {
-            ordered = [activity] + general.filter { $0.symbol != ProOffer.activitySymbol }
-        } else {
-            ordered = general
+            let rest = general.filter { $0.symbol != ProOffer.activitySymbol }
+            ordered = Array(rest.prefix(1)) + [activity] + rest.dropFirst()
         }
-        guard let servers = serversLine(facts) else { return lead + ordered }
+        guard let servers = serversLine(facts) else { return ordered }
         let told = ProOffer.Perk(symbol: "server.rack", text: servers)
-        return lead + ordered.map { $0.symbol == "server.rack" ? told : $0 }
+        return ordered.map { $0.symbol == "server.rack" ? told : $0 }
     }
 }

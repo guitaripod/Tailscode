@@ -11,6 +11,7 @@ extension TranscriptViewController {
     /// the trackpad reports.
     func noteHapticEdges(state: ConversationState) {
         if rowBuilder.takeCompletions() > 0 { MacHaptics.shared.play(.step) }
+        let worked = turnClock.note(running: state.status == .running)
         if wasRunningForHaptics && state.status != .running {
             MacHaptics.shared.play(.received)
             if view.window?.isKeyWindow == true, state.messages.last?.error == nil {
@@ -19,6 +20,7 @@ extension TranscriptViewController {
             if TurnSuccessReading.succeeded(state) {
                 MacReviewPrompt.shared.turnCompleted()
                 ProInvitation.recordSuccessfulTurn()
+                if let worked, !ServerDirectory.shared.isDemoMode { ProLedger.recordTurn(seconds: worked) }
                 if !ServerDirectory.shared.isDemoMode { MidgarSignals.noteValue() }
             }
         }

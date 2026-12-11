@@ -3,18 +3,33 @@
   "nonRenewingSubscriptions" : [ ],
   "products" : [
     {
-      "displayPrice" : "14.99",
+      "displayPrice" : "29.99",
       "familyShareable" : true,
       "internalID" : "pro-nonconsumable",
       "localizations" : [
         {
-          "description" : "Unlimited servers. One purchase for iPhone and Mac.",
+          "description" : "Every Pro feature for good, on iPhone and Mac.",
           "displayName" : "Tailscode Pro",
           "locale" : "en_US"
         }
       ],
       "productID" : "com.guitaripod.tailscode.pro",
       "referenceName" : "Tailscode Pro",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "119.99",
+      "familyShareable" : false,
+      "internalID" : "pro-once",
+      "localizations" : [
+        {
+          "description" : "Every Pro feature for good, on iPhone and Mac.",
+          "displayName" : "Tailscode Pro, once",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.guitaripod.tailscode.pro.once",
+      "referenceName" : "Tailscode Pro Once",
       "type" : "NonConsumable"
     },
     {
@@ -64,7 +79,37 @@
     }
   ],
   "settings" : { },
-  "subscriptionGroups" : [ ],
+  "subscriptionGroups" : [
+    {
+      "id" : "D2F8A1E1",
+      "localizations" : [ ],
+      "name" : "Tailscode Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [ ],
+          "codeOffers" : [ ],
+          "displayPrice" : "39.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "pro-yearly",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Every Pro feature. Yours for good after three payments.",
+              "displayName" : "Tailscode Pro, yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.guitaripod.tailscode.pro.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Tailscode Pro Yearly",
+          "subscriptionGroupID" : "D2F8A1E1",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [ ]
+        }
+      ]
+    }
+  ],
   "version" : {
     "major" : 4,
     "minor" : 0

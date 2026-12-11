@@ -133,7 +133,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         coordinator?.reconcileRoot()
         AppActivityController.shared.setInFront(true)
         DeskHold.shared.cameForward()
-        ProAccess.shared.refreshProWeek()
+        ProAccess.shared.appBecameActive(savedServers: ConnectionController.shared.countedProfiles.map(\.id))
         Task { await AppActivityController.shared.catchUp() }
         NotificationManager.syncBadge()
         coordinator?.handleControlRouteIfNeeded()

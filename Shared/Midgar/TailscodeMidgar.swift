@@ -40,13 +40,13 @@ final class TailscodeMidgar {
         services = Self.reachesMidgarServices ? Self.makeServices() : nil
     }
 
-    /// What the store handles: the one-time Pro unlock, which grants `pro`, and the tips an earlier version sold,
+    /// What the store handles: the plans (`ProPlans`), each of which grants `pro`, and the tips an earlier version sold,
     /// which nothing offers any more and which are still finished and reported to the ledger, granting nothing.
     nonisolated static func storeConfiguration(directory: URL? = nil) -> MidgarStoreConfiguration {
         MidgarStoreConfiguration(
             appID: appID,
-            productIDs: [ProOffer.productID] + ProOffer.retiredTipIDs,
-            entitlementsByProduct: [ProOffer.productID: entitlement],
+            productIDs: ProPlans.productIDs + ProOffer.retiredTipIDs,
+            entitlementsByProduct: Dictionary(uniqueKeysWithValues: ProPlans.productIDs.map { ($0, entitlement) }),
             mode: .purchases,
             directory: directory
         )

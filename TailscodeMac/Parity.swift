@@ -387,6 +387,11 @@ enum ParityManifest {
                 direct: .notApplicable("the direct build is unlocked and sells nothing, so steering is never gated"),
                 appStore: .implemented("SteerGate"),
                 because: "only the App Store build sells Pro")
+        case .proPlans:
+            return .varies(
+                direct: .notApplicable("the direct build is unlocked and sells nothing, so it has no plan to show"),
+                appStore: .implemented("addPlans"),
+                because: "only the App Store build sells Pro")
         case .proWeek:
             return .varies(
                 direct: .notApplicable("the direct build is unlocked and sells nothing, so it has no week to offer"),

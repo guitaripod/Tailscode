@@ -7,7 +7,7 @@ import TailscodeCore
 
 @testable import Tailscode
 
-/// Buys Pro, and the tips an earlier version sold, through `ProAccess` on a `MidgarStore` with Tailscode's own configuration against
+/// Buys Pro by each of its plans, and the tips an earlier version sold, through `ProAccess` on a `MidgarStore` with Tailscode's own configuration against
 /// `Tailscode.storekit`, the file the scheme runs with, so the products, the entitlement map and the model
 /// are checked together on a real StoreKit. StoreKit is process-wide, so the suite runs serially.
 @MainActor
@@ -24,7 +24,102 @@ struct ProAccessStoreKitTests {
         let file = try JSONDecoder().decode(
             StoreKitFile.self, from: Data(contentsOf: StoreHarness.storeKitFile))
 
-        #expect(Set(file.products.map(\.productID)) == Set(TailscodeMidgar.storeConfiguration().productIDs))
+        let listed = file.products.map(\.productID) + file.subscriptionGroups.flatMap(\.subscriptions).map(\.productID)
+        #expect(Set(listed) == Set(TailscodeMidgar.storeConfiguration().productIDs))
+        #expect(file.subscriptionGroups.flatMap(\.subscriptions).map(\.productID) == [ProPlans.yearlyID])
+    }
+
+    @Test func theYearlyPlanGrantsProAndStandsAsItsFirstPayment() async throws {
+        let harness = try StoreHarness()
+        await harness.access.refreshEntitlements()
+        #expect(harness.access.standing == ProPlans.Standing())
+
+        #expect(try await harness.buy(ProPlans.yearlyID) == .success)
+
+        #expect(harness.access.isPro)
+        #expect(harness.access.standing.payments == 1)
+        #expect(!harness.access.standing.ownsForGood)
+        #expect(harness.access.standing.willRenew)
+        #expect(harness.access.standing.periodEnds != nil)
+        #expect(await harness.accountToken(of: ProPlans.yearlyID) == Self.midgarToken)
+        await harness.store.stop()
+    }
+
+    @Test func threeYearlyPaymentsOwnProAfterTheSubscriptionHasEnded() async throws {
+        let harness = try StoreHarness()
+        #expect(try await harness.buy(ProPlans.yearlyID) == .success)
+        try harness.session.forceRenewalOfSubscription(productIdentifier: ProPlans.yearlyID)
+        try harness.session.forceRenewalOfSubscription(productIdentifier: ProPlans.yearlyID)
+
+        #expect(
+            await eventually {
+                await harness.access.refreshEntitlements()
+                return harness.access.standing.payments == 3
+            })
+        #expect(harness.access.standing.ownsForGood)
+        #expect(harness.access.notice(turns: 9) == harness.access.standing.nextCharge.map { .owned(nextCharge: $0) })
+
+        try harness.session.expireSubscription(productIdentifier: ProPlans.yearlyID)
+        #expect(
+            await eventually {
+                await harness.access.refreshEntitlements()
+                return harness.access.standing.periodEnds == nil
+            })
+        #expect(harness.access.isPro)
+        #expect(harness.access.standing.ownsForGood)
+
+        let launched = try harness.relaunched()
+        #expect(
+            await eventually {
+                await launched.access.refreshEntitlements()
+                return launched.access.isPro
+            })
+        await harness.store.stop()
+        await launched.store.stop()
+    }
+
+    @Test func oneYearlyPaymentEndsWithTheSubscription() async throws {
+        let harness = try StoreHarness()
+        #expect(try await harness.buy(ProPlans.yearlyID) == .success)
+        #expect(harness.access.isPro)
+
+        try harness.session.expireSubscription(productIdentifier: ProPlans.yearlyID)
+
+        #expect(
+            await eventually {
+                await harness.access.refreshEntitlements()
+                return !harness.access.isPro
+            })
+        #expect(harness.access.standing.payments == 1)
+        #expect(!harness.access.standing.ownsForGood)
+        await harness.store.stop()
+    }
+
+    @Test func payingOnceOwnsPro() async throws {
+        let harness = try StoreHarness()
+
+        #expect(try await harness.buy(ProPlans.onceID) == .success)
+
+        #expect(harness.access.isPro)
+        #expect(harness.access.standing.ownsOutright)
+        #expect(harness.access.standing.ownsForGood)
+        #expect(harness.access.notice(turns: 9) == nil)
+        await harness.store.stop()
+    }
+
+    @Test func theSheetIsHandedTheYearAndOnePaymentAndTheEarlyPriceOnlyWhereItStands() async throws {
+        let harness = try StoreHarness()
+        let plans = await harness.access.plans()
+        #expect(plans.yearly?.id == ProPlans.yearlyID)
+        #expect(plans.once?.id == ProPlans.onceID)
+        #expect(plans.early == nil)
+
+        harness.defaults.set("open", forKey: "tailscode.steering.gate")
+        let early = ProAccess(store: harness.store, sellsPro: true, defaults: harness.defaults)
+        let offered = await early.plans()
+        #expect(offered.early?.id == ProOffer.productID)
+        #expect(offered.earlyEnds != nil)
+        await harness.store.stop()
     }
 
     @Test func buyingProGrantsProAndCarriesTheMidgarID() async throws {
@@ -208,5 +303,10 @@ private struct StoreKitFile: Decodable {
         let productID: String
     }
 
+    struct Group: Decodable {
+        let subscriptions: [Item]
+    }
+
     let products: [Item]
+    let subscriptionGroups: [Group]
 }

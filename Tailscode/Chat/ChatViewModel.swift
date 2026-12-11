@@ -409,6 +409,8 @@ final class ChatViewModel {
 
     var sendTask: Task<Void, Never>?
     var firstAnswer = FirstAnswerClock()
+    /// Times each turn for the receipt the Pro sheet reads back (`ProLedger`).
+    var turnClock = TurnClock()
 
     /// Sends optimistically: the prompt echoes into the transcript, the
     /// thinking state engages, and the Live Activity starts immediately —

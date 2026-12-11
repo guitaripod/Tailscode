@@ -204,8 +204,8 @@ final class ComposerView: NSView {
         sendButton.setAccessibilityLabel(locked ? SendFace.locked.spoken : nil)
         if gated {
             editor.placeholder = ProSteering.lockedHint
-        } else if ProAccess.shared.steeringIsPro, !ProAccess.shared.isPro, let endsAt = ProAccess.shared.proWeekEndsAt {
-            editor.placeholder = ProSteering.weekHint(endsAt: endsAt)
+        } else if let used = ProAccess.shared.proWeekDaysUsed {
+            editor.placeholder = ProWeek.progressText(used: used)
         } else {
             editor.placeholder = Localized.text("Message… (/ for commands)")
         }

@@ -5,7 +5,7 @@ import Testing
 
 @Suite("Pro steering")
 struct ProSteeringTests {
-    @Test("An iPhone download before the 2.0 build keeps steering, and one from it on is gated")
+    @Test("An iPhone download before the 2.0 build reads as before 2.0, and one from it on does not")
     func iPhoneBuilds() {
         #expect(ProSteering.startedBeforeGate(originalAppVersion: "1", originalPlatformIsMac: false))
         #expect(ProSteering.startedBeforeGate(originalAppVersion: "278", originalPlatformIsMac: false))
@@ -40,7 +40,7 @@ struct ProSteeringTests {
         #expect(!ProSteering.startedBeforeGate(originalAppVersion: "301", originalPlatformIsMac: false))
     }
 
-    @Test("A version that cannot be read, sandbox's 1.0 on an iPhone included, never takes steering away")
+    @Test("A version that cannot be read, sandbox's 1.0 on an iPhone included, reads as before 2.0")
     func unreadable() {
         #expect(ProSteering.startedBeforeGate(originalAppVersion: "", originalPlatformIsMac: false))
         #expect(ProSteering.startedBeforeGate(originalAppVersion: "1.0", originalPlatformIsMac: false))
@@ -49,19 +49,17 @@ struct ProSteeringTests {
         #expect(ProSteering.startedBeforeGate(originalAppVersion: "2..0", originalPlatformIsMac: true))
     }
 
-    @Test("Only a gated copy without Pro, its week, the demo or a store is refused")
+    @Test("One rule for every copy: only one that sells Pro, without Pro, its week or the demo, is refused")
     func allows() {
-        #expect(!ProSteering.allows(hasProAccess: false, sellsPro: true, demo: false, startedBeforeGate: false))
-        #expect(ProSteering.allows(hasProAccess: true, sellsPro: true, demo: false, startedBeforeGate: false))
-        #expect(ProSteering.allows(hasProAccess: false, sellsPro: false, demo: false, startedBeforeGate: false))
-        #expect(ProSteering.allows(hasProAccess: false, sellsPro: true, demo: true, startedBeforeGate: false))
-        #expect(ProSteering.allows(hasProAccess: false, sellsPro: true, demo: false, startedBeforeGate: true))
-        #expect(ProSteering.allows(hasProAccess: false, sellsPro: true, demo: false, startedBeforeGate: nil))
+        #expect(!ProSteering.allows(hasProAccess: false, sellsPro: true, demo: false))
+        #expect(ProSteering.allows(hasProAccess: true, sellsPro: true, demo: false))
+        #expect(ProSteering.allows(hasProAccess: false, sellsPro: false, demo: false))
+        #expect(ProSteering.allows(hasProAccess: false, sellsPro: true, demo: true))
     }
 
-    @Test("The perks lead with steering only for a copy whose steering is part of Pro")
+    @Test("The perks lead with steering")
     func perks() {
-        #expect(ProOffer.perks(steering: true).first == ProSteering.perk)
-        #expect(!ProOffer.perks().contains(ProSteering.perk))
+        #expect(ProOffer.perks().first == ProSteering.perk)
+        #expect(ProOffer.perks(liveActivities: true).first == ProSteering.perk)
     }
 }

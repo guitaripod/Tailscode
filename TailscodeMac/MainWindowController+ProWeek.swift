@@ -4,8 +4,9 @@ import MidgarCore
 import TailscodeCore
 
 extension MainWindowController {
-    /// The one note after the Pro week, as a sheet on this window when nothing else is attached to it: which server stays
-    /// connected and which rest, with the way to Pro and to the servers window where the kept server is chosen.
+    /// The one note after the Pro week, as a sheet on this window when nothing else is attached to it: that watching stays
+    /// and steering is Pro again, which server stays connected and which rest, with the way to Pro and to the servers
+    /// window where the kept server is chosen.
     func presentProWeekEndIfDue() {
         guard ProAccess.shared.isProWeekEndNoticeDue, let window, window.isVisible, window.attachedSheet == nil else {
             return
@@ -16,10 +17,7 @@ extension MainWindowController {
         ProAccess.shared.markProWeekEndNoticeShown()
         let alert = NSAlert()
         alert.messageText = ProWeek.endedTitle
-        alert.informativeText =
-            ProAccess.shared.steeringIsPro
-            ? ProSteering.weekEndedBody(kept: kept.map(\.name), resting: resting.map(\.name))
-            : ProWeek.endedBody(kept: kept.map(\.name), resting: resting.map(\.name))
+        alert.informativeText = ProWeek.endedBody(kept: kept.map(\.name), resting: resting.map(\.name))
         alert.addButton(withTitle: Localized.text("Get Tailscode Pro"))
         if !resting.isEmpty { alert.addButton(withTitle: ProWeek.chooseServerTitle) }
         alert.addButton(withTitle: Localized.text("OK"))

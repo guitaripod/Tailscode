@@ -1,30 +1,28 @@
 import MidgarCommerce
 import MidgarCore
 import MidgarStage
+import StoreKit
 import TailscodeCore
 import UIKit
 
 /// The Pro sheet. Shown only when a gate is touched or the Settings row is tapped — never on launch, never on a timer.
-/// It leads with the person (`ProPersonalDetails`) and lists what they get; nothing on it asks for anything. A copy that
-/// never had a Pro week is offered one here, as the primary action, with the purchase beside it; whichever the person
-/// takes, the thing that brought them here carries on. Its top is the stage every Midgar app shares, dressed by
+/// It leads with the person (`ProPersonalDetails`), reads their own use back to them as a receipt and lists what they
+/// get; nothing on it asks for anything. A copy that never had a Pro week is offered one here, as the primary action,
+/// with the plans beside it (`ProPlanButtons`); whichever the person takes, the thing that brought them here carries on.
+/// A copy that pays by the year reads where it stands and how to reach its subscription (`ProPlans.statusLine`). Its top is the stage every Midgar app shares, dressed by
 /// `ProStage` as a tour of Pro: a card for each perk, the one a gate sells in front, with a line under the headline
-/// that names the card in front and a list whose rows bring their cards. The purchase stays in place at the foot of
-/// the sheet with its price on the button. The stage swells when the person reaches for the purchase or a restore and
+/// that names the card in front and a list whose rows bring their cards. The plans stay in place at the foot of
+/// the sheet with their prices on the buttons. The stage swells when the person reaches for the purchase or a restore and
 /// celebrates when Pro arrives, and the sheet lets that be watched before it closes itself.
 @MainActor
 final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
     private let scroll = UIScrollView()
     private let stack = UIStackView()
     private let offersWeek = ProAccess.shared.canStartProWeek
-    private lazy var purchaseButton: UIButton & WorkingButton =
-        offersWeek
-        ? SecondaryButton(title: String(localized: "Unlock Pro")) : PrimaryButton(title: String(localized: "Unlock Pro"))
+    private lazy var planButtons = ProPlanButtons(leads: !offersWeek, restore: restoreButton)
     private let weekButton = PrimaryButton(title: ProWeek.startTitle)
-    private let restoreButton = UIButton(type: .system)
+    private let restoreButton = ProPlanButtons.link(String(localized: "Restore purchases"), color: Theme.Color.accent)
     private let statusLabel = UILabel()
-    private let priceNoteLabel = UILabel()
-    private var proProduct: StoreProduct?
     private let lead: Lead
     private let facts = ProPersonalDetails.Facts.onThisDevice
     private let placement: MidgarSignal.Placement
@@ -35,10 +33,10 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
     private var hasCarriedOn = false
     private lazy var hero = ProHero(heroSubject, inks: ProStage.Inks(traitCollection))
     private lazy var perks = ProPersonalDetails.perks(
-        facts, liveActivities: true, steering: ProAccess.shared.steeringIsPro, activityFirst: lead.leadsWithActivities)
+        facts, liveActivities: true, activityFirst: lead.leadsWithActivities)
     private lazy var caption = ProTourCaption(stops: tourStops)
     private lazy var perkList = ProPerkList(perks.map { ($0.symbol, $0.text) })
-    private lazy var bar = ProPurchaseBar([priceNoteLabel, purchaseButton, restoreButton, statusLabel])
+    private lazy var bar = ProPurchaseBar([planButtons, statusLabel])
     private var scrollEndsAtBar: NSLayoutConstraint?
     private var scrollEndsAtFoot: NSLayoutConstraint?
     /// What still has to run once the sheet has gone, from Pro arriving until it has.
@@ -122,12 +120,6 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         !ProAccess.shared.isPro || ProAccess.shared.canStartProWeek || lead.asksForAction
     }
 
-    /// The purchase button's words: with the store's price once it is known.
-    static func purchaseTitle(price: String?) -> String {
-        guard let price else { return String(localized: "Unlock Pro") }
-        return String(localized: "Unlock Pro · \(price)")
-    }
-
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Tailscode Pro"
@@ -186,8 +178,7 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
             return
         }
         if arrived { hero.celebrate() }
-        priceNoteLabel.isHidden = true
-        purchaseButton.isHidden = true
+        planButtons.isHidden = true
         restoreButton.isHidden = true
         weekButton.isEnabled = false
         say(nil)
@@ -335,7 +326,8 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         heroBody.textAlignment = .center
         heroBody.numberOfLines = 0
 
-        let heroStack = UIStackView(arrangedSubviews: [stage, heroTitle, heroBody] + [waitingPlate].compactMap { $0 })
+        let heroStack = UIStackView(
+            arrangedSubviews: [stage, heroTitle] + [receipt].compactMap { $0 } + [heroBody] + [waitingPlate].compactMap { $0 })
         heroStack.axis = .vertical
         heroStack.spacing = Theme.Spacing.s
         if !tourStops.isEmpty, let last = heroStack.arrangedSubviews.last {
@@ -349,17 +341,15 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         stack.translatesAutoresizingMaskIntoConstraints = false
         stack.addArrangedSubview(heroStack)
         stack.setCustomSpacing(Theme.Spacing.xl, after: heroStack)
-        if let endsAt = ProAccess.shared.proWeekEndsAt {
-            let running = UILabel()
-            running.text =
-                ProAccess.shared.steeringIsPro
-                ? ProSteering.weekRunningLine(endsAt: endsAt) : ProWeek.runningLine(endsAt: endsAt)
-            running.font = Theme.Ramp.font(.panelLabel)
-            running.textColor = Theme.Color.accent
-            running.textAlignment = .center
-            running.numberOfLines = 0
+        if let used = ProAccess.shared.proWeekDaysUsed {
+            let running = accentLine(ProWeek.runningLine(used: used))
             stack.addArrangedSubview(running)
             stack.setCustomSpacing(Theme.Spacing.xl, after: running)
+        }
+        if isPro, let line = ProPlans.statusLine(ProAccess.shared.standing) {
+            let card = subscriptionCard(line)
+            stack.addArrangedSubview(card)
+            stack.setCustomSpacing(Theme.Spacing.xl, after: card)
         }
 
         if offersWeek {
@@ -369,15 +359,12 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         }
         stack.addArrangedSubview(perkList)
 
-        purchaseButton.addTarget(self, action: #selector(purchaseTapped), for: .touchUpInside)
-        priceNoteLabel.font = Theme.Ramp.font(.panelLabel)
-        priceNoteLabel.textColor = Theme.Color.accent
-        priceNoteLabel.textAlignment = .center
-        priceNoteLabel.numberOfLines = 0
-        priceNoteLabel.isHidden = true
+        planButtons.onBuy = { [weak self] product, button in self?.buy(product, from: button) }
+        planButtons.onRetry = { [weak self] in
+            Theme.Haptics.tap()
+            Task { await self?.load() }
+        }
 
-        restoreButton.setTitle(String(localized: "Restore purchases"), for: .normal)
-        restoreButton.titleLabel?.font = Theme.Ramp.font(.panelFootnote)
         restoreButton.addTarget(self, action: #selector(restoreTapped), for: .touchUpInside)
         restoreButton.isHidden = ProAccess.shared.isPro
 
@@ -411,6 +398,49 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         ])
     }
 
+    /// The person's own use under the headline (`ProPersonalDetails.receipt`), with the turns when a gate's own words
+    /// lead the sheet and so do not count them; nil until there is something worth counting.
+    private var receipt: UIView? {
+        var turnsAreSaid = false
+        if case .general = lead { turnsAreSaid = true }
+        let lines = ProPersonalDetails.receipt(facts, headlineCountsTurns: turnsAreSaid)
+        guard !lines.isEmpty else { return nil }
+        let label = UILabel()
+        label.text = lines.joined(separator: "\n")
+        label.font = Theme.Ramp.font(.panelLabel)
+        label.textColor = Theme.Color.label
+        label.textAlignment = .center
+        label.numberOfLines = 0
+        label.accessibilityIdentifier = "pro.receipt"
+        return label
+    }
+
+    private func accentLine(_ text: String) -> UILabel {
+        let label = UILabel()
+        label.text = text
+        label.font = Theme.Ramp.font(.panelLabel)
+        label.textColor = Theme.Color.accent
+        label.textAlignment = .center
+        label.numberOfLines = 0
+        return label
+    }
+
+    /// Where a copy that pays by the year stands, with the way to the store's own page for the subscription.
+    private func subscriptionCard(_ line: String) -> UIView {
+        let manage = SecondaryButton(title: ProPlans.manageTitle)
+        manage.addTarget(self, action: #selector(manageTapped), for: .touchUpInside)
+        manage.accessibilityIdentifier = "pro.manage"
+        let column = UIStackView(arrangedSubviews: [accentLine(line), manage])
+        column.axis = .vertical
+        column.spacing = Theme.Spacing.m
+        return column
+    }
+
+    @objc private func manageTapped() {
+        Theme.Haptics.tap()
+        ProSubscriptionDoor.open(from: view.window?.windowScene)
+    }
+
     /// The week as its own card: what it opens, that it costs nothing and what happens after, then the button that starts it.
     private func weekCard() -> UIView {
         let title = UILabel()
@@ -421,7 +451,7 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         title.accessibilityTraits = .header
 
         let body = UILabel()
-        body.text = ProAccess.shared.steeringIsPro ? ProSteering.weekOfferBody : ProWeek.offerBody
+        body.text = ProWeek.offerBody
         body.font = Theme.Ramp.font(.panelFootnote)
         body.textColor = Theme.Color.secondaryLabel
         body.textAlignment = .center
@@ -479,63 +509,30 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
     }
 
     private func load() async {
-        if ProAccess.shared.isPro {
-            purchaseButton.isHidden = true
-        } else {
-            purchaseButton.isEnabled = false
-            purchaseButton.setLoading(true)
+        guard !ProAccess.shared.isPro else {
+            planButtons.isHidden = true
+            return
         }
-        let pro = await ProAccess.shared.proProduct()
-        proProduct = pro
-        if !ProAccess.shared.isPro {
-            purchaseButton.setLoading(false)
-            if let pro {
-                purchaseButton.isEnabled = true
-                purchaseButton.setTitle(Self.purchaseTitle(price: pro.displayPrice))
-                say(nil)
-                showPriceNote(price: pro.displayPrice)
-            } else {
-                purchaseButton.isEnabled = true
-                #if DEBUG
-                if let price = ProcessInfo.processInfo.environment["TAILSCODE_DEBUG_PRICE"] {
-                    showPriceNote(price: price)
-                    purchaseButton.setTitle(Self.purchaseTitle(price: price))
-                    return
-                }
-                #endif
-                purchaseButton.setTitle(String(localized: "Store unavailable — tap to retry"))
-                say(String(localized: "Couldn't reach the App Store. Check your connection and try again."))
-            }
-        }
+        planButtons.show(ProAccess.Plans(), isLoading: true)
+        let plans = await ProAccess.shared.plans()
+        planButtons.show(plans)
+        say(plans.isEmpty ? String(localized: "Couldn't reach the App Store. Check your connection and try again.") : nil)
     }
 
-    /// What the store last said, under the restore. With nothing to say the line gives up its room in the bar.
+    /// What the store last said, under the plans. With nothing to say the line gives up its room in the bar.
     private func say(_ words: String?) {
         statusLabel.text = words
         statusLabel.isHidden = words == nil
     }
 
-    /// Says beside the button that Pro's price goes up, while that is true (`ProPriceNote`).
-    private func showPriceNote(price: String) {
-        let shows = ProPriceNote.appliesToPurchase(isPro: ProAccess.shared.isPro, sellsPro: ProAccess.shared.sellsPro)
-        priceNoteLabel.text = shows ? ProPriceNote.purchaseLine(price: price) : nil
-        priceNoteLabel.isHidden = !shows
-    }
-
-    @objc private func purchaseTapped() {
-        guard let proProduct else {
-            Theme.Haptics.tap()
-            say(nil)
-            Task { await load() }
-            return
-        }
+    private func buy(_ product: StoreProduct, from button: UIButton & WorkingButton) {
         Theme.Haptics.tap()
         hero.pulse()
-        purchaseButton.setLoading(true)
+        planButtons.setBusy(true, on: button)
         Task {
-            defer { purchaseButton.setLoading(false) }
+            defer { planButtons.setBusy(false, on: button) }
             do {
-                switch try await ProAccess.shared.purchase(proProduct) {
+                switch try await ProAccess.shared.purchase(product, confirmIn: view.window?.windowScene) {
                 case .success:
                     Theme.Haptics.success()
                     finishWithAccess()

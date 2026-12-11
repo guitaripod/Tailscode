@@ -72,17 +72,20 @@ struct ProPersonalDetailsTests {
         let general = ProOffer.perks()
         let told = ProPersonalDetails.perks(facts)
         #expect(told.count == general.count)
-        #expect(told.first?.symbol == "server.rack")
-        #expect(told.first?.text == ProPersonalDetails.serversLine(facts))
-        #expect(Array(told.dropFirst()) == Array(general.dropFirst()))
+        #expect(told.first == ProSteering.perk)
+        #expect(told[1].symbol == "server.rack")
+        #expect(told[1].text == ProPersonalDetails.serversLine(facts))
+        #expect(Array(told.dropFirst(2)) == Array(general.dropFirst(2)))
     }
 
-    @Test("With one server and Live Activities, the card perk leads the servers perk")
+    @Test("With one server and Live Activities, the card perk follows steering and leads the servers perk")
     func liveActivityLeadsOneServer() throws {
         let facts = Facts(connected: ["studio"])
         let perks = ProPersonalDetails.perks(facts, liveActivities: true)
         let card = try #require(perks.firstIndex { $0.symbol == "bolt.badge.clock" })
         let servers = try #require(perks.firstIndex { $0.symbol == "server.rack" })
+        #expect(perks.first == ProSteering.perk)
+        #expect(card == 1)
         #expect(card < servers)
         #expect(perks[card].text == ProOffer.perks(liveActivities: true).first { $0.symbol == "bolt.badge.clock" }?.text)
         #expect(perks[servers].text == ProPersonalDetails.serversLine(facts))
@@ -90,32 +93,48 @@ struct ProPersonalDetailsTests {
         #expect(perks.last == DelegateProGate.perk)
     }
 
-    @Test("With two servers the servers perk stays first, with or without Live Activities")
+    @Test("With two servers the general order stands, with or without Live Activities")
     func serversLeadTwoServers() {
         let facts = Facts(connected: ["studio", "mini"])
         for liveActivities in [false, true] {
             let perks = ProPersonalDetails.perks(facts, liveActivities: liveActivities)
             #expect(perks == ProOffer.perks(liveActivities: liveActivities))
-            #expect(perks.first?.symbol == "server.rack")
+            #expect(perks.first == ProSteering.perk)
+            #expect(perks[1].symbol == "server.rack")
         }
     }
 
-    @Test("A refusal of the second card leads with it, however many servers are saved")
+    @Test("A refusal of the second card puts it right behind steering, however many servers are saved")
     func cardLeadsTheRefusal() throws {
         let facts = Facts(connected: ["studio", "mini"])
         let perks = ProPersonalDetails.perks(
             facts, liveActivities: true, activityFirst: true)
         let card = try #require(perks.firstIndex { $0.symbol == ProOffer.activitySymbol })
         let servers = try #require(perks.firstIndex { $0.symbol == "server.rack" })
+        #expect(card == 1)
         #expect(card < servers)
         #expect(perks.last == DelegateProGate.perk)
     }
 
-    @Test("Live Activities are offered only where the client has them, and Delegate stays last")
+    @Test("Steering leads, Live Activities are offered only where the client has them, and Delegate stays last")
     func livePerk() {
-        #expect(ProOffer.perks().count == 3)
-        #expect(ProOffer.perks(liveActivities: true).count == 4)
+        #expect(ProOffer.perks().count == 4)
+        #expect(ProOffer.perks().first == ProSteering.perk)
+        #expect(ProOffer.perks(liveActivities: true).count == 5)
         #expect(ProOffer.perks(liveActivities: true).last == DelegateProGate.perk)
+    }
+
+    @Test("The receipt counts agent work from an hour and decisions from five, and the turns when the headline does not")
+    func receipt() {
+        #expect(ProPersonalDetails.receipt(Facts(turns: 99, agentSeconds: 3_599, decisions: 4)).isEmpty)
+        let facts = Facts(turns: 99, agentSeconds: 37 * 3_600 + 120, decisions: 58)
+        let lines = ProPersonalDetails.receipt(facts)
+        #expect(lines.count == 2)
+        #expect(lines[0].contains("37"))
+        #expect(lines[1] == "58 approvals and answers given from here")
+        let whole = ProPersonalDetails.receipt(facts, headlineCountsTurns: false)
+        #expect(whole.first == ProPersonalDetails.turnsLine(facts))
+        #expect(whole.count == 3)
     }
 
     @Test("Nothing the offer says asks for support, thanks or funding")
@@ -123,7 +142,8 @@ struct ProPersonalDetailsTests {
         let words =
             [ProOffer.headline, ProOffer.pitch, ProOffer.owned, ProOffer.ownedDetail, ProOffer.requirement]
             + ProOffer.perks(liveActivities: true).map(\.text)
-            + [ProInvitation.body(.week), ProInvitation.body(.pro), ProInvitation.primaryAction(.week, price: nil)]
+            + [ProInvitation.body(.week), ProInvitation.body(.pro), ProInvitation.primaryAction(.week), ProPlans.yearlyCaption]
+            + ProPersonalDetails.receipt(Facts(turns: 99, agentSeconds: 9_000, decisions: 9), headlineCountsTurns: false)
         for line in words {
             let lowered = line.lowercased()
             for asking in ["support", "fund", "thank", "tip", "donat"] {

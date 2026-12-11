@@ -2,9 +2,10 @@ import MidgarCore
 import TailscodeCore
 import UIKit
 
-/// The one door every send, approval, answer and new chat on the phone goes through (`ProSteering`, D48). A copy that may
-/// steer goes straight on. A copy downloaded from 2.0 on that never had its Pro week starts it at its first steer and goes
-/// on. After the week the Pro sheet opens, led by steering, and what was asked for runs once Pro is open.
+/// The one door every send, approval, answer and new chat on the phone goes through (`ProSteering`, D48, D58). A copy
+/// that may steer goes straight on, and while its Pro week runs the steer spends the day. A copy that never had its week
+/// starts it at its first steer and goes on. After the week the Pro sheet opens, led by steering, and what was asked for
+/// runs once Pro is open.
 @MainActor
 enum SteerGate {
     static var isOpen: Bool { ProAccess.shared.canSteer || (ConnectionController.shared.isDemoMode && !demoIsGated) }
@@ -22,7 +23,10 @@ enum SteerGate {
     /// Whether a steer may go ahead now, starting the week of a copy that never had one. For callers with no screen to hang
     /// the Pro sheet from: a notification reply, Siri, a control.
     static func mayProceed() -> Bool {
-        if isOpen { return true }
+        if isOpen {
+            if !ConnectionController.shared.isDemoMode { ProAccess.shared.noteProWeekUse() }
+            return true
+        }
         guard ProAccess.shared.canStartProWeek else { return false }
         let servers = ConnectionController.shared.savedProfiles.filter { !$0.id.hasPrefix(DemoWorld.profilePrefix) }.count
         guard ProAccess.shared.startProWeek(servers: servers) else { return false }

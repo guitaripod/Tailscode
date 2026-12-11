@@ -714,14 +714,12 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     /// The send control, where the Pro sheet grows from when a send needs Pro.
     var sendControl: UIView { sendButton }
 
-    /// What the empty box says at rest: that watching is free on a copy whose sending is part of Pro, the end of its
-    /// Pro week while that runs, otherwise the lane's own sentence.
+    /// What the empty box says at rest: that watching is free once the Pro week is spent, how much of the week is used
+    /// while it runs, otherwise the lane's own sentence.
     private var shownPlaceholder: String {
         guard !lane.needsRenderer else { return lane.placeholder }
         if SteerGate.showsLock { return ProSteering.lockedHint }
-        if ProAccess.shared.steeringIsPro, !ProAccess.shared.isPro, let endsAt = ProAccess.shared.proWeekEndsAt {
-            return ProSteering.weekHint(endsAt: endsAt)
-        }
+        if let used = ProAccess.shared.proWeekDaysUsed { return ProWeek.progressText(used: used) }
         return lane.placeholder
     }
 

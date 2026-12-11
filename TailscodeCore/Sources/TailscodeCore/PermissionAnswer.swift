@@ -49,6 +49,7 @@ public enum PermissionAnswer {
             if before == .settled { return .settled }
             do {
                 try await conversation.respond(to: permission, decision: decision)
+                ProLedger.recordDecision()
                 return .answered
             } catch {
                 let after = standing(of: permission, in: await conversation.state)
@@ -58,6 +59,7 @@ public enum PermissionAnswer {
         }
         guard let backend else { throw Failure.noRoute }
         try await backend.respond(to: permission, decision: decision)
+        ProLedger.recordDecision()
         return .answered
     }
 }

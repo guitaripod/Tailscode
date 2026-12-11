@@ -474,13 +474,11 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
             editingQueued: isEditingQueued, steers: !SteerGate.showsLock)
     }
 
-    /// What the empty box says at rest: that watching is free on a copy whose sending is part of Pro, the end of its
-    /// Pro week while that runs, and otherwise what the chat set.
+    /// What the empty box says at rest: that watching is free once the Pro week is spent, how much of the week is used
+    /// while it runs, and otherwise what the chat set.
     var shownPlaceholder: String {
         if SteerGate.showsLock { return ProSteering.lockedHint }
-        if ProAccess.shared.steeringIsPro, !ProAccess.shared.isPro, let endsAt = ProAccess.shared.proWeekEndsAt {
-            return ProSteering.weekHint(endsAt: endsAt)
-        }
+        if let used = ProAccess.shared.proWeekDaysUsed { return ProWeek.progressText(used: used) }
         return restingPlaceholder
     }
 

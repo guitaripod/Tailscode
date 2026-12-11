@@ -79,7 +79,7 @@ extension HomeViewController {
             name: ProInvitation.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(proInvitationDidChange),
-            name: ProPriceNote.didChange, object: nil)
+            name: ProNotice.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(proInvitationDidChange),
             name: ProAccess.didChange, object: nil)
@@ -195,17 +195,16 @@ extension HomeViewController {
 }
 
 extension HomeViewController {
-    /// The store's price for the unlock, fetched once the card is due so the button can name it.
-    private static var fetchedProPrice: String?
+    /// The store's prices by product, fetched once a card is due that names one.
+    private static var fetchedPrices: [String: String] = [:]
 
-    var proPrice: String? {
-        if let price = Self.fetchedProPrice { return price }
-        #if DEBUG
-        if let price = ProcessInfo.processInfo.environment["TAILSCODE_DEBUG_PRICE"] { return price }
-        #endif
+    /// The price a notice names, once the store has answered; asked for on first use, and the card redrawn when it comes.
+    func price(named notice: ProNotice) -> String? {
+        let id = notice.pricedProductID
+        if let price = Self.fetchedPrices[id] { return price }
         Task { @MainActor [weak self] in
-            guard let product = await ProAccess.shared.proProduct() else { return }
-            Self.fetchedProPrice = product.displayPrice
+            guard let price = await ProAccess.shared.displayPrice(of: id) else { return }
+            Self.fetchedPrices[id] = price
             self?.applySnapshot()
         }
         return nil
@@ -232,13 +231,7 @@ extension HomeViewController {
     /// The card's own button: a copy that can still start its Pro week starts it here, on the person's press, and the
     /// invitation is answered; any other copy opens the Pro sheet.
     /// - Parameter placement: where the Pro sheet counts itself opened from, when the week cannot be started.
-    func acceptProInvitation(noteAlone: Bool, placement: MidgarSignal.Placement = .entry) {
-        ProPriceNote.dismiss()
-        if noteAlone {
-            Theme.Haptics.tap()
-            ProUpgradeViewController.present(from: self, placement: .moment)
-            return
-        }
+    func acceptProInvitation(placement: MidgarSignal.Placement = .entry) {
         let servers = ConnectionController.shared.savedProfiles.filter { !$0.id.hasPrefix(DemoWorld.profilePrefix) }.count
         if ProAccess.shared.startProWeek(servers: servers) {
             Theme.Haptics.success()
@@ -249,15 +242,24 @@ extension HomeViewController {
         ProUpgradeViewController.present(from: self, placement: placement)
     }
 
-    func declineProInvitation(noteAlone: Bool) {
+    func declineProInvitation() {
         Theme.Haptics.selection()
-        ProPriceNote.dismiss()
-        if !noteAlone { ProInvitation.dismiss() }
+        ProInvitation.dismiss()
     }
 
-    /// Home's one note that Pro's price goes up (`ProPriceNote`), for a copy that sells Pro and does not own it.
-    var priceNoteIsDue: Bool {
-        ProPriceNote.isDue(
-            isPro: ProAccess.shared.isPro, sellsPro: ProAccess.shared.sellsPro, turns: ReviewPromptPolicy.successCount)
+    /// A notice's own button, after which it has said what it had to: the Pro sheet for the early price, the store's
+    /// page for the subscription when a charge is coming.
+    func acceptProNotice(_ notice: ProNotice) {
+        Theme.Haptics.tap()
+        ProNotice.dismiss(notice)
+        switch notice {
+        case .earlyOffer: ProUpgradeViewController.present(from: self, placement: .moment)
+        case .renewal, .owned: ProSubscriptionDoor.open(from: view.window?.windowScene)
+        }
+    }
+
+    func setAsideProNotice(_ notice: ProNotice) {
+        Theme.Haptics.selection()
+        ProNotice.dismiss(notice)
     }
 }

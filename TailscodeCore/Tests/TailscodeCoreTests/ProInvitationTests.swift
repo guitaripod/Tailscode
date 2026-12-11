@@ -127,16 +127,14 @@ extension DeviceStores {
         @Test("The week's card carries the week's whole terms and its own start button")
         func weekCard() {
             #expect(ProInvitation.body(.week) == ProWeek.offerBody)
-            #expect(ProInvitation.primaryAction(.week, price: nil) == ProWeek.startTitle)
-            #expect(ProInvitation.primaryAction(.week, price: "$14.99") == ProWeek.startTitle)
+            #expect(ProInvitation.primaryAction(.week) == ProWeek.startTitle)
         }
 
-        @Test("The Pro card names the unlock, with the price only when the store gave one")
+        @Test("The Pro card names Pro, says what it does and how it is paid for")
         func proCard() {
-            #expect(ProInvitation.primaryAction(.pro, price: nil) == ProOffer.title)
-            #expect(ProInvitation.primaryAction(.pro, price: "$14.99").contains("$14.99"))
-            #expect(ProInvitation.primaryAction(.pro, price: "$14.99").hasPrefix(ProOffer.title))
+            #expect(ProInvitation.primaryAction(.pro) == ProOffer.title)
             #expect(ProInvitation.body(.pro).contains("every machine on your tailnet"))
+            #expect(ProInvitation.body(.pro).contains("by the year"))
         }
 
         @Test("The title counts the person's turns, or says what Pro is without enough of them")

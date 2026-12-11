@@ -51,6 +51,7 @@ enum MacCLI {
         ]
         #if DEBUG
             options.insert("--shot-live")
+            options.insert("--simulate-free")
             options.insert("--neural-shot")
             options.insert("--neural-bench")
             options.insert("--neural-view")
