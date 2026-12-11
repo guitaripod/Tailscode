@@ -49,7 +49,7 @@ public struct PreviewTouchItem: Sendable, Equatable {
         case wheel(PreviewTouchGesture)
         case text(String)
         case key(String)
-        case home
+        case button(String)
     }
 
     public var ids: [Int]
@@ -65,7 +65,7 @@ public struct PreviewTouchItem: Sendable, Equatable {
         case .pointer(let gesture), .wheel(let gesture): return gesture.request
         case .text(let text): return .text(text)
         case .key(let name): return .key(name)
-        case .home: return .button("home")
+        case .button(let name): return .button(name)
         }
     }
 

@@ -121,8 +121,10 @@ extension SelfTest {
             near(pressed.rings[0][0], 60) && near(pressed.rings[0][1], 130), "and puts it under the pointer: \(pressed.rings)")
         try expect(layer.hasTick, "a ring that is moving owns the frame clock")
         layer.point(kind: 2, fx: 0.5, fy: 0.5, width: wide, height: tall)
-        try expect(previewPump(2, until: { log.count == 1 }), "a tap reaches the host")
-        try expect(log.all.first == .tap(x: 0.5, y: 0.5), "as a tap at the middle of the picture: \(log.all)")
+        try expect(previewPump(2, until: { log.count == 2 }), "a tap reaches the host")
+        try expect(
+            log.all == [TouchRequest(action: .began, x: 0.5, y: 0.5), TouchRequest(action: .ended, x: 0.5, y: 0.5)],
+            "as the finger going down and coming up at the middle of the picture: \(log.all)")
         try expect(
             previewPump(2, until: { layer.advance(); return !layer.hasTick && layer.plan(width: 120, height: 260).rings.isEmpty }),
             "the ring fades and the clock is given back")
@@ -140,21 +142,28 @@ extension SelfTest {
         try expect(dragged.trail.count >= 2, "a drag leaves a line behind the pointer: \(dragged.trail.count)")
         usleep(150_000)
         layer.point(kind: 2, fx: 0.5, fy: 0.3, width: wide, height: tall)
-        try expect(previewPump(2, until: { log.count == 1 }), "a drag reaches the host once, on release")
-        let swipe = log.all.first
+        try expect(previewPump(2, until: { log.all.last?.action == .ended }), "a drag reaches the host as the hand makes it")
+        let phases = log.all
         try expect(
-            swipe?.action == .swipe && near(swipe?.x ?? -1, 0.5) && near(swipe?.y ?? -1, 0.8)
-                && near(swipe?.toX ?? -1, 0.5) && near(swipe?.toY ?? -1, 0.3),
-            "as a swipe between the two points: \(log.all)")
-        try expect((swipe?.seconds ?? 0) >= PreviewTouchReading.shortestSwipe, "taking as long as the hand took")
+            phases.first?.action == .began && near(phases.first?.x ?? -1, 0.5) && near(phases.first?.y ?? -1, 0.8),
+            "going down where the finger did: \(phases)")
+        let moves = phases.filter { $0.action == .moved }
+        try expect(
+            !moves.isEmpty && near(moves[0].y ?? -1, 0.55) && moves.allSatisfy { ($0.y ?? 0) <= 0.8 && ($0.y ?? 1) >= 0.3 },
+            "moving with the hand, never past it: \(phases)")
+        try expect(
+            phases.count == moves.count + 2 && near(phases.last?.x ?? -1, 0.5) && near(phases.last?.y ?? -1, 0.3),
+            "and coming up where the hand stopped, even when the clock held a move back: \(phases)")
         _ = previewPump(1.2, until: { layer.advance(); return !layer.hasTick })
 
         log.reset()
         layer.point(kind: 0, fx: 0.4, fy: 0.4, width: wide, height: tall)
         layer.point(kind: 1, fx: 0.42, fy: 0.4, width: wide, height: tall)
         layer.point(kind: 2, fx: 0.42, fy: 0.4, width: wide, height: tall)
-        try expect(previewPump(2, until: { log.count == 1 }), "a press that barely moved still reaches the host")
-        try expect(log.all.first?.action == .tap, "as a tap, because a hand never holds perfectly still")
+        try expect(previewPump(2, until: { log.all.last?.action == .ended }), "a press that barely moved still reaches the host")
+        try expect(
+            log.all.first?.action == .began && log.count <= 3,
+            "as one finger down and up, which the host reads as a tap: \(log.all)")
         _ = previewPump(1.2, until: { layer.advance(); return !layer.hasTick })
 
         log.reset()
@@ -210,8 +219,10 @@ extension SelfTest {
         layer.point(kind: 2, fx: 0.3, fy: 0.3, width: wide, height: tall)
         pane.setKeys(true)
         _ = pane.forwardKey(chord("a"))
-        try expect(previewPump(2, until: { log.count == 2 }), "a tap and the typing after it both arrive")
-        try expect(log.all == [.tap(x: 0.3, y: 0.3), .text("a")], "typing waits behind the tap before it: \(log.all)")
+        try expect(previewPump(2, until: { log.count == 3 }), "a tap and the typing after it both arrive")
+        try expect(
+            log.all == [TouchRequest(action: .began, x: 0.3, y: 0.3), TouchRequest(action: .ended, x: 0.3, y: 0.3), .text("a")],
+            "typing waits behind the tap before it: \(log.all)")
         pane.setKeys(false)
         _ = previewPump(1.4, until: { layer.advance(); return !layer.hasTick })
 
@@ -223,12 +234,12 @@ extension SelfTest {
         let waiting = layer.plan(width: 120, height: 260)
         try expect(waiting.rings.count == 1 && waiting.rings[0][4] == 1, "a touch the host is still working on turns its ring to the calm busy one: \(waiting.rings)")
         try expect(near(waiting.rings[0][0], 72) && near(waiting.rings[0][1], 52), "and the ring stays where the finger was")
-        try expect(previewPump(2, until: { log.count == 1 }), "the touch lands")
+        try expect(previewPump(2, until: { log.all.last?.action == .ended }), "the touch lands")
         try expect(previewPump(2, until: { layer.advance(); return layer.plan(width: 120, height: 260).rings.isEmpty }), "and the busy ring goes")
         log.holdEach(milliseconds: 0)
 
         pane.pressHomeForTest()
-        try expect(previewPump(1, until: { log.count == 2 }) && log.all.last == .button("home"), "Home sends the home button")
+        try expect(previewPump(1, until: { log.all.last == .button("home") }), "Home sends the home button: \(log.all)")
 
         log.failWith(AgentError.http(status: 409, body: "no app"))
         layer.point(kind: 0, fx: 0.5, fy: 0.5, width: wide, height: tall)
@@ -320,7 +331,7 @@ extension SelfTest {
         try expect(layer.isOperating && pane.touchChipsShown, "shown again it takes the pointer back")
         layer.point(kind: 0, fx: 0.5, fy: 0.5, width: wide, height: tall)
         layer.point(kind: 2, fx: 0.5, fy: 0.5, width: wide, height: tall)
-        try expect(previewPump(2, until: { log.count == 1 }), "and touches again")
+        try expect(previewPump(2, until: { log.all.last?.action == .ended }), "and touches again: \(log.all)")
         pane.shutdown()
         try expect(pane.touchTasks == 0 && !layer.hasTick && !layer.isOperating, "a shut-down pane owns nothing")
         return checks

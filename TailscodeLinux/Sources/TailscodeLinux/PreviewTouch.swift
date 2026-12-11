@@ -48,16 +48,33 @@ final class PreviewTouchLane: @unchecked Sendable {
     }
 
     /// Sends one phase of a finger at once, in order, without joining it to the tap queue: a
-    /// down, a move and an up must land as they happen, not when the hand has finished.
-    func live(_ request: TouchRequest) {
+    /// down, a move and an up must land as they happen, not when the hand has finished. The phase
+    /// that ends a finger settles its rings once the host has answered or refused it, so a ring
+    /// never waits for an answer nothing will give.
+    func live(_ request: TouchRequest, settles ids: [Int] = []) {
         lock.lock()
         let sink = self.sink
         let previous = liveTail
         lock.unlock()
-        guard let sink else { return }
+        let tell = onSettled
+        guard let sink else {
+            if !ids.isEmpty { Gtk.onMain { tell?(ids, PreviewTouchLaneError.noHost) } }
+            return
+        }
         let task = Task {
-            if let previous { await previous.value }
-            try? await sink(request)
+            if let previous {
+                await withTaskCancellationHandler { await previous.value } onCancel: { previous.cancel() }
+            }
+            guard !Task.isCancelled else { return }
+            var failure: Error?
+            do {
+                try await sink(request)
+            } catch {
+                failure = error
+            }
+            guard !ids.isEmpty, !Task.isCancelled else { return }
+            let verdict = failure
+            Gtk.onMain { tell?(ids, verdict) }
         }
         lock.lock()
         liveTail = task
@@ -111,6 +128,14 @@ final class PreviewTouchLane: @unchecked Sendable {
         return .send(item, sink)
     }
 
+    /// The last phase of a finger still on its way: a queued touch, a key or the wheel leaves
+    /// only after it, so typing after a tap reaches the field the tap focused.
+    private func liveAhead() -> Task<Void, Never>? {
+        lock.lock()
+        defer { lock.unlock() }
+        return liveTail
+    }
+
     private func finished(_ mine: Int) -> Bool {
         lock.lock()
         defer { lock.unlock() }
@@ -122,6 +147,7 @@ final class PreviewTouchLane: @unchecked Sendable {
 
     private func drain(_ mine: Int) async {
         while case .send(let item, let sink) = next(mine) {
+            if let ahead = liveAhead() { await ahead.value }
             var failure: Error?
             do {
                 guard let sink else { throw PreviewTouchLaneError.noHost }
@@ -280,7 +306,9 @@ final class PreviewTouchLayer: @unchecked Sendable {
         if dragging { feedback.endDrag(now: now) }
         dragging = false
         if let point = lastLivePoint {
-            lane.live(TouchRequest(action: .ended, x: point.x, y: point.y))
+            lane.live(TouchRequest(action: .ended, x: point.x, y: point.y), settles: [id])
+        } else {
+            feedback.finish([id], now: now)
         }
         lastLivePoint = nil
         pressPoint = nil
@@ -356,8 +384,8 @@ final class PreviewTouchLayer: @unchecked Sendable {
         for kind in typing.key(name) { send(PreviewTouchItem(ids: [], kind: kind)) }
     }
 
-    func pressHome() {
-        send(PreviewTouchItem(ids: [], kind: .home))
+    func press(button name: String) {
+        send(PreviewTouchItem(ids: [], kind: .button(name)))
     }
 
     func flushTypingNow() {

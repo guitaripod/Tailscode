@@ -45,8 +45,7 @@ extension PreviewPane {
     }
 
     func pressLock() {
-        guard touchSurface.homeEnabled, let runner else { return }
-        Task { try? await runner.sendTouch(.button("lock")) }
+        pressButton("lock")
     }
 
     func turn() {
@@ -56,9 +55,11 @@ extension PreviewPane {
         runner.setOrientation(values[rotateStep])
     }
 
+    /// A hardware button takes the touches' own road: after what was done before it, refused in
+    /// words over the picture, and forgotten when the pane is parked.
     func pressButton(_ button: String) {
-        guard touchSurface.homeEnabled, let runner else { return }
-        Task { try? await runner.sendTouch(.button(button)) }
+        guard touchSurface.homeEnabled else { return }
+        touchLayer.press(button: button)
     }
 
     /// Whether the session on screen is a Duo: the pane grows a crease, a fold row and the
