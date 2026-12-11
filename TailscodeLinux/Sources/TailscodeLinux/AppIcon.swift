@@ -21,6 +21,20 @@ enum AppIcon: String, CaseIterable {
     case server = "tailscode-server-symbolic"
     case desktop = "tailscode-desktop-symbolic"
     case updates = "tailscode-updates-symbolic"
+    case cleanEveryWord = "tailscode-clean-every-word-symbolic"
+    case cleanEdited = "tailscode-clean-edited-symbolic"
+    case cleanBriefing = "tailscode-clean-briefing-symbolic"
+    case cleanTelegram = "tailscode-clean-telegram-symbolic"
+    case cleanGrunt = "tailscode-clean-grunt-symbolic"
+    case keepCode = "tailscode-keep-code-symbolic"
+    case keepNumbers = "tailscode-keep-numbers-symbolic"
+    case keepFiles = "tailscode-keep-files-symbolic"
+    case keepLinks = "tailscode-keep-links-symbolic"
+    case lock = "tailscode-lock-symbolic"
+    case hourglass = "tailscode-hourglass-symbolic"
+    case quote = "tailscode-quote-symbolic"
+    case phone = "tailscode-phone-symbolic"
+    case rename = "tailscode-rename-symbolic"
 
     /// The name to hand GTK. Reading it is what puts the glyphs on disk and on the search path, so a
     /// name is never offered before its file exists.
@@ -131,6 +145,84 @@ enum AppIcon: String, CaseIterable {
                 <g transform="rotate(180 8 8)"><path d="M2.65 10.49A5.9 5.9 0 0 1 12.83 4.62L11.44 5.59A4.2 4.2 0 0 0 4.19 9.77Z"/>\
                 <path d="M14.06 3.76L10.21 6.45L13.04 8.26Z"/></g>
                 """
+        default:
+            return cleanShapes
+        }
+    }
+
+    /// Clean's glyphs: its five stops, the kinds it keeps, and the furniture of its page.
+    private var cleanShapes: String {
+        switch self {
+        case .cleanEveryWord:
+            return """
+                <rect x="1.5" y="2.2" width="13" height="1.6" rx=".8"/><rect x="1.5" y="5.7" width="13" height="1.6" rx=".8"/>\
+                <rect x="1.5" y="9.2" width="13" height="1.6" rx=".8"/><rect x="1.5" y="12.7" width="8.5" height="1.6" rx=".8"/>
+                """
+        case .cleanEdited:
+            return """
+                <path fill-rule="evenodd" d="M4.4 9.6a2.6 2.6 0 1 1 0 5.2a2.6 2.6 0 0 1 0-5.2ZM4.4 11a1.2 1.2 0 1 0 0 2.4a1.2 1.2 0 0 0 0-2.4Z"/>\
+                <path fill-rule="evenodd" d="M11.6 9.6a2.6 2.6 0 1 1 0 5.2a2.6 2.6 0 0 1 0-5.2ZM11.6 11a1.2 1.2 0 1 0 0 2.4a1.2 1.2 0 0 0 0-2.4Z"/>\
+                <path d="M5.2 9.9L11.5 1l1.2.8-6.2 8.9Z"/><path d="M10.8 9.9L4.5 1l-1.2.8 6.2 8.9Z"/>
+                """
+        case .cleanBriefing:
+            return """
+                <circle cx="2.7" cy="3.9" r="1.3"/><circle cx="2.7" cy="8" r="1.3"/><circle cx="2.7" cy="12.1" r="1.3"/>\
+                <rect x="5.4" y="3.1" width="9.1" height="1.6" rx=".8"/><rect x="5.4" y="7.2" width="9.1" height="1.6" rx=".8"/>\
+                <rect x="5.4" y="11.3" width="6.4" height="1.6" rx=".8"/>
+                """
+        case .cleanTelegram:
+            return """
+                <path d="M1 7.3L15 1.2 12.3 14.6 8.4 10.9 6.3 14.2 5.9 9.5 12.4 3.6 4.6 8.7Z"/>
+                """
+        case .cleanGrunt:
+            return """
+                <path d="M9.7.8L2.6 9.3h4.6L5.9 15.2l7.5-9H8.8Z"/>
+                """
+        case .keepCode:
+            return """
+                <path d="M5.4 3.4L1 8l4.4 4.6 1.1-1.1L3.2 8l3.3-3.5Z"/><path d="M10.6 3.4L15 8l-4.4 4.6-1.1-1.1L12.8 8 9.5 4.5Z"/>\
+                <path d="M9.1 2.2l1.4.4-3.6 11.2-1.4-.4Z"/>
+                """
+        case .keepNumbers:
+            return """
+                <path d="M5.3 1.5h1.5L5.7 14.5H4.2Z"/><path d="M10.3 1.5h1.5l-1.1 13H9.2Z"/>\
+                <rect x="1.5" y="4.7" width="13" height="1.5" rx=".75"/><rect x="1.5" y="9.8" width="13" height="1.5" rx=".75"/>
+                """
+        case .keepFiles:
+            return """
+                <path fill-rule="evenodd" d="M3.2 1h6.4L13 4.4V15H3.2ZM4.7 2.5v11h6.8V5.6H8.4V2.5Z"/>\
+                <rect x="6" y="8" width="4.2" height="1.3" rx=".65"/><rect x="6" y="10.6" width="4.2" height="1.3" rx=".65"/>
+                """
+        case .keepLinks:
+            return """
+                <g transform="rotate(-45 8 8)"><path fill-rule="evenodd" d="M3.6 5.4h3.2a2.6 2.6 0 0 1 0 5.2H3.6a2.6 2.6 0 0 1 0-5.2ZM3.6 6.9h3.2a1.1 1.1 0 0 1 0 2.2H3.6a1.1 1.1 0 0 1 0-2.2Z"/>\
+                <path fill-rule="evenodd" d="M9.2 5.4h3.2a2.6 2.6 0 0 1 0 5.2H9.2a2.6 2.6 0 0 1 0-5.2ZM9.2 6.9h3.2a1.1 1.1 0 0 1 0 2.2H9.2a1.1 1.1 0 0 1 0-2.2Z"/></g>
+                """
+        case .lock:
+            return """
+                <path d="M8 1.2a3.6 3.6 0 0 1 3.6 3.6V7h-1.5V4.8a2.1 2.1 0 0 0-4.2 0V7H4.4V4.8A3.6 3.6 0 0 1 8 1.2Z"/>\
+                <rect x="3" y="6.6" width="10" height="8.2" rx="1.6"/>
+                """
+        case .hourglass:
+            return """
+                <path d="M3.5 1h9v1.5h-1v1.6c0 1.6-1.1 2.8-2.4 3.9 1.3 1.1 2.4 2.3 2.4 3.9v1.6h1V15h-9v-1.5h1v-1.6c0-1.6 1.1-2.8 2.4-3.9C5.6 6.9 4.5 5.7 4.5 4.1V2.5h-1Z"/>
+                """
+        case .quote:
+            return """
+                <path d="M1.8 9.6C1.8 6 3.6 3.6 6.4 2.7l.6 1.3C5.5 4.8 4.7 6 4.6 7.4H7v5.8H1.8Z"/>\
+                <path d="M8.8 9.6C8.8 6 10.6 3.6 13.4 2.7l.6 1.3c-1.5.8-2.3 2-2.4 3.4H14v5.8H8.8Z"/>
+                """
+        case .phone:
+            return """
+                <path fill-rule="evenodd" d="M5.8 1h4.4A1.8 1.8 0 0 1 12 2.8v10.4a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 13.2V2.8A1.8 1.8 0 0 1 5.8 1ZM5.4 2.8v9.4h5.2V2.8Z"/>
+                """
+        case .rename:
+            return """
+                <path d="M4.8 1.5h2.3c.4 0 .7.2.9.5.2-.3.5-.5.9-.5h2.3v1.4H9.6c-.5 0-.9.4-.9.9v8.4c0 .5.4.9.9.9h1.6v1.4H8.9c-.4 0-.7-.2-.9-.5-.2.3-.5.5-.9.5H4.8v-1.4h1.6c.5 0 .9-.4.9-.9V3.8c0-.5-.4-.9-.9-.9H4.8Z"/>
+                """
+        default:
+            return ""
         }
     }
 }
+

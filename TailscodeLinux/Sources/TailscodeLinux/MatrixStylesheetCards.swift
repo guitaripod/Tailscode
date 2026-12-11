@@ -93,6 +93,42 @@ extension MatrixStylesheet {
         .clean-question-past { color: \(textDim); \(t(.cardTitle)) }
         .clean-option { padding: 6px 14px; border-radius: 999px; }
         .clean-option:hover { background-color: alpha(\(accent), 0.10); }
+        .clean-stop-title { font-size: 26px; font-weight: 800; }
+        .clean-stop-caption { color: \(special); font-size: 15px; font-weight: 600; }
+        .clean-dial { background-color: alpha(\(text), 0.06); border-radius: 999px; padding: 4px; }
+        .clean-dial > button.clean-stop {
+            border-radius: 999px; background: none; box-shadow: none; min-height: 0; padding: 9px 4px;
+            color: \(textDim); transition: background-color 180ms ease-out, color 180ms ease-out;
+        }
+        .clean-dial > button.clean-stop:hover { background-color: alpha(\(accent), 0.08); }
+        .clean-dial > button.clean-stop:checked {
+            background-color: \(accent); color: \(palette.onAccent);
+            box-shadow: 0 4px 12px alpha(\(accent), 0.35);
+        }
+        .clean-stop-name { font-size: 12px; }
+        .clean-dial > button.clean-stop:checked .clean-stop-name { font-weight: 700; }
+        .clean-stop-share { color: \(dimInk); font-size: 11px; font-weight: 600; font-feature-settings: "tnum"; }
+        .clean-stop-share-on { color: \(accent); }
+        .clean-credit { color: \(special); font-size: 11px; font-weight: 700; }
+        .clean-question-card { background-color: alpha(\(accent), 0.12); border-radius: 10px; padding: 8px 10px; }
+        .clean-cut { color: \(accent); font-size: 28px; font-weight: 800; font-feature-settings: "tnum"; }
+        .clean-cut-none { color: \(dimInk); }
+        .clean-meter-words { font-weight: 600; font-feature-settings: "tnum"; }
+        .clean-meter-time { color: \(textDim); font-size: 12px; font-feature-settings: "tnum"; }
+        levelbar.clean-meter trough { min-height: 8px; border-radius: 4px; background-color: alpha(\(text), 0.08); }
+        levelbar.clean-meter block.filled { background-color: \(accent); border-radius: 4px; }
+        levelbar.clean-meter block.empty { background: none; }
+        .clean-chip { border-radius: 999px; padding: 5px 12px; background-color: alpha(\(text), 0.07); box-shadow: none; }
+        .clean-chip:checked { background-color: alpha(\(accent), 0.16); color: \(accent); }
+        .clean-chip:disabled { color: \(textDim); }
+        .clean-tile { border-radius: 7px; min-width: 28px; min-height: 28px; color: white; }
+        .clean-tile-info { background-color: \(info); }
+        .clean-tile-special { background-color: \(special); }
+        .clean-tile-accent { background-color: \(accent); }
+        .clean-tile-gray { background-color: mix(\(textDim), \(canvas), 0.2); }
+        .clean-receipt { background-color: alpha(\(accent), 0.10); border-radius: 14px; padding: 14px 16px; }
+        .clean-receipt-icon { color: \(accent); }
+        .clean-receipt-words { font-size: 20px; font-weight: 800; font-feature-settings: "tnum"; }
         .card-interrupted { border-left: 2px solid \(warn); }
         .card-retry { border-left: 2px solid \(warn); }
         .card-revert { border-left: 2px solid \(warn); }
