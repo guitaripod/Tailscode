@@ -141,7 +141,11 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
                     quotas: UsageWidgetStore.cachedQuotas().filter { names.contains($0.providerName) })
             }
         }
-        completionHandler(applied > 0 ? .newData : .noData)
+        nonisolated(unsafe) let complete = completionHandler
+        Task { @MainActor in
+            await NotificationManager.refreshBadge()
+            complete(applied > 0 ? .newData : .noData)
+        }
     }
 
     /// The menu bar an iPad (and a Mac running the iPad app) shows. Every item rides the same

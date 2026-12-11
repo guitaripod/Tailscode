@@ -25,8 +25,41 @@ final class NotificationService: UNNotificationServiceExtension {
         bestAttemptContent = request.content.mutableCopy() as? UNMutableNotificationContent
         let applied = UsagePushPayload.apply(userInfo: request.content.userInfo)
         MidgarLog.info("nse: applied \(applied) usage snapshot(s)", category: .session)
+        let read = Self.readElsewhere(request.content.userInfo)
+        NoticeBadge.forget(chats: read)
         if let content = bestAttemptContent { dress(content, for: request) }
-        contentHandler(bestAttemptContent ?? request.content)
+        let content = bestAttemptContent ?? request.content
+        guard !read.isEmpty else {
+            contentHandler(content)
+            return
+        }
+        nonisolated(unsafe) let deliver = { contentHandler(content) }
+        takeDown(read) { deliver() }
+    }
+
+    /// The chats the server says were read since it last alerted this device, carried on this push
+    /// for the case the app never got to run on the push that said so.
+    private static func readElsewhere(_ userInfo: [AnyHashable: Any]) -> Set<String> {
+        let sessionID = userInfo["sessionID"] as? String
+        let named = (userInfo["withdraw"] as? [Any])?.compactMap { $0 as? String } ?? []
+        return Set(named.filter { !$0.isEmpty && $0 != sessionID })
+    }
+
+    /// Takes the notices about chats read elsewhere out of Notification Center before this push
+    /// lands beside them.
+    private func takeDown(_ read: Set<String>, then finish: @escaping @Sendable () -> Void) {
+        let center = UNUserNotificationCenter.current()
+        center.getDeliveredNotifications { delivered in
+            let identifiers = delivered.filter {
+                ($0.request.content.userInfo["sessionID"] as? String).map(read.contains) ?? false
+            }.map(\.request.identifier)
+            if !identifiers.isEmpty {
+                center.removeDeliveredNotifications(withIdentifiers: identifiers)
+                MidgarLog.info(
+                    "nse: took down \(identifiers.count) notice(s) read elsewhere", category: .session)
+            }
+            finish()
+        }
     }
 
     override func serviceExtensionTimeWillExpire() {

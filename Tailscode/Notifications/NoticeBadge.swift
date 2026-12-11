@@ -21,6 +21,15 @@ enum NoticeBadge {
         store.removeObject(forKey: retiredCountKey)
     }
 
+    /// Stops counting chats a server says were read elsewhere, for a push that names them before
+    /// the app has run to take them off itself.
+    static func forget(chats read: Set<String>) {
+        guard !read.isEmpty, let chats = (store.array(forKey: chatsKey) as? [String]).map(Set.init)
+        else { return }
+        let kept = chats.subtracting(read)
+        if kept.count != chats.count { store.set(kept.sorted(), forKey: chatsKey) }
+    }
+
     /// The count a push about `sessionID` should wear, with that chat now counted. Nil when the
     /// app has never said what it counts — before its first launch, or while a phone that has not
     /// been unlocked since it started keeps the shared container shut — and the icon is better

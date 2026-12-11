@@ -65,6 +65,18 @@ enum PushRegistrar {
         return delivers[profile.baseURL] != false
     }
 
+    /// The servers that took this device's token and push to it, each once.
+    static func pushingBackends() -> [(profile: ConnectionProfile, backend: any CodingAgentBackend)] {
+        var seen = Set<URL>()
+        return ConnectionController.shared.allBackends().filter { entry in
+            let url = entry.profile.baseURL
+            return entry.profile.backend == .claudeCode
+                && !entry.profile.id.hasPrefix(DemoWorld.profilePrefix)
+                && states[url] == .registered && delivers[url] != false
+                && seen.insert(url).inserted
+        }
+    }
+
     static var hasToken: Bool { UserDefaults.standard.string(forKey: tokenKey) != nil }
 
     /// The APNs token bridges know this device by, while pushes from them are on.
@@ -189,6 +201,8 @@ enum PushRegistrar {
                     states[baseURL] = .registered
                     delivers[baseURL] = receipt.delivers
                     startsCards[baseURL] = receipt.startsCards
+                    StandingReporter.registered(baseURL)
+                    NotificationManager.syncBadge()
                     MidgarLog.info(
                         "push: device token registered with \(name) (delivers=\(receipt.delivers.map(String.init) ?? "unknown"))",
                         category: .connection

@@ -412,23 +412,26 @@ enum NotificationManager {
         guard run == badgeRun else { return }
         let chats = badgeChats(
             delivered: delivered.map {
-                (identifier: $0.request.identifier, userInfo: $0.request.content.userInfo)
+                (identifier: $0.request.identifier, userInfo: $0.request.content.userInfo, at: $0.date)
             })
-        NoticeBadge.set(chats: chats)
+        NoticeBadge.set(chats: Set(chats.keys))
         try? await UNUserNotificationCenter.current().setBadgeCount(chats.count)
+        await StandingReporter.report(chats)
     }
 
-    /// The chats the icon counts: each one the inbox holds news for on a server this device
-    /// still has, and each one a notice still standing in Notification Center is about, since a
-    /// push the app has not been opened to file yet is news all the same while one whose chat was
-    /// read has been taken down. A chat counts once however many notices are about it; a notice
-    /// about a planned resume or a test is about no news.
+    /// The chats the icon counts, each with when its newest news came: each one the inbox holds
+    /// news for on a server this device still has, and each one a notice still standing in
+    /// Notification Center is about, since a push the app has not been opened to file yet is news
+    /// all the same while one whose chat was read has been taken down. A chat counts once however
+    /// many notices are about it; a notice about a planned resume or a test is about no news.
     private static func badgeChats(
-        delivered: [(identifier: String, userInfo: [AnyHashable: Any])]
-    ) -> Set<String> {
+        delivered: [(identifier: String, userInfo: [AnyHashable: Any], at: Date)]
+    ) -> [String: Date] {
         let servers = Set(ConnectionController.shared.profiles.map(\.id))
-        var chats = Set(
-            ActivityInbox.all().lazy.filter { servers.contains($0.profileID) }.map(\.sessionID))
+        var chats: [String: Date] = [:]
+        for entry in ActivityInbox.all() where servers.contains(entry.profileID) {
+            chats[entry.sessionID] = max(chats[entry.sessionID] ?? .distantPast, entry.at)
+        }
         for notice in delivered
         where !notice.identifier.hasPrefix("resume:") && !notice.identifier.hasPrefix("test:") {
             guard let sessionID = notice.userInfo["sessionID"] as? String, !sessionID.isEmpty
@@ -436,7 +439,7 @@ enum NotificationManager {
             if let owner = NoticeOwners.profileID(for: sessionID), !servers.contains(owner) {
                 continue
             }
-            chats.insert(sessionID)
+            chats[sessionID] = max(chats[sessionID] ?? .distantPast, notice.at)
         }
         return chats
     }
@@ -510,6 +513,13 @@ enum NotificationManager {
 final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, Sendable {
     static let shared = NotificationRouter()
 
+    /// A server's push that only sets the icon's number and names chats read elsewhere: nothing to
+    /// show, and while the app is forward it puts the number right itself.
+    private static func isCountOnly(_ content: UNNotificationContent) -> Bool {
+        content.title.isEmpty && content.body.isEmpty
+            && !NoticeWithdrawal.sessions(inPush: content.userInfo).isEmpty
+    }
+
     /// Without this, notifications posted while the app is foreground-inactive
     /// (app switcher, banner pull-down) get no presentation and vanish. Remote
     /// pushes arriving while the app is actively foregrounded (the chat already
@@ -522,6 +532,10 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, Send
     ) {
         let isPush = notification.request.trigger is UNPushNotificationTrigger
         let userInfo = notification.request.content.userInfo
+        guard !(isPush && Self.isCountOnly(notification.request.content)) else {
+            completionHandler([])
+            return
+        }
         let sessionID = userInfo["sessionID"] as? String
         let waitsOnYou = NoticeWire(userInfo: userInfo).map { $0.kind == .question || $0.kind == .approval } ?? false
         nonisolated(unsafe) let complete = completionHandler
