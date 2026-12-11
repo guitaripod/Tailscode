@@ -60,7 +60,7 @@ struct ProPlansTests {
     @Test("Each plan's button carries the store's price")
     func titles() {
         #expect(ProPlans.yearlyTitle(price: "$39.99") == "$39.99 a year")
-        #expect(ProPlans.onceTitle(price: "$119.99") == "Pay once · $119.99")
+        #expect(ProPlans.onceTitle(price: "$79.99") == "Pay once · $79.99")
         #expect(ProPlans.earlyTitle(price: "$29.99") == "Early price · $29.99 once")
     }
 }
