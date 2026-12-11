@@ -148,6 +148,7 @@ enum ParityManifest {
         case .modelRoutes: return .implemented("routesMenu")
         case .chooserInspector: return .implemented("ModelInspectorPane")
         case .modelNews: return .implemented("PartyNewsView")
+        case .modelIntel: return .implemented("ModelIntelBoardController")
         case .modelNewsAlert: return .implemented("raiseModelNews")
         case .partySpoken: return .gap("macOS has App Intents too, but TailscodeMac declares no App Shortcuts yet; a PartySlotEntity over the same ModelParty would serve it")
         case .agentsBoard: return .implemented("AgentsBoardViewController")

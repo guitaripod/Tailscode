@@ -142,6 +142,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case chooserInspector
     case modelNews
     case modelNewsAlert
+    case modelIntel
     case partySpoken
     case agentsBoard
     case agentPeek

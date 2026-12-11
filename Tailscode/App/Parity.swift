@@ -130,6 +130,7 @@ enum ParityManifest {
         case .partyHold: return .implemented("levelMenu")
         case .modelRoutes: return .implemented("routesMenu")
         case .modelNews: return .implemented("PartyNewsCard")
+        case .modelIntel: return .implemented("ModelIntelBoardViewController")
         case .modelNewsAlert: return .notApplicable("the phone learns a catalog only while the app is open, where the pill already wears the spark and the party the strip: a banner would announce what the open app is showing")
         case .chooserInspector: return .notApplicable("the pane is a desk's; on the phone and the iPad the same reading is the peek a hold lifts off a row or a card (ModelPeekViewController), and the level strip and the machine and door strips over the list do what the pane's ladder and routes do")
         case .partySpoken: return .implemented("UsePartySlotIntent")
