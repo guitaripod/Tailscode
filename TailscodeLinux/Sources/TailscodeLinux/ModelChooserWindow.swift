@@ -408,6 +408,23 @@ final class ModelChooserWindow: @unchecked Sendable {
         gtk_widget_set_hexpand(count, 1)
         gtk_widget_set_valign(count, GTK_ALIGN_CENTER)
         gtk_box_append(ptr(band), count)
+        if chooser.knowsTheWeek {
+            let week = gtk_button_new()!
+            Gtk.addClass(week, "flat")
+            Gtk.addClass(week, "model-scope")
+            Gtk.addClass(week, "model-week")
+            gtk_button_set_child(ptr(week), Gtk.word("↗ " + Localized.text("This week"), css: "model-week-word"))
+            Tip.set(week, Localized.text("This week on OpenRouter"))
+            tailscode_set_accessible_label(week, Localized.text("This week on OpenRouter"))
+            let hold = Gtk.WeakWidget(week)
+            Gtk.connect(UnsafeMutableRawPointer(week), "clicked") { [weak self] in
+                Gtk.onMain { [weak self] in
+                    guard let self, let week = hold.widget else { return }
+                    self.openWeek(on: week, x: nil, y: nil)
+                }
+            }
+            gtk_box_append(ptr(band), week)
+        }
         gtk_box_append(ptr(band), refreshButton)
         gtk_box_append(ptr(band), fold)
         Gtk.connect(UnsafeMutableRawPointer(refreshButton), "clicked") { [weak self] in

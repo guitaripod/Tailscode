@@ -253,11 +253,11 @@ final class ModelInspectorPane: NSView {
                     colour: MacTheme.Color.secondaryLabel), top: 9)
         }
         if !inspector.facts.isEmpty { add(facts(inspector.facts), top: 12) }
+        if let card = inspector.intel {
+            add(ModelIntelCardView(card: card, width: lineWidth, onWeek: onWeek), top: 12)
+        }
         if inspector.takesLevels { levels(inspector) }
         routes(inspector)
-        if let card = inspector.intel {
-            add(ModelIntelCardView(card: card, width: lineWidth, onWeek: onWeek), top: 14)
-        }
         fillFoot(inspector, verbs: verbs)
     }
 

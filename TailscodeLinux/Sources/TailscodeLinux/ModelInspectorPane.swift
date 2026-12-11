@@ -85,11 +85,11 @@ final class ModelInspectorPane: @unchecked Sendable {
         gtk_box_append(ptr(column), head(inspector))
         if !inspector.tags.isEmpty { gtk_box_append(ptr(column), tags(inspector.tags)) }
         if !inspector.facts.isEmpty { gtk_box_append(ptr(column), facts(inspector.facts)) }
-        if inspector.takesLevels { levels(inspector) }
-        routes(inspector)
         if let card = inspector.intel {
             gtk_box_append(ptr(column), ModelIntelCardView.make(card, onWeek: asks.week))
         }
+        if inspector.takesLevels { levels(inspector) }
+        routes(inspector)
         fillFoot(inspector, verbs: verbs)
     }
 

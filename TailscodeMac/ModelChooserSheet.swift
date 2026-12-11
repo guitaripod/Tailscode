@@ -156,7 +156,20 @@ final class ModelChooserSheet: NSObject {
         fold.action = #selector(foldAll)
         fold.setContentHuggingPriority(.required, for: .horizontal)
 
-        let band = NSStackView(views: [summary, fold])
+        var bandViews: [NSView] = [summary]
+        if chooser.knowsTheWeek {
+            let week = NSButton(title: "↗ " + Localized.text("This week"), target: self, action: #selector(pressWeek(_:)))
+            week.bezelStyle = .accessoryBarAction
+            week.controlSize = .small
+            week.contentTintColor = MacTheme.Color.info
+            week.toolTip = Localized.text("This week on OpenRouter")
+            week.setAccessibilityLabel(Localized.text("This week on OpenRouter"))
+            week.setContentHuggingPriority(.required, for: .horizontal)
+            week.setContentCompressionResistancePriority(.required, for: .horizontal)
+            bandViews.append(week)
+        }
+        bandViews.append(fold)
+        let band = NSStackView(views: bandViews)
         band.orientation = .horizontal
         band.alignment = .firstBaseline
         band.spacing = MacTheme.Spacing.s
@@ -814,6 +827,10 @@ final class ModelChooserSheet: NSObject {
         syncInspector()
     }
 
+    @objc private func pressWeek(_ sender: NSButton) {
+        openWeek(from: sender)
+    }
+
     @objc private func openWeekFromMenu() {
         let row = table.selectedRow >= 0 ? table.selectedRow : 0
         guard table.numberOfRows > 0 else {
@@ -836,7 +853,7 @@ final class ModelChooserSheet: NSObject {
         popover.behavior = .transient
         popover.animates = true
         popover.ground(board)
-        popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minX)
+        popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: anchor is NSButton ? .maxY : .minX)
         weekPopover = popover
         shownWeek = board
     }

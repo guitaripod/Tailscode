@@ -132,6 +132,7 @@ extension MatrixStylesheet {
         .intel-tags.intel-retires { color: \(palette.warn); }
         .intel-source { font-size: 10.5px; color: alpha(\(textDim), 0.8); }
         button.intel-week { min-height: 0; padding: 1px 7px; border-radius: 6px; }
+        .model-week-word { font-weight: 600; color: \(palette.info); }
         .intel-week-word { font-size: 11px; font-weight: 600; color: \(palette.info); }
         button.intel-board-row { min-height: 0; padding: 0; border-radius: 8px; }
         .intel-figure { font-size: 12px; font-weight: 700; color: \(textDim); font-feature-settings: "tnum"; }

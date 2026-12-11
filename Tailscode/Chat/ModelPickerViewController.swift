@@ -113,8 +113,15 @@ final class ModelPickerViewController: UIViewController {
         super.viewDidLoad()
         title = String(localized: "Model")
         view.backgroundColor = Theme.Color.groupedBackground
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            barButtonSystemItem: .close, target: self, action: #selector(close))
+        var trailing = [UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(close))]
+        if chooser.knowsTheWeek {
+            let week = UIBarButtonItem(
+                image: UIImage(systemName: "chart.line.uptrend.xyaxis"),
+                primaryAction: UIAction { [weak self] _ in self?.openWeek() })
+            week.accessibilityLabel = String(localized: "This week on OpenRouter")
+            trailing.append(week)
+        }
+        navigationItem.rightBarButtonItems = trailing
         configureSearch()
         configureCollectionView()
         configureMachines()
