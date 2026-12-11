@@ -101,6 +101,42 @@ extension MatrixStylesheet {
             border-radius: 5px;
             padding: 1px 5px;
         }
+        .model-pulse {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: \(palette.info);
+            background-color: alpha(\(palette.info), 0.14);
+            border-radius: 5px;
+            padding: 1px 5px;
+        }
+        .intel-card {
+            padding: 10px 11px;
+            border-radius: 10px;
+            background-color: alpha(\(palette.info), 0.07);
+            border: 1px solid alpha(\(palette.info), 0.18);
+        }
+        .intel-heading { font-size: 11.5px; font-weight: 600; color: \(textDim); }
+        .intel-label { font-size: 11px; color: \(textDim); }
+        .intel-value { font-size: 12px; font-weight: 700; font-feature-settings: "tnum"; }
+        .intel-theirs { font-size: 11px; color: \(textDim); font-feature-settings: "tnum"; }
+        .intel-better { color: \(accent); }
+        .intel-worse { color: \(palette.warn); }
+        .intel-plain { color: \(text); }
+        .intel-bar { min-height: 3px; border-radius: 2px; }
+        .intel-bar.intel-better { background-color: alpha(\(accent), 0.85); }
+        .intel-bar.intel-worse { background-color: alpha(\(palette.warn), 0.85); }
+        .intel-bar.intel-plain { background-color: alpha(\(text), 0.6); }
+        .intel-bar-theirs { background-color: alpha(\(textDim), 0.45); }
+        .intel-tags { font-size: 11px; color: \(textDim); }
+        .intel-tags.intel-retires { color: \(palette.warn); }
+        .intel-source { font-size: 10.5px; color: alpha(\(textDim), 0.8); }
+        button.intel-week { min-height: 0; padding: 1px 7px; border-radius: 6px; }
+        .intel-week-word { font-size: 11px; font-weight: 600; color: \(palette.info); }
+        button.intel-board-row { min-height: 0; padding: 0; border-radius: 8px; }
+        .intel-figure { font-size: 12px; font-weight: 700; color: \(textDim); font-feature-settings: "tnum"; }
+        .intel-figure.intel-better { color: \(accent); }
+        .intel-elsewhere { color: \(textDim); }
         .dial-news { font-size: 10px; color: \(accent); margin-left: -3px; margin-top: -3px; text-shadow: 0 0 5px alpha(\(accent), 0.85); }
         button.party-news-quiet { background-color: alpha(\(text), 0.06); border: 1px solid \(rule); }
         button.party-news-quiet:hover { background-color: alpha(\(text), 0.11); }

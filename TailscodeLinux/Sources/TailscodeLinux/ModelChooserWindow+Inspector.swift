@@ -43,6 +43,17 @@ extension ModelChooserWindow {
         if onAddToParty != nil {
             asks.party = { [weak self] in Gtk.onMain { [weak self] in self?.addFocusedToParty() } }
         }
+        if chooser.knowsTheWeek {
+            asks.week = { [weak self] hold in
+                Gtk.onMain { [weak self] in
+                    guard let self, let button = hold.widget,
+                        let at = Gtk.bounds(of: button, in: self.inspector.root)
+                    else { return }
+                    self.openWeek(
+                        on: self.inspector.root, x: at.x + at.width / 2, y: at.y + at.height / 2)
+                }
+            }
+        }
         inspector.asks = asks
         Gtk.onPointer(
             list,

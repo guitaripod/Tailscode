@@ -18,6 +18,8 @@ final class ModelInspectorPane: @unchecked Sendable {
         var route: @Sendable (ModelRoute) -> Void = { _ in }
         var take: @Sendable () -> Void = {}
         var party: (@Sendable () -> Void)?
+        /// Opens the week's board from the press that asked; nil when the week is not known.
+        var week: (@Sendable (Gtk.WeakWidget) -> Void)?
     }
 
     /// What the two presses at the foot of the pane say, which is the caller's to decide: a
@@ -85,6 +87,9 @@ final class ModelInspectorPane: @unchecked Sendable {
         if !inspector.facts.isEmpty { gtk_box_append(ptr(column), facts(inspector.facts)) }
         if inspector.takesLevels { levels(inspector) }
         routes(inspector)
+        if let card = inspector.intel {
+            gtk_box_append(ptr(column), ModelIntelCardView.make(card, onWeek: asks.week))
+        }
         fillFoot(inspector, verbs: verbs)
     }
 
@@ -92,6 +97,7 @@ final class ModelInspectorPane: @unchecked Sendable {
     var spoken: [String] {
         guard let shown else { return shownEmpty.map { [$0] } ?? [] }
         return [shown.title, shown.id] + shown.routes.map(\.place) + [shown.consequence]
+            + (shown.intel.map { [$0.spoken] } ?? [])
     }
 
     var shownInspector: ModelInspector? { shown }

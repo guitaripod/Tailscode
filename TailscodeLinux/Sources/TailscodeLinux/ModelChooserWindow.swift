@@ -29,7 +29,7 @@ final class ModelChooserWindow: @unchecked Sendable {
     private let window: UnsafeMutablePointer<GtkWidget>
     let entry: UnsafeMutablePointer<GtkWidget>
     let list: UnsafeMutablePointer<GtkWidget>
-    private let scroller: UnsafeMutablePointer<GtkWidget>
+    let scroller: UnsafeMutablePointer<GtkWidget>
     private let count: UnsafeMutablePointer<GtkWidget>
     private let band: UnsafeMutablePointer<GtkWidget>
     private let fold: UnsafeMutablePointer<GtkWidget>
@@ -65,6 +65,8 @@ final class ModelChooserWindow: @unchecked Sendable {
     var hoverRow: Int?
     var hoverToken = 0
     var hoverAt: (x: Double, y: Double)?
+    /// The week's board while it is open.
+    var week: ModelIntelBoardPopover?
 
     static func present(
         sources: [ModelSource], selected: ModelSelection?,
@@ -79,6 +81,7 @@ final class ModelChooserWindow: @unchecked Sendable {
         onPick: @escaping @Sendable (ModelPick) -> Void
     ) {
         open?.close()
+        ModelIntelDesk.shared.refreshIfStale()
         open = ModelChooserWindow(
             sources: sources, selected: selected, parent: parent, quotas: quotas,
             recents: recents, context: context, aim: aim, contextTokens: contextTokens,
@@ -506,6 +509,7 @@ final class ModelChooserWindow: @unchecked Sendable {
     }
 
     private func close() {
+        closeWeek()
         Self.open = nil
         gtk_window_destroy(ptr(window))
     }
@@ -723,6 +727,12 @@ final class ModelChooserWindow: @unchecked Sendable {
             gtk_widget_set_valign(new, GTK_ALIGN_CENTER)
             Tip.set(new, Localized.text("Newer than models you use"))
             gtk_box_append(ptr(trailing), new)
+        } else if let pulse = row.pulse {
+            let word = Gtk.word(pulse.word.uppercased(), css: "model-pulse")
+            gtk_widget_set_valign(word, GTK_ALIGN_CENTER)
+            Tip.set(word, pulse.spoken)
+            tailscode_set_accessible_label(word, pulse.spoken)
+            gtk_box_append(ptr(trailing), word)
         }
         if let wall = row.wall {
             let note = Gtk.label(QuotaSurface.rowNote(wall), css: "model-wall", selectable: false)
@@ -751,7 +761,9 @@ final class ModelChooserWindow: @unchecked Sendable {
         Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { [weak self] in
             Gtk.onMain { [weak self] in self?.activate(index) }
         }
-        if onAddToParty != nil, row.selection != nil {
+        if (onAddToParty != nil && row.selection != nil) || row.sectionID == ModelChooser.lookID
+            || chooser.knowsTheWeek
+        {
             let buttonBits = UInt(bitPattern: button)
             Gtk.onRightClick(button) { [weak self] x, y in
                 Gtk.onMain { [weak self] in
@@ -795,20 +807,22 @@ final class ModelChooserWindow: @unchecked Sendable {
         return wrapper
     }
 
+    /// What a right press on a row offers: the party, turning the suggestion down, and the week.
     private func openRowMenu(
         _ index: Int, fromBits: UInt, x: Double, y: Double
     ) {
         chooser.focus(index)
-        guard let onAddToParty, let row = chooser.focused, row.selection != nil else { return }
-        let pick = row.pick
+        guard let row = chooser.focused else { return }
         let anchor = scroller
         let anchorBits = UInt(bitPattern: anchor)
         let point = UnsafeMutablePointer<GtkWidget>(bitPattern: fromBits).flatMap {
             Gtk.bounds(of: $0, in: anchor)
         }
-        Gtk.contextMenu(
-            on: anchor, x: (point?.x ?? 0) + x, y: (point?.y ?? 0) + y,
-            rows: [
+        let at = (x: (point?.x ?? 0) + x, y: (point?.y ?? 0) + y)
+        var rows: [(title: String, detail: String?, action: @Sendable () -> Void)] = []
+        if let onAddToParty, row.selection != nil {
+            let pick = row.pick
+            rows.append(
                 (
                     Localized.text("Add to party"), nil,
                     {
@@ -816,8 +830,29 @@ final class ModelChooserWindow: @unchecked Sendable {
                         else { return }
                         onAddToParty(pick, held)
                     }
-                )
-            ])
+                ))
+        }
+        if row.sectionID == ModelChooser.lookID {
+            rows.append(
+                (
+                    Localized.text("Don't suggest it"), nil,
+                    { [weak self] in Gtk.onMain { [weak self] in self?.skipSuggestion() } }
+                ))
+        }
+        if chooser.knowsTheWeek {
+            rows.append(
+                (
+                    Localized.text("This week on OpenRouter"), nil,
+                    { [weak self] in
+                        Gtk.onMain { [weak self] in
+                            guard let self else { return }
+                            self.openWeek(on: self.scroller, x: at.x, y: at.y)
+                        }
+                    }
+                ))
+        }
+        guard !rows.isEmpty else { return }
+        Gtk.contextMenu(on: anchor, x: at.x, y: at.y, rows: rows)
     }
 
     /// Picking a row means picking its model — except on a folded row someone clicked while it was
@@ -917,6 +952,36 @@ extension ModelChooserWindow {
 
     /// The server whose models the open list shows.
     static var openMachine: String? { open?.chooser.machine }
+
+    /// The rows the open list shows, for a check.
+    static var openRows: [ModelChooserRow] { open?.chooser.rows ?? [] }
+
+    /// The open week's board, for a check.
+    static var openWeekBoard: ModelIntelBoardPopover? { open?.week }
+
+    /// Opens the week from the inspector, as its press would, for a check.
+    static func openWeekForCheck() {
+        guard let window = open else { return }
+        window.openWeek(on: window.inspector.root, x: nil, y: nil)
+    }
+
+    /// A press on a row of the open board, for a check.
+    static func reachForCheck(_ route: ModelRoute) -> Bool {
+        guard let window = open, window.week?.board.reachable.contains(where: { $0.route == route }) == true
+        else { return false }
+        window.reach(route)
+        return true
+    }
+
+    /// Puts the cursor on a row and reads it into the pane, for a check.
+    static func focusForCheck(_ row: ModelChooserRow) -> Bool {
+        guard let window = open, let index = window.chooser.rows.firstIndex(where: { $0.id == row.id }) else {
+            return false
+        }
+        window.chooser.focus(index)
+        window.syncInspector()
+        return true
+    }
 
     /// A key, as the window would hear it.
     @discardableResult

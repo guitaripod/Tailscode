@@ -366,8 +366,9 @@ extension MainWindow {
             SettingsBench.runSettings { [weak self] page in self?.presentSettings(page: page) }
         case "updates-bench":
             SettingsBench.runUpdates { [weak self] in self?.presentUpdates() }
-        case "models", "modelsnews":
+        case "models", "modelsnews", "modelsintel":
             if verb == "modelsnews" { ModelNewsDemo.plant() }
+            if verb == "modelsintel" { ModelIntelDesk.shared.plant(ModelIntelDemo.book()) }
             ModelChooserWindow.present(
                 sources: ModelChooserDemo.sources(), selected: ModelChooserDemo.selected,
                 parent: self.window, quotas: ModelChooserDemo.quotas(),
@@ -375,6 +376,11 @@ extension MainWindow {
             ) { pick in
                 FileHandle.standardOutput.write(
                     Data("MODELS \(pick.serverName)/\(pick.modelName)\n".utf8))
+            }
+            if verb == "modelsintel", argument == "focus",
+                let marked = ModelChooserWindow.openRows.first(where: { $0.pulse != nil })
+            {
+                _ = ModelChooserWindow.focusForCheck(marked)
             }
         case "usage":
             self.presentUsage()

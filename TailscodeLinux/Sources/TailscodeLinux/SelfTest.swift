@@ -22,6 +22,7 @@ public enum SelfTest {
         NeuralListStart.override = .everything
         Money.speaksDollarsOnly = true
         ModelNews.isMuted = true
+        ModelIntelDesk.isMuted = true
         let only = ProcessInfo.processInfo.environment["TAILSCODE_SELFTEST_ONLY"]
         startWatchdog(seconds: only == nil ? 200 : 600)
         if let only { runOnly(only) }
@@ -146,6 +147,14 @@ public enum SelfTest {
             report("party: \(checks) claims hold: six cards, the one in use, a search that lists a model once, a card's panel, a name kept and given back, a swap and a move, a level step, a slot filled on the server it names, room made for a seventh, no card on another")
         } catch {
             report("party: \(error)")
+            failures += 1
+        }
+
+        do {
+            let checks = try checkModelIntel()
+            report("model intel: \(checks) claims hold: a few rows wear one short word, the window no wider for it, one model suggested, the pane compares it with yours, the week's board leads with your machines and moves the list onto a press")
+        } catch {
+            report("model intel: \(error)")
             failures += 1
         }
 
