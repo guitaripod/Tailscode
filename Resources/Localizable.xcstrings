@@ -726136,6 +726136,2935 @@
         }
       }
     },
+    "%1$lld of the %2$lld days of your Pro week are used. Get Pro to keep sending, approving and answering after it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of the %2$lld days of your Pro week are used. Get Pro to keep sending, approving and answering after it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld Tagen deiner Pro-Woche sind verbraucht. Hol dir Pro, um danach weiter zu senden, freizugeben und zu antworten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de los %2$lld días de tu semana Pro están usados. Consigue Pro para seguir enviando, aprobando y respondiendo después."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld des %2$lld jours de ta semaine Pro sont utilisés. Prends Pro pour continuer à envoyer, approuver et répondre ensuite."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld dei %2$lld giorni della tua settimana Pro sono usati. Passa a Pro per continuare a inviare, approvare e rispondere dopo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro週間の%2$lld日のうち%1$lld日が使用済みです。Pro にすると、その後も送信・承認・回答を続けられます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 주간 %2$lld일 중 %1$lld일이 사용되었습니다. Pro로 전환하면 이후에도 보내기, 승인, 답변을 계속할 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wykorzystano %1$lld z %2$lld dni tygodnia Pro. Przejdź na Pro, aby nadal wysyłać, zatwierdzać i odpowiadać."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld dos %2$lld dias da sua semana Pro foram usados. Assine o Pro para continuar enviando, aprovando e respondendo depois."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 周的 %2$lld 天中已用 %1$lld 天。获取 Pro，之后仍可发送、批准和回答。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 週的 %2$lld 天中已用 %1$lld 天。取得 Pro，之後仍可傳送、核准和回答。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld av %2$lld dagar av din Pro-vecka är använda. Skaffa Pro för att fortsätta skicka, godkänna och svara efteråt."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld af %2$lld dage af din Pro-uge er brugt. Få Pro for at fortsætte med at sende, godkende og svare bagefter."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld av %2$lld dager av Pro-uken din er brukt. Skaff deg Pro for å fortsette å sende, godkjenne og svare etterpå."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld päivää Pro-viikostasi on käytetty. Hanki Pro, jotta voit jatkaa lähettämistä, hyväksymistä ja vastaamista."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld af %2$lld dögum Pro-vikunnar þinnar eru notaðir. Fáðu Pro til að halda áfram að senda, samþykkja og svara eftir það."
+          }
+        }
+      }
+    },
+    "%@ a year": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a year"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pro Jahr"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ al año"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ par an"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ all'anno"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연 %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ rocznie"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ por ano"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每年 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每年 %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per år"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ om året"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ i året"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vuodessa"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ á ári"
+          }
+        }
+      }
+    },
+    "%@ of work by your agents, steered from here": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of work by your agents, steered from here"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Arbeit deiner Agenten, von hier aus gesteuert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ de trabajo de tus agentes, dirigido desde aquí"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ de travail de tes agents, piloté d'ici"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ di lavoro dei tuoi agenti, gestito da qui"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントの作業%@、ここから操作"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여기서 조종한 에이전트 작업 %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pracy twoich agentów, sterowane stąd"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ de trabalho dos seus agentes, controlado daqui"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的代理完成的工作 %@，在此操控"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的代理完成的工作 %@，在此操控"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ arbete av dina agenter, styrt härifrån"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ arbejde fra dine agenter, styret herfra"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ arbeid fra agentene dine, styrt herfra"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ työtä agenteiltasi, ohjattu täältä"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vinna agentanna þinna, stýrt héðan"
+          }
+        }
+      }
+    },
+    "%lld approvals and answers given from here": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld approvals and answers given from here"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Freigaben und Antworten von hier aus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld aprobaciones y respuestas dadas desde aquí"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld approbations et réponses données d'ici"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld approvazioni e risposte date da qui"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここから行った承認と回答 %lld 件"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여기서 한 승인 및 답변 %lld회"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld zatwierdzeń i odpowiedzi udzielonych stąd"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld aprovações e respostas dadas daqui"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此完成的 %lld 次批准和回答"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此完成的 %lld 次核准和回答"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld godkännanden och svar givna härifrån"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld godkendelser og svar givet herfra"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld godkjenninger og svar gitt herfra"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld hyväksyntää ja vastausta annettu täältä"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld samþykki og svör gefin héðan"
+          }
+        }
+      }
+    },
+    "Early price · %@ once": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Early price · %@ once"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frühbucherpreis · %@ einmalig"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Precio anticipado · %@ una vez"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prix de lancement · %@ une fois"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prezzo early · %@ una tantum"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "早期価格 · %@ 一括"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "얼리 프라이스 · %@ 1회"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cena wczesna · %@ jednorazowo"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preço antecipado · %@ uma vez"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "早期价格 · %@ 一次性"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "早期價格 · %@ 一次性"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidigt pris · %@ engångs"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidlig pris · %@ én gang"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidlig pris · %@ én gang"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aiempi hinta · %@ kerran"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snemmtíðarverð · %@ einu sinni"
+          }
+        }
+      }
+    },
+    "Manage Subscription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage Subscription"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abo verwalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestionar suscripción"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gérer l'abonnement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestisci abbonamento"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サブスクリプションを管理"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "구독 관리"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zarządzaj subskrypcją"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerenciar assinatura"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理订阅"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理訂閱"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hantera prenumeration"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Administrer abonnement"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Administrer abonnement"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hallitse tilausta"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stjórna áskrift"
+          }
+        }
+      }
+    },
+    "Nothing more is owed for it. Turn renewal off so you are not charged again on %@. Pro stays.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing more is owed for it. Turn renewal off so you are not charged again on %@. Pro stays."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist nichts mehr offen. Schalte die Verlängerung aus, damit du am %@ nicht erneut belastet wirst. Pro bleibt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se debe nada más. Desactiva la renovación para que no te cobren de nuevo el %@. Pro se mantiene."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien de plus n'est dû. Désactive le renouvellement pour ne plus être débité le %@. Pro reste."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non c'è altro da pagare. Disattiva il rinnovo per non essere addebitato di nuovo il %@. Pro resta."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加の支払いはありません。%@ に再度請求されないよう自動更新をオフにしてください。Pro は継続します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "더 낼 금액이 없습니다. %@에 다시 청구되지 않도록 갱신을 꺼 두세요. Pro는 유지됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic więcej nie jest należne. Wyłącz odnowienie, aby nie obciążono cię ponownie %@. Pro zostaje."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada mais é devido. Desative a renovação para não ser cobrado de novo em %@. O Pro continua."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无需再付款。关闭续期，以免在 %@ 再次扣费。Pro 保留。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無需再付款。關閉續訂，以免在 %@ 再次扣款。Pro 保留。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget mer är skyldigt. Stäng av förnyelsen så att du inte debiteras igen den %@. Pro finns kvar."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der skyldes ikke mere. Slå fornyelse fra, så du ikke bliver opkrævet igen den %@. Pro fortsætter."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det skyldes ikke mer. Slå fornyelse av så du ikke blir belastet igjen den %@. Pro fortsetter."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maksettavaa ei enää ole. Poista uusiutuminen käytöstä, jottei sinua veloiteta uudelleen %@. Pro säilyy."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekkert meira er skuldað. Slökktu á endurnýjun svo þú verðir ekki rukkaður aftur %@. Pro helst."
+          }
+        }
+      }
+    },
+    "Pay by the year and after the third payment Pro is yours for good, or pay once. No ads, no tracking, and no server between you and your agents.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay by the year and after the third payment Pro is yours for good, or pay once. No ads, no tracking, and no server between you and your agents."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zahle jährlich, und nach der dritten Zahlung gehört Pro dir dauerhaft, oder zahle einmalig. Keine Werbung, kein Tracking und kein Server zwischen dir und deinen Agenten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paga al año y, tras el tercer pago, Pro es tuyo para siempre; o paga una vez. Sin anuncios, sin rastreo y sin ningún servidor entre tú y tus agentes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paie à l'année et, après le troisième paiement, Pro t'appartient pour de bon ; ou paie une fois. Pas de pub, pas de suivi et aucun serveur entre toi et tes agents."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paga ogni anno e, dopo il terzo pagamento, Pro è tuo per sempre; oppure paga una volta. Niente pubblicità, niente tracciamento e nessun server tra te e i tuoi agenti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年払いなら3回目の支払いで Pro は永久にあなたのもの、1回払いも選べます。広告なし、トラッキングなし、あなたとエージェントの間にサーバもありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연간 결제하면 세 번째 결제 후 Pro가 영구히 내 것이 되고, 한 번 결제도 가능합니다. 광고 없음, 추적 없음, 나와 에이전트 사이에 서버도 없습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Płać rocznie, a po trzeciej płatności Pro będzie twoje na zawsze, albo zapłać raz. Bez reklam, bez śledzenia i bez serwera między tobą a twoimi agentami."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pague anualmente e, após o terceiro pagamento, o Pro é seu para sempre; ou pague uma vez. Sem anúncios, sem rastreamento e sem servidor entre você e seus agentes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按年付费，第三次付款后 Pro 永久归你，也可以一次性付费。无广告、无追踪，你和你的代理之间没有服务器。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按年付費，第三次付款後 Pro 永久歸你，也可以一次性付費。無廣告、無追蹤，你和你的代理之間沒有伺服器。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betala per år och efter den tredje betalningen är Pro ditt för alltid, eller betala en gång. Inga annonser, ingen spårning och ingen server mellan dig och dina agenter."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betal årligt, og efter den tredje betaling er Pro dit for altid, eller betal én gang. Ingen reklame, ingen sporing og ingen server mellem dig og dine agenter."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betal årlig, og etter den tredje betalingen er Pro ditt for godt, eller betal én gang. Ingen annonser, ingen sporing og ingen server mellom deg og agentene dine."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maksa vuosittain, niin kolmannen maksun jälkeen Pro on pysyvästi sinun, tai maksa kerran. Ei mainoksia, ei seurantaa eikä palvelinta sinun ja agenttiesi välissä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Greiddu árlega og eftir þriðju greiðslu er Pro þitt fyrir fullt og allt, eða greiddu einu sinni. Engar auglýsingar, engin rakning og enginn netþjónn milli þín og agentanna þinna."
+          }
+        }
+      }
+    },
+    "Pay once · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay once · %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einmalig zahlen · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pago único · %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paiement unique · %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagamento unico · %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1回払い · %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1회 결제 · %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jednorazowo · %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagamento único · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次性付费 · %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次性付費 · %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engångsbetalning · %@"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betal én gang · %@"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betal én gang · %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kertamaksu · %@"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Greiða einu sinni · %@"
+          }
+        }
+      }
+    },
+    "Payment %1$lld of %2$lld is made. Pro renews on %3$@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payment %1$lld of %2$lld is made. Pro renews on %3$@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zahlung %1$lld von %2$lld ist erfolgt. Pro verlängert sich am %3$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El pago %1$lld de %2$lld está hecho. Pro se renueva el %3$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le paiement %1$lld sur %2$lld est effectué. Pro se renouvelle le %3$@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il pagamento %1$lld di %2$lld è stato fatto. Pro si rinnova il %3$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld回中%1$lld回目のお支払いが完了しました。Pro は %3$@ に更新されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld회 중 %1$lld회 결제가 완료되었습니다. Pro는 %3$@에 갱신됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Płatność %1$lld z %2$lld została dokonana. Pro odnawia się %3$@."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O pagamento %1$lld de %2$lld foi feito. O Pro renova em %3$@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成第 %1$lld 次付款（共 %2$lld 次）。Pro 将于 %3$@ 续期。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成第 %1$lld 次付款（共 %2$lld 次）。Pro 將於 %3$@ 續訂。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betalning %1$lld av %2$lld är gjord. Pro förnyas den %3$@."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betaling %1$lld af %2$lld er gennemført. Pro fornyes den %3$@."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betaling %1$lld av %2$lld er gjennomført. Pro fornyes den %3$@."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maksu %1$lld/%2$lld on suoritettu. Pro uusiutuu %3$@."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Greiðsla %1$lld af %2$lld er gerð. Pro endurnýjast %3$@."
+          }
+        }
+      }
+    },
+    "Payment %1$lld of %2$lld is made. Renewal is off, so Pro runs until %3$@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payment %1$lld of %2$lld is made. Renewal is off, so Pro runs until %3$@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zahlung %1$lld von %2$lld ist erfolgt. Die Verlängerung ist aus, Pro läuft also bis %3$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El pago %1$lld de %2$lld está hecho. La renovación está desactivada, así que Pro dura hasta el %3$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le paiement %1$lld sur %2$lld est effectué. Le renouvellement est désactivé, Pro dure donc jusqu'au %3$@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il pagamento %1$lld di %2$lld è stato fatto. Il rinnovo è disattivato, quindi Pro vale fino al %3$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld回中%1$lld回目のお支払いが完了しました。自動更新はオフのため、Pro は %3$@ まで有効です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld회 중 %1$lld회 결제가 완료되었습니다. 갱신이 꺼져 있어 Pro는 %3$@까지 유지됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Płatność %1$lld z %2$lld została dokonana. Odnowienie jest wyłączone, więc Pro działa do %3$@."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O pagamento %1$lld de %2$lld foi feito. A renovação está desativada, então o Pro vale até %3$@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成第 %1$lld 次付款（共 %2$lld 次）。续期已关闭，Pro 可使用至 %3$@。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成第 %1$lld 次付款（共 %2$lld 次）。續訂已關閉，Pro 可使用至 %3$@。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betalning %1$lld av %2$lld är gjord. Förnyelsen är av, så Pro gäller till %3$@."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betaling %1$lld af %2$lld er gennemført. Fornyelse er slået fra, så Pro gælder til %3$@."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betaling %1$lld av %2$lld er gjennomført. Fornyelse er av, så Pro varer til %3$@."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maksu %1$lld/%2$lld on suoritettu. Uusiutuminen on pois päältä, joten Pro on voimassa %3$@ asti."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Greiðsla %1$lld af %2$lld er gerð. Endurnýjun er slökkt, svo Pro gildir til %3$@."
+          }
+        }
+      }
+    },
+    "Payment %1$lld of %2$lld made": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payment %1$lld of %2$lld made"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zahlung %1$lld von %2$lld erfolgt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pago %1$lld de %2$lld hecho"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paiement %1$lld sur %2$lld effectué"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagamento %1$lld di %2$lld fatto"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld回中%1$lld回目を支払い済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld회 중 %1$lld회 결제 완료"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapłacono %1$lld z %2$lld"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagamento %1$lld de %2$lld feito"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已付第 %1$lld 次（共 %2$lld 次）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已付第 %1$lld 次（共 %2$lld 次）"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betalning %1$lld av %2$lld gjord"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betaling %1$lld af %2$lld gennemført"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betaling %1$lld av %2$lld gjennomført"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maksu %1$lld/%2$lld suoritettu"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Greiðsla %1$lld af %2$lld gerð"
+          }
+        }
+      }
+    },
+    "Pro is yours for good": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro is yours for good"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro gehört dir dauerhaft"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro es tuyo para siempre"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro t'appartient pour de bon"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro è tuo per sempre"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro は永久にあなたのもの"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro가 영구히 내 것"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro jest twoje na zawsze"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Pro é seu para sempre"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 永久归你"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 永久歸你"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro är ditt för alltid"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro er dit for altid"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro er ditt for godt"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro on pysyvästi sinun"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro er þitt fyrir fullt og allt"
+          }
+        }
+      }
+    },
+    "Pro is yours for good and nothing more is owed. Turn renewal off so you are not charged again on %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro is yours for good and nothing more is owed. Turn renewal off so you are not charged again on %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro gehört dir dauerhaft und es ist nichts mehr offen. Schalte die Verlängerung aus, damit du am %@ nicht erneut belastet wirst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro es tuyo para siempre y no se debe nada más. Desactiva la renovación para que no te cobren de nuevo el %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro t'appartient pour de bon et rien de plus n'est dû. Désactive le renouvellement pour ne plus être débité le %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro è tuo per sempre e non c'è altro da pagare. Disattiva il rinnovo per non essere addebitato di nuovo il %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro は永久にあなたのもので、追加の支払いはありません。%@ に再度請求されないよう自動更新をオフにしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro가 영구히 내 것이며 더 낼 금액이 없습니다. %@에 다시 청구되지 않도록 갱신을 꺼 두세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro jest twoje na zawsze i nic więcej nie jest należne. Wyłącz odnowienie, aby nie obciążono cię ponownie %@."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Pro é seu para sempre e nada mais é devido. Desative a renovação para não ser cobrado de novo em %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 永久归你，无需再付款。关闭续期，以免在 %@ 再次扣费。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 永久歸你，無需再付款。關閉續訂，以免在 %@ 再次扣款。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro är ditt för alltid och inget mer är skyldigt. Stäng av förnyelsen så att du inte debiteras igen den %@."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro er dit for altid, og der skyldes ikke mere. Slå fornyelse fra, så du ikke bliver opkrævet igen den %@."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro er ditt for godt og det skyldes ikke mer. Slå fornyelse av så du ikke blir belastet igjen den %@."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro on pysyvästi sinun, eikä maksettavaa enää ole. Poista uusiutuminen käytöstä, jottei sinua veloiteta uudelleen %@."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro er þitt fyrir fullt og allt og ekkert meira er skuldað. Slökktu á endurnýjun svo þú verðir ekki rukkaður aftur %@."
+          }
+        }
+      }
+    },
+    "Pro lets you send, approve and answer on every session, with every machine on your tailnet in one session list. Pay by the year until it is yours, or once.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro lets you send, approve and answer on every session, with every machine on your tailnet in one session list. Pay by the year until it is yours, or once."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Pro kannst du in jeder Sitzung senden, freigeben und antworten, mit jedem Rechner in deinem Tailnet in einer Sitzungsliste. Zahle jährlich, bis es dir gehört, oder einmalig."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro te permite enviar, aprobar y responder en cada sesión, con todas las máquinas de tu tailnet en una sola lista de sesiones. Paga al año hasta que sea tuyo, o una vez."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro te permet d'envoyer, d'approuver et de répondre sur chaque session, avec toutes les machines de ton tailnet dans une seule liste de sessions. Paie à l'année jusqu'à ce qu'il t'appartienne, ou une fois."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro ti permette di inviare, approvare e rispondere in ogni sessione, con ogni macchina del tuo tailnet in un'unica lista di sessioni. Paga ogni anno finché non è tuo, oppure una volta."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro ならすべてのセッションで送信・承認・回答ができ、tailnet 上のすべてのマシンが1つのセッションリストに並びます。あなたのものになるまで年払い、または1回払い。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro를 사용하면 모든 세션에서 보내기, 승인, 답변을 할 수 있고 tailnet의 모든 머신이 하나의 세션 목록에 표시됩니다. 내 것이 될 때까지 연간 결제하거나 한 번 결제하세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro pozwala wysyłać, zatwierdzać i odpowiadać w każdej sesji, ze wszystkimi maszynami w twoim tailnecie na jednej liście sesji. Płać rocznie, aż będzie twoje, albo raz."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Pro permite enviar, aprovar e responder em cada sessão, com todas as máquinas do seu tailnet em uma só lista de sessões. Pague anualmente até ser seu, ou uma vez."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 让你在每个会话中发送、批准和回答，tailnet 上的所有机器都汇入一个会话列表。按年付费直到永久归你，或一次性付费。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 讓你在每個工作階段中傳送、核准和回答，tailnet 上的所有機器都匯入一個工作階段列表。按年付費直到永久歸你，或一次性付費。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Med Pro kan du skicka, godkänna och svara i varje session, med varje dator i ditt tailnet i en enda sessionslista. Betala per år tills det är ditt, eller en gång."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Med Pro kan du sende, godkende og svare i hver session, med hver computer i dit tailnet i én sessionsliste. Betal årligt, indtil det er dit, eller én gang."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Med Pro kan du sende, godkjenne og svare i hver økt, med hver maskin i tailnet ditt i én øktliste. Betal årlig til det er ditt, eller én gang."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prolla voit lähettää, hyväksyä ja vastata jokaisessa istunnossa, ja kaikki tailnetisi koneet ovat yhdessä istuntolistassa. Maksa vuosittain, kunnes se on sinun, tai kerran."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Með Pro geturðu sent, samþykkt og svarað í hverri setu, með hverja tölvu í tailnetinu þínu í einum setulista. Greiddu árlega þar til það er þitt, eða einu sinni."
+          }
+        }
+      }
+    },
+    "Pro renews on %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro renews on %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro verlängert sich am %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro se renueva el %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro se renouvelle le %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro si rinnova il %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro は %@ に更新"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro는 %@에 갱신"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro odnawia się %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Pro renova em %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 于 %@ 续期"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 於 %@ 續訂"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro förnyas den %@"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro fornyes den %@"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro fornyes den %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro uusiutuu %@"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro endurnýjast %@"
+          }
+        }
+      }
+    },
+    "Pro week · %1$lld of %2$lld days used": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro week · %1$lld of %2$lld days used"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro-Woche · %1$lld von %2$lld Tagen genutzt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semana Pro · %1$lld de %2$lld días usados"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semaine Pro · %1$lld jours sur %2$lld utilisés"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settimana Pro · %1$lld di %2$lld giorni usati"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro週間 · %2$lld日中%1$lld日使用"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 주간 · %2$lld일 중 %1$lld일 사용"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tydzień Pro · wykorzystano %1$lld z %2$lld dni"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semana Pro · %1$lld de %2$lld dias usados"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 周 · 已用 %1$lld/%2$lld 天"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 週 · 已用 %1$lld/%2$lld 天"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro-vecka · %1$lld av %2$lld dagar använda"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro-uge · %1$lld af %2$lld dage brugt"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro-uke · %1$lld av %2$lld dager brukt"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro-viikko · %1$lld/%2$lld päivää käytetty"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro-vika · %1$lld af %2$lld dögum notaðir"
+          }
+        }
+      }
+    },
+    "Renews every year until you cancel. After your third payment Pro is yours for good, and Tailscode tells you when to turn renewal off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renews every year until you cancel. After your third payment Pro is yours for good, and Tailscode tells you when to turn renewal off."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlängert sich jährlich, bis du kündigst. Nach deiner dritten Zahlung gehört Pro dir dauerhaft, und Tailscode sagt dir, wann du die Verlängerung ausschalten sollst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se renueva cada año hasta que canceles. Tras tu tercer pago, Pro es tuyo para siempre, y Tailscode te avisa de cuándo desactivar la renovación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renouvellement chaque année jusqu'à résiliation. Après ton troisième paiement, Pro t'appartient pour de bon, et Tailscode te dit quand désactiver le renouvellement."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si rinnova ogni anno finché non annulli. Dopo il terzo pagamento Pro è tuo per sempre, e Tailscode ti dice quando disattivare il rinnovo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解約するまで毎年更新されます。3回目の支払い後、Pro は永久にあなたのものになり、Tailscode が自動更新をオフにする時期を知らせます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "취소할 때까지 매년 갱신됩니다. 세 번째 결제 후 Pro는 영구히 내 것이 되며, Tailscode가 갱신을 끌 시점을 알려줍니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odnawia się co roku, dopóki nie anulujesz. Po trzeciej płatności Pro jest twoje na zawsze, a Tailscode powie ci, kiedy wyłączyć odnowienie."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renova todo ano até você cancelar. Após o terceiro pagamento, o Pro é seu para sempre, e o Tailscode avisa quando desativar a renovação."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每年续期，直到你取消。第三次付款后 Pro 永久归你，Tailscode 会提醒你何时关闭续期。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每年續訂，直到你取消。第三次付款後 Pro 永久歸你，Tailscode 會提醒你何時關閉續訂。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förnyas varje år tills du avbryter. Efter din tredje betalning är Pro ditt för alltid, och Tailscode säger till när du ska stänga av förnyelsen."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fornyes hvert år, indtil du annullerer. Efter din tredje betaling er Pro dit for altid, og Tailscode fortæller dig, hvornår du skal slå fornyelse fra."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fornyes hvert år til du avbryter. Etter din tredje betaling er Pro ditt for godt, og Tailscode sier fra når du bør slå fornyelse av."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uusiutuu vuosittain, kunnes peruutat. Kolmannen maksun jälkeen Pro on pysyvästi sinun, ja Tailscode kertoo, milloin uusiutumisen voi poistaa käytöstä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endurnýjast ár hvert þar til þú segir upp. Eftir þriðju greiðslu er Pro þitt fyrir fullt og allt, og Tailscode segir þér hvenær slökkva á endurnýjun."
+          }
+        }
+      }
+    },
+    "Send, approve and answer, unlimited servers, Delegate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send, approve and answer, unlimited servers, Delegate"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senden, freigeben und antworten, unbegrenzte Server, Delegate"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar, aprobar y responder, servidores ilimitados, Delegate"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer, approuver et répondre, serveurs illimités, Delegate"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invia, approva e rispondi, server illimitati, Delegate"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信・承認・回答、サーバ無制限、Delegate"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보내기, 승인, 답변, 무제한 서버, Delegate"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wysyłaj, zatwierdzaj i odpowiadaj, nielimitowane serwery, Delegate"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar, aprovar e responder, servidores ilimitados, Delegate"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送、批准和回答，无限服务器，Delegate"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "傳送、核准和回答，無限伺服器，Delegate"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skicka, godkänn och svara, obegränsat med servrar, Delegate"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send, godkend og svar, ubegrænsede servere, Delegate"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send, godkjenn og svar, ubegrenset med servere, Delegate"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lähetä, hyväksy ja vastaa, rajattomasti palvelimia, Delegointi"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senda, samþykkja og svara, ótakmarkaðir netþjónar, Úthlutun"
+          }
+        }
+      }
+    },
+    "Sending, approving and answering, unlimited servers, Delegate and every Live Activity, for seven days. Only the days you use Tailscode count. Nothing is charged and nothing renews. Afterwards you keep watching every session.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending, approving and answering, unlimited servers, Delegate and every Live Activity, for seven days. Only the days you use Tailscode count. Nothing is charged and nothing renews. Afterwards you keep watching every session."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senden, Freigeben und Antworten, unbegrenzte Server, Delegate und jede Live-Aktivität, sieben Tage lang. Nur die Tage zählen, an denen du Tailscode nutzt. Es wird nichts berechnet und nichts verlängert. Danach kannst du weiter jede Sitzung beobachten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar, aprobar y responder, servidores ilimitados, Delegate y todas las Actividades en vivo, durante siete días. Solo cuentan los días que usas Tailscode. No se cobra nada y nada se renueva. Después sigues viendo cada sesión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer, approuver et répondre, serveurs illimités, Delegate et toutes les activités en direct, pendant sept jours. Seuls comptent les jours où tu utilises Tailscode. Rien n'est facturé et rien ne se renouvelle. Ensuite, tu continues à voir chaque session."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invia, approva e rispondi, server illimitati, Delegate e ogni Attività in tempo reale, per sette giorni. Contano solo i giorni in cui usi Tailscode. Non viene addebitato nulla e nulla si rinnova. Dopo, continui a vedere ogni sessione."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信・承認・回答、サーバ無制限、Delegate とすべてのライブアクティビティを7日間。カウントされるのは Tailscode を使った日だけです。料金は発生せず、更新もされません。その後もすべてのセッションを見られます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보내기, 승인, 답변, 무제한 서버, Delegate 및 모든 실시간 현황을 7일 동안. Tailscode를 사용한 날만 계산됩니다. 요금이 청구되지 않고 갱신되지도 않습니다. 이후에도 모든 세션을 계속 볼 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wysyłanie, zatwierdzanie i odpowiadanie, nielimitowane serwery, Delegate i każda Aktywność na żywo, przez siedem dni. Liczą się tylko dni, w których używasz Tailscode. Nic nie jest pobierane i nic się nie odnawia. Potem nadal obserwujesz każdą sesję."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar, aprovar e responder, servidores ilimitados, Delegate e todas as Atividades ao vivo, por sete dias. Só contam os dias em que você usa o Tailscode. Nada é cobrado e nada renova. Depois, você continua vendo cada sessão."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送、批准和回答，无限服务器，Delegate 和所有实时活动，为期七天。只计算你使用 Tailscode 的天数。不收取任何费用，也不会续期。之后你仍可查看每个会话。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "傳送、核准和回答，無限伺服器，Delegate 和所有即時動態，為期七天。只計算你使用 Tailscode 的天數。不收取任何費用，也不會續訂。之後你仍可檢視每個工作階段。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skicka, godkänna och svara, obegränsat med servrar, Delegate och alla Live-aktiviteter, i sju dagar. Bara dagarna du använder Tailscode räknas. Inget debiteras och inget förnyas. Efteråt fortsätter du se varje session."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send, godkend og svar, ubegrænsede servere, Delegate og alle Live-aktiviteter, i syv dage. Kun de dage, du bruger Tailscode, tæller. Der opkræves intet, og intet fornyes. Bagefter kan du fortsat se hver session."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sende, godkjenne og svare, ubegrenset med servere, Delegate og alle liveaktiviteter, i sju dager. Bare dagene du bruker Tailscode teller. Ingenting belastes og ingenting fornyes. Etterpå fortsetter du å se hver økt."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lähettäminen, hyväksyminen ja vastaaminen, rajattomasti palvelimia, Delegointi ja kaikki Live-toiminnot, seitsemän päivän ajan. Vain päivät, joina käytät Tailscodea, lasketaan. Mitään ei veloiteta eikä mikään uusiudu. Sen jälkeen voit yhä seurata jokaista istuntoa."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senda, samþykkja og svara, ótakmarkaðir netþjónar, Úthlutun og hver Lifandi virkni, í sjö daga. Aðeins dagarnir sem þú notar Tailscode teljast. Ekkert er rukkað og ekkert endurnýjast. Eftir það heldurðu áfram að fylgjast með hverri setu."
+          }
+        }
+      }
+    },
+    "Terms of Use": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terms of Use"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzungsbedingungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Términos de uso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conditions d'utilisation"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termini di utilizzo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "利用規約"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이용 약관"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warunki użytkowania"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termos de uso"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用条款"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用條款"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Användarvillkor"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilkår for brug"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilkår for bruk"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Käyttöehdot"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notkunarskilmálar"
+          }
+        }
+      }
+    },
+    "That is payment %1$lld of %2$lld. After the third, Pro is yours for good.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is payment %1$lld of %2$lld. After the third, Pro is yours for good."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das war Zahlung %1$lld von %2$lld. Nach der dritten gehört Pro dir dauerhaft."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese es el pago %1$lld de %2$lld. Tras el tercero, Pro es tuyo para siempre."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'est le paiement %1$lld sur %2$lld. Après le troisième, Pro t'appartient pour de bon."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo è il pagamento %1$lld di %2$lld. Dopo il terzo, Pro è tuo per sempre."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これが%2$lld回中%1$lld回目のお支払いです。3回目で Pro は永久にあなたのものになります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이것은 %2$lld회 중 %1$lld회 결제입니다. 세 번째 후 Pro는 영구히 내 것이 됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To płatność %1$lld z %2$lld. Po trzeciej Pro jest twoje na zawsze."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esse é o pagamento %1$lld de %2$lld. Após o terceiro, o Pro é seu para sempre."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是第 %1$lld 次付款（共 %2$lld 次）。第三次之后，Pro 永久归你。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這是第 %1$lld 次付款（共 %2$lld 次）。第三次之後，Pro 永久歸你。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det är betalning %1$lld av %2$lld. Efter den tredje är Pro ditt för alltid."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det er betaling %1$lld af %2$lld. Efter den tredje er Pro dit for altid."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det er betaling %1$lld av %2$lld. Etter den tredje er Pro ditt for godt."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tämä on maksu %1$lld/%2$lld. Kolmannen jälkeen Pro on pysyvästi sinun."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þetta er greiðsla %1$lld af %2$lld. Eftir þriðju er Pro þitt fyrir fullt og allt."
+          }
+        }
+      }
+    },
+    "That is your last payment: with it Pro is yours for good.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is your last payment: with it Pro is yours for good."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das war deine letzte Zahlung: Damit gehört Pro dir dauerhaft."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese es tu último pago: con él, Pro es tuyo para siempre."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'est ton dernier paiement : avec lui, Pro t'appartient pour de bon."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo è il tuo ultimo pagamento: con esso Pro è tuo per sempre."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これが最後のお支払いです。これで Pro は永久にあなたのものになります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이것이 마지막 결제입니다. 이로써 Pro는 영구히 내 것이 됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To twoja ostatnia płatność: dzięki niej Pro jest twoje na zawsze."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esse é o seu último pagamento: com ele, o Pro é seu para sempre."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是你的最后一次付款：付款后 Pro 永久归你。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這是你的最後一次付款：付款後 Pro 永久歸你。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det är din sista betalning: med den är Pro ditt för alltid."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det er din sidste betaling: med den er Pro dit for altid."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det er din siste betaling: med den er Pro ditt for godt."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tämä on viimeinen maksusi: sen myötä Pro on pysyvästi sinun."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þetta er síðasta greiðslan þín: með henni er Pro þitt fyrir fullt og allt."
+          }
+        }
+      }
+    },
+    "The App Store will charge %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The App Store will charge %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der App Store berechnet %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El App Store cobrará %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'App Store débitera %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'App Store addebiterà %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store が %@ を請求します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store에서 %@을(를) 청구합니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store pobierze %@."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A App Store cobrará %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store 将收取 %@。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store 將收取 %@。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store debiterar %@."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store opkræver %@."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store vil belaste %@."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store veloittaa %@."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store rukkar %@."
+          }
+        }
+      }
+    },
+    "Today is the last day of your Pro week. Get Pro to keep sending, approving and answering after it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today is the last day of your Pro week. Get Pro to keep sending, approving and answering after it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute ist der letzte Tag deiner Pro-Woche. Hol dir Pro, um danach weiter zu senden, freizugeben und zu antworten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy es el último día de tu semana Pro. Consigue Pro para seguir enviando, aprobando y respondiendo después."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aujourd'hui est le dernier jour de ta semaine Pro. Prends Pro pour continuer à envoyer, approuver et répondre ensuite."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oggi è l'ultimo giorno della tua settimana Pro. Passa a Pro per continuare a inviare, approvare e rispondere dopo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日は Pro週間の最終日です。Pro にすると、その後も送信・承認・回答を続けられます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘이 Pro 주간의 마지막 날입니다. Pro로 전환하면 이후에도 보내기, 승인, 답변을 계속할 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dziś jest ostatni dzień twojego tygodnia Pro. Przejdź na Pro, aby nadal wysyłać, zatwierdzać i odpowiadać."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje é o último dia da sua semana Pro. Assine o Pro para continuar enviando, aprovando e respondendo depois."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天是你 Pro 周的最后一天。获取 Pro，之后仍可发送、批准和回答。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天是你 Pro 週的最後一天。取得 Pro，之後仍可傳送、核准和回答。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idag är sista dagen av din Pro-vecka. Skaffa Pro för att fortsätta skicka, godkänna och svara efteråt."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I dag er den sidste dag af din Pro-uge. Få Pro for at fortsætte med at sende, godkende og svare bagefter."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I dag er den siste dagen av Pro-uken din. Skaff deg Pro for å fortsette å sende, godkjenne og svare etterpå."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tänään on Pro-viikkosi viimeinen päivä. Hanki Pro, jotta voit jatkaa lähettämistä, hyväksymistä ja vastaamista."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Í dag er síðasti dagur Pro-vikunnar þinnar. Fáðu Pro til að halda áfram að senda, samþykkja og svara eftir það."
+          }
+        }
+      }
+    },
+    "You were here before 2.0, so this price is yours until %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You were here before 2.0, so this price is yours until %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du warst schon vor 2.0 dabei, daher gilt dieser Preis für dich bis %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya estabas aquí antes de la 2.0, así que este precio es tuyo hasta el %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu étais là avant la 2.0, donc ce prix est le tien jusqu'au %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eri qui prima della 2.0, quindi questo prezzo è tuo fino al %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたは 2.0 より前から利用しているので、この価格は %@ まで適用されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2.0 이전부터 이용하셨으므로 이 가격이 %@까지 적용됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Byłeś tu przed wersją 2.0, więc ta cena jest twoja do %@."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você já estava aqui antes da 2.0, então este preço é seu até %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在 2.0 之前就已加入，因此此价格保留至 %@。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在 2.0 之前就已加入，因此此價格保留至 %@。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du var här före 2.0, så det här priset är ditt till %@."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du var her før 2.0, så denne pris er din indtil %@."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du var her før 2.0, så denne prisen er din til %@."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olit täällä ennen versiota 2.0, joten tämä hinta on sinun %@ asti."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þú varst hér fyrir 2.0, svo þetta verð er þitt til %@."
+          }
+        }
+      }
+    },
+    "You were here before 2.0, so until %1$@ Pro is still %2$@ once, yours for good on iPhone and Mac.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You were here before 2.0, so until %1$@ Pro is still %2$@ once, yours for good on iPhone and Mac."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du warst schon vor 2.0 dabei, daher ist Pro bis %1$@ weiterhin %2$@ einmalig, dauerhaft deins auf iPhone und Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya estabas aquí antes de la 2.0, así que hasta el %1$@ Pro sigue siendo %2$@ una vez, tuyo para siempre en iPhone y Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu étais là avant la 2.0, donc jusqu'au %1$@ Pro reste à %2$@ une fois, à toi pour de bon sur iPhone et Mac."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eri qui prima della 2.0, quindi fino al %1$@ Pro costa ancora %2$@ una tantum, tuo per sempre su iPhone e Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたは 2.0 より前から利用しているので、%1$@ までは Pro を %2$@ の1回払いで、iPhone と Mac で永久に使えます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2.0 이전부터 이용하셨으므로 %1$@까지 Pro를 %2$@ 1회 결제로 iPhone과 Mac에서 영구히 사용할 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Byłeś tu przed wersją 2.0, więc do %1$@ Pro nadal kosztuje %2$@ jednorazowo i jest twoje na zawsze na iPhonie i Macu."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você já estava aqui antes da 2.0, então até %1$@ o Pro ainda é %2$@ uma vez, seu para sempre no iPhone e no Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在 2.0 之前就已加入，因此在 %1$@ 之前 Pro 仍为 %2$@ 一次性付费，在 iPhone 和 Mac 上永久归你。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在 2.0 之前就已加入，因此在 %1$@ 之前 Pro 仍為 %2$@ 一次性付費，在 iPhone 和 Mac 上永久歸你。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du var här före 2.0, så till %1$@ kostar Pro fortfarande %2$@ en gång, ditt för alltid på iPhone och Mac."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du var her før 2.0, så indtil %1$@ koster Pro stadig %2$@ én gang, dit for altid på iPhone og Mac."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du var her før 2.0, så til %1$@ koster Pro fortsatt %2$@ én gang, ditt for godt på iPhone og Mac."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olit täällä ennen versiota 2.0, joten %1$@ asti Pro maksaa yhä %2$@ kerran ja on pysyvästi sinun iPhonessa ja Macissa."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þú varst hér fyrir 2.0, svo til %1$@ er Pro enn %2$@ einu sinni, þitt fyrir fullt og allt á iPhone og Mac."
+          }
+        }
+      }
+    },
+    "You were here before 2.0, so until %@ Pro is still one purchase, yours for good on iPhone and Mac.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You were here before 2.0, so until %@ Pro is still one purchase, yours for good on iPhone and Mac."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du warst schon vor 2.0 dabei, daher ist Pro bis %@ weiterhin ein einmaliger Kauf, dauerhaft deins auf iPhone und Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya estabas aquí antes de la 2.0, así que hasta el %@ Pro sigue siendo una sola compra, tuyo para siempre en iPhone y Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu étais là avant la 2.0, donc jusqu'au %@ Pro reste un achat unique, à toi pour de bon sur iPhone et Mac."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eri qui prima della 2.0, quindi fino al %@ Pro è ancora un acquisto unico, tuo per sempre su iPhone e Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたは 2.0 より前から利用しているので、%@ までは Pro は1回の購入で、iPhone と Mac で永久に使えます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2.0 이전부터 이용하셨으므로 %@까지 Pro는 1회 구매로 iPhone과 Mac에서 영구히 사용할 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Byłeś tu przed wersją 2.0, więc do %@ Pro to nadal jeden zakup i jest twoje na zawsze na iPhonie i Macu."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você já estava aqui antes da 2.0, então até %@ o Pro ainda é uma única compra, seu para sempre no iPhone e no Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在 2.0 之前就已加入，因此在 %@ 之前 Pro 仍为一次性购买，在 iPhone 和 Mac 上永久归你。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在 2.0 之前就已加入，因此在 %@ 之前 Pro 仍為一次性購買，在 iPhone 和 Mac 上永久歸你。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du var här före 2.0, så till %@ är Pro fortfarande ett engångsköp, ditt för alltid på iPhone och Mac."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du var her før 2.0, så indtil %@ er Pro stadig et engangskøb, dit for altid på iPhone og Mac."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du var her før 2.0, så til %@ er Pro fortsatt ett engangskjøp, ditt for godt på iPhone og Mac."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olit täällä ennen versiota 2.0, joten %@ asti Pro on yhä kertaosto, pysyvästi sinun iPhonessa ja Macissa."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þú varst hér fyrir 2.0, svo til %@ er Pro enn ein kaup, þitt fyrir fullt og allt á iPhone og Mac."
+          }
+        }
+      }
+    },
+    "Your early price for Pro": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your early price for Pro"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Frühbucherpreis für Pro"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu precio anticipado de Pro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton prix de lancement pour Pro"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo prezzo early per Pro"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたの Pro 早期価格"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 Pro 얼리 프라이스"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja cena wczesna za Pro"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu preço antecipado do Pro"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的 Pro 早期价格"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的 Pro 早期價格"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt tidiga pris för Pro"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din tidlige pris for Pro"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din tidlige pris for Pro"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aiempi Pro-hinta on vielä sinun"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snemmtíðarverðið þitt fyrir Pro"
+          }
+        }
+      }
+    },
     "#%@ by tokens": {
       "extractionState": "manual",
       "localizations": {
