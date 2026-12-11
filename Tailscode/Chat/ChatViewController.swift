@@ -227,6 +227,10 @@ final class ChatViewController: UIViewController {
     let navBadge = ActivityBadgeView(pointSize: 12)
     let attachmentStrip = UIStackView()
     var suppressBannerUntil: Date = .distantPast
+    /// The status-page news the banner is showing, when it is showing that: a press then opens it
+    /// rather than dismissing and trying again.
+    var bannerOutage: ProviderOutage?
+    var bannerOutageFailed = false
     var userScrolledUp = false
     /// Whether the bar and the box are home or stepped aside for the reader, and what this
     /// window lets step aside at all.
@@ -359,6 +363,9 @@ final class ChatViewController: UIViewController {
         NotificationCenter.default.addObserver(
             self, selector: #selector(cleanDidChange(_:)), name: CleanSetting.didChange, object: nil)
         NotificationCenter.default.addObserver(
+            self, selector: #selector(providerStatusDidChange), name: ProviderStatusDesk.didChange,
+            object: nil)
+        NotificationCenter.default.addObserver(
             self, selector: #selector(namedMediaMissed), name: MediaMisses.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(linkEmbedsDidChange),
@@ -428,6 +435,13 @@ final class ChatViewController: UIViewController {
             }
             stageTerminalIfAsked()
             pressAllowIfAsked()
+            if ProcessInfo.processInfo.environment["TAILSCODE_OPEN_PROVIDER_STATUS"] != nil {
+                Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(3))
+                    guard let self, let outage = self.bannerOutage else { return }
+                    self.presentProviderStatus(outage)
+                }
+            }
             if ProcessInfo.processInfo.environment["TAILSCODE_OPEN_RANGE"] != nil {
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(3))

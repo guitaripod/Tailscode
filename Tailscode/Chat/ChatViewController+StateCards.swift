@@ -5,6 +5,10 @@ import UIKit
 extension ChatViewController {
     @objc func bannerTapped() {
         Theme.Haptics.tap()
+        if let outage = bannerOutage {
+            presentProviderStatus(outage)
+            return
+        }
         if viewModel.isSignedOut {
             presentSignIn()
             return
@@ -345,6 +349,7 @@ extension ChatViewController {
     }
 
     func updateBanner(for state: ConversationState) {
+        bannerOutage = nil
         guard UIApplication.shared.applicationState == .active else {
             banner.hide()
             return
@@ -373,6 +378,7 @@ extension ChatViewController {
             }
         case .connecting, .live:
             if applyQuotaExhaustion(for: state) { return }
+            if applyProviderOutage(for: state) { return }
             if let failure = state.lastFailure, failure != viewModel.dismissedFailure,
                 state.status != .running, Date() > suppressBannerUntil
             {
@@ -388,6 +394,54 @@ extension ChatViewController {
                 banner.hide()
             }
         }
+    }
+
+    /// The chat's provider reporting trouble on its own status page. After a failed turn it takes
+    /// the failed turn's place, because "Anthropic reports elevated errors" is the reason the raw
+    /// words were only the symptom of; before one it is a quieter line the person can put away
+    /// until the page says something new. A press opens what the company has said.
+    @discardableResult
+    private func applyProviderOutage(for state: ConversationState) -> Bool {
+        guard Date() > suppressBannerUntil else { return false }
+        let failed =
+            state.lastFailure.map { $0 != viewModel.dismissedFailure } == true && state.status != .running
+        let selection = viewModel.displayedModel
+        guard
+            let outage = ProviderStatusDesk.shared.outage(
+                agent: viewModel.backend.agentType, selection: selection, model: selection?.modelID,
+                includingPutAway: failed)
+        else { return false }
+        bannerOutage = outage
+        bannerOutageFailed = failed
+        let color = ProviderStatusViewController.color(outage.tone)
+        banner.show(
+            outage.bannerLine, color: color,
+            symbol: outage.tone == .danger ? "exclamationmark.icloud.fill" : "icloud.and.arrow.up",
+            hint: String(localized: "Shows what \(outage.page.company) has said."))
+        if failed, lastHapticFailure != outage.key {
+            lastHapticFailure = outage.key
+            Theme.Haptics.warning()
+        }
+        return true
+    }
+
+    func presentProviderStatus(_ outage: ProviderOutage) {
+        ProviderStatusViewController.present(
+            from: self, outage: outage, failed: bannerOutageFailed,
+            onRetry: { [weak self] in
+                guard let self else { return }
+                self.viewModel.acknowledgeFailure()
+                self.banner.hide()
+                self.viewModel.refresh()
+            },
+            onPutAway: { [weak self] in
+                ProviderStatusDesk.shared.putAway(outage)
+                self?.banner.hide()
+            })
+    }
+
+    @objc func providerStatusDidChange() {
+        updateBanner(for: viewModel.state)
     }
 
     /// A used-up quota is a state, not a generic failure: name the window, say when it resets,
