@@ -65,21 +65,24 @@ extension ModelChooserWindow {
         return button
     }
 
-    /// One slot per capability the catalog can differ on, in the catalog's own order, held to one
-    /// width down the list by a size group per slot — so what a model reads forms a column, and a
-    /// model that lacks one keeps the empty space rather than pulling the next mark left.
+    /// One slot per capability the catalog can differ on, in the catalog's own order, each the width
+    /// of its own word down the whole list — so what a model reads forms a column, and a model that
+    /// lacks one keeps the empty space rather than pulling the next mark left. A slot a model lacks
+    /// still sets the word, unseen and unread, because that is its width: a size group across every
+    /// row did the same and made each row added or taken away measure the whole list again.
     func capabilityMarks(_ row: ModelChooserRow) -> UnsafeMutablePointer<GtkWidget> {
         let marks = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
         gtk_widget_set_valign(marks, GTK_ALIGN_CENTER)
         let worn = Set(row.facts.filter(\.isCapability))
-        for (index, slot) in chooser.policy.capabilitySlots.enumerated() {
-            let has = worn.contains(slot)
-            let mark = Gtk.label(has ? slot.tag : "", css: "model-mark", selectable: false)
+        for slot in chooser.policy.capabilitySlots {
+            let mark = Gtk.label(slot.tag, css: "model-mark", selectable: false)
             gtk_label_set_ellipsize(op(mark), PANGO_ELLIPSIZE_NONE)
             gtk_label_set_xalign(op(mark), 0)
-            if has { Tip.set(mark, slot.label) }
-            if index < markColumns.count {
-                gtk_size_group_add_widget(ptr(markColumns[index]), mark)
+            if worn.contains(slot) {
+                Tip.set(mark, slot.label)
+            } else {
+                gtk_widget_set_opacity(mark, 0)
+                Gtk.setHidden(mark, true)
             }
             gtk_box_append(ptr(marks), mark)
         }

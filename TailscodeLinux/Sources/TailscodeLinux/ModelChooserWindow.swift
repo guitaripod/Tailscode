@@ -44,13 +44,12 @@ final class ModelChooserWindow: @unchecked Sendable {
     /// Set the moment a press fires, so a reader who taps twice sends one ask, not two — and
     /// cleared only by the catalog that answers it, `updateOpen`'s own rebuild.
     private var refreshInFlight = false
-    /// One width for every row's capability marks, so what a model reads forms a column rather than
-    /// a ragged edge that moves with the length of the name beside it.
-    var markColumns: [UnsafeMutableRawPointer] = []
     var rowWidgets: [Gtk.WeakWidget] = []
     /// The lines of the current answer not yet drawn, and which answer they belong to.
     private var unfilled: ArraySlice<ListSlot> = []
-    private var fillGeneration = 0
+    private var fillQueued = false
+    /// Set once the sheet has gone and its rows are being let go of: nothing is drawn again.
+    private var draining = false
     private var queryQueued = false
     /// Where the list must land once GTK knows how tall the rebuilt box is. A scroller whose
     /// children were replaced this frame reports the old height — often one screenful — so a
@@ -300,6 +299,11 @@ final class ModelChooserWindow: @unchecked Sendable {
             Gtk.onNotify(UnsafeMutableRawPointer(adjustment), property: "upper") { [weak self] in
                 Gtk.onMain { [weak self] in self?.applyPendingScroll() }
             }
+            Gtk.connect(UnsafeMutableRawPointer(adjustment), "value-changed") { [weak self] in
+                Gtk.onMain { [weak self] in
+                    self?.fillLater()
+                }
+            }
         }
         buildMachines()
         buildBand()
@@ -333,11 +337,12 @@ final class ModelChooserWindow: @unchecked Sendable {
         layer.willLeave = { [weak self] in
             guard let self else { return }
             self.closeWeek()
+            ModelChooserWindow.leaving = self
             if ModelChooserWindow.open === self { ModelChooserWindow.open = nil }
         }
         layer.onClosed = { [weak self, weak layer] in
-            layer?.uninstall()
             if let self, ModelChooserWindow.open === self { ModelChooserWindow.open = nil }
+            Self.letGo(of: layer)
         }
         layer.keys = { [weak self] keyval, state in
             self?.key(keyval: keyval, state: state) ?? false
@@ -345,6 +350,54 @@ final class ModelChooserWindow: @unchecked Sendable {
         layer.install(toolbar: bar, body: body)
         layer.present()
     }
+
+    /// The chooser whose sheet is leaving, held until its room is let go of.
+    nonisolated(unsafe) private static var leaving: ModelChooserWindow?
+
+    /// Lets go of the room after the frame that took the sheet away is on screen, a few rows a frame
+    /// and then the rest: the last frame of the motion was late by every row torn down inside it,
+    /// and the window's own frames after it were late by a whole list torn down at once. A sheet
+    /// risen again meanwhile has its own room in the layer and keeps it.
+    private static func letGo(of layer: SheetLayer?) {
+        guard let layer else { return }
+        let held = leaving
+        leaving = nil
+        Gtk.betweenFrames(of: layer.windowWidget) { [weak layer] in
+            Gtk.onMain { [weak layer] in
+                guard let layer, layer.state == .closed else { return }
+                guard let held else {
+                    layer.uninstall()
+                    return
+                }
+                held.drain(then: layer)
+            }
+        }
+    }
+
+    /// Takes the list's rows away a frame's share at a time, then the room. The list is held
+    /// weakly: a room another sheet installed over meanwhile was let go of with its rows.
+    private func drain(then layer: SheetLayer) {
+        draining = true
+        drain(Gtk.WeakWidget(list), then: layer)
+    }
+
+    private func drain(_ hold: Gtk.WeakWidget, then layer: SheetLayer) {
+        guard let list = hold.widget else { return }
+        var taken = 0
+        while taken < Self.drainStep, let last = gtk_widget_get_last_child(list) {
+            gtk_box_remove(ptr(list), last)
+            taken += 1
+        }
+        let more = gtk_widget_get_first_child(list) != nil
+        Gtk.betweenFrames(of: layer.windowWidget) { [self, weak layer] in
+            Gtk.onMain { [self, weak layer] in
+                guard let layer, layer.state == .closed else { return }
+                if more { self.drain(hold, then: layer) } else { layer.uninstall() }
+            }
+        }
+    }
+
+    private static let drainStep = 12
 
     /// The bar above the room: what the room is, the search across it, and Done.
     private static func makeBar(entry: UnsafeMutablePointer<GtkWidget>)
@@ -823,11 +876,6 @@ final class ModelChooserWindow: @unchecked Sendable {
         Gtk.removeChildren(of: list)
         rowWidgets = []
         unfilled = []
-        fillGeneration += 1
-        for group in markColumns { g_object_unref(group) }
-        markColumns = chooser.policy.capabilitySlots.map { _ in
-            UnsafeMutableRawPointer(gtk_size_group_new(GTK_SIZE_GROUP_HORIZONTAL))
-        }
         if let empty = chooser.emptyResult {
             let notice = Gtk.label(empty, css: "row-detail", wrap: true, selectable: false)
             gtk_label_set_xalign(op(notice), 0.5)
@@ -847,7 +895,7 @@ final class ModelChooserWindow: @unchecked Sendable {
         unfilled = slots[...]
         if held == nil {
             fill(rows: max(Self.firstScreen, chooser.cursor + 1))
-            fillLater(fillGeneration)
+            fillLater()
         } else {
             fill(rows: Int.max)
         }
@@ -865,7 +913,8 @@ final class ModelChooserWindow: @unchecked Sendable {
     /// How many rows a new answer draws before its first frame: more than the tallest window
     /// shows, so the reader never sees the list arrive. The rest follow a chunk a frame.
     private static let firstScreen = 30
-    private static let fillChunk = 40
+    private static let fillStep = 4
+    private static let fillBudget = Duration.microseconds(1500)
 
     /// Appends waiting lines until `count` rows stand, or none are left.
     private func fill(rows count: Int) {
@@ -885,18 +934,43 @@ final class ModelChooserWindow: @unchecked Sendable {
         }
     }
 
-    /// Draws the rest of an answer a chunk per painted frame, so a query that matches three hundred
+    /// Draws the rest of an answer between painted frames, so a query that matches three hundred
     /// rows shows its top at once instead of laying out all three hundred first. A newer answer
-    /// stops an older one's fill.
-    private func fillLater(_ generation: Int) {
-        guard !unfilled.isEmpty else { return }
+    /// stops an older one's fill. Nothing is added while the sheet is rising or leaving: every row
+    /// added is laid out in the next frame, and forty of them in a frame of the motion was a frame
+    /// the display had already shown again.
+    private func fillLater() {
+        guard !unfilled.isEmpty, !fillQueued, !draining else { return }
+        fillQueued = true
         Gtk.betweenFrames(of: list) { [weak self] in
             Gtk.onMain { [weak self] in
-                guard let self, self.fillGeneration == generation else { return }
-                self.fill(rows: self.rowWidgets.count + Self.fillChunk)
-                self.fillLater(generation)
+                guard let self else { return }
+                self.fillQueued = false
+                guard self.wantsRowsBelow else { return }
+                if self.layer?.isMoving != true { self.fillWithinBudget() }
+                self.fillLater()
             }
         }
+    }
+
+    /// Whether the rows drawn end less than two screens below what the reader sees. Rows past that
+    /// are drawn as the list is scrolled toward them, so a reader who picks from the top never pays
+    /// for six hundred rows built, laid out and torn down again.
+    private var wantsRowsBelow: Bool {
+        guard let adjustment = gtk_scrolled_window_get_vadjustment(op(scroller)) else { return true }
+        let page = gtk_adjustment_get_page_size(adjustment)
+        guard page > 0 else { return true }
+        let below = gtk_adjustment_get_upper(adjustment) - gtk_adjustment_get_value(adjustment) - page
+        return below < page * 2
+    }
+
+    /// Adds rows until a slice of one frame at the fastest refresh is spent, at least a few, so the
+    /// layout the next frame pays for them stays inside that frame too.
+    private func fillWithinBudget() {
+        let began = ContinuousClock.now
+        repeat {
+            fill(rows: rowWidgets.count + Self.fillStep)
+        } while !unfilled.isEmpty && ContinuousClock.now - began < Self.fillBudget
     }
 
     func scrollOffset() -> Double? {
