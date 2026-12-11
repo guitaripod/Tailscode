@@ -647,8 +647,7 @@ public actor FirstRunFlow {
         ConnectDiagnosis(
             symbol: "star.circle", title: Localized.text("A second server needs Pro"),
             detail: Localized.text(
-                "Tailscode Pro is a one-time purchase that lifts the one-server limit. Your first server keeps working either way."
-            ),
+                "Tailscode Pro lifts the one-server limit. Your first server keeps working either way."),
             fix: .seePro, actionTitle: Localized.text("See Pro"))
     }
 

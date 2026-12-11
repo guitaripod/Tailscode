@@ -18,9 +18,9 @@ public enum ProActivityNote: Sendable {
     /// What the Pro sheet leads with when the limit brought somebody there.
     public static var sheetHeadline: String { Localized.text("Every turn on the Lock Screen") }
 
-    /// The line under that headline: what the buyer gets, on every machine, for one price.
+    /// The line under that headline: what the buyer gets, on every machine. How Pro is paid for is
+    /// the plans' to say, right under it.
     public static var sheetPitch: String {
-        Localized.text(
-            "Pro keeps a Live Activity for every running session, on every machine. One purchase, no subscription.")
+        Localized.text("Pro keeps a Live Activity for every running session, on every machine.")
     }
 }

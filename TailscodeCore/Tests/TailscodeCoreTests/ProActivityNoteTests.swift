@@ -19,10 +19,11 @@ struct ProActivityNoteTests {
         }
     }
 
-    @Test("The note says it is one purchase and no subscription")
-    func noSubscription() {
-        #expect(ProActivityNote.sheetPitch.lowercased().contains("no subscription"))
+    @Test("The note leaves how Pro is paid for to the plans under it")
+    func namesNoPlan() {
         for word in words {
+            #expect(!word.lowercased().contains("subscription"), "\(word)")
+            #expect(!word.lowercased().contains("one purchase"), "\(word)")
             #expect(!word.lowercased().contains("renews"), "\(word)")
         }
     }
