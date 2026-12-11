@@ -72,12 +72,7 @@ extension ServerDetailViewController {
         ) { [weak self] pick in
             self?.setDefaultModel(pick.selection)
         }
-        let nav = UINavigationController(rootViewController: picker)
-        if let sheet = nav.sheetPresentationController {
-            sheet.detents = [.medium(), .large()]
-            sheet.selectedDetentIdentifier = .large
-            sheet.prefersGrabberVisible = true
-        }
+        let nav = ModelPickerViewController.dressed(picker, over: self)
         present(nav, animated: true)
         let contextID = profile.id
         let profileSnapshot = profile

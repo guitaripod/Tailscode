@@ -129,7 +129,7 @@ extension ChatViewController {
         if context == .chat, let demo = Self.demoPicker(onSelect: onSelect) {
             modelPicker = demo
             demo.onClose = { [weak self] in self?.modelPicker = nil }
-            (presenter ?? self).present(UINavigationController(rootViewController: demo), animated: true)
+            (presenter ?? self).present(ModelPickerViewController.dressed(demo, over: presenter ?? self), animated: true)
             return
         }
         let picker = ModelPickerViewController(
@@ -181,12 +181,7 @@ extension ChatViewController {
                         reachability: self.pickerReachability, engine: self.chatEngine))
             }
         }
-        let nav = UINavigationController(rootViewController: picker)
-        if let sheet = nav.sheetPresentationController {
-            sheet.detents = [.medium(), .large()]
-            sheet.selectedDetentIdentifier = .large
-            sheet.prefersGrabberVisible = true
-        }
+        let nav = ModelPickerViewController.dressed(picker, over: presenter ?? self)
         (presenter ?? self).present(nav, animated: true)
     }
 

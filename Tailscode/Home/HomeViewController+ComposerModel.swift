@@ -129,12 +129,7 @@ extension HomeViewController {
                 MasterRouter.newTask(row, text: self.composerBar.currentText, from: self)
             }
         }
-        let nav = UINavigationController(rootViewController: picker)
-        if let sheet = nav.sheetPresentationController {
-            sheet.detents = [.medium(), .large()]
-            sheet.selectedDetentIdentifier = .large
-            sheet.prefersGrabberVisible = true
-        }
+        let nav = ModelPickerViewController.dressed(picker, over: presenter ?? self)
         (presenter ?? self).present(nav, animated: true)
         let contextID = profile.id
         let allowsServerDefault = profile.backend == .claudeCode

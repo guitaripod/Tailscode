@@ -68,12 +68,7 @@ extension NewChatViewController {
                 onEffort: { [weak self] level in self?.setStartingEffort(level) }),
             context: .composer
         ) { [weak self] pick in self?.take(pick) }
-        let nav = UINavigationController(rootViewController: picker)
-        if let sheet = nav.sheetPresentationController {
-            sheet.detents = [.medium(), .large()]
-            sheet.selectedDetentIdentifier = .large
-            sheet.prefersGrabberVisible = true
-        }
+        let nav = ModelPickerViewController.dressed(picker, over: self)
         present(nav, animated: true)
         let watch = PickerCatalogWatch.keep(
             picker: picker, profileID: profileID, backend: backend, sources: sources)

@@ -106,6 +106,7 @@ extension ModelPickerViewController {
     func applySnapshot(keepingScroll: Bool = false) {
         let held = keepingScroll ? collectionView.contentOffset : nil
         applyRows()
+        syncRail()
         guard let held else { return }
         collectionView.layoutIfNeeded()
         let inset = collectionView.adjustedContentInset
@@ -244,7 +245,7 @@ extension ModelPickerViewController: UICollectionViewDelegate {
     /// A pick that only changes this chat is told first and the sheet goes after it. A pick that
     /// leaves the chat waits for the sheet to be gone, so the screen it leaves for is not being
     /// presented over while it moves.
-    private func commit(_ pick: ModelPick) {
+    func commit(_ pick: ModelPick) {
         guard context == .branch else {
             onSelect(pick)
             dismiss(animated: true)

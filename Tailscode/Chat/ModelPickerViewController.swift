@@ -76,6 +76,9 @@ final class ModelPickerViewController: UIViewController {
     var onMaster: ((MasterRow) -> Void)?
     var expertNote: String?
     static let mastersSectionID = "masters"
+    /// The week's own column, made the first time the screen is wide enough for one.
+    var rail: ModelWeekRailView?
+    var weekItem: UIBarButtonItem?
     static let masterNoteID = "master-note"
 
     init(
@@ -109,6 +112,25 @@ final class ModelPickerViewController: UIViewController {
             aim: dial.map { ChooserAim(effort: $0.effort, agentOptions: $0.agentOptions) })
     }
 
+    /// The picker in its navigation, dressed for the screen it opens over: on an iPad held wide it
+    /// takes the whole screen, as the Studio does, so the list, its bands and the week's column
+    /// stand side by side; anywhere narrower it is a sheet that opens tall and can be pulled down
+    /// to half.
+    static func dressed(_ picker: ModelPickerViewController, over presenter: UIViewController) -> UINavigationController {
+        let navigation = UINavigationController(rootViewController: picker)
+        let width = presenter.view.window?.bounds.width ?? presenter.view.bounds.width
+        if presenter.traitCollection.horizontalSizeClass == .regular, width >= railFrom {
+            navigation.modalPresentationStyle = .fullScreen
+            return navigation
+        }
+        if let sheet = navigation.sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            sheet.selectedDetentIdentifier = .large
+            sheet.prefersGrabberVisible = true
+        }
+        return navigation
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         title = String(localized: "Model")
@@ -120,6 +142,7 @@ final class ModelPickerViewController: UIViewController {
                 primaryAction: UIAction { [weak self] _ in self?.openWeek() })
             week.accessibilityLabel = String(localized: "This week on OpenRouter")
             trailing.append(week)
+            weekItem = week
         }
         navigationItem.rightBarButtonItems = trailing
         configureSearch()
@@ -142,12 +165,21 @@ final class ModelPickerViewController: UIViewController {
         scrollToSelected()
     }
 
+    /// The row this chat runs, brought into view when the list opens: left where it is when the
+    /// list's own top already shows it, so what leads the list (Worth a look, the pinned pairs)
+    /// is not scrolled half under the band to centre a row that was in view anyway.
     private func scrollToSelected() {
         guard !didScrollToSelected, let focused = chooser.focused, focused.isAuto == false else {
             return
         }
         didScrollToSelected = true
         guard let indexPath = dataSource.indexPath(for: focused.id) else { return }
+        collectionView.layoutIfNeeded()
+        if let frame = collectionView.layoutAttributesForItem(at: indexPath)?.frame {
+            let inset = collectionView.adjustedContentInset
+            let seen = collectionView.bounds.height - inset.top - inset.bottom
+            if frame.maxY <= seen { return }
+        }
         collectionView.scrollToItem(at: indexPath, at: .centeredVertically, animated: false)
     }
 
@@ -186,6 +218,7 @@ final class ModelPickerViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        fitRail()
         fitBand()
     }
 

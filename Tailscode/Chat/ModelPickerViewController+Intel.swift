@@ -2,32 +2,114 @@ import TailscodeCore
 import UIKit
 
 extension ModelPickerViewController {
-    /// The suggestion was turned down from its menu: the same as folding its heading.
+    /// The suggestion turned down, from its menu, its fold or its card.
     func skipSuggestion() {
-        guard chooser.setCollapsed(true, section: ModelChooser.lookID) else { return }
+        guard chooser.suggestion != nil else { return }
+        chooser.skipSuggestion()
         Theme.Haptics.selection()
         applySnapshot(keepingScroll: true)
     }
 
+    /// The suggestion, taken as a pick from the list would take it.
+    func takeSuggestion() {
+        guard let row = chooser.suggestion else { return }
+        commit(row.pick)
+    }
+
+    /// The suggested model, found in the list and lit where it stands.
+    func inspectSuggestion() {
+        guard chooser.focusSuggestion() else { return }
+        applySnapshot(keepingScroll: true)
+        guard let focused = chooser.focused, let indexPath = dataSource.indexPath(for: focused.id) else { return }
+        collectionView.selectItem(at: indexPath, animated: true, scrollPosition: .centeredVertically)
+        Theme.Haptics.selection()
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(900))
+            self?.collectionView.deselectItem(at: indexPath, animated: true)
+        }
+    }
+
+    /// The list moved onto a model the week's board names, with the cursor on its row.
+    func reach(_ route: ModelRoute) {
+        guard chooser.reveal(route) else { return }
+        syncMachines()
+        syncDoors()
+        applySnapshot()
+        scrollToFocused()
+        Theme.Haptics.selection()
+    }
+
+    /// What taking a row does here, said as the press that does it.
+    func takeWord(for row: ModelChooserRow) -> String {
+        switch context {
+        case .chat:
+            return row.pick.isElsewhere ? String(localized: "Continue there") : String(localized: "Switch to it")
+        case .composer: return String(localized: "Use it")
+        case .serverDefault: return String(localized: "Make it the default")
+        case .branch: return String(localized: "Ask it instead")
+        case .party: return String(localized: "Put it in the slot")
+        }
+    }
+
+    /// The widest list a column of its own still leaves the week room beside: an iPad held wide.
+    static let railFrom: CGFloat = 960
+
+    /// The week takes a column of its own once the screen has room for one, and gives it back
+    /// when it narrows: Worth a look leaves the list for the column's card, and the bar's way onto
+    /// the week steps aside while the board stands open beside it.
+    func fitRail() {
+        let wants = chooser.knowsTheWeek && traitCollection.horizontalSizeClass == .regular
+            && view.bounds.width >= Self.railFrom
+        if wants, rail == nil { makeRail() }
+        guard let rail else { return }
+        let width = view.bounds.width
+        let column = wants ? ModelWeekRailView.width : 0
+        collectionView.frame = CGRect(x: 0, y: 0, width: width - column, height: view.bounds.height)
+        rail.frame = CGRect(x: width - column, y: 0, width: ModelWeekRailView.width, height: view.bounds.height)
+        guard wants == rail.isHidden else { return }
+        rail.isHidden = !wants
+        weekItem?.isHidden = wants
+        chooser.setLookInRail(wants)
+        applySnapshot(keepingScroll: true)
+        fitBand()
+    }
+
+    private func makeRail() {
+        let board = ModelIntelBoardViewController(chooser: chooser, inColumn: true) { [weak self] route in
+            self?.reach(route)
+        }
+        let asks = ModelWeekRailView.Asks(
+            take: { [weak self] in self?.takeSuggestion() },
+            skip: { [weak self] in self?.skipSuggestion() },
+            inspect: { [weak self] in self?.inspectSuggestion() },
+            takeWord: { [weak self] row in self?.takeWord(for: row) ?? "" })
+        addChild(board)
+        let made = ModelWeekRailView(board: board, asks: asks)
+        made.isHidden = true
+        view.addSubview(made)
+        board.didMove(toParent: self)
+        rail = made
+    }
+
+    func syncRail() {
+        guard let rail, !rail.isHidden else { return }
+        let row = chooser.suggestion
+        rail.sync(suggestion: row, card: chooser.intelCard(for: row))
+    }
+
     /// The week on OpenRouter, said for this fleet. A press on a model any machine runs comes back
     /// here with the list moved onto it, so the board is a way into the catalog, never around it.
-    func openWeek() {
+    func openWeek(large: Bool = false) {
         let board = ModelIntelBoardViewController(chooser: chooser) { [weak self] route in
             guard let self else { return }
-            self.dismiss(animated: true) {
-                guard self.chooser.reveal(route) else { return }
-                self.syncMachines()
-                self.syncDoors()
-                self.applySnapshot()
-                self.scrollToFocused()
-                Theme.Haptics.selection()
-            }
+            self.dismiss(animated: true) { self.reach(route) }
         }
         let navigation = UINavigationController(rootViewController: board)
         if let sheet = navigation.sheetPresentationController {
             sheet.detents = [.medium(), .large()]
             sheet.prefersGrabberVisible = true
             sheet.prefersScrollingExpandsWhenScrolledToEdge = true
+            if large { sheet.selectedDetentIdentifier = .large }
         }
         present(navigation, animated: true)
     }
@@ -42,12 +124,18 @@ final class ModelIntelBoardViewController: UITableViewController {
     private let chooser: ModelChooser
     private let onReach: (ModelRoute) -> Void
     private var order: ModelIntelBoard.Order = .rising
-    private var board: ModelIntelBoard
+    private(set) var board: ModelIntelBoard
     private let picker = UISegmentedControl(items: ModelIntelBoard.Order.allCases.map(\.title))
+    /// Whether the board stands in the picker's own column, which says where the figures come
+    /// from in its heading and has nothing to close.
+    private let inColumn: Bool
 
-    init(chooser: ModelChooser, onReach: @escaping (ModelRoute) -> Void) {
+    var caption: String { board.caption }
+
+    init(chooser: ModelChooser, inColumn: Bool = false, onReach: @escaping (ModelRoute) -> Void) {
         self.chooser = chooser
         self.onReach = onReach
+        self.inColumn = inColumn
         self.board = chooser.intelBoard(order: .rising)
         super.init(style: .insetGrouped)
     }
@@ -58,6 +146,7 @@ final class ModelIntelBoardViewController: UITableViewController {
         super.viewDidLoad()
         title = String(localized: "This week")
         tableView.backgroundColor = Theme.Color.groupedBackground
+        if inColumn { tableView.contentInsetAdjustmentBehavior = .never }
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             systemItem: .done, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
         picker.selectedSegmentIndex = 0
@@ -99,7 +188,7 @@ final class ModelIntelBoardViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        section == max(0, groups.count - 1) ? board.caption : nil
+        !inColumn && section == max(0, groups.count - 1) ? board.caption : nil
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
@@ -115,6 +204,12 @@ final class ModelIntelBoardViewController: UITableViewController {
             entry.relation == .elsewhere ? Theme.Color.tertiaryLabel : Theme.Color.secondaryLabel
         content.secondaryTextProperties.numberOfLines = 0
         content.textToSecondaryTextVerticalPadding = 2
+        if let mark = entry.mark {
+            content.image = BrandMarkImage.template(mark, side: Self.markSide)
+            content.imageProperties.tintColor = Theme.Color.brandMark(mark)
+        }
+        content.imageProperties.reservedLayoutSize = CGSize(width: Self.markSide, height: Self.markSide)
+        content.imageToTextPadding = Theme.Spacing.m
         cell.contentConfiguration = content
         let figure = UILabel()
         figure.text = entry.figure
@@ -128,6 +223,8 @@ final class ModelIntelBoardViewController: UITableViewController {
         cell.accessibilityTraits = entry.route == nil ? .staticText : .button
         return cell
     }
+
+    private static let markSide: CGFloat = 20
 
     override func tableView(_ tableView: UITableView, willSelectRowAt indexPath: IndexPath) -> IndexPath? {
         groups[indexPath.section].entries[indexPath.row].route == nil ? nil : indexPath
@@ -145,7 +242,9 @@ final class ModelIntelBoardViewController: UITableViewController {
 /// glance and the numbers are there for whoever wants them.
 @MainActor
 final class ModelIntelCardView: UIView {
-    init(card: ModelIntelCard) {
+    /// `plain` drops the card's own tint and the line of sources, for a card that stands inside
+    /// another one which already says where its figures come from.
+    init(card: ModelIntelCard, plain: Bool = false) {
         super.init(frame: .zero)
         var rows: [UIView] = []
         let heading = Self.label(
@@ -159,15 +258,17 @@ final class ModelIntelCardView: UIView {
                 color: card.retires ? Theme.Color.warning : Theme.Color.secondaryLabel)
             rows.append(tags)
         }
-        rows.append(Self.label(card.source, font: Theme.Ramp.font(.rowDetail), color: Theme.Color.tertiaryLabel))
+        if !plain {
+            rows.append(Self.label(card.source, font: Theme.Ramp.font(.rowDetail), color: Theme.Color.tertiaryLabel))
+        }
         let stack = UIStackView(arrangedSubviews: rows)
         stack.axis = .vertical
         stack.spacing = 7
         stack.setCustomSpacing(9, after: heading)
         stack.isLayoutMarginsRelativeArrangement = true
-        stack.layoutMargins = UIEdgeInsets(top: 11, left: 12, bottom: 11, right: 12)
+        stack.layoutMargins = plain ? .zero : UIEdgeInsets(top: 11, left: 12, bottom: 11, right: 12)
         stack.translatesAutoresizingMaskIntoConstraints = false
-        backgroundColor = Theme.Color.info.withAlphaComponent(0.08)
+        backgroundColor = plain ? .clear : Theme.Color.info.withAlphaComponent(0.08)
         layer.cornerRadius = 14
         layer.cornerCurve = .continuous
         addSubview(stack)
