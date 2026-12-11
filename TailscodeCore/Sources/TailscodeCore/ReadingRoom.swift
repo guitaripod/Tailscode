@@ -1,0 +1,167 @@
+import Foundation
+
+/// The room a short window gives a conversation while it is being read.
+///
+/// A phone held sideways keeps about half of its height for the bar and the box, which leaves a
+/// few lines of the answer between them. So while a reader drags the page anywhere away from its
+/// two ends, the bar slides up and the box, with its chips, slides down past the bottom edge, and
+/// both come back at either end of the conversation, at the arrow that jumps to the end, and the
+/// moment anything wants the box itself: the keyboard, a lift, a list over it, a find, a call.
+///
+/// Near the end the box rides in with the page rather than waiting for it: the room under the
+/// last row is the box's own, so as the end scrolls into view the box is drawn exactly into the
+/// space it left (`boxDrop`), and letting go anywhere in that stretch docks it.
+///
+/// Toolkit-free so every client reads one rule; a client feeds it the page as the scroll view
+/// moves and applies the stance it answers.
+public struct ReadingRoom: Sendable, Equatable {
+    public enum Stance: Sendable, Equatable {
+        case docked
+        case aside
+    }
+
+    /// Where the page stands, read from the scroll view on every pass.
+    public struct Page: Sendable, Equatable {
+        public var offset: Double
+        /// How far the page is above the offset at which its end rests against the docked box.
+        public var fromEnd: Double
+        /// How far the page is below the offset at which its first row rests with the header
+        /// away, so a header stepping aside never moves the top the page is measured from.
+        public var fromTop: Double
+
+        public init(offset: Double, fromEnd: Double, fromTop: Double) {
+            self.offset = offset
+            self.fromEnd = fromEnd
+            self.fromTop = fromTop
+        }
+    }
+
+    /// What may step aside in the window the conversation is in now.
+    public struct Parts: Sendable, Equatable {
+        public var header: Bool
+        public var box: Bool
+
+        public init(header: Bool, box: Bool) {
+            self.header = header
+            self.box = box
+        }
+
+        public static let none = Parts(header: false, box: false)
+
+        public var any: Bool { header || box }
+    }
+
+    public private(set) var stance: Stance = .docked
+    private var travel: Double = 0
+    private var lastOffset: Double?
+    /// A released page was brought home and is still gliding there: its glide is the reader
+    /// arriving, not reading, until a finger takes the page again.
+    private var homing = false
+
+    public init() {}
+
+    /// How far one reading drag must carry the page before anything moves, so a nudge, a tap that
+    /// slipped or the bounce at an end never sends the chrome away.
+    public static let leaveTravel: Double = 48
+
+    /// How close to an end counts as being on it.
+    public static let arrival: Double = 2
+
+    /// The height under which a window is short enough to be worth it: every iPhone either way
+    /// up, the iPhone Duo's displays and an iPad window held sideways. A full iPad page upright,
+    /// or the largest held sideways, has a dozen answers' worth of room already.
+    public static let shortWindow: Double = 1000
+
+    /// What may step aside, by what each part costs this window. A bar that runs down a side edge
+    /// costs width, not height, and taking it away would reflow every line of the transcript; in
+    /// the laptop pose the box lives on the base, under the hands, and takes its room from the
+    /// half that lies flat rather than the half being read. A screen reader keeps everything
+    /// where it was found.
+    public static func parts(
+        windowHeight: Double, barOnSide: Bool, laptopPose: Bool, enabled: Bool,
+        screenReader: Bool
+    ) -> Parts {
+        guard enabled, !screenReader, windowHeight > 0, windowHeight < shortWindow else {
+            return .none
+        }
+        return Parts(header: !barOnSide, box: !laptopPose)
+    }
+
+    /// A reader has put a finger on the page: the distance is counted from here.
+    public mutating func dragBegan(at page: Page) {
+        travel = 0
+        homing = false
+        lastOffset = page.offset
+    }
+
+    /// The page moved. `byReader` is true while a finger drags it or its fling carries on, and
+    /// false for every move the app makes itself (following the answer, a jump, a find), which
+    /// can bring the chrome home at an end but never sends it away.
+    public mutating func scrolled(to page: Page, byReader: Bool, depth: Double) -> Stance? {
+        defer { lastOffset = page.offset }
+        if stance == .aside {
+            return Self.isOnEnd(page) ? dock() : nil
+        }
+        guard byReader, !homing else { return nil }
+        if let lastOffset { travel += abs(page.offset - lastOffset) }
+        guard travel >= Self.leaveTravel, page.fromEnd > max(depth, Self.arrival),
+            page.fromTop > Self.arrival
+        else { return nil }
+        stance = .aside
+        return .aside
+    }
+
+    /// The finger lifted. A page let go where it will come to rest within the box's own room at
+    /// the end, or on the first row, is a reader arriving, so the chrome docks now rather than
+    /// after the glide.
+    public mutating func released(toward landing: Page, depth: Double) -> Stance? {
+        guard stance == .aside else { return nil }
+        guard landing.fromEnd < depth || Self.isOnEnd(landing) else { return nil }
+        homing = true
+        return dock()
+    }
+
+    /// Brings everything home, whatever the page is doing: a press on the arrow, the keyboard, a
+    /// pose or a window that no longer allows it, the conversation leaving the screen.
+    public mutating func dock() -> Stance? {
+        travel = 0
+        guard stance == .aside else { return nil }
+        stance = .docked
+        return .docked
+    }
+
+    /// How far below its place the box is drawn. Aside it is gone, except where the end of the
+    /// page has scrolled into the room it left, which it fills exactly; docked it is home.
+    public func boxDrop(at page: Page, depth: Double) -> Double {
+        guard stance == .aside, depth > 0 else { return 0 }
+        return min(depth, max(0, page.fromEnd))
+    }
+
+    private static func isOnEnd(_ page: Page) -> Bool {
+        page.fromEnd <= arrival || page.fromTop <= arrival
+    }
+}
+
+/// Whether the chrome steps aside while a conversation is read. One key on every client, on
+/// unless turned off.
+public enum ReadingRoomSetting {
+    public static let defaultsKey = "tailscode.readingRoom"
+    public static let didChange = Notification.Name("tailscode.readingRoom.didChange")
+
+    public static var isEnabled: Bool {
+        if UserDefaults.standard.object(forKey: defaultsKey) == nil { return true }
+        return UserDefaults.standard.bool(forKey: defaultsKey)
+    }
+
+    public static func setEnabled(_ value: Bool) {
+        UserDefaults.standard.set(value, forKey: defaultsKey)
+        StoreNotice.post(didChange)
+    }
+
+    public static var title: String { Localized.text("Make room while reading") }
+
+    public static var explanation: String {
+        Localized.text(
+            "On a short screen the header and the message box step aside while you scroll a conversation, and come back at either end of it or when you tap the arrow.")
+    }
+}
