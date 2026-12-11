@@ -187,11 +187,11 @@
       "highlight": "obok siebie"
     },
     {
-      "master": "fl-later",
-      "slug": "07-every-morning",
-      "headline": "Pytaj każdego ranka.\nZapyta komputer.",
-      "subline": "Ustaw godzinę: dni robocze 7:30. Pyta, nawet gdy telefon jest wyłączony.",
-      "highlight": "Zapyta komputer."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "Twoja praca,\ndzień po dniu.",
+      "subline": "Miesiąc i rok rozmów na pasku bocznym. Pracowite dni świecą; kliknij jeden, by znaleźć, co działało.",
+      "highlight": "dzień po dniu."
     },
     {
       "master": "04-quickask",

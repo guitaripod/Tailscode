@@ -187,11 +187,11 @@
       "highlight": "fianco a fianco"
     },
     {
-      "master": "fl-later",
-      "slug": "07-every-morning",
-      "headline": "Chiedi ogni mattina.\nLo fa il tuo computer.",
-      "subline": "Orario: nei giorni feriali 7:30. Chiede anche a telefono spento.",
-      "highlight": "Lo fa il tuo computer."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "Il tuo lavoro,\ngiorno per giorno.",
+      "subline": "Un mese e un anno di chat nella barra laterale. I giorni pieni brillano; un clic mostra cosa è girato.",
+      "highlight": "giorno per giorno."
     },
     {
       "master": "04-quickask",

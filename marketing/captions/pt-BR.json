@@ -187,11 +187,11 @@
       "highlight": "lado a lado"
     },
     {
-      "master": "fl-later",
-      "slug": "07-every-morning",
-      "headline": "Toda manhã.\nSua máquina faz isso.",
-      "subline": "Defina o horário: dias úteis às 7:30. Ela pergunta com o celular desligado.",
-      "highlight": "Sua máquina faz isso."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "Seu trabalho,\ndia a dia.",
+      "subline": "Um mês e um ano de conversas na barra lateral. Os dias mais cheios brilham; clique em um para achar o que rodou.",
+      "highlight": "dia a dia."
     },
     {
       "master": "04-quickask",

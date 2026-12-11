@@ -187,11 +187,11 @@
       "highlight": "並べて"
     },
     {
-      "master": "fl-later",
-      "slug": "07-every-morning",
-      "headline": "毎朝の質問は\nマシンにお任せ",
-      "subline": "「平日 7:30」と書くだけ。スマホがオフでも、マシンが尋ねます。",
-      "highlight": "マシンにお任せ"
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "あなたの仕事を\n日ごとに",
+      "subline": "サイドバーに月と年のチャットを。忙しい日ほど明るく光り、クリックすればその日の作業が見つかります。",
+      "highlight": "日ごとに"
     },
     {
       "master": "04-quickask",

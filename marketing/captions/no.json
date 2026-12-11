@@ -187,11 +187,11 @@
       "highlight": "side om side"
     },
     {
-      "master": "fl-later",
-      "slug": "07-every-morning",
-      "headline": "Hver morgen\nspør maskinen.",
-      "subline": "Velg tid: hverdager 7:30. Den spør også når telefonen er av.",
-      "highlight": "spør maskinen."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "Arbeidet ditt,\ndag for dag.",
+      "subline": "En måned og et år med chatter i sidepanelet. Travle dager lyser; klikk på en for å finne det som kjørte.",
+      "highlight": "dag for dag."
     },
     {
       "master": "04-quickask",

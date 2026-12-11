@@ -187,11 +187,11 @@
       "highlight": "並排顯示"
     },
     {
-      "master": "fl-later",
-      "slug": "07-every-morning",
-      "headline": "每天早上的提問，\n交給你的機器。",
-      "subline": "寫一句「平日 7:30」就好。手機關機，機器也會準時提問。",
-      "highlight": "交給你的機器。"
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "你的工作，\n按天回顧。",
+      "subline": "側邊欄裡的月曆和年曆。越忙的日子越亮，點一下就能找到當天跑過的任務。",
+      "highlight": "按天回顧。"
     },
     {
       "master": "04-quickask",

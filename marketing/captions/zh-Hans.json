@@ -187,11 +187,11 @@
       "highlight": "并排显示"
     },
     {
-      "master": "fl-later",
-      "slug": "07-every-morning",
-      "headline": "每天早上的提问，\n交给你的机器。",
-      "subline": "写一句“工作日 7:30”就行。手机关机，机器也会按时提问。",
-      "highlight": "交给你的机器。"
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "你的工作，\n按天回顾。",
+      "subline": "侧边栏里的月历和年历。越忙的日子越亮，点一下就能找到当天跑过的任务。",
+      "highlight": "按天回顾。"
     },
     {
       "master": "04-quickask",

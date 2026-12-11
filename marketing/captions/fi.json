@@ -187,11 +187,11 @@
       "highlight": "rinnakkain"
     },
     {
-      "master": "fl-later",
-      "slug": "07-every-morning",
-      "headline": "Kysy joka aamu.\nKoneesi tekee sen.",
-      "subline": "Sano milloin: arkisin 7:30. Se kysyy, vaikka puhelin on sammutettuna.",
-      "highlight": "Koneesi tekee sen."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "Työsi\npäivä päivältä.",
+      "subline": "Kuukausi ja vuosi keskusteluja sivupalkissa. Kiireiset päivät hehkuvat; napsauta päivää ja löydä, mitä ajettiin.",
+      "highlight": "päivä päivältä."
     },
     {
       "master": "04-quickask",

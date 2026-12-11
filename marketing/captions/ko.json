@@ -187,11 +187,11 @@
       "highlight": "나란히"
     },
     {
-      "master": "fl-later",
-      "slug": "07-every-morning",
-      "headline": "매일 아침 질문,\n컴퓨터가 알아서.",
-      "subline": "“평일 7:30”이라고 쓰면 끝. 휴대폰이 꺼져 있어도 컴퓨터가 물어봐요.",
-      "highlight": "컴퓨터가 알아서."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "나의 작업을\n하루하루.",
+      "subline": "사이드바에 한 달과 한 해의 대화를. 바쁜 날일수록 환하게 빛나고, 클릭하면 그날 실행한 작업을 찾을 수 있어요.",
+      "highlight": "하루하루."
     },
     {
       "master": "04-quickask",

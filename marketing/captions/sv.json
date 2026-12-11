@@ -187,11 +187,11 @@
       "highlight": "sida vid sida"
     },
     {
-      "master": "fl-later",
-      "slug": "07-every-morning",
-      "headline": "Fråga varje morgon.\nDin dator frågar.",
-      "subline": "Säg när: vardagar 7:30. Den frågar med telefonen avstängd.",
-      "highlight": "Din dator frågar."
+      "master": "fl-calendar",
+      "slug": "07-by-the-day",
+      "headline": "Ditt arbete,\ndag för dag.",
+      "subline": "En månad och ett år av chattar i sidofältet. Intensiva dagar lyser; klicka på en för att hitta det som kördes.",
+      "highlight": "dag för dag."
     },
     {
       "master": "04-quickask",
