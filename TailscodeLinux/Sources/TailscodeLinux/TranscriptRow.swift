@@ -204,6 +204,22 @@ final class TranscriptRowBuilder: @unchecked Sendable {
         published.unlock()
     }
 
+    private var cleanChat: String?
+
+    /// The chat Clean reads replies for; nil draws every word as written, which is what a bench and
+    /// a check build.
+    func setCleanChat(_ chat: String?) {
+        published.lock()
+        cleanChat = chat
+        published.unlock()
+    }
+
+    private var currentCleanChat: String? {
+        published.lock()
+        defer { published.unlock() }
+        return cleanChat
+    }
+
     private var currentCatalog: [ModelInfo] {
         published.lock()
         defer { published.unlock() }
@@ -262,15 +278,16 @@ final class TranscriptRowBuilder: @unchecked Sendable {
     /// that stops being written is byte-identical to the one that was.
     private static func messageRows(
         _ message: ChatMessage, after prompt: ChatMessage?, writing: String?, turnOpen: Bool,
-        look: String, carried: Bool, modelName: (ModelSelection) -> String?
+        look: String, carried: Bool, clean: CleanReading = .off, modelName: (ModelSelection) -> String?
     ) -> [TranscriptRow] {
         let sealed = MessageSegment.isSealed(
             streaming: message.isStreaming, isNewest: message.id == writing, turnOpen: turnOpen)
-        let look = carried ? look + ":carried" : look
+        var look = carried ? look + ":carried" : look
+        if clean.isOn { look += ":clean\(clean.stamp(of: message))" }
         if let hit = RowMemo.shared.rows(for: message, sealed: sealed, look: look) { return hit }
         let rows = TranscriptRow.rows(
             for: message, prompt: prompt, cacheMarkup: message.id != writing, sealed: sealed,
-            carried: carried, modelName: modelName)
+            carried: carried, clean: clean, modelName: modelName)
         RowMemo.shared.store(rows, for: message, sealed: sealed, look: look)
         return rows
     }
@@ -279,17 +296,19 @@ final class TranscriptRowBuilder: @unchecked Sendable {
     /// that is about to be opened finds each message already drawn. Holds no builder's lock: it
     /// writes only the memo, which every build reads.
     static func warm(
-        _ messages: [ChatMessage], turnOpen: Bool, modelName: (ModelSelection) -> String?
+        _ messages: [ChatMessage], turnOpen: Bool, chat: String? = nil,
+        modelName: (ModelSelection) -> String?
     ) {
         let messages = MediaMentions.expanded(messages, turnOpen: turnOpen)
         let look = Self.look
+        let clean = chat.map { CleanReading.of(messages, chat: $0, surface: .regular, turnOpen: turnOpen) } ?? .off
         let writing = messages.last?.id
         var prompt: ChatMessage?
         var sawUser = false
         for message in messages {
             _ = messageRows(
                 message, after: prompt, writing: writing, turnOpen: turnOpen, look: look,
-                carried: message.role == .user && !sawUser, modelName: modelName)
+                carried: message.role == .user && !sawUser, clean: clean, modelName: modelName)
             if message.role == .user {
                 prompt = message
                 sawUser = true
@@ -332,6 +351,9 @@ final class TranscriptRowBuilder: @unchecked Sendable {
             chapterHeadings = ChapterReading.headings(chapters)
         }
         let headings = chapterHeadings
+        let clean = currentCleanChat.map {
+            CleanReading.of(messages, chat: $0, surface: .regular, turnOpen: turnOpen)
+        } ?? .off
         var brain = brains.pass(
             messages: messages, running: turnOpen, awaiting: awaiting,
             settings: currentBrainSettings)
@@ -343,7 +365,7 @@ final class TranscriptRowBuilder: @unchecked Sendable {
         for message in messages {
             var rows = Self.messageRows(
                 message, after: prompt, writing: writing, turnOpen: turnOpen, look: look,
-                carried: message.role == .user && !sawUser, modelName: modelName)
+                carried: message.role == .user && !sawUser, clean: clean, modelName: modelName)
             if message.role == .user {
                 prompt = message
                 sawUser = true
@@ -450,6 +472,10 @@ struct TranscriptRow: Hashable {
         case subagentGroup([AgentMember])
         /// What the answer above it took, drawn only where the reader asked for it.
         case responseStats(ResponseStats)
+        /// The line under a reply Clean tidied: its stop, the words it saved, Show all.
+        case cleanBar(CleanBar)
+        /// The questions a tidied reply asks, as answers to press.
+        case cleanAsking(CleanAsking)
         /// Written, not sent: a prompt waiting behind the turn that is running.
         case queuedSend(QueueRow, position: Int, of: Int, level: QueueLevelFace?)
         /// The queue a Stop paused, with something in it: nothing goes until it is resumed.

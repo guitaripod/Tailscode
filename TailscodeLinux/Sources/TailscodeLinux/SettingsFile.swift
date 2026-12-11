@@ -43,7 +43,7 @@ enum SettingsFile {
         "tailscode.shareCardStyle", "tailscode.shareModules", "tailscode.shareFormat", "tailscode.shareMoney", "tailscode.brainShareLook", "tailscode.quotaBoard", "tailscode.chatDensity", "tailscode.activityStyle", "tailscode.beta.seen.",
         "tailscode.preview.", "tailscode.worldClock", "tailscode.notify.", "tailscode.agentNews.",
         "tailscode.money.", "tailscode.neural.listStart", "tailscode.shipped.",
-        "tailscode.movingDay.", "tailscode.bridgeMove", "tailscode.chatList",
+        "tailscode.movingDay.", "tailscode.bridgeMove", "tailscode.chatList", "tailscode.clean.",
     ]
 
     /// Whether a key the shared stores write reaches the file, and so the next launch.

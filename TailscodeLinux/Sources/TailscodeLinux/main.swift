@@ -1,5 +1,6 @@
 import CAdw
 import CGtkShim
+import CodingAgentKit
 import Foundation
 import TailscodeCore
 
@@ -47,6 +48,9 @@ SessionMarkSync.shared.configure { await ServerDirectory.shared.backend(forProfi
 
 /// The head's layers are read by a loader this client supplies; Core only asks for them by name.
 NeuralAssetFiles.install()
+
+/// Every send carries the reader's Clean stop to the agent, so words nobody reads are never written.
+ReplyStyleSource.set { chat in CleanBrief.current(chat: chat, surface: .regular) ?? "" }
 
 if SelfTest.isRequested {
     Task { await SelfTest.run() }

@@ -11,12 +11,12 @@ extension TranscriptRow {
         switch kind {
         case .userText, .pastedText, .pendingSend, .queuedSend, .interruption:
             return .prompt
-        case .agentProse:
+        case .agentProse, .cleanAsking:
             return .prose
         case .codeBlock, .table, .tableDraft, .workflow, .designBoard, .taskBoard, .answerless,
             .failed, .interruptedTurn, .providerRetry, .revertBanner, .queuePaused:
             return .code
-        case .reasoning, .tool, .run, .subagent, .subagentGroup, .note, .responseStats, .brain:
+        case .reasoning, .tool, .run, .subagent, .subagentGroup, .note, .responseStats, .brain, .cleanBar:
             return .furniture
         case .compaction, .modelSeam, .carried, .chapterHeading:
             return .seam

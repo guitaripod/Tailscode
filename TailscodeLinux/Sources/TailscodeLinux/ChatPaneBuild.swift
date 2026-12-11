@@ -66,6 +66,7 @@ extension ChatPane {
                 }
             })
         transcriptScroller = scroller
+        installCleanPinch(on: scroller)
         Gtk.onScrollStream(scroller, capture: true) { [weak self] event in
             self?.brains.pageHeard(event)
             return false
@@ -599,6 +600,13 @@ extension ChatPane {
                 forName: MediaMisses.didChange, object: nil, queue: nil
             ) { [weak self] _ in
                 Gtk.onMain { [weak self] in self?.mediaMissed() }
+            }
+        }
+        if cleanObserver == nil {
+            cleanObserver = NotificationCenter.default.addObserver(
+                forName: CleanSetting.didChange, object: nil, queue: nil
+            ) { [weak self] _ in
+                Gtk.onMain { [weak self] in self?.cleanChanged() }
             }
         }
         if mediaListener == nil {

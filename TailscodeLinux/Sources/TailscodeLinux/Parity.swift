@@ -137,6 +137,7 @@ enum ParityManifest {
         case .modelEffortDisplay: return .implemented("ModelBadge")
         case .modelCapabilitySurfacing: return .implemented("dropUnsendableAttachments")
         case .responseStats: return .implemented("response-stats")
+        case .cleanMode: return .implemented("CleanPage")
         case .modelSeam: return .implemented("ModelSeamTracker")
         case .chapters: return .implemented("ChaptersPanel")
         case .carryChat: return .implemented("adoptCarry")

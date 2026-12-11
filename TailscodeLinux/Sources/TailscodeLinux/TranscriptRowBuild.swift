@@ -38,12 +38,13 @@ extension TranscriptRow {
     ///   rides in. Its brief becomes a row of its own and the words that follow it the prompt.
     static func rows(
         for message: ChatMessage, prompt: ChatMessage? = nil, cacheMarkup: Bool = true,
-        sealed: Bool? = nil, carried: Bool = false,
+        sealed: Bool? = nil, carried: Bool = false, clean: CleanReading = .off,
         modelName: (ModelSelection) -> String? = { _ in nil }
     ) -> [TranscriptRow] {
         let sealed = sealed ?? !message.isStreaming
         var rows: [TranscriptRow] = []
         var run = ProseRun()
+        let answers = clean.isOn ? Set(CleanTranscript.answerKeys(of: message)) : []
         for part in message.parts {
             let key = "\(message.id):\(part.id)"
             switch part.kind {
@@ -67,7 +68,9 @@ extension TranscriptRow {
                     }
                     continue
                 }
-                let segments = MessageSegment.split(stripped, sealed: sealed)
+                let cleaned = clean.shown(stripped, key: key, isAnswer: answers.contains(key), sealed: sealed)
+                if let cleaned, cleaned.text.isEmpty, cleaned.decisions.isEmpty { continue }
+                let segments = MessageSegment.split(cleaned?.text ?? stripped, sealed: sealed)
                 for (index, segment) in segments.enumerated() {
                     switch segment {
                     case .prose(let prose):
@@ -102,6 +105,7 @@ extension TranscriptRow {
                                     ? .tableDraft(TableDraft(table)) : .table(table)))
                     }
                 }
+                if let cleaned { rows += clean.rows(cleaned, key: key) }
                 continue
             case .unknown:
                 continue

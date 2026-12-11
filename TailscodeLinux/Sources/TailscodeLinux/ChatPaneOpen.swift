@@ -73,6 +73,7 @@ extension ChatPane {
         dictation.chatChanged()
         stashDraft()
         self.entry = entry
+        rowBuilder.setCleanChat(entry.session.id)
         brains.sessionKey = entry.session.id
         syncBrainSettings()
         call.chatChanged()
@@ -374,6 +375,7 @@ extension ChatPane {
         dictation.chatChanged()
         shelveSends(leaving: liveKey, opening: nil)
         entry = nil
+        rowBuilder.setCleanChat(nil)
         call.chatChanged()
         clearComposer()
         backend = nil

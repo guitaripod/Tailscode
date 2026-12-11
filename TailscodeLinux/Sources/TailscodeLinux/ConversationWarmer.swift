@@ -101,7 +101,7 @@ final class ConversationWarmer: @unchecked Sendable {
         let began = ContinuousClock.now
         TranscriptRowBuilder.warm(
             MessageWindow.tail(of: frame.state.messages, limit: Self.tail),
-            turnOpen: frame.state.status == .running
+            turnOpen: frame.state.status == .running, chat: key.sessionID
         ) { selection in
             ModelCatalogStore.cached(profileID).first { $0.selection == selection }?.name
         }

@@ -304,6 +304,9 @@ final class ChatPane: @unchecked Sendable {
     /// This pane's ear on `MediaMisses`: a picture a reply named that is not there is drawn again
     /// as one quiet line.
     var missesObserver: NSObjectProtocol?
+    var cleanObserver: NSObjectProtocol?
+    var cleanRebuildPending = false
+    var cleanPinch: Double = 1
     var inFlightDesignBoards: Set<String> = []
     var conversation: AgentConversation?
     var lastState: ConversationState?

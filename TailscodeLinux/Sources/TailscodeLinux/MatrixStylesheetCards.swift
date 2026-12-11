@@ -87,6 +87,12 @@ extension MatrixStylesheet {
         .queued-level > button:hover { color: \(accent); background-color: alpha(\(accent), 0.07); }
         .response-stat-glyph { color: \(dimInk); \(t(.responseStat)) }
         .response-stat-value { color: \(dimInk); \(t(.responseStat)) }
+        .clean-line { color: \(dimInk); \(t(.responseStat)) }
+        .clean-line-model { color: \(special); \(t(.responseStat)) }
+        .clean-question { color: \(text); \(t(.cardTitle)) }
+        .clean-question-past { color: \(textDim); \(t(.cardTitle)) }
+        .clean-option { padding: 6px 14px; border-radius: 999px; }
+        .clean-option:hover { background-color: alpha(\(accent), 0.10); }
         .card-interrupted { border-left: 2px solid \(warn); }
         .card-retry { border-left: 2px solid \(warn); }
         .card-revert { border-left: 2px solid \(warn); }

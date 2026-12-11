@@ -3,13 +3,14 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// One page of Settings: a name and an icon for the switcher, and what it holds. The same seven
+/// One page of Settings: a name and an icon for the switcher, and what it holds. The same pages
 /// the Mac's toolbar has, in the same order, so a setting is found in the same place on both.
 enum SettingsPage: String, CaseIterable {
     case general
     case servers
     case appearance
     case conversation
+    case clean
     case notifications
     case accounts
     case keyboard
@@ -22,6 +23,7 @@ enum SettingsPage: String, CaseIterable {
         case .servers: return Localized.text("Servers")
         case .appearance: return Localized.text("Appearance")
         case .conversation: return Localized.text("Conversation")
+        case .clean: return CleanSetting.title
         case .notifications: return Localized.text("Notifications")
         case .accounts: return Localized.text("Accounts")
         case .keyboard: return Localized.text("Keyboard")
@@ -36,6 +38,7 @@ enum SettingsPage: String, CaseIterable {
         case .servers: return AppIcon.server.name
         case .appearance: return AppIcon.appearance.name
         case .conversation: return AppIcon.conversation.name
+        case .clean: return AppIcon.clean.name
         case .notifications: return AppIcon.notifications.name
         case .accounts: return AppIcon.accounts.name
         case .keyboard: return AppIcon.keyboard.name
@@ -53,6 +56,7 @@ enum SettingsPage: String, CaseIterable {
         case .servers: return .info
         case .appearance: return .special
         case .conversation: return .accent
+        case .clean: return .special
         case .notifications: return .danger
         case .accounts: return .warn
         case .keyboard: return .neutral
@@ -71,6 +75,7 @@ enum SettingsPage: String, CaseIterable {
         case .servers: SettingsServersPage.fill(page, context)
         case .appearance: SettingsAppearancePage.fill(page, context)
         case .conversation: SettingsConversationPage.fill(page, context)
+        case .clean: SettingsCleanPage.fill(page, context)
         case .notifications: SettingsNotificationsPage.fill(page, context)
         case .accounts: SettingsAccountsPage.fill(page, context)
         case .keyboard: SettingsKeyboardPage.fill(page, context)
