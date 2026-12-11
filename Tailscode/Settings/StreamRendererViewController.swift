@@ -258,9 +258,14 @@ final class StreamRendererCard: UIControl {
         build()
         addTarget(self, action: #selector(picked), for: .touchUpInside)
         accessibilityTraits = .button
+        answersPointer(cornerRadius: Theme.Radius.card)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override var isHighlighted: Bool {
+        didSet { showsPress(isHighlighted) }
+    }
 
     private func build() {
         glass.layer.cornerRadius = Theme.Radius.card

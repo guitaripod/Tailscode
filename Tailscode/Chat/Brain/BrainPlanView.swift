@@ -25,6 +25,8 @@ final class BrainPlanView: UIView, BrainAccountContent {
         for view in [chevron, label, count, track] { card.addSubview(view) }
         track.addSubview(fill)
         card.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        card.sinksWhenPressed()
+        card.answersPointer(cornerRadius: 10)
         chevron.contentMode = .center
         isAccessibilityElement = false
     }
@@ -104,7 +106,7 @@ final class BrainPlanView: UIView, BrainAccountContent {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let plan else { return }
-        card.frame = CGRect(x: 16, y: 8, width: bounds.width - 32, height: bounds.height - 14)
+        card.setFrameKeepingTransform(CGRect(x: 16, y: 8, width: bounds.width - 32, height: bounds.height - 14))
         chevron.frame = CGRect(x: 10, y: 0, width: 14, height: 28)
         let labelSize = label.attributedText?.size() ?? .zero
         label.frame = CGRect(x: 28, y: (28 - labelSize.height) / 2, width: ceil(labelSize.width) + 1, height: ceil(labelSize.height))

@@ -53,9 +53,14 @@ final class ImageTileCell: UICollectionViewCell {
         ])
         isAccessibilityElement = true
         accessibilityTraits = [.image, .button]
+        answersPointer(cornerRadius: 6)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override var isHighlighted: Bool {
+        didSet { contentView.showsPress(isHighlighted) }
+    }
 
     override func prepareForReuse() {
         super.prepareForReuse()

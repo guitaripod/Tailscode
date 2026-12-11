@@ -285,9 +285,14 @@ final class LiveActivitySizeCard: UIControl {
         addTarget(self, action: #selector(picked), for: .touchUpInside)
         accessibilityTraits = .button
         isAccessibilityElement = true
+        answersPointer(cornerRadius: Theme.Radius.card)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override var isHighlighted: Bool {
+        didSet { showsPress(isHighlighted) }
+    }
 
     private func build(_ preview: UIView) {
         glass.layer.cornerRadius = Theme.Radius.card

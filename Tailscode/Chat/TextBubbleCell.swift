@@ -99,6 +99,10 @@ final class TextBubbleCell: UICollectionViewCell {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
+    override var isHighlighted: Bool {
+        didSet { bubble.showsPress(isHighlighted) }
+    }
+
     var gapAbove: CGFloat = 0 {
         didSet {
             guard gapAbove != oldValue else { return }

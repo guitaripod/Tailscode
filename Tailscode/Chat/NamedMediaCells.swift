@@ -103,6 +103,7 @@ final class VideoTileCell: UICollectionViewCell {
             spinner.centerYAnchor.constraint(equalTo: frameView.centerYAnchor),
         ])
         frameView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(play)))
+        frameView.sinksWhenPressed()
         line.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(retry)))
         frameView.addInteraction(UIContextMenuInteraction(delegate: self))
     }

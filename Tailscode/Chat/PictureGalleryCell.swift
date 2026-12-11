@@ -47,6 +47,7 @@ final class PictureGalleryCell: UICollectionViewCell, PictureHoming {
         isAccessibilityElement = false
         contentView.addGestureRecognizer(
             UITapGestureRecognizer(target: self, action: #selector(pressed)))
+        contentView.sinksWhenPressed { [weak self] point in self?.thumb(at: point) }
         contentView.addInteraction(UIContextMenuInteraction(delegate: self))
     }
 
@@ -133,6 +134,12 @@ final class PictureGalleryCell: UICollectionViewCell, PictureHoming {
         delegate?.pictureGalleryCell(self, didTapPictureAt: index)
     }
 
+    /// The drawn picture a finger landing at `point` would open, which gives under it.
+    private func thumb(at point: CGPoint) -> UIView? {
+        guard let tile = tile(at: point), tiles.indices.contains(tile.index) else { return nil }
+        return tiles[tile.index]
+    }
+
     /// The tile a point of the content lands on, among the ones drawn.
     private func tile(at point: CGPoint) -> PictureGalleryLayout.Tile? {
         placed.first {
@@ -217,9 +224,10 @@ final class PictureGalleryCell: UICollectionViewCell, PictureHoming {
         prepare(shown, from: files)
         for tile in arrangement.tiles where tile.index < tiles.count {
             tiles[tile.index].isHidden = false
-            tiles[tile.index].frame = CGRect(
-                x: Self.inset + CGFloat(tile.x), y: gapAbove + CGFloat(tile.y),
-                width: CGFloat(tile.width), height: CGFloat(tile.height))
+            tiles[tile.index].setFrameKeepingTransform(
+                CGRect(
+                    x: Self.inset + CGFloat(tile.x), y: gapAbove + CGFloat(tile.y),
+                    width: CGFloat(tile.width), height: CGFloat(tile.height)))
         }
         for (index, thumb) in tiles.enumerated() where index >= shown {
             thumb.isHidden = true

@@ -62,6 +62,10 @@ final class HomeGlanceCell: UICollectionViewCell {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
+    override var isHighlighted: Bool {
+        didSet { contentView.showsPress(isHighlighted) }
+    }
+
     func configure(_ card: QuotaGlanceCard) {
         UIView.performWithoutAnimation {
             apply(card)

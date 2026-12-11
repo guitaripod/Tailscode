@@ -186,6 +186,7 @@ final class MachineRowView: UIView {
         if action != nil {
             addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
             accessibilityTraits = .button
+            answersPointer(cornerRadius: Theme.Radius.control)
         }
         isAccessibilityElement = false
     }

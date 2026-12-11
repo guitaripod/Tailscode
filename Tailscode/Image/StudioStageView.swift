@@ -155,6 +155,10 @@ final class StudioStageView: UIView {
         addSubview(centre)
         addSubview(progress)
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        sinksWhenPressed { [weak self] _ in
+            guard let self, self.state.isOpenable else { return nil }
+            return self.content
+        }
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -175,7 +179,8 @@ final class StudioStageView: UIView {
         let bottom = bounds.height - Self.margin - Self.line
         let region = CGRect(
             x: inner.minX, y: top, width: inner.width, height: max(0, bottom - top))
-        content.frame = Self.fit(ratio: state.ratio, in: region)
+        let picture = Self.fit(ratio: state.ratio, in: region)
+        content.setFrameKeepingTransform(picture)
         held.frame = content.bounds
         scrim.frame = content.bounds
         overlay.frame = content.bounds
@@ -183,7 +188,7 @@ final class StudioStageView: UIView {
         sketchChip.frame = CGRect(
             x: 8, y: 8, width: min(chip.width + 14, content.bounds.width - 16), height: 22)
         let room = CGSize(width: inner.width - 2 * Theme.Spacing.xl, height: bounds.height)
-        let centreArea = centreInRegion ? content.frame : region
+        let centreArea = centreInRegion ? picture : region
         let height = fitCentre(width: room.width, into: centreArea.height)
         centre.frame = CGRect(
             x: centreArea.midX - room.width / 2, y: centreArea.midY - height / 2,

@@ -22,6 +22,7 @@ final class PastedTextCell: UICollectionViewCell {
         control.layer.borderWidth = 1
         control.layer.borderColor = Theme.Color.userBubble.withAlphaComponent(0.35).cgColor
         control.addTarget(self, action: #selector(tapped), for: .touchUpInside)
+        control.answersPointer(cornerRadius: Theme.Radius.bubble)
         control.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(control)
 
@@ -222,10 +223,12 @@ final class PasteChip: UIView {
         backgroundColor = Theme.Color.secondaryBackground
         layer.cornerRadius = Theme.Radius.control
         layer.cornerCurve = .continuous
+        answersPointer(cornerRadius: Theme.Radius.control)
 
         let open = UIControl()
         open.translatesAutoresizingMaskIntoConstraints = false
         open.addAction(UIAction { _ in onOpen() }, for: .touchUpInside)
+        open.sinks(self)
         open.isAccessibilityElement = true
         open.accessibilityTraits = .button
         open.accessibilityLabel = paste.spoken
@@ -297,6 +300,10 @@ final class PasteChip: UIView {
 
 /// A pressable plate whose corners follow its height (`shapePlate`).
 final class PlateControl: UIControl {
+    override var isHighlighted: Bool {
+        didSet { showsPress(isHighlighted) }
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         shapePlate(radius: Theme.Radius.bubble)

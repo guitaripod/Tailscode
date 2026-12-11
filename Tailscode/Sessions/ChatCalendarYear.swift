@@ -117,9 +117,10 @@ final class ChatYearGrid: UIView {
         let width = (bounds.width - gap * CGFloat(columns - 1)) / CGFloat(columns)
         let tall = ChatMiniMonth.height(for: width)
         for (index, view) in months.enumerated() {
-            view.frame = CGRect(
-                x: CGFloat(index % columns) * (width + gap), y: CGFloat(index / columns) * (tall + gap),
-                width: width, height: tall)
+            view.setFrameKeepingTransform(
+                CGRect(
+                    x: CGFloat(index % columns) * (width + gap), y: CGFloat(index / columns) * (tall + gap),
+                    width: width, height: tall))
         }
         let rows = (months.count + columns - 1) / columns
         let needed = CGFloat(rows) * tall + CGFloat(rows - 1) * gap
@@ -156,6 +157,7 @@ final class ChatMiniMonth: UIView, UIContextMenuInteractionDelegate {
         accessibilityTraits = .button
         accessibilityHint = ChatCalendarWords.monthHint
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
+        sinksWhenPressed()
         addInteraction(UIContextMenuInteraction(delegate: self))
         hoverStyle = UIHoverStyle(effect: .highlight, shape: .rect(cornerRadius: 8))
         registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitPreferredContentSizeCategory.self]) {

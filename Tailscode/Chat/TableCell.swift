@@ -85,6 +85,10 @@ final class TableCell: UICollectionViewCell {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
+    override var isHighlighted: Bool {
+        didSet { contentView.showsPress(isHighlighted) }
+    }
+
     var gapAbove: CGFloat = 0 {
         didSet { gridTop.constant = gapAbove }
     }

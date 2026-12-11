@@ -131,6 +131,7 @@ final class ImageBubbleCell: UICollectionViewCell, PictureHoming {
         ])
         imageView.addGestureRecognizer(
             UITapGestureRecognizer(target: self, action: #selector(handleTap)))
+        imageView.sinksWhenPressed { [weak self] _ in self?.bubble }
         imageView.addInteraction(UIContextMenuInteraction(delegate: self))
         let drag = UIDragInteraction(delegate: self)
         drag.isEnabled = true

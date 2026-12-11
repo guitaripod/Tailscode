@@ -130,6 +130,7 @@ final class StudioMachinePill: UIControl {
         backgroundColor = Theme.Color.codeBackground
         layer.cornerCurve = .continuous
         layer.borderWidth = 1
+        hoverStyle = UIHoverStyle(effect: .highlight, shape: .capsule)
         dot.layer.cornerRadius = 4
         dot.translatesAutoresizingMaskIntoConstraints = false
         badge.translatesAutoresizingMaskIntoConstraints = false
@@ -155,6 +156,10 @@ final class StudioMachinePill: UIControl {
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override var isHighlighted: Bool {
+        didSet { showsPress(isHighlighted) }
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()

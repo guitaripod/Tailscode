@@ -131,6 +131,7 @@ final class BrainFailedChip: UIControl {
         layer.cornerRadius = 14
         layer.cornerCurve = .continuous
         layer.borderWidth = 1
+        answersPointer(cornerRadius: 14)
         icon.contentMode = .center
         label.isUserInteractionEnabled = false
         addSubview(icon)
@@ -141,6 +142,10 @@ final class BrainFailedChip: UIControl {
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override var isHighlighted: Bool {
+        didSet { showsPress(isHighlighted) }
+    }
 
     @objc private func tapped() {
         Theme.Haptics.selection()

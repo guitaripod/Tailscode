@@ -113,9 +113,14 @@ final class ForgeClipTileCell: UICollectionViewCell {
         [poster, glyph, length, ring].forEach { contentView.addSubview($0) }
         isAccessibilityElement = true
         accessibilityTraits = [.button]
+        answersPointer(cornerRadius: 8)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override var isHighlighted: Bool {
+        didSet { contentView.showsPress(isHighlighted) }
+    }
 
     override func prepareForReuse() {
         super.prepareForReuse()

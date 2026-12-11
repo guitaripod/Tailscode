@@ -93,6 +93,7 @@ final class DesignBoardCell: UICollectionViewCell {
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(cardTapped))
         card.addGestureRecognizer(tap)
+        card.sinksWhenPressed()
     }
 
     override func prepareForReuse() {

@@ -13,6 +13,14 @@ extension ChatViewController: UICollectionViewDelegate {
         return id.hasPrefix("queued:") || inspectableTable(id) != nil
     }
 
+    /// Only a row a tap does something with gives under the finger, so a press on the rest of
+    /// the transcript stays as still as its meaning.
+    func collectionView(
+        _ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath
+    ) -> Bool {
+        self.collectionView(collectionView, shouldSelectItemAt: indexPath)
+    }
+
     func collectionView(
         _ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath
     ) {
