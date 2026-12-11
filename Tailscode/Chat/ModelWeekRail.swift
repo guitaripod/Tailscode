@@ -158,6 +158,7 @@ final class ModelWeekSpotView: UIView {
         head.accessibilityLabel = [String(localized: "Worth a look"), row.title, row.detail]
             .filter { !$0.isEmpty }.joined(separator: ", ")
         head.accessibilityHint = String(localized: "Read it beside the list")
+        head.sendsPrimaryActionOnTap()
         head.addAction(UIAction { [weak self] _ in self?.asks.inspect() }, for: .primaryActionTriggered)
 
         var takeLook = UIButton.Configuration.filled()

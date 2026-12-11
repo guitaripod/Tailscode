@@ -52,6 +52,14 @@ extension UIControl {
             UIAction { [weak view] _ in view?.showsPress(false) },
             for: [.touchUpInside, .touchUpOutside, .touchDragExit, .touchCancel])
     }
+
+    /// A bare `UIControl` never sends `.primaryActionTriggered` on its own (only the system's
+    /// buttons, switches and fields do), so a control whose callers listen for it sends it here
+    /// when a finger lifts inside.
+    func sendsPrimaryActionOnTap() {
+        addAction(
+            UIAction { [weak self] _ in self?.sendActions(for: .primaryActionTriggered) }, for: .touchUpInside)
+    }
 }
 
 /// Sinks what a finger rests on without ever claiming the touch: it never recognizes, so the tap,

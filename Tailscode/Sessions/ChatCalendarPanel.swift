@@ -555,6 +555,7 @@ final class ChatDayCell: UIControl {
         disc.addSubview(dot)
         isAccessibilityElement = true
         hoverStyle = UIHoverStyle(effect: .lift, shape: .circle)
+        sendsPrimaryActionOnTap()
         registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitPreferredContentSizeCategory.self]) {
             (cell: ChatDayCell, _) in cell.paint()
         }

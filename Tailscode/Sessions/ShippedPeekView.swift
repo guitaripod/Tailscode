@@ -291,6 +291,7 @@ final class ShippedPeekRow: UIControl {
         isAccessibilityElement = true
         accessibilityTraits = .button
         addInteraction(UIPointerInteraction(delegate: nil))
+        sendsPrimaryActionOnTap()
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
