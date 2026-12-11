@@ -1,3 +1,4 @@
+import CodingAgentKit
 import TailscodeCore
 import TailscodeOnDevice
 import UIKit
@@ -9,12 +10,15 @@ import UIKit
 @MainActor
 enum DeviceTeller {
     static func install() {
+        let surface: CleanSurface = UIDevice.current.userInterfaceIdiom == .phone ? .small : .regular
+        ReplyStyleSource.set { chat in CleanBrief.current(chat: chat, surface: surface) ?? "" }
         guard #available(iOS 26.0, *) else { return }
         let place =
             UIDevice.current.userInterfaceIdiom == .pad ? NeuralGistDeviceWords.thisIPad : NeuralGistDeviceWords.thisIPhone
         let model = AppleGistModel(name: NeuralGistDeviceWords.appleIntelligence, place: place)
         model.setInFront(UIApplication.shared.applicationState == .active)
         NeuralGistDesk.shared.useDevice(model)
+        CleanDesk.shared.useDevice(model)
         let center = NotificationCenter.default
         center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             model.setInFront(true)

@@ -236,6 +236,7 @@ extension SettingsViewController {
         case dictationEars
         case haptics
         case yourModel
+        case clean
         case streamRenderer
         case appearance
         case chatDensity

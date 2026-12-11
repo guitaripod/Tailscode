@@ -272,6 +272,10 @@ extension ChatViewController: UICollectionViewDelegate {
             return "\(reading.title) — \(reading.detail)"
         case .responseStats(let stats):
             return stats.line
+        case .cleanBar:
+            return nil
+        case .cleanAsking(let asking):
+            return asking.decisions.map(\.question).joined(separator: "\n")
         case .linkRail(let run):
             return run.addresses.joined(separator: "\n")
         case .pictures:

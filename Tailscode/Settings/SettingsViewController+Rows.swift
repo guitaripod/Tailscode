@@ -465,6 +465,12 @@ extension SettingsViewController {
             content.text = String(localized: "Streaming")
             content.secondaryText = StreamRendererSetting.choice.title
             cell.accessories = alphaMark() + [.disclosureIndicator()]
+        case .clean:
+            content = quiet(.valueCell())
+            content.text = CleanSetting.title
+            content.secondaryText = CleanSetting.current.name(of: CleanSetting.current.level)
+            content.image = tile(SettingsTile("text.line.last.and.arrowtriangle.forward", .cyan))
+            cell.accessories = [.disclosureIndicator()]
         case .yourModel:
             content = quiet(.valueCell())
             content.text = YourModelWords.title

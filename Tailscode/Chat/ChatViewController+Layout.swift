@@ -31,6 +31,7 @@ extension ChatViewController {
         touchWatch.delaysTouchesBegan = false
         touchWatch.delegate = self
         collectionView.addGestureRecognizer(touchWatch)
+        installCleanPinch()
         collectionView.register(TextBubbleCell.self, forCellWithReuseIdentifier: TextBubbleCell.reuseID)
         collectionView.register(
             PendingSendCell.self, forCellWithReuseIdentifier: PendingSendCell.reuseID)
@@ -73,6 +74,8 @@ extension ChatViewController {
             AnswerlessTurnCell.self, forCellWithReuseIdentifier: AnswerlessTurnCell.reuseID)
         collectionView.register(
             ResponseStatsCell.self, forCellWithReuseIdentifier: ResponseStatsCell.reuseID)
+        collectionView.register(CleanBarCell.self, forCellWithReuseIdentifier: CleanBarCell.reuseID)
+        collectionView.register(CleanAskingCell.self, forCellWithReuseIdentifier: CleanAskingCell.reuseID)
         collectionView.register(
             InterruptedTurnCell.self, forCellWithReuseIdentifier: InterruptedTurnCell.reuseID)
         collectionView.register(

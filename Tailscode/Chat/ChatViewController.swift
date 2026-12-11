@@ -132,6 +132,9 @@ final class ChatViewController: UIViewController {
     var seamWatch: Task<Void, Never>?
     var questionSelection = QuestionCell.Selection()
     weak var transcriptDismissTap: UITapGestureRecognizer?
+    /// A Clean change is waiting to rebuild the rows on the next turn of the main loop, so a burst
+    /// of them (a landing, a pick, a pinch) builds once.
+    var cleanRebuildPending = false
     var answeredQuestionIDs: Set<String> = []
     var lastNotifiedQuestionID: String?
     var lastBannerQuestionID: String?
@@ -353,6 +356,8 @@ final class ChatViewController: UIViewController {
         NotificationCenter.default.addObserver(
             self, selector: #selector(responseStatsDidChange),
             name: ResponseStatsSetting.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(cleanDidChange(_:)), name: CleanSetting.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(namedMediaMissed), name: MediaMisses.didChange, object: nil)
         NotificationCenter.default.addObserver(

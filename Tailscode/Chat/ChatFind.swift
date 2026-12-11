@@ -50,6 +50,10 @@ enum ChatFind {
             return "\(turn.title) \(turn.detail)"
         case .responseStats(let stats):
             return stats.spoken
+        case .cleanBar(let bar):
+            return bar.line
+        case .cleanAsking(let asking):
+            return asking.decisions.map(\.question).joined(separator: " ")
         case .linkRail(let run):
             return run.addresses.joined(separator: " ")
         case .pictures(let files):

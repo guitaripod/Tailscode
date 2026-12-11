@@ -169,6 +169,9 @@ extension SettingsViewController: UICollectionViewDelegate {
         case .haptics:
             Theme.Haptics.tap()
             navigationController?.pushViewController(HapticsViewController(), animated: true)
+        case .clean:
+            Theme.Haptics.tap()
+            navigationController?.pushViewController(CleanSettingsViewController(), animated: true)
         case .yourModel:
             Theme.Haptics.tap()
             navigationController?.pushViewController(YourModelViewController(), animated: true)

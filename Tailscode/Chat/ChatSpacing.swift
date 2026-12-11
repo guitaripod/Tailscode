@@ -35,8 +35,10 @@ enum ChatSpacing {
             return .code
         case .brain(let brain):
             return brain.isOpen ? .code : .furniture
-        case .activity, .subagentGroup, .timestamp, .responseStats:
+        case .activity, .subagentGroup, .timestamp, .responseStats, .cleanBar:
             return .furniture
+        case .cleanAsking:
+            return .prose
         case .compaction, .note, .modelSeam, .carried, .chapterHeading:
             return .seam
         case .image, .pictures:

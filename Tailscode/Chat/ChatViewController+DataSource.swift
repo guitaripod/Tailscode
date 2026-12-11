@@ -349,6 +349,22 @@ extension ChatViewController {
                 as! ResponseStatsCell
             cell.configure(stats)
             return cell
+        case .cleanBar(let bar):
+            let cell = collectionView.dequeueReusableCell(
+                withReuseIdentifier: CleanBarCell.reuseID, for: indexPath) as! CleanBarCell
+            cell.configure(
+                bar, onToggle: { [weak self] in self?.toggleClean(bar) },
+                onSuggestion: { [weak self] accepted in self?.answerCleanSuggestion(bar, accepted: accepted) })
+            return cell
+        case .cleanAsking(let asking):
+            let cell = collectionView.dequeueReusableCell(
+                withReuseIdentifier: CleanAskingCell.reuseID, for: indexPath) as! CleanAskingCell
+            cell.configure(
+                asking,
+                onPick: { [weak self] question, answer in self?.pickClean(asking, question: question, answer: answer) },
+                onSend: { [weak self] in self?.sendCleanPicks(asking) },
+                onYourCall: { [weak self] in self?.sendCleanYourCall(asking) })
+            return cell
         case .linkRail(let run):
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: LinkRailCell.reuseID, for: indexPath) as! LinkRailCell

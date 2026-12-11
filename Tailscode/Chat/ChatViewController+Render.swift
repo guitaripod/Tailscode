@@ -464,7 +464,8 @@ extension ChatViewController {
             headings: chapterHeadings,
             modelName: { [contextID = viewModel.contextID] selection in
                 ModelCatalog.cached(for: contextID).first { $0.selection == selection }?.name
-            })
+            },
+            clean: cleanContext)
         #if DEBUG
             phase("rows")
         #endif

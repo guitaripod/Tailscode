@@ -131,6 +131,8 @@ final class SettingsViewController: UIViewController {
                 navigationController?.pushViewController(LogViewerViewController(), animated: false)
             case "haptics":
                 navigationController?.pushViewController(HapticsViewController(), animated: false)
+            case "clean":
+                navigationController?.pushViewController(CleanSettingsViewController(), animated: false)
             case "yourModel":
                 navigationController?.pushViewController(YourModelViewController(), animated: false)
             case "yourModelSetup":
@@ -167,7 +169,11 @@ final class SettingsViewController: UIViewController {
             self, selector: #selector(updatesChanged), name: UpdateMonitor.didChange, object: nil)
         center.addObserver(
             self, selector: #selector(rulesChanged), name: NoticeRulesKeys.didChange, object: nil)
+        center.addObserver(
+            self, selector: #selector(cleanChanged), name: CleanSetting.didChange, object: nil)
     }
+
+    @objc private func cleanChanged() { reconfigure([.clean]) }
 
     /// A rule changed somewhere else — a chat muted from its menu while this page is open — and
     /// the page that lists them says so at once.

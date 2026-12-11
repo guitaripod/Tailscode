@@ -36,6 +36,8 @@ final class SegmentRowMemo {
         let brainStamp: Int?
         let brainShowsRows: Bool
         let brainAnchor: Bool
+        /// Clean's generation, so a tidied version landing or a stop changing builds again.
+        var clean: Int = 0
     }
 
     private final class MessageEntry {

@@ -3,6 +3,16 @@ import Foundation
 import TailscodeCore
 import UIKit
 
+/// Which chat a transcript is, and the screen it is read on, for Clean: `off` draws every word
+/// as written, which is what a bench and a check build.
+struct CleanContext {
+    let chat: String?
+    let surface: CleanSurface
+    let isOn: Bool
+
+    static let off = CleanContext(chat: nil, surface: .regular, isOn: false)
+}
+
 /// Builds transcript rows from messages — pure mapping, no view ownership.
 enum ChatRowBuilder {
     /// - Parameter turnOpen: whether the conversation is mid-turn — needed because a backend that
@@ -18,10 +28,13 @@ enum ChatRowBuilder {
         runs: [String: WorkflowRun] = [:], turnOpen: Bool = false, memo: SegmentRowMemo? = nil,
         brains: BrainLayout = .none, seams: [String: ModelSwitch] = [:],
         headings: [String: ChapterHeading] = [:],
-        modelName: (ModelSelection) -> String? = { _ in nil }
+        modelName: (ModelSelection) -> String? = { _ in nil },
+        clean: CleanContext = .off
     ) -> [ChatRow] {
         defer { memo?.sweep() }
         let messages = MediaMentions.expanded(messages, turnOpen: turnOpen)
+        let eligible = clean.isOn ? CleanTranscript.eligible(messages) : []
+        let openQuestions = clean.isOn && !turnOpen ? CleanTranscript.newestAnswer(messages) : nil
         var rows: [ChatRow] = []
         var lastDate: Date?
         var seenMessageIDs = Set<String>()
@@ -87,11 +100,13 @@ enum ChatRowBuilder {
                 if let made = stamp() { rows.insert(made, at: leading) }
                 lastDate = max(message.createdAt, lastDate ?? .distantPast)
             }
+            let answers = clean.isOn ? Set(CleanTranscript.answerKeys(of: message)) : []
             let context = SegmentRowMemo.MessageContext(
                 promptID: lastPrompt?.id, promptAt: lastPrompt?.createdAt,
                 stats: statsEnabled, brainStamp: brain?.row.stamp,
                 brainShowsRows: brain?.row.showsRows ?? false,
-                brainAnchor: brain.map { $0.anchorMessageID == message.id } ?? false)
+                brainAnchor: brain.map { $0.anchorMessageID == message.id } ?? false,
+                clean: clean.isOn ? CleanState.generation(of: message) &* 2 &+ (answers.contains(openQuestions ?? "") ? 1 : 0) : 0)
             let settled = !message.isStreaming && message.id != writing
             if settled, let cached = memo?.rows(
                 forMessage: message, context: context,
@@ -210,8 +225,18 @@ enum ChatRowBuilder {
                                 role: message.role, expandedGroups: agents.expandedGroups))
                         pendingUnattached = []
                     }
-                case .text(let text):
-                    if text.isEmpty { continue }
+                case .text(let written):
+                    if written.isEmpty { continue }
+                    let sealed = MessageSegment.isSealed(
+                        streaming: message.isStreaming, isNewest: message.id == writing,
+                        turnOpen: turnOpen)
+                    let cleaned = message.role == .user || !clean.isOn
+                        ? nil
+                        : CleanTranscript.shown(
+                            written, key: id, chat: clean.chat, surface: clean.surface,
+                            isAnswer: answers.contains(id), sealed: sealed, eligible: eligible.contains(id))
+                    if let cleaned, cleaned.text.isEmpty, cleaned.decisions.isEmpty { continue }
+                    let text = cleaned?.text ?? written
                     flushActivity()
                     if message.role == .user {
                         var shown = text
@@ -236,18 +261,32 @@ enum ChatRowBuilder {
                                     remainder, id: id, messageID: message.id))
                         }
                     } else {
-                        let sealed = MessageSegment.isSealed(
-                            streaming: message.isStreaming, isNewest: message.id == writing,
-                            turnOpen: turnOpen)
-                        let split = {
-                            Self.segmentRows(
-                                text, id: id, messageID: message.id, role: message.role,
-                                sealed: sealed)
+                        if !text.isEmpty {
+                            let split = {
+                                Self.segmentRows(
+                                    text, id: id, messageID: message.id, role: message.role,
+                                    sealed: sealed)
+                            }
+                            rows.append(
+                                contentsOf: memo?.rows(
+                                    for: id, text: text, role: message.role, sealed: sealed,
+                                    split: split) ?? split())
                         }
-                        rows.append(
-                            contentsOf: memo?.rows(
-                                for: id, text: text, role: message.role, sealed: sealed,
-                                split: split) ?? split())
+                        if let bar = cleaned?.bar {
+                            rows.append(
+                                ChatRow(
+                                    id: "\(id):clean", messageID: message.id, role: message.role,
+                                    content: .cleanBar(bar)))
+                        }
+                        if let decisions = cleaned?.decisions, !decisions.isEmpty {
+                            rows.append(
+                                ChatRow(
+                                    id: "\(id):asking", messageID: message.id, role: message.role,
+                                    content: .cleanAsking(
+                                        CleanAsking(
+                                            key: id, chat: clean.chat, decisions: decisions,
+                                            active: id == openQuestions))))
+                        }
                     }
                 case .file(let file):
                     flushActivity()
