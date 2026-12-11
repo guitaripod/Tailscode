@@ -23,6 +23,10 @@ final class SidebarSessionCell: NSView {
     /// has nothing there to lay out.
     private let marks = NSTextField(labelWithString: "")
     private var markCount = 0
+    /// Laid over the pull request's stamp at the end of the marks, so a click there opens the pull
+    /// request rather than the chat.
+    private let pullButton = StampButton()
+    private var pullWidth: CGFloat = 0
     /// The marks at every length the title line can be said in, as the plan's ladder runs.
     private var markFits: [SessionRowPlan.Title: MarkFit] = [:]
     private let news = NSTextField(wrappingLabelWithString: "")
@@ -120,9 +124,17 @@ final class SidebarSessionCell: NSView {
         actions.orientation = .horizontal
         actions.spacing = 2
         actions.isHidden = true
-        for view in [glyph, badge, dot, title, marks, news, detail, age, actions] as [NSView] {
+        pullButton.isHidden = true
+        pullButton.target = self
+        pullButton.action = #selector(openPullRequest)
+        for view in [glyph, badge, dot, title, marks, pullButton, news, detail, age, actions] as [NSView] {
             addSubview(view)
         }
+    }
+
+    @objc private func openPullRequest() {
+        guard let link = plan?.pullRequest?.link else { return }
+        NSWorkspace.shared.open(link)
     }
 
     @available(*, unavailable)
@@ -167,14 +179,23 @@ final class SidebarSessionCell: NSView {
     /// The verbs the pointer is offered, offered to a screen reader whether or not the person
     /// shows them on hover.
     override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
-        guard let state = verbState?() else { return super.accessibilityCustomActions() }
-        return Self.verbs(state).map { verb in
+        let pull = plan?.pullRequest.map { face in
+            NSAccessibilityCustomAction(name: face.openTitle) { [weak self] in
+                self?.openPullRequest()
+                return true
+            }
+        }
+        guard let state = verbState?() else {
+            return pull.map { [$0] } ?? super.accessibilityCustomActions()
+        }
+        let verbs = Self.verbs(state).map { verb in
             NSAccessibilityCustomAction(name: verb.name) { [weak self] in
                 guard let self, let onQuickAction = self.onQuickAction else { return false }
                 onQuickAction(verb.action, self)
                 return true
             }
         }
+        return (pull.map { [$0] } ?? []) + verbs
     }
 
     /// Whether the verbs are up, for a harness that proves they come and go with the pointer.
@@ -215,6 +236,24 @@ final class SidebarSessionCell: NSView {
         @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
         @objc private func fire() { handler(self) }
+    }
+
+    /// A press with nothing of its own to draw, over a stamp the marks already show, that says it
+    /// can be pressed with the hand the pointer becomes over a link.
+    private final class StampButton: NSButton {
+        init() {
+            super.init(frame: .zero)
+            isTransparent = true
+            isBordered = false
+            refusesFirstResponder = true
+            setAccessibilityElement(false)
+        }
+
+        @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+        override func resetCursorRects() {
+            addCursorRect(bounds, cursor: .pointingHand)
+        }
     }
 
     /// The width of the column the state is read in, held to the type scale: a well nailed to 16pt
@@ -362,6 +401,15 @@ final class SidebarSessionCell: NSView {
         let widest = ladder.first.flatMap { markFits[$0] }
         marks.attributedStringValue = widest?.text ?? NSAttributedString()
         markCount = widest?.count ?? 0
+        pullWidth = pullRequest.map { Self.drawnWidth(Self.pullRequestStamp($0)) } ?? 0
+        pullButton.toolTip = pullRequest.map { "\($0.spoken)\n\($0.openTitle)" }
+    }
+
+    /// How wide a run of marks draws, measured in a field of its own so the row's marks keep what
+    /// they show.
+    private static func drawnWidth(_ text: NSAttributedString) -> CGFloat {
+        let field = NSTextField(labelWithAttributedString: text)
+        return drawn(field).width
     }
 
     /// How tall a row saying this is at this width: the inset, the title's line, the news when
@@ -422,6 +470,18 @@ final class SidebarSessionCell: NSView {
         return NSSize(width: ceil(size.width), height: ceil(size.height))
     }
 
+    /// The stamp is the last of the marks, so its press stands over their trailing end, a few
+    /// points wider and taller than the type so a pointer need not find the digits exactly.
+    private func placePullButton(wearing: Bool) {
+        pullButton.isHidden = !wearing || plan?.pullRequest == nil
+        guard !pullButton.isHidden else { return }
+        let width = min(pullWidth, marks.frame.width)
+        pullButton.frame = NSRect(
+            x: marks.frame.maxX - width - 2, y: marks.frame.minY - 3, width: width + 4,
+            height: marks.frame.height + 6)
+        window?.invalidateCursorRects(for: pullButton)
+    }
+
     /// The table hands a recycled cell a new size without asking it to lay out again, and words
     /// placed by frame stay where the old size put them unless the cell asks.
     override func setFrameSize(_ newSize: NSSize) {
@@ -468,6 +528,7 @@ final class SidebarSessionCell: NSView {
         marks.frame = NSRect(
             x: title.frame.maxX + 3, y: y + ((titleHeight - marksSize.height) / 2).rounded(),
             width: marksSize.width, height: marksSize.height)
+        placePullButton(wearing: markCount > 0 && fitted.title.marks.contains(.pullRequest))
         let middle = y + titleHeight / 2
         let glyphHeight = measured.glyph
         glyph.frame = NSRect(

@@ -267,6 +267,11 @@ final class ChatRowContentView: UIView, UIContentView {
             view.isHidden = true
             titleRow.addArrangedSubview(view)
         }
+        if let pullView = markViews[.pullRequest] {
+            pullView.isUserInteractionEnabled = true
+            pullView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(openPullRequest)))
+            pullView.addInteraction(UIPointerInteraction(delegate: nil))
+        }
         masterMark.isHidden = true
         titleRow.addArrangedSubview(masterMark)
         titleRow.axis = .horizontal
@@ -489,6 +494,41 @@ final class ChatRowContentView: UIView, UIContentView {
     override var accessibilityLabel: String? {
         get { applied?.spoken }
         set {}
+    }
+
+    override var accessibilityCustomActions: [UIAccessibilityCustomAction]? {
+        get {
+            guard let face = applied?.plan.pullRequest else { return nil }
+            return [
+                UIAccessibilityCustomAction(name: face.openTitle) { [weak self] _ in
+                    self?.openPullRequest()
+                    return true
+                }
+            ]
+        }
+        set {}
+    }
+
+    /// A touch anywhere in a fingertip's square around the pull request's mark opens it, because
+    /// the stamp itself is a word wide and a line tall.
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        if let pullView = markViews[.pullRequest], !pullView.isHidden, pullView.window != nil {
+            let frame = pullView.convert(pullView.bounds, to: self)
+            let reach = frame.insetBy(
+                dx: min(0, (frame.width - Self.fingertip) / 2), dy: min(0, (frame.height - Self.fingertip) / 2))
+            if reach.contains(point) { return pullView }
+        }
+        return super.hitTest(point, with: event)
+    }
+
+    private static let fingertip: CGFloat = 44
+
+    /// Opens the pull request the row wears in the app that claims its link, GitHub's when it is
+    /// installed.
+    @objc private func openPullRequest() {
+        guard let link = applied?.plan.pullRequest?.link else { return }
+        Theme.Haptics.tap()
+        WebLink.open(link, from: self)
     }
 
     /// The news in the tone of what it is: a failure in the failure colour, work in the live one,

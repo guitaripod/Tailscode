@@ -297,11 +297,15 @@ enum SidebarRow {
         return flag
     }
 
-    /// The pull request the chat is in review for: its number in the ink of where it stands.
+    /// The pull request the chat is in review for: its number in the ink of where it stands, and a
+    /// click on it opens the pull request rather than the chat.
     static func pullFlag(_ face: PullRequestFace) -> UnsafeMutablePointer<GtkWidget> {
         let flag = Gtk.label(face.stamp, css: face.tone.css, selectable: false)
         gtk_label_set_ellipsize(op(flag), PANGO_ELLIPSIZE_NONE)
-        Tip.set(flag, face.spoken)
+        Tip.set(flag, "\(face.spoken)\n\(face.openTitle)")
+        gtk_widget_set_cursor_from_name(flag, "pointer")
+        let address = face.url
+        Gtk.onClaimedClick(flag) { MachineRows.openLink(address) }
         return flag
     }
 
