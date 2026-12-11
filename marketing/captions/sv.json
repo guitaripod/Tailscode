@@ -43,11 +43,11 @@
       "highlight": "Utan SSH och tmux."
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "Ditt arbete,\ndag för dag.",
-      "subline": "Alla chattar i en kalender. Fulla dagar lyser; tryck på en och se vad som kördes.",
-      "highlight": "dag för dag."
+      "master": "fl-discover",
+      "slug": "07-next-model",
+      "headline": "Hitta din\nnästa modell.",
+      "subline": "Det som stiger på OpenRouter i veckan, och den som är värd en titt på dina datorer.",
+      "highlight": "nästa modell."
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "live"
     },
     {
-      "master": "fl-calendar",
-      "slug": "05-by-the-day",
-      "headline": "Ditt arbete,\ndag för dag.",
-      "subline": "Alla chattar i en kalender. Fulla dagar lyser; tryck på en och se vad som kördes.",
-      "highlight": "dag för dag."
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "Hitta din\nnästa modell.",
+      "subline": "Det som stiger på OpenRouter i veckan, och den som är värd en titt på dina datorer.",
+      "highlight": "nästa modell."
     },
     {
       "master": "fl-terminal",
@@ -187,11 +187,11 @@
       "highlight": "sida vid sida"
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "Ditt arbete,\ndag för dag.",
-      "subline": "En månad och ett år av chattar i sidofältet. Intensiva dagar lyser; klicka på en för att hitta det som kördes.",
-      "highlight": "dag för dag."
+      "master": "fl-models",
+      "slug": "07-next-model",
+      "headline": "Hitta din\nnästa modell.",
+      "subline": "Det som stiger på OpenRouter i veckan, och den som är värd en titt på dina datorer.",
+      "highlight": "nästa modell."
     },
     {
       "master": "04-quickask",

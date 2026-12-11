@@ -43,11 +43,11 @@
       "highlight": "Senza SSH né tmux."
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "Il tuo lavoro,\ngiorno per giorno.",
-      "subline": "Ogni chat in calendario. I giorni pieni brillano; tocca e vedi cosa è girato.",
-      "highlight": "giorno per giorno."
+      "master": "fl-discover",
+      "slug": "07-next-model",
+      "headline": "Trova il tuo\nprossimo modello.",
+      "subline": "Cosa sale questa settimana su OpenRouter e il modello da vedere sulle tue macchine.",
+      "highlight": "prossimo modello."
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "in diretta"
     },
     {
-      "master": "fl-calendar",
-      "slug": "05-by-the-day",
-      "headline": "Il tuo lavoro,\ngiorno per giorno.",
-      "subline": "Ogni chat in calendario. I giorni pieni brillano; tocca e vedi cosa è girato.",
-      "highlight": "giorno per giorno."
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "Trova il tuo\nprossimo modello.",
+      "subline": "Cosa sale questa settimana su OpenRouter e il modello da vedere sulle tue macchine.",
+      "highlight": "prossimo modello."
     },
     {
       "master": "fl-terminal",
@@ -187,11 +187,11 @@
       "highlight": "fianco a fianco"
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "Il tuo lavoro,\ngiorno per giorno.",
-      "subline": "Un mese e un anno di chat nella barra laterale. I giorni pieni brillano; un clic mostra cosa è girato.",
-      "highlight": "giorno per giorno."
+      "master": "fl-models",
+      "slug": "07-next-model",
+      "headline": "Trova il tuo\nprossimo modello.",
+      "subline": "Cosa sale questa settimana su OpenRouter e il modello da vedere sulle tue macchine.",
+      "highlight": "prossimo modello."
     },
     {
       "master": "04-quickask",

@@ -196,6 +196,9 @@ SHOTS=(
   "fl-debrief|--demo|TAILSCODE_OPEN_MASTER=demo-x-ipad:debrief TAILSCODE_HIDE_DEMO_BADGE=1|11"
   "fl-terminal|--demo|TAILSCODE_OPEN_SESSION=demo-c3 TAILSCODE_OPEN_TERMINAL=5 TAILSCODE_TERMINAL_TYPE=git%20status\nswift%20test\ngit%20log%20--oneline%20-3|22"
   "fl-calendar|--demo|TAILSCODE_OPEN_CHATS=1 TAILSCODE_CALENDAR_FIXTURE=past TAILSCODE_HIDE_DEMO_BADGE=1|12"
+  "fl-discover|--demo|TAILSCODE_OPEN_SESSION=demo-c2 TAILSCODE_OPEN_MODELS=demo TAILSCODE_MODELS_DELAY=8|14"
+  "fl-compare|--demo|TAILSCODE_OPEN_SESSION=demo-c2 TAILSCODE_OPEN_MODELS=demo TAILSCODE_MODELS_DELAY=8 TAILSCODE_MODELS_PEEK=kimi-k3|17"
+  "fl-week|--demo|TAILSCODE_OPEN_SESSION=demo-c2 TAILSCODE_OPEN_MODELS=demo TAILSCODE_MODELS_DELAY=8 TAILSCODE_MODELS_WEEK=large|16"
 )
 
 # The iPad is photographed as the workspace it is, in landscape: the device boots upright and
@@ -229,6 +232,9 @@ if [ -n "${IPAD:-}" ]; then
     "fl-debrief|--demo|TAILSCODE_OPEN_MASTER=demo-x-ipad:debrief SHOT_CONTENT_SIZE=extra-extra-large|14"
     "fl-terminal|--demo|TAILSCODE_OPEN_SESSION=demo-c3 TAILSCODE_OPEN_TERMINAL=6 TAILSCODE_TERMINAL_KEYS=0 TAILSCODE_TERMINAL_TYPE=git%20status\nswift%20test\ngit%20log%20--oneline%20-3|24"
     "fl-calendar|--demo|TAILSCODE_OPEN_CHATS=1 TAILSCODE_CALENDAR_FIXTURE=past TAILSCODE_WORKSPACE_WALK=5:open=demo-claude/demo-c1,9:all TAILSCODE_HIDE_DEMO_BADGE=1 SHOT_CONTENT_SIZE=extra-extra-large|18"
+    "fl-discover|--demo|TAILSCODE_WORKSPACE_WALK=5:open=demo-claude/demo-c2 TAILSCODE_OPEN_MODELS=demo TAILSCODE_MODELS_DELAY=12|20"
+    "fl-compare|--demo|TAILSCODE_WORKSPACE_WALK=5:open=demo-claude/demo-c2 TAILSCODE_OPEN_MODELS=demo TAILSCODE_MODELS_DELAY=12 TAILSCODE_MODELS_PEEK=kimi-k3|23"
+    "fl-week|--demo|TAILSCODE_WORKSPACE_WALK=5:open=demo-claude/demo-c2 TAILSCODE_OPEN_MODELS=demo TAILSCODE_MODELS_DELAY=12 TAILSCODE_MODELS_WEEK=1|22"
   )
 fi
 

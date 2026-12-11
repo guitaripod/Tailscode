@@ -72,6 +72,8 @@ MASTERS = [
      "window": "20,40,1240,780", "scale": 1.1},
     {"name": "fl-calendar", "session": "demo-c1", "args": [], "delay": 18, "window": "20,40,1240,780", "scale": 1.1,
      "env": {"TAILSCODE_CALENDAR": "past", "TAILSCODE_CALENDAR_FIXTURE": "1"}},
+    {"name": "fl-models", "session": "demo-c1", "args": ["--open", "models"], "delay": 20, "open_delay": 6,
+     "window": "8,38,1272,790", "scale": 1.0},
     {"name": "01-conversation", "session": "demo-c1", "args": [], "delay": 20, "window": "20,40,1240,780",
      "scale": 1.1, "drive": "9000:brain=open;11000:brain=zonechip=say"},
     {"name": "02-split", "session": "demo-c1", "args": ["--open", "split:demo-o2"], "delay": 32,

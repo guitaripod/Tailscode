@@ -43,11 +43,11 @@
       "highlight": "不用 SSH，不用 tmux"
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "你的工作，\n按天回顧。",
-      "subline": "每個對話都在日曆上。越忙的日子越亮，點一下就能找到當天跑過的任務。",
-      "highlight": "按天回顧。"
+      "master": "fl-discover",
+      "slug": "07-next-model",
+      "headline": "找到你的\n下一個模型。",
+      "subline": "本週 OpenRouter 上升的模型，以及你自己機器上值得一看的那一個。",
+      "highlight": "下一個模型。"
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "即時可見"
     },
     {
-      "master": "fl-calendar",
-      "slug": "05-by-the-day",
-      "headline": "你的工作，\n按天回顧。",
-      "subline": "每個對話都在日曆上。越忙的日子越亮，點一下就能找到當天跑過的任務。",
-      "highlight": "按天回顧。"
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "找到你的\n下一個模型。",
+      "subline": "本週 OpenRouter 上升的模型，以及你自己機器上值得一看的那一個。",
+      "highlight": "下一個模型。"
     },
     {
       "master": "fl-terminal",
@@ -187,11 +187,11 @@
       "highlight": "並排顯示"
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "你的工作，\n按天回顧。",
-      "subline": "側邊欄裡的月曆和年曆。越忙的日子越亮，點一下就能找到當天跑過的任務。",
-      "highlight": "按天回顧。"
+      "master": "fl-models",
+      "slug": "07-next-model",
+      "headline": "找到你的\n下一個模型。",
+      "subline": "本週 OpenRouter 上升的模型，以及你自己機器上值得一看的那一個。",
+      "highlight": "下一個模型。"
     },
     {
       "master": "04-quickask",

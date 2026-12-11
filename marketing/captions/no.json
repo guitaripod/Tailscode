@@ -43,11 +43,11 @@
       "highlight": "Uten SSH og tmux."
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "Arbeidet ditt,\ndag for dag.",
-      "subline": "En kalender over alle chatter. Travle dager lyser; trykk på en for å finne det som kjørte.",
-      "highlight": "dag for dag."
+      "master": "fl-discover",
+      "slug": "07-next-model",
+      "headline": "Finn din\nneste modell.",
+      "subline": "Det som stiger på OpenRouter denne uken, og den på dine egne maskiner som er verd en titt.",
+      "highlight": "neste modell."
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "live"
     },
     {
-      "master": "fl-calendar",
-      "slug": "05-by-the-day",
-      "headline": "Arbeidet ditt,\ndag for dag.",
-      "subline": "En kalender over alle chatter. Travle dager lyser; trykk på en for å finne det som kjørte.",
-      "highlight": "dag for dag."
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "Finn din\nneste modell.",
+      "subline": "Det som stiger på OpenRouter denne uken, og den på dine egne maskiner som er verd en titt.",
+      "highlight": "neste modell."
     },
     {
       "master": "fl-terminal",
@@ -187,11 +187,11 @@
       "highlight": "side om side"
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "Arbeidet ditt,\ndag for dag.",
-      "subline": "En måned og et år med chatter i sidepanelet. Travle dager lyser; klikk på en for å finne det som kjørte.",
-      "highlight": "dag for dag."
+      "master": "fl-models",
+      "slug": "07-next-model",
+      "headline": "Finn din\nneste modell.",
+      "subline": "Det som stiger på OpenRouter denne uken, og den på dine egne maskiner som er verd en titt.",
+      "highlight": "neste modell."
     },
     {
       "master": "04-quickask",

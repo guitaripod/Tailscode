@@ -43,11 +43,11 @@
       "highlight": "Ei SSH:ta, ei tmuxia."
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "Työsi\npäivä päivältä.",
-      "subline": "Keskustelut kalenterissa. Kiireiset päivät hehkuvat; napautus näyttää, mitä ajettiin.",
-      "highlight": "päivä päivältä."
+      "master": "fl-discover",
+      "slug": "07-next-model",
+      "headline": "Löydä\nseuraava mallisi.",
+      "subline": "Mikä nousee OpenRouterissa tällä viikolla, ja omilla koneillasi se, joka on katsomisen arvoinen.",
+      "highlight": "seuraava mallisi."
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "reaaliajassa"
     },
     {
-      "master": "fl-calendar",
-      "slug": "05-by-the-day",
-      "headline": "Työsi\npäivä päivältä.",
-      "subline": "Keskustelut kalenterissa. Kiireiset päivät hehkuvat; napautus näyttää, mitä ajettiin.",
-      "highlight": "päivä päivältä."
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "Löydä\nseuraava mallisi.",
+      "subline": "Mikä nousee OpenRouterissa tällä viikolla, ja omilla koneillasi se, joka on katsomisen arvoinen.",
+      "highlight": "seuraava mallisi."
     },
     {
       "master": "fl-terminal",
@@ -187,11 +187,11 @@
       "highlight": "rinnakkain"
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "Työsi\npäivä päivältä.",
-      "subline": "Kuukausi ja vuosi keskusteluja sivupalkissa. Kiireiset päivät hehkuvat; napsauta päivää ja löydä, mitä ajettiin.",
-      "highlight": "päivä päivältä."
+      "master": "fl-models",
+      "slug": "07-next-model",
+      "headline": "Löydä\nseuraava mallisi.",
+      "subline": "Mikä nousee OpenRouterissa tällä viikolla, ja omilla koneillasi se, joka on katsomisen arvoinen.",
+      "highlight": "seuraava mallisi."
     },
     {
       "master": "04-quickask",

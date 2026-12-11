@@ -43,11 +43,11 @@
       "highlight": "SSH も tmux も不要"
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "あなたの仕事を\n日ごとに",
-      "subline": "すべてのチャットをカレンダーに。忙しい日ほど光り、タップでその日の作業へ。",
-      "highlight": "日ごとに"
+      "master": "fl-discover",
+      "slug": "07-next-model",
+      "headline": "次のモデルを\n探す。",
+      "subline": "今週 OpenRouter で伸びているモデルと、自分のマシンで動く要チェックの一つ。",
+      "highlight": "探す。"
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "ライブで"
     },
     {
-      "master": "fl-calendar",
-      "slug": "05-by-the-day",
-      "headline": "あなたの仕事を\n日ごとに",
-      "subline": "すべてのチャットをカレンダーに。忙しい日ほど光り、タップでその日の作業へ。",
-      "highlight": "日ごとに"
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "次のモデルを\n探す。",
+      "subline": "今週 OpenRouter で伸びているモデルと、自分のマシンで動く要チェックの一つ。",
+      "highlight": "探す。"
     },
     {
       "master": "fl-terminal",
@@ -187,11 +187,11 @@
       "highlight": "並べて"
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "あなたの仕事を\n日ごとに",
-      "subline": "サイドバーに月と年のチャットを。忙しい日ほど明るく光り、クリックすればその日の作業が見つかります。",
-      "highlight": "日ごとに"
+      "master": "fl-models",
+      "slug": "07-next-model",
+      "headline": "次のモデルを\n探す。",
+      "subline": "今週 OpenRouter で伸びているモデルと、自分のマシンで動く要チェックの一つ。",
+      "highlight": "探す。"
     },
     {
       "master": "04-quickask",

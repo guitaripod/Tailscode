@@ -43,11 +43,11 @@
       "highlight": "Kein SSH, kein tmux."
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "Deine Arbeit,\nTag für Tag.",
-      "subline": "Ein Kalender aller Chats. Volle Tage leuchten; tippe auf einen und finde, was lief.",
-      "highlight": "Tag für Tag."
+      "master": "fl-discover",
+      "slug": "07-next-model",
+      "headline": "Finde dein\nnächstes Modell.",
+      "subline": "Was auf OpenRouter steigt und was auf deinen Rechnern einen Blick wert ist.",
+      "highlight": "nächstes Modell."
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "live"
     },
     {
-      "master": "fl-calendar",
-      "slug": "05-by-the-day",
-      "headline": "Deine Arbeit,\nTag für Tag.",
-      "subline": "Ein Kalender aller Chats. Volle Tage leuchten; tippe auf einen und finde, was lief.",
-      "highlight": "Tag für Tag."
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "Finde dein\nnächstes Modell.",
+      "subline": "Was auf OpenRouter steigt und was auf deinen Rechnern einen Blick wert ist.",
+      "highlight": "nächstes Modell."
     },
     {
       "master": "fl-terminal",
@@ -187,11 +187,11 @@
       "highlight": "nebeneinander"
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "Deine Arbeit,\nTag für Tag.",
-      "subline": "Monat und Jahr deiner Chats in der Seitenleiste. Volle Tage leuchten; klicke auf einen und finde, was lief.",
-      "highlight": "Tag für Tag."
+      "master": "fl-models",
+      "slug": "07-next-model",
+      "headline": "Finde dein\nnächstes Modell.",
+      "subline": "Was auf OpenRouter steigt und was auf deinen Rechnern einen Blick wert ist.",
+      "highlight": "nächstes Modell."
     },
     {
       "master": "04-quickask",

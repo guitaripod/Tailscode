@@ -43,11 +43,11 @@
       "highlight": "Ni SSH, ni tmux."
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "Votre travail,\njour après jour.",
-      "subline": "Vos discussions en calendrier. Les jours chargés brillent ; touchez-en un pour les revoir.",
-      "highlight": "jour après jour."
+      "master": "fl-discover",
+      "slug": "07-next-model",
+      "headline": "Trouvez votre\nprochain modèle.",
+      "subline": "Ce qui monte cette semaine sur OpenRouter, et le modèle à voir sur vos propres machines.",
+      "highlight": "prochain modèle."
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "en direct"
     },
     {
-      "master": "fl-calendar",
-      "slug": "05-by-the-day",
-      "headline": "Votre travail,\njour après jour.",
-      "subline": "Vos discussions en calendrier. Les jours chargés brillent ; touchez-en un pour les revoir.",
-      "highlight": "jour après jour."
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "Trouvez votre\nprochain modèle.",
+      "subline": "Ce qui monte cette semaine sur OpenRouter, et le modèle à voir sur vos propres machines.",
+      "highlight": "prochain modèle."
     },
     {
       "master": "fl-terminal",
@@ -187,11 +187,11 @@
       "highlight": "côte à côte"
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "Votre travail,\njour après jour.",
-      "subline": "Un mois et une année de discussions dans la barre latérale. Les jours chargés brillent ; un clic montre ce qui a tourné.",
-      "highlight": "jour après jour."
+      "master": "fl-models",
+      "slug": "07-next-model",
+      "headline": "Trouvez votre\nprochain modèle.",
+      "subline": "Ce qui monte cette semaine sur OpenRouter, et le modèle à voir sur vos propres machines.",
+      "highlight": "prochain modèle."
     },
     {
       "master": "04-quickask",

@@ -43,11 +43,11 @@
       "highlight": "Bez SSH i tmux."
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "Twoja praca,\ndzień po dniu.",
-      "subline": "Kalendarz wszystkich rozmów. Pracowite dni świecą; stuknij jeden, by znaleźć, co działało.",
-      "highlight": "dzień po dniu."
+      "master": "fl-discover",
+      "slug": "07-next-model",
+      "headline": "Znajdź swój\nnastępny model.",
+      "subline": "Co rośnie na OpenRouter i który model na twoich maszynach warto sprawdzić.",
+      "highlight": "następny model."
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "na żywo"
     },
     {
-      "master": "fl-calendar",
-      "slug": "05-by-the-day",
-      "headline": "Twoja praca,\ndzień po dniu.",
-      "subline": "Kalendarz wszystkich rozmów. Pracowite dni świecą; stuknij jeden, by znaleźć, co działało.",
-      "highlight": "dzień po dniu."
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "Znajdź swój\nnastępny model.",
+      "subline": "Co rośnie na OpenRouter i który model na twoich maszynach warto sprawdzić.",
+      "highlight": "następny model."
     },
     {
       "master": "fl-terminal",
@@ -187,11 +187,11 @@
       "highlight": "obok siebie"
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "Twoja praca,\ndzień po dniu.",
-      "subline": "Miesiąc i rok rozmów na pasku bocznym. Pracowite dni świecą; kliknij jeden, by znaleźć, co działało.",
-      "highlight": "dzień po dniu."
+      "master": "fl-models",
+      "slug": "07-next-model",
+      "headline": "Znajdź swój\nnastępny model.",
+      "subline": "Co rośnie na OpenRouter i który model na twoich maszynach warto sprawdzić.",
+      "highlight": "następny model."
     },
     {
       "master": "04-quickask",

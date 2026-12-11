@@ -43,11 +43,11 @@
       "highlight": "SSH도 tmux도 없이"
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "나의 작업을\n하루하루.",
-      "subline": "모든 대화를 담은 캘린더. 바쁜 날일수록 환하게 빛나고, 탭하면 그날 실행한 작업을 찾을 수 있어요.",
-      "highlight": "하루하루."
+      "master": "fl-discover",
+      "slug": "07-next-model",
+      "headline": "다음 모델을\n찾아보세요.",
+      "subline": "이번 주 OpenRouter에서 뜨는 모델과, 내 컴퓨터에서 눈여겨볼 만한 하나.",
+      "highlight": "찾아보세요."
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "라이브로"
     },
     {
-      "master": "fl-calendar",
-      "slug": "05-by-the-day",
-      "headline": "나의 작업을\n하루하루.",
-      "subline": "모든 대화를 담은 캘린더. 바쁜 날일수록 환하게 빛나고, 탭하면 그날 실행한 작업을 찾을 수 있어요.",
-      "highlight": "하루하루."
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "다음 모델을\n찾아보세요.",
+      "subline": "이번 주 OpenRouter에서 뜨는 모델과, 내 컴퓨터에서 눈여겨볼 만한 하나.",
+      "highlight": "찾아보세요."
     },
     {
       "master": "fl-terminal",
@@ -187,11 +187,11 @@
       "highlight": "나란히"
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "나의 작업을\n하루하루.",
-      "subline": "사이드바에 한 달과 한 해의 대화를. 바쁜 날일수록 환하게 빛나고, 클릭하면 그날 실행한 작업을 찾을 수 있어요.",
-      "highlight": "하루하루."
+      "master": "fl-models",
+      "slug": "07-next-model",
+      "headline": "다음 모델을\n찾아보세요.",
+      "subline": "이번 주 OpenRouter에서 뜨는 모델과, 내 컴퓨터에서 눈여겨볼 만한 하나.",
+      "highlight": "찾아보세요."
     },
     {
       "master": "04-quickask",

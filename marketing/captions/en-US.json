@@ -43,11 +43,11 @@
       "highlight": "No SSH, no tmux."
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "Your work,\nday by day.",
-      "subline": "A calendar of every chat. Busy days glow; tap one to find what ran.",
-      "highlight": "day by day."
+      "master": "fl-discover",
+      "slug": "07-next-model",
+      "headline": "Find your\nnext model.",
+      "subline": "What is rising on OpenRouter this week, and the one worth a look on your own machines.",
+      "highlight": "next model."
     },
     {
       "master": "fl-steer",
@@ -101,11 +101,11 @@
       "highlight": "live"
     },
     {
-      "master": "fl-calendar",
-      "slug": "05-by-the-day",
-      "headline": "Your work,\nday by day.",
-      "subline": "A calendar of every chat. Busy days glow; tap one to find what ran.",
-      "highlight": "day by day."
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "Find your\nnext model.",
+      "subline": "What is rising on OpenRouter this week, and the one worth a look on your own machines.",
+      "highlight": "next model."
     },
     {
       "master": "fl-terminal",
@@ -187,11 +187,11 @@
       "highlight": "side by side"
     },
     {
-      "master": "fl-calendar",
-      "slug": "07-by-the-day",
-      "headline": "Your work,\nday by day.",
-      "subline": "A month and a year of chats in the sidebar. Busy days glow; click one to find what ran.",
-      "highlight": "day by day."
+      "master": "fl-models",
+      "slug": "07-next-model",
+      "headline": "Find your\nnext model.",
+      "subline": "What is rising on OpenRouter this week, and the one worth a look on your own machines.",
+      "highlight": "next model."
     },
     {
       "master": "04-quickask",
