@@ -77,6 +77,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case modelIdentityTint
     case usageGauges
     case quotaExhaustion
+    case providerStatus
     case quotaScoping
     case markdownRendering
     case tableRendering

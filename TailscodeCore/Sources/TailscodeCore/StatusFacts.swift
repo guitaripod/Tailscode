@@ -118,6 +118,10 @@ public struct StatusFacts: Sendable {
     /// How many times the conversation was compacted, as a ``CompactionTally`` counted it: the
     /// fact names the compactions when there are no chapters to count.
     public var compactions: Int = 0
+    /// What the chat's provider says is wrong on its own status page, when anything is. The band
+    /// says it as one fact beside the phase, so a failed or crawling turn is read against it, and
+    /// a click opens what the company has said.
+    public var outage: ProviderOutage?
     /// The moment these facts were read. Every duration the band states is measured against it
     /// rather than against whatever the clock says when a row happens to be built: a snapshot
     /// whose clocks keep running is not a snapshot, and a menu unfolded a minute after the segment
@@ -369,6 +373,13 @@ public struct StatusFacts: Sendable {
                     text: ActivityKind.failed.icon.glyph + " " + String(message.prefix(60)),
                     css: ActivityKind.failed.icon.bandCSS, kind: .plain,
                     icon: ActivityKind.failed.icon))
+        }
+
+        if let outage {
+            result.append(
+                Segment(
+                    id: "outage", text: StatusMark.outage + " " + outage.bandWords,
+                    css: Self.css(outage.tone), kind: .act(.providerStatus)))
         }
 
         if queued > 0 {
@@ -630,6 +641,14 @@ public struct StatusFacts: Sendable {
         return String(format: "%d:%02d:%02d", seconds / 3600, seconds % 3600 / 60, seconds % 60)
     }
 
+    static func css(_ tone: StatusTone) -> String {
+        switch tone {
+        case .fine, .quiet: return "seg-dim"
+        case .attention: return "seg-warn"
+        case .danger: return "seg-error"
+        }
+    }
+
     public enum Action: Equatable, Sendable {
         case stop
         case spend
@@ -642,5 +661,6 @@ public struct StatusFacts: Sendable {
         case reconnect
         case agent(String)
         case chapters
+        case providerStatus
     }
 }

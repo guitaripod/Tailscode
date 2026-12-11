@@ -314,6 +314,8 @@ public enum StatusMark {
     /// Two corners drawn in, for a compaction the conversation went through, where the text clients
     /// have no symbol for the seam.
     public static let compaction = "⇲"
+    /// A warning sign held to text presentation, for a provider whose status page reports trouble.
+    public static let outage = "\u{26A0}\u{FE0E}"
 }
 
 extension ToolStatus {
