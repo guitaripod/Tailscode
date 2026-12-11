@@ -137,13 +137,22 @@ public struct ModelChooser: Sendable, Equatable {
         self.aim = aim
         let ordered = sources.sorted { lhs, rhs in lhs.isCurrent && !rhs.isCurrent }
         self.sources = ordered
-        self.catalogIndex = ModelCatalogIndex(ordered.flatMap(\.models))
-        let candidates = ordered.flatMap {
-            Self.fold(source: $0, preferred: selected, remembered: favorites + recents)
+        let remembered = favorites + recents
+        let folded = ModelChooserFolds.shared.folded(
+            sources: ordered, preferred: selected, remembered: remembered
+        ) {
+            let candidates = ordered.flatMap {
+                Self.fold(source: $0, preferred: selected, remembered: remembered)
+            }
+            return ModelChooserFolds.Folded(
+                candidates: candidates, catalogIndex: ModelCatalogIndex(ordered.flatMap(\.models)),
+                alphabet: Self.alphabet(of: candidates), gatedAgents: Self.gatedAgents(in: candidates))
         }
+        self.catalogIndex = folded.catalogIndex
+        let candidates = folded.candidates
         self.candidates = candidates
-        self.alphabet = Self.alphabet(of: candidates)
-        self.gatedAgents = Self.gatedAgents(in: candidates)
+        self.alphabet = folded.alphabet
+        self.gatedAgents = folded.gatedAgents
         self.selected = selected
         self.allowsServerDefault = ordered.first { $0.isCurrent }?.allowsServerDefault ?? false
         self.recents = recents
