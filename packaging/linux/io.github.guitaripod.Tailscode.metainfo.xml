@@ -69,13 +69,16 @@
     </screenshot>
   </screenshots>
   <releases>
-    <release version="2.0" date="2026-12-05">
+    <release version="2.0" date="2026-12-11">
       <description>
-        <p>One server for all your agents, a model switcher, and your own model in three steps.</p>
+        <p>One server for all your agents, a calendar of your chats, a model switcher that reads the week, and your own model in three steps.</p>
         <p>New:</p>
         <ul>
           <li>One server on each machine. Claude Code, opencode and Oh My Pi now run through tailscode-server. If you connect to opencode's or Oh My Pi's own server, Tailscode moves you over the first time you open it, in one press at most, and your chats, pins and drafts come along. The old server is turned off once its machine has moved.</li>
           <li>A new machine takes one command: it installs the server, and Tailscode reads which agents the machine runs and adds them.</li>
+          <li>A calendar in the sidebar: every chat on the days it began and last moved, in a month whose busy days glow and a year at a glance, with day menus to mark its chats read, select them, copy them as a list or open them side by side.</li>
+          <li>The filter is a panel that stays open: List or Calendar, chips for what needs you, what is working and what is unread with their counts, the models and efforts your chats run at, every place with its busiest projects, and up to six views on the keys 1 to 6.</li>
+          <li>Find your next model. The chooser rises in the Studio's sheet and reads OpenRouter's week: a model your machines run that is rising or new wears one short word, Worth a look leads the list with its figures against the model you use, and This week shows what everyone runs, each with its maker's mark.</li>
           <li>The model popover is a switcher. Start typing to find any model and press Return to take it, set the level of the running model in one click, and use a card's menu to rename it, move it or choose which of your servers runs it. A model several servers offer runs on the one you picked it on.</li>
           <li>Catalog news: when a server gains a newer model of a line you use, a strip at the head of the party says so, with a spark on the model pill and a desktop notification.</li>
           <li>Your own model in three steps. Find looks on this device and on your machines at once, one press takes the model, and Megatron offers the setup right under its sentence when you have none.</li>
@@ -88,6 +91,16 @@
           <li>One press in the chat list reads everything unread.</li>
           <li>A named video plays where its tile stands.</li>
           <li>Studio has a device (alpha): the iPhone Duo of your Mac, live in a bezel with its controls.</li>
+          <li>Ultracode is the top level of the effort dial wherever an agent takes it: in a chat, the quick ask and the party.</li>
+          <li>Dictation shows your voice as a ribbon of bars and lands the words when you stop, with Show words as you speak to keep live words. A transcription server on your tailnet can do the hearing (Settings › Conversation).</li>
+          <li>Settings has a sidebar of coloured tiles. Servers and Software Updates are pages of it, and every section folds.</li>
+          <li>A server draws its cores, with Leave my fast cores free, Use every core while I'm away and Restart now.</li>
+          <li>The chat list sits on either edge of the window (Settings › Appearance).</li>
+          <li>A turn its server cut off is picked back up from its notification instead of being sent again.</li>
+          <li>Shipped search follows your typing: the card slides in under the search box and your own model reads the rows.</li>
+          <li>The live iPhone Duo folds from the keyboard: 1, 2 and 3, the brackets and a Shift+drag, with Escape to put the angle back.</li>
+          <li>Megatron's menus carry their whole list, in groups, and a shared transcript reads the way Megatron tells the turn.</li>
+          <li>The month's share card shows the model that did the most and the day's twenty-four hours, and can leave prices off.</li>
         </ul>
         <p>Fixes:</p>
         <ul>
@@ -99,6 +112,11 @@
           <li>The model's name shrinks inside the pill, so the level beside it always fits.</li>
           <li>The world clock's glance opens on a click, not a hover.</li>
           <li>The release builds on GTK 4.14 again, for Ubuntu 24.04.</li>
+          <li>A picture, video or song shows when its path holds a space.</li>
+          <li>A chat follows a model switched on another device.</li>
+          <li>A quick ask sent at ultracode leaves no draft behind.</li>
+          <li>A tap on the live device no longer leaves its ring turning.</li>
+          <li>Settings opens quickly: it builds only the page shown.</li>
         </ul>
       </description>
     </release>
