@@ -347,7 +347,22 @@ extension MainWindowController {
             pane.reconnect()
         case .chapters:
             pane.openChapters(at: nil)
+        case .providerStatus:
+            presentProviderStatus(for: pane)
         }
+    }
+
+    /// What the chat's provider says on its own status page, in a popover off the band's fact, the
+    /// way the price opens its account.
+    func presentProviderStatus(for pane: TranscriptViewController) {
+        guard let outage = pane.providerOutage else { return }
+        spendPopover?.close()
+        let popover = NSPopover()
+        popover.behavior = .transient
+        popover.ground(ProviderStatusPanelViewController(outage: outage))
+        let anchor = pane.bandAnchor
+        popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
+        spendPopover = popover
     }
 
     /// The account behind the price, in a popover off the band itself — the number is where the

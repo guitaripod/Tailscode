@@ -144,6 +144,7 @@ if TranscriptBench.isRequested {
     Money.speaksDollarsOnly = true
     ModelNews.isMuted = true
     ModelIntelDesk.isMuted = true
+    ProviderStatusDesk.isMuted = true
     TranscriptBench.run()
 }
 

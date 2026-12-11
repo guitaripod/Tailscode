@@ -88,6 +88,7 @@ extension MainWindowController {
                 transcript.composer.openDemoModelDial(popover: detail != "pill")
             }
         case "spend": presentSpend(for: transcript)
+        case "provider-status": presentProviderStatus(for: transcript)
         case "chapters":
             transcript.showChapterDemo(opening: parts.count > 1 ? parts[1] : nil)
         case "git":

@@ -78,11 +78,20 @@ extension TranscriptViewController {
             queued: queueDisplay.count, spend: spend, git: git, model: composer.activeModelID,
             selection: composer.activeSelection, trail: RangeStore.trail)
         facts.compactions = compactionTally.marks(in: state.messages).count
+        facts.outage = providerOutage
         lastFacts = facts
         noteBrainContext(facts)
         let bandNotice = quotaNotice(state: state, quotas: quotas) ?? notice
         statusBand.render(facts: facts, notice: bandNotice)
         showBand(statusBand.hasContent)
+    }
+
+    /// What the chat's provider says on its own status page about the parts this chat runs
+    /// through, put-away or not: the band is a line of facts, never an interruption.
+    var providerOutage: ProviderOutage? {
+        ProviderStatusDesk.shared.outage(
+            agent: backend?.agentType, selection: composer.activeSelection, model: composer.activeModelID,
+            includingPutAway: true)
     }
 
     /// The band floats over the transcript, whose inset follows the composer alone, so it arriving

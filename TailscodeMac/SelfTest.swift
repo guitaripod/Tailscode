@@ -26,6 +26,7 @@ enum SelfTest {
         Money.speaksDollarsOnly = true
         ModelNews.isMuted = true
         ModelIntelDesk.isMuted = true
+        ProviderStatusDesk.isMuted = true
         startWatchdog()
         if let only = ProcessInfo.processInfo.environment["TAILSCODE_SELFTEST_ONLY"] { await runOnly(only) }
         var failures = 0

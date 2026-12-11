@@ -26,6 +26,9 @@ extension TranscriptViewController {
             object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(cleanChanged), name: CleanSetting.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(providerStatusChanged), name: ProviderStatusDesk.didChange,
+            object: nil)
 
         pendingStack.spacing = MacTheme.Spacing.s
         pendingStack.translatesAutoresizingMaskIntoConstraints = false
@@ -230,6 +233,10 @@ extension TranscriptViewController {
 
     /// Clean moved for one reply or for all of them. A model's version can land several times a
     /// second across chats, so the rebuild waits for the run loop and is made once.
+    @objc private func providerStatusChanged() {
+        updateStatus()
+    }
+
     @objc private func cleanChanged() {
         guard isViewLoaded, !cleanRebuildPending else { return }
         cleanRebuildPending = true
