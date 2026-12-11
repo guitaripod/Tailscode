@@ -154,7 +154,7 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
     }
 
     /// The page a name stands for — `servers`, `appearance`, `conversation`, `notifications`, `accounts`,
-    /// `keyboard`, `yourModel` or `advanced` — for a launch argument that wants to look at one.
+    /// `keyboard`, `clean`, `yourModel` or `advanced` — for a launch argument that wants to look at one.
     static func page(named name: String) -> Int? {
         Pane.allCases.firstIndex { String(describing: $0) == name }
     }

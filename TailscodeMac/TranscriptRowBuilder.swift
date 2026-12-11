@@ -18,7 +18,7 @@ final class TranscriptRowBuilder {
     }
 
     private typealias Entry = (
-        message: ChatMessage, promptID: String?, sealed: Bool, rows: [TranscriptRow],
+        message: ChatMessage, promptID: String?, sealed: Bool, clean: Int, rows: [TranscriptRow],
         trailingRail: String?, shaped: Shaped?
     )
 
@@ -38,6 +38,16 @@ final class TranscriptRowBuilder {
 
     private var cache: [String: Entry] = [:]
     private var prefix: Prefix?
+    private var clean = CleanReading.off
+
+    /// The chat Clean reads replies for; nil draws every word as written, which is what a bench and
+    /// a check build.
+    var cleanChat: String?
+
+    /// Clean moved for a reply or for all of them: the held prefix, which carries the rows it was
+    /// laid out with, is let go. Each message's memo knows its own reply's number
+    /// (`CleanState.generation(of:)`), so only the reply that moved is folded again.
+    func cleanMoved() { prefix = nil }
     private var seamTracker = ModelSeamTracker()
     private var seams: [String: ModelSwitch] = [:]
     private var headings: [String: ChapterHeading] = [:]
@@ -143,6 +153,7 @@ final class TranscriptRowBuilder {
             prefix = nil
         }
         let brains = brains.flatMap { $0.isActive ? $0 : nil }
+        clean = cleanChat.map { CleanReading.of(messages, chat: $0, surface: .regular, turnOpen: turnOpen) } ?? .off
         seams = seamTracker.update(messages, catalog: catalog)
         let same = isLastMessages(messages)
         lastMessages = messages
@@ -170,14 +181,15 @@ final class TranscriptRowBuilder {
         var shaped: Shaped?
         let sealed = MessageSegment.isSealed(
             streaming: message.isStreaming, isNewest: message.id == writing, turnOpen: turnOpen)
+        let cleanStamp = clean.stamp(of: message)
         if let hit = cache[message.id], hit.message == message, hit.promptID == prompt?.id,
-            hit.sealed == sealed
+            hit.sealed == sealed, hit.clean == cleanStamp
         {
             folded = hit.rows
             trailing = hit.trailingRail
             shaped = hit.shaped
         } else {
-            let fold = TranscriptRow.fold(for: message, prompt: prompt, sealed: sealed)
+            let fold = TranscriptRow.fold(for: message, prompt: prompt, sealed: sealed, clean: clean)
             folded = fold.rows
             trailing = fold.trailingRail
             completions += Self.completed(message, since: cache[message.id]?.message)
@@ -207,7 +219,7 @@ final class TranscriptRowBuilder {
             rows.insert(
                 TranscriptRow(key: "\(message.id):chapter", kind: .chapterHeading(heading)), at: 0)
         }
-        return (rows, (message, prompt?.id, sealed, folded, trailing, shaped))
+        return (rows, (message, prompt?.id, sealed, cleanStamp, folded, trailing, shaped))
     }
 
     /// The line that stands ahead of the answer a different model wrote. It is keyed by that

@@ -166,6 +166,7 @@ enum ParityManifest {
         case .chapters: return .implemented("ChaptersPanelViewController")
         case .carryChat: return .implemented("CarryShelf")
         case .responseStats: return .implemented("responseStats")
+        case .cleanMode: return .implemented("CleanPane")
         case .ultracodeAura: return .implemented("UltracodeAura")
         case .stopTurn: return .implemented("cancelCurrentTurn")
         case .statusBand: return .implemented("StatusBandView")

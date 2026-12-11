@@ -267,6 +267,8 @@ final class TranscriptViewController: NSViewController {
     /// The rows of the last few chats this pane showed, keyed as every other store keys a chat
     /// (`SessionPinStore.key`): a session id alone is not unique across servers.
     var sessionRows: [String: [TranscriptRow]] = [:]
+    var cleanRebuildPending = false
+    var cleanPinch: CGFloat = 0
     var sessionRowOrder: [String] = []
     var inFlightImages: Set<String> = []
     /// Pictures whose bytes arrived and would not decode — an SVG, a truncated file — so their row

@@ -36,11 +36,12 @@ extension TranscriptRow {
     /// arrival whether it shows, without folding the message again.
     @MainActor
     static func fold(
-        for message: ChatMessage, prompt: ChatMessage?, sealed: Bool
+        for message: ChatMessage, prompt: ChatMessage?, sealed: Bool, clean: CleanReading = .off
     ) -> (rows: [TranscriptRow], trailingRail: String?) {
         var rows: [TranscriptRow] = []
         var run = ProseRun()
         var trailingRail: String?
+        let answers = clean.isOn ? Set(CleanTranscript.answerKeys(of: message)) : []
         func closeRun(trailing: Bool) {
             guard let rail = run.rail() else {
                 run = ProseRun()
@@ -74,7 +75,9 @@ extension TranscriptRow {
                     }
                     continue
                 }
-                let segments = MessageSegment.split(stripped, sealed: sealed)
+                let cleaned = clean.shown(stripped, key: key, isAnswer: answers.contains(key), sealed: sealed)
+                if let cleaned, cleaned.text.isEmpty, cleaned.decisions.isEmpty { continue }
+                let segments = MessageSegment.split(cleaned?.text ?? stripped, sealed: sealed)
                 for (index, segment) in segments.enumerated() {
                     switch segment {
                     case .prose(let prose):
@@ -99,6 +102,7 @@ extension TranscriptRow {
                                     ? .tableDraft(TableDraft(table)) : .table(table)))
                     }
                 }
+                if let cleaned { rows += clean.rows(cleaned, key: key) }
             case .reasoning(let text):
                 let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !trimmed.isEmpty else { continue }

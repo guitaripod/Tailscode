@@ -24,6 +24,8 @@ extension TranscriptViewController {
         NotificationCenter.default.addObserver(
             self, selector: #selector(shortcutsReloaded), name: MainWindowController.shortcutsDidReload,
             object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(cleanChanged), name: CleanSetting.didChange, object: nil)
 
         pendingStack.spacing = MacTheme.Spacing.s
         pendingStack.translatesAutoresizingMaskIntoConstraints = false
@@ -209,6 +211,7 @@ extension TranscriptViewController {
     func buildRows(_ messages: [ChatMessage], state: ConversationState) -> [TranscriptRow] {
         rowBuilder.catalog = composer.catalog
         rowBuilder.chapters = state.chapters
+        rowBuilder.cleanChat = entry?.session.id
         settlePending(with: state, acting: false)
         return rowBuilder.rows(
             for: messages, turnOpen: pending.turnIsOpen(running: state.status == .running),
@@ -223,6 +226,19 @@ extension TranscriptViewController {
         let messages = MessageWindow.tail(of: state.messages, limit: tail)
         let built = buildRows(messages, state: state)
         showRows(state: state, rows: built)
+    }
+
+    /// Clean moved for one reply or for all of them. A model's version can land several times a
+    /// second across chats, so the rebuild waits for the run loop and is made once.
+    @objc private func cleanChanged() {
+        guard isViewLoaded, !cleanRebuildPending else { return }
+        cleanRebuildPending = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.cleanRebuildPending = false
+            self.rowBuilder.cleanMoved()
+            self.rebuildRows()
+        }
     }
 
     @objc private func activityStyleChanged() {
@@ -383,5 +399,30 @@ extension TranscriptViewController {
         guard let state = lastState else { return }
         pendingSignature = "\u{0}"
         renderPendingCards(state)
+    }
+}
+
+extension TranscriptViewController {
+    /// A pinch on the trackpad over the transcript reads this chat one stop shorter (in) or fuller
+    /// (out), once per gesture, as the same pinch does on iPhone and iPad.
+    override func magnify(with event: NSEvent) {
+        switch event.phase {
+        case .began:
+            cleanPinch = 0
+        case .changed:
+            cleanPinch += event.magnification
+        case .ended:
+            let steps = cleanPinch < -0.2 ? 1 : cleanPinch > 0.25 ? -1 : 0
+            cleanPinch = 0
+            guard steps != 0, let chat = entry?.session.id else { return }
+            guard let level = CleanChatLevels.nudge(chat, by: steps, surface: .regular) else {
+                NSSound.beep()
+                return
+            }
+            MacHaptics.shared.play(.step)
+            context.toast?("\(CleanSetting.current.name(of: level)) · \(level.caption)")
+        default:
+            break
+        }
     }
 }

@@ -1,4 +1,5 @@
 import AppKit
+import CodingAgentKit
 import TailscodeCore
 import TailscodeOnDevice
 
@@ -9,9 +10,11 @@ import TailscodeOnDevice
 @MainActor
 enum DeviceTeller {
     static func install() {
+        ReplyStyleSource.set { chat in CleanBrief.current(chat: chat, surface: .regular) ?? "" }
         let model = AppleGistModel(name: NeuralGistDeviceWords.appleIntelligence, place: NeuralGistDeviceWords.thisMac)
         model.setInFront(NSApp.occlusionState.contains(.visible))
         NeuralGistDesk.shared.useDevice(model)
+        CleanDesk.shared.useDevice(model)
         NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeOcclusionStateNotification, object: nil, queue: .main
         ) { _ in

@@ -13,6 +13,7 @@ extension PreferencesWindow {
         case servers
         case appearance
         case conversation
+        case clean
         case notifications
         case accounts
         case keyboard
@@ -25,6 +26,7 @@ extension PreferencesWindow {
             case .servers: return Localized.text("Servers")
             case .appearance: return Localized.text("Appearance")
             case .conversation: return Localized.text("Conversation")
+            case .clean: return CleanSetting.title
             case .notifications: return Localized.text("Notifications")
             case .accounts: return Localized.text("Accounts")
             case .keyboard: return Localized.text("Keyboard")
@@ -39,6 +41,7 @@ extension PreferencesWindow {
             case .servers: return "server.rack"
             case .appearance: return "paintbrush"
             case .conversation: return "text.bubble"
+            case .clean: return "text.line.last.and.arrowtriangle.forward"
             case .notifications: return "bell"
             case .accounts: return "person.crop.circle"
             case .keyboard: return "keyboard"
@@ -95,6 +98,7 @@ extension PreferencesWindow {
         case .servers: return serversPane()
         case .appearance: return appearancePane()
         case .conversation: return conversationPane()
+        case .clean: return cleanPane()
         case .notifications: return notificationsPane()
         case .accounts: return accountsPane()
         case .keyboard: return keyboardPane()
@@ -106,6 +110,12 @@ extension PreferencesWindow {
     /// The machines this app talks to, as the page Servers was a window of its own beside.
     private func serversPane() -> NSView {
         actions.serversPane() ?? NSView()
+    }
+
+    private func cleanPane() -> NSView {
+        let column = newColumn()
+        CleanPane.fill(column)
+        return scrolled(column)
     }
 
     private func yourModelPane() -> NSView {

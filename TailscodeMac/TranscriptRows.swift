@@ -121,6 +121,10 @@ struct TranscriptRow: Hashable {
         case failedTurn(FailedTurn)
         /// What the answer above it took, drawn only where the reader asked for it.
         case responseStats(ResponseStats)
+        /// The line under a reply Clean tidied: its stop, the words it saved, Show all.
+        case cleanBar(CleanBar)
+        /// The questions a tidied reply asks, as answers to press.
+        case cleanAsking(CleanAsking)
         /// Written, not sent: a prompt waiting behind the turn that is running.
         case queuedSend(QueueRow, position: Int, of: Int)
         /// The queue a Stop paused, with something in it: nothing goes until it is resumed.
@@ -241,6 +245,10 @@ struct TranscriptRow: Hashable {
             return "\(turn.title) \(turn.detail) \(turn.reason)"
         case .responseStats(let stats):
             return stats.spoken
+        case .cleanBar(let bar):
+            return bar.credit
+        case .cleanAsking(let asking):
+            return asking.decisions.map(\.question).joined(separator: " ")
         case .queuedSend(let row, _, _):
             return row.title
         case .queuePaused(let count):
