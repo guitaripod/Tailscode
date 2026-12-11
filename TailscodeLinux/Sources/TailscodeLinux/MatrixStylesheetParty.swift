@@ -6,7 +6,9 @@ extension MatrixStylesheet {
     /// The party: a field, the bar for what runs now, six cards and the rows under them, on a raised
     /// popover, and the panel a card opens. The house's hue reaches the ring, the glow and the
     /// in-use word through the same identity classes the pill's dot wears, so a model is one colour
-    /// wherever it is drawn.
+    /// wherever it is drawn. A hover lands on the frame the pointer arrives and only fades on the
+    /// way out: CSS takes a transition from the state being entered, so each `:hover` rule says
+    /// `transition: none`.
     func partyRules() -> String {
         let tinted = MatrixTheme.modelIdentityPairs(for: palette).map { pair in
             """
@@ -206,15 +208,19 @@ extension MatrixStylesheet {
             outline: none;
             transition: border-color 120ms ease-out, background-color 120ms ease-out;
         }
-        button.party-card:hover { border-color: alpha(\(text), 0.32); background-color: alpha(\(text), 0.07); }
+        button.party-card:hover {
+            border-color: alpha(\(text), 0.32);
+            background-color: alpha(\(text), 0.07);
+            transition: none;
+        }
         button.party-card:focus-visible { outline: 2px solid \(accent); outline-offset: 1px; }
         button.party-card-hollow {
             border: 1.5px dashed alpha(\(text), 0.26);
             background-color: transparent;
         }
-        button.party-card-hollow:hover { border-color: alpha(\(text), 0.55); }
+        button.party-card-hollow:hover { border-color: alpha(\(text), 0.55); transition: none; }
         button.party-card-asking { border-color: alpha(\(accent), 0.7); }
-        button.party-card-asking:hover { background-color: alpha(\(accent), 0.16); }
+        button.party-card-asking:hover { background-color: alpha(\(accent), 0.16); transition: none; }
         .party-plus {
             min-width: 26px;
             min-height: 26px;
@@ -254,7 +260,7 @@ extension MatrixStylesheet {
             opacity: 0;
             transition: opacity 90ms ease-out;
         }
-        .party-cell:hover button.party-more, button.party-more:hover { opacity: 1; }
+        .party-cell:hover button.party-more, button.party-more:hover { opacity: 1; transition: none; }
         .party-more-glyph { font-size: 13px; font-weight: 700; }
         .party-card-away { opacity: 0.5; }
         .party-card-lifted {
