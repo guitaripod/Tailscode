@@ -478,7 +478,11 @@ public struct ModelChooser: Sendable, Equatable {
             sections += yours
             let listed = covered.union(yours.flatMap(\.rows).compactMap { $0.candidate?.id })
                 .union(sections.first { $0.id == "·new" }?.rows.compactMap { $0.candidate?.id } ?? [])
-            sections += lookSection(in: mine, covered: listed)
+            let look = intelReading.look(on: machine, among: Set(mine.map(\.id)), covered: listed)
+            intelReading.looks = look.map { [machine: $0] } ?? [:]
+            sections += lookSection(look, in: mine)
+        } else {
+            intelReading.looks = [:]
         }
         let local = localSection(from: matches)
         hiding += local.filter(\.isCollapsed).reduce(0) { $0 + $1.count }
@@ -516,6 +520,7 @@ public struct ModelChooser: Sendable, Equatable {
         sections += literalSections()
         let keys = pinnedKeys
         let fresh = Set(arrivals.flatMap { profileID, raws in raws.map { profileID + "·" + $0 } })
+        markShown(sections, fresh: fresh)
         let catalog = sources.flatMap(\.models)
         self.sections = sections.map { section in
             ModelChooserSection(

@@ -37,12 +37,27 @@ public struct ModelLook: Sendable, Hashable {
 }
 
 /// Everything the world's facts change about one opening of the chooser, worked out once when it
-/// opens: which candidate matches which facts, the few rows that wear a pulse, and each machine's
-/// suggestion.
+/// opens: which candidate matches which facts and, per machine, every model worth a mark in the
+/// order it deserves one. Which of them wear the mark, and which one is suggested, is settled on
+/// every rebuild from the rows actually shown, so a door, a folded family or a search never hides
+/// all of them.
 struct ModelIntelReading: Sendable, Equatable {
+    /// One model worth a mark, with the words its suggestion would say.
+    struct Ranked: Sendable, Hashable {
+        let candidateID: String
+        let key: String
+        let pulse: ModelPulse
+        let reason: String
+    }
+
     /// Where a turned-down suggestion is remembered.
     var desk: ModelIntelDesk?
     var facts: [String: ModelIntel] = [:]
+    /// Per machine, every candidate worth a mark, best first, one per model.
+    var ranked: [String: [Ranked]] = [:]
+    var skipped: Set<String> = []
+    var resting = false
+    /// The marks the rows shown now wear, and the suggestion shown now, by machine.
     var pulses: [String: ModelPulse] = [:]
     var looks: [String: ModelLook] = [:]
     var weekEnding: Date?
@@ -53,9 +68,11 @@ struct ModelIntelReading: Sendable, Equatable {
     var lineNames: [String: String] = [:]
 
     static func == (lhs: ModelIntelReading, rhs: ModelIntelReading) -> Bool {
-        lhs.desk === rhs.desk && lhs.facts == rhs.facts && lhs.pulses == rhs.pulses && lhs.looks == rhs.looks
-            && lhs.weekEnding == rhs.weekEnding && lhs.ranksAreCurrent == rhs.ranksAreCurrent
-            && lhs.lines == rhs.lines && lhs.lineNames == rhs.lineNames
+        lhs.desk === rhs.desk && lhs.facts == rhs.facts && lhs.ranked == rhs.ranked
+            && lhs.skipped == rhs.skipped && lhs.resting == rhs.resting && lhs.pulses == rhs.pulses
+            && lhs.looks == rhs.looks && lhs.weekEnding == rhs.weekEnding
+            && lhs.ranksAreCurrent == rhs.ranksAreCurrent && lhs.lines == rhs.lines
+            && lhs.lineNames == rhs.lineNames
     }
 
     static let pulseLimit = 3
@@ -68,10 +85,10 @@ struct ModelIntelReading: Sendable, Equatable {
         now: Date
     ) -> ModelIntelReading {
         guard let book else { return ModelIntelReading() }
-        let skipped = desk.skipped()
-        let resting = desk.isResting()
         var reading = ModelIntelReading()
         reading.desk = desk
+        reading.skipped = desk.skipped()
+        reading.resting = desk.isResting()
         reading.weekEnding = book.weekEnding
         reading.ranksAreCurrent = book.ranksAreCurrent(now: now)
         for candidate in candidates {
@@ -84,7 +101,7 @@ struct ModelIntelReading: Sendable, Equatable {
                 }
             }
         }
-        var scored: [String: [(ModelCandidate, ModelPulse, Double, String?)]] = [:]
+        var scored: [String: [(ModelCandidate, Ranked, Double)]] = [:]
         for candidate in candidates where !isUsed(candidate, used: used) {
             guard let intel = reading.facts[candidate.id], !isRetiring(intel, now: now),
                 let pulse = pulse(for: intel, reading: reading, now: now)
@@ -100,25 +117,37 @@ struct ModelIntelReading: Sendable, Equatable {
             case .fresh(let days): score += 60 - Double(days) * 2
             }
             if mine != nil { score += 1000 }
-            scored[candidate.profileID, default: []].append((candidate, pulse, score, mine))
+            let entry = Ranked(
+                candidateID: candidate.id, key: intel.key, pulse: pulse,
+                reason: reason(pulse: pulse, intel: intel, newerThan: mine))
+            scored[candidate.profileID, default: []].append((candidate, entry, score))
         }
         for (profileID, entries) in scored {
             var seen = Set<String>()
-            let ranked = entries.sorted { lhs, rhs in
+            reading.ranked[profileID] = entries.sorted { lhs, rhs in
                 lhs.2 != rhs.2 ? lhs.2 > rhs.2 : lhs.0.name < rhs.0.name
-            }.filter { seen.insert(ModelChooser.fleetKey($0.0)).inserted }
-            for entry in ranked.prefix(pulseLimit) { reading.pulses[entry.0.id] = entry.1 }
-            guard !resting,
-                let pick = ranked.prefix(pulseLimit).first(where: {
-                    reading.facts[$0.0.id].map { !skipped.contains($0.key) } ?? false
-                }),
-                let intel = reading.facts[pick.0.id]
-            else { continue }
-            reading.looks[profileID] = ModelLook(
-                candidateID: pick.0.id, key: intel.key,
-                reason: reason(pulse: pick.1, intel: intel, newerThan: pick.3))
+            }.filter { seen.insert(ModelChooser.fleetKey($0.0)).inserted }.map(\.1)
         }
         return reading
+    }
+
+    /// The model a machine's list suggests among the candidates it holds: the best one not turned
+    /// down and not already listed above, while suggestions are not resting.
+    func look(on machine: String, among held: Set<String>, covered: Set<String>) -> ModelLook? {
+        guard !resting else { return nil }
+        return ranked[machine]?.first {
+            held.contains($0.candidateID) && !covered.contains($0.candidateID) && !skipped.contains($0.key)
+        }.map { ModelLook(candidateID: $0.candidateID, key: $0.key, reason: $0.reason) }
+    }
+
+    /// The marks the rows shown wear: the best few among them, whatever is folded or filtered away.
+    func marks(on machine: String, shown: Set<String>) -> [String: ModelPulse] {
+        var marks: [String: ModelPulse] = [:]
+        for entry in ranked[machine] ?? [] where shown.contains(entry.candidateID) {
+            marks[entry.candidateID] = entry.pulse
+            if marks.count == Self.pulseLimit { break }
+        }
+        return marks
     }
 
     static func intel(of candidate: ModelCandidate, in book: ModelIntelBook) -> ModelIntel? {
@@ -205,10 +234,8 @@ extension ModelChooser {
 
     /// The suggestion on the shown machine, as a section of one row under Yours. Folding it turns
     /// the suggestion down: that model is never suggested again here, and nothing is for a week.
-    func lookSection(in mine: [ModelCandidate], covered: Set<String>) -> [ModelChooserSection] {
-        guard door == nil, let look = intelReading.looks[machine], !covered.contains(look.candidateID),
-            let candidate = mine.first(where: { $0.id == look.candidateID })
-        else { return [] }
+    func lookSection(_ look: ModelLook?, in mine: [ModelCandidate]) -> [ModelChooserSection] {
+        guard let look, let candidate = mine.first(where: { $0.id == look.candidateID }) else { return [] }
         let rows = self.rows(for: candidate, section: Self.lookID, highlight: []).prefix(1).map { row in
             ModelChooserRow(
                 kind: row.kind, profileID: row.profileID, serverName: row.serverName,
@@ -233,11 +260,26 @@ extension ModelChooser {
         return intelReading.pulses[candidate.id]
     }
 
+    /// Settles which shown rows wear a mark, before the rows are dressed.
+    mutating func markShown(_ sections: [ModelChooserSection], fresh: Set<String>) {
+        let shown = Set(
+            sections.filter { $0.id != Self.lookID }.flatMap(\.rows)
+                .filter { row in
+                    !row.isNested && !(row.selection.map { fresh.contains(row.profileID + "·" + $0.rawValue) } ?? false)
+                }
+                .compactMap { row -> String? in
+                    if case .candidate(let candidate) = row.kind { return candidate.id }
+                    return nil
+                })
+        intelReading.pulses = intelReading.marks(on: machine, shown: shown)
+    }
+
     /// The suggestion was folded away: remember it, and rebuild without it.
     mutating func skipLook() {
         guard let look = intelReading.looks[machine] else { return }
         intelReading.desk?.skip(look.key)
-        intelReading.looks = [:]
+        intelReading.skipped.insert(look.key)
+        intelReading.resting = true
         rebuild()
     }
 

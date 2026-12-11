@@ -216,7 +216,7 @@ struct ModelIntelTests {
         #expect(!again.intelReading.pulses.isEmpty)
     }
 
-    @Test("Nothing changes without a book, under a search, or behind a door")
+    @Test("Nothing changes without a book, no suggestion under a search, and a door shows only what it holds")
     func quietWithoutBook() {
         let models = [
             ModelInfo(id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro", providerID: "moonshot"),
@@ -234,6 +234,39 @@ struct ModelIntelTests {
         searched.search("")
         searched.setDoor("zhipu")
         #expect(!searched.sections.contains { $0.id == ModelChooser.lookID })
+        searched.setDoor("moonshot")
+        #expect(searched.sections.first { $0.id == ModelChooser.lookID }?.rows.first?.title == "Kimi K3.1 Pro")
+    }
+
+    @Test("Marks go to the rows a person can see: a folded family or a door never hides them all")
+    func marksFollowTheShownRows() {
+        let models = [
+            ModelInfo(id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro", providerID: "moonshot"),
+            ModelInfo(id: "ergo-1.0", name: "Ergo", providerID: "amazon"),
+            ModelInfo(id: "glm-5.4", name: "GLM 5.4", providerID: "zhipu"),
+            ModelInfo(id: "minimax-m4", name: "MiniMax M4", providerID: "minimax"),
+            ModelInfo(id: "step-5", name: "Step 5", providerID: "zhipu"),
+        ]
+        let week = book([
+            intel("moonshotai/kimi-k3.1-pro", change: 0.65, rank: 7),
+            intel("amazon/ergo-1.0", change: 3.5, rank: 11),
+            intel("z-ai/glm-5.4", change: 5.55, rank: 21),
+            intel("minimax/minimax-m4", change: 1.0, rank: 30),
+            intel("stepfun/step-5", change: 0.5, rank: 40),
+        ])
+        var chooser = chooser(models, book: week, desk: ModelIntelDesk(folder: nil))
+        let marked = { (c: ModelChooser) in
+            Set(c.rows.filter { $0.pulse != nil && $0.sectionID != ModelChooser.lookID }.map(\.title))
+        }
+        #expect(marked(chooser) == ["GLM 5.4", "Ergo", "MiniMax M4"])
+        let glmFamily = chooser.rows.first { $0.title == "GLM 5.4" && $0.sectionID != ModelChooser.lookID }!.sectionID
+        _ = chooser.setCollapsed(true, section: glmFamily)
+        #expect(marked(chooser).count == 3)
+        #expect(!marked(chooser).contains("GLM 5.4"))
+        _ = chooser.setCollapsed(false, section: glmFamily)
+        chooser.setDoor("zhipu")
+        #expect(marked(chooser) == ["GLM 5.4", "Step 5"])
+        #expect(chooser.sections.first { $0.id == ModelChooser.lookID }?.rows.first?.title == "GLM 5.4")
     }
 
     @Test("A peek compares with the model used on the same line, else with the one running")
@@ -328,8 +361,9 @@ struct ModelIntelTests {
         let started = Date()
         let chooser = chooser(models, book: week)
         let elapsed = Date().timeIntervalSince(started)
-        #expect(chooser.intelReading.pulses.count == 3)
-        #expect(chooser.rows.filter { $0.pulse != nil }.count <= 3)
+        #expect(chooser.intelReading.pulses.count <= 3)
+        #expect(chooser.rows.filter { $0.pulse != nil }.count == chooser.intelReading.pulses.count)
+        #expect(chooser.sections.contains { $0.id == ModelChooser.lookID })
         #expect(elapsed < 1.0)
     }
 
