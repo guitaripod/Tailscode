@@ -24,13 +24,22 @@ final class ModelChooserSheet: NSObject {
 
     private static var active: [ModelChooserSheet] = []
 
-    private let sheet: NSWindow
+    private let room = ChooserRoom()
+    /// The window the chooser stands in when it cannot rise in its host's own sheet: over a panel,
+    /// over another sheet, or on a window too small to give it room.
+    private var sheetWindow: NSWindow?
+    /// The in-window sheet the Studio rises in, holding the chooser on a host wide enough for it.
+    private var presenter: SheetPresenter?
+    private var rail: ModelWeekRailView?
+    private var weekButton: NSButton?
+    private var narrowLayout: [NSLayoutConstraint] = []
+    private var railLayout: [NSLayoutConstraint] = []
     private var chooser: ModelChooser
     private let context: ChooserContext
     private let onPick: @MainActor (ModelPick) -> Void
     private var quotas: [UsageQuota]
     private let summary = FittedWrapLabel()
-    private let field = NSSearchField()
+    private let field = ChooserSearchField()
     private let table = ModelChooserTable()
     private let scroll = NSScrollView()
     private let empty = FittedWrapLabel()
@@ -95,25 +104,43 @@ final class ModelChooserSheet: NSObject {
         let controller = ModelChooserSheet(
             sources: sources, selected: selected, quotas: quotas, context: context, aim: aim,
             contextTokens: contextTokens,
-            onAddToParty: onAddToParty, masters: masters, onMaster: onMaster, onPick: onPick)
+            onAddToParty: onAddToParty, masters: masters, onMaster: onMaster, inSheet: risesInSheet(on: host),
+            onPick: onPick)
         active.append(controller)
         ModelIntelDesk.shared.refreshIfStale()
-        host.beginSheet(controller.sheet) { _ in
-            controller.teardown()
-            active.removeAll { $0 === controller }
-            controller.onEnded?()
-            if let master = controller.pickedMaster { controller.onMaster?(master) }
+        if let presenter = controller.presenter {
+            presenter.onClosed = { [weak controller] in controller?.ended() }
+            presenter.show(in: host, ready: { _ = host.makeFirstResponder(controller.field) })
+        } else if let window = controller.sheetWindow {
+            host.beginSheet(window) { _ in controller.ended() }
+            window.makeFirstResponder(controller.field)
         }
-        controller.sheet.makeFirstResponder(controller.field)
         controller.revealCursor()
         return controller
+    }
+
+    /// The chooser rises in the window's own sheet, as the Studio does, when that window is a
+    /// plain one with nothing standing on it and room for the list, its pane and the week; a panel,
+    /// a sheet or a small window keeps it in a sheet window of its own.
+    private static func risesInSheet(on host: NSWindow) -> Bool {
+        guard host.sheetParent == nil, host.attachedSheet == nil, !(host is NSPanel),
+            SheetStack.shared.presenters.isEmpty, let content = host.contentView
+        else { return false }
+        return content.bounds.width >= smallest.width + 48 && content.bounds.height >= smallest.height + 96
+    }
+
+    private func ended() {
+        teardown()
+        Self.active.removeAll { $0 === self }
+        onEnded?()
+        if let master = pickedMaster { onMaster?(master) }
     }
 
     private init(
         sources: [ModelSource], selected: ModelSelection?, quotas: [UsageQuota],
         context: ChooserContext, aim: ChooserAim?, contextTokens: Int?,
         onAddToParty: (@MainActor (ModelPick) -> String?)?,
-        masters: [MasterRow], onMaster: (@MainActor (MasterRow) -> Void)?,
+        masters: [MasterRow], onMaster: (@MainActor (MasterRow) -> Void)?, inSheet: Bool,
         onPick: @escaping @MainActor (ModelPick) -> Void
     ) {
         self.quotas = quotas
@@ -124,15 +151,18 @@ final class ModelChooserSheet: NSObject {
         self.onMaster = onMaster
         chooser = ModelChooser(sources: sources, selected: selected, quotas: quotas, aim: aim)
         self.onPick = onPick
-        sheet = NSWindow(
-            contentRect: NSRect(origin: .zero, size: Self.rememberedSize),
-            styleMask: [.titled, .fullSizeContentView, .resizable], backing: .buffered,
-            defer: false)
-        sheet.contentMinSize = Self.smallest
+        if !inSheet {
+            let window = NSWindow(
+                contentRect: NSRect(origin: .zero, size: Self.rememberedSize),
+                styleMask: [.titled, .fullSizeContentView, .resizable], backing: .buffered,
+                defer: false)
+            window.contentMinSize = Self.smallest
+            sheetWindow = window
+        }
         super.init()
 
-        let content = NSView()
-        sheet.contentView = content
+        let content = room
+        sheetWindow?.contentView = content
 
         summary.font = MacTheme.Ramp.font(.toolOutput)
         summary.textColor = MacTheme.Color.secondaryLabel
@@ -167,6 +197,7 @@ final class ModelChooserSheet: NSObject {
             week.setContentHuggingPriority(.required, for: .horizontal)
             week.setContentCompressionResistancePriority(.required, for: .horizontal)
             bandViews.append(week)
+            weekButton = week
         }
         bandViews.append(fold)
         let band = NSStackView(views: bandViews)
@@ -176,7 +207,10 @@ final class ModelChooserSheet: NSObject {
 
         let masterStrip = MasterChooserStrip(rows: self.masters) { [weak self] row in self?.chooseMaster(row) }
         masterStrip.isHidden = self.masters.isEmpty
-        let top = NSStackView(views: [masterStrip, field, machineStrip, doorStrip, consequence, band])
+        let top = NSStackView(
+            views: inSheet
+                ? [masterStrip, machineStrip, doorStrip, consequence, band]
+                : [masterStrip, field, machineStrip, doorStrip, consequence, band])
         top.orientation = .vertical
         top.alignment = .leading
         top.spacing = MacTheme.Spacing.s
@@ -227,8 +261,6 @@ final class ModelChooserSheet: NSObject {
         NSLayoutConstraint.activate([
             top.topAnchor.constraint(equalTo: content.topAnchor, constant: inset),
             top.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: inset),
-            top.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -inset),
-            field.widthAnchor.constraint(equalTo: top.widthAnchor),
             masterStrip.widthAnchor.constraint(equalTo: top.widthAnchor),
             band.widthAnchor.constraint(equalTo: top.widthAnchor),
             consequence.widthAnchor.constraint(equalTo: top.widthAnchor),
@@ -252,9 +284,111 @@ final class ModelChooserSheet: NSObject {
             hint.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -inset),
         ])
 
+        if !inSheet { field.widthAnchor.constraint(equalTo: top.widthAnchor).isActive = true }
+        narrowLayout = [top.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -inset)]
+        NSLayoutConstraint.activate(narrowLayout)
+        if chooser.knowsTheWeek { makeRail(beside: top, inset: inset) }
+        if inSheet { makeSheet() }
+
         rebuildMachines()
         rebuild()
         installMonitor()
+    }
+
+    /// The week's own column, laid in beside the pane and shown once the room is wide enough.
+    private func makeRail(beside top: NSView, inset: CGFloat) {
+        let chooser = chooser
+        let asks = ModelWeekRailView.Asks(
+            take: { [weak self] in self?.takeSuggestion() },
+            skip: { [weak self] in self?.skipSuggestion() },
+            inspect: { [weak self] in self?.inspectSuggestion() },
+            takeWord: { [weak self] row in self?.takeWord(for: row) ?? "" })
+        let made = ModelWeekRailView(read: { chooser.intelBoard(order: $0) }, asks: asks) { [weak self] route in
+            self?.reach(route)
+        }
+        made.isHidden = true
+        room.addSubview(made)
+        railLayout = [
+            top.trailingAnchor.constraint(equalTo: made.leadingAnchor, constant: -Self.railGap),
+            made.trailingAnchor.constraint(equalTo: room.trailingAnchor, constant: -inset),
+            made.topAnchor.constraint(equalTo: room.topAnchor, constant: inset),
+            made.bottomAnchor.constraint(equalTo: room.bottomAnchor, constant: -inset),
+        ]
+        rail = made
+        room.onWidth = { [weak self] width in self?.fitRail(width: width) }
+    }
+
+    /// The host the Studio uses: a toolbar with the search centred and Done, over the room.
+    private func makeSheet() {
+        let toolbar = SheetToolbarView()
+        let title = NSTextField(
+            labelWithAttributedString: NSAttributedString(
+                string: Localized.text("Model"),
+                attributes: [
+                    .font: NSFont.systemFont(ofSize: 13 * MacTheme.UIScale.factor, weight: .semibold),
+                    .foregroundColor: MacTheme.Color.secondaryLabel,
+                ]))
+        title.sizeToFit()
+        toolbar.leading = [title]
+        field.preferredWidth = Self.searchWidth
+        toolbar.title = field
+        let done = RowKit.ActionButton(title: Localized.text("Done")) { [weak self] in self?.dismiss() }
+        toolbar.trailing = [done]
+        let view = SheetView(
+            content: room, toolbar: toolbar, dialogName: Localized.text("Model"), closeLabel: Localized.text("Close"))
+        presenter = SheetPresenter(sheet: view)
+    }
+
+    private static var searchWidth: CGFloat { 460 * MacTheme.UIScale.factor }
+    private static let railGap: CGFloat = 16
+    /// The narrowest room that holds the list whole, the pane and the week's column beside them.
+    private static var railFrom: CGFloat {
+        480 * MacTheme.UIScale.factor + ModelInspectorPane.width + ModelWeekRailView.width + 2 * MacTheme.Spacing.l
+            + 2 * railGap
+    }
+
+    /// The week takes a column of its own once the room has space for one, and gives it back when
+    /// it narrows: Worth a look leaves the list for the column's card, and the pane's and the
+    /// band's ways onto the week step aside while the board stands open beside them.
+    private func fitRail(width: CGFloat) {
+        guard let rail else { return }
+        let wants = width >= Self.railFrom
+        guard wants == rail.isHidden else { return }
+        rail.isHidden = !wants
+        if wants {
+            NSLayoutConstraint.deactivate(narrowLayout)
+            NSLayoutConstraint.activate(railLayout)
+            weekPopover?.close()
+            weekPopover = nil
+            shownWeek = nil
+        } else {
+            NSLayoutConstraint.deactivate(railLayout)
+            NSLayoutConstraint.activate(narrowLayout)
+        }
+        weekButton?.isHidden = wants
+        inspector.onWeek = wants ? nil : { [weak self] anchor in self?.openWeek(from: anchor) }
+        inspector.invalidate()
+        chooser.setLookInRail(wants)
+        rebuildKeepingScroll()
+    }
+
+    private func syncRail() {
+        guard let rail, !rail.isHidden else { return }
+        let row = chooser.suggestion
+        rail.sync(suggestion: row, card: chooser.intelCard(for: row))
+    }
+
+    /// The suggestion, taken as a pick from the list would take it.
+    private func takeSuggestion() {
+        guard let row = chooser.suggestion else { return }
+        pick(row)
+    }
+
+    /// The suggested model, found in the list with the cursor on it, so the pane reads it.
+    private func inspectSuggestion() {
+        guard chooser.focusSuggestion() else { return }
+        rebuild()
+        revealCursor()
     }
 
     private func teardown() {
@@ -265,9 +399,10 @@ final class ModelChooserSheet: NSObject {
         shownWeek = nil
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
-        if let size = sheet.contentView?.frame.size {
+        if let size = sheetWindow?.contentView?.frame.size {
             UserDefaults.standard.set(NSStringFromSize(size), forKey: Self.sizeKey)
         }
+        presenter?.teardown()
     }
 
     private static let sizeKey = "tailscode.mac.modelChooser.size"
@@ -297,8 +432,19 @@ final class ModelChooserSheet: NSObject {
 
     /// Closes the sheet without a pick.
     func dismiss() {
-        sheet.sheetParent?.endSheet(sheet)
+        if let presenter {
+            presenter.dismiss()
+        } else if let sheetWindow {
+            sheetWindow.sheetParent?.endSheet(sheetWindow)
+        }
     }
+
+    /// Whether the chooser stands in its host's own sheet, as the Studio does, for a harness.
+    var risesInSheet: Bool { presenter != nil }
+    /// The week's column, for a harness: shown only on a room wide enough for it.
+    var shownRail: ModelWeekRailView? { rail.flatMap { $0.isHidden ? nil : $0 } }
+    var shownWeekButton: Bool { weekButton.map { !$0.isHidden && $0.window != nil } ?? false }
+    var suggestedRow: ModelChooserRow? { chooser.suggestion }
 
     /// A master pressed above the models: the sheet goes, and the master is handed over once it
     /// has, so the task sheet that follows has a window to stand on.
@@ -336,7 +482,15 @@ final class ModelChooserSheet: NSObject {
     /// because a star is a decision made from the keyboard while the hand is already there.
     private func installMonitor() {
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, event.window === self.sheet else { return event }
+            guard let self, let window = self.sheetWindow ?? self.presenter?.sheet.host,
+                event.window === window, self.presenter?.ownsKeys ?? true
+            else { return event }
+            if self.presenter != nil, event.keyCode == 53,
+                event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty
+            {
+                self.dismiss()
+                return nil
+            }
             if event.modifierFlags.contains(.command),
                 event.charactersIgnoringModifiers?.lowercased() == "s"
             {
@@ -571,6 +725,7 @@ final class ModelChooserSheet: NSObject {
         table.reloadData()
         syncSelection()
         syncInspector()
+        syncRail()
     }
 
     private var hintWords: String {
@@ -626,7 +781,7 @@ final class ModelChooserSheet: NSObject {
     private func pick(_ row: ModelChooserRow) {
         let handler = onPick
         let taken = levelled(row)
-        sheet.sheetParent?.endSheet(sheet)
+        dismiss()
         handler(taken)
     }
 
@@ -694,18 +849,26 @@ final class ModelChooserSheet: NSObject {
             if running {
                 take = setsLevel ? Localized.text("Set the level") : Localized.text("In use")
             } else {
-                take =
-                    chooser.focused?.pick.isElsewhere == true
-                    ? Localized.text("Continue there") : Localized.text("Switch to it")
+                take = chooser.focused.map(takeWord(for:)) ?? Localized.text("Switch to it")
             }
-        case .composer: take = Localized.text("Use it")
-        case .serverDefault: take = Localized.text("Make it the default")
-        case .branch: take = Localized.text("Ask it instead")
-        case .party: take = Localized.text("Put it in the slot")
+        default:
+            take = chooser.focused.map(takeWord(for:)) ?? Localized.text("Use it")
         }
         return ModelInspectorPane.Verbs(
             take: take, canTake: !running || setsLevel,
             party: onAddToParty == nil ? nil : Localized.text("Add to party"))
+    }
+
+    /// What taking a row does here, said as the press that does it.
+    private func takeWord(for row: ModelChooserRow) -> String {
+        switch context {
+        case .chat:
+            return row.pick.isElsewhere ? Localized.text("Continue there") : Localized.text("Switch to it")
+        case .composer: return Localized.text("Use it")
+        case .serverDefault: return Localized.text("Make it the default")
+        case .branch: return Localized.text("Ask it instead")
+        case .party: return Localized.text("Put it in the slot")
+        }
     }
 
     /// The level every pick now runs at, as near as each model can take it. Told to the chooser
@@ -761,7 +924,7 @@ final class ModelChooserSheet: NSObject {
 
     /// The pane beside the list and what it reads, for a harness.
     var inspectorPane: ModelInspectorPane { inspector }
-    var contentForPicture: NSView? { sheet.contentView }
+    var contentForPicture: NSView? { room }
 
     /// One key of the sheet's own, pressed for a harness: the level a step warmer or cooler, or
     /// the next server that runs the model in focus.
@@ -822,9 +985,9 @@ final class ModelChooserSheet: NSObject {
 
     /// The suggestion turned down from its menu: the same as folding its heading.
     @objc private func skipSuggestion() {
-        guard chooser.setCollapsed(true, section: ModelChooser.lookID) else { return }
+        guard chooser.suggestion != nil else { return }
+        chooser.skipSuggestion()
         rebuildKeepingScroll()
-        syncInspector()
     }
 
     @objc private func pressWeek(_ sender: NSButton) {
@@ -863,7 +1026,7 @@ final class ModelChooserSheet: NSObject {
         weekPopover = nil
         shownWeek = nil
         reveal(route)
-        sheet.makeFirstResponder(field)
+        field.window?.makeFirstResponder(field)
     }
 
     /// The week's board, opened for a harness from the inspector, and a press on one of its rows.
@@ -980,7 +1143,7 @@ extension ModelChooserSheet: NSSearchFieldDelegate {
             pick(focused)
             return true
         case #selector(NSResponder.cancelOperation(_:)):
-            sheet.sheetParent?.endSheet(sheet)
+            dismiss()
             return true
         default:
             return false
@@ -1021,5 +1184,32 @@ private final class ModelChooserTable: NSTableView {
     override func menu(for event: NSEvent) -> NSMenu? {
         let row = row(at: convert(event.locationInWindow, from: nil))
         return menuForRow?(row) ?? super.menu(for: event)
+    }
+}
+
+/// The room the chooser lays out in, telling its owner each new width so the week's column can
+/// come and go with the space.
+@MainActor
+final class ChooserRoom: NSView {
+    var onWidth: ((CGFloat) -> Void)?
+
+    override func setFrameSize(_ newSize: NSSize) {
+        let changed = newSize.width != frame.width
+        super.setFrameSize(newSize)
+        if changed { onWidth?(newSize.width) }
+    }
+}
+
+/// The chooser's search, which keeps a width of its own when a toolbar lays it out by its size.
+@MainActor
+final class ChooserSearchField: NSSearchField {
+    var preferredWidth: CGFloat? {
+        didSet { invalidateIntrinsicContentSize() }
+    }
+
+    override var intrinsicContentSize: NSSize {
+        let natural = super.intrinsicContentSize
+        guard let preferredWidth else { return natural }
+        return NSSize(width: preferredWidth, height: natural.height)
     }
 }

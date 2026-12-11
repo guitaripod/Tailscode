@@ -105,7 +105,7 @@ final class ModelIntelCardView: NSView {
         return label
     }
 
-    private static func line(_ line: ModelIntelCard.Line, width: CGFloat) -> NSView {
+    static func line(_ line: ModelIntelCard.Line, width: CGFloat) -> NSView {
         let name = NSTextField(labelWithString: line.label)
         name.font = MacTheme.Ramp.font(.rowNote)
         name.textColor = MacTheme.Color.tertiaryLabel
@@ -197,13 +197,22 @@ final class ModelIntelBoardController: NSViewController {
     private let scroll = NSScrollView()
     private var heightLimit: NSLayoutConstraint?
     private(set) var board: ModelIntelBoard
+    let width: CGFloat
+    /// Whether the board fills the column it stands in, as the sheet's rail holds it, rather than
+    /// sizing itself to its rows for a popover; a column says where the figures come from itself.
+    private let fills: Bool
 
     static var width: CGFloat { 380 * MacTheme.UIScale.factor }
     private static var tallest: CGFloat { 460 * MacTheme.UIScale.factor }
 
-    init(read: @escaping (ModelIntelBoard.Order) -> ModelIntelBoard, onReach: @escaping (ModelRoute) -> Void) {
+    init(
+        read: @escaping (ModelIntelBoard.Order) -> ModelIntelBoard, width: CGFloat = ModelIntelBoardController.width,
+        fills: Bool = false, onReach: @escaping (ModelRoute) -> Void
+    ) {
         self.read = read
         self.onReach = onReach
+        self.width = width
+        self.fills = fills
         board = read(.rising)
         super.init(nibName: nil, bundle: nil)
     }
@@ -231,17 +240,19 @@ final class ModelIntelBoardController: NSViewController {
         scroll.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(picker)
         root.addSubview(scroll)
-        let height = scroll.heightAnchor.constraint(equalToConstant: 200)
-        heightLimit = height
+        if !fills {
+            let height = scroll.heightAnchor.constraint(equalToConstant: 200)
+            heightLimit = height
+            height.isActive = true
+        }
         NSLayoutConstraint.activate([
-            root.widthAnchor.constraint(equalToConstant: Self.width),
-            picker.topAnchor.constraint(equalTo: root.topAnchor, constant: 12),
+            root.widthAnchor.constraint(equalToConstant: width),
+            picker.topAnchor.constraint(equalTo: root.topAnchor, constant: fills ? 0 : 12),
             picker.centerXAnchor.constraint(equalTo: root.centerXAnchor),
             scroll.topAnchor.constraint(equalTo: picker.bottomAnchor, constant: 8),
             scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-            height,
             document.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
             document.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
             document.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor),
@@ -265,7 +276,7 @@ final class ModelIntelBoardController: NSViewController {
         show(ModelIntelBoard.Order.allCases[max(0, picker.selectedSegment)])
     }
 
-    private var inner: CGFloat { Self.width - 20 }
+    private var inner: CGFloat { width - 20 }
 
     private func fill() {
         list.arrangedSubviews.forEach { $0.removeFromSuperview() }
@@ -284,10 +295,13 @@ final class ModelIntelBoardController: NSViewController {
                 append(row, top: 1)
             }
         }
-        append(
-            ModelIntelCardView.wrapped(
-                board.caption, font: MacTheme.Ramp.font(.gaugeCaption), colour: MacTheme.Color.tertiaryLabel,
-                width: inner), top: groups.isEmpty ? 24 : 12)
+        if !fills || groups.isEmpty {
+            append(
+                ModelIntelCardView.wrapped(
+                    board.caption, font: MacTheme.Ramp.font(.gaugeCaption), colour: MacTheme.Color.tertiaryLabel,
+                    width: inner), top: groups.isEmpty ? 24 : 12)
+        }
+        guard !fills else { return }
         list.layoutSubtreeIfNeeded()
         heightLimit?.constant = min(Self.tallest, max(80, list.fittingSize.height))
     }
@@ -320,7 +334,9 @@ private final class ModelIntelBoardRow: NSView {
         figure.alignment = .right
         figure.setContentCompressionResistancePriority(.required, for: .horizontal)
         figure.setContentHuggingPriority(.required, for: .horizontal)
-        let room = width - 16 - 8 - figure.fittingSize.width
+        let markSide = 16 * MacTheme.UIScale.factor
+        let mark = BrandMarkImage.slot(entry.mark, side: markSide)
+        let room = width - 16 - 8 - figure.fittingSize.width - markSide - 8
         let title = ModelIntelCardView.wrapped(
             entry.title, font: .systemFont(ofSize: 12.5 * MacTheme.UIScale.factor, weight: .semibold),
             colour: entry.relation == .elsewhere ? MacTheme.Color.secondaryLabel : MacTheme.Color.label,
@@ -333,10 +349,11 @@ private final class ModelIntelBoardRow: NSView {
         words.orientation = .vertical
         words.alignment = .leading
         words.spacing = 1
-        let line = NSStackView(views: [words, figure])
+        let line = NSStackView(views: [mark, words, figure])
         line.orientation = .horizontal
         line.alignment = .top
         line.spacing = 8
+        line.setCustomSpacing(8, after: mark)
         line.translatesAutoresizingMaskIntoConstraints = false
         addSubview(line)
         NSLayoutConstraint.activate([

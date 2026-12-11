@@ -32,6 +32,7 @@ final class InspectorChoiceRow: NSView {
         words.orientation = .vertical
         words.alignment = .leading
         words.spacing = 1
+        words.setContentHuggingPriority(.defaultLow, for: .horizontal)
         var parts: [NSView] = [radio, words]
         if let mark {
             let tag = NSTextField(labelWithString: mark)
@@ -44,6 +45,7 @@ final class InspectorChoiceRow: NSView {
         let line = NSStackView(views: parts)
         line.orientation = .horizontal
         line.alignment = .top
+        line.distribution = .fill
         line.spacing = 8
         line.translatesAutoresizingMaskIntoConstraints = false
         addSubview(line)
@@ -225,6 +227,10 @@ final class ModelInspectorPane: NSView {
     /// Draws a model, or `empty` where the row in focus has no catalog entry to read. A reading
     /// that says what the pane already shows redraws nothing, so a cursor that moves over the
     /// same model, or a list that rebuilt around it, does not flicker the pane.
+    /// Forgets what the pane last drew, so the next `show` draws it again: a change of what the
+    /// pane offers around the same reading, such as the week's way, is not in the reading itself.
+    func invalidate() { isFilled = false }
+
     func show(_ inspector: ModelInspector?, verbs: Verbs, empty: String) {
         guard !isFilled || inspector != shown || verbs != shownVerbs || empty != shownEmpty else {
             return
