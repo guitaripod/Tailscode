@@ -249,6 +249,9 @@ extension SelfTest {
         pump(0.5)
         let narrow = ClockAudit.run(on: sheet.root)
         try expect(narrow.cut == 0, "none at 800x600 either: \(narrow.line)")
+        MeridianSheet.close()
+        pump(0.3)
+        try expect(MeridianSheet.current == nil, "the sheet closes, since no glance opens over it")
         chip.showGlance()
         pump(0.4)
         if let glance = chip.glanceRoot {

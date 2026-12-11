@@ -41,14 +41,17 @@ extension SelfTest {
     }
 
     /// A model or level handed back to the server removes its key, and the file has to lose it
-    /// too, or the next launch reads the old pick back and a new chat starts on it again.
+    /// too, or the next launch reads the old pick back and a new chat starts on it again. The time
+    /// of the pick is kept on purpose: handing back is a pick too, and a later turn from another
+    /// device has to outrank it (`ModelFollow`).
     private static func checkHandedBackPickLeavesTheFile() throws {
         let server = "selftest-\(UUID().uuidString)"
+        let picks = ["tailscode.selectedModel.", "tailscode.effort."]
         func filed() -> Set<String> {
             guard let data = try? Data(contentsOf: SettingsFile.url),
                 let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
             else { return [] }
-            return Set(object.keys.filter { $0.hasSuffix(server) })
+            return Set(object.keys.filter { key in picks.contains { key == $0 + server } })
         }
         ModelPreferenceStore.setGlobalModel(
             ModelSelection(providerID: "anthropic", modelID: "opus"), forContextID: server)

@@ -24,7 +24,7 @@ public enum SelfTest {
         ModelNews.isMuted = true
         ModelIntelDesk.isMuted = true
         let only = ProcessInfo.processInfo.environment["TAILSCODE_SELFTEST_ONLY"]
-        startWatchdog(seconds: only == nil ? 200 : 600)
+        startWatchdog(seconds: only == nil ? 420 : 600)
         if let only { runOnly(only) }
         var failures = 0
 

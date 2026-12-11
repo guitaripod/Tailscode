@@ -377,6 +377,7 @@ extension SelfTest {
             onAsk: { _, _, _, _ in asked.texts.append(QuickAskWindow.open?.editor.text ?? "") },
             onResume: { _ in }, onAskParty: { _, _ in })
         guard let ask = QuickAskWindow.open else { throw SelfTestFailure("quick ask dictation: no window") }
+        ask.shortcuts = ShortcutSet.build(overrides: [:])
         _ = pump(0.6)
 
         guard let field = gtk_widget_get_parent(ask.editor.widget) else {

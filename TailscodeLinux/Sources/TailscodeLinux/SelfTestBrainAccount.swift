@@ -689,7 +689,7 @@ extension SelfTest {
             !live.view.model.stepList.isFollowing && account.pillShown,
             "a scroll up by hand stops it following and offers the way back")
         live.view.accountJumpToLatest()
-        _ = brainPump(3) { account.maxScroll <= 0 || abs(account.scroll - account.maxScroll) < 2 }
+        _ = brainPump(3) { !account.pillShown && (account.maxScroll <= 0 || abs(account.scroll - account.maxScroll) < 2) }
         try expect(
             live.view.model.stepList.isFollowing && !account.pillShown && (account.maxScroll <= 0 || abs(account.scroll - account.maxScroll) < 2),
             "which takes it back to the newest item (following \(live.view.model.stepList.isFollowing), pill \(account.pillShown), \(Int(account.scroll)) of \(Int(account.maxScroll)), target \(Int(account.target)))")

@@ -70,11 +70,12 @@ extension SelfTest {
         try note(
             gtk_widget_get_first_child(column) == entry.widget
                 && searchRow.map { gtk_widget_get_first_child($0) == host.searchEntry } == true
-                && searchRow.map { gtk_widget_get_last_child($0) == host.filterButton } == true
+                && gtk_widget_get_next_sibling(host.searchEntry) == host.filterButton
+                && searchRow.map { gtk_widget_get_last_child($0) == host.calendarToggle.widget } == true
                 && searchRow.flatMap { gtk_widget_get_next_sibling($0) } == host.sidebarStatus
                 && gtk_widget_get_visible(host.sidebarStatus) == 0
                 && gtk_widget_get_next_sibling(host.sidebarStatus) == host.sidebarBanner,
-            "the card heads the sidebar, the search and its funnel follow it, and nothing stands before the list until a filter narrows it")
+            "the card heads the sidebar, the search, its funnel and the calendar follow it, and nothing stands before the list until a filter narrows it")
         try note(
             !holds(column, css: ["agents-now", "agents-now-row", "agents-pill", "agents-pill-text"]),
             "there is no On now section and no pill: the card is the one entry")

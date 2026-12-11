@@ -15,6 +15,12 @@ extension SelfTest {
         let clock = view.context.clock
         let key = AgentDemo.studio + "/w"
 
+        var settled = 0.0
+        while window.hoursApplied == 0 && settled < 4 {
+            check.pump(0.1)
+            settled += 0.1
+        }
+        check.pump(0.3)
         let reads = view.rereads
         check.pump(1.3)
         try check.expect(

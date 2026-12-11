@@ -919,6 +919,6 @@ extension SelfTest {
         BrainCompositors.dropIdle(olderThan: 0)
         try expect(
             BrainCompositors.resident.compositors == 0 && NeuralAssetStore.shared.retainCount == 0,
-            "closing the last brain frees the compositors and the decoded layers")
+            "closing the last brain frees the compositors and the decoded layers (\(BrainCompositors.resident.compositors) compositors, \(NeuralAssetStore.shared.retainCount) layers held)")
     }
 }
