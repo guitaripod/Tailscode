@@ -430,7 +430,7 @@ final class ModelInspectorPane: NSView {
         take.bezelStyle = .rounded
         take.controlSize = .large
         take.keyEquivalent = ""
-        take.bezelColor = MacTheme.Color.accent
+        take.bezelColor = verbs.canTake ? MacTheme.Color.accent : nil
         take.isEnabled = verbs.canTake
         foot.addArrangedSubview(take)
         take.widthAnchor.constraint(equalToConstant: lineWidth).isActive = true

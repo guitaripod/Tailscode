@@ -135,7 +135,16 @@ final class SheetToolbarView: NSView {
         let intrinsic = view.intrinsicContentSize
         let natural =
             intrinsic.width >= 0 && intrinsic.height >= 0 ? intrinsic : view.fittingSize
-        return NSSize(width: ceil(natural.width), height: ceil(natural.height))
+        return NSSize(width: ceil(max(natural.width, Self.wordsWidth(of: view))), height: ceil(natural.height))
+    }
+
+    /// The width a label's own words take in the faces they are set in. A label's intrinsic width
+    /// can be measured before its faces are settled and come back short, which clips the title.
+    private static func wordsWidth(of view: NSView) -> CGFloat {
+        guard let label = view as? NSTextField, !label.isEditable, !label.isBezeled else { return 0 }
+        let words = label.attributedStringValue
+        guard words.length > 0 else { return 0 }
+        return words.size().width + 6
     }
 
     override func layout() {
