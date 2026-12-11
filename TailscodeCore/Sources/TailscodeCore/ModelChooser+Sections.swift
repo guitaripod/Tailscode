@@ -24,10 +24,12 @@ extension ModelChooser {
     /// pin its star toggles, and the word for where it runs. A Pinned row arrives with its own
     /// reading and pin already set, because its level is the pair's rather than the aim's.
     func decorated(
-        _ row: ModelChooserRow, pinned keys: Set<String>, catalog: [ModelInfo]
+        _ row: ModelChooserRow, pinned keys: Set<String>, memo: inout RowMemo
     ) -> ModelChooserRow {
         var row = row
-        row.chip = ModelBadge.chip(selection: row.selection, effort: nil, catalog: catalog)
+        row.chip = memo.chip(for: row.selection) {
+            ModelBadge.chip(selection: $0, effort: nil, index: catalogIndex)
+        }
         row.place = place(of: row)
         guard row.pair == nil else { return row }
         guard let selection = row.selection else { return row }
@@ -37,7 +39,7 @@ extension ModelChooser {
                 ? ModelRowLevel.of(
                     level: ModelEffort.surviving(aim.effort, options: options), asked: aim.effort,
                     moved: false, options: options)
-                : ModelRowLevel.carried(aim.effort, options: options)
+                : memo.carried(aim.effort, options: options)
         }
         let level: PresetEffort = row.reading.map { $0.level.map(PresetEffort.level) ?? .server } ?? .keep
         row.isPinned = keys.contains(selection.rawValue)
@@ -331,8 +333,7 @@ extension ModelChooser {
             return namesProvider || folded ? offer.providerName : ""
         }
         var words = namesProvider && door != offer.providerID ? [offer.providerName] : []
-        let gateShown = shownDoor?.gate != nil
-        if let gate = offer.gate, !gateShown, folded || gatedAgents.contains(offer.providerID) {
+        if let gate = offer.gate, !doorIsGate, folded || gatedAgents.contains(offer.providerID) {
             words.append(gate.title)
         }
         return words.joined(separator: " · ")
@@ -347,4 +348,61 @@ extension ModelChooser {
         return ModelFamily.tokens(id).joined() != spoken
             && ModelFamily.tokens(ModelNeedles.lastSegment(id)).joined() != spoken
     }
+}
+
+/// What dressing a row works out that hundreds of rows share: a model's chip, the same for as
+/// long as the catalog is, and the level a ladder carries the aim onto, the same for every row
+/// with that ladder, and which models a newer release retired. Kept between rebuilds so a
+/// keystroke dresses from it rather than again.
+///
+/// A memo is not part of what a chooser shows, so two choosers are equal whatever each has
+/// remembered.
+struct RowMemo: Equatable {
+    private var chips: [String: ModelChip?] = [:]
+    private var levels: [LevelKey: ModelRowLevel?] = [:]
+    private var retiredFor: RetiredKey?
+    private var retired: Set<String> = []
+
+    private struct LevelKey: Hashable {
+        let asked: String?
+        let options: [String]
+    }
+
+    mutating func chip(
+        for selection: ModelSelection?, _ make: (ModelSelection?) -> ModelChip?
+    ) -> ModelChip? {
+        let key = selection?.rawValue ?? ""
+        if let known = chips[key] { return known }
+        let made = make(selection)
+        chips[key] = made
+        return made
+    }
+
+    mutating func carried(_ asked: String?, options: [String]) -> ModelRowLevel? {
+        let key = LevelKey(asked: asked, options: options)
+        if let known = levels[key] { return known }
+        let made = ModelRowLevel.carried(asked, options: options)
+        levels[key] = made
+        return made
+    }
+
+    private struct RetiredKey: Equatable {
+        let machine: String
+        let door: String?
+        let kept: Set<String>
+    }
+
+    /// The models a newer release retired on one machine through one door, worked out again
+    /// only when the machine, the door or what the person keeps changes, never for a keystroke.
+    mutating func retired(
+        machine: String, door: String?, kept: Set<String>, _ make: () -> Set<String>
+    ) -> Set<String> {
+        let key = RetiredKey(machine: machine, door: door, kept: kept)
+        if retiredFor == key { return retired }
+        retired = make()
+        retiredFor = key
+        return retired
+    }
+
+    static func == (_: RowMemo, _: RowMemo) -> Bool { true }
 }

@@ -18,14 +18,12 @@ extension ModelChooser {
         guard !query.isEmpty else {
             return
                 candidates
+                .map { (candidate: $0, walled: walls[$0.selection.rawValue] != nil, name: alphabetical($0)) }
                 .sorted { lhs, rhs in
-                    let (walledL, walledR) = (
-                        walls[lhs.selection.rawValue] != nil, walls[rhs.selection.rawValue] != nil
-                    )
-                    if walledL != walledR { return !walledL }
-                    return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+                    if lhs.walled != rhs.walled { return !lhs.walled }
+                    return lhs.name < rhs.name
                 }
-                .map { ($0, []) }
+                .map { ($0.candidate, []) }
         }
         let words = Self.words(of: query)
         let scored =
@@ -39,21 +37,44 @@ extension ModelChooser {
         let listed = answered.isEmpty ? scored : meant.isEmpty ? answered : meant
         return
             listed
-            .sorted { lhs, rhs in
-                if lhs.2 != rhs.2 { return lhs.2 < rhs.2 }
-                if lhs.1 != rhs.1 { return lhs.1 < rhs.1 }
-                if lhs.0.isElsewhere != rhs.0.isElsewhere { return !lhs.0.isElsewhere }
-                let (walledL, walledR) = (
-                    walls[lhs.0.selection.rawValue] != nil, walls[rhs.0.selection.rawValue] != nil
-                )
-                if walledL != walledR { return !walledL }
-                let (oldL, oldR) = (retired.contains(lhs.0.id), retired.contains(rhs.0.id))
-                if oldL != oldR { return !oldL }
-                let (a, b) = (rank(lhs.0), rank(rhs.0))
-                if a != b { return a < b }
-                return lhs.0.name.localizedCaseInsensitiveCompare(rhs.0.name) == .orderedAscending
+            .map { found in
+                let candidate = found.0
+                return (
+                    found: found, walled: walls[candidate.selection.rawValue] != nil,
+                    retired: retired.contains(candidate.id), recent: rank(candidate),
+                    name: alphabetical(candidate))
             }
-            .map { (Self.through(doorTyped: words, $0.0), $0.3) }
+            .sorted { lhs, rhs in
+                if lhs.found.2 != rhs.found.2 { return lhs.found.2 < rhs.found.2 }
+                if lhs.found.1 != rhs.found.1 { return lhs.found.1 < rhs.found.1 }
+                if lhs.found.0.isElsewhere != rhs.found.0.isElsewhere { return !lhs.found.0.isElsewhere }
+                if lhs.walled != rhs.walled { return !lhs.walled }
+                if lhs.retired != rhs.retired { return !lhs.retired }
+                if lhs.recent != rhs.recent { return lhs.recent < rhs.recent }
+                return lhs.name < rhs.name
+            }
+            .map { (Self.through(doorTyped: words, $0.found.0), $0.found.3) }
+    }
+
+    /// Where a candidate's name falls in the catalog's alphabetical order, read from the order
+    /// settled once when the chooser was made: a locale-aware comparison inside every sort was
+    /// most of what a keystroke cost on a catalog of hundreds.
+    private func alphabetical(_ candidate: ModelCandidate) -> Int {
+        alphabet[candidate.name] ?? Int.max
+    }
+
+    /// Ranks every name by `localizedCaseInsensitiveCompare`, names it calls the same sharing a
+    /// rank, so comparing two ranks answers exactly what comparing the two names did.
+    static func alphabet(of candidates: [ModelCandidate]) -> [String: Int] {
+        let names = Array(Set(candidates.map(\.name)))
+            .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+        var ranks: [String: Int] = [:]
+        var rank = 0
+        for (index, name) in names.enumerated() {
+            if index > 0, names[index - 1].localizedCaseInsensitiveCompare(name) != .orderedSame { rank += 1 }
+            ranks[name] = rank
+        }
+        return ranks
     }
 
     /// A folded row, with the door the query named put first. "opus openrouter" is a person

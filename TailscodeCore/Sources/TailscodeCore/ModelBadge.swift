@@ -203,17 +203,59 @@ public enum ModelBadge {
     private static func familyName(
         _ raw: String, providerID: String?, catalog: [ModelInfo], agent: String? = nil
     ) -> String? {
+        familyName(raw, providerID: providerID, lookup: .list(catalog), agent: agent)
+    }
+
+    private static func familyName(
+        _ raw: String, providerID: String?, lookup: CatalogLookup, agent: String? = nil
+    ) -> String? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        if let row = catalogRow(trimmed, providerID: providerID, in: catalog), let agent = row.agentName {
+        let row = lookup.row(trimmed, providerID: providerID)
+        if let row, let agent = row.agentName {
             return agentWord(agent: agent, model: row)
         }
-        if let agent = hostName(of: providerID, in: catalog) ?? agent {
+        if let agent = lookup.host(of: providerID) ?? agent {
             return agentWord(agent: agent, unlisted: trimmed)
         }
         return claudeWord(trimmed, providerID: providerID)
-            ?? catalogWord(trimmed, providerID: providerID, catalog: catalog)
+            ?? catalogWord(trimmed, row: row)
             ?? identityName(trimmed)
+    }
+
+    /// The two questions a badge asks of a catalog. A single badge walks the list; a picker
+    /// dressing hundreds of rows asks an index built once, so each row costs a lookup rather than
+    /// a walk of every model every server lists.
+    private enum CatalogLookup {
+        case list([ModelInfo])
+        case index(ModelCatalogIndex)
+
+        func row(_ id: String, providerID: String?) -> ModelInfo? {
+            switch self {
+            case .list(let catalog): ModelBadge.catalogRow(id, providerID: providerID, in: catalog)
+            case .index(let index): index.row(id, providerID: providerID)
+            }
+        }
+
+        func host(of providerID: String?) -> String? {
+            switch self {
+            case .list(let catalog): ModelBadge.hostName(of: providerID, in: catalog)
+            case .index(let index): index.host(of: providerID)
+            }
+        }
+    }
+
+    /// ``chip(selection:effort:catalog:)`` asked of an index, for a list that dresses many rows
+    /// from one catalog.
+    public static func chip(
+        selection: ModelSelection?, effort: String?, index: ModelCatalogIndex
+    ) -> ModelChip? {
+        guard let raw = selection?.modelID,
+            let name = familyName(raw, providerID: selection?.providerID, lookup: .index(index))
+        else { return nil }
+        return ModelChip(
+            name: name, family: ModelTint.family(raw, providerID: selection?.providerID),
+            effort: shownEffort(effort))
     }
 
     /// A model reached through an ACP agent is named by its own word, and with the agent first,
@@ -255,8 +297,8 @@ public enum ModelBadge {
 
     /// The catalog's own name for an id when it is short enough for a chip and says more than the
     /// id does, so a codename shows on a session row the way it does in the picker.
-    private static func catalogWord(_ id: String, providerID: String?, catalog: [ModelInfo]) -> String? {
-        guard let name = catalogRow(id, providerID: providerID, in: catalog)?.name.trimmingCharacters(in: .whitespacesAndNewlines),
+    private static func catalogWord(_ id: String, row: ModelInfo?) -> String? {
+        guard let name = row?.name.trimmingCharacters(in: .whitespacesAndNewlines),
             !name.isEmpty, name.count <= catalogNameLimit,
             !isOnlyTheID(name, id: id, identity: identityName(id))
         else { return nil }
@@ -348,5 +390,32 @@ public struct ModelChip: Hashable, Sendable {
         self.name = name
         self.family = family
         self.effort = effort
+    }
+}
+
+/// A catalog read once into what a badge asks of it: the row an id is listed by, through a stated
+/// door or through any, and the agent that hosts a door. The first row wins each question, as a
+/// walk of the list from the top would answer it.
+public struct ModelCatalogIndex: Sendable, Equatable {
+    private var anyDoor: [String: ModelInfo] = [:]
+    private var byDoor: [String: [String: ModelInfo]] = [:]
+    private var hosts: [String: String] = [:]
+
+    public init(_ catalog: [ModelInfo]) {
+        for model in catalog {
+            if anyDoor[model.id] == nil { anyDoor[model.id] = model }
+            if byDoor[model.providerID]?[model.id] == nil { byDoor[model.providerID, default: [:]][model.id] = model }
+            if let agent = model.agentName, hosts[model.providerID] == nil { hosts[model.providerID] = agent }
+        }
+    }
+
+    func row(_ id: String, providerID: String?) -> ModelInfo? {
+        guard let providerID, !providerID.isEmpty else { return anyDoor[id] }
+        return byDoor[providerID]?[id]
+    }
+
+    func host(of providerID: String?) -> String? {
+        guard let providerID, !providerID.isEmpty else { return nil }
+        return hosts[providerID]
     }
 }

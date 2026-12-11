@@ -20,6 +20,10 @@ public struct ModelChooser: Sendable, Equatable {
 
     public let candidates: [ModelCandidate]
     public let sources: [ModelSource]
+    /// Every server's catalog read once, so dressing a row asks it rather than walks it.
+    let catalogIndex: ModelCatalogIndex
+    /// Every name's place in alphabetical order, so a sort compares numbers.
+    let alphabet: [String: Int]
     public let allowsServerDefault: Bool
     public let selected: ModelSelection?
     /// Which facts this catalog is worth wearing, decided once over the whole of it.
@@ -73,6 +77,9 @@ public struct ModelChooser: Sendable, Equatable {
     public private(set) var machine = ""
     /// The door the list is narrowed to, by provider id; `nil` is every door the machine has.
     public private(set) var door: String?
+    /// Whether the chosen door is a gate inside an agent, settled once per rebuild: asking
+    /// ``shownDoor`` counts every door of the machine, and a row asked it for every row.
+    private(set) var doorIsGate = false
     public internal(set) var cursor = 0
     public private(set) var expanded: Set<String> = []
     public private(set) var collapsed: Set<String> = []
@@ -85,6 +92,8 @@ public struct ModelChooser: Sendable, Equatable {
     /// The models on show that a newer one on the same line has replaced, by candidate id, read
     /// once per rebuild: a list puts them away and a search ranks them under what replaced them.
     var retired: Set<String> = []
+    /// What dressing rows has already worked out, carried from one rebuild to the next.
+    var rowMemo = RowMemo()
     /// How many are held behind shut headings, so the header band can offer to open them.
     public private(set) var hidden = 0
 
@@ -128,10 +137,12 @@ public struct ModelChooser: Sendable, Equatable {
         self.aim = aim
         let ordered = sources.sorted { lhs, rhs in lhs.isCurrent && !rhs.isCurrent }
         self.sources = ordered
+        self.catalogIndex = ModelCatalogIndex(ordered.flatMap(\.models))
         let candidates = ordered.flatMap {
             Self.fold(source: $0, preferred: selected, remembered: favorites + recents)
         }
         self.candidates = candidates
+        self.alphabet = Self.alphabet(of: candidates)
         self.gatedAgents = Self.gatedAgents(in: candidates)
         self.selected = selected
         self.allowsServerDefault = ordered.first { $0.isCurrent }?.allowsServerDefault ?? false
@@ -467,8 +478,10 @@ public struct ModelChooser: Sendable, Equatable {
     mutating func rebuild() {
         var sections: [ModelChooserSection] = []
         var hiding = 0
+        doorIsGate = door != nil && shownDoor?.gate != nil
         let mine = onShownMachine
-        retired = superseded(in: mine)
+        var memo = rowMemo
+        retired = memo.retired(machine: machine, door: door, kept: pinnedKeys) { superseded(in: mine) }
         let matches = self.matches(in: mine)
         matched = matches.count
         if query.isEmpty {
@@ -531,12 +544,11 @@ public struct ModelChooser: Sendable, Equatable {
         let keys = pinnedKeys
         let fresh = Set(arrivals.flatMap { profileID, raws in raws.map { profileID + "·" + $0 } })
         markShown(sections, fresh: fresh)
-        let catalog = sources.flatMap(\.models)
         self.sections = sections.map { section in
             ModelChooserSection(
                 id: section.id, title: section.title, detail: section.detail,
                 rows: section.rows.map { row in
-                    var row = decorated(row, pinned: keys, catalog: catalog)
+                    var row = decorated(row, pinned: keys, memo: &memo)
                     row.isNew = row.selection.map { fresh.contains(row.profileID + "·" + $0.rawValue) } ?? false
                     row.pulse = pulse(of: row)
                     return row
@@ -544,7 +556,8 @@ public struct ModelChooser: Sendable, Equatable {
                 canCollapse: section.canCollapse,
                 isCollapsed: section.isCollapsed, count: section.count)
         }
-        suggestion = suggestion.map { decorated($0, pinned: keys, catalog: catalog) }
+        suggestion = suggestion.map { decorated($0, pinned: keys, memo: &memo) }
+        rowMemo = memo
         self.hidden = hiding
         rows = self.sections.flatMap(\.rows)
     }
