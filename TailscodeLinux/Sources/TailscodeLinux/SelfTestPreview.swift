@@ -132,20 +132,32 @@ extension SelfTest {
         try expect(duo.beginFoldDrag(height: 100) == false, "a second drag does not start over it")
         try expect(duo.cancelFoldDrag() && near(duo.poseAngle, 180), "a cancel keeps the angle it had")
 
-        try expect(duo.handleFold(.pose(100)) && near(duo.poseAngle, 100), "a pose before a drag")
-        try expect(duo.beginFoldDrag(height: 100), "a drag from a hundred")
+        try expect(duo.handleFold(.pose(115)) && near(duo.poseAngle, 115), "a pose before a drag")
+        try expect(duo.beginFoldDrag(height: 100), "a drag from a hundred and fifteen")
         duo.endFoldDrag(0)
-        try expect(near(duo.poseAngle, 90), "a release within twenty degrees lands on halfway")
-        try expect(duo.beginFoldDrag(height: 100), "a drag from halfway")
-        duo.endFoldDrag(20)
-        try expect(near(duo.poseAngle, 126), "a release away from every pose keeps its angle")
+        try expect(near(duo.poseAngle, 130), "a release within twenty degrees lands on the half-open pose, as 2 does")
+        try expect(duo.beginFoldDrag(height: 100), "a drag from half open")
+        duo.endFoldDrag(-20)
+        try expect(near(duo.poseAngle, 94), "a release away from every pose keeps its angle")
 
         try expect(duo.beginFoldDrag(height: 100), "a drag to escape from")
         duo.updateFoldDrag(50)
-        try expect(duo.cancelFoldDrag() && near(duo.poseAngle, 126), "Escape puts the starting angle back")
+        try expect(duo.cancelFoldDrag() && near(duo.poseAngle, 94), "Escape puts the starting angle back")
 
-        try expect(PreviewFold.snapped(84) == 90 && PreviewFold.snapped(18) == 0, "releases snap to a pose")
-        try expect(PreviewFold.snapped(69) == 69, "and leave an angle between poses alone")
+        try expect(
+            PreviewFold.snapped(118) == 130 && PreviewFold.snapped(18) == 0 && PreviewFold.snapped(165) == 180,
+            "releases snap to the poses the digits name")
+        try expect(PreviewFold.snapped(69) == 69 && PreviewFold.snapped(95) == 95, "and leave an angle between poses alone")
+
+        try expect(duo.handleFold(.pose(180)), "flat before the Pose button")
+        duo.nextPose()
+        let halfOpen = duo.poseAngle
+        duo.nextPose()
+        let closed = duo.poseAngle
+        duo.nextPose()
+        try expect(
+            near(halfOpen, 130) && near(closed, 0) && near(duo.poseAngle, 180),
+            "the Pose button walks flat, half open and closed through the same poses: \(halfOpen) \(closed) \(duo.poseAngle)")
 
         let sink = PoseSink()
         let stream = PreviewHingeStream(send: { sink.note($0) }, schedule: { _, _ in })

@@ -7,7 +7,7 @@ import TailscodeCore
 /// drag's share of the picture's height — down opens, up closes — and a release within twenty
 /// degrees of a pose lands on it.
 enum PreviewFold {
-    static let poses: [Double] = [0, 90, 180]
+    static let poses = PreviewCommand.poses
     static let snapDistance = 20.0
 
     static func angle(from start: Double, translation: Double, height: Double) -> Double {

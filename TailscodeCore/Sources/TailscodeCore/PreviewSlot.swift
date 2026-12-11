@@ -97,6 +97,10 @@ public enum PreviewCommand: Sendable, Equatable {
     /// The fold's shortcuts, in a note over the picture.
     case poseHelp
 
+    /// The Duo's three poses, closed, half open and flat: the digits, the Pose button and a
+    /// released drag all land on these and no others.
+    public static let poses: [Double] = [0, 130, 180]
+
     public static func command(for chord: KeyChord) -> PreviewCommand? {
         guard !chord.control, !chord.alt, !chord.shift,
             let character = Keymap.scalar(chord.keyval)
@@ -105,9 +109,9 @@ public enum PreviewCommand: Sendable, Equatable {
         case "a": return .toggleAppearance
         case "r": return .rebuild
         case "y": return .copyPicture
-        case "1": return .pose(0)
-        case "2": return .pose(130)
-        case "3": return .pose(180)
+        case "1": return .pose(poses[0])
+        case "2": return .pose(poses[1])
+        case "3": return .pose(poses[2])
         case "[": return .stepPose(-10)
         case "]": return .stepPose(10)
         case "?": return .poseHelp

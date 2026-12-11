@@ -76,7 +76,8 @@ extension PreviewPane {
 
     func nextPose() {
         guard touchSurface.homeEnabled else { return }
-        let next: Double = poseAngle >= 180 ? 90 : (poseAngle > 0 ? 0 : 180)
+        let poses = PreviewFold.poses
+        let next = poseAngle >= poses[2] ? poses[1] : (poseAngle > poses[0] ? poses[0] : poses[2])
         fold(to: next, sent: true)
     }
 
