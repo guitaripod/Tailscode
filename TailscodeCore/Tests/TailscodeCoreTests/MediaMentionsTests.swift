@@ -110,6 +110,11 @@ import Testing
         #expect(MediaMentions.paths(in: text) == ["/tmp/a b.mp4", "/tmp/c.png"])
     }
 
+    @Test func aSpacedPathNeverReachesBackOverAnotherPath() {
+        let text = "Exported /tmp/render to /tmp/out/final.mp4 and ~/My Clips/b.mov.\n"
+        #expect(MediaMentions.paths(in: text) == ["/tmp/out/final.mp4", "~/My Clips/b.mov"])
+    }
+
     @Test func aSpacedPathInADirectoryOfItsOwnCounts() {
         let text = "Saved to /tmp/My Videos/launch 2.mov just now."
         #expect(MediaMentions.paths(in: text) == ["/tmp/My Videos/launch 2.mov"])

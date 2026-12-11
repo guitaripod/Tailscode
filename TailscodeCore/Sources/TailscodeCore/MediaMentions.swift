@@ -248,13 +248,15 @@ public enum MediaMentions {
     /// words are three, and so is one under "My Videos".
     ///
     /// A path ends where a media name does, so a run of words that already held one never swallows
-    /// the next: "/tmp/out/clip.mp4 from raw.mov" is the clip alone. A run also stops at a flag and
-    /// at a word that closes its phrase, and a sentence has no length to it, so a run of more than
-    /// eight words is prose that happens to end in a media name.
+    /// the next: "/tmp/out/clip.mp4 from raw.mov" is the clip alone. A run also stops at a flag, at
+    /// a word that closes its phrase and at a word that starts a path of its own, so "/tmp/render to
+    /// /tmp/out/final.mp4" is the final file alone, and a sentence has no length to it, so a run of
+    /// more than eight words is prose that happens to end in a media name.
     private static func spacedPaths(in line: Substring, words: [Substring]) -> [Substring] {
         guard words.count > 1, line.contains(" ") else { return [] }
         var found: [Substring] = []
-        for (end, word) in words.enumerated() where namesAMediaFile(trimmed(word)) {
+        for (end, word) in words.enumerated()
+        where namesAMediaFile(trimmed(word)) && !startsAPath(trimmed(word)) {
             let started = words[..<end].lastIndex { startsAPath(trimmed($0)) }
             guard let start = started ?? (startsAPath(trimmed(word)) ? end : nil),
                 start < end, continuesOnePath(words[start...end])
@@ -282,6 +284,7 @@ public enum MediaMentions {
         for (offset, word) in words.enumerated() where offset < words.count - 1 {
             let bare = trimmed(word)
             if namesAMediaFile(bare) || bare.hasPrefix("-") { return false }
+            if offset > 0, startsAPath(bare) { return false }
             if let last = word.last, phraseEnds.contains(last) { return false }
         }
         return true
