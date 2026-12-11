@@ -424,9 +424,18 @@ extension MainWindow {
                 ? "\(empty)  ·  \(key)"
                 : "\(title)  ·  \(ChatListStatus.count(count))  ·  \(key)")
         tailscode_set_accessible_label(
-            chip, "\(title), \(ChatListStatus.count(count))\(on ? ", on" : ""), key \(key)")
+            chip, Self.spokenChip(title, count: count, on: on, key: key))
         Gtk.connect(UnsafeMutableRawPointer(chip), "clicked") { Gtk.onMain { press() } }
         return chip
+    }
+
+    /// What a screen reader says for a chip: its name, its count, whether it is on and the key
+    /// that reaches it, in the person's language.
+    private static func spokenChip(_ name: String, count: Int, on: Bool, key: String? = nil) -> String {
+        [
+            name, ChatListStatus.count(count), on ? Localized.text("selected") : nil,
+            key.map { Localized.text("Key: %@", $0) },
+        ].compactMap { $0 }.joined(separator: ", ")
     }
 
     /// A model's row: the company's own mark where the name is one this app can place, a dot in
@@ -461,7 +470,7 @@ extension MainWindow {
         gtk_widget_set_halign(chip, GTK_ALIGN_FILL)
         Tip.set(chip, "\(model)  ·  \(ChatListStatus.count(count))")
         tailscode_set_accessible_label(
-            chip, "\(model), \(ChatListStatus.count(count))\(on ? ", on" : "")")
+            chip, Self.spokenChip(model, count: count, on: on))
         Gtk.connect(UnsafeMutableRawPointer(chip), "clicked") { Gtk.onMain { press() } }
         return chip
     }
@@ -498,7 +507,7 @@ extension MainWindow {
         gtk_widget_set_hexpand(chip, 1)
         Tip.set(chip, "\(effort)  ·  \(ChatListStatus.count(count))")
         tailscode_set_accessible_label(
-            chip, "\(effort), \(ChatListStatus.count(count))\(on ? ", on" : "")")
+            chip, Self.spokenChip(effort, count: count, on: on))
         Gtk.connect(UnsafeMutableRawPointer(chip), "clicked") { Gtk.onMain { press() } }
         return chip
     }
