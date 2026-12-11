@@ -236,6 +236,9 @@ final class ChatViewController: UIViewController {
     /// The page was on its first row when the bar came back, so it is put back under the bar
     /// once the bar's room is known.
     var keepsTopThroughDock = false
+    /// The bar's material under the status bar while the header is aside, where the system
+    /// draws no edge of its own.
+    let statusShade = UIVisualEffectView(effect: nil)
     /// Rows measure themselves after the transcript was last laid out — a tool row opening its
     /// detail, an image decoding, a running row growing a line — and the room above a short
     /// transcript and the end of a long one are both worked out from its height, so a height that
@@ -629,6 +632,7 @@ final class ChatViewController: UIViewController {
         if let handoff = HandoffInbox.claim(viewModel.session.id) { take(handoff) }
         #if DEBUG
             ScrollBench.startIfAsked(.chat, on: collectionView)
+            driveReadingIfAsked()
         #endif
         isChangingColumns = false
         if findVisible, !brainSearch.isWarm { brainSearch.start() }

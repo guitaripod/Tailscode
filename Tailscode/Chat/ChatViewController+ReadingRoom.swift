@@ -8,6 +8,7 @@ extension ChatViewController {
     private var boxParts: [UIView] { [composer, composerAccessories, factsScrim] }
 
     func watchReadingRoom() {
+        placeStatusShade()
         NotificationCenter.default.addObserver(
             self, selector: #selector(readingRoomSettingChanged),
             name: ReadingRoomSetting.didChange, object: nil)
@@ -149,6 +150,7 @@ extension ChatViewController {
         if let navigationController, navigationController.isNavigationBarHidden {
             navigationController.setNavigationBarHidden(false, animated: animated)
         }
+        shadeStatusBar(false, animated: false)
         drawBox(at: readingPage(), animated: false)
     }
 
@@ -171,6 +173,33 @@ extension ChatViewController {
         let hidden = aside && readingParts.header
         guard navigationController.isNavigationBarHidden != hidden else { return }
         navigationController.setNavigationBarHidden(hidden, animated: animated)
+        shadeStatusBar(hidden, animated: animated)
+    }
+
+    /// iOS 26 draws the transcript's own edge under the status bar once the bar has gone; iOS 18
+    /// draws nothing, which would leave the clock standing on the words, so a strip of the bar's
+    /// material reaching down to the safe area stands in for the edge there.
+    private func placeStatusShade() {
+        if #available(iOS 26.0, *) { return }
+        statusShade.isUserInteractionEnabled = false
+        statusShade.translatesAutoresizingMaskIntoConstraints = false
+        view.insertSubview(statusShade, aboveSubview: collectionView)
+        NSLayoutConstraint.activate([
+            statusShade.topAnchor.constraint(equalTo: view.topAnchor),
+            statusShade.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            statusShade.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            statusShade.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+        ])
+    }
+
+    private func shadeStatusBar(_ shown: Bool, animated: Bool) {
+        guard statusShade.superview != nil else { return }
+        let effect = shown ? UIBlurEffect(style: .systemChromeMaterial) : nil
+        guard animated else {
+            statusShade.effect = effect
+            return
+        }
+        UIView.animate(withDuration: shown ? 0.3 : 0.2) { self.statusShade.effect = effect }
     }
 
     /// Draws the box where the room says it stands for this page. A step aside falls away
@@ -248,3 +277,45 @@ extension UIView {
             height: bounds.height)
     }
 }
+
+#if DEBUG
+    extension ChatViewController {
+        /// `TAILSCODE_READING_DRIVE=<seconds>` reads the page the way a finger would once the chat
+        /// stands, because no tool can drag on a device: a drag up the conversation that sends the
+        /// bar and the box aside, then after the same wait a drag down that lets go just above the
+        /// end, in the box's room, so both moves can be seen and photographed on a real screen.
+        func driveReadingIfAsked() {
+            guard let raw = ProcessInfo.processInfo.environment["TAILSCODE_READING_DRIVE"] else { return }
+            let wait = Double(raw) ?? 3
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(wait))
+                await self?.driveReadingDrag { _, _, from in from - 360 }
+                try? await Task.sleep(for: .seconds(wait))
+                await self?.driveReadingDrag { _, end, _ in end - 60 }
+            }
+        }
+
+        /// One drag a frame at a time over about half a second to where `place` puts it, given the
+        /// page's top, its end and where it starts, told to the room as `UIScrollView` tells its
+        /// delegate of a finger, then let go where it stands.
+        private func driveReadingDrag(to place: (CGFloat, CGFloat, CGFloat) -> CGFloat) async {
+            readingDragBegan()
+            let inset = collectionView.adjustedContentInset
+            let top = -inset.top
+            let end = max(top, collectionView.contentSize.height + inset.bottom - collectionView.bounds.height)
+            let from = collectionView.contentOffset.y
+            let to = min(end, max(top, place(top, end, from)))
+            let frames = 28
+            for frame in 1...frames {
+                let y = from + (to - from) * CGFloat(frame) / CGFloat(frames)
+                collectionView.setContentOffset(CGPoint(x: collectionView.contentOffset.x, y: y), animated: false)
+                try? await Task.sleep(for: .milliseconds(16))
+            }
+            var target = collectionView.contentOffset
+            readingReleased(toward: &target)
+            readingSettled()
+            if target != collectionView.contentOffset { collectionView.setContentOffset(target, animated: true) }
+            MidgarLog.info("reading drive from=\(Int(from)) to=\(Int(to)) landing=\(Int(target.y))", category: .ui)
+        }
+    }
+#endif
