@@ -1,7 +1,6 @@
 import CodingAgentKit
 import CodingAgentKitApple
 import MidgarCore
-import SafariServices
 import TailscodeCore
 import UIKit
 
@@ -443,7 +442,7 @@ final class AgentCardViewController: UIViewController {
     }
 
     private func openLink(_ url: URL) {
-        present(SFSafariViewController(url: url), animated: true)
+        WebLink.open(url, from: self)
     }
 
     private func say(_ message: String) {

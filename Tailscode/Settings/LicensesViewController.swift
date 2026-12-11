@@ -1,4 +1,3 @@
-import SafariServices
 import UIKit
 
 /// Attribution for everything linked into the app. Tailscode is GPL-3.0, which
@@ -150,6 +149,6 @@ extension LicensesViewController: UICollectionViewDelegate {
         guard let package = dataSource.itemIdentifier(for: indexPath),
             let url = URL(string: package.url)
         else { return }
-        present(SFSafariViewController(url: url), animated: true)
+        WebLink.open(url, from: self)
     }
 }

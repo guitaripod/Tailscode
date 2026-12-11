@@ -1,5 +1,4 @@
 import CodingAgentKitApple
-import SafariServices
 import TailscodeCore
 import UIKit
 
@@ -167,7 +166,7 @@ extension SettingsViewController {
 
     func open(_ urlString: String) {
         guard let url = URL(string: urlString) else { return }
-        present(SFSafariViewController(url: url), animated: true)
+        WebLink.open(url, from: self)
     }
 
     /// Hands the store listing to the share sheet, anchored on the row that asked for it so the

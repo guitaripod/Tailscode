@@ -1,5 +1,4 @@
 import MidgarCore
-import SafariServices
 import TailscodeCore
 import UIKit
 
@@ -63,7 +62,7 @@ enum UpdatePress {
                 open(url)
                 return
             }
-            presenter.present(SFSafariViewController(url: link), animated: true)
+            WebLink.open(link, from: presenter)
         case .recheck:
             Theme.Haptics.tap()
             Task { await UpdateMonitor.check(reading.component) }

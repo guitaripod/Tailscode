@@ -1,5 +1,4 @@
 import CodingAgentKit
-import SafariServices
 import TailscodeCore
 import UIKit
 
@@ -176,12 +175,12 @@ extension ChatViewController: TextBubbleCellDelegate {
     /// Every link here originates in model or tool output, and the markdown
     /// renderer preserves both an arbitrary label and an arbitrary scheme — so
     /// a transcript can present "docs" over `sms:`, `facetime:` or another
-    /// app's deep link. Web links open in-app; anything else has to be
+    /// app's deep link. Web links open in the app that claims them or in-app; anything else has to be
     /// confirmed against its real destination before it leaves the app.
     func openWebLink(_ url: URL) {
         switch url.scheme?.lowercased() {
         case "http", "https":
-            present(SFSafariViewController(url: url), animated: true)
+            WebLink.open(url, from: self)
         default:
             confirmExternalOpen(url)
         }
