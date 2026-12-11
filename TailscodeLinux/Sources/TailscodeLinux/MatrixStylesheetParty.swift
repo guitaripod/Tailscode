@@ -138,6 +138,37 @@ extension MatrixStylesheet {
         .intel-figure { font-size: 12px; font-weight: 700; color: \(textDim); font-feature-settings: "tnum"; }
         .intel-figure.intel-better { color: \(accent); }
         .intel-elsewhere { color: \(textDim); }
+        .model-room-title { font-size: 15px; font-weight: 700; color: \(text); }
+        .model-room-bar entry.model-search { min-height: 30px; border-radius: 9px; }
+        .week-rail { border-left: 1px solid \(rule); background-color: alpha(\(text), 0.018); }
+        .week-heading { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: \(textDim); }
+        .week-spot {
+            padding: 14px;
+            border-radius: 14px;
+            background-image: linear-gradient(155deg, alpha(\(accent), 0.17), alpha(\(accent), 0.035));
+            border: 1px solid alpha(\(accent), 0.30);
+        }
+        button.week-spot-open { padding: 0; min-height: 0; background: none; border-radius: 10px; box-shadow: none; }
+        button.week-spot-open:hover .week-spot-title { color: \(accent); }
+        .week-spot-mark { padding: 8px; border-radius: 11px; background-color: alpha(\(text), 0.07); }
+        .week-kicker { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; color: \(accent); }
+        .week-spot-title { font-size: 19px; font-weight: 700; color: \(text); }
+        .week-spot-reason { font-size: 12px; color: \(textDim); }
+        button.week-take {
+            background-image: none;
+            background-color: \(accent);
+            color: \(palette.onAccent);
+            font-weight: 700;
+            border: none;
+            border-radius: 8px;
+            box-shadow: none;
+            padding: 4px 14px;
+            min-height: 0;
+        }
+        button.week-take:hover { background-color: alpha(\(accent), 0.86); }
+        button.week-take:focus-visible { outline: 2px solid alpha(\(accent), 0.55); outline-offset: 2px; }
+        button.week-skip { color: \(textDim); padding: 4px 10px; min-height: 0; border-radius: 8px; }
+        .intel-orders > button { min-height: 0; padding: 3px 8px; font-size: 12px; }
         .dial-news { font-size: 10px; color: \(accent); margin-left: -3px; margin-top: -3px; text-shadow: 0 0 5px alpha(\(accent), 0.85); }
         button.party-news-quiet { background-color: alpha(\(text), 0.06); border: 1px solid \(rule); }
         button.party-news-quiet:hover { background-color: alpha(\(text), 0.11); }

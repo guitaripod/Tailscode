@@ -3,8 +3,8 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// The sheets of one window: the Studio's and the media viewer's, one standing on the other, in
-/// the main window's overlay.
+/// The sheets of one window: the Studio's and the media viewer's, one standing on the other, and
+/// the model chooser's, which rises alone, in the main window's overlay.
 ///
 /// The two layers are made once, in order, so the viewer is always drawn and picked above the
 /// Studio whichever was opened first. The Studio's layer is the bottom one. The viewer's sits above
@@ -22,6 +22,8 @@ final class SheetStack: @unchecked Sendable {
     static var shared: SheetStack? { installed }
 
     let layers: [SheetLayer]
+    /// The main window the sheets stand in.
+    let window: UnsafeMutablePointer<GtkWidget>
     private let probe = gtk_drawing_area_new()!
 
     /// - Parameters:
@@ -38,7 +40,10 @@ final class SheetStack: @unchecked Sendable {
         let viewer = SheetLayer(
             stackedOn: studio, overlay: overlay, content: content, window: window,
             titlebar: titlebar)
-        layers = [studio, viewer]
+        let chooser = SheetLayer(
+            stackedOn: nil, overlay: overlay, content: content, window: window, titlebar: titlebar)
+        layers = [studio, viewer, chooser]
+        self.window = window
 
         gtk_widget_set_hexpand(probe, 1)
         gtk_widget_set_vexpand(probe, 1)
@@ -93,6 +98,9 @@ final class SheetStack: @unchecked Sendable {
 
     /// The viewer's layer, above the Studio's.
     var viewerLayer: SheetLayer { layers[1] }
+
+    /// The model chooser's layer, topmost: it rises only while no other sheet is up.
+    var chooserLayer: SheetLayer { layers[2] }
 
     /// Takes the viewer down at once, with no motion, for a Studio that is about to rise or leave
     /// and must not have a viewer standing over it.

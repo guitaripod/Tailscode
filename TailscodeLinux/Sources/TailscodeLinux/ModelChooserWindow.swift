@@ -26,7 +26,14 @@ final class ModelChooserWindow: @unchecked Sendable {
     let context: ChooserContext
     let quotas: [UsageQuota]
     private let recents: [ModelSelection]
-    private let window: UnsafeMutablePointer<GtkWidget>
+    /// The chooser's own window when it opens from a window without sheets; nil in the main
+    /// window, where it rises in the sheet the Studio rises in.
+    private let window: UnsafeMutablePointer<GtkWidget>?
+    private let layer: SheetLayer?
+    /// The week's column beside the pane, on a surface wide enough to hold it.
+    var rail: ModelWeekRail?
+    private let railSlot = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+    private var weekButton: UnsafeMutablePointer<GtkWidget>?
     let entry: UnsafeMutablePointer<GtkWidget>
     let list: UnsafeMutablePointer<GtkWidget>
     let scroller: UnsafeMutablePointer<GtkWidget>
@@ -80,7 +87,7 @@ final class ModelChooserWindow: @unchecked Sendable {
         onMaster: (@Sendable (MasterRow) -> Void)? = nil,
         onPick: @escaping @Sendable (ModelPick) -> Void
     ) {
-        open?.close()
+        open?.close(animated: false)
         ModelIntelDesk.shared.refreshIfStale()
         open = ModelChooserWindow(
             sources: sources, selected: selected, parent: parent, quotas: quotas,
@@ -155,27 +162,60 @@ final class ModelChooserWindow: @unchecked Sendable {
         self.quotas = quotas
         self.recents = recents
 
-        window = gtk_window_new()!
-        gtk_window_set_title(ptr(window), Localized.text("Model"))
-        gtk_window_set_modal(ptr(window), 1)
-        gtk_window_set_default_size(ptr(window), Self.listWidth + ModelInspectorPane.width, 680)
-        if let parent, let root = gtk_widget_get_root(parent) {
-            gtk_window_set_transient_for(ptr(window), ptr(UnsafeMutableRawPointer(root)))
+        let root = parent.flatMap { gtk_widget_get_root($0) }.map { UnsafeMutableRawPointer($0) }
+        if let stack = SheetStack.shared, !stack.isUp,
+            root == UnsafeMutableRawPointer(stack.window)
+        {
+            layer = stack.chooserLayer
+            window = nil
+        } else {
+            layer = nil
+            let made = gtk_window_new()!
+            gtk_window_set_title(ptr(made), Localized.text("Model"))
+            gtk_window_set_modal(ptr(made), 1)
+            gtk_window_set_default_size(ptr(made), Self.windowSize.width, Self.windowSize.height)
+            if let root { gtk_window_set_transient_for(ptr(made), ptr(root)) }
+            window = made
         }
 
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
-        Gtk.margins(column, top: 14, bottom: 12, leading: 14, trailing: 14)
+        Gtk.margins(column, top: 10, bottom: 12, leading: 14, trailing: 14)
         gtk_widget_set_hexpand(column, 1)
+        gtk_widget_set_size_request(column, Self.listMinimum, -1)
         let frame = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+        Gtk.addClass(frame, "model-room")
         gtk_box_append(ptr(frame), column)
         gtk_box_append(ptr(frame), inspector.root)
-        gtk_window_set_child(ptr(window), frame)
+        gtk_box_append(ptr(frame), railSlot)
+        gtk_widget_set_visible(railSlot, 0)
+        let room = gtk_overlay_new()!
+        let sizer = gtk_scrolled_window_new()!
+        gtk_scrolled_window_set_policy(op(sizer), GTK_POLICY_EXTERNAL, GTK_POLICY_NEVER)
+        gtk_scrolled_window_set_child(op(sizer), frame)
+        gtk_overlay_set_child(op(room), sizer)
+        let probe = gtk_drawing_area_new()!
+        gtk_widget_set_can_target(probe, 0)
+        gtk_widget_set_can_focus(probe, 0)
+        gtk_widget_set_hexpand(probe, 1)
+        gtk_widget_set_vexpand(probe, 1)
+        gtk_overlay_add_overlay(op(room), probe)
+        gtk_overlay_set_measure_overlay(op(room), probe, 0)
+        gtk_widget_set_hexpand(room, 1)
+        gtk_widget_set_vexpand(room, 1)
 
         entry = gtk_entry_new()!
         gtk_entry_set_placeholder_text(
             ptr(entry), Localized.text("Search models, providers, ids"))
         Gtk.addClass(entry, "model-search")
-        gtk_box_append(ptr(column), entry)
+        gtk_widget_set_hexpand(entry, 1)
+        gtk_widget_set_halign(entry, GTK_ALIGN_FILL)
+        let bar = Self.makeBar(entry: entry)
+        if let window {
+            let whole = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+            gtk_box_append(ptr(whole), bar.bar)
+            gtk_box_append(ptr(whole), room)
+            gtk_window_set_child(ptr(window), whole)
+        }
 
         strip = Self.chipStrip()
         Gtk.margins(strip, top: 2, leading: 2, trailing: 2)
@@ -231,12 +271,24 @@ final class ModelChooserWindow: @unchecked Sendable {
                 gtk_widget_grab_focus(self.entry)
             }
         }
-        Gtk.onKey(window) { [weak self] keyval, state in
-            guard let self else { return false }
-            return self.key(keyval: keyval, state: state)
+        Gtk.connect(UnsafeMutableRawPointer(bar.done), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in self?.close() }
         }
-        Gtk.connect(UnsafeMutableRawPointer(window), "destroy") { [weak self] in
-            if let self, ModelChooserWindow.open === self { ModelChooserWindow.open = nil }
+        let probeHold = Gtk.WeakWidget(probe)
+        Gtk.onResize(probe) { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self, let probe = probeHold.widget else { return }
+                self.fitRail(width: Double(gtk_widget_get_width(probe)))
+            }
+        }
+        if let window {
+            Gtk.onKey(window) { [weak self] keyval, state in
+                guard let self else { return false }
+                return self.key(keyval: keyval, state: state)
+            }
+            Gtk.connect(UnsafeMutableRawPointer(window), "destroy") { [weak self] in
+                if let self, ModelChooserWindow.open === self { ModelChooserWindow.open = nil }
+            }
         }
 
         if let adjustment = gtk_scrolled_window_get_vadjustment(op(scroller)) {
@@ -248,8 +300,67 @@ final class ModelChooserWindow: @unchecked Sendable {
         buildBand()
         syncFold()
         render(keepingScroll: false, revealingCursor: true)
-        gtk_window_present(ptr(window))
-        gtk_widget_grab_focus(entry)
+        if let window {
+            gtk_window_present(ptr(window))
+            gtk_widget_grab_focus(entry)
+        } else if let layer {
+            host(in: layer, bar: bar.bar, body: room)
+        }
+    }
+
+    /// Hands the chooser to the sheet the Studio rises in: its keys, its focus and its leaving.
+    private func host(
+        in layer: SheetLayer, bar: UnsafeMutablePointer<GtkWidget>, body: UnsafeMutablePointer<GtkWidget>
+    ) {
+        layer.arrival = .rise
+        layer.name = "models"
+        layer.setDialogName(Localized.text("Model"))
+        layer.detail = { [weak self] in self?.chooser.machine ?? "" }
+        layer.prepare = nil
+        layer.retarget = nil
+        layer.onRise = nil
+        layer.focusInitial = { [weak self] in
+            guard let self else { return }
+            gtk_widget_grab_focus(self.entry)
+        }
+        layer.willLeave = { [weak self] in
+            guard let self else { return }
+            self.closeWeek()
+            if ModelChooserWindow.open === self { ModelChooserWindow.open = nil }
+        }
+        layer.onClosed = { [weak self, weak layer] in
+            layer?.uninstall()
+            if let self, ModelChooserWindow.open === self { ModelChooserWindow.open = nil }
+        }
+        layer.keys = { [weak self] keyval, state in
+            self?.key(keyval: keyval, state: state) ?? false
+        }
+        layer.install(toolbar: bar, body: body)
+        layer.present()
+    }
+
+    /// The bar above the room: what the room is, the search across it, and Done.
+    private static func makeBar(entry: UnsafeMutablePointer<GtkWidget>)
+        -> (bar: UnsafeMutablePointer<GtkWidget>, done: UnsafeMutablePointer<GtkWidget>)
+    {
+        let bar = gtk_center_box_new()!
+        Gtk.addClass(bar, "studio-sheet-bar")
+        Gtk.addClass(bar, "model-room-bar")
+        gtk_widget_set_size_request(bar, -1, Int32(StudioSheetMetrics.toolbarHeight))
+        let title = Gtk.label(Localized.text("Model"), css: "model-room-title", selectable: false)
+        gtk_widget_set_valign(title, GTK_ALIGN_CENTER)
+        gtk_center_box_set_start_widget(op(bar), title)
+        let search = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+        gtk_widget_set_size_request(search, searchWidth, -1)
+        gtk_widget_set_hexpand(search, 0)
+        gtk_widget_set_halign(search, GTK_ALIGN_CENTER)
+        gtk_widget_set_valign(search, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(search), entry)
+        gtk_center_box_set_center_widget(op(bar), search)
+        let done = Gtk.button(Localized.text("Done"), css: ["studio-done"], onClick: {})
+        gtk_widget_set_valign(done, GTK_ALIGN_CENTER)
+        gtk_center_box_set_end_widget(op(bar), done)
+        return (bar, done)
     }
 
     /// The machines, as tabs above the list — the first question, because which machine runs a
@@ -424,6 +535,7 @@ final class ModelChooserWindow: @unchecked Sendable {
                 }
             }
             gtk_box_append(ptr(band), week)
+            weekButton = week
         }
         gtk_box_append(ptr(band), refreshButton)
         gtk_box_append(ptr(band), fold)
@@ -491,13 +603,42 @@ final class ModelChooserWindow: @unchecked Sendable {
         gtk_widget_set_visible(consequence, words == nil ? 0 : 1)
     }
 
-    /// Everything the list's own state feeds: the count, the chips, the rows.
+    /// Everything the list's own state feeds: the count, the chips, the rows, the suggestion.
     func refresh(keepingScroll: Bool = false, revealingCursor: Bool = true) {
         gtk_label_set_text(op(count), chooser.summary)
         Gtk.fitWrap(count, to: chooser.summary, ceiling: Self.lineCeiling)
         syncMachines()
         syncFold()
         render(keepingScroll: keepingScroll, revealingCursor: revealingCursor)
+        rail?.syncSuggestion()
+    }
+
+    /// The room's sizes: the window it opens in away from the main window, the narrowest the list
+    /// gets, the search field's width, and the width from which the week stands in its own column.
+    static let windowSize: (width: Int32, height: Int32) = (1240, 780)
+    static let listMinimum: Int32 = 440
+    static let searchWidth: Int32 = 460
+    static let railFrom = Double(listMinimum + ModelInspectorPane.width + ModelWeekRail.width) + 16
+
+    /// Puts the week in a column of its own when the room is wide enough, the suggestion moving
+    /// out of the list's head into it, and takes it away again when the room narrows.
+    func fitRail(width: Double) {
+        let wants = chooser.knowsTheWeek && width >= Self.railFrom
+        guard wants != (rail != nil) else { return }
+        if wants {
+            let made = ModelWeekRail(owner: self)
+            rail = made
+            gtk_box_append(ptr(railSlot), made.root)
+        } else if let shown = rail {
+            gtk_box_remove(ptr(railSlot), shown.root)
+            rail = nil
+        }
+        gtk_widget_set_visible(railSlot, wants ? 1 : 0)
+        if let weekButton { gtk_widget_set_visible(weekButton, wants ? 0 : 1) }
+        if wants { closeWeek() }
+        wireWeek(fromPane: !wants)
+        chooser.setLookInRail(wants)
+        refresh(keepingScroll: true, revealingCursor: false)
     }
 
     /// A catalog that arrived while the window is open — a server that came back from a restart —
@@ -525,10 +666,14 @@ final class ModelChooserWindow: @unchecked Sendable {
             ptr(refreshButton), Gtk.label("⟳", css: "model-refresh-glyph", selectable: false))
     }
 
-    private func close() {
+    func close(animated: Bool = true) {
         closeWeek()
-        Self.open = nil
-        gtk_window_destroy(ptr(window))
+        if Self.open === self { Self.open = nil }
+        if let window {
+            gtk_window_destroy(ptr(window))
+        } else if let layer {
+            if animated { layer.dismiss() } else { layer.closeNow() }
+        }
     }
 
     private func queryChanged() {
@@ -888,17 +1033,29 @@ final class ModelChooserWindow: @unchecked Sendable {
         holdScroll(at: held)
         guard revealingCursor, chooser.cursor < rowWidgets.count else { return }
         holdScroll(at: nil)
-        let rowHold = rowWidgets[chooser.cursor]
+        reveal(rowWidgets[chooser.cursor], attempts: Self.revealAttempts)
+    }
+
+    /// How many frames a row just built is waited for before it is given up on: a family opened by
+    /// the press that asked for the row has not been measured on the first.
+    private static let revealAttempts = 6
+
+    private func reveal(_ rowHold: Gtk.WeakWidget, attempts: Int) {
         let listHold = Gtk.WeakWidget(list)
         let scrollerHold = Gtk.WeakWidget(scroller)
-        Gtk.after(1) {
+        Gtk.after(attempts == Self.revealAttempts ? 1 : 16) { [weak self] in
             guard let widget = rowHold.widget,
                 let listWidget = listHold.widget,
                 let scrollerWidget = scrollerHold.widget,
                 let adjustment = gtk_scrolled_window_get_vadjustment(op(scrollerWidget))
             else { return }
             let offset = tailscode_widget_offset_y(widget, ptr(listWidget))
-            guard offset >= 0 else { return }
+            guard offset >= 0, gtk_widget_get_height(widget) > 0,
+                gtk_adjustment_get_upper(adjustment) >= offset + Double(gtk_widget_get_height(widget))
+            else {
+                if attempts > 1 { Gtk.onMain { [weak self] in self?.reveal(rowHold, attempts: attempts - 1) } }
+                return
+            }
             let page = gtk_adjustment_get_page_size(adjustment)
             let height = Double(gtk_widget_get_height(widget))
             let value = gtk_adjustment_get_value(adjustment)
@@ -961,8 +1118,27 @@ extension ModelChooserWindow {
 
     static func dismissOpen() { open?.close() }
 
-    /// The chooser's own window, for a surface that has to step aside while it is up.
+    /// The chooser's own window, for a surface that has to step aside while it is up. Nil when
+    /// it stands in the main window's sheet.
     static var openWindow: UnsafeMutablePointer<GtkWidget>? { open?.window }
+
+    /// Whether the open chooser stands in the main window's sheet rather than a window.
+    static var openInSheet: Bool { open?.layer != nil }
+
+    /// The week's column of the open chooser, nil while the room is too narrow for it.
+    static var openRail: ModelWeekRail? { open?.rail }
+
+    /// The suggestion the open chooser makes on the shown machine, wherever it shows it.
+    static var openSuggestion: ModelChooserRow? { open?.chooser.suggestion }
+
+    /// The open chooser's list of rows, for a check that measures it.
+    static var openList: UnsafeMutablePointer<GtkWidget>? { open?.list }
+
+    /// The suggestion's card pressed, as its head would be, for a check.
+    static func inspectSuggestionForCheck() { open?.inspectSuggestion() }
+
+    /// The suggestion turned down from its card, for a check.
+    static func skipSuggestionForCheck() { open?.skipSuggestion() }
 
     /// What the pane beside the list is showing, for a check that reads it.
     static var openInspector: ModelInspector? { open?.inspector.shownInspector }

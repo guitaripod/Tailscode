@@ -58,6 +58,9 @@ final class ModelInspectorPane: @unchecked Sendable {
         gtk_box_append(ptr(root), foot)
     }
 
+    /// Forgets what is drawn, so the next reading redraws even when it says the same: the asks changed.
+    func invalidate() { isFilled = false }
+
     /// Draws a model, or `empty` where the row in focus has no catalog entry to read. A reading
     /// that says what the pane already shows redraws nothing, so a cursor that moves over the
     /// same model, or a list that rebuilt around it, does not flicker the pane.

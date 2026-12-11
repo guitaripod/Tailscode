@@ -23,8 +23,6 @@ extension ModelChooserWindow {
                 selection: selection, effort: reading.level.map { .level($0) } ?? .server))
     }
 
-    static let listWidth: Int32 = 740
-
     /// How long the pointer rests on a row before the inspector reads it. A hand on its way to
     /// the pane crosses the rows between, and a pane that followed every one of them would have
     /// changed by the time the hand arrived.
@@ -43,18 +41,8 @@ extension ModelChooserWindow {
         if onAddToParty != nil {
             asks.party = { [weak self] in Gtk.onMain { [weak self] in self?.addFocusedToParty() } }
         }
-        if chooser.knowsTheWeek {
-            asks.week = { [weak self] hold in
-                Gtk.onMain { [weak self] in
-                    guard let self, let button = hold.widget,
-                        let at = Gtk.bounds(of: button, in: self.inspector.root)
-                    else { return }
-                    self.openWeek(
-                        on: self.inspector.root, x: at.x + at.width / 2, y: at.y + at.height / 2)
-                }
-            }
-        }
         inspector.asks = asks
+        wireWeek(fromPane: true)
         Gtk.onPointer(
             list,
             move: { [weak self] x, y in Gtk.onMain { [weak self] in self?.pointerMoved(x: x, y: y) } },
@@ -65,6 +53,24 @@ extension ModelChooserWindow {
                     self?.hoverAt = nil
                 }
             })
+    }
+
+    /// The pane's way onto the week, offered only while the week has no column of its own.
+    func wireWeek(fromPane: Bool) {
+        inspector.invalidate()
+        guard fromPane, chooser.knowsTheWeek else {
+            inspector.asks.week = nil
+            return
+        }
+        inspector.asks.week = { [weak self] hold in
+            Gtk.onMain { [weak self] in
+                guard let self, let button = hold.widget,
+                    let at = Gtk.bounds(of: button, in: self.inspector.root)
+                else { return }
+                self.openWeek(
+                    on: self.inspector.root, x: at.x + at.width / 2, y: at.y + at.height / 2)
+            }
+        }
     }
 
     func reading() -> ModelInspector? {
@@ -96,18 +102,26 @@ extension ModelChooserWindow {
             if running {
                 take = setsLevel ? Localized.text("Set the level") : Localized.text("In use")
             } else {
-                take =
-                    chooser.focused?.pick.isElsewhere == true
-                    ? Localized.text("Continue there") : Localized.text("Switch to it")
+                take = chooser.focused.map(takeWord(for:)) ?? Localized.text("Switch to it")
             }
-        case .composer: take = Localized.text("Use it")
-        case .serverDefault: take = Localized.text("Make it the default")
-        case .branch: take = Localized.text("Ask it instead")
-        case .party: take = Localized.text("Put it in the slot")
+        default:
+            take = chooser.focused.map(takeWord(for:)) ?? Localized.text("Use it")
         }
         return ModelInspectorPane.Verbs(
             take: take, canTake: !running || setsLevel,
             party: onAddToParty == nil ? nil : Localized.text("Add to party"))
+    }
+
+    /// What taking a row does here, said as the press that does it.
+    func takeWord(for row: ModelChooserRow) -> String {
+        switch context {
+        case .chat:
+            return row.pick.isElsewhere ? Localized.text("Continue there") : Localized.text("Switch to it")
+        case .composer: return Localized.text("Use it")
+        case .serverDefault: return Localized.text("Make it the default")
+        case .branch: return Localized.text("Ask it instead")
+        case .party: return Localized.text("Put it in the slot")
+        }
     }
 
     /// The level every pick now runs at, as near as each model can take it. Told to the chooser
