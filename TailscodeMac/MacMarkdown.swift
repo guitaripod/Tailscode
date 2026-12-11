@@ -23,7 +23,7 @@ enum MacMarkdown {
     static func render(_ text: String, cache useCache: Bool = true) -> NSAttributedString {
         if useCache, let hit = cache[text] { return hit }
         var lines: [NSAttributedString] = []
-        for raw in text.components(separatedBy: "\n") {
+        for raw in MarkdownBreaks.resolve(text).components(separatedBy: "\n") {
             lines.append(block(raw))
         }
         while let last = lines.last, last.length == 0 { lines.removeLast() }

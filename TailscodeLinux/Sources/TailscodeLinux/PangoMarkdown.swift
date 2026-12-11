@@ -45,7 +45,7 @@ enum PangoMarkdown {
             cacheLock.unlock()
         }
         var lines: [String] = []
-        for raw in text.components(separatedBy: "\n") {
+        for raw in MarkdownBreaks.resolve(text).components(separatedBy: "\n") {
             lines.append(block(raw, dim: dim, code: code, accent: accent))
         }
         while let last = lines.last, last.isEmpty { lines.removeLast() }

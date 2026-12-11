@@ -243,7 +243,7 @@ extension TextBubbleCell {
         var options = AttributedString.MarkdownParsingOptions()
         options.interpretedSyntax = .inlineOnlyPreservingWhitespace
         let result: NSAttributedString
-        if var attr = try? AttributedString(markdown: text, options: options) {
+        if var attr = try? AttributedString(markdown: MarkdownBreaks.resolve(text), options: options) {
             attr.font = base
             attr.foregroundColor = color
             let headingFont = Theme.Ramp.font(.cardTitle)
