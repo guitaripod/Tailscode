@@ -496,6 +496,21 @@ extension MainWindow {
             self.demoParty?.actions.menu((Int(argument) ?? 1) - 1, false)
         case "chatchooser":
             self.activePane.openModelChooser()
+        case "chooser-bench", "chooser-bench-demo":
+            let parts = argument.split(separator: ":").compactMap { Int($0) }
+            let demo = verb == "chooser-bench-demo"
+            ChooserBench.run(rounds: parts.first ?? 10, rest: UInt32(parts.count > 1 ? parts[1] : 1000)) { [weak self] in
+                guard let self else { return }
+                if demo {
+                    ModelChooserWindow.present(
+                        sources: ModelChooserDemo.sources(), selected: ModelChooserDemo.selected,
+                        parent: self.window, quotas: ModelChooserDemo.quotas(),
+                        recents: ModelChooserDemo.recents
+                    ) { _ in }
+                } else {
+                    self.activePane.openModelChooser()
+                }
+            }
         case "partyfill":
             self.activePane.openPartyFill(slot: (Int(argument) ?? 6) - 1)
         case "partyroom":

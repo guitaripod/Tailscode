@@ -251,3 +251,73 @@ The inline tile and the clip sheet share that meter. `TAILSCODE_TRACE=1` adds `c
 frame painted, settled, player freed — the last mark comes after the settled one and never inside
 a moving frame. The tile starts a player only on a press, runs exactly one, and pauses a clip
 scrolled out of the transcript; a drive run's `inline` verb prints its state.
+
+## All models rising and leaving
+
+The chooser took 41 ms on the main thread before its first frame and 70 ms to paint it, every
+open: it folded every server's six hundred models again, built 30 rows with a horizontal size
+group per capability column (each row added re-measured every row already in the group), then
+added forty more rows per frame while the sheet rose. The sheet's clock began at the tick of its
+first frame, before that frame's own 27-33 ms of snapshot and paint, so the second frame showed the
+sheet a fifth of the way up. Leaving, the keyboard went back to the composer on the motion's first
+painted frame, and the restyle it caused (12-16 ms) landed in a moving frame; the six hundred rows
+were torn down in the frame that hid the sheet.
+
+### What was measured
+
+Interleaved runs of HEAD and the change, three pairs of eight rounds, at load 1.5-2.5, on a hidden
+`gamescope --backend headless --expose-wayland -W 2560 -H 1440 -r 144` with `GDK_BACKEND=wayland`
+(so the frame clock is the 144 Hz one; under X11 gamescope reports 60), the person's home copied,
+`GTK_A11Y=none`. Budget 6.94 ms; `late` is a gap over 1.5 refreshes. Per round:
+
+| | before | after |
+|---|---|---|
+| open: the press's own cost (p50) | 40-43 ms | 18-20 ms |
+| open: press to first painted frame (p50) | 70-73 ms | 43-46 ms |
+| open: the sheet's first move | a jump of ~20 % of its travel | from rest, at the display's pace |
+| open: frames in the 320 ms motion | 35-36 | 43-44 (of 46) |
+| close: motion fps | 119-122 | 124-131 |
+| close: frames over budget, 8 rounds | 15-16 | 8-13 |
+| main-thread CPU, open + close + settling | about 375 ms | about 400 ms |
+
+The CPU is the same within noise: the change draws the frames the old open skipped instead of
+saving them. What is left late is not the app's CPU: in the open the worst gaps (10-15 ms) come
+with 3 ms paint cycles, and in the close the fade over the last 35 % of the travel makes GSK
+render the sheet into an offscreen every frame, about 3 ms more each and 12 ms on its first, so
+the fade runs at half the display's rate for its last ~40 ms. A sheet held at 0.999 opacity from
+the start of the close (to pay the offscreen early) and a still texture of the sheet
+(`gsk_renderer_render_texture`, 81 ms) were both tried and were worse.
+
+### What changed
+
+- `ModelChooserFolds` (Core) keeps the fold of a catalog (candidates, index, alphabet, gated
+  agents) for as long as the sources, the chat's model and the remembered models stay the same,
+  six catalogs at most, so opening the chooser again over the same catalog folds nothing.
+- The capability marks keep their column with an always-present label at zero opacity instead of
+  a size group, so adding a row measures that row alone.
+- Rows past the first screen are added between frames within 1.5 ms, never while the sheet moves,
+  and only while the drawn rows end less than two screens below the view; scrolling and walking
+  the cursor draw the rest.
+- Leaving, the rows are taken away twelve a frame after the frame that hid the sheet, then the
+  room; a sheet risen again meanwhile keeps its own.
+- `SheetLayer`'s motion begins at the first frame that comes within 1.5 refreshes of the one
+  before it (never the first, at most after six), so a content's first layout and the keyboard
+  handed back are drawn while nothing moves. The keyboard returns the moment the sheet is asked
+  to leave. This holds for every sheet.
+
+### Measuring it again
+
+`chooser-bench=<rounds>[:<rest ms>]` (`ChooserBench.swift`; `chooser-bench-demo` opens the
+demo catalog instead of the pane's) opens and closes All models, and prints a `CHOOSER bench`
+line for each of `open-start` (the press to the first frame the sheet moves in), `open`,
+`open-settle`, `rest`, `close-start`, `close` and `close-settle`, with the call's cost, the first
+frame, frames, fps, gaps, paint cycles, layout, main-thread and process CPU, and the worst open
+and close round frame by frame. Write the verb into the drive file of a release binary started
+in the gamescope above:
+
+```
+TAILSCODE_DRIVE_FILE=$RUN/drive.txt GDK_BACKEND=wayland GTK_A11Y=none \
+  gamescope --backend headless --expose-wayland -W 2560 -H 1440 -r 144 -- \
+  TailscodeLinux/.build/release/tailscode --force-desktop &
+sleep 14; echo chooser-bench=8 >> $RUN/drive.txt
+```
