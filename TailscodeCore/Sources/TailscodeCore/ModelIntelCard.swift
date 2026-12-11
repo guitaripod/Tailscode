@@ -175,6 +175,8 @@ public struct ModelIntelBoard: Sendable, Equatable {
         public let relation: Relation
         /// Where a press takes the person: the machine and door that run it. Nil for elsewhere.
         public let route: ModelRoute?
+        /// The maker's mark, read once when the board is built.
+        public let mark: BrandMark?
 
         public var id: String { key }
     }
@@ -226,6 +228,7 @@ public struct ModelIntelBoard: Sendable, Equatable {
         var reachable: [Entry] = []
         var elsewhere: [Entry] = []
         for intel in pool where !ModelIntelReading.isRetiring(intel, now: now) {
+            let mark = BrandMark.maker(id: "openrouter/" + intel.openRouterID, name: intel.name)
             let figure: String
             let tone: ModelIntelCard.Tone
             switch order {
@@ -261,7 +264,7 @@ public struct ModelIntelBoard: Sendable, Equatable {
                     Entry(
                         key: intel.key, title: candidate.name, figure: figure, figureTone: tone,
                         detail: parts.filter { !$0.isEmpty }.joined(separator: " · "),
-                        relation: mine ? .yours : .reachable, route: route))
+                        relation: mine ? .yours : .reachable, route: route, mark: mark))
             } else {
                 guard elsewhere.count < elsewhereLength else { continue }
                 var parts: [String] = []
@@ -273,7 +276,7 @@ public struct ModelIntelBoard: Sendable, Equatable {
                 elsewhere.append(
                     Entry(
                         key: intel.key, title: intel.name, figure: figure, figureTone: tone,
-                        detail: parts.joined(separator: " · "), relation: .elsewhere, route: nil))
+                        detail: parts.joined(separator: " · "), relation: .elsewhere, route: nil, mark: mark))
             }
             if reachable.count >= length && elsewhere.count >= elsewhereLength { break }
         }

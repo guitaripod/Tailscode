@@ -401,6 +401,18 @@ public final class ModelIntelDesk: @unchecked Sendable {
         var next = heldSkips()
         next.keys.insert(key)
         next.restUntil = clock().addingTimeInterval(Self.restAfterSkip)
+        keep(next)
+    }
+
+    /// Takes a turn-down back and ends the rest it began, for a check that made one.
+    public func unskip(_ key: String) {
+        var next = heldSkips()
+        next.keys.remove(key)
+        next.restUntil = nil
+        keep(next)
+    }
+
+    private func keep(_ next: Skipped) {
         state.withLock { $0.skipped = next }
         if let folder, let file = skippedFile, let data = try? JSONEncoder().encode(next) {
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

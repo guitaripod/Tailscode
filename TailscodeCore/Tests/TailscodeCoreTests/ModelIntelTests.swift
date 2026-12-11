@@ -165,7 +165,32 @@ struct ModelIntelTests {
         #expect(section?.rows.first?.pulse == nil)
         #expect(section?.rows.first?.detail.hasPrefix("Newer than your GLM 5.3") == true)
         let order = chooser.sections.map(\.id)
-        #expect(order.firstIndex(of: "·yours")! < order.firstIndex(of: ModelChooser.lookID)!)
+        #expect(order.firstIndex(of: ModelChooser.lookID)! < order.firstIndex(of: "·yours")!)
+        #expect(chooser.suggestion?.title == "GLM 5.4")
+        #expect(chooser.suggestion?.mark != nil)
+        var railed = chooser
+        railed.setLookInRail(true)
+        #expect(!railed.sections.contains { $0.id == ModelChooser.lookID })
+        #expect(railed.suggestion?.title == "GLM 5.4")
+        #expect(railed.rows.allSatisfy { $0.sectionID != ModelChooser.lookID })
+        let focusedIt = railed.focusSuggestion()
+        #expect(focusedIt)
+        #expect(railed.focused?.title == "GLM 5.4")
+        railed.skipSuggestion()
+        #expect(railed.suggestion?.title != "GLM 5.4")
+    }
+
+    @Test("Every model on the week's board wears its maker's mark")
+    func boardWearsMakersMarks() {
+        let book = ModelIntelDemo.book()
+        let chooser = ModelChooser(
+            sources: ModelChooserDemo.sources(), selected: ModelChooserDemo.selected, recents: [], favorites: [],
+            quotas: [], pins: [], intel: book, uses: [:], intelDesk: ModelIntelDesk(folder: nil))
+        let board = chooser.intelBoard(order: .rising, book: book)
+        let entries = board.reachable + board.elsewhere
+        #expect(!entries.isEmpty)
+        #expect(entries.allSatisfy { $0.mark != nil })
+        #expect(entries.first { $0.title.hasPrefix("Kimi") }?.mark == .kimi)
     }
 
     @Test("A week read long ago says nothing rises, and a new model is new for two weeks")

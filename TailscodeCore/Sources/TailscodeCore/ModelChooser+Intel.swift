@@ -274,6 +274,30 @@ extension ModelChooser {
         intelReading.pulses = intelReading.marks(on: machine, shown: shown)
     }
 
+    /// The suggestion turned down where it stands, in the list or beside it: never suggested
+    /// again here, and nothing is for a week.
+    public mutating func skipSuggestion() {
+        let anchor = focused?.anchor
+        skipLook()
+        cursor = rows.firstIndex { $0.anchor == anchor && $0.sectionID != Self.lookID }
+            ?? min(cursor, max(0, rows.count - 1))
+    }
+
+    /// Puts the cursor on the suggested model where the list keeps it, opening its family and
+    /// letting go of a door that hides it, so the pane beside the list reads it.
+    @discardableResult
+    public mutating func focusSuggestion() -> Bool {
+        guard let candidate = suggestion?.candidate else { return false }
+        func listed() -> Int? {
+            rows.firstIndex { $0.candidate?.id == candidate.id && $0.sectionID != Self.lookID && !$0.isNested }
+        }
+        if listed() == nil, door != nil { setDoor(nil) }
+        if listed() == nil { setCollapsed(false, section: home(of: candidate)) }
+        guard let at = listed() else { return false }
+        cursor = at
+        return true
+    }
+
     /// The suggestion was folded away: remember it, and rebuild without it.
     mutating func skipLook() {
         guard let look = intelReading.looks[machine] else { return }

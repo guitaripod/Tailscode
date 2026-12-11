@@ -62,6 +62,12 @@ public struct ModelChooser: Sendable, Equatable {
     /// would be a press standing between a person and a list they could already see whole.
     public static let foldFrom = 24
 
+    /// Whether the suggestion stands beside the list, on a surface wide enough for the week's own
+    /// column, instead of leading the list as its first row.
+    public private(set) var lookInRail = false
+    /// The model the shown machine's list suggests, dressed like any row, wherever it is shown.
+    public private(set) var suggestion: ModelChooserRow?
+
     public private(set) var query = ""
     /// The machine whose catalog is showing, by profile id.
     public private(set) var machine = ""
@@ -472,7 +478,8 @@ public struct ModelChooser: Sendable, Equatable {
                 return nil
             })
             let runningCovered = paired.flatMap(\.rows).contains(where: \.isSelected)
-            sections += newSection(in: mine)
+            let news = newSection(in: mine)
+            sections += news
             sections += paired
             let yours = yoursSection(in: mine, covered: covered, runningCovered: runningCovered)
             sections += yours
@@ -480,9 +487,12 @@ public struct ModelChooser: Sendable, Equatable {
                 .union(sections.first { $0.id == "·new" }?.rows.compactMap { $0.candidate?.id } ?? [])
             let look = intelReading.look(on: machine, among: Set(mine.map(\.id)), covered: listed)
             intelReading.looks = look.map { [machine: $0] } ?? [:]
-            sections += lookSection(look, in: mine)
+            let suggested = lookSection(look, in: mine)
+            suggestion = suggested.first?.rows.first
+            if !lookInRail { sections.insert(contentsOf: suggested, at: news.count) }
         } else {
             intelReading.looks = [:]
+            suggestion = nil
         }
         let local = localSection(from: matches)
         hiding += local.filter(\.isCollapsed).reduce(0) { $0 + $1.count }
@@ -534,8 +544,19 @@ public struct ModelChooser: Sendable, Equatable {
                 canCollapse: section.canCollapse,
                 isCollapsed: section.isCollapsed, count: section.count)
         }
+        suggestion = suggestion.map { decorated($0, pinned: keys, catalog: catalog) }
         self.hidden = hiding
         rows = self.sections.flatMap(\.rows)
+    }
+
+    /// Moves the suggestion out of the list into a column of its own, or back to the list's head.
+    public mutating func setLookInRail(_ rail: Bool) {
+        guard rail != lookInRail else { return }
+        let anchor = focused?.anchor
+        lookInRail = rail
+        rebuild()
+        cursor = rows.firstIndex { $0.anchor == anchor && $0.sectionID != Self.lookID }
+            ?? rows.firstIndex { $0.isSelected } ?? 0
     }
 
     /// Tells the chooser the level it is aiming with, so every row reads the level a pick would
