@@ -113,6 +113,7 @@ extension HomeViewController: UICollectionViewDelegate {
                     [weak self] _ in self?.openChat(for: entry)
                 }
             ]
+            if let pull = UIAction.openPullRequest(of: entry.session) { actions.append(pull) }
             if canStop, self.viewModel.supportsStopTurn(entry) {
                 actions.append(
                     UIAction(

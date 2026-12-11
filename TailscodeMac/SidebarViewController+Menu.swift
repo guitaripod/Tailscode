@@ -34,6 +34,12 @@ extension SidebarViewController: NSMenuDelegate {
         if entry.session.id != selectedID {
             menu.addItem(menuItem(Localized.text("Open"), action: #selector(menuOpen)))
         }
+        if let face = PullRequestFace(entry.session) {
+            let item = menuItem(face.openTitle, subtitle: face.spoken, action: #selector(menuOpenPullRequest))
+            item.image = NSImage(systemSymbolName: face.tone.symbol, accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(paletteColors: [face.tone.color]))
+            menu.addItem(item)
+        }
         if !ChatNudge.turnOpen(entry) {
             menu.addItem(
                 menuItem(
@@ -212,6 +218,11 @@ extension SidebarViewController: NSMenuDelegate {
     @objc private func menuOpen() {
         guard let model = menuModel else { return }
         open(model.entry)
+    }
+
+    @objc private func menuOpenPullRequest() {
+        guard let link = menuModel.flatMap({ PullRequestFace($0.entry.session) })?.link else { return }
+        NSWorkspace.shared.open(link)
     }
 
     @objc private func menuOpenInSplit() {

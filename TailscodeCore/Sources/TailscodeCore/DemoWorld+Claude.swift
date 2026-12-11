@@ -27,13 +27,23 @@ extension DemoWorld {
                 directory: "/Users/demo/dev/pulse-ios", createdAt: ago(1800), updatedAt: ago(1560),
                 model: "claude-sonnet-5", reasoningEffort: "high",
                 lastWords:
-                    "Dark mode is in for Settings: every row reads from the palette now, and the two hard-coded greys are gone.", expertID: demoIPadMasterID),
+                    "Dark mode is in for Settings: every row reads from the palette now, and the two hard-coded greys are gone.", expertID: demoIPadMasterID,
+                pullRequests: [
+                    PullRequest(
+                        url: "https://github.com/pulse-app/pulse-ios/pull/412", repository: "pulse-app/pulse-ios",
+                        number: 412, title: "Dark mode for Settings", state: .open, checks: .passing, review: .approved)
+                ]),
             AgentSession(
                 id: "demo-c2", agentType: .claudeCode, title: "Migrate CI to self-hosted runners",
                 directory: "/Users/demo/dev/pulse-infra", createdAt: ago(11_000), updatedAt: ago(3300),
                 model: "claude-opus-4-8", reasoningEffort: "medium",
                 lastWords:
-                    "All four jobs run on the self-hosted pool. The cache key now includes the runner image, which is what was missing."),
+                    "All four jobs run on the self-hosted pool. The cache key now includes the runner image, which is what was missing.",
+                pullRequests: [
+                    PullRequest(
+                        url: "https://github.com/pulse-app/pulse-infra/pull/87", repository: "pulse-app/pulse-infra",
+                        number: 87, title: "Run CI on the self-hosted pool", state: .open, checks: .pending)
+                ]),
             AgentSession(
                 id: "demo-c5", agentType: .claudeCode, title: "Redesign the composer",
                 directory: "/Users/demo/dev/pulse-ios", createdAt: ago(2600), updatedAt: ago(2400),

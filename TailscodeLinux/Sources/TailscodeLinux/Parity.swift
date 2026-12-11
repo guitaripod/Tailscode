@@ -27,6 +27,7 @@ enum ParityManifest {
         case .savedChatSync: return .implemented("SessionMarkSync")
         case .sessionMarks: return .implemented("SessionMarks")
         case .archivedChats: return .implemented("ArchivedChatStore")
+        case .pullRequestReview: return .implemented("pullFlag")
         case .deleteSession: return .implemented("deleteSession")
         case .renameSession: return .implemented("renameSession")
         case .forkSession: return .implemented("forkSession")

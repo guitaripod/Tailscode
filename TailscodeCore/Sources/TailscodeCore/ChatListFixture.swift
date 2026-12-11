@@ -67,7 +67,8 @@ public enum ChatListFixture {
         let day: TimeInterval = 86_400
         func entry(
             _ id: String, _ title: String, project: String, on machine: String, model: String,
-            effort: String, ago: TimeInterval, said: String? = nil, carrying: BackgroundWork? = nil
+            effort: String, ago: TimeInterval, said: String? = nil, carrying: BackgroundWork? = nil,
+            pull: (number: Int, checks: PullRequest.Checks?, review: PullRequest.Review?)? = nil
         ) -> SessionEntry {
             SessionEntry(
                 profileID: machine, profileName: machine, host: machine, backendType: .claudeCode,
@@ -75,7 +76,14 @@ public enum ChatListFixture {
                     id: id, agentType: .claudeCode, title: title, directory: "/Users/demo/dev/\(project)",
                     createdAt: now.addingTimeInterval(-ago - 20 * minute),
                     updatedAt: now.addingTimeInterval(-ago), model: model, reasoningEffort: effort,
-                    backgroundWork: carrying, lastWords: said))
+                    backgroundWork: carrying, lastWords: said,
+                    pullRequests: pull.map {
+                        [
+                            PullRequest(
+                                url: "https://github.com/demo/\(project)/pull/\($0.number)", repository: "demo/\(project)",
+                                number: $0.number, state: .open, checks: $0.checks, review: $0.review)
+                        ]
+                    }))
         }
         func row(
             _ entry: SessionEntry, unread: Bool = false, saved: Bool = false, pinned: Bool = false,
@@ -124,12 +132,13 @@ public enum ChatListFixture {
                 entry(
                     "fx-said", "Redesign the composer and its send button", project: "pulse-ios",
                     on: "studio", model: "claude-opus-5", effort: "ultracode", ago: 41 * minute,
-                    said: "Three directions are on the board; the docked one keeps Send under the thumb."),
+                    said: "Three directions are on the board; the docked one keeps Send under the thumb.",
+                    pull: (412, .passing, .approved)),
                 unread: true),
             row(
                 entry(
                     "fx-read-1", "Write the v2.3 release notes", project: "acme-api", on: "studio",
-                    model: "claude-fable-5", effort: "ultracode", ago: hour)),
+                    model: "claude-fable-5", effort: "ultracode", ago: hour, pull: (87, .failing, nil))),
             row(
                 entry(
                     "fx-failed", "Ship the pricing page A/B test", project: "acme-web", on: "studio",

@@ -80,7 +80,8 @@ struct HomeBoardTests {
     func titles() {
         #expect(SessionSection.needsYou.title == "NEEDS YOU")
         #expect(SessionSection.working.title == "WORKING")
-        #expect(SessionSection.allCases.map(\.rawValue) == ["needsYou", "working", "pinned", "saved", "recent"])
+        #expect(SessionSection.allCases.map(\.rawValue) == ["needsYou", "working", "pinned", "review", "saved", "recent"])
+        #expect(SessionSection.review.title == "IN REVIEW")
     }
 
     @Test("The sentence says who is waiting, then who is working, then that nothing is")

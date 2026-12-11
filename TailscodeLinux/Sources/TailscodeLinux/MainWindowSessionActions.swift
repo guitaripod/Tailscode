@@ -227,6 +227,11 @@ extension MainWindow {
                      }))
             }
         }
+        if let face = PullRequestFace(entry.session) {
+            rows.append(
+                (face.openTitle, face.spoken,
+                 { Gtk.onMain { MachineRows.openLink(face.url) } }))
+        }
         rows.append(
             (Localized.text("Open in a new split"),
              Localized.text("Beside the conversations already on screen"),

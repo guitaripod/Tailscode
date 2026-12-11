@@ -23,6 +23,7 @@ enum ParityManifest {
         case .savedChatSync: return .implemented("SessionMarkSync")
         case .sessionMarks: return .implemented("SessionMarks")
         case .archivedChats: return .implemented("ArchivedChatsViewController")
+        case .pullRequestReview: return .implemented("UIAction.openPullRequest")
         case .deleteSession: return .implemented("confirmDelete")
         case .bulkSelection: return .implemented("performBulk")
         case .bulkRangeSelection: return .notApplicable("a phone has no shift modifier; the range gesture is a modifier key's second meaning, and iOS selects in editing mode where each row is one tap")

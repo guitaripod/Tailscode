@@ -330,6 +330,7 @@ public struct SessionRowModel: Equatable, Sendable {
         if pinned, section != .pinned { marks.append(.pinned) }
         if saved, section != .saved { marks.append(.saved) }
         if entry.session.isScheduled == true { marks.append(.scheduled) }
+        if inReview { marks.append(.pullRequest) }
         return marks
     }
 
@@ -424,6 +425,10 @@ public protocol HomeRow: Sendable, Equatable {
 
 extension HomeRow {
     public var modelRun: ChatListVocabulary.ModelRun? { .recorded(entry.session) }
+
+    /// A pull request the chat opened is still open, which files it under IN REVIEW once it is
+    /// neither waiting, working nor pinned.
+    public var inReview: Bool { entry.session.openPullRequest != nil }
 }
 
 /// One conversation as Home needs it before it is drawn.
@@ -460,6 +465,8 @@ public enum SessionSection: String, CaseIterable, Sendable {
     case needsYou
     case working
     case pinned
+    /// A pull request the chat opened is still open on GitHub.
+    case review
     case saved
     case recent
 
@@ -468,6 +475,7 @@ public enum SessionSection: String, CaseIterable, Sendable {
         case .needsYou: return Localized.text("NEEDS YOU")
         case .working: return Localized.text("WORKING")
         case .pinned: return Localized.text("PINNED")
+        case .review: return Localized.text("IN REVIEW")
         case .saved: return Localized.text("SAVED")
         case .recent: return Localized.text("RECENT")
         }
@@ -516,6 +524,7 @@ public func groupIntoSections<Row: HomeRow>(_ rows: [Row]) -> [(SessionSection, 
     var needs: [Row] = []
     var working: [Row] = []
     var pinned: [Row] = []
+    var review: [Row] = []
     var saved: [Row] = []
     var recent: [Row] = []
     recent.reserveCapacity(rows.count)
@@ -526,6 +535,8 @@ public func groupIntoSections<Row: HomeRow>(_ rows: [Row]) -> [(SessionSection, 
             working.append(row)
         } else if row.pinned {
             pinned.append(row)
+        } else if row.inReview {
+            review.append(row)
         } else if row.saved {
             saved.append(row)
         } else {
@@ -555,7 +566,7 @@ public func groupIntoSections<Row: HomeRow>(_ rows: [Row]) -> [(SessionSection, 
         }
     }
     return [
-        (.needsYou, needs), (.working, working), (.pinned, pinned), (.saved, saved),
-        (.recent, recent),
+        (.needsYou, needs), (.working, working), (.pinned, pinned), (.review, review),
+        (.saved, saved), (.recent, recent),
     ].filter { !$0.1.isEmpty }
 }

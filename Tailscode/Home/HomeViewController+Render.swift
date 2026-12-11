@@ -237,7 +237,7 @@ extension HomeViewController {
             }
         }
         var bandCounts: [HomeSection: (total: Int, fresh: Int)] = [:]
-        for section in today ? [] : [SessionSection.needsYou, .working, .pinned] {
+        for section in today ? [] : [SessionSection.needsYou, .working, .pinned, .review] {
             guard let band = bands[section] else { continue }
             let id = HomeSection(section)
             snapshot.appendSections([id])

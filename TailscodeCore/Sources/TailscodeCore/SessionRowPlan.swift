@@ -44,6 +44,8 @@ public struct SessionRowPlan: Hashable, Sendable {
     public let preset: ChatRowPreset
     /// The marks after the title the row may wear, in the order they are drawn.
     public let marks: [ChatRowInk.TitleMark]
+    /// How the pull request mark is drawn, when the row wears one.
+    public let pullRequest: PullRequestFace?
     /// Whether the row wears its master's mark, a task one of the person's masters runs.
     public let master: Bool
     public let news: ChatRowNews?
@@ -70,10 +72,12 @@ public struct SessionRowPlan: Hashable, Sendable {
 
     public init(
         preset: ChatRowPreset, marks: [ChatRowInk.TitleMark], master: Bool, news: ChatRowNews?,
-        project: String?, server: String?, agent: String?, chip: ModelChip?, age: String
+        project: String?, server: String?, agent: String?, chip: ModelChip?, age: String,
+        pullRequest: PullRequestFace? = nil
     ) {
         self.preset = preset
         self.marks = marks
+        self.pullRequest = pullRequest
         self.master = master
         self.news = news
         self.project = project
@@ -96,7 +100,8 @@ public struct SessionRowPlan: Hashable, Sendable {
             preset: preset, marks: row.titleMarks(under: section),
             master: !compact && row.entry.session.expertID?.isEmpty == false, news: news,
             project: facets.project, server: server, agent: compact ? nil : facets.agent,
-            chip: compact || !vocabulary.namesModel(of: row) ? nil : chip, age: facets.age)
+            chip: compact || !vocabulary.namesModel(of: row) ? nil : chip, age: facets.age,
+            pullRequest: PullRequestFace(row.entry.session))
     }
 
     /// The title line at one length: the marks still worn after the title.

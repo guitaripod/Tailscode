@@ -27,13 +27,16 @@ public enum ChatRowInk {
         case pinned
         case saved
         case scheduled
+        /// A pull request the chat opened is open, drawn in its ``PullRequestFace``.
+        case pullRequest
 
-        /// The SF Symbol an Apple client draws.
+        /// The SF Symbol an Apple client draws. A pull request's own comes from its face.
         public var symbol: String {
             switch self {
             case .pinned: return "pin.fill"
             case .saved: return "bookmark.fill"
             case .scheduled: return "clock"
+            case .pullRequest: return PullRequestFace.Tone.open.symbol
             }
         }
 
@@ -43,6 +46,7 @@ public enum ChatRowInk {
             case .pinned: return "⌃"
             case .saved: return "◆"
             case .scheduled: return "◷"
+            case .pullRequest: return "⇡"
             }
         }
 
@@ -51,6 +55,7 @@ public enum ChatRowInk {
             case .pinned: return Localized.text("Pinned")
             case .saved: return Localized.text("Saved")
             case .scheduled: return Localized.text("A schedule asks in this conversation")
+            case .pullRequest: return Localized.text("Pull request open")
             }
         }
     }

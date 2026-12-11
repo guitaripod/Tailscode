@@ -236,7 +236,7 @@ enum SidebarRow {
         gtk_box_append(ptr(titleRow), title)
         let marks = plan.marks
         for mark in marks {
-            let flag = flag(mark)
+            let flag = mark == .pullRequest ? plan.pullRequest.map(pullFlag) ?? flag(mark) : flag(mark)
             gtk_widget_set_name(flag, Words.mark(mark))
             gtk_box_append(ptr(titleRow), flag)
         }
@@ -294,6 +294,14 @@ enum SidebarRow {
         let flag = Gtk.label(word, css: "row-flag", selectable: false)
         gtk_label_set_ellipsize(op(flag), PANGO_ELLIPSIZE_NONE)
         Tip.set(flag, mark.spoken)
+        return flag
+    }
+
+    /// The pull request the chat is in review for: its number in the ink of where it stands.
+    static func pullFlag(_ face: PullRequestFace) -> UnsafeMutablePointer<GtkWidget> {
+        let flag = Gtk.label(face.stamp, css: face.tone.css, selectable: false)
+        gtk_label_set_ellipsize(op(flag), PANGO_ELLIPSIZE_NONE)
+        Tip.set(flag, face.spoken)
         return flag
     }
 
@@ -826,5 +834,18 @@ enum SidebarRow {
             }
         }
         return markup
+    }
+}
+
+extension PullRequestFace.Tone {
+    /// The stylesheet's own tones: dimmed, the accent, the warning and the danger.
+    var css: String {
+        switch self {
+        case .draft: return "dim-label"
+        case .open: return "glyph-done"
+        case .ready: return "glyph-running"
+        case .pending: return "glyph-needs"
+        case .blocked: return "glyph-error"
+        }
     }
 }

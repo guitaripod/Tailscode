@@ -175,7 +175,7 @@ final class ChatRowContentView: UIView, UIContentView {
     private let newsLabel = UILabel()
     private let metaLabel = UILabel()
     private let markViews: [ChatRowInk.TitleMark: UIImageView] = [
-        .pinned: UIImageView(), .saved: UIImageView(), .scheduled: UIImageView(),
+        .pinned: UIImageView(), .saved: UIImageView(), .scheduled: UIImageView(), .pullRequest: UIImageView(),
     ]
     private let masterMark = MasterMarkView(side: ChatRowContentView.masterSide)
     private let ageLabel = UILabel()
@@ -203,7 +203,7 @@ final class ChatRowContentView: UIView, UIContentView {
     static let tileSize: CGFloat = 30
     static let dotSize: CGFloat = 9
     private static let masterSide: CGFloat = 14
-    private static let markOrder: [ChatRowInk.TitleMark] = [.pinned, .saved, .scheduled]
+    private static let markOrder: [ChatRowInk.TitleMark] = [.pinned, .saved, .scheduled, .pullRequest]
 
     /// The tile grows with the type, from 30 to 44 points, so the state still reads beside a title
     /// set at an accessibility size.
@@ -333,6 +333,10 @@ final class ChatRowContentView: UIView, UIContentView {
     private func drawMarks() {
         let symbol = UIImage.SymbolConfiguration(font: Theme.Ramp.font(.rowStamp), scale: .small)
         for (mark, view) in markViews {
+            if mark == .pullRequest, let face = applied?.plan.pullRequest {
+                view.image = face.stamp(font: Theme.Ramp.font(.rowStamp), symbol: symbol)
+                continue
+            }
             view.image = UIImage(systemName: mark.symbol, withConfiguration: symbol)
         }
     }
@@ -428,6 +432,10 @@ final class ChatRowContentView: UIView, UIContentView {
         }
 
         if let master = facts.master, before?.master != master { masterMark.show(master) }
+        if before?.plan.pullRequest != facts.plan.pullRequest, let pullView = markViews[.pullRequest] {
+            pullView.tintColor = facts.plan.pullRequest?.tone.color ?? Theme.Color.tertiaryLabel
+            drawMarks()
+        }
         metaLabel.numberOfLines = large ? 0 : 1
         ageLabel.text = facts.age
         fittedFor = nil
@@ -575,5 +583,32 @@ extension UIColor {
         return UIColor(
             red: r1 + (r2 - r1) * t, green: g1 + (g2 - g1) * t, blue: b1 + (b2 - b1) * t,
             alpha: a1 + (a2 - a1) * t)
+    }
+}
+
+extension PullRequestFace {
+    /// The glyph and the number as one template image, so the row fits and tints it as it does
+    /// every other mark.
+    func stamp(font: UIFont, symbol: UIImage.SymbolConfiguration) -> UIImage? {
+        guard let pull = UIImage(systemName: tone.symbol, withConfiguration: symbol) else { return nil }
+        let words = NSMutableAttributedString(attachment: NSTextAttachment(image: pull))
+        words.append(NSAttributedString(string: "\u{2009}\(glyph)", attributes: [.font: font.withTraits(.traitBold)]))
+        let size = words.size()
+        let image = UIGraphicsImageRenderer(size: CGSize(width: ceil(size.width), height: ceil(size.height))).image { _ in
+            words.draw(at: .zero)
+        }
+        return image.withRenderingMode(.alwaysTemplate)
+    }
+}
+
+extension PullRequestFace.Tone {
+    /// The ink a pull request's mark is drawn in: the palette's own warning, danger and accent.
+    var color: UIColor {
+        switch self {
+        case .draft: return Theme.Color.tertiaryLabel
+        case .open, .ready: return Theme.Color.success
+        case .pending: return Theme.Color.warning
+        case .blocked: return Theme.Color.danger
+        }
     }
 }

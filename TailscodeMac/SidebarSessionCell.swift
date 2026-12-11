@@ -291,10 +291,11 @@ final class SidebarSessionCell: NSView {
         self.plan = plan
         let titleMarks = plan.marks
         let master = plan.master ? MasterDesk.shared.row(for: model.entry) : nil
-        measureMarks(plan.titleLadder, master: master)
+        measureMarks(plan.titleLadder, master: master, pullRequest: plan.pullRequest)
         marks.toolTip =
             ([master.map { Localized.text("A task of %@", $0.master.name) }].compactMap { $0 }
-            + titleMarks.map(\.spoken)).joined(separator: ", ").nilIfBlank
+            + titleMarks.map { $0 == .pullRequest ? plan.pullRequest?.spoken ?? $0.spoken : $0.spoken })
+            .joined(separator: ", ").nilIfBlank
         marks.setAccessibilityElement(false)
 
         said = dress.news
@@ -347,11 +348,13 @@ final class SidebarSessionCell: NSView {
 
     /// Sets each length of the title's marks once and keeps how wide it draws, starting the row on
     /// the longest. The master's mark is worn only when this Mac knows the master.
-    private func measureMarks(_ ladder: [SessionRowPlan.Title], master: MasterRow?) {
+    private func measureMarks(
+        _ ladder: [SessionRowPlan.Title], master: MasterRow?, pullRequest: PullRequestFace?
+    ) {
         markFits.removeAll(keepingCapacity: true)
         for line in ladder.reversed() {
             let worn = line.master ? master : nil
-            let text = Self.markText(line.marks, master: worn)
+            let text = Self.markText(line.marks, master: worn, pullRequest: pullRequest)
             let count = line.marks.count + (worn == nil ? 0 : 1)
             marks.attributedStringValue = text
             markFits[line] = MarkFit(text: text, count: count, size: count > 0 ? Self.drawn(marks) : .zero)
@@ -564,7 +567,9 @@ final class SidebarSessionCell: NSView {
 
     /// The marks after a title as one run of symbols. Glyphs rather than words: the heading says
     /// PINNED once, and a row that wears it elsewhere has only to be recognised, not read.
-    static func markText(_ marks: [ChatRowInk.TitleMark], master: MasterRow? = nil) -> NSAttributedString {
+    static func markText(
+        _ marks: [ChatRowInk.TitleMark], master: MasterRow? = nil, pullRequest: PullRequestFace? = nil
+    ) -> NSAttributedString {
         let text = NSMutableAttributedString()
         if let master {
             let side = (12 * MacTheme.UIScale.factor).rounded()
@@ -577,6 +582,11 @@ final class SidebarSessionCell: NSView {
             pointSize: (9 * MacTheme.UIScale.factor).rounded(), weight: .semibold
         ).applying(.init(paletteColors: [MacTheme.Color.tertiaryLabel]))
         for mark in marks {
+            if mark == .pullRequest, let pullRequest {
+                if text.length > 0 { text.append(NSAttributedString(string: "\u{2009}")) }
+                text.append(Self.pullRequestStamp(pullRequest))
+                continue
+            }
             guard
                 let image = NSImage(systemSymbolName: mark.symbol, accessibilityDescription: mark.spoken)?
                     .withSymbolConfiguration(face)
@@ -587,6 +597,29 @@ final class SidebarSessionCell: NSView {
             text.append(NSAttributedString(attachment: attachment))
         }
         return text
+    }
+
+    /// The pull request's glyph and number in the ink of where it stands.
+    static func pullRequestStamp(_ face: PullRequestFace) -> NSAttributedString {
+        let size = (9 * MacTheme.UIScale.factor).rounded()
+        let ink = face.tone.color
+        let stamp = NSMutableAttributedString()
+        let glyph = NSImage.SymbolConfiguration(pointSize: size, weight: .bold)
+            .applying(.init(paletteColors: [ink]))
+        if let image = NSImage(systemSymbolName: face.tone.symbol, accessibilityDescription: face.spoken)?
+            .withSymbolConfiguration(glyph)
+        {
+            let attachment = NSTextAttachment()
+            attachment.image = image
+            stamp.append(NSAttributedString(attachment: attachment))
+        }
+        stamp.append(
+            NSAttributedString(
+                string: "\u{2009}\(face.glyph)",
+                attributes: [
+                    .font: NSFont.monospacedDigitSystemFont(ofSize: size + 1, weight: .bold), .foregroundColor: ink,
+                ]))
+        return stamp
     }
 
     /// One mark as a view of its own, for a row that is laid out as a stack.
@@ -708,4 +741,16 @@ final class SidebarSessionCell: NSView {
 
 private extension String {
     var nilIfBlank: String? { isEmpty ? nil : self }
+}
+
+extension PullRequestFace.Tone {
+    /// The ink a pull request's mark is drawn in: the palette's own warning, danger and accent.
+    var color: NSColor {
+        switch self {
+        case .draft: return MacTheme.Color.tertiaryLabel
+        case .open, .ready: return MacTheme.Color.success
+        case .pending: return MacTheme.Color.warning
+        case .blocked: return MacTheme.Color.danger
+        }
+    }
 }

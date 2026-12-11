@@ -50,6 +50,7 @@ extension SessionListViewController: UICollectionViewDelegate {
             var actions: [UIMenuElement] = self.viewModel.nudgeActions(for: entry) {
                 [weak self] outcome in self?.reportNudge(outcome)
             }
+            if let pull = UIAction.openPullRequest(of: entry.session) { actions.insert(pull, at: 0) }
             if let row = self.rowModels[ChatSelection.key(entry)], row.state.hasOpenTurn,
                 self.viewModel.supportsStopTurn(entry)
             {

@@ -159,6 +159,7 @@ public struct HomeBandLimits: Equatable, Sendable {
         case .needsYou: return nil
         case .working: return working
         case .pinned: return pinned
+        case .review: return nil
         case .saved: return saved
         case .recent: return recent
         }
@@ -291,6 +292,7 @@ public struct HomeBoard: Equatable, Sendable {
         var needs: [Row] = []
         var working: [Row] = []
         var pinned: [Row] = []
+        var review: [Row] = []
         var saved: [Row] = []
         var recent: [Row] = []
         var fresh: [SessionSection: Int] = [:]
@@ -308,6 +310,9 @@ public struct HomeBoard: Equatable, Sendable {
             } else if row.pinned {
                 section = .pinned
                 pinned.append(row)
+            } else if row.inReview {
+                section = .review
+                review.append(row)
             } else if row.saved {
                 section = .saved
                 if saved.count < savedLimit { saved.append(row) }
@@ -363,6 +368,7 @@ public struct HomeBoard: Equatable, Sendable {
         add(.needsYou, needs)
         add(.working, working)
         add(.pinned, pinned)
+        add(.review, review)
         add(.saved, saved)
         add(.recent, recent)
         return bands

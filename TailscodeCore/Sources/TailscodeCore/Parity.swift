@@ -50,6 +50,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case savedChatSync
     case sessionMarks
     case archivedChats
+    case pullRequestReview
     case deleteSession
     case bulkSelection
     case bulkRangeSelection

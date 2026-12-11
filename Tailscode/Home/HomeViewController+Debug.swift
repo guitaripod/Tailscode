@@ -89,7 +89,7 @@ extension HomeViewController {
         /// be watched on a simulator without a hand: `3000:unseen=86400;5000:more;7000:fold=pinned`
         /// is milliseconds from launch and a verb each. `unseen` rewinds the read baseline so chats
         /// read as unread, `more` and `fewer` press RECENT's foot, `fold` presses a band's heading,
-        /// `read` reads everything and `end` scrolls to the last row.
+        /// `show` scrolls a band to the top, `read` reads everything and `end` scrolls to the last row.
         func driveBoard(_ script: String) {
             for step in script.split(separator: ";") {
                 let parts = step.split(separator: ":", maxSplits: 1).map(String.init)
@@ -111,6 +111,12 @@ extension HomeViewController {
                         self.toggleFold(band)
                     case "read":
                         self.markEverythingRead()
+                    case "show":
+                        guard let band = SessionSection(rawValue: verb.last ?? ""),
+                            let section = self.dataSource.snapshot().indexOfSection(HomeSection(band))
+                        else { return }
+                        self.collectionView.scrollToItem(
+                            at: IndexPath(item: 0, section: section), at: .top, animated: false)
                     case "end":
                         let last = self.collectionView.numberOfSections - 1
                         guard last >= 0 else { return }

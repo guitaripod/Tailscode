@@ -15,6 +15,8 @@ public struct SessionRowSpoken: Hashable, Sendable {
     public var news: String?
     public var unread: Bool
     public var marks: [ChatRowInk.TitleMark]
+    /// Where the pull request the chat is in review for stands, said in place of its bare mark.
+    public var pullRequest: String?
     public var master: String?
     public var project: String?
     public var server: String?
@@ -25,13 +27,15 @@ public struct SessionRowSpoken: Hashable, Sendable {
     public init(
         title: String, state: String? = nil, news: String? = nil, unread: Bool = false,
         marks: [ChatRowInk.TitleMark] = [], master: String? = nil, project: String? = nil,
-        server: String? = nil, agent: String? = nil, model: String? = nil, updatedAt: Date
+        server: String? = nil, agent: String? = nil, model: String? = nil, updatedAt: Date,
+        pullRequest: String? = nil
     ) {
         self.title = title
         self.state = state
         self.news = news
         self.unread = unread
         self.marks = marks
+        self.pullRequest = pullRequest
         self.master = master
         self.project = project
         self.server = server
@@ -50,7 +54,7 @@ public struct SessionRowSpoken: Hashable, Sendable {
             title: title ?? row.title, state: row.state.activity?.spoken, news: plan.news?.spoken,
             unread: row.unread, marks: row.titleMarks(under: nil), master: plan.master ? master : nil,
             project: plan.project, server: plan.server, agent: plan.agent, model: plan.chip?.name,
-            updatedAt: row.entry.session.updatedAt)
+            updatedAt: row.entry.session.updatedAt, pullRequest: plan.pullRequest?.spoken)
     }
 
     /// The sentence, its facts in the order the row draws them, the age last.
@@ -59,7 +63,7 @@ public struct SessionRowSpoken: Hashable, Sendable {
         if let state { parts.append(state) }
         if let news, news != state { parts.append(news) }
         if unread { parts.append(Localized.text("Unread")) }
-        parts.append(contentsOf: marks.map(\.spoken))
+        parts.append(contentsOf: marks.map { $0 == .pullRequest ? pullRequest ?? $0.spoken : $0.spoken })
         if let master { parts.append(Localized.text("A task of %@", master)) }
         parts.append(contentsOf: [project, server, agent, model].compactMap { $0 })
         parts.append(Self.when(updatedAt, now: now))

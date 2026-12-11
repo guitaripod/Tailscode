@@ -127,12 +127,13 @@ public enum RecentBucket: Hashable, Sendable {
     }
 }
 
-/// A section of the full chat list: the four that say what a chat is doing or how it was set
-/// aside, then the rest of it by when.
+/// A section of the full chat list: the ones that say what a chat is doing, what it is waiting on
+/// or how it was set aside, then the rest of it by when.
 public enum ChatListSection: Hashable, Sendable {
     case needsYou
     case working
     case pinned
+    case review
     case saved
     case recent(RecentBucket)
     /// The archive, listed alone when the person asks for it.
@@ -146,6 +147,7 @@ public enum ChatListSection: Hashable, Sendable {
         case .needsYou: return .needsYou
         case .working: return .working
         case .pinned: return .pinned
+        case .review: return .review
         case .saved: return .saved
         case .recent: return .recent
         case .archived, .day: return nil
@@ -157,7 +159,7 @@ public enum ChatListSection: Hashable, Sendable {
         case .recent(let bucket): return bucket.title()
         case .archived: return Localized.text("ARCHIVED")
         case .day(let day): return ChatCalendarWords.heading(day)
-        case .needsYou, .working, .pinned, .saved: return board?.title ?? ""
+        case .needsYou, .working, .pinned, .review, .saved: return board?.title ?? ""
         }
     }
 
@@ -167,6 +169,7 @@ public enum ChatListSection: Hashable, Sendable {
         case .needsYou: return "needs"
         case .working: return "working"
         case .pinned: return "pinned"
+        case .review: return "review"
         case .saved: return "saved"
         case .archived: return "archived"
         case .day(let day): return "d-\(day.key)"
@@ -183,9 +186,9 @@ public enum ChatListSection: Hashable, Sendable {
 
 /// What a section's heading says beside its name.
 ///
-/// A heading counted its rows, and "RECENT 1800" is a number nobody acts on. The two sections a
-/// person steers by keep their totals, because how many agents are waiting or working is the
-/// reading of the whole fleet. Every other heading says only how many of its rows are new, and
+/// A heading counted its rows, and "RECENT 1800" is a number nobody acts on. The sections a
+/// person steers by keep their totals, because how many agents are waiting or working, and how
+/// many pull requests are out, is the reading of the whole fleet. Every other heading says only how many of its rows are new, and
 /// says nothing when none are, so a figure beside a heading always means there is something to do.
 public struct SectionHeading: Equatable, Sendable {
     public let section: ChatListSection
@@ -197,7 +200,7 @@ public struct SectionHeading: Equatable, Sendable {
         self.section = section
         self.title = section.title
         switch section {
-        case .needsYou, .working:
+        case .needsYou, .working, .review:
             self.total = rows
             self.fresh = 0
         case .pinned, .saved, .recent, .archived, .day:
@@ -274,6 +277,7 @@ public func groupIntoListSections(
         case .needsYou: out.append((.needsYou, members))
         case .working: out.append((.working, members))
         case .pinned: out.append((.pinned, members))
+        case .review: out.append((.review, members))
         case .saved: out.append((.saved, members))
         case .recent:
             guard grouping.landmarks else {
