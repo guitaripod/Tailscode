@@ -235,15 +235,9 @@ final class SheetLayer: @unchecked Sendable {
             retarget?()
         case .animateOut:
             willLeave?()
+            returnKeyboard()
             run(to: 0, opening: false)
             Trace.mark("\(name) dismiss")
-            let held = opener.map { UInt(bitPattern: $0) }
-            Gtk.betweenFrames(of: host) { [weak self] in
-                guard let self, self.opener.map({ UInt(bitPattern: $0) }) == held,
-                    self.state != .opening
-                else { return }
-                self.returnKeyboard()
-            }
         }
     }
 
@@ -278,8 +272,10 @@ final class SheetLayer: @unchecked Sendable {
         onClosed?()
     }
 
-    /// The keyboard of what was behind comes back as the sheet starts to leave, not when it has
-    /// gone, so a stray key during the motion reaches whatever is in front again.
+    /// The keyboard of what was behind comes back as the sheet is asked to leave, not when it has
+    /// gone, so a stray key during the motion reaches whatever is in front again. The window behind
+    /// restyles for its focus in the frame before the motion begins (`Link.steady`), where nothing
+    /// moves yet, rather than in one of the motion's own.
     private func returnKeyboard() {
         guard let opener else { return }
         self.opener = nil
@@ -436,11 +432,12 @@ final class SheetLayer: @unchecked Sendable {
     }
 
     /// What one running motion needs between frames: where it started from and is going, how long
-    /// it takes and when its first frame was drawn. The motion begins at that frame rather than at
-    /// the request, so whatever the main loop was busy with between the two — a content's first
-    /// layout, a decode — is not taken out of the motion, which would otherwise arrive already
-    /// finished. The clock holds it, and it holds the layer only weakly, so a layer let go of while
-    /// its clock runs is a clock that ends on its next frame.
+    /// it takes and when its first moving frame was drawn. The motion begins once frames come at the
+    /// display's pace rather than at the request, so whatever the main loop and the first frames
+    /// were busy with — a content's first layout, a decode, the window behind taking the keyboard
+    /// back — is not taken out of the motion, which would otherwise jump a third of its way on its
+    /// second frame. The clock holds it, and it holds the layer only weakly, so a layer let go of
+    /// while its clock runs is a clock that ends on its next frame.
     private final class Link {
         weak var layer: SheetLayer?
         let from: Double
@@ -448,6 +445,25 @@ final class SheetLayer: @unchecked Sendable {
         let opening: Bool
         let span: Double
         var started: Double?
+        private var lastTick: Double?
+        private var ticks = 0
+
+        /// How many frames a motion waits for the display's pace before it moves anyway, so a
+        /// machine that never keeps up still sees the sheet come and go.
+        static let patience = 6
+
+        /// Whether the motion may begin at this frame: never at the first, whose frame lays out
+        /// what the request changed, then at the first that came within half a refresh of the one
+        /// before it, or after `patience` frames whatever the pace.
+        func steady(at now: Double, refresh: Double) -> Bool {
+            defer {
+                lastTick = now
+                ticks += 1
+            }
+            guard let lastTick else { return false }
+            let pace = refresh > 0 ? refresh : 1.0 / 60
+            return now - lastTick <= pace * 1.5 || ticks >= Self.patience
+        }
 
         init(_ layer: SheetLayer, from: Double, target: Double, opening: Bool, span: Double) {
             self.layer = layer
@@ -463,12 +479,16 @@ final class SheetLayer: @unchecked Sendable {
     /// the end settles the state. Returns whether the clock keeps running.
     private func step(_ link: Link) -> Bool {
         let now = Self.now()
-        if link.started == nil { Trace.mark("\(name) first frame") }
-        let started = link.started ?? now
-        link.started = started
-        let elapsed = now - started
+        if link.started == nil {
+            guard link.steady(at: now, refresh: tailscode_frame_refresh_ms(host) / 1000) else { return true }
+            Trace.mark("\(name) first frame")
+            link.started = now
+            isTravelling = true
+        }
+        let elapsed = now - (link.started ?? now)
         guard elapsed < link.span else {
             tick = 0
+            isTravelling = false
             settle(link.target)
             return false
         }
@@ -497,6 +517,7 @@ final class SheetLayer: @unchecked Sendable {
     }
 
     func stopClock() {
+        isTravelling = false
         guard tick != 0 else { return }
         tailscode_remove_tick(host, tick)
         tick = 0
@@ -568,4 +589,7 @@ final class SheetLayer: @unchecked Sendable {
     var scrimOpacity: Double { gtk_widget_get_opacity(scrim) }
 
     var isMoving: Bool { tick != 0 }
+
+    /// Whether a motion's clock has begun: frames come at the display's pace and the sheet travels.
+    private(set) var isTravelling = false
 }
