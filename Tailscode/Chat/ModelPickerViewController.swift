@@ -178,9 +178,16 @@ final class ModelPickerViewController: UIViewController {
         if let frame = collectionView.layoutAttributesForItem(at: indexPath)?.frame {
             let inset = collectionView.adjustedContentInset
             let seen = collectionView.bounds.height - inset.top - inset.bottom
-            if frame.maxY <= seen { return }
+            if frame.maxY <= seen * openingReach { return }
         }
         collectionView.scrollToItem(at: indexPath, at: .centeredVertically, animated: false)
+    }
+
+    /// How many screens down the selected row may sit before the list opens on it. While Worth a
+    /// look leads the list, the list opens at its top on a short screen too, so the suggestion is
+    /// seen; the model in use is already named in the card above the list.
+    private var openingReach: CGFloat {
+        chooser.suggestion != nil && (rail?.isHidden ?? true) ? 2 : 1
     }
 
     private func configureSearch() {
