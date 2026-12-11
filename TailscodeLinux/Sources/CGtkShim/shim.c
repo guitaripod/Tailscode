@@ -463,6 +463,14 @@ static void tailscode_shift_drag_cancel(GtkGesture *gesture, GdkEventSequence *s
     box->cancel(box->data);
 }
 
+static void tailscode_shift_drag_destroy(gpointer raw, GClosure *closure) {
+    (void)closure;
+    TailscodeShiftDrag *box = raw;
+    if (!box) return;
+    if (box->data && tailscode_box_release) tailscode_box_release(box->data);
+    g_free(box);
+}
+
 void tailscode_on_shift_drag(
     GtkWidget *widget, gboolean (*begin)(double x, double y, void *),
     void (*update)(double dx, double dy, void *), void (*end)(double dx, double dy, void *),
@@ -480,8 +488,7 @@ void tailscode_on_shift_drag(
     g_signal_connect(drag, "drag-update", G_CALLBACK(tailscode_shift_drag_update), box);
     g_signal_connect(drag, "drag-end", G_CALLBACK(tailscode_shift_drag_end), box);
     g_signal_connect_data(
-        drag, "cancel", G_CALLBACK(tailscode_shift_drag_cancel), box,
-        (GClosureNotify)(void (*)(void))g_free, 0);
+        drag, "cancel", G_CALLBACK(tailscode_shift_drag_cancel), box, tailscode_shift_drag_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(drag));
 }
 
