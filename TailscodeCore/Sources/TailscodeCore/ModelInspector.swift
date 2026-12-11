@@ -38,6 +38,8 @@ public struct ModelInspector: Sendable, Equatable {
     /// The party slot that holds this model, when one does.
     public let slot: Int?
     public let isRunning: Bool
+    /// What OpenRouter's catalog and week say about it, against a model the person uses.
+    public var intel: ModelIntelCard? = nil
 
     public var takesLevels: Bool { !rungs.isEmpty }
 
@@ -117,7 +119,7 @@ extension ModelChooser {
         var tags = [own?.kind.title ?? ModelDoorKind.of(selection, in: source.models).title]
         tags += ModelFact.of(candidate).filter(\.isCapability).map(\.label)
         let moves = context == .chat && !isRunning && !candidate.isElsewhere
-        return ModelInspector(
+        var inspector = ModelInspector(
             title: ModelBadge.fullName(for: selection, in: source.models), id: selection.rawValue,
             chip: ModelBadge.chip(selection: selection, effort: nil, catalog: source.models),
             tags: tags, facts: facts, rungs: rungs, rung: rung?.id, routes: routes,
@@ -128,6 +130,8 @@ extension ModelChooser {
                 .map(QuotaSurface.bannerBody),
             switchCost: moves ? SwitchCost.line(contextTokens: contextTokens) : nil,
             slot: slots.firstIndex { $0?.preset.selection == selection }, isRunning: isRunning)
+        inspector.intel = intelReading.facts[candidate.id].map { intelCard(for: candidate, intel: $0) }
+        return inspector
     }
 
     /// What taking a row does, said for where the list was opened from: a chat in hand is switched

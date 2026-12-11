@@ -50,6 +50,12 @@ public struct ModelChooser: Sendable, Equatable {
     /// The models each server published lately on a line the person uses, by profile id, read
     /// once when the list opens (`ModelNews`).
     let arrivals: [String: [String]]
+    /// What OpenRouter's catalog and week say about the models on show, read once when the list
+    /// opens (`ModelIntelDesk`).
+    var intelReading: ModelIntelReading
+    /// Every model this person has reached for, by selection: what the world's facts never
+    /// suggest, because they already know it.
+    let intelUsed: Set<String>
 
     /// Past this many hosted models a family heading opens rather than scrolls, and the list
     /// arrives shut except for what you are on and what you reach for. Under it, a closed heading
@@ -108,7 +114,8 @@ public struct ModelChooser: Sendable, Equatable {
         recents: [ModelSelection] = RecentModelsStore.all(),
         favorites: [ModelSelection] = ModelFavoritesStore.all(), quotas: [UsageQuota] = [],
         showsPairs: Bool = false, pins: [ModelPreset] = ModelPresetStore.explicit(),
-        aim: ChooserAim? = nil
+        aim: ChooserAim? = nil, intel: ModelIntelBook? = ModelIntelDesk.shared.book(),
+        uses: [String: [String: ModelRouteUse]]? = nil, intelDesk: ModelIntelDesk = .shared
     ) {
         self.pins = pins.filter { $0.effort != .keep }
         self.showsPairs = showsPairs
@@ -132,6 +139,12 @@ public struct ModelChooser: Sendable, Equatable {
         self.machine = machines.first?.profileID ?? ""
         self.arrivals = Dictionary(grouping: ModelNews.items().filter { $0.kind == .arrived }, by: \.profileID)
             .mapValues { $0.map(\.selection.rawValue) }
+        var used = Set((uses ?? (intel == nil ? [:] : ModelRouteLedger.all())).keys)
+        used.formUnion((recents + favorites + pins.map(\.selection)).map(\.rawValue))
+        if let selected { used.insert(selected.rawValue) }
+        self.intelUsed = used
+        self.intelReading = ModelIntelReading.read(
+            candidates: candidates, book: intel, used: used, desk: intelDesk, now: Date())
         self.collapsed = Self.shutOnArrival(
             candidates: candidates.filter { $0.profileID == machine }, selected: selected)
         rebuild()
@@ -461,7 +474,11 @@ public struct ModelChooser: Sendable, Equatable {
             let runningCovered = paired.flatMap(\.rows).contains(where: \.isSelected)
             sections += newSection(in: mine)
             sections += paired
-            sections += yoursSection(in: mine, covered: covered, runningCovered: runningCovered)
+            let yours = yoursSection(in: mine, covered: covered, runningCovered: runningCovered)
+            sections += yours
+            let listed = covered.union(yours.flatMap(\.rows).compactMap { $0.candidate?.id })
+                .union(sections.first { $0.id == "·new" }?.rows.compactMap { $0.candidate?.id } ?? [])
+            sections += lookSection(in: mine, covered: listed)
         }
         let local = localSection(from: matches)
         hiding += local.filter(\.isCollapsed).reduce(0) { $0 + $1.count }
@@ -506,6 +523,7 @@ public struct ModelChooser: Sendable, Equatable {
                 rows: section.rows.map { row in
                     var row = decorated(row, pinned: keys, catalog: catalog)
                     row.isNew = row.selection.map { fresh.contains(row.profileID + "·" + $0.rawValue) } ?? false
+                    row.pulse = pulse(of: row)
                     return row
                 },
                 canCollapse: section.canCollapse,
@@ -534,6 +552,14 @@ public struct ModelChooser: Sendable, Equatable {
         guard query.isEmpty, sections.first(where: { $0.id == id })?.canCollapse == true else {
             return false
         }
+        if id == Self.lookID {
+            guard shut else { return false }
+            let anchor = focused?.anchor
+            skipLook()
+            cursor = rows.firstIndex { $0.anchor == anchor && $0.sectionID != Self.lookID }
+                ?? min(cursor, max(0, rows.count - 1))
+            return true
+        }
         guard collapsed.contains(id) != shut else { return false }
         let anchor = focused?.anchor
         if shut { collapsed.insert(id) } else { collapsed.remove(id) }
@@ -556,7 +582,7 @@ public struct ModelChooser: Sendable, Equatable {
     @discardableResult
     public mutating func setAllCollapsed(_ shut: Bool) -> Bool {
         guard query.isEmpty else { return false }
-        let foldable = Set(sections.filter(\.canCollapse).map(\.id))
+        let foldable = Set(sections.filter(\.canCollapse).map(\.id)).subtracting([Self.lookID])
         let next = shut
             ? collapsed.union(foldable) : collapsed.subtracting(foldable.subtracting([Self.earlierID]))
         guard next != collapsed else { return false }
@@ -575,11 +601,12 @@ public struct ModelChooser: Sendable, Equatable {
     /// What the one press at the top of the list would do, and to how much. `nil` when there is
     /// nothing to fold either way — a control that cannot change anything is not offered.
     public var foldAction: (title: String, collapses: Bool)? {
-        guard sections.contains(where: \.canCollapse) else { return nil }
+        let folding = sections.filter { $0.canCollapse && $0.id != Self.lookID }
+        guard !folding.isEmpty else { return nil }
         if hidden > 0 {
             return (Localized.text("Show %@ more", "\(hidden)"), false)
         }
-        guard sections.filter({ $0.canCollapse }).count > 1 else { return nil }
+        guard folding.count > 1 else { return nil }
         return (Localized.text("Fold all"), true)
     }
 }

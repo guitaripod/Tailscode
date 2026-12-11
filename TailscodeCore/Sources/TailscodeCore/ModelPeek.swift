@@ -22,11 +22,13 @@ public struct ModelPeekReading: Sendable, Equatable {
     public let wall: String?
     public let carry: String?
     public let switchCost: String?
+    /// What OpenRouter's catalog and week say about it, against a model the person uses.
+    public var intel: ModelIntelCard? = nil
 
     public static func of(
         _ candidate: ModelCandidate, selected: ModelSelection?, effort: String?,
         agentOptions: [String], agent: AgentType? = nil, contextTokens: Int?,
-        quotas: [UsageQuota] = [], server: String? = nil
+        quotas: [UsageQuota] = [], server: String? = nil, intel: ModelIntelCard? = nil
     ) -> ModelPeekReading {
         let model = candidate.primary.model
         let options = ModelEffort.ladder(
@@ -50,7 +52,7 @@ public struct ModelPeekReading: Sendable, Equatable {
             ? ModelEffort.carry(effort, options: options).forecast(modelName: candidate.name) : nil
         let place = server ?? (candidate.isElsewhere ? candidate.serverName : nil)
         let detail = ([place].compactMap { $0 } + candidate.providerNames).joined(separator: " · ")
-        return ModelPeekReading(
+        var reading = ModelPeekReading(
             name: candidate.name, detail: detail, facts: facts,
             abilities: ModelFact.of(candidate).filter(\.isCapability).map(\.label),
             levels: levels,
@@ -58,5 +60,7 @@ public struct ModelPeekReading: Sendable, Equatable {
             carry: carry,
             switchCost: current || candidate.isElsewhere
                 ? nil : SwitchCost.line(contextTokens: contextTokens))
+        reading.intel = intel
+        return reading
     }
 }

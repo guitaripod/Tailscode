@@ -106,6 +106,10 @@ public struct ModelChooserRow: Sendable, Hashable, Identifiable {
     /// the small New mark a row wears wherever it is listed.
     public var isNew: Bool = false
 
+    /// The one quiet word the world's week puts on a row the person has not used: rising, or just
+    /// out (`ModelPulse`). Never on more than three rows of a machine's list.
+    public var pulse: ModelPulse? = nil
+
     /// The pinned pair a row of the Pinned section stands for, resolved to this machine's door.
     var pair: ModelPreset? = nil
 
