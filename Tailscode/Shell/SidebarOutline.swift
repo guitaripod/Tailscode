@@ -158,7 +158,7 @@ extension ChatListDigest {
 
     /// The digest of `entries`, with `pins` as the pin store keeps them, in order. A fleet runs to thousands of chats,
     /// so no row has a joined key built for it: the archive is asked by identity, and only a chat whose session is
-    /// pinned somewhere is asked by its pin.
+    /// pinned somewhere is asked by its pin. A pinned chat that is live is working.
     init(
         entries: [SessionEntry], servers: [ConnectionProfile], unreachable: Set<String>, pins: [String],
         archived: Set<ArchivedChatStore.ChatKey>, isLive: (SessionEntry) -> Bool
@@ -181,7 +181,9 @@ extension ChatListDigest {
                 ? 0 : entries.count { archived.contains(ArchivedChatStore.ChatKey(profileID: $0.profileID, sessionID: $0.session.id)) },
             pinned: pins.compactMap { key in
                 byPin[key].map {
-                    Pinned(key: ChatSelection.key($0), title: $0.session.title, backend: $0.backendType, activity: nil, unread: false)
+                    Pinned(
+                        key: ChatSelection.key($0), title: $0.session.title, backend: $0.backendType,
+                        activity: isLive($0) ? .working : nil, unread: false)
                 }
             })
     }

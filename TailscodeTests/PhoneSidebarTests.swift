@@ -3,6 +3,7 @@ import CodingAgentKitApple
 import Foundation
 import Testing
 import TailscodeCore
+import MidgarUI
 import UIKit
 
 @testable import Tailscode
@@ -19,7 +20,7 @@ struct PhoneSidebarTests {
             ],
             live: 2, archived: 3,
             pinned: [
-                ChatListDigest.Pinned(key: "arch/one", title: "Fix the build", backend: .openCode, activity: nil, unread: true),
+                ChatListDigest.Pinned(key: "arch/one", title: "Fix the build", backend: .openCode, activity: .working, unread: true),
                 ChatListDigest.Pinned(key: "mac/two", title: "Ship it", backend: .claudeCode, activity: nil, unread: false),
             ])
     }
@@ -49,6 +50,25 @@ struct PhoneSidebarTests {
     @Test func emptyListingHasNoServersPinsOrArchive() {
         let ids = PhoneSidebar.listedIDs(PhoneSidebar.Facts())
         #expect(!ids.contains { $0.hasPrefix("server.") || $0.hasPrefix("pinned.") || $0 == "chats.archived" })
+    }
+
+    private func rows(_ facts: PhoneSidebar.Facts) -> [String: MidgarSidebarRow] {
+        Dictionary(uniqueKeysWithValues: PhoneSidebar.content(facts).allItems.compactMap { item -> (String, MidgarSidebarRow)? in
+            if case .row(let row) = item.kind { (item.id, row) } else { nil }
+        })
+    }
+
+    /// The drawer draws what the iPad's sidebar draws: machines and pinned chats in their agent's colour, and work going
+    /// on now moving, a machine that cannot be reached never.
+    @Test func machinesAndPinsWearTheirAgentsColourAndWorkMoves() {
+        var facts = PhoneSidebar.Facts(digest: Self.full)
+        facts.isRendering = true
+        let rows = rows(facts)
+        #expect(rows["server.arch"]?.tint == MidgarColor(AgentType.openCode.brandColor))
+        #expect(rows["pinned.mac/two"]?.tint == MidgarColor(AgentType.claudeCode.brandColor))
+        let moving = Set(rows.filter(\.value.isLive).keys)
+        #expect(moving == ["place.agents", "place.video", "chats.live", "server.arch", "pinned.arch/one"], "\(moving)")
+        #expect(self.rows(PhoneSidebar.Facts()).values.allSatisfy { !$0.isLive })
     }
 
     /// The drawer's digest skips the joined key per chat; it must still count and order exactly what joining every key
@@ -85,6 +105,7 @@ struct PhoneSidebarTests {
         #expect(digest.live == entries.count(where: isLive))
         #expect(digest.servers.map(\.live) == machines.map { machine in entries.count { $0.profileID == machine && isLive($0) } })
         #expect(digest.servers.map(\.unreachable) == [false, true, false])
+        #expect(digest.pinned.map { $0.activity != nil } == pins.compactMap { byKey[$0].map(isLive) }, "a live pinned chat is working")
     }
 }
 

@@ -21,6 +21,10 @@ final class PhoneSidebar: NSObject {
         var machine: String?
         var address: String?
         var version = ""
+        /// Whether the chat last touched has a turn open now.
+        var latestIsLive = false
+        var isRendering = false
+        var isPainting = false
     }
 
     /// The engine, for the calls the workspace and Home make as the window changes: the bar button and leaving.
@@ -46,12 +50,13 @@ final class PhoneSidebar: NSObject {
     func install() {
         sidebar.install()
         MidgarTheme.install(Theme.midgar)
-        workspace?.registerForTraitChanges([ThemeIdentityTrait.self]) { (_: WorkspaceSplitViewController, _: UITraitCollection) in
+        workspace?.registerForTraitChanges([ThemeIdentityTrait.self]) { [weak self] (_: WorkspaceSplitViewController, _: UITraitCollection) in
             MidgarTheme.install(Theme.midgar)
+            self?.listingChanged()
         }
         for name: Notification.Name in [
             ProAccess.didChange, ProInvitation.didChange, MasterDesk.didChange, SavedChatStore.didChange,
-            SessionPinStore.didChange, ImageGenStore.didChange, ImageStudio.didChange,
+            SessionPinStore.didChange, ImageGenStore.didChange, ImageStudio.didChange, ForgeRunner.didChange,
         ] {
             NotificationCenter.default.addObserver(self, selector: #selector(listingChanged), name: name, object: nil)
         }
@@ -105,10 +110,13 @@ final class PhoneSidebar: NSObject {
         let servers = home.viewModel.servers
         let target = AppPreferences.lastComposeTarget?.profileID
         let machine = servers.first { $0.id == target } ?? servers.first
+        let latest = home.viewModel.entries.first
         return Facts(
-            digest: ChatListDigest(listing: home.viewModel, isLive: home.isLive), latest: home.viewModel.entries.first,
+            digest: ChatListDigest(listing: home.viewModel, isLive: home.isLive), latest: latest,
             machine: machine?.name, address: machine?.baseURL.host,
-            version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+            version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+            latestIsLive: latest.map(home.isLive) ?? false, isRendering: ForgeRunner.shared.isRendering,
+            isPainting: ImageStudio.shared.isPainting)
     }
 
     static func content(_ facts: Facts) -> MidgarSidebarContent {
@@ -116,13 +124,14 @@ final class PhoneSidebar: NSObject {
         let outline = SidebarOutline.sections(SidebarReading(digest: digest, place: .home))
         var sections: [MidgarSidebarSection] = []
         if let latest = facts.latest {
-            sections.append(MidgarSidebarSection(id: Identifier.lead, items: [MidgarSidebarItem(id: Identifier.lead, kind: .lead(lead(latest)))]))
+            sections.append(MidgarSidebarSection(
+                id: Identifier.lead, items: [MidgarSidebarItem(id: Identifier.lead, kind: .lead(lead(latest, isLive: facts.latestIsLive)))]))
         }
         for (section, items) in outline {
             let title = SidebarOutline.title(of: section)
             sections.append(MidgarSidebarSection(
                 id: SidebarOutline.id(.header(section)), title: title.isEmpty ? nil : title,
-                items: items.compactMap { row($0, digest: digest) }))
+                items: items.compactMap { row($0, facts) }))
         }
         if let offer = offer() {
             sections.append(MidgarSidebarSection(id: Identifier.cards, items: [MidgarSidebarItem(id: Identifier.offer, kind: .offer(offer))]))
@@ -136,37 +145,57 @@ final class PhoneSidebar: NSObject {
         return content(facts).sections.filter { !cards.contains($0.id) }.flatMap(\.items).map(\.id)
     }
 
-    private static func row(_ item: SidebarOutline.Item, digest: ChatListDigest) -> MidgarSidebarItem? {
+    /// A row as the iPad's sidebar draws it: a machine and a pinned chat in their agent's colour, and what has work going
+    /// on now, a place, the live chats, a machine, a pinned chat or a master, moving.
+    private static func row(_ item: SidebarOutline.Item, _ facts: Facts) -> MidgarSidebarItem? {
+        let digest = facts.digest
         let id = SidebarOutline.id(item)
         switch item {
         case .header: return nil
         case .place(let place):
-            return .row(id, title: SidebarOutline.title(of: place), symbol: SidebarOutline.symbol(of: place))
+            return .row(id, title: SidebarOutline.title(of: place), symbol: SidebarOutline.symbol(of: place), isLive: isBusy(place, facts))
         case .scope(let scope):
             let title = SidebarOutline.title(of: scope, in: digest)
             let badge = SidebarOutline.count(of: scope, in: digest)?.nonZero
-            let unreachable = digest.servers.contains { scope == .server($0.id) && $0.unreachable }
+            let server = digest.servers.first { scope == .server($0.id) }
+            let unreachable = server?.unreachable == true
+            let isLive = scope == .live ? digest.live > 0 : (server?.live ?? 0) > 0
             return .row(
                 id, title: title, symbol: SidebarOutline.symbol(of: scope, in: digest), badge: badge,
-                spokenLabel: unreachable ? "\(title), \(String(localized: "Server unreachable"))" : nil)
+                spokenLabel: unreachable ? "\(title), \(String(localized: "Server unreachable"))" : nil,
+                tint: server.map { MidgarColor($0.backend.brandColor) }, isLive: isLive && !unreachable)
         case .pinned(let key):
             guard let pinned = digest.pinned.first(where: { $0.key == key }) else { return nil }
-            return .row(id, title: SessionListViewController.displayTitle(pinned.title), symbol: pinned.backend.symbolName)
+            return .row(
+                id, title: SessionListViewController.displayTitle(pinned.title), symbol: pinned.backend.symbolName,
+                tint: MidgarColor(pinned.backend.brandColor), isLive: pinned.activity != nil)
         case .master(let master):
             guard let row = MasterDesk.shared.board.rows.first(where: { $0.id == master }) else { return nil }
             return .row(id, title: row.master.name, symbol: MasterStyle.symbol, badge: MasterReading.badge(row.master)?.nonZero,
-                        spokenLabel: "\(row.master.name), \(MasterReading.state(row.master).text)")
+                        spokenLabel: "\(row.master.name), \(MasterReading.state(row.master).text)", isLive: row.master.task != nil)
         case .newMaster:
             return .row(id, title: MasterWords.newMaster, symbol: "plus")
         }
     }
 
-    private static func lead(_ entry: SessionEntry) -> MidgarSidebarLead {
+    /// Whether the place has work going on now, as the iPad's sidebar says: a chat live for the Agents board, a render,
+    /// a picture.
+    private static func isBusy(_ place: SidebarPlace, _ facts: Facts) -> Bool {
+        switch place {
+        case .agents: facts.digest.live > 0
+        case .video: facts.isRendering
+        case .images: facts.isPainting
+        default: false
+        }
+    }
+
+    /// The chat last touched, in its agent's colour, moving while its turn is open.
+    private static func lead(_ entry: SessionEntry, isLive: Bool) -> MidgarSidebarLead {
         let when = ages.localizedString(for: entry.session.updatedAt, relativeTo: Date())
         return MidgarSidebarLead(
             action: String(localized: "Resume"), actionSymbol: "arrow.uturn.backward",
             title: SessionListViewController.displayTitle(entry.session.title), detail: "\(entry.profileName) · \(when)",
-            shape: .square, placeholderSymbol: entry.backendType.symbolName)
+            shape: .square, placeholderSymbol: entry.backendType.symbolName, tint: MidgarColor(entry.backendType.brandColor), isLive: isLive)
     }
 
     /// Pro's free week while it can be started, Pro itself after it, and nothing for a copy that has Pro or sells none.
