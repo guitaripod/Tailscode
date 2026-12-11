@@ -1,0 +1,250 @@
+import MidgarCore
+import TailscodeCore
+import UIKit
+
+extension ChatViewController {
+    /// The views that leave together when the box steps aside: the box, the chips over it and the
+    /// fade the chips stand on.
+    private var boxParts: [UIView] { [composer, composerAccessories, factsScrim] }
+
+    func watchReadingRoom() {
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(readingRoomSettingChanged),
+            name: ReadingRoomSetting.didChange, object: nil)
+        for name in [
+            UIAccessibility.voiceOverStatusDidChangeNotification,
+            UIAccessibility.switchControlStatusDidChangeNotification,
+        ] {
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(readingRoomSettingChanged), name: name, object: nil)
+        }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(readingTypingBegan),
+            name: UITextView.textDidBeginEditingNotification, object: nil)
+        if #available(iOS 27.0, *) {
+            #if canImport(UIKit, _version: 9127.0.85)
+                navigationItem.navigationBarMinimization.minimizationBehavior = .never
+            #endif
+        }
+    }
+
+    /// Reads again what this window lets step aside, on every layout pass: a turn, a fold, a
+    /// window dragged taller, the bar moving to a side. Whatever may no longer stay aside comes
+    /// home, and a box that is aside is drawn for the depth the new layout gives it.
+    func refreshReadingRoom(fold: FoldReading?) {
+        let parts = ReadingRoom.parts(
+            windowHeight: Double(view.bounds.height), barOnSide: sideBar.isVertical,
+            laptopPose: fold?.isLaptop == true, enabled: ReadingRoomSetting.isEnabled,
+            screenReader: UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning)
+        if parts != readingParts {
+            let lost = (readingParts.header && !parts.header) || (readingParts.box && !parts.box)
+            if lost, readingRoom.stance == .aside {
+                bringReadingHome(felt: false)
+                readingParts = parts
+                return
+            }
+            readingParts = parts
+        }
+        guard readingRoom.stance == .aside else {
+            if keepsTopThroughDock { keepTopUnderBar() }
+            return
+        }
+        if readingHeld {
+            bringReadingHome(felt: false)
+            return
+        }
+        drawBox(at: readingPage(), animated: false)
+    }
+
+    /// Anything that wants the box itself keeps it home: words being typed, a lift, the list over
+    /// it, a find, a take or a call, the rewrite overlay, a page that has not been shown yet.
+    private var readingHeld: Bool {
+        !hasRevealed || composer.isEditing || composer.lifted || paletteWanted || findVisible
+            || composer.dictation.isOpen || composer.dictation.callLive || enhanceOverlay != nil
+    }
+
+    /// The page as the room reads it: how far it stands from its two resting ends, the top read
+    /// as it stands with the header away, so the header leaving never sets the page on its top.
+    func readingPage() -> ReadingRoom.Page {
+        let inset = collectionView.adjustedContentInset
+        let offset = collectionView.contentOffset.y
+        let end = max(
+            -inset.top, collectionView.contentSize.height + inset.bottom - collectionView.bounds.height)
+        return ReadingRoom.Page(
+            offset: Double(offset), fromEnd: Double(end - offset),
+            fromTop: Double(offset + inset.top - headerShare))
+    }
+
+    /// The part of the page's top inset the header holds while it is shown and may step aside.
+    private var headerShare: CGFloat {
+        guard readingParts.header, let navigationController,
+            navigationController.topViewController === self,
+            !navigationController.isNavigationBarHidden
+        else { return 0 }
+        return max(0, collectionView.safeAreaInsets.top - (view.window?.safeAreaInsets.top ?? 0))
+    }
+
+    /// How far the box and its chips must drop to leave the window, their shadow included.
+    private var boxDepth: CGFloat {
+        let box = composer.restingFrame
+        let chips = composerAccessories.restingFrame
+        let top = chips.height > 0 ? min(box.minY, chips.minY) : box.minY
+        return max(0, view.bounds.maxY - top) + Theme.Spacing.l
+    }
+
+    func readingDragBegan() {
+        readerScrolling = true
+        guard readingParts.any, !readingHeld else { return }
+        readingRoom.dragBegan(at: readingPage())
+    }
+
+    func readingScrolled() {
+        guard readingParts.any else { return }
+        let page = readingPage()
+        guard !readingHeld else { return }
+        if let change = readingRoom.scrolled(
+            to: page, byReader: readerScrolling, depth: Double(boxDepth))
+        {
+            show(change, at: page, felt: readerScrolling)
+        } else if readingRoom.stance == .aside {
+            drawBox(at: page, animated: false)
+        }
+    }
+
+    /// The finger lifted toward `target`: a page that will come to rest in the box's room at the
+    /// end, or on the first row, brings everything home while it is still gliding there. One
+    /// heading for the end is carried onto it, so the box never lands over the last lines.
+    func readingReleased(toward target: inout CGPoint) {
+        guard readingParts.any, !readingHeld else { return }
+        var landing = readingPage()
+        let travel = Double(target.y) - landing.offset
+        landing.offset += travel
+        landing.fromEnd -= travel
+        landing.fromTop += travel
+        guard let change = readingRoom.released(toward: landing, depth: Double(boxDepth)) else { return }
+        if landing.fromTop > ReadingRoom.arrival, landing.fromEnd > 0 {
+            target.y += CGFloat(landing.fromEnd)
+            landing.offset += landing.fromEnd
+            landing.fromTop += landing.fromEnd
+            landing.fromEnd = 0
+        }
+        show(change, at: landing, felt: true)
+    }
+
+    func readingSettled() {
+        readerScrolling = false
+    }
+
+    /// The arrow, the keyboard, a leaving: everything home, felt only when the reader's own hand
+    /// brought it.
+    func bringReadingHome(felt: Bool, animated: Bool = true) {
+        guard readingRoom.dock() != nil else { return }
+        show(.docked, at: readingPage(), felt: felt, animated: animated)
+    }
+
+    /// Puts the bar back as the conversation leaves the stack, with the move that takes it away,
+    /// so whatever is shown next finds its bar where it left it.
+    func releaseReadingRoom(animated: Bool) {
+        guard readingRoom.dock() != nil else { return }
+        if let navigationController, navigationController.isNavigationBarHidden {
+            navigationController.setNavigationBarHidden(false, animated: animated)
+        }
+        drawBox(at: readingPage(), animated: false)
+    }
+
+    private func show(
+        _ stance: ReadingRoom.Stance, at page: ReadingRoom.Page, felt: Bool, animated: Bool = true
+    ) {
+        let aside = stance == .aside
+        if felt { aside ? Theme.Haptics.stepAside() : Theme.Haptics.stepBack() }
+        MidgarLog.info(
+            "reading room \(aside ? "aside" : "docked") offset=\(Int(page.offset)) fromEnd=\(Int(page.fromEnd))",
+            category: .ui)
+        let motion = animated && !UIAccessibility.isReduceMotionEnabled
+        if !aside, page.fromTop <= ReadingRoom.arrival { keepsTopThroughDock = true }
+        moveBar(aside: aside, animated: motion)
+        drawBox(at: page, animated: motion, rising: !aside)
+    }
+
+    private func moveBar(aside: Bool, animated: Bool) {
+        guard let navigationController, navigationController.topViewController === self else { return }
+        let hidden = aside && readingParts.header
+        guard navigationController.isNavigationBarHidden != hidden else { return }
+        navigationController.setNavigationBarHidden(hidden, animated: animated)
+    }
+
+    /// Draws the box where the room says it stands for this page. A step aside falls away
+    /// without a bounce; a return settles with a little one, the way a thing put down does.
+    private func drawBox(at page: ReadingRoom.Page, animated: Bool, rising: Bool = false) {
+        let drop =
+            readingParts.box
+            ? CGFloat(readingRoom.boxDrop(at: page, depth: Double(boxDepth))) : 0
+        guard abs(drop - boxDrop) > 0.5 || (drop == 0 && boxDrop != 0) else { return }
+        boxDrop = drop
+        let place = {
+            let lift = drop < 0.5 ? CGAffineTransform.identity : CGAffineTransform(translationX: 0, y: drop)
+            for part in self.boxParts where part.transform != lift { part.transform = lift }
+            self.placeFABForBox()
+        }
+        let away = drop >= boxDepth - 0.5
+        for part in boxParts {
+            part.isUserInteractionEnabled = !away
+            part.accessibilityElementsHidden = away
+        }
+        guard animated else {
+            place()
+            return
+        }
+        UIView.animate(
+            springDuration: rising ? 0.46 : 0.36, bounce: rising ? 0.14 : 0, initialSpringVelocity: 0,
+            delay: 0, options: [.allowUserInteraction, .beginFromCurrentState], animations: place)
+    }
+
+    /// Where the jump arrow stands while the box is lower than its place: it goes down with the
+    /// box as far as the bottom edge allows and waits there, still under the thumb.
+    var fabDrop: CGFloat {
+        guard boxDrop > 0 else { return 0 }
+        let floor = view.bounds.maxY - max(view.safeAreaInsets.bottom, Theme.Spacing.m) - Theme.Spacing.s
+        return min(boxDrop, max(0, floor - fab.restingFrame.maxY))
+    }
+
+    /// The arrow's transform for a scale it is drawn at, with the box's drop under it.
+    func fabTransform(scale: CGFloat) -> CGAffineTransform {
+        CGAffineTransform(translationX: 0, y: fabDrop).scaledBy(x: scale, y: scale)
+    }
+
+    private func placeFABForBox() {
+        let scale = fabShown || UIAccessibility.isReduceMotionEnabled ? 1 : 0.6
+        let wanted = fabTransform(scale: scale)
+        if fab.transform != wanted { fab.transform = wanted }
+    }
+
+    /// The bar is back over a page that was resting on its first row: the row goes back under it
+    /// rather than staying where the bar now covers it.
+    private func keepTopUnderBar() {
+        keepsTopThroughDock = false
+        let top = -collectionView.adjustedContentInset.top
+        guard collectionView.contentOffset.y > top, collectionView.contentOffset.y - top < 160 else {
+            return
+        }
+        collectionView.setContentOffset(CGPoint(x: collectionView.contentOffset.x, y: top), animated: true)
+    }
+
+    @objc private func readingRoomSettingChanged() {
+        view.setNeedsLayout()
+    }
+
+    @objc private func readingTypingBegan(_ note: Notification) {
+        guard let field = note.object as? UIView, field.isDescendant(of: view) else { return }
+        bringReadingHome(felt: false)
+    }
+}
+
+extension UIView {
+    /// Where layout put the view, before any transform it is drawn with.
+    var restingFrame: CGRect {
+        CGRect(
+            x: center.x - bounds.width / 2, y: center.y - bounds.height / 2, width: bounds.width,
+            height: bounds.height)
+    }
+}

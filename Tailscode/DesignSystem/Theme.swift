@@ -394,6 +394,10 @@ enum Theme {
         static func hold() { HapticEngine.shared.play(.hold) }
         /// Dictation stops and the words settle: the inverse of the open, so the two read as a pair.
         static func listenEnd() { HapticEngine.shared.play(.listenEnd) }
+        /// The bar and the box step aside for the reader: a soft drop that falls away.
+        static func stepAside() { HapticEngine.shared.play(.stepAside) }
+        /// They settle back home at an end of the conversation: a crisp click into place.
+        static func stepBack() { HapticEngine.shared.play(.stepBack) }
         static func success() { HapticEngine.shared.play(.success) }
         static func warning() { HapticEngine.shared.play(.warning) }
         static func error() { HapticEngine.shared.play(.error) }

@@ -108,6 +108,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case conversationRevert
     case authBanner
     case followBottom
+    case readingRoom
     case transcriptFind
     case userEcho
     case sendWhenBack

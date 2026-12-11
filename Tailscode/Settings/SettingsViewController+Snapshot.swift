@@ -49,7 +49,7 @@ extension SettingsViewController {
             ]
         case .chat:
             return [
-                (.composer, [.toggle(.sendOnReturn), .toggle(.promptEnhancement), .toggle(.modelNaming), .keyboardShortcuts]),
+                (.composer, [.toggle(.sendOnReturn), .toggle(.promptEnhancement), .toggle(.modelNaming), .toggle(.readingRoom), .keyboardShortcuts]),
             ] + dictationSection + [
                 (
                     .agentSteps,

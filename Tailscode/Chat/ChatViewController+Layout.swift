@@ -422,10 +422,12 @@ extension ChatViewController {
     /// Lays the conversation out for the fold it is held across, read afresh on every pass. Opened
     /// like a book the transcript and composer keep to the page they started on and the second
     /// page becomes the inspector; closed like a laptop the transcript keeps to the top region.
-    func adaptToFold() {
+    @discardableResult
+    func adaptToFold() -> FoldReading? {
         let reading = FoldReading.read(in: view)
         adaptToBook(reading?.isBook == true ? reading : nil)
         adaptToLaptop(reading?.isLaptop == true ? reading : nil)
+        return reading
     }
 
     /// Held like a laptop the transcript fills the top region and stops at the fold, and everything

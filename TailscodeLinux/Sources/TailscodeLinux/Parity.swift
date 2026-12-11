@@ -83,6 +83,7 @@ enum ParityManifest {
         case .conversationRevert: return .implemented("card-revert")
         case .authBanner: return .implemented("authBanner")
         case .followBottom: return .implemented("jumpToBottom")
+        case .readingRoom: return .notApplicable("a desk window is as tall as the person drags it and is scrolled by a wheel under a pointer that reaches for the header and the box mid-read; chrome that slides away under a wheel is a phone's answer to a screen that cannot grow")
         case .transcriptFind: return .implemented("findEntry")
         case .userEcho: return .implemented("restatePending")
         case .sendWhenBack: return .implemented("armSendWait")

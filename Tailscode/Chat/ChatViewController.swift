@@ -225,6 +225,17 @@ final class ChatViewController: UIViewController {
     let attachmentStrip = UIStackView()
     var suppressBannerUntil: Date = .distantPast
     var userScrolledUp = false
+    /// Whether the bar and the box are home or stepped aside for the reader, and what this
+    /// window lets step aside at all.
+    var readingRoom = ReadingRoom()
+    var readingParts = ReadingRoom.Parts.none
+    /// A finger is on the page, or its fling is still carrying it.
+    var readerScrolling = false
+    /// How far below its place the box is drawn right now, which the jump arrow follows down.
+    var boxDrop: CGFloat = 0
+    /// The page was on its first row when the bar came back, so it is put back under the bar
+    /// once the bar's room is known.
+    var keepsTopThroughDock = false
     /// Rows measure themselves after the transcript was last laid out — a tool row opening its
     /// detail, an image decoding, a running row growing a line — and the room above a short
     /// transcript and the end of a long one are both worked out from its height, so a height that
@@ -269,7 +280,9 @@ final class ChatViewController: UIViewController {
     /// clears the mark itself when it is on screen again.
     var isChangingColumns = false {
         didSet {
-            if isChangingColumns, !oldValue { carriesEndThroughMove = isParkedOnEnd() }
+            guard isChangingColumns, !oldValue else { return }
+            carriesEndThroughMove = isParkedOnEnd()
+            bringReadingHome(felt: false, animated: false)
         }
     }
     /// Whether the reader was on the end of the page when the window moved this conversation
@@ -317,6 +330,7 @@ final class ChatViewController: UIViewController {
         configureNavTitleView()
         bindMaster()
         watchSideBar()
+        watchReadingRoom()
         configureDataSource()
         callController.attach()
         composer.delegate = self
@@ -600,6 +614,7 @@ final class ChatViewController: UIViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         releaseSideBarToolbar(animated: animated)
+        releaseReadingRoom(animated: animated)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -692,10 +707,11 @@ final class ChatViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        adaptToFold()
+        let fold = adaptToFold()
         giveComposerRoom()
         updateTranscriptInsets()
         placeFABForHands()
+        refreshReadingRoom(fold: fold)
     }
 
     /// When the page was opened onto the end, so that the rows settling in behind it — a cached

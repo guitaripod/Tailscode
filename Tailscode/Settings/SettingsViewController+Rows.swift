@@ -216,7 +216,7 @@ extension SettingsViewController {
                 localized:
                     "Hold Send to refine a draft with the on-device model. Keyboard shortcuts are for a hardware keyboard and use the same keys and rebinding file as the desktop apps."
             )
-            return "\(keys) \(ModelNaming.explanation)"
+            return "\(keys) \(ModelNaming.explanation) \(ReadingRoomSetting.explanation)"
         case .agentSteps:
             let switches = String(
                 localized:

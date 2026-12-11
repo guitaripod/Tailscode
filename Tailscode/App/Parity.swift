@@ -87,6 +87,7 @@ enum ParityManifest {
         case .conversationRevert: return .implemented("RevertBannerCell")
         case .authBanner: return .implemented("presentSignIn")
         case .followBottom: return .implemented("syncFAB")
+        case .readingRoom: return .implemented("readingScrolled")
         case .transcriptFind: return .implemented("runFind")
         case .userEcho: return .implemented("PendingSendCell")
         case .sendWhenBack: return .implemented("armSendWait")

@@ -146,6 +146,7 @@ extension ChatViewController {
 
 extension ChatViewController {
     @objc private func fabTapped() {
+        bringReadingHome(felt: false)
         userScrolledUp = false
         scrollToBottom(animated: true)
         Theme.Haptics.tap()
@@ -163,22 +164,22 @@ extension ChatViewController {
         setFABPresence(show)
         guard !UIAccessibility.isReduceMotionEnabled else {
             fab.layer.opacity = show ? 1 : 0
-            fab.transform = .identity
+            fab.transform = fabTransform(scale: 1)
             return
         }
         if show {
             fab.layer.opacity = 0
-            fab.transform = CGAffineTransform(scaleX: 0.6, y: 0.6)
+            fab.transform = fabTransform(scale: 0.6)
             UIView.animate(
                 withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.7, initialSpringVelocity: 0.5
             ) {
                 self.fab.layer.opacity = 1
-                self.fab.transform = .identity
+                self.fab.transform = self.fabTransform(scale: 1)
             }
         } else {
             UIView.animate(withDuration: 0.15) {
                 self.fab.layer.opacity = 0
-                self.fab.transform = CGAffineTransform(scaleX: 0.6, y: 0.6)
+                self.fab.transform = self.fabTransform(scale: 0.6)
             }
         }
     }

@@ -23,7 +23,7 @@ extension ChatViewController {
         let wanted = max(fitting, restingAccessoryHeight)
         let floating = wanted > 0 ? wanted + Theme.Spacing.xs : 0
         let list: CGFloat = paletteWanted ? Self.listRoom : 0
-        return max(0, composer.frame.maxY - ceiling - floating - list)
+        return max(0, composer.restingFrame.maxY - ceiling - floating - list)
     }
 
     static let listRoom: CGFloat = 196
@@ -45,9 +45,11 @@ extension ChatViewController {
     }
 
     func updateTranscriptInsets() {
+        let box = composer.restingFrame
+        let chips = composerAccessories.restingFrame
         let composerTop = (composerAccessories.bounds.height > 0
-            ? min(composer.frame.minY, composerAccessories.frame.minY)
-            : composer.frame.minY) + composer.liftExtra
+            ? min(box.minY, chips.minY)
+            : box.minY) + composer.liftExtra
         let transcriptEnd = collectionView.frame.maxY
         let chromeGap =
             factsRow.isHidden && noticeStack.isHidden ? 0 : CGFloat(ChatChrome.transcriptToChrome)
@@ -55,7 +57,7 @@ extension ChatViewController {
             max(0, transcriptEnd - composerTop - collectionView.safeAreaInsets.bottom) + chromeGap
         emptyStateClearance =
             composerAccessories.bounds.height > 0
-            ? max(0, composer.frame.minY - composerAccessories.frame.minY) + chromeGap : 0
+            ? max(0, box.minY - chips.minY) + chromeGap : 0
         builtEmptyState?.bottomClearance = emptyStateClearance
         let bannerInset: CGFloat = banner.isHidden ? 0 : banner.bounds.height
         let available =

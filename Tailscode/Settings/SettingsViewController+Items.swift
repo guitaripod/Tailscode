@@ -83,6 +83,7 @@ extension SettingsViewController {
     enum Toggle: Hashable {
         case autoExpandThinking, sendOnReturn, promptEnhancement, compactActivity, responseStats
         case linkEmbeds
+        case readingRoom
         case autoResume
         case modelNaming
         case dictationLiveWords, dictationChatWords
@@ -102,6 +103,7 @@ extension SettingsViewController {
             case .dictationLiveWords: return DictationReading.liveWordsTitle
             case .dictationChatWords: return DictationReading.chatWordsTitle
             case .linkEmbeds: return LinkEmbedsSetting.title
+            case .readingRoom: return ReadingRoomSetting.title
             case .notifyApprovals: return NoticeRulesWords.needsYouTitle
             case .notifyUsage: return String(localized: "Usage warnings")
             case .notifyRunningLow: return String(localized: "Running low")
@@ -130,6 +132,7 @@ extension SettingsViewController {
             case .dictationLiveWords: return DictationReading.liveWordsFooter
             case .dictationChatWords: return DictationReading.chatWordsFooter
             case .linkEmbeds: return LinkEmbedsSetting.explanation
+            case .readingRoom: return ReadingRoomSetting.explanation
             case .notifyApprovals: return NoticeRulesWords.needsYouSubtitle
             case .notifyUsage:
                 return String(localized: "Once per window when a plan limit passes 90%")
@@ -162,6 +165,7 @@ extension SettingsViewController {
             case .dictationLiveWords: return DictationPreferences.showsWordsLive
             case .dictationChatWords: return DictationPreferences.usesChatWords
             case .linkEmbeds: return LinkEmbedsSetting.isEnabled
+            case .readingRoom: return ReadingRoomSetting.isEnabled
             case .notifyApprovals: return AppPreferences.notifyApprovals
             case .notifyUsage: return AppPreferences.notifyUsageWarnings
             case .notifyRunningLow: return AppPreferences.notifyRunningLow
@@ -184,6 +188,7 @@ extension SettingsViewController {
             case .dictationLiveWords: DictationPreferences.showsWordsLive = value
             case .dictationChatWords: DictationPreferences.usesChatWords = value
             case .linkEmbeds: LinkEmbedsSetting.setEnabled(value)
+            case .readingRoom: ReadingRoomSetting.setEnabled(value)
             case .notifyApprovals:
                 var rules = AppPreferences.noticeRules
                 rules.needsYou = value

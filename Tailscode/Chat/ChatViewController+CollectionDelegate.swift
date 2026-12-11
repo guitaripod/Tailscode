@@ -194,7 +194,15 @@ extension ChatViewController: UICollectionViewDelegate {
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        readingScrolled()
         syncFAB()
+    }
+
+    func scrollViewWillEndDragging(
+        _ scrollView: UIScrollView, withVelocity velocity: CGPoint,
+        targetContentOffset: UnsafeMutablePointer<CGPoint>
+    ) {
+        readingReleased(toward: &targetContentOffset.pointee)
     }
 
     func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
@@ -203,6 +211,7 @@ extension ChatViewController: UICollectionViewDelegate {
     }
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        readingDragBegan()
         userScrolledUp = true
         settleUntil = 0
         canvasIntent = []
@@ -213,11 +222,13 @@ extension ChatViewController: UICollectionViewDelegate {
     }
 
     func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+        readingSettled()
         if isAtBottom() { userScrolledUp = false }
         releaseScrollHold()
     }
 
     func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if !decelerate { readingSettled() }
         if !decelerate && isAtBottom() { userScrolledUp = false }
         if !decelerate { releaseScrollHold() }
     }

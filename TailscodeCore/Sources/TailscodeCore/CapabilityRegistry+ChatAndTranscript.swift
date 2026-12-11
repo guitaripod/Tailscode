@@ -311,6 +311,10 @@ extension CapabilityRegistry {
             spec:
                 "The transcript follows new content only while the reader is at the bottom; scrolled up, one plain jump pill offers the way back — it counts nothing, and following resumes only from the bottom itself, never from a few lines short of it."),
         CapabilityDefinition(
+            id: .readingRoom, area: "transcript", title: "Room to read on a short screen",
+            spec:
+                "In a window shorter than ReadingRoom.shortWindow, a reading drag that carries the page ReadingRoom.leaveTravel away from both of its ends sends the bar up and the box, its chips and their fade down past the bottom edge, felt as the soft stepAside cue; the jump arrow follows the box down and waits above the bottom edge. Nothing leaves for a nudge, while the end of the page is still within the box's own room, or for any move the app makes itself. Everything comes home at either end of the conversation and as soon as a released page will come to rest in the box's room or on the first row, felt as the crisp stepBack cue; near the end the box rides in with the page, drawn exactly into the room under the last row (ReadingRoom.boxDrop). A press on the arrow, the keyboard, a lift, the list over the box, find, a take, a call, the rewrite overlay and the conversation leaving bring it home without a cue. What may step aside is read per window (ReadingRoom.parts): a bar running down a side edge stays, the laptop pose keeps the box on its base, a screen reader keeps everything, and ReadingRoomSetting turns it off. The box's insets never change while it moves and the bar's leaving moves no row, so the page never jumps, and the top is read as it stands with the bar away, so the bar leaving never counts as arriving there. Reduced motion moves at once."),
+        CapabilityDefinition(
             id: .transcriptFind, area: "transcript", title: "Find in conversation",
             spec: "Text search within the open conversation with match count and next/previous."),
         CapabilityDefinition(

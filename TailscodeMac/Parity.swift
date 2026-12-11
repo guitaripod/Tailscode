@@ -96,6 +96,7 @@ enum ParityManifest {
         case .interruptedTurn: return .implemented("interruptedTurn")
         case .authBanner: return .implemented("authBanner")
         case .followBottom: return .implemented("jumpChip")
+        case .readingRoom: return .notApplicable("a Mac window is as tall as the person drags it and is scrolled by a pointer that reaches for the toolbar and the box mid-read; chrome that slides away under a trackpad is a phone's answer to a screen that cannot grow")
         case .transcriptFind: return .implemented("FindBar")
         case .userEcho: return .implemented("PendingSendRowView")
         case .sendWhenBack: return .implemented("armSendWait")
