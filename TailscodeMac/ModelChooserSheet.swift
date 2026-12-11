@@ -17,14 +17,14 @@ import TailscodeCore
 /// picked to be understood.
 @MainActor
 final class ModelChooserSheet: NSObject {
-    private enum Entry {
+    enum Entry {
         case header(ModelChooserSection)
         case row(ModelChooserRow, index: Int)
     }
 
     private static var active: [ModelChooserSheet] = []
 
-    private let room = ChooserRoom()
+    let room = ChooserRoom()
     /// The window the chooser stands in when it cannot rise in its host's own sheet: over a panel,
     /// over another sheet, or on a window too small to give it room.
     private var sheetWindow: NSWindow?
@@ -34,30 +34,30 @@ final class ModelChooserSheet: NSObject {
     private var weekButton: NSButton?
     private var narrowLayout: [NSLayoutConstraint] = []
     private var railLayout: [NSLayoutConstraint] = []
-    private var chooser: ModelChooser
-    private let context: ChooserContext
+    var chooser: ModelChooser
+    let context: ChooserContext
     private let onPick: @MainActor (ModelPick) -> Void
-    private var quotas: [UsageQuota]
+    var quotas: [UsageQuota]
     private let summary = FittedWrapLabel()
-    private let field = ChooserSearchField()
-    private let table = ModelChooserTable()
+    let field = ChooserSearchField()
+    let table = ModelChooserTable()
     private let scroll = NSScrollView()
-    private let empty = FittedWrapLabel()
+    let empty = FittedWrapLabel()
     private let fold = NSButton()
     private let machineStrip = ChipFlow()
     private let doorStrip = ChipFlow()
     private let consequence = FittedWrapLabel()
     private let hint = FittedWrapLabel()
-    private let inspector = ModelInspectorPane()
-    private let contextTokens: Int?
+    let inspector = ModelInspectorPane()
+    let contextTokens: Int?
     /// Whether the person has set a level on the inspector's ladder, after which a pick carries
     /// the level with the model, as a pinned pair does.
-    private var setsLevel = false
-    private var hoverRow: Int?
-    private var hoverToken = 0
-    private var entries: [Entry] = []
+    var setsLevel = false
+    var hoverRow: Int?
+    var hoverToken = 0
+    var entries: [Entry] = []
     private var monitor: Any?
-    private let onAddToParty: (@MainActor (ModelPick) -> String?)?
+    let onAddToParty: (@MainActor (ModelPick) -> String?)?
     /// Masters offered above the models: a pick starts a task with the master instead of choosing a
     /// model, so the sheet closes first and hands the master over once it has gone.
     private let masters: [MasterRow]
@@ -597,7 +597,7 @@ final class ModelChooserSheet: NSObject {
     /// follows then aims at a cursor that was never on screen — which is how opening one family
     /// threw the whole catalog past the place it was being read. Opening or shutting a fold is
     /// still the same list, so it is rebuilt around the position rather than over it.
-    private func rebuildKeepingScroll() {
+    func rebuildKeepingScroll() {
         let held = scroll.contentView.bounds.origin
         rebuild()
         scroll.contentView.scroll(to: held)
@@ -606,7 +606,7 @@ final class ModelChooserSheet: NSObject {
 
     /// One chip per machine, the tab under the cursor in accent. Drawn only past one machine: a
     /// tab bar with one tab is chrome pretending to be a control.
-    private func rebuildMachines() {
+    func rebuildMachines() {
         briefingPopover?.close()
         briefingPopover = nil
         machineStrip.isHidden = !chooser.showsMachines
@@ -677,8 +677,8 @@ final class ModelChooserSheet: NSObject {
     }
 
     private var briefingPopover: NSPopover?
-    private var weekPopover: NSPopover?
-    private(set) var shownWeek: ModelIntelBoardController?
+    var weekPopover: NSPopover?
+    var shownWeek: ModelIntelBoardController?
 
     /// The card behind a chip, in a popover off the chip itself.
     private func presentBriefing(_ card: ChooserBriefing, from anchor: NSView) {
@@ -697,7 +697,7 @@ final class ModelChooserSheet: NSObject {
         revealCursor()
     }
 
-    private func rebuild() {
+    func rebuild() {
         entries = []
         var index = 0
         for section in chooser.sections {
@@ -732,7 +732,7 @@ final class ModelChooserSheet: NSObject {
         chooser.hint + " · " + chooser.inspectorHint(offersParty: onAddToParty != nil, onMac: true)
     }
 
-    private func syncSelection() {
+    func syncSelection() {
         guard
             let target = entries.firstIndex(where: {
                 if case .row(_, let index) = $0 { return index == chooser.cursor }
@@ -745,12 +745,12 @@ final class ModelChooserSheet: NSObject {
         table.selectRowIndexes(IndexSet(integer: target), byExtendingSelection: false)
     }
 
-    private func revealCursor() {
+    func revealCursor() {
         guard table.selectedRow >= 0 else { return }
         table.scrollRowToVisible(table.selectedRow)
     }
 
-    private func move(by delta: Int) {
+    func move(by delta: Int) {
         chooser.move(by: delta)
         syncSelection()
         revealCursor()
@@ -778,7 +778,7 @@ final class ModelChooserSheet: NSObject {
         revealCursor()
     }
 
-    private func pick(_ row: ModelChooserRow) {
+    func pick(_ row: ModelChooserRow) {
         let handler = onPick
         let taken = levelled(row)
         dismiss()
@@ -800,128 +800,6 @@ final class ModelChooserSheet: NSObject {
                 selection: selection, effort: reading.level.map { .level($0) } ?? .server))
     }
 
-    private func wireInspector() {
-        inspector.onLevel = { [weak self] level in self?.setLevel(level) }
-        inspector.onRoute = { [weak self] route in self?.reveal(route) }
-        inspector.onTake = { [weak self] in
-            guard let self, let row = self.chooser.focused else { return }
-            self.pick(row)
-        }
-        if onAddToParty != nil {
-            inspector.onParty = { [weak self] in
-                guard let self, let row = self.chooser.focused else { return }
-                self.addToParty(row)
-                self.syncInspector()
-            }
-        }
-        table.onHover = { [weak self] row in self?.pointerRests(on: row) }
-        if chooser.knowsTheWeek {
-            inspector.onWeek = { [weak self] anchor in self?.openWeek(from: anchor) }
-        }
-    }
-
-    private func reading() -> ModelInspector? {
-        chooser.inspector(
-            effort: chooser.aim?.effort, agentOptions: chooser.aim?.agentOptions ?? [],
-            contextTokens: contextTokens, quotas: quotas, context: context)
-    }
-
-    /// Reads the row in focus into the pane beside the list.
-    private func syncInspector() {
-        let reading = reading()
-        inspector.show(reading, verbs: verbs(for: reading), empty: emptyWords)
-    }
-
-    private var emptyWords: String {
-        guard let row = chooser.focused else {
-            return Localized.text("Walk the list to read a model here")
-        }
-        return row.isAuto
-            ? Localized.text("The server decides: it runs whichever model its own settings name")
-            : Localized.text("An id typed by hand is sent as written")
-    }
-
-    private func verbs(for reading: ModelInspector?) -> ModelInspectorPane.Verbs {
-        let running = context == .chat && reading?.isRunning == true
-        let take: String
-        switch context {
-        case .chat:
-            if running {
-                take = setsLevel ? Localized.text("Set the level") : Localized.text("In use")
-            } else {
-                take = chooser.focused.map(takeWord(for:)) ?? Localized.text("Switch to it")
-            }
-        default:
-            take = chooser.focused.map(takeWord(for:)) ?? Localized.text("Use it")
-        }
-        return ModelInspectorPane.Verbs(
-            take: take, canTake: !running || setsLevel,
-            party: onAddToParty == nil ? nil : Localized.text("Add to party"))
-    }
-
-    /// What taking a row does here, said as the press that does it.
-    private func takeWord(for row: ModelChooserRow) -> String {
-        switch context {
-        case .chat:
-            return row.pick.isElsewhere ? Localized.text("Continue there") : Localized.text("Switch to it")
-        case .composer: return Localized.text("Use it")
-        case .serverDefault: return Localized.text("Make it the default")
-        case .branch: return Localized.text("Ask it instead")
-        case .party: return Localized.text("Put it in the slot")
-        }
-    }
-
-    /// The level every pick now runs at, as near as each model can take it. Told to the chooser
-    /// as its aim, so each row carries the level through its own ladder.
-    private func setLevel(_ level: String?) {
-        setsLevel = true
-        chooser.setAim(ChooserAim(effort: level, agentOptions: chooser.aim?.agentOptions ?? []))
-        rebuildKeepingScroll()
-    }
-
-    private func stepLevel(by delta: Int) -> Bool {
-        guard let reading = reading(), reading.takesLevels else { return false }
-        if let rung = reading.level(stepping: delta) { setLevel(rung.level) }
-        return true
-    }
-
-    /// The list, moved to the server and door a route names with the cursor on its row.
-    private func reveal(_ route: ModelRoute) {
-        guard chooser.reveal(route) else { return }
-        field.stringValue = ""
-        rebuildMachines()
-        rebuild()
-        revealCursor()
-    }
-
-    private func turnRoute() -> Bool {
-        guard let reading = reading() else { return false }
-        if let next = chooser.nextRoute(after: reading) { reveal(next) }
-        return true
-    }
-
-    /// How long the pointer rests on a row before the inspector reads it. A hand on its way to
-    /// the pane crosses the rows between, and a pane that followed every one of them would have
-    /// changed by the time the hand arrived.
-    private static let hoverIntent = 0.11
-
-    /// The pointer resting on a row reads it, as the arrows do, without picking it.
-    private func pointerRests(on row: Int?) {
-        guard row != hoverRow else { return }
-        hoverRow = row
-        hoverToken += 1
-        guard let row, entries.indices.contains(row), case .row(_, let index) = entries[row],
-            index != chooser.cursor
-        else { return }
-        let token = hoverToken
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.hoverIntent) { [weak self] in
-            guard let self, self.hoverToken == token else { return }
-            self.chooser.focus(index)
-            self.syncSelection()
-            self.syncInspector()
-        }
-    }
-
     /// The pane beside the list and what it reads, for a harness.
     var inspectorPane: ModelInspectorPane { inspector }
     var contentForPicture: NSView? { room }
@@ -937,7 +815,7 @@ final class ModelChooserSheet: NSObject {
     /// what a pick will do. A row that is not a model — the server's own choice — has nothing to
     /// put there.
     @discardableResult
-    private func addToParty(_ row: ModelChooserRow) -> Bool {
+    func addToParty(_ row: ModelChooserRow) -> Bool {
         guard let onAddToParty, row.selection != nil else { return false }
         if let said = onAddToParty(row.pick) {
             consequence.stringValue = said
@@ -983,60 +861,6 @@ final class ModelChooserSheet: NSObject {
         return menu
     }
 
-    /// The suggestion turned down from its menu: the same as folding its heading.
-    @objc private func skipSuggestion() {
-        guard chooser.suggestion != nil else { return }
-        chooser.skipSuggestion()
-        rebuildKeepingScroll()
-    }
-
-    @objc private func pressWeek(_ sender: NSButton) {
-        openWeek(from: sender)
-    }
-
-    @objc private func openWeekFromMenu() {
-        let row = table.selectedRow >= 0 ? table.selectedRow : 0
-        guard table.numberOfRows > 0 else {
-            openWeek(from: inspector)
-            return
-        }
-        openWeek(from: table.rowView(atRow: row, makeIfNecessary: false) ?? table)
-    }
-
-    /// The week on OpenRouter for this fleet, beside what asked for it. A press on a model a
-    /// machine runs closes it and moves the list onto that model, so the board is a way into the
-    /// catalog, never around it.
-    private func openWeek(from anchor: NSView) {
-        weekPopover?.close()
-        let chooser = chooser
-        let board = ModelIntelBoardController(read: { chooser.intelBoard(order: $0) }) { [weak self] route in
-            self?.reach(route)
-        }
-        let popover = NSPopover()
-        popover.behavior = .transient
-        popover.animates = true
-        popover.ground(board)
-        popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: anchor is NSButton ? .maxY : .minX)
-        weekPopover = popover
-        shownWeek = board
-    }
-
-    private func reach(_ route: ModelRoute) {
-        weekPopover?.close()
-        weekPopover = nil
-        shownWeek = nil
-        reveal(route)
-        field.window?.makeFirstResponder(field)
-    }
-
-    /// The week's board, opened for a harness from the inspector, and a press on one of its rows.
-    func demonstrateWeek() { openWeek(from: inspector) }
-    func demonstrateReach(_ route: ModelRoute) -> Bool {
-        guard shownWeek?.board.reachable.contains(where: { $0.route == route }) == true else { return false }
-        reach(route)
-        return true
-    }
-
     /// The rows the list shows and the views drawing them, for a harness.
     var shownRows: [ModelChooserRow] { chooser.rows }
     var visibleRowViews: [NSView] {
@@ -1070,11 +894,11 @@ final class ModelChooserSheet: NSObject {
         rebuildKeepingScroll()
     }
 
-    fileprivate func expandAction(_ index: Int) -> () -> Void {
+    func expandAction(_ index: Int) -> () -> Void {
         { [weak self] in self?.toggle(index) }
     }
 
-    fileprivate func togglePinAction(_ index: Int) -> () -> Void {
+    func togglePinAction(_ index: Int) -> () -> Void {
         { [weak self] in self?.togglePin(at: index) }
     }
 
@@ -1086,130 +910,5 @@ final class ModelChooserSheet: NSObject {
         guard let selection = row.selection else { return }
         chooser.togglePin(selection)
         rebuildKeepingScroll()
-    }
-}
-
-extension ModelChooserSheet: NSTableViewDataSource, NSTableViewDelegate {
-    func numberOfRows(in tableView: NSTableView) -> Int { entries.count }
-
-    func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
-        guard entries.indices.contains(row) else { return 24 }
-        switch entries[row] {
-        case .header: return 26 * MacTheme.UIScale.factor
-        case .row(let value, _): return (value.detail.isEmpty ? 26 : 40) * MacTheme.UIScale.factor
-        }
-    }
-
-    func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
-        guard entries.indices.contains(row) else { return false }
-        if case .header = entries[row] { return false }
-        return true
-    }
-
-    func tableView(
-        _ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int
-    ) -> NSView? {
-        guard entries.indices.contains(row) else { return nil }
-        switch entries[row] {
-        case .header(let section):
-            return ModelChooserHeaderView(section: section)
-        case .row(let value, let index):
-            return ModelChooserRowView(
-                row: value, slots: chooser.policy.capabilitySlots,
-                onExpand: expandAction(index), onTogglePin: togglePinAction(index))
-        }
-    }
-}
-
-extension ModelChooserSheet: NSSearchFieldDelegate {
-    func controlTextDidChange(_ notification: Notification) {
-        chooser.search(field.stringValue)
-        rebuild()
-        revealCursor()
-    }
-
-    func control(
-        _ control: NSControl, textView: NSTextView, doCommandBy selector: Selector
-    ) -> Bool {
-        switch selector {
-        case #selector(NSResponder.moveDown(_:)):
-            move(by: 1)
-            return true
-        case #selector(NSResponder.moveUp(_:)):
-            move(by: -1)
-            return true
-        case #selector(NSResponder.insertNewline(_:)):
-            guard let focused = chooser.focused else { return true }
-            pick(focused)
-            return true
-        case #selector(NSResponder.cancelOperation(_:)):
-            dismiss()
-            return true
-        default:
-            return false
-        }
-    }
-}
-
-/// The chooser's table, which asks the sheet for a row's context menu rather than keeping one of
-/// its own: a row's menu depends on what the row is.
-@MainActor
-private final class ModelChooserTable: NSTableView {
-    var menuForRow: ((Int) -> NSMenu?)?
-    /// The row the pointer is over, or nil once it has left the list.
-    var onHover: ((Int?) -> Void)?
-    private var tracking: NSTrackingArea?
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        if let tracking { removeTrackingArea(tracking) }
-        let area = NSTrackingArea(
-            rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect],
-            owner: self, userInfo: nil)
-        addTrackingArea(area)
-        tracking = area
-    }
-
-    override func mouseMoved(with event: NSEvent) {
-        super.mouseMoved(with: event)
-        let at = row(at: convert(event.locationInWindow, from: nil))
-        onHover?(at >= 0 ? at : nil)
-    }
-
-    override func mouseExited(with event: NSEvent) {
-        super.mouseExited(with: event)
-        onHover?(nil)
-    }
-
-    override func menu(for event: NSEvent) -> NSMenu? {
-        let row = row(at: convert(event.locationInWindow, from: nil))
-        return menuForRow?(row) ?? super.menu(for: event)
-    }
-}
-
-/// The room the chooser lays out in, telling its owner each new width so the week's column can
-/// come and go with the space.
-@MainActor
-final class ChooserRoom: NSView {
-    var onWidth: ((CGFloat) -> Void)?
-
-    override func setFrameSize(_ newSize: NSSize) {
-        let changed = newSize.width != frame.width
-        super.setFrameSize(newSize)
-        if changed { onWidth?(newSize.width) }
-    }
-}
-
-/// The chooser's search, which keeps a width of its own when a toolbar lays it out by its size.
-@MainActor
-final class ChooserSearchField: NSSearchField {
-    var preferredWidth: CGFloat? {
-        didSet { invalidateIntrinsicContentSize() }
-    }
-
-    override var intrinsicContentSize: NSSize {
-        let natural = super.intrinsicContentSize
-        guard let preferredWidth else { return natural }
-        return NSSize(width: preferredWidth, height: natural.height)
     }
 }

@@ -16,7 +16,7 @@ import TailscodeCore
 /// where a model that three servers offer says which of them it is on and how much each has been
 /// used, and where the level a pick will run at is chosen before the pick rather than after.
 final class ModelChooserWindow: @unchecked Sendable {
-    nonisolated(unsafe) private static var open: ModelChooserWindow?
+    nonisolated(unsafe) static var open: ModelChooserWindow?
 
     var chooser: ModelChooser
     private let onPick: @Sendable (ModelPick) -> Void
@@ -28,8 +28,8 @@ final class ModelChooserWindow: @unchecked Sendable {
     private let recents: [ModelSelection]
     /// The chooser's own window when it opens from a window without sheets; nil in the main
     /// window, where it rises in the sheet the Studio rises in.
-    private let window: UnsafeMutablePointer<GtkWidget>?
-    private let layer: SheetLayer?
+    let window: UnsafeMutablePointer<GtkWidget>?
+    let layer: SheetLayer?
     /// The week's column beside the pane, on a surface wide enough to hold it.
     var rail: ModelWeekRail?
     private let railSlot = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
@@ -37,9 +37,9 @@ final class ModelChooserWindow: @unchecked Sendable {
     let entry: UnsafeMutablePointer<GtkWidget>
     let list: UnsafeMutablePointer<GtkWidget>
     let scroller: UnsafeMutablePointer<GtkWidget>
-    private let count: UnsafeMutablePointer<GtkWidget>
+    let count: UnsafeMutablePointer<GtkWidget>
     private let band: UnsafeMutablePointer<GtkWidget>
-    private let fold: UnsafeMutablePointer<GtkWidget>
+    let fold: UnsafeMutablePointer<GtkWidget>
     private let refreshButton: UnsafeMutablePointer<GtkWidget>
     /// Set the moment a press fires, so a reader who taps twice sends one ask, not two — and
     /// cleared only by the catalog that answers it, `updateOpen`'s own rebuild.
@@ -685,7 +685,7 @@ final class ModelChooserWindow: @unchecked Sendable {
         refresh(keepingScroll: false)
     }
 
-    private func key(keyval: UInt32, state: UInt32) -> Bool {
+    func key(keyval: UInt32, state: UInt32) -> Bool {
         guard let chord = KeyChord.canonical(keyval: keyval, state: state) else { return false }
         if chord.control, Keymap.scalar(chord.keyval) == "s" {
             toggleFocusedPin()
@@ -740,12 +740,12 @@ final class ModelChooserWindow: @unchecked Sendable {
 
     /// The width of the column the chevron sits in, kept under every row that has no chevron so the
     /// list has one right edge rather than two.
-    private static let chevronWidth: Int32 = 24
+    static let chevronWidth: Int32 = 24
 
     /// A row's name and its line under it wrap rather than cut, and a wrapping label with no
     /// ceiling asks for a guess at a pleasing shape instead of its whole width, so a sentence
     /// with room to spare broke under its last word. The ceiling is wider than any row.
-    private static let lineCeiling = 120
+    static let lineCeiling = 120
 
     /// A fact as short as a machine's usual name is never broken; only a long one (a server named
     /// for where it sits) may wrap, so it cannot hold the window wider than the person made it.
@@ -765,7 +765,7 @@ final class ModelChooserWindow: @unchecked Sendable {
     ///   somewhere the cursor does not live: the cursor sits on the model this chat already runs,
     ///   usually the first row of the list, so chasing it after opening a family at the bottom
     ///   throws the reader back to the top of a catalog they were reading the end of.
-    private func render(keepingScroll: Bool, revealingCursor: Bool) {
+    func render(keepingScroll: Bool, revealingCursor: Bool) {
         let held = keepingScroll ? scrollOffset() : nil
         hoverToken += 1
         hoverRow = nil
@@ -805,222 +805,10 @@ final class ModelChooserWindow: @unchecked Sendable {
         return gtk_adjustment_get_value(adjustment)
     }
 
-    /// A heading a long catalog can be aimed with: the family, what is under it, and — where it
-    /// folds — the whole line as one press, because a disclosure triangle you have to hit is a
-    /// smaller target than the heading nobody was using for anything else.
-    private func header(_ section: ModelChooserSection) -> UnsafeMutablePointer<GtkWidget> {
-        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-        Gtk.margins(row, top: 12, bottom: 2, leading: 6, trailing: 6)
-        if section.canCollapse {
-            let glyph = Gtk.label(
-                section.isCollapsed ? "›" : "⌄", css: "model-section-fold", selectable: false)
-            gtk_widget_set_size_request(glyph, 12, -1)
-            gtk_box_append(ptr(row), glyph)
-        }
-        let title = Gtk.label(
-            section.title.uppercased(), css: "section-header", wrap: true, selectable: false)
-        if let mark = section.mark {
-            gtk_box_append(ptr(row), BrandMarkView.heading(mark))
-            Gtk.addClass(title, "section-led")
-        }
-        gtk_widget_set_hexpand(title, 1)
-        gtk_box_append(ptr(row), title)
-        let detail = Gtk.label(
-            section.detail, css: "model-section-count", wrap: true, selectable: false)
-        gtk_label_set_xalign(op(detail), 1)
-        gtk_label_set_justify(op(detail), GTK_JUSTIFY_RIGHT)
-        Gtk.fitWrap(title, to: section.title, ceiling: Self.lineCeiling)
-        Gtk.fitWrap(detail, to: section.detail, ceiling: Self.lineCeiling)
-        gtk_box_append(ptr(row), detail)
-        guard section.canCollapse else { return row }
-        let button = gtk_button_new()!
-        Gtk.addClass(button, "flat")
-        Gtk.addClass(button, "model-section-button")
-        gtk_button_set_child(ptr(button), row)
-        gtk_widget_set_hexpand(button, 1)
-        let id = section.id
-        Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { [weak self] in
-            Gtk.onMain { [weak self] in
-                guard let self, self.chooser.toggleSection(id) else { return }
-                self.refresh(keepingScroll: true, revealingCursor: false)
-            }
-        }
-        return button
-    }
-
-    /// One row in three columns that hold their places down the whole list: the tick, the name over
-    /// what it is, and everything the row wears flush to the right edge. The facts used to sit
-    /// immediately after the name, so their left edge moved with every name's length and the eye had
-    /// to find them again on each line; against the right edge they read as a column.
-    private func make(
-        _ row: ModelChooserRow, index: Int
-    ) -> UnsafeMutablePointer<GtkWidget> {
-        let button = gtk_button_new()!
-        Gtk.addClass(button, "flat")
-        Gtk.addClass(button, "model-row")
-        gtk_widget_set_hexpand(button, 1)
-
-        let tick = Gtk.label(row.isSelected ? "✓" : " ", css: "model-check", selectable: false)
-        gtk_label_set_ellipsize(op(tick), PANGO_ELLIPSIZE_NONE)
-        gtk_widget_set_size_request(tick, 14, -1)
-        gtk_widget_set_valign(tick, GTK_ALIGN_CENTER)
-
-        let title = Gtk.markupLabel(Self.markup(row), css: "row-title")
-        gtk_label_set_selectable(op(title), 0)
-        Gtk.fitWrap(title, to: row.title, ceiling: Self.lineCeiling)
-        gtk_widget_set_hexpand(title, 1)
-        if row.wall != nil { Gtk.addClass(title, "model-row-spent") }
-
-        let lines = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 1)
-        gtk_box_append(ptr(lines), title)
-        if !row.detail.isEmpty {
-            let detail = Gtk.label(row.detail, css: "row-detail", wrap: true, selectable: false)
-            Gtk.fitWrap(detail, to: row.detail, ceiling: Self.lineCeiling)
-            gtk_box_append(ptr(lines), detail)
-        }
-        gtk_widget_set_hexpand(lines, 1)
-        gtk_widget_set_valign(lines, GTK_ALIGN_CENTER)
-
-        let trailing = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 5)
-        gtk_widget_set_halign(trailing, GTK_ALIGN_END)
-        gtk_widget_set_valign(trailing, GTK_ALIGN_CENTER)
-        if row.isNew {
-            let new = Gtk.word(Localized.text("New").uppercased(), css: "model-new")
-            gtk_widget_set_valign(new, GTK_ALIGN_CENTER)
-            Tip.set(new, Localized.text("Newer than models you use"))
-            gtk_box_append(ptr(trailing), new)
-        } else if let pulse = row.pulse {
-            let word = Gtk.word(pulse.word.uppercased(), css: "model-pulse")
-            gtk_widget_set_valign(word, GTK_ALIGN_CENTER)
-            Tip.set(word, pulse.spoken)
-            tailscode_set_accessible_label(word, pulse.spoken)
-            gtk_box_append(ptr(trailing), word)
-        }
-        if let wall = row.wall {
-            let note = Gtk.label(QuotaSurface.rowNote(wall), css: "model-wall", selectable: false)
-            gtk_label_set_ellipsize(op(note), PANGO_ELLIPSIZE_NONE)
-            gtk_widget_set_valign(note, GTK_ALIGN_CENTER)
-            Tip.set(note, QuotaSurface.bannerBody(wall))
-            gtk_box_append(ptr(trailing), note)
-        } else {
-            gtk_box_append(ptr(trailing), capabilityMarks(row))
-        }
-        for fact in row.facts where !fact.isCapability {
-            gtk_box_append(ptr(trailing), Self.factPill(fact))
-        }
-        if !row.isAuto {
-            gtk_box_append(ptr(trailing), star(row))
-        }
-
-        let content = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-        Gtk.margins(content, top: 4, bottom: 4, leading: 4, trailing: 6)
-        gtk_box_append(ptr(content), tick)
-        gtk_box_append(ptr(content), BrandMarkView.slot(row.mark, side: BrandMarkView.rowSide))
-        gtk_box_append(ptr(content), lines)
-        gtk_box_append(ptr(content), trailing)
-        gtk_button_set_child(ptr(button), content)
-
-        Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { [weak self] in
-            Gtk.onMain { [weak self] in self?.activate(index) }
-        }
-        if (onAddToParty != nil && row.selection != nil) || row.sectionID == ModelChooser.lookID
-            || chooser.knowsTheWeek
-        {
-            let buttonBits = UInt(bitPattern: button)
-            Gtk.onRightClick(button) { [weak self] x, y in
-                Gtk.onMain { [weak self] in
-                    self?.openRowMenu(index, fromBits: buttonBits, x: x, y: y)
-                }
-            }
-        }
-
-        let wrapper = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
-        if row.isNested { Gtk.addClass(wrapper, "model-row-nested") }
-        if row.isSelected { Gtk.addClass(wrapper, "model-row-current") }
-        if index == chooser.cursor { Gtk.addClass(wrapper, "row-focused") }
-        gtk_box_append(ptr(wrapper), button)
-        guard row.canExpand else {
-            let gutter = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
-            gtk_widget_set_size_request(gutter, Self.chevronWidth, -1)
-            gtk_box_append(ptr(wrapper), gutter)
-            return wrapper
-        }
-        if row.canExpand {
-            let expanded = row.isExpanded
-            let chevron = gtk_button_new()!
-            Gtk.addClass(chevron, "flat")
-            Gtk.addClass(chevron, "model-chevron")
-            gtk_button_set_child(
-                ptr(chevron),
-                Gtk.label(expanded ? "⌄" : "›", css: "model-chevron-glyph", selectable: false))
-            gtk_widget_set_valign(chevron, GTK_ALIGN_CENTER)
-            gtk_widget_set_size_request(chevron, Self.chevronWidth, -1)
-            Tip.set(chevron, Localized.text("The other providers that run it"))
-            Gtk.connect(UnsafeMutableRawPointer(chevron), "clicked") { [weak self] in
-                Gtk.onMain { [weak self] in
-                    guard let self else { return }
-                    self.chooser.focus(index)
-                    _ = self.chooser.setExpanded(!expanded, at: index)
-                    self.render(keepingScroll: true, revealingCursor: false)
-                }
-            }
-            gtk_box_append(ptr(wrapper), chevron)
-        }
-        return wrapper
-    }
-
-    /// What a right press on a row offers: the party, turning the suggestion down, and the week.
-    private func openRowMenu(
-        _ index: Int, fromBits: UInt, x: Double, y: Double
-    ) {
-        chooser.focus(index)
-        guard let row = chooser.focused else { return }
-        let anchor = scroller
-        let anchorBits = UInt(bitPattern: anchor)
-        let point = UnsafeMutablePointer<GtkWidget>(bitPattern: fromBits).flatMap {
-            Gtk.bounds(of: $0, in: anchor)
-        }
-        let at = (x: (point?.x ?? 0) + x, y: (point?.y ?? 0) + y)
-        var rows: [(title: String, detail: String?, action: @Sendable () -> Void)] = []
-        if let onAddToParty, row.selection != nil {
-            let pick = row.pick
-            rows.append(
-                (
-                    Localized.text("Add to party"), nil,
-                    {
-                        guard let held = UnsafeMutablePointer<GtkWidget>(bitPattern: anchorBits)
-                        else { return }
-                        onAddToParty(pick, held)
-                    }
-                ))
-        }
-        if row.sectionID == ModelChooser.lookID {
-            rows.append(
-                (
-                    Localized.text("Don't suggest it"), nil,
-                    { [weak self] in Gtk.onMain { [weak self] in self?.skipSuggestion() } }
-                ))
-        }
-        if chooser.knowsTheWeek {
-            rows.append(
-                (
-                    Localized.text("This week on OpenRouter"), nil,
-                    { [weak self] in
-                        Gtk.onMain { [weak self] in
-                            guard let self else { return }
-                            self.openWeek(on: self.scroller, x: at.x, y: at.y)
-                        }
-                    }
-                ))
-        }
-        guard !rows.isEmpty else { return }
-        Gtk.contextMenu(on: anchor, x: at.x, y: at.y, rows: rows)
-    }
-
     /// Picking a row means picking its model — except on a folded row someone clicked while it was
     /// closed and whose other providers they may want to see first. Clicking still picks: the
     /// chevron is what opens it, and ⌃→ does the same from the keyboard.
-    private func activate(_ index: Int) {
+    func activate(_ index: Int) {
         chooser.focus(index)
         guard let row = chooser.focused else { return }
         pick(row.pick)
@@ -1106,79 +894,5 @@ final class ModelChooserWindow: @unchecked Sendable {
                 self.pendingScroll = nil
             }
         }
-    }
-}
-
-extension ModelChooserWindow {
-    static var openContext: ChooserContext? { open?.context }
-
-    static var openOffersParty: Bool { open?.onAddToParty != nil }
-
-    static func choose(_ chosen: ModelPick) { open?.pick(chosen) }
-
-    static func dismissOpen() { open?.close() }
-
-    /// The chooser's own window, for a surface that has to step aside while it is up. Nil when
-    /// it stands in the main window's sheet.
-    static var openWindow: UnsafeMutablePointer<GtkWidget>? { open?.window }
-
-    /// Whether the open chooser stands in the main window's sheet rather than a window.
-    static var openInSheet: Bool { open?.layer != nil }
-
-    /// The week's column of the open chooser, nil while the room is too narrow for it.
-    static var openRail: ModelWeekRail? { open?.rail }
-
-    /// The suggestion the open chooser makes on the shown machine, wherever it shows it.
-    static var openSuggestion: ModelChooserRow? { open?.chooser.suggestion }
-
-    /// The open chooser's list of rows, for a check that measures it.
-    static var openList: UnsafeMutablePointer<GtkWidget>? { open?.list }
-
-    /// The suggestion's card pressed, as its head would be, for a check.
-    static func inspectSuggestionForCheck() { open?.inspectSuggestion() }
-
-    /// The suggestion turned down from its card, for a check.
-    static func skipSuggestionForCheck() { open?.skipSuggestion() }
-
-    /// What the pane beside the list is showing, for a check that reads it.
-    static var openInspector: ModelInspector? { open?.inspector.shownInspector }
-
-    /// The server whose models the open list shows.
-    static var openMachine: String? { open?.chooser.machine }
-
-    /// The rows the open list shows, for a check.
-    static var openRows: [ModelChooserRow] { open?.chooser.rows ?? [] }
-
-    /// The open week's board, for a check.
-    static var openWeekBoard: ModelIntelBoardPopover? { open?.week }
-
-    /// Opens the week from the inspector, as its press would, for a check.
-    static func openWeekForCheck() {
-        guard let window = open else { return }
-        window.openWeek(on: window.inspector.root, x: nil, y: nil)
-    }
-
-    /// A press on a row of the open board, for a check.
-    static func reachForCheck(_ route: ModelRoute) -> Bool {
-        guard let window = open, window.week?.board.reachable.contains(where: { $0.route == route }) == true
-        else { return false }
-        window.reach(route)
-        return true
-    }
-
-    /// Puts the cursor on a row and reads it into the pane, for a check.
-    static func focusForCheck(_ row: ModelChooserRow) -> Bool {
-        guard let window = open, let index = window.chooser.rows.firstIndex(where: { $0.id == row.id }) else {
-            return false
-        }
-        window.chooser.focus(index)
-        window.syncInspector()
-        return true
-    }
-
-    /// A key, as the window would hear it.
-    @discardableResult
-    static func pressOpen(keyval: UInt32, state: UInt32 = 0) -> Bool {
-        open?.key(keyval: keyval, state: state) ?? false
     }
 }
