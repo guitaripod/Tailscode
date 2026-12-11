@@ -854,6 +854,16 @@ void tailscode_malloc_tune(void);
 void tailscode_soak_track_row(GtkWidget *widget);
 long tailscode_soak_rows(void);
 
+/// Puts `group` at `index` among a preferences page's groups, with libadwaita's own insert where
+/// the headers have one (1.8) and by placing it in the page's box where they do not, which is
+/// Ubuntu 24.04's 1.5 and so the release tarball. An index past the last group appends.
+void tailscode_preferences_page_insert(
+    AdwPreferencesPage *page, AdwPreferencesGroup *group, int index);
+/// The placing that needs no libadwaita newer than 1.5, exported so the selftest holds it to the
+/// order the library's own insert gives on a machine that has both.
+void tailscode_preferences_page_insert_placing(
+    AdwPreferencesPage *page, AdwPreferencesGroup *group, int index);
+
 #include "tile.h"
 #include "previewlens.h"
 #include "meridian.h"
