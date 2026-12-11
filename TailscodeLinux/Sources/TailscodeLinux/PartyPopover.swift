@@ -2,6 +2,7 @@ import CAdw
 import CGtkShim
 import CodingAgentKit
 import Foundation
+import Synchronization
 import TailscodeCore
 
 /// What the party's popover asks of the surface it is opened from.
@@ -59,6 +60,15 @@ final class PartyPopover: @unchecked Sendable {
     private(set) var mode: Mode = .browse
     private(set) var switcher: PartySwitcher?
     private var settingSearch = false
+    /// What the field holds, kept here because the search over every model is built only when it
+    /// is needed.
+    private var query = ""
+    /// The last reading of the party, which the search over every model is built from.
+    private var latest: PartyInputs?
+    /// Counts readings, so a search built in the background for one that has since been replaced
+    /// is dropped rather than shown.
+    private var reading = 0
+    private let reloadQueued = Mutex(false)
     /// How the pill that owns this popover closes it, so the pill's own toggle lets go in step: a
     /// popover put away behind its menu button's back leaves the button believing it is open, and
     /// the next press on it only closes what is already closed.
@@ -110,8 +120,16 @@ final class PartyPopover: @unchecked Sendable {
             beginFill(slot)
             return
         }
+        let start = ContinuousClock.now
+        let anchor = gtk_widget_get_parent(popover)
         close()
         hooks.take(card)
+        Trace.mark("party take \(AskTimer.microseconds(since: start))us")
+        if let anchor {
+            Trace.markAfterFrames(of: anchor, 2) {
+                "party taken drawn \(AskTimer.microseconds(since: start))us"
+            }
+        }
     }
 
     func close() {
@@ -124,8 +142,13 @@ final class PartyPopover: @unchecked Sendable {
     /// the list a search fills lives in a stack the size of the six cards, so typing never asks
     /// the surface for another point.
     func fillForPopup() {
+        let start = ContinuousClock.now
         retire()
         gtk_popover_set_child(ptr(popover), fitted(prepare()))
+        Trace.mark("party fill \(AskTimer.microseconds(since: start))us")
+        Trace.markAfterFrames(of: popover, 2) {
+            "party shown \(AskTimer.microseconds(since: start))us"
+        }
     }
 
     /// Says what just happened where the hint is, for a couple of seconds. The words belong here
@@ -135,12 +158,12 @@ final class PartyPopover: @unchecked Sendable {
         note = words
         noteGeneration += 1
         let generation = noteGeneration
-        reload()
+        fillHint()
         Gtk.after(2400) { [weak self] in
             Gtk.onMain { [weak self] in
                 guard let self, self.noteGeneration == generation else { return }
                 self.note = nil
-                self.reload()
+                self.fillHint()
             }
         }
     }
@@ -300,15 +323,26 @@ final class PartyPopover: @unchecked Sendable {
         observer = ObserverToken(
             NotificationCenter.default.addObserver(
                 forName: ModelParty.didChange, object: nil, queue: nil
-            ) { [weak self] _ in
-                Gtk.onMain { [weak self] in self?.reload() }
-            })
+            ) { [weak self] _ in self?.reloadSoon() })
         newsObserver = ObserverToken(
             NotificationCenter.default.addObserver(
                 forName: ModelNews.didChange, object: nil, queue: nil
-            ) { [weak self] _ in
-                Gtk.onMain { [weak self] in self?.reload() }
-            })
+            ) { [weak self] _ in self?.reloadSoon() })
+    }
+
+    /// One reading for a burst of changes: a party edit, a catalog and the news it brings arrive
+    /// together, and each used to read the whole party again.
+    private func reloadSoon() {
+        let first = reloadQueued.withLock { queued in
+            defer { queued = true }
+            return !queued
+        }
+        guard first else { return }
+        Gtk.onMain { [weak self] in
+            guard let self else { return }
+            self.reloadQueued.withLock { $0 = false }
+            self.reload()
+        }
     }
 
     private func tearDown() {
@@ -335,14 +369,20 @@ final class PartyPopover: @unchecked Sendable {
         hint = nil
         rowWidgets = []
         switcher = nil
+        latest = nil
+        query = ""
         cards = []
         mode = .browse
     }
 
     /// Reads the party again and says it to everything on screen, in place.
     func reload() {
+        let start = ContinuousClock.now
+        defer { Trace.mark("party reload \(AskTimer.microseconds(since: start))us") }
         guard let grid else { return }
         let inputs = hooks.inputs()
+        latest = inputs
+        reading += 1
         cards = inputs.cards
         var asking = false
         if case .room = mode { asking = true }
@@ -351,21 +391,72 @@ final class PartyPopover: @unchecked Sendable {
         fillNews(inputs)
         fillRecents(inputs)
         if let recentBox { gtk_widget_set_sensitive(recentBox, asking ? 0 : 1) }
-        let purpose: PartySwitcher.Purpose
-        if case .fill(let slot) = mode { purpose = .fill(slot) } else { purpose = .take }
-        var next = inputs.switcher(purpose, carriesChat: hooks.carriesChat)
-        next.search(switcher?.query ?? "")
-        if let old = switcher { next.focus(old.cursor) }
-        switcher = next
+        let cursor = switcher?.cursor
+        switcher = nil
+        if showsResults {
+            buildSwitcher()
+            if let cursor { switcher?.focus(cursor) }
+        } else {
+            warmSwitcher()
+        }
         fillBanner()
         fillResults()
         showPage()
         fillHint()
     }
 
+    private var purpose: PartySwitcher.Purpose {
+        if case .fill(let slot) = mode { return .fill(slot) }
+        return .take
+    }
+
+    private var searching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+
     private var showsResults: Bool {
         if case .fill = mode { return true }
-        return switcher?.isSearching ?? false
+        return searching
+    }
+
+    /// The search over every model on every server, built now from the last reading because the
+    /// list is about to be shown.
+    private func buildSwitcher() {
+        guard switcher == nil, let latest else { return }
+        let start = ContinuousClock.now
+        var made = latest.switcher(purpose, carriesChat: hooks.carriesChat)
+        made.search(query)
+        switcher = made
+        Trace.mark("party search built \(AskTimer.microseconds(since: start))us")
+    }
+
+    /// Builds the search over every model off the main loop while the six are on screen, so the
+    /// first letter typed finds it ready and the cards never wait for it: indexing a few thousand
+    /// models is most of what a reading of the party costs.
+    private func warmSwitcher() {
+        guard let latest else { return }
+        let purpose = purpose
+        let carriesChat = hooks.carriesChat
+        let slots = ModelParty.slots()
+        let recents = latest.recent ?? RecentModelsStore.all()
+        let uses = ModelRouteLedger.all()
+        let reading = reading
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let made = PartySwitcher(
+                sources: latest.sources, running: latest.model, effort: latest.effort,
+                agentOptions: latest.agentOptions, purpose: purpose, slots: slots,
+                recents: recents, uses: uses, carriesChat: carriesChat)
+            Gtk.onMain { [weak self] in
+                guard let self, self.reading == reading, self.switcher == nil, self.grid != nil
+                else { return }
+                var ready = made
+                ready.aim(at: self.purpose)
+                ready.search(self.query)
+                self.switcher = ready
+                if self.showsResults {
+                    self.fillResults()
+                    self.fillHint()
+                }
+            }
+        }
     }
 
     private func showPage() {
@@ -374,10 +465,9 @@ final class PartyPopover: @unchecked Sendable {
     }
 
     private func searchChanged() {
-        guard !settingSearch, let search, var switcher else { return }
-        let text = gtk_editable_get_text(op(search)).map { String(cString: $0) } ?? ""
-        switcher.search(text)
-        self.switcher = switcher
+        guard !settingSearch, let search else { return }
+        query = gtk_editable_get_text(op(search)).map { String(cString: $0) } ?? ""
+        syncSwitcher()
         fillResults()
         showPage()
         fillHint()
@@ -389,10 +479,19 @@ final class PartyPopover: @unchecked Sendable {
         settingSearch = true
         gtk_editable_set_text(op(search), text)
         settingSearch = false
-        switcher?.search(text)
+        query = text
+        syncSwitcher()
         fillResults()
         showPage()
         fillHint()
+    }
+
+    /// Brings the search in line with the field and the purpose, building it first when the list
+    /// is about to show and the background has not finished it yet.
+    private func syncSwitcher() {
+        if switcher == nil, showsResults { buildSwitcher() }
+        switcher?.aim(at: purpose)
+        switcher?.search(query)
     }
 
     /// Opens the list for one slot: whatever is picked from it goes there.
@@ -609,9 +708,10 @@ final class PartyPopover: @unchecked Sendable {
     /// The answers to the search, drawn again when they change; a move of the cursor only moves
     /// its mark.
     private func fillResults() {
-        guard let resultList, let switcher else { return }
+        guard let resultList else { return }
         Gtk.removeChildren(of: resultList)
         rowWidgets = []
+        guard showsResults, let switcher else { return }
         if let empty = switcher.emptyLine {
             let label = Gtk.label(empty, css: "party-empty", wrap: true, selectable: false)
             gtk_label_set_xalign(op(label), 0)
@@ -784,7 +884,7 @@ final class PartyPopover: @unchecked Sendable {
                 leaveMode()
                 return true
             }
-            if switcher?.isSearching == true {
+            if searching {
                 setQuery("")
                 return true
             }
