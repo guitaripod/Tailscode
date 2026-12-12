@@ -257,13 +257,17 @@ final class BrainRowView: UIView {
     private func makeMetrics(width: CGFloat, model: NeuralBrainModel) -> NeuralStageMetrics {
         let interaction = store?.interaction(for: model.turn.id)
         let scale = Self.textScale(for: traitCollection)
-        let rows = BrainOpenView.openSlots(
-            model: model, expanded: interaction?.listExpanded ?? false, told: interaction?.gistTold ?? false,
-            width: width, rowHeight: CGFloat((NeuralStageMetrics.phoneRowHeight * Double(scale)).rounded()))
+        let tablet = NeuralStageMetrics.isTablet(windowHeight: Double(window?.bounds.height ?? viewport))
+        let splits = NeuralStageMetrics.splits(width: Double(width), input: .touch, tablet: tablet)
+        let rows = splits
+            ? nil
+            : BrainOpenView.openSlots(
+                model: model, expanded: interaction?.listExpanded ?? false, told: interaction?.gistTold ?? false,
+                width: width, rowHeight: CGFloat((NeuralStageMetrics.phoneRowHeight * Double(scale)).rounded()))
         return NeuralStageMetrics.make(
             width: Double(width), density: ChatDensitySetting.current, input: .touch,
             zonesWithSteps: max(model.stepList.zoneChips.count, 1), rows: rows,
-            viewportHeight: Double(viewport), phone: true, textScale: Double(scale))
+            viewportHeight: Double(viewport), phone: true, tablet: tablet, textScale: Double(scale))
     }
 
     /// How much larger than the design's the reader's type is, for a phone's rows and bar.
@@ -397,7 +401,7 @@ final class BrainRowView: UIView {
         guard let model = store?.model(for: turnID) else { return }
         let ink = BrainPalette.palette(for: traitCollection)
         let scale = max(1, window?.windowScene?.screen.scale ?? 2)
-        let width = CGFloat(NeuralStageMetrics.headWidth(rowWidth: Double(bounds.width)))
+        let width = CGFloat(metrics?.stage.width ?? NeuralStageMetrics.headWidth(rowWidth: Double(bounds.width)))
             * CGFloat(NeuralDesign.width / NeuralStageMetrics.designWidth)
         BrainPictures.picture(
             frame: model.frame(time: 0, reduceMotion: true), palette: ink, face: model.face,
@@ -552,7 +556,7 @@ final class BrainRowView: UIView {
         guard let model = store?.model(for: turnID) else { return }
         let ink = BrainPalette.palette(for: traitCollection)
         let scale = max(1, window?.windowScene?.screen.scale ?? 2)
-        let width = CGFloat(NeuralStageMetrics.headWidth(rowWidth: Double(bounds.width)))
+        let width = CGFloat(metrics?.stage.width ?? NeuralStageMetrics.headWidth(rowWidth: Double(bounds.width)))
             * CGFloat(NeuralDesign.width / NeuralStageMetrics.designWidth)
         BrainPictures.picture(
             frame: model.frame(time: 0, reduceMotion: true), palette: ink, face: model.face,

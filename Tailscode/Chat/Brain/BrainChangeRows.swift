@@ -12,22 +12,22 @@ final class BrainChangeRow: UIControl {
         super.init(frame: .zero)
         let text = NSMutableAttributedString(
             string: change.shortDirectory,
-            attributes: Theme.Ramp.attributes(.toolDetail, color: Theme.Color.secondaryLabel))
+            attributes: BrainType.attributes(traitCollection, .toolDetail, color: Theme.Color.secondaryLabel))
         text.append(
             NSAttributedString(
-                string: change.fileName, attributes: Theme.Ramp.attributes(.toolName, color: Theme.Color.label)))
+                string: change.fileName, attributes: BrainType.attributes(traitCollection, .toolName, color: Theme.Color.label)))
         path.attributedText = text
         path.lineBreakMode = .byTruncatingMiddle
         bar.set(added: change.added, removed: change.removed, maxChange: maxChange)
         let tallyText = NSMutableAttributedString(
-            string: "+\(change.added)", attributes: Theme.Ramp.attributes(.rowMeta, color: Theme.Color.accent))
+            string: "+\(change.added)", attributes: BrainType.attributes(traitCollection, .rowMeta, color: Theme.Color.accent))
         tallyText.append(
             NSAttributedString(
-                string: " \u{2212}\(change.removed)", attributes: Theme.Ramp.attributes(.rowMeta, color: Theme.Color.danger)))
+                string: " \u{2212}\(change.removed)", attributes: BrainType.attributes(traitCollection, .rowMeta, color: Theme.Color.danger)))
         tally.attributedText = tallyText
         numbers.attributedText = NSAttributedString(
             string: change.numbers.map { "#\($0)" }.joined(separator: ", "),
-            attributes: Theme.Ramp.attributes(.rowStamp, color: Theme.Color.secondaryLabel, alignment: .right))
+            attributes: BrainType.attributes(traitCollection, .rowStamp, color: Theme.Color.secondaryLabel, alignment: .right))
         numbers.lineBreakMode = .byTruncatingHead
         for view in [path, bar, tally, numbers] { addSubview(view) }
         addAction(UIAction { _ in action() }, for: .touchUpInside)
@@ -109,15 +109,15 @@ final class BrainCheckRow: UIControl {
             .withTintColor(tone.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
         icon.contentMode = .center
         name.attributedText = NSAttributedString(
-            string: check.label, attributes: Theme.Ramp.attributes(.rowTitleStrong, color: Theme.Color.label))
+            string: check.label, attributes: BrainType.attributes(traitCollection, .rowTitleStrong, color: Theme.Color.label))
         command.attributedText = NSAttributedString(
-            string: check.command, attributes: Theme.Ramp.attributes(.rowDetail, color: Theme.Color.secondaryLabel))
+            string: check.command, attributes: BrainType.attributes(traitCollection, .rowDetail, color: Theme.Color.secondaryLabel))
         command.lineBreakMode = .byTruncatingTail
         verdict.attributedText = NSAttributedString(
-            string: check.verdictWords, attributes: Theme.Ramp.attributes(.rowMeta, color: tone))
+            string: check.verdictWords, attributes: BrainType.attributes(traitCollection, .rowMeta, color: tone))
         numbers.attributedText = NSAttributedString(
             string: check.numbers.map { "#\($0)" }.joined(separator: ", "),
-            attributes: Theme.Ramp.attributes(.rowStamp, color: Theme.Color.secondaryLabel, alignment: .right))
+            attributes: BrainType.attributes(traitCollection, .rowStamp, color: Theme.Color.secondaryLabel, alignment: .right))
         numbers.lineBreakMode = .byTruncatingHead
         for view in [icon, name, command, verdict, numbers] { addSubview(view) }
         addAction(UIAction { _ in action() }, for: .touchUpInside)
@@ -153,13 +153,13 @@ final class BrainUnfixedRow: UIControl {
     init(item: NeuralAccount.Unfixed, action: @escaping () -> Void) {
         super.init(frame: .zero)
         let text = NSMutableAttributedString(
-            string: "#\(item.number) ", attributes: Theme.Ramp.attributes(.rowMeta, color: Theme.Color.danger))
+            string: "#\(item.number) ", attributes: BrainType.attributes(traitCollection, .rowMeta, color: Theme.Color.danger))
         text.append(
             NSAttributedString(
-                string: item.title + "  ", attributes: Theme.Ramp.attributes(.rowTitleStrong, color: Theme.Color.label)))
+                string: item.title + "  ", attributes: BrainType.attributes(traitCollection, .rowTitleStrong, color: Theme.Color.label)))
         text.append(
             NSAttributedString(
-                string: item.firstLine, attributes: Theme.Ramp.attributes(.rowDetail, color: Theme.Color.secondaryLabel)))
+                string: item.firstLine, attributes: BrainType.attributes(traitCollection, .rowDetail, color: Theme.Color.secondaryLabel)))
         line.attributedText = text
         line.numberOfLines = 2
         addSubview(line)

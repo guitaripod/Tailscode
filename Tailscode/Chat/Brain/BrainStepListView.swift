@@ -43,7 +43,7 @@ final class BrainListHeader: UIView, UITextFieldDelegate {
         config.attributedTitle = AttributedString(
             NSAttributedString(
                 string: Localized.text("Search"),
-                attributes: Theme.Ramp.attributes(.control, color: Theme.Color.secondaryLabel)))
+                attributes: BrainType.attributes(traitCollection, .control, color: Theme.Color.secondaryLabel)))
         searchButton.configuration = config
         searchButton.addAction(
             UIAction { [weak self] _ in
@@ -51,11 +51,11 @@ final class BrainListHeader: UIView, UITextFieldDelegate {
             }, for: .touchUpInside)
         searchButton.accessibilityLabel = Localized.text("Search the steps")
 
-        field.font = Theme.Ramp.font(.control)
+        field.font = BrainType.font(traitCollection, .control)
         field.textColor = Theme.Color.label
         field.attributedPlaceholder = NSAttributedString(
             string: Localized.text("Search the steps"),
-            attributes: [.foregroundColor: Theme.Color.secondaryLabel, .font: Theme.Ramp.font(.control)])
+            attributes: [.foregroundColor: Theme.Color.secondaryLabel, .font: BrainType.font(traitCollection, .control)])
         field.borderStyle = .none
         field.autocorrectionType = .no
         field.autocapitalizationType = .none
@@ -82,7 +82,7 @@ final class BrainListHeader: UIView, UITextFieldDelegate {
         cancelConfig.attributedTitle = AttributedString(
             NSAttributedString(
                 string: Localized.text("Cancel"),
-                attributes: Theme.Ramp.attributes(.control, color: Theme.Color.accent)))
+                attributes: BrainType.attributes(traitCollection, .control, color: Theme.Color.accent)))
         cancelConfig.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8)
         cancel.configuration = cancelConfig
         cancel.addAction(UIAction { [weak self] _ in self?.host?.browse(.key(.escape)) }, for: .touchUpInside)
@@ -107,7 +107,7 @@ final class BrainListHeader: UIView, UITextFieldDelegate {
             ? AttributedString(
                 NSAttributedString(
                     string: Localized.text("Search"),
-                    attributes: Theme.Ramp.attributes(.control, color: Theme.Color.secondaryLabel)))
+                    attributes: BrainType.attributes(traitCollection, .control, color: Theme.Color.secondaryLabel)))
             : nil
         config.imagePadding = view == nil ? 6 : 0
         searchButton.configuration = config
@@ -126,7 +126,7 @@ final class BrainListHeader: UIView, UITextFieldDelegate {
         let countWords = leading == nil ? list.countLabel : list.countLabel + " \u{203A}"
         count.attributedText = NSAttributedString(
             string: countWords,
-            attributes: Theme.Ramp.attributes(
+            attributes: BrainType.attributes(traitCollection,
                 .rowStamp, color: filtered ? Theme.Color.accent : Theme.Color.secondaryLabel,
                 alignment: .right))
         countButton.accessibilityLabel = list.countLabel
@@ -267,7 +267,7 @@ final class BrainStepListView: UIView, UIScrollViewDelegate {
         config.attributedTitle = AttributedString(
             NSAttributedString(
                 string: Localized.text("Following paused, latest"),
-                attributes: Theme.Ramp.attributes(.control, color: Theme.Color.label)))
+                attributes: BrainType.attributes(traitCollection, .control, color: Theme.Color.label)))
         pill.configuration = config
         pill.isHidden = true
         pill.addAction(
@@ -295,7 +295,7 @@ final class BrainStepListView: UIView, UIScrollViewDelegate {
         pill.isHidden = !list.showsFollowPill
         hint.attributedText = NSAttributedString(
             string: NeuralBrowse.hint,
-            attributes: Theme.Ramp.attributes(.hint, color: Theme.Color.secondaryLabel))
+            attributes: BrainType.attributes(traitCollection, .hint, color: Theme.Color.secondaryLabel))
         for (_, view) in rows { recycle(view) }
         rows = [:]
         layoutRows()
@@ -397,6 +397,7 @@ final class BrainStepListView: UIView, UIScrollViewDelegate {
             context.query = query
             context.input = input
             context.total = list.total
+            context.scale = BrainType.scale(of: traitCollection)
             view.configure(row: row, context: context)
             view.frame = CGRect(
                 x: 0, y: CGFloat(list.offset(ofVisible: position, input: input)), width: scroll.bounds.width,

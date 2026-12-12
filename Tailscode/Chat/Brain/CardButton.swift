@@ -16,7 +16,7 @@ final class CardButton: UIControl {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) { (view: CardButton, _) in view.traitsChanged() }
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self, BrainTypeScale.self]) { (view: CardButton, _) in view.traitsChanged() }
         layer.cornerRadius = 8
         layer.cornerCurve = .continuous
         layer.borderWidth = 1
@@ -47,7 +47,7 @@ final class CardButton: UIControl {
         compact = isCompact
         let ink = on ? Theme.Color.accent : Theme.Color.label
         label.attributedText = NSAttributedString(
-            string: newTitle, attributes: Theme.Ramp.attributes(.control, color: ink))
+            string: newTitle, attributes: BrainType.attributes(traitCollection, .control, color: ink))
         label.isHidden = iconOnly
         let glyph: CGFloat = iconOnly ? 12 : 9
         icon.image = newSymbol.flatMap { BrainCanvas.image($0, size: glyph)?.withTintColor(ink, renderingMode: .alwaysOriginal) }

@@ -144,7 +144,9 @@ enum BrainText {
 
     /// A prose paragraph with the words between backticks set as code, in the info colour, and
     /// nothing else rewritten.
-    static func prose(_ text: String, role: TypeRole = .answer, color: UIColor = Theme.Color.label)
+    static func prose(
+        _ traits: UITraitCollection, _ text: String, role: TypeRole = .answer, color: UIColor = Theme.Color.label
+    )
         -> NSAttributedString
     {
         let out = NSMutableAttributedString()
@@ -153,11 +155,11 @@ enum BrainText {
         func flush() {
             guard !run.isEmpty else { return }
             if code {
-                var attributes = Theme.Ramp.attributes(.toolDetail, color: Theme.Color.info)
+                var attributes = BrainType.attributes(traits, .toolDetail, color: Theme.Color.info)
                 attributes[.backgroundColor] = Theme.Color.info.wash(0.1)
                 out.append(NSAttributedString(string: run, attributes: attributes))
             } else {
-                out.append(NSAttributedString(string: run, attributes: Theme.Ramp.attributes(role, color: color)))
+                out.append(NSAttributedString(string: run, attributes: BrainType.attributes(traits, role, color: color)))
             }
             run = ""
         }

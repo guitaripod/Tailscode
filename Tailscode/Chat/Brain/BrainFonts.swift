@@ -29,8 +29,8 @@ enum BrainFonts {
     static func rowSaid(scale: CGFloat) -> UIFont { capped(.panelDetail, maximum: 15 * scale) }
 
     /// The width of one character of the argument's face, for cutting a path to a width.
-    static var argumentCharacterWidth: CGFloat {
-        ("0" as NSString).size(withAttributes: [.font: rowArgument]).width
+    static func argumentCharacterWidth(scale: CGFloat) -> CGFloat {
+        ("0" as NSString).size(withAttributes: [.font: rowArgument(scale: scale)]).width
     }
 }
 
@@ -52,4 +52,57 @@ extension BrainCanvas {
 
     /// The raised ground of a card or a work line.
     static let raised = Theme.Color.secondaryBackground
+}
+
+/// How much smaller than the phone's ramp an open Megatron sets its type. A tablet's split is the
+/// desk's layout, drawn for the desk's smaller faces, so it takes `NeuralStageMetrics.deskTypeScale`
+/// and every other open stage keeps the ramp as it is. `BrainOpenView` sets it on itself, and
+/// every view inside it reads it from its own traits.
+struct BrainTypeScale: UITraitDefinition {
+    static let defaultValue: CGFloat = 1
+    static let affectsColorAppearance = false
+    static let name = "BrainTypeScale"
+    static let identifier = "com.guitaripod.tailscode.brainTypeScale"
+}
+
+/// The ramp's faces at the open Megatron's type scale (`BrainTypeScale`).
+@MainActor
+enum BrainType {
+    private static var memo: [Key: UIFont] = [:]
+
+    private struct Key: Hashable {
+        let role: TypeRole
+        let size: CGFloat
+        let scale: CGFloat
+    }
+
+    static func scale(of traits: UITraitCollection) -> CGFloat { traits[BrainTypeScale.self] }
+
+    static func font(_ traits: UITraitCollection, _ role: TypeRole) -> UIFont {
+        scaled(Theme.Ramp.font(role), role: role, scale: scale(of: traits))
+    }
+
+    static func attributes(
+        _ traits: UITraitCollection, _ role: TypeRole, color: UIColor = Theme.Color.label,
+        alignment: NSTextAlignment = .natural
+    ) -> [NSAttributedString.Key: Any] {
+        var attributes = Theme.Ramp.attributes(role, color: color, alignment: alignment)
+        let scale = scale(of: traits)
+        guard scale != 1, let font = attributes[.font] as? UIFont else { return attributes }
+        attributes[.font] = scaled(font, role: role, scale: scale)
+        return attributes
+    }
+
+    static func lineSpacing(_ traits: UITraitCollection, _ role: TypeRole) -> CGFloat {
+        Theme.Ramp.lineSpacing(role) * scale(of: traits)
+    }
+
+    private static func scaled(_ font: UIFont, role: TypeRole, scale: CGFloat) -> UIFont {
+        guard scale != 1 else { return font }
+        let key = Key(role: role, size: font.pointSize, scale: scale)
+        if let kept = memo[key] { return kept }
+        let made = font.withSize((font.pointSize * scale * 2).rounded() / 2)
+        memo[key] = made
+        return made
+    }
 }

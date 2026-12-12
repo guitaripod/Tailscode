@@ -24,7 +24,7 @@ final class BrainResultView: UIView, BrainAccountContent {
         let label = UILabel()
         label.attributedText = NSAttributedString(
             string: text.uppercased(),
-            attributes: Theme.Ramp.attributes(.sectionLabel, color: Theme.Color.secondaryLabel))
+            attributes: BrainType.attributes(traitCollection, .sectionLabel, color: Theme.Color.secondaryLabel))
         return label
     }
 
@@ -38,7 +38,7 @@ final class BrainResultView: UIView, BrainAccountContent {
         let title = UILabel()
         title.attributedText = NSAttributedString(
             string: Localized.text("RESULT"),
-            attributes: Theme.Ramp.attributes(.sectionLabel, color: Theme.Color.label))
+            attributes: BrainType.attributes(traitCollection, .sectionLabel, color: Theme.Color.label))
         let head = BrainResultGroup(title: title)
         groups.append(head)
         if !new.changes.isEmpty {
@@ -72,7 +72,7 @@ final class BrainResultView: UIView, BrainAccountContent {
                 let text = UILabel()
                 text.numberOfLines = 0
                 text.attributedText = NSAttributedString(
-                    string: answer, attributes: Theme.Ramp.attributes(.cardBody, color: Theme.Color.label))
+                    string: answer, attributes: BrainType.attributes(traitCollection, .cardBody, color: Theme.Color.label))
                 group.add(text)
                 group.onTap = { [weak self] in self?.env?.goToAnswer() }
             } else if let words = new.answerWords {
@@ -92,7 +92,7 @@ final class BrainResultView: UIView, BrainAccountContent {
         let label = UILabel()
         label.numberOfLines = 0
         label.attributedText = NSAttributedString(
-            string: text, attributes: Theme.Ramp.attributes(.cardBody, color: Theme.Color.secondaryLabel))
+            string: text, attributes: BrainType.attributes(traitCollection, .cardBody, color: Theme.Color.secondaryLabel))
         return label
     }
 

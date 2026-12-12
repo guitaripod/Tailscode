@@ -157,7 +157,7 @@ final class BrainFailedChip: UIControl {
         icon.image = BrainCanvas.image("xmark", size: 10, weight: .bold)?
             .withTintColor(Theme.Color.danger.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
         label.attributedText = NSAttributedString(
-            string: String(count), attributes: Theme.Ramp.attributes(.chip, color: Theme.Color.label))
+            string: String(count), attributes: BrainType.attributes(traitCollection, .chip, color: Theme.Color.label))
         layer.borderColor = (on ? Theme.Color.danger : Theme.Color.separator).resolvedColor(with: traitCollection).cgColor
         backgroundColor = on ? Theme.Color.danger.wash(0.14) : .clear
         accessibilityLabel = Localized.text("Failed steps, %lld", count)

@@ -46,9 +46,9 @@ final class BrainPlanView: UIView, BrainAccountContent {
             .withTintColor(Theme.Color.secondaryLabel.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
         label.attributedText = NSAttributedString(
             string: Localized.text("PLAN"),
-            attributes: Theme.Ramp.attributes(.sectionLabel, color: Theme.Color.secondaryLabel))
+            attributes: BrainType.attributes(traitCollection, .sectionLabel, color: Theme.Color.secondaryLabel))
         count.attributedText = NSAttributedString(
-            string: new.label, attributes: Theme.Ramp.attributes(.rowMeta, color: Theme.Color.label))
+            string: new.label, attributes: BrainType.attributes(traitCollection, .rowMeta, color: Theme.Color.label))
         track.backgroundColor = Theme.Color.accent.wash(0.16)
         fill.backgroundColor = Theme.Color.accent
         for row in rows {
@@ -68,18 +68,18 @@ final class BrainPlanView: UIView, BrainAccountContent {
                     mark.image = BrainCanvas.image("checkmark", size: 10, weight: .bold)?
                         .withTintColor(Theme.Color.accent.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
                     text.attributedText = NSAttributedString(
-                        string: item.text, attributes: Theme.Ramp.attributes(.cardBody, color: Theme.Color.secondaryLabel))
+                        string: item.text, attributes: BrainType.attributes(traitCollection, .cardBody, color: Theme.Color.secondaryLabel))
                 case .inProgress:
                     mark.image = BrainCanvas.image("circle.fill", size: 8)?
                         .withTintColor(Theme.Color.accent.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
                     text.attributedText = NSAttributedString(
                         string: item.activeForm ?? item.text,
-                        attributes: Theme.Ramp.attributes(.rowTitleStrong, color: Theme.Color.label))
+                        attributes: BrainType.attributes(traitCollection, .rowTitleStrong, color: Theme.Color.label))
                 case .pending:
                     mark.image = BrainCanvas.image("circle", size: 8)?
                         .withTintColor(Theme.Color.secondaryLabel.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
                     text.attributedText = NSAttributedString(
-                        string: item.text, attributes: Theme.Ramp.attributes(.cardBody, color: Theme.Color.label))
+                        string: item.text, attributes: BrainType.attributes(traitCollection, .cardBody, color: Theme.Color.label))
                 }
                 card.addSubview(mark)
                 card.addSubview(text)

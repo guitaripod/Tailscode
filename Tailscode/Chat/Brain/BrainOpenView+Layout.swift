@@ -4,8 +4,10 @@ import UIKit
 extension BrainOpenView {
     /// Lays every part out for the metrics of this width.
     func apply(metrics new: NeuralStageMetrics) {
+        let typeChanged = metrics.typeScale != new.typeScale
         metrics = new
         extra = CGFloat(new.narrowExtra)
+        if typeChanged { setTypeScale(new.typeScale) }
         env.metrics = new
         if !new.isPhone { list.configure(metrics: new) }
         compactList.configure(metrics: new)
@@ -22,6 +24,13 @@ extension BrainOpenView {
         setNeedsLayout()
     }
 
+    /// The open stage changed between a split and a phone's stage: its type follows, and the parts
+    /// that watch `BrainTypeScale` build themselves again in the new size.
+    private func setTypeScale(_ scale: Double) {
+        traitOverrides[BrainTypeScale.self] = CGFloat(scale)
+        updateTraitsIfNeeded()
+    }
+
     func rect(_ value: NeuralRect) -> CGRect {
         CGRect(x: value.x, y: value.y, width: value.width, height: value.height)
     }
@@ -32,7 +41,7 @@ extension BrainOpenView {
     func styleWordmark() {
         wordmark.attributedText = NSAttributedString(
             string: NeuralReading.wordmark,
-            attributes: Theme.Ramp.attributes(.sectionLabel, color: Theme.Color.secondaryLabel))
+            attributes: BrainType.attributes(traitCollection, .sectionLabel, color: Theme.Color.secondaryLabel))
     }
 
     /// Megatron's name in the row's top left corner where Core's metrics say the corner is clear of

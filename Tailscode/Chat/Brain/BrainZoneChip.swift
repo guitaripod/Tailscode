@@ -68,13 +68,13 @@ final class BrainZoneChip: UIControl {
             text.append(
                 NSAttributedString(
                     string: new.word + " ",
-                    attributes: Theme.Ramp.attributes(
+                    attributes: BrainType.attributes(traitCollection,
                         .chip, color: said ? Theme.Color.accent : Theme.Color.secondaryLabel)))
         }
         text.append(
             NSAttributedString(
                 string: String(new.count),
-                attributes: Theme.Ramp.attributes(.chip, color: ink)))
+                attributes: BrainType.attributes(traitCollection, .chip, color: ink)))
         label.attributedText = text
         let border: UIColor = said ? Theme.Color.accent.wash(0.65) : Theme.Color.separator
         layer.borderColor = border.resolvedColor(with: traitCollection).cgColor

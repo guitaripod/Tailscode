@@ -142,6 +142,19 @@ public struct NeuralStageMetrics: Sendable, Equatable {
 
     /// From this width the brain is a split; under it, an accordion.
     public static let splitBreakpoint = 860.0
+    /// A tablet's touch row splits from this width, with a narrower left column
+    /// (`tabletColumnShare` of the row between `tabletColumnMin` and `columnMin`), so an iPad's
+    /// conversation beside its list reads like a desk's instead of a phone's stretched across it.
+    /// A window at least `tabletWindowMinHeight` tall is a tablet's: a phone on its side never is,
+    /// and the keyboard rising never turns a tablet into a phone, because it is the window that is
+    /// read and not the pane above the keyboard.
+    public static let tabletSplitBreakpoint = 600.0
+    public static let tabletWindowMinHeight = 500.0
+    public static let tabletColumnShare = 0.4
+    public static let tabletColumnMin = 256.0
+    /// How much smaller than its own ramp a touch client sets an open split: the split is the
+    /// desk's layout, measured for the desk's faces, so a tablet takes them too (17 to 14 for prose).
+    public static let deskTypeScale = 0.82
     /// A card narrower than this is the narrow layout and drops its zone strip; its digest goes
     /// below `cardDigestMinWidth`.
     public static let cardZoneStripMinWidth = 460.0
@@ -509,6 +522,23 @@ public struct NeuralStageMetrics: Sendable, Equatable {
         min(max((width * columnShare).rounded(), columnMin), columnMax)
     }
 
+    /// Whether a window of this height is a tablet's (`tabletWindowMinHeight`).
+    public static func isTablet(windowHeight: Double) -> Bool { windowHeight >= tabletWindowMinHeight }
+
+    /// Whether a row of this width is a split: from `splitBreakpoint` everywhere, and from
+    /// `tabletSplitBreakpoint` for a tablet's touch row.
+    public static func splits(width: Double, input: ChatInput, tablet: Bool) -> Bool {
+        if width >= splitBreakpoint { return true }
+        return tablet && input == .touch && width >= tabletSplitBreakpoint
+    }
+
+    /// The left column's width in a split: `columnWidth` from `splitBreakpoint`, and under it a
+    /// tablet's narrower column, which leaves the account at least 320.
+    public static func splitColumnWidth(rowWidth width: Double) -> Double {
+        if width >= splitBreakpoint { return columnWidth(rowWidth: width) }
+        return min(max((width * tabletColumnShare).rounded(), tabletColumnMin), columnMin)
+    }
+
     /// The head's width at a row width: as wide as the left column in a split, 280 at most in an
     /// accordion.
     public static func headWidth(rowWidth width: Double) -> Double {
@@ -575,16 +605,18 @@ public struct NeuralStageMetrics: Sendable, Equatable {
     ///     design's; the card is never shorter than its density says and grows to this.
     ///   - phone: a touch row under the split breakpoint takes the compact open stage (see
     ///     `phoneHeadWidth`); `rows` then counts slots and `viewportHeight` is ignored.
+    ///   - tablet: a touch row in a tablet's window splits from `tabletSplitBreakpoint`.
     ///   - textScale: how much larger than the design's the reader's type is, one or more; the
     ///     compact stage's rows, bar and footer grow with it up to `phoneMaxTextScale`.
     public static func make(
         width rawWidth: Double, density: ChatDensity, input: ChatInput = .pointer,
         zonesWithSteps: Int = NeuralZone.allCases.count, rows: Int? = nil,
         viewportHeight: Double? = nil, cardMinHeight: Double = 0, phone: Bool = false,
-        textScale: Double = 1
+        tablet: Bool = false, textScale: Double = 1
     ) -> NeuralStageMetrics {
         let width = max(rawWidth, 0)
-        let compactStage = phone && input == .touch && width < splitBreakpoint
+        let split = splits(width: width, input: input, tablet: tablet)
+        let compactStage = phone && input == .touch && !split
         let card =
             compactStage && cardLayout(width: width) == .narrow
             ? makePhoneCard(density: density, width: width, minHeight: cardMinHeight)
@@ -596,8 +628,7 @@ public struct NeuralStageMetrics: Sendable, Equatable {
         let rowHeight = listRowHeight(input: input)
         let footerHeight: Double = density == .compact ? 30 : 36
         let footerGap: Double = density == .compact ? 6 : 8
-        let split = width >= splitBreakpoint
-        var headWidth = headWidth(rowWidth: width)
+        var headWidth = split ? splitColumnWidth(rowWidth: width) : headWidth(rowWidth: width)
         var headHeight = headWidth * aspect
         let gap = regionGap
         var hintShown = width >= hintMinWidth
@@ -630,8 +661,8 @@ public struct NeuralStageMetrics: Sendable, Equatable {
         let columnWidth: Double
         let readoutWidth: Double
         if split {
-            readoutWidth = Self.readoutWidth(rowWidth: width)
-            columnWidth = max(width - gutter - readoutWidth, 0)
+            columnWidth = splitColumnWidth(rowWidth: width)
+            readoutWidth = max(width - gutter - columnWidth, 0)
         } else {
             readoutWidth = 0
             columnWidth = width
@@ -733,6 +764,10 @@ public struct NeuralStageMetrics: Sendable, Equatable {
             account: rowsRect, story: rowsRect, detail: nil, footer: footer,
             brainHeight: list.maxY, rowHeight: footer.maxY, narrowAccountHeight: 0, isPhone: true)
     }
+
+    /// How much smaller than the client's ramp this open stage sets its type: `deskTypeScale` for
+    /// a split on a touch screen, and the ramp itself everywhere else.
+    public var typeScale: Double { arrangement == .split && input == .touch ? Self.deskTypeScale : 1 }
 
     /// The row height while an accordion row is expanded to its content's largest; a split row is
     /// the same height either way.

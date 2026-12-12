@@ -86,7 +86,7 @@ final class BrainFooterView: UIView {
                 ?? model.steps.last?.at.map { NeuralReading.clock($0) }
             time.attributedText = NSAttributedString(
                 string: clock ?? "",
-                attributes: Theme.Ramp.attributes(.rowStamp, color: Theme.Color.secondaryLabel, alignment: .right))
+                attributes: BrainType.attributes(traitCollection, .rowStamp, color: Theme.Color.secondaryLabel, alignment: .right))
             let icon = replaying ? "pause.fill" : "play.fill"
             let iconOnly = parts.first { $0.kind == .replay }?.isIcon ?? false
             play.set(
@@ -179,7 +179,7 @@ final class BrainAnswerChips: UIView {
             let on = token == newSelected
             let text = NSAttributedString(
                 string: token,
-                attributes: Theme.Ramp.attributes(.rowStamp, color: on ? Theme.Color.onAccent : Theme.Color.info))
+                attributes: BrainType.attributes(traitCollection, .rowStamp, color: on ? Theme.Color.onAccent : Theme.Color.info))
             let button = BrainTextButton(attributed: text, bordered: true) { [weak self] in
                 Theme.Haptics.selection()
                 self?.onSelect?(on ? nil : token)

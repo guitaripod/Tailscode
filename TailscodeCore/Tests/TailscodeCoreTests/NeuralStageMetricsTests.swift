@@ -446,4 +446,31 @@ struct NeuralStageMetricsTests {
         #expect(make(0).stage.width == 0)
         #expect(make(-10).width == 0)
     }
+
+    @Test("a tablet's touch row splits from 600 with a narrower column and the desk's type, a phone's never")
+    func tabletSplit() {
+        func touch(_ width: Double, tablet: Bool, viewport: Double = 800) -> M {
+            M.make(
+                width: width, density: .compact, input: .touch, viewportHeight: viewport, phone: true,
+                tablet: tablet)
+        }
+        for width in [600.0, 618, 724, 818, 859] {
+            let open = touch(width, tablet: true)
+            #expect(open.arrangement == .split && !open.isPhone, "a \(width) tablet row splits")
+            #expect(open.column.width >= M.tabletColumnMin && open.column.width <= M.columnMin)
+            #expect(open.stage.width == open.column.width)
+            #expect(open.readout.width >= 320 && open.readout.maxX <= width + 0.5)
+            #expect(open.typeScale == M.deskTypeScale)
+        }
+        let narrow = touch(599, tablet: true)
+        #expect(narrow.isPhone && narrow.typeScale == 1)
+        let sideways = touch(800, tablet: false, viewport: 230)
+        #expect(sideways.isPhone && sideways.typeScale == 1)
+        #expect(touch(860, tablet: false).arrangement == .split)
+        #expect(touch(1100, tablet: true).stage == touch(1100, tablet: false).stage)
+        #expect(make(800).arrangement == .accordion && make(800).typeScale == 1)
+        #expect(make(1100).typeScale == 1)
+        #expect(M.isTablet(windowHeight: 834) && M.isTablet(windowHeight: 744))
+        #expect(!M.isTablet(windowHeight: 440) && !M.isTablet(windowHeight: 375))
+    }
 }

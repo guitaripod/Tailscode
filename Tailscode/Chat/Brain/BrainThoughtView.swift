@@ -40,7 +40,7 @@ final class BrainThoughtView: UIView, BrainAccountContent {
         text.attributedText = newEnv.kept(item.id, .words) {
             NSAttributedString(
                 string: unfolded ? new.text : new.firstLine,
-                attributes: Theme.Ramp.attributes(.thought, color: Theme.Color.secondaryLabel))
+                attributes: BrainType.attributes(traitCollection, .thought, color: Theme.Color.secondaryLabel))
         }
         chip.configure(title: "#\(new.number)", bordered: false) { [weak self] in
             guard let self, let thought = self.thought else { return }
@@ -70,7 +70,7 @@ final class BrainThoughtView: UIView, BrainAccountContent {
         guard let thought else { return false }
         if thought.canUnfold { return true }
         let width = bounds.width
-        let fits = { (thought.firstLine as NSString).size(withAttributes: [.font: Theme.Ramp.font(.thought)]).width <= width - 19 - 8 - 18 - 10 - 90 }
+        let fits = { (thought.firstLine as NSString).size(withAttributes: [.font: BrainType.font(self.traitCollection, .thought)]).width <= width - 19 - 8 - 18 - 10 - 90 }
         return !(env?.kept(itemID, width: width, .fits, make: fits) ?? fits())
     }
 

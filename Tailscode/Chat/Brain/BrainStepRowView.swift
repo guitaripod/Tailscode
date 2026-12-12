@@ -138,7 +138,7 @@ final class BrainStepRowView: UIControl {
         config.attributedTitle = AttributedString(
             NSAttributedString(
                 string: copiedUntil > CACurrentMediaTime() ? Localized.text("Copied") : NeuralReading.copyLabel,
-                attributes: Theme.Ramp.attributes(.control, color: Theme.Color.label)))
+                attributes: BrainType.attributes(traitCollection, .control, color: Theme.Color.label)))
         config.contentInsets = NSDirectionalEdgeInsets(top: 2, leading: 9, bottom: 2, trailing: 9)
         config.background.backgroundColor = Theme.Color.secondaryBackground
         config.background.strokeColor = BrainCanvas.rule
@@ -290,7 +290,7 @@ final class BrainStepRowView: UIControl {
                     height: titleSize.height))
             let argumentX = Self.titleX + titleWidth + 8
             let room = max(0, limit - argumentX)
-            let characters = max(0, Int(room / BrainFonts.argumentCharacterWidth))
+            let characters = max(0, Int(room / BrainFonts.argumentCharacterWidth(scale: context.scale)))
             let printed = !row.printed.isEmpty
             let shown: String
             if printed {

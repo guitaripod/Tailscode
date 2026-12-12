@@ -96,7 +96,7 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         pillConfig.attributedTitle = AttributedString(
             NSAttributedString(
                 string: Localized.text("Following paused: jump to latest"),
-                attributes: Theme.Ramp.attributes(.control, color: Theme.Color.label)))
+                attributes: BrainType.attributes(traitCollection, .control, color: Theme.Color.label)))
         pill.configuration = pillConfig
         pill.isHidden = true
         pill.addAction(
@@ -113,6 +113,7 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         env.heightChanged = { [weak self] in self?.relayout() }
         registerForTraitChanges([
             UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self, UITraitPreferredContentSizeCategory.self,
+            BrainTypeScale.self,
         ]) { (view: BrainAccountView, _) in
             guard !view.items.isEmpty else { return }
             view.redrawEverything()
@@ -543,7 +544,7 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         guard let step else {
             detailEmpty.attributedText = NSAttributedString(
                 string: Localized.text("Select a step to read it here."),
-                attributes: Theme.Ramp.attributes(.cardBody, color: Theme.Color.secondaryLabel))
+                attributes: BrainType.attributes(traitCollection, .cardBody, color: Theme.Color.secondaryLabel))
             setNeedsLayout()
             return
         }

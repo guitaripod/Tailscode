@@ -116,7 +116,7 @@ final class BrainWorkView: UIView, BrainAccountContent {
                 out.append(
                     NSAttributedString(
                         string: "  \u{00B7}  ",
-                        attributes: Theme.Ramp.attributes(.control, color: Theme.Color.secondaryLabel)))
+                        attributes: BrainType.attributes(traitCollection, .control, color: Theme.Color.secondaryLabel)))
             }
             let ink: UIColor
             var symbol: String?
@@ -133,7 +133,7 @@ final class BrainWorkView: UIView, BrainAccountContent {
                 out.append(NSAttributedString(string: " "))
             }
             out.append(
-                NSAttributedString(string: clause.text, attributes: Theme.Ramp.attributes(.control, color: ink)))
+                NSAttributedString(string: clause.text, attributes: BrainType.attributes(traitCollection, .control, color: ink)))
             if clause.verdict == .done, isCheck(clause), let image = BrainCanvas.image("checkmark", size: 10, weight: .bold) {
                 let attachment = NSTextAttachment()
                 attachment.image = image.withTintColor(Theme.Color.accent.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
@@ -145,7 +145,7 @@ final class BrainWorkView: UIView, BrainAccountContent {
         for fixed in work.fixedWords.prefix(1) {
             out.append(
                 NSAttributedString(
-                    string: "   ", attributes: Theme.Ramp.attributes(.control, color: Theme.Color.warning)))
+                    string: "   ", attributes: BrainType.attributes(traitCollection, .control, color: Theme.Color.warning)))
             if let image = BrainCanvas.image("arrow.trianglehead.2.clockwise.rotate.90", size: 10) {
                 let attachment = NSTextAttachment()
                 attachment.image = image.withTintColor(Theme.Color.warning.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
@@ -155,13 +155,13 @@ final class BrainWorkView: UIView, BrainAccountContent {
             }
             out.append(
                 NSAttributedString(
-                    string: fixed, attributes: Theme.Ramp.attributes(.control, color: Theme.Color.warning)))
+                    string: fixed, attributes: BrainType.attributes(traitCollection, .control, color: Theme.Color.warning)))
         }
         if more > 0 {
             out.append(
                 NSAttributedString(
                     string: "  " + Localized.text("+%lld more", more),
-                    attributes: Theme.Ramp.attributes(.control, color: Theme.Color.secondaryLabel)))
+                    attributes: BrainType.attributes(traitCollection, .control, color: Theme.Color.secondaryLabel)))
         }
         return out
     }
@@ -250,7 +250,7 @@ final class BrainWorkView: UIView, BrainAccountContent {
             if cap >= Self.rowMax {
                 moreNote.attributedText = NSAttributedString(
                     string: Localized.text("%lld more steps are in the list", remaining),
-                    attributes: Theme.Ramp.attributes(.rowStamp, color: Theme.Color.secondaryLabel))
+                    attributes: BrainType.attributes(traitCollection, .rowStamp, color: Theme.Color.secondaryLabel))
             } else {
                 let step = min(remaining, Self.rowStride)
                 moreButton.configure(

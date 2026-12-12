@@ -25,10 +25,10 @@ final class BrainAskedView: UIView, BrainAccountContent {
         expanded = newEnv.interaction.askedExpanded
         label.attributedText = NSAttributedString(
             string: Localized.text("ASKED"),
-            attributes: Theme.Ramp.attributes(.sectionLabel, color: Theme.Color.secondaryLabel))
+            attributes: BrainType.attributes(traitCollection, .sectionLabel, color: Theme.Color.secondaryLabel))
         let words = expanded ? new.text : new.lines.joined(separator: "\n")
         text.attributedText = NSAttributedString(
-            string: words, attributes: Theme.Ramp.attributes(.cardBody, color: Theme.Color.secondaryLabel))
+            string: words, attributes: BrainType.attributes(traitCollection, .cardBody, color: Theme.Color.secondaryLabel))
         accessibilityLabel = Localized.text("Asked, %@", new.text)
         setNeedsLayout()
     }

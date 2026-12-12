@@ -123,7 +123,8 @@ final class BrainOpenView: UIView, BrainBrowsing {
     init(metrics initial: NeuralStageMetrics) {
         metrics = initial
         super.init(frame: .zero)
-        registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self, UITraitPreferredContentSizeCategory.self]) { (view: BrainOpenView, _) in view.traitsChanged() }
+        traitOverrides[BrainTypeScale.self] = CGFloat(initial.typeScale)
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self, UITraitPreferredContentSizeCategory.self, BrainTypeScale.self]) { (view: BrainOpenView, _) in view.traitsChanged() }
         clipsToBounds = true
         addSubview(stageBand)
         addSubview(stage)

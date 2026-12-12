@@ -49,7 +49,7 @@ final class BrainDiffReaderView: UIView, UIScrollViewDelegate {
         lines = source
         isNumbered = NeuralReading.isWholeFile(source)
         texts = source.map(Self.shown)
-        metrics = Self.measure(texts: texts, numbered: isNumbered)
+        metrics = Self.measure(UITraitCollection(), texts: texts, numbered: isNumbered)
         Self.built += 1
         super.init(frame: .zero)
         layer.cornerRadius = 6
@@ -84,7 +84,7 @@ final class BrainDiffReaderView: UIView, UIScrollViewDelegate {
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
             (view: BrainDiffReaderView, _) in view.applyChrome()
         }
-        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self, BrainTypeScale.self]) {
             (view: BrainDiffReaderView, _) in view.remeasure()
         }
     }
@@ -98,7 +98,7 @@ final class BrainDiffReaderView: UIView, UIScrollViewDelegate {
     }
 
     private func remeasure() {
-        metrics = Self.measure(texts: texts, numbered: isNumbered)
+        metrics = Self.measure(traitCollection, texts: texts, numbered: isNumbered)
         scroll.contentSize = CGSize(width: metrics.contentWidth, height: metrics.contentHeight)
         setNeedsLayout()
         tile.setNeedsDisplay()
@@ -134,8 +134,10 @@ final class BrainDiffReaderView: UIView, UIScrollViewDelegate {
         return String(text.prefix(characterCap)) + "\u{2026}"
     }
 
-    private static func measure(texts: [String], numbered: Bool) -> Metrics {
-        let font = Theme.Ramp.font(.diff)
+    private static func measure(
+        _ traits: UITraitCollection, texts: [String], numbered: Bool
+    ) -> Metrics {
+        let font = BrainType.font(traits, .diff)
         let charWidth = max(1, ("MMMMMMMMMM" as NSString).size(withAttributes: [.font: font]).width / 10)
         let lineHeight = ceil(font.lineHeight) + 4
         let digits = numbered ? String(texts.count).count : 0

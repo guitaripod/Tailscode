@@ -38,7 +38,7 @@ final class BrainAccountHeaderView: UIView {
         dot.backgroundColor = family
         name.attributedText = NSAttributedString(
             string: header.speaker,
-            attributes: Theme.Ramp.attributes(.rowTitleStrong, color: Theme.Color.label))
+            attributes: BrainType.attributes(traitCollection, .rowTitleStrong, color: Theme.Color.label))
         bars.reading = EffortMeterView.Reading(
             heat: header.face.effort, level: header.effort, isPower: header.face.rainbow,
             isServer: header.face.hollow, isEmber: header.face.ember)
@@ -47,7 +47,7 @@ final class BrainAccountHeaderView: UIView {
         pill.set(text: header.pillWord.uppercased(), tone: tone, symbol: BrainCanvas.symbol(for: header.verdict))
         var line = NSMutableAttributedString(
             string: vitals.sentence,
-            attributes: Theme.Ramp.attributes(.panelLabel, color: Theme.Color.secondaryLabel))
+            attributes: BrainType.attributes(traitCollection, .panelLabel, color: Theme.Color.secondaryLabel))
         if let clause = header.clause, !header.isRunning,
             let range = vitals.sentence.range(of: clause)
         {
@@ -68,12 +68,12 @@ final class BrainAccountHeaderView: UIView {
         if header.isRunning, let silent = vitals.silentWords {
             line = NSMutableAttributedString(
                 string: silent,
-                attributes: Theme.Ramp.attributes(.panelLabel, color: Theme.Color.warning))
+                attributes: BrainType.attributes(traitCollection, .panelLabel, color: Theme.Color.warning))
         }
         sentence.attributedText = line
         counts.attributedText = NSAttributedString(
             string: vitals.counts,
-            attributes: Theme.Ramp.attributes(.rowStamp, color: Theme.Color.secondaryLabel, alignment: .right))
+            attributes: BrainType.attributes(traitCollection, .rowStamp, color: Theme.Color.secondaryLabel, alignment: .right))
         accessibilityLabel = Localized.text("%1$@, %2$@, %3$@", header.speaker, header.pillWord, vitals.sentence)
         accessibilityValue = vitals.counts
         let animated = header.isRunning && header.verdict == .working && !UIAccessibility.isReduceMotionEnabled
@@ -202,29 +202,29 @@ final class BrainAskCardView: UIView {
         dot.backgroundColor = Theme.Color.warning
         head.attributedText = NSAttributedString(
             string: Localized.text("NEEDS YOU"),
-            attributes: Theme.Ramp.attributes(.sectionLabel, color: Theme.Color.warning))
+            attributes: BrainType.attributes(traitCollection, .sectionLabel, color: Theme.Color.warning))
         var metaText = ""
         if let clock = step?.at.map({ NeuralReading.clock($0) }) {
             metaText = Localized.text("waiting since %@", clock)
         }
         meta.attributedText = NSAttributedString(
             string: metaText,
-            attributes: Theme.Ramp.attributes(.rowStamp, color: Theme.Color.secondaryLabel, alignment: .right))
+            attributes: BrainType.attributes(traitCollection, .rowStamp, color: Theme.Color.secondaryLabel, alignment: .right))
         let said = new.why?.text ?? new.sentence
         words.attributedText = NSAttributedString(
-            string: said, attributes: Theme.Ramp.attributes(.answer, color: Theme.Color.label))
+            string: said, attributes: BrainType.attributes(traitCollection, .answer, color: Theme.Color.label))
         if new.subjectKind == .command, !new.subject.isEmpty {
             let text = NSMutableAttributedString(
-                string: "$ ", attributes: Theme.Ramp.attributes(.toolDetail, color: Theme.Color.warning))
+                string: "$ ", attributes: BrainType.attributes(traitCollection, .toolDetail, color: Theme.Color.warning))
             text.append(
-                NSAttributedString(string: new.subject, attributes: Theme.Ramp.attributes(.toolDetail)))
+                NSAttributedString(string: new.subject, attributes: BrainType.attributes(traitCollection, .toolDetail)))
             command.attributedText = text
             commandBox.isHidden = false
             commandBox.backgroundColor = Theme.Color.background.wash(0.7)
             commandBox.layer.borderColor = BrainCanvas.rule.resolvedColor(with: traitCollection).cgColor
         } else if !new.subject.isEmpty, new.subject != said {
             command.attributedText = NSAttributedString(
-                string: new.subject, attributes: Theme.Ramp.attributes(.cardTitle))
+                string: new.subject, attributes: BrainType.attributes(traitCollection, .cardTitle))
             commandBox.isHidden = false
             commandBox.backgroundColor = .clear
             commandBox.layer.borderColor = UIColor.clear.cgColor
@@ -236,7 +236,7 @@ final class BrainAskCardView: UIView {
         for option in new.options {
             let chip = BrainTextButton(
                 attributed: NSAttributedString(
-                    string: option, attributes: Theme.Ramp.attributes(.chip, color: Theme.Color.label)),
+                    string: option, attributes: BrainType.attributes(traitCollection, .chip, color: Theme.Color.label)),
                 bordered: true) {}
             chip.isEnabled = false
             chip.alpha = 1
@@ -250,7 +250,7 @@ final class BrainAskCardView: UIView {
         config.attributedTitle = AttributedString(
             NSAttributedString(
                 string: new.actionLabel + " \u{2193}",
-                attributes: Theme.Ramp.attributes(.control, color: Theme.Color.background)))
+                attributes: BrainType.attributes(traitCollection, .control, color: Theme.Color.background)))
         config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14)
         go.configuration = config
         showButton?.removeFromSuperview()
@@ -378,32 +378,32 @@ final class BrainNowView: UIView {
         pulse.backgroundColor = tone
         label.attributedText = NSAttributedString(
             string: NeuralReading.nowLabel,
-            attributes: Theme.Ramp.attributes(.sectionLabel, color: tone))
+            attributes: BrainType.attributes(traitCollection, .sectionLabel, color: tone))
         title.attributedText = NSAttributedString(
-            string: live.title, attributes: Theme.Ramp.attributes(.rowTitleStrong))
+            string: live.title, attributes: BrainType.attributes(traitCollection, .rowTitleStrong))
         argument.attributedText = NSAttributedString(
             string: live.argument,
-            attributes: Theme.Ramp.attributes(.rowDetail, color: Theme.Color.secondaryLabel))
+            attributes: BrainType.attributes(traitCollection, .rowDetail, color: Theme.Color.secondaryLabel))
         let lines = NSMutableAttributedString()
         for (index, line) in live.tail.suffix(2).enumerated() {
             if index > 0 { lines.append(NSAttributedString(string: "\n")) }
             lines.append(
                 NSAttributedString(
                     string: line.text,
-                    attributes: Theme.Ramp.attributes(
+                    attributes: BrainType.attributes(traitCollection,
                         .toolOutput,
                         color: line.tone == .danger ? Theme.Color.warning : Theme.Color.secondaryLabel)))
         }
         if !live.tail.isEmpty {
             lines.append(
                 NSAttributedString(
-                    string: " \u{258C}", attributes: Theme.Ramp.attributes(.toolOutput, color: Theme.Color.accent)))
+                    string: " \u{258C}", attributes: BrainType.attributes(traitCollection, .toolOutput, color: Theme.Color.accent)))
         }
         output.attributedText = lines
         let words = vitals.silentWords ?? vitals.lastOutputWords ?? ""
         age.attributedText = NSAttributedString(
             string: words,
-            attributes: Theme.Ramp.attributes(
+            attributes: BrainType.attributes(traitCollection,
                 .rowStamp, color: silent ? Theme.Color.warning : Theme.Color.secondaryLabel, alignment: .right))
         accessibilityLabel = Localized.text("%1$@, %2$@", live.title, live.argument)
         accessibilityValue = words

@@ -50,16 +50,16 @@ final class BrainSaidView: UIView, BrainAccountContent {
         dot.backgroundColor = Theme.Color.modelFamily(new.family)
         name.attributedText = NSAttributedString(
             string: new.speaker.uppercased(),
-            attributes: Theme.Ramp.attributes(.sectionLabel, color: Theme.Color.label))
+            attributes: BrainType.attributes(traitCollection, .sectionLabel, color: Theme.Color.label))
         clock.attributedText = NSAttributedString(
             string: new.clock ?? "",
-            attributes: Theme.Ramp.attributes(.rowStamp, color: Theme.Color.secondaryLabel))
+            attributes: BrainType.attributes(traitCollection, .rowStamp, color: Theme.Color.secondaryLabel))
         let fresh = newEnv.justNow.contains(item.id)
         justNow.attributedText = fresh
             ? NSAttributedString(
                 string: Localized.text("just now").uppercased(),
-                attributes: Theme.Ramp.attributes(.sectionLabel, color: Theme.Color.accent)) : nil
-        text.attributedText = newEnv.kept(item.id, .words) { BrainText.prose(new.text) }
+                attributes: BrainType.attributes(traitCollection, .sectionLabel, color: Theme.Color.accent)) : nil
+        text.attributedText = newEnv.kept(item.id, .words) { BrainText.prose(traitCollection, new.text) }
         let chipTitle = "#\(new.number)"
         configureButton(chip, title: chipTitle, bordered: false) { [weak self] in
             guard let self, let said = self.said else { return }

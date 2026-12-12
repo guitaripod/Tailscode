@@ -16,13 +16,13 @@ final class BrainLegendViewController: UIViewController, UIPopoverPresentationCo
         for entry in NeuralBrowse.legend {
             let keys = UILabel()
             keys.attributedText = NSAttributedString(
-                string: entry.keys, attributes: Theme.Ramp.attributes(.toolDetail, color: Theme.Color.label))
+                string: entry.keys, attributes: BrainType.attributes(traitCollection, .toolDetail, color: Theme.Color.label))
             keys.setContentHuggingPriority(.required, for: .horizontal)
             keys.widthAnchor.constraint(equalToConstant: 118).isActive = true
             let does = UILabel()
             does.numberOfLines = 0
             does.attributedText = NSAttributedString(
-                string: entry.does, attributes: Self.wrapping(Theme.Ramp.attributes(.rowDetail, color: Theme.Color.secondaryLabel)))
+                string: entry.does, attributes: Self.wrapping(BrainType.attributes(traitCollection, .rowDetail, color: Theme.Color.secondaryLabel)))
             let row = UIStackView(arrangedSubviews: [keys, does])
             row.spacing = 12
             row.alignment = .firstBaseline

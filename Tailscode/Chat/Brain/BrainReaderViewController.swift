@@ -43,10 +43,10 @@ final class BrainReaderViewController: UIViewController {
         if let heading {
             titleLabel.numberOfLines = 2
             titleLabel.attributedText = NSAttributedString(
-                string: heading.title, attributes: Theme.Ramp.attributes(.headline, color: Theme.Color.label))
+                string: heading.title, attributes: BrainType.attributes(traitCollection, .headline, color: Theme.Color.label))
             detailLabel.numberOfLines = 2
             detailLabel.attributedText = NSAttributedString(
-                string: heading.detail, attributes: Theme.Ramp.attributes(.rowStamp, color: Theme.Color.secondaryLabel))
+                string: heading.detail, attributes: BrainType.attributes(traitCollection, .rowStamp, color: Theme.Color.secondaryLabel))
             titleLabel.accessibilityTraits = .header
             view.addSubview(titleLabel)
             view.addSubview(detailLabel)

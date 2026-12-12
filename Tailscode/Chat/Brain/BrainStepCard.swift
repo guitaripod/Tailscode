@@ -115,7 +115,7 @@ final class BrainStepCard: UIView {
         let zoneLabel = UILabel()
         zoneLabel.attributedText = NSAttributedString(
             string: step.header.label,
-            attributes: Theme.Ramp.attributes(.sectionLabel, color: BrainCanvas.zone(step.header.zone)))
+            attributes: BrainType.attributes(traitCollection, .sectionLabel, color: BrainCanvas.zone(step.header.zone)))
         let chip = BrainChipLabel()
         let tone = BrainCanvas.tone(step.header.chip.tone)
         chip.set(
@@ -124,11 +124,11 @@ final class BrainStepCard: UIView {
         let pinned = UILabel()
         pinned.attributedText = NSAttributedString(
             string: step.header.isPinned ? "\u{2022} " + NeuralReading.pinnedLabel.lowercased() : "",
-            attributes: Theme.Ramp.attributes(.rowNote, color: Theme.Color.secondaryLabel))
+            attributes: BrainType.attributes(traitCollection, .rowNote, color: Theme.Color.secondaryLabel))
         let counter = UILabel()
         counter.attributedText = NSAttributedString(
             string: step.header.counter,
-            attributes: Theme.Ramp.attributes(.rowStamp, color: Theme.Color.secondaryLabel, alignment: .right))
+            attributes: BrainType.attributes(traitCollection, .rowStamp, color: Theme.Color.secondaryLabel, alignment: .right))
         counter.textAlignment = .right
         let line = UIStackView(arrangedSubviews: [icon, zoneLabel, chip, pinned, UIView(), counter])
         line.axis = .horizontal
@@ -184,12 +184,12 @@ final class BrainStepCard: UIView {
         let left = UILabel()
         left.attributedText = NSAttributedString(
             string: parts.joined(separator: "   "),
-            attributes: Theme.Ramp.attributes(.rowStamp, color: Theme.Color.secondaryLabel))
+            attributes: BrainType.attributes(traitCollection, .rowStamp, color: Theme.Color.secondaryLabel))
         left.numberOfLines = 0
         let right = UILabel()
         right.attributedText = NSAttributedString(
             string: style.isLive ? (facts.started ?? "") : (facts.turnBegan ?? ""),
-            attributes: Theme.Ramp.attributes(.rowStamp, color: Theme.Color.secondaryLabel, alignment: .right))
+            attributes: BrainType.attributes(traitCollection, .rowStamp, color: Theme.Color.secondaryLabel, alignment: .right))
         right.textAlignment = .right
         let spacer = UIView()
         spacer.setContentHuggingPriority(UILayoutPriority(1), for: .horizontal)
@@ -209,7 +209,7 @@ final class BrainStepCard: UIView {
         let label = UILabel()
         label.attributedText = NSAttributedString(
             string: text.uppercased(),
-            attributes: Theme.Ramp.attributes(.sectionLabel, color: Theme.Color.secondaryLabel))
+            attributes: BrainType.attributes(traitCollection, .sectionLabel, color: Theme.Color.secondaryLabel))
         let row = UIStackView(arrangedSubviews: [label, UIView()] + (right.map { [$0] } ?? []))
         row.axis = .horizontal
         row.alignment = .center
@@ -220,18 +220,18 @@ final class BrainStepCard: UIView {
     private func rightLabel(_ text: String) -> UILabel {
         let label = UILabel()
         label.attributedText = NSAttributedString(
-            string: text, attributes: Theme.Ramp.attributes(.rowMeta, color: Theme.Color.secondaryLabel))
+            string: text, attributes: BrainType.attributes(traitCollection, .rowMeta, color: Theme.Color.secondaryLabel))
         return label
     }
 
     private func tally(added: Int, removed: Int) -> UILabel {
         let label = UILabel()
         let text = NSMutableAttributedString(
-            string: "+\(added)", attributes: Theme.Ramp.attributes(.rowMeta, color: Theme.Color.accent))
+            string: "+\(added)", attributes: BrainType.attributes(traitCollection, .rowMeta, color: Theme.Color.accent))
         text.append(
             NSAttributedString(
                 string: " \u{2212}\(removed)",
-                attributes: Theme.Ramp.attributes(.rowMeta, color: Theme.Color.danger)))
+                attributes: BrainType.attributes(traitCollection, .rowMeta, color: Theme.Color.danger)))
         label.attributedText = text
         return label
     }
@@ -244,7 +244,7 @@ final class BrainStepCard: UIView {
         let title = UILabel()
         title.numberOfLines = 0
         title.attributedText = NSAttributedString(
-            string: subject.title, attributes: Theme.Ramp.attributes(.cardTitle))
+            string: subject.title, attributes: BrainType.attributes(traitCollection, .cardTitle))
         var trailing: UIView?
         if case .subagent(let agent)? = step.result, agent.canOpen {
             let stepID = step.stepID
@@ -269,42 +269,42 @@ final class BrainStepCard: UIView {
         case .path:
             let text = NSMutableAttributedString(
                 string: subject.directory ?? "",
-                attributes: Theme.Ramp.attributes(.toolDetail, color: Theme.Color.secondaryLabel))
+                attributes: BrainType.attributes(traitCollection, .toolDetail, color: Theme.Color.secondaryLabel))
             text.append(
                 NSAttributedString(
                     string: subject.fileName ?? subject.primary,
-                    attributes: Theme.Ramp.attributes(.toolName, color: Theme.Color.label)))
+                    attributes: BrainType.attributes(traitCollection, .toolName, color: Theme.Color.label)))
             box.addArrangedSubview(wrapped(text))
         case .pattern:
             box.addArrangedSubview(
                 wrapped(NSAttributedString(
-                    string: subject.primary, attributes: Theme.Ramp.attributes(.toolDetail))))
+                    string: subject.primary, attributes: BrainType.attributes(traitCollection, .toolDetail))))
             if let scope = subject.secondary, !scope.isEmpty {
                 let text = NSMutableAttributedString(
                     string: Localized.text("in") + " ",
-                    attributes: Theme.Ramp.attributes(.toolDetail, color: Theme.Color.secondaryLabel))
+                    attributes: BrainType.attributes(traitCollection, .toolDetail, color: Theme.Color.secondaryLabel))
                 text.append(
-                    NSAttributedString(string: scope, attributes: Theme.Ramp.attributes(.toolDetail)))
+                    NSAttributedString(string: scope, attributes: BrainType.attributes(traitCollection, .toolDetail)))
                 box.addArrangedSubview(wrapped(text))
             }
         case .url, .other:
             box.addArrangedSubview(
                 wrapped(NSAttributedString(
-                    string: subject.primary, attributes: Theme.Ramp.attributes(.toolDetail))))
+                    string: subject.primary, attributes: BrainType.attributes(traitCollection, .toolDetail))))
         case .agent:
             box.addArrangedSubview(
                 wrapped(NSAttributedString(
-                    string: subject.primary, attributes: Theme.Ramp.attributes(.cardBody))))
+                    string: subject.primary, attributes: BrainType.attributes(traitCollection, .cardBody))))
             if let kind = subject.secondary, !kind.isEmpty {
                 box.addArrangedSubview(
                     wrapped(NSAttributedString(
                         string: kind,
-                        attributes: Theme.Ramp.attributes(.rowStamp, color: Theme.Color.secondaryLabel))))
+                        attributes: BrainType.attributes(traitCollection, .rowStamp, color: Theme.Color.secondaryLabel))))
             }
         case .thought, .note:
             box.addArrangedSubview(
                 wrapped(NSAttributedString(
-                    string: subject.primary, attributes: Theme.Ramp.attributes(.thought))))
+                    string: subject.primary, attributes: BrainType.attributes(traitCollection, .thought))))
         }
         return box
     }
@@ -324,10 +324,10 @@ final class BrainStepCard: UIView {
         let lines = subject.primary.components(separatedBy: "\n")
         func text(_ shown: [String]) -> NSAttributedString {
             let out = NSMutableAttributedString(
-                string: "$ ", attributes: Theme.Ramp.attributes(.toolDetail, color: zoneInk))
+                string: "$ ", attributes: BrainType.attributes(traitCollection, .toolDetail, color: zoneInk))
             out.append(
                 NSAttributedString(
-                    string: shown.joined(separator: "\n"), attributes: Theme.Ramp.attributes(.toolDetail)))
+                    string: shown.joined(separator: "\n"), attributes: BrainType.attributes(traitCollection, .toolDetail)))
             return out
         }
         let label = wrapped(text(showsAllCommand ? lines : Array(lines.prefix(subject.collapsedLines))))
@@ -347,7 +347,7 @@ final class BrainStepCard: UIView {
     private func fixedSentence(_ detail: String) -> UIView {
         let label = wrapped(
             NSAttributedString(
-                string: detail, attributes: Theme.Ramp.attributes(.cardBody, color: Theme.Color.label)))
+                string: detail, attributes: BrainType.attributes(traitCollection, .cardBody, color: Theme.Color.label)))
         let icon = UIImageView(
             image: BrainCanvas.image("arrow.trianglehead.2.clockwise.rotate.90", size: 12)?
                 .withTintColor(Theme.Color.warning.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal))
@@ -373,11 +373,11 @@ final class BrainStepCard: UIView {
                 .trimmingCharacters(in: .whitespaces)
             let text = NSMutableAttributedString(
                 string: prefix + " ",
-                attributes: Theme.Ramp.attributes(.chip, color: Theme.Color.secondaryLabel))
+                attributes: BrainType.attributes(traitCollection, .chip, color: Theme.Color.secondaryLabel))
             text.append(
                 NSAttributedString(
                     string: numbers,
-                    attributes: Theme.Ramp.attributes(.chip, color: Theme.Color.label)))
+                    attributes: BrainType.attributes(traitCollection, .chip, color: Theme.Color.label)))
             let ids = relation.stepIDs
             let chip = BrainTextButton(attributed: text, bordered: true) { [weak self] in
                 self?.onRelation?(ids)
@@ -397,18 +397,18 @@ final class BrainStepCard: UIView {
         let label = UILabel()
         label.attributedText = NSAttributedString(
             string: why.label,
-            attributes: Theme.Ramp.attributes(.sectionLabel, color: BrainCanvas.zone(zone)))
+            attributes: BrainType.attributes(traitCollection, .sectionLabel, color: BrainCanvas.zone(zone)))
         box.addArrangedSubview(label)
         let words = whyExpanded ? why.full : why.text
         let text = wrapped(
-            NSAttributedString(string: words, attributes: Theme.Ramp.attributes(.thought)))
+            NSAttributedString(string: words, attributes: BrainType.attributes(traitCollection, .thought)))
         box.addArrangedSubview(text)
         if why.isTruncated, !whyExpanded {
             box.addArrangedSubview(
                 BrainTextButton(title: NeuralReading.showMoreLabel, bordered: false) { [weak self] in
                     self?.whyExpanded = true
                     text.attributedText = NSAttributedString(
-                        string: why.full, attributes: Theme.Ramp.attributes(.thought))
+                        string: why.full, attributes: BrainType.attributes(text.traitCollection, .thought))
                     self?.onLayoutChange?()
                 })
         }
@@ -475,7 +475,7 @@ final class BrainStepCard: UIView {
         case .text(let text):
             guard step.subject.kind != .thought, step.subject.kind != .note else { return nil }
             box.addArrangedSubview(
-                wrapped(NSAttributedString(string: text.text, attributes: Theme.Ramp.attributes(.thought))))
+                wrapped(NSAttributedString(string: text.text, attributes: BrainType.attributes(traitCollection, .thought))))
         }
         return box
     }
@@ -510,14 +510,14 @@ final class BrainStepCard: UIView {
             out.append(
                 NSAttributedString(
                     string: line.text,
-                    attributes: Theme.Ramp.attributes(
+                    attributes: BrainType.attributes(traitCollection,
                         .toolOutput, color: failed && line.tone == .dim ? Theme.Color.danger : ink)))
         }
         if caret {
             out.append(
                 NSAttributedString(
                     string: " \u{258C}",
-                    attributes: Theme.Ramp.attributes(.toolOutput, color: Theme.Color.accent)))
+                    attributes: BrainType.attributes(traitCollection, .toolOutput, color: Theme.Color.accent)))
         }
         return out
     }
@@ -673,12 +673,12 @@ final class BrainStepCard: UIView {
             }
             let gutter = UILabel()
             gutter.attributedText = NSAttributedString(
-                string: mark, attributes: Theme.Ramp.attributes(.diff, color: ink, alignment: .center))
+                string: mark, attributes: BrainType.attributes(traitCollection, .diff, color: ink, alignment: .center))
             gutter.textAlignment = .center
             gutter.widthAnchor.constraint(equalToConstant: 22).isActive = true
             let text = wrapped(
                 NSAttributedString(
-                    string: line.text.isEmpty ? " " : line.text, attributes: Theme.Ramp.attributes(.diff)))
+                    string: line.text.isEmpty ? " " : line.text, attributes: BrainType.attributes(traitCollection, .diff)))
             let row = UIStackView(arrangedSubviews: [gutter, text])
             row.axis = .horizontal
             row.alignment = .top
@@ -716,7 +716,7 @@ final class BrainChipLabel: UIView {
     func set(text: String, tone new: UIColor, symbol: String?) {
         tone = new
         label.attributedText = NSAttributedString(
-            string: text, attributes: Theme.Ramp.attributes(.badge, color: new))
+            string: text, attributes: BrainType.attributes(traitCollection, .badge, color: new))
         icon.image = symbol.flatMap {
             BrainCanvas.image($0, size: 9)?.withTintColor(
                 new.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
@@ -751,24 +751,38 @@ final class BrainTextButton: UIControl {
     private let label = UILabel()
     private var action: () -> Void
     private var bordered: Bool
+    private var title: String?
 
     convenience init(title: String, bordered: Bool, action: @escaping () -> Void) {
         self.init(
-            attributed: Self.attributed(title, bordered: bordered), bordered: bordered, action: action)
+            attributed: Self.attributed(title, bordered: bordered, traits: UITraitCollection()),
+            bordered: bordered, action: action)
+        self.title = title
     }
 
-    private static func attributed(_ title: String, bordered: Bool) -> NSAttributedString {
+    private static func attributed(
+        _ title: String, bordered: Bool, traits: UITraitCollection
+    ) -> NSAttributedString {
         let ink = bordered ? Theme.Color.label : Theme.Color.secondaryLabel
-        var attributes = Theme.Ramp.attributes(bordered ? .control : .rowMeta, color: ink)
+        var attributes = BrainType.attributes(traits, bordered ? .control : .rowMeta, color: ink)
         if !bordered { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
         return NSAttributedString(string: title, attributes: attributes)
+    }
+
+    /// The button came into an open stage set in another size: its words are set again in it.
+    private func retype() {
+        guard let title else { return }
+        label.attributedText = Self.attributed(title, bordered: bordered, traits: traitCollection)
+        invalidateIntrinsicContentSize()
+        setNeedsLayout()
     }
 
     /// Gives a button that a cell reuses its next words and action.
     func replace(title: String, bordered isBordered: Bool, action next: @escaping () -> Void) {
         action = next
         bordered = isBordered
-        label.attributedText = Self.attributed(title, bordered: isBordered)
+        self.title = title
+        label.attributedText = Self.attributed(title, bordered: isBordered, traits: traitCollection)
         accessibilityLabel = title
         layer.cornerRadius = isBordered ? 12 : 0
         layer.borderWidth = isBordered ? 1 : 0
@@ -792,6 +806,7 @@ final class BrainTextButton: UIControl {
         }
         addTarget(self, action: #selector(tapped), for: .touchUpInside)
         addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered(_:))))
+        registerForTraitChanges([BrainTypeScale.self]) { (button: BrainTextButton, _) in button.retype() }
         isAccessibilityElement = true
         accessibilityTraits = .button
         accessibilityLabel = attributed.string
