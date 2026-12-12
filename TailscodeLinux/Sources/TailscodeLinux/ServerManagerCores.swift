@@ -36,7 +36,8 @@ extension ServerManager {
 
     /// While this window is open and something can change on the machine by itself (the person
     /// stepping away, a game starting or ending), reads it again every few seconds, so that shows
-    /// up here without a refresh.
+    /// up here without a refresh. A read nobody answered (a server restarting) asks again rather
+    /// than leaving the card standing still.
     private func follow(profileID: String) {
         guard let slots = rows[profileID], !slots.coresPolling,
             let profile = profiles.first(where: { $0.id == profileID })
@@ -44,13 +45,16 @@ extension ServerManager {
         rows[profileID]?.coresPolling = true
         Task { [weak self] in
             try? await Task.sleep(for: MachineCoresReading.awayRefresh)
-            guard let backend = await ServerDirectory.shared.backend(for: profile) as? any CoreYieldingBackend
-            else { return }
-            let cores = await Self.within(10, { try? await backend.machineCores() })
+            let backend = await ServerDirectory.shared.backend(for: profile) as? any CoreYieldingBackend
+            let cores = await Self.within(10, { try? await backend?.machineCores() })
             Gtk.onMain { [weak self] in
                 guard let self, self.rows[profileID] != nil else { return }
                 self.rows[profileID]?.coresPolling = false
-                if let cores { self.renderCores(cores, profileID: profileID) }
+                if let cores {
+                    self.renderCores(cores, profileID: profileID)
+                } else {
+                    self.follow(profileID: profileID)
+                }
             }
         }
     }
