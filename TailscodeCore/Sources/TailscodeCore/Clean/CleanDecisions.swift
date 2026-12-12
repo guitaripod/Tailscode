@@ -244,15 +244,18 @@ public enum CleanDecisions {
         return out
     }
 
-    /// The reply a person's picks make: one line per question answered, the topic first when it
-    /// has one, the question itself for a Yes or No without one.
+    /// The reply a person's picks make: a lone question's pick alone, since the agent asked just the
+    /// one thing; otherwise one line per question answered, the topic first when it has one, the
+    /// question itself for a Yes or No without one.
     public static func answer(_ picks: [Int: String], to decisions: [CleanDecision]) -> String {
         var lines: [String] = []
         for (index, decision) in decisions.enumerated() {
             guard let pick = picks[index] else { continue }
-            if let topic = decision.topic {
+            if decisions.count == 1 {
+                lines.append(pick)
+            } else if let topic = decision.topic {
                 lines.append("\(topic): \(pick)")
-            } else if decision.isYesNo || decisions.count > 1 {
+            } else if decision.isYesNo {
                 lines.append("\(pick): \(decision.question)")
             } else {
                 lines.append(pick)

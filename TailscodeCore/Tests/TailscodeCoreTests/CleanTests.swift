@@ -78,6 +78,12 @@ private let reply = """
         #expect(CleanDecisions.decision("Unlock the iPad and let me know once it's awake?", topic: nil)?.options.count == 1)
     }
 
+    @Test("a lone question's pick goes out alone, never with the question repeated after it")
+    func aLonePickGoesOutAlone() {
+        let lone = [CleanDecisions.decision("Want me to check which games have auto-update disabled?", topic: nil)!]
+        #expect(CleanDecisions.answer([0: "No"], to: lone) == "No")
+    }
+
     @Test func picksBecomeOneLinePerQuestion() {
         let (decisions, _) = CleanDecisions.read(CleanText.blocks(reply))
         let answer = CleanDecisions.answer([0: "three columns (seasons, episodes, side pane)", 2: "Yes"], to: decisions)
