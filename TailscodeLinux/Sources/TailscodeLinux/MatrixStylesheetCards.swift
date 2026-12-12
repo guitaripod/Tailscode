@@ -381,7 +381,7 @@ extension MatrixStylesheet {
         popover.agents-pop > contents {
             padding: 0;
             border-radius: 14px;
-            box-shadow: 0 0 0 3px alpha(\(info), 0.07), 0 12px 32px alpha(black, 0.45);
+            box-shadow: 0 0 0 3px alpha(\(info), 0.08), 0 6px 16px alpha(black, 0.35);
         }
         .agents-pop-head { padding: 10px 14px 8px 16px; }
         .agents-pop-title { \(t(.cardTitle)) color: \(text); letter-spacing: 0.04em; }
@@ -394,9 +394,10 @@ extension MatrixStylesheet {
         button.agents-row-working { background-color: alpha(\(info), 0.07); }
         button.agents-row-working:hover { background-color: alpha(\(info), 0.12); }
         .agents-badge { border-radius: 999px; min-width: 24px; min-height: 24px; }
-        .agents-glyph { font-weight: 700; font-size: 0.85em; }
+        .agents-glyph { font-weight: 700; }
+        .agents-badge spinner { min-width: 13px; min-height: 13px; }
         .agents-badge spinner { color: \(info); }
-        .agents-tone-working { color: \(info); background-color: alpha(\(info), 0.14); }
+        .agents-tone-working { color: \(info); background-color: alpha(\(info), 0.2); }
         .agents-tone-done { color: \(accent); background-color: alpha(\(accent), 0.13); }
         .agents-tone-idle { color: \(warn); background-color: alpha(\(warn), 0.13); }
         .agents-tone-earlier { color: \(textDim); background-color: alpha(\(text), 0.06); }
