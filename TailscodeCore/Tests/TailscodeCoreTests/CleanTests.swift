@@ -50,7 +50,7 @@ private let reply = """
         let (decisions, rest) = CleanDecisions.read(CleanText.blocks(reply))
         #expect(decisions.count == 3)
         #expect(decisions[0].topic == "Show page")
-        #expect(decisions[0].options.map(\.label) == ["Three columns", "Seasons kept in a menu and two wider\u{2026}"])
+        #expect(decisions[0].options.map(\.label) == ["Three columns", "Seasons kept in a menu and two wider columns"])
         #expect(decisions[0].options[0].answer == "three columns (seasons, episodes, side pane)")
         #expect(decisions[1].isYesNo && decisions[1].topic == "Person page")
         #expect(decisions[2].isYesNo && decisions[2].topic == "Order")

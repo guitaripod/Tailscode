@@ -4,7 +4,7 @@ import Foundation
 /// own words, never written by a model, so a button says only what the agent offered.
 public struct CleanDecision: Sendable, Equatable, Hashable {
     public struct Option: Sendable, Equatable, Hashable {
-        /// What the button says: the option without its parentheses, kept short.
+        /// What the button says: the option without its parentheses, whole; the button wraps it.
         public let label: String
         /// What the answer says: the option as the agent wrote it.
         public let answer: String
@@ -27,7 +27,6 @@ public struct CleanDecision: Sendable, Equatable, Hashable {
 /// The questions in a reply and the reply without them.
 public enum CleanDecisions {
     public static let most = 4
-    static let labelLimit = 40
 
     /// Finds the questions a reply ends on. A question is a sentence ending in a question mark in
     /// the last stretch of the reply or under a heading that asks for something; one in a code
@@ -242,10 +241,7 @@ public enum CleanDecisions {
         }
         out = out.replacingOccurrences(of: "  ", with: " ").trimmingCharacters(in: .whitespaces)
         if let first = out.first, first.isLowercase { out = first.uppercased() + out.dropFirst() }
-        guard out.count > labelLimit else { return out }
-        var cut = String(out.prefix(labelLimit))
-        if let space = cut.lastIndex(of: " ") { cut = String(cut[..<space]) }
-        return cut + "\u{2026}"
+        return out
     }
 
     /// The reply a person's picks make: one line per question answered, the topic first when it

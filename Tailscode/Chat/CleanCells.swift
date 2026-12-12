@@ -150,11 +150,17 @@ final class CleanAskingCell: UICollectionViewCell, RowGapCell {
             let options = UIStackView()
             let short = decision.options.count <= 3 && decision.options.allSatisfy { $0.label.count <= 16 }
             options.axis = short ? .horizontal : .vertical
-            options.alignment = short ? .center : .leading
+            options.alignment = short ? .center : .fill
             options.spacing = 8
             for option in decision.options {
                 let chosen = picks[index] == option.answer
-                let button = UIButton(configuration: Self.chip(option.label, chosen: chosen))
+                var config = Self.chip(option.label, chosen: chosen)
+                if !short {
+                    config.cornerStyle = .large
+                    config.titleAlignment = .leading
+                }
+                let button = UIButton(configuration: config)
+                button.contentHorizontalAlignment = .leading
                 button.accessibilityHint = CleanAsking.accessibilityHint
                 button.accessibilityTraits = chosen ? [.button, .selected] : .button
                 button.addAction(
@@ -198,7 +204,7 @@ final class CleanAskingCell: UICollectionViewCell, RowGapCell {
             config.baseBackgroundColor = Theme.Color.accent
             config.baseForegroundColor = Theme.Color.onAccent
         }
-        config.titleLineBreakMode = .byTruncatingTail
+        config.titleLineBreakMode = .byWordWrapping
         return config
     }
 }
