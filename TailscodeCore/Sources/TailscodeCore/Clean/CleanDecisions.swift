@@ -18,6 +18,14 @@ public struct CleanDecision: Sendable, Equatable, Hashable {
     /// question can only be answered in words.
     public let options: [Option]
 
+    /// The question as a card asks it: without the topic before its colon, which the card shows
+    /// in a capsule of its own.
+    public var asked: String {
+        guard let topic, question.hasPrefix(topic) else { return question }
+        let rest = question.dropFirst(topic.count).drop { ": *".contains($0) }
+        return rest.isEmpty ? question : String(rest)
+    }
+
     public var isYesNo: Bool { options.count == 2 && options[0].answer == Self.yes && options[1].answer == Self.no }
 
     static var yes: String { Localized.text("Yes") }
@@ -126,23 +134,15 @@ public enum CleanDecisions {
         "when done", "once done",
     ]
 
-    /// The words that only ask, taken off the first option ("Should I ship A, or B?").
-    private static let askingOpeners = [
-        "should i", "shall i", "want me to", "do you want", "would you like", "can i", "may i", "is it", "are we",
-        "do we", "do i", "should we", "shall we",
-    ]
-
-    private static let openOpeners = ["what", "which", "where", "when", "who", "how", "why"]
-
-    /// The answers a question offers: "A, B, or C", "A or B", or Yes and No for a question that
+    /// The answers a question offers (``CleanAlternatives``), or Yes and No for a question that
     /// offers no alternatives; none for a question asking for words ("Which port?").
     static func options(_ body: String) -> [CleanDecision.Option] {
-        let parts = Self.alternatives(body)
+        let parts = CleanAlternatives.read(body)
         if parts.count >= 2 {
-            return parts.prefix(4).map { CleanDecision.Option(label: Self.label($0), answer: $0) }
+            return parts.map { CleanDecision.Option(label: Self.label($0), answer: $0) }
         }
         let lower = body.lowercased()
-        if openOpeners.contains(where: { lower.hasPrefix($0 + " ") }) { return [] }
+        if CleanAlternatives.openOpeners.contains(where: { lower.hasPrefix($0 + " ") }) { return [] }
         if let request = Self.request(lower) { return request }
         return [
             CleanDecision.Option(label: CleanDecision.yes, answer: CleanDecision.yes),
@@ -161,73 +161,6 @@ public enum CleanDecisions {
         guard waitsForWord else { return [] }
         let done = Localized.text("Done")
         return [CleanDecision.Option(label: done, answer: done)]
-    }
-
-    /// Splits on " or " outside parentheses, then the first alternative on its commas when the
-    /// question lists three or more.
-    static func alternatives(_ body: String) -> [String] {
-        var pieces: [String] = []
-        var current = ""
-        var depth = 0
-        let chars = Array(body)
-        var index = 0
-        while index < chars.count {
-            let char = chars[index]
-            if char == "(" { depth += 1 }
-            if char == ")" { depth = max(0, depth - 1) }
-            if depth == 0, Self.isOr(chars, at: index) {
-                pieces.append(current)
-                current = ""
-                index += 4
-                continue
-            }
-            current.append(char)
-            index += 1
-        }
-        pieces.append(current)
-        var cleaned = pieces.map(Self.tidy).filter { !$0.isEmpty }
-        guard cleaned.count >= 2 else { return [] }
-        let firstParts = Self.topLevelCommaParts(cleaned[0])
-        if firstParts.count >= 2, firstParts.allSatisfy({ CleanText.words($0) <= 6 }) {
-            cleaned = firstParts + cleaned.dropFirst()
-        }
-        let lower = cleaned[0].lowercased()
-        for opener in askingOpeners where lower.hasPrefix(opener + " ") {
-            cleaned[0] = Self.tidy(String(cleaned[0].dropFirst(opener.count + 1)))
-        }
-        return cleaned
-    }
-
-    private static func isOr(_ chars: [Character], at index: Int) -> Bool {
-        guard index + 4 <= chars.count, chars[index] == " ", chars[index + 1] == "o", chars[index + 2] == "r",
-            chars[index + 3] == " "
-        else { return false }
-        return true
-    }
-
-    private static func topLevelCommaParts(_ text: String) -> [String] {
-        var parts: [String] = []
-        var current = ""
-        var depth = 0
-        for char in text {
-            if char == "(" { depth += 1 }
-            if char == ")" { depth = max(0, depth - 1) }
-            if char == ",", depth == 0 {
-                parts.append(current)
-                current = ""
-            } else {
-                current.append(char)
-            }
-        }
-        parts.append(current)
-        return parts.map(Self.tidy).filter { !$0.isEmpty }
-    }
-
-    private static func tidy(_ text: String) -> String {
-        var out = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        while let last = out.last, ",;:.".contains(last) { out.removeLast() }
-        while let first = out.first, ",;:".contains(first) { out.removeFirst() }
-        return out.trimmingCharacters(in: .whitespaces)
     }
 
     /// The option as a button: parentheses out, and short.

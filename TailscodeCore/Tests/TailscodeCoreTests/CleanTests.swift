@@ -64,6 +64,41 @@ private let reply = """
         #expect(decision?.options.map(\.answer) == ["Ship to TestFlight", "the App Store", "both"])
     }
 
+    @Test("a list after like, such as or a colon is the options, every one of them, and the stem is none")
+    func aListAfterItsStemIsTheOptions() {
+        let changed = CleanDecisions.decision(
+            "Did anything change in the setup, like a new router, cable, adapter or switch, or nothing at all?",
+            topic: nil)
+        #expect(changed?.options.map(\.label) == ["A new router", "Cable", "Adapter", "Switch", "Nothing at all"])
+        let often = CleanDecisions.decision("How often does the sync fail for you: every launch, or only after sleep?", topic: nil)
+        #expect(often?.options.map(\.answer) == ["every launch", "only after sleep"])
+        let console = CleanDecisions.decision(
+            "Do you see errors in the console, such as timeouts, refusals or resets, or does the log look clean?",
+            topic: nil)
+        #expect(console?.options.map(\.label) == ["Timeouts", "Refusals", "Resets", "The log looks clean"])
+    }
+
+    @Test("clauses answer as what the person would say, and a stem shared with things comes off")
+    func clausesAnswerInThePersonsVoice() {
+        let power = CleanDecisions.decision("Are you on battery, or is the laptop plugged in?", topic: nil)
+        #expect(power?.options.map(\.label) == ["I'm on battery", "The laptop is plugged in"])
+        #expect(CleanDecisions.decision("Do you have a backup, or a snapshot?", topic: nil)?.options.map(\.answer) == ["a backup", "a snapshot"])
+        #expect(CleanDecisions.decision("Should I use Redis, Postgres, or SQLite?", topic: nil)?.options.map(\.answer) == ["Redis", "Postgres", "SQLite"])
+        #expect(CleanDecisions.decision("Should I restart it or wait?", topic: nil)?.options.map(\.answer) == ["restart it", "wait"])
+        #expect(CleanDecisions.decision("Should I retry now, or should we wait?", topic: nil)?.options.map(\.answer) == ["retry now", "wait"])
+        #expect(CleanDecisions.decision("Want me to fix it now, or later?", topic: nil)?.options.map(\.answer) == ["fix it now", "later"])
+        #expect(CleanDecisions.decision("Which do you prefer, tabs or spaces?", topic: nil)?.options.map(\.answer) == ["tabs", "spaces"])
+        #expect(CleanDecisions.decision("To be safe, should I rebuild or reuse the cache?", topic: nil)?.options.map(\.answer) == ["rebuild", "reuse the cache"])
+    }
+
+    @Test("an or that offers nothing to pick leaves Yes and No, or words")
+    func anOrThatOffersNothingIsNoChoice() {
+        #expect(CleanDecisions.decision("Should I push it or not?", topic: nil)?.isYesNo == true)
+        #expect(CleanDecisions.decision("Can you run the migration, or should I?", topic: nil)?.options.isEmpty == true)
+        #expect(CleanDecisions.decision("What should I call it, or should I leave the name?", topic: nil)?.options.isEmpty == true)
+        #expect(CleanDecisions.decision("Does it fail on start, or does it hang?", topic: nil)?.options.map(\.answer) == ["it fails on start", "it hangs"])
+    }
+
     @Test func anOpenQuestionHasNoButtonsAndAnOfferIsYesOrNo() {
         #expect(CleanDecisions.decision("Which port should it listen on?", topic: nil)?.options.isEmpty == true)
         #expect(CleanDecisions.decision("Want me to push it?", topic: nil)?.isYesNo == true)
