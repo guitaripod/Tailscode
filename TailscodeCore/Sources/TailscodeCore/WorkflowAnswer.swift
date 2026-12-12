@@ -40,7 +40,8 @@ public enum WorkflowAnswer {
         if let text = value as? String { return trimmed(text) }
         if summarised, let summary = summary(in: value, depth: 0) { return summary }
         if let prose = prose(in: value) { return prose }
-        return trimmed(outline(value))
+        let said = trimmed(outline(value))
+        return said.isEmpty ? nil : said
     }
 
     private static func json(_ text: String) -> Any? {

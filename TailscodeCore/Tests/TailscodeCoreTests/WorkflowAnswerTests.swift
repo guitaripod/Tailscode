@@ -74,6 +74,8 @@ struct WorkflowAnswerTests {
     @Test func nothingToSayIsNil() {
         #expect(WorkflowAnswer.text(nil) == nil)
         #expect(WorkflowAnswer.text("   \n ") == nil)
+        #expect(WorkflowAnswer.text("{}") == nil)
+        #expect(WorkflowAnswer.text("[]") == nil)
     }
 
     @Test func aLongAnswerIsCutToWhatACardCarries() {
