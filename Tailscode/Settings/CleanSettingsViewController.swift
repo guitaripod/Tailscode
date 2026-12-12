@@ -61,6 +61,7 @@ final class CleanSettingsViewController: UIViewController, UITextFieldDelegate {
         stack.spacing = 28
         stack.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(stack)
+        let column = scroll.paddedReadableGuide(padding: 20, within: scroll.frameLayoutGuide)
         NSLayoutConstraint.activate([
             scroll.topAnchor.constraint(equalTo: view.topAnchor),
             scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -68,8 +69,8 @@ final class CleanSettingsViewController: UIViewController, UITextFieldDelegate {
             scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 12),
             stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -40),
-            stack.leadingAnchor.constraint(equalTo: scroll.readableContentGuide.leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: scroll.readableContentGuide.trailingAnchor),
+            stack.leadingAnchor.constraint(equalTo: column.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: column.trailingAnchor),
         ])
         stack.addArrangedSubview(buildStop())
         stack.addArrangedSubview(buildPreview())

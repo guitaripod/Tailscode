@@ -40,6 +40,32 @@ final class ReadableRail {
     }
 }
 
+extension UIView {
+    /// The readable column with a margin of its own. The readable guide is the whole width of a
+    /// view narrower than the readable width, which is what a pane beside a list is, so content
+    /// pinned to it sits flush against the pane's edges; this keeps `padding` from each edge
+    /// there and is the readable column itself wherever the window is wider.
+    func paddedReadableGuide(
+        padding: CGFloat = Theme.Spacing.l, within frame: UILayoutGuide? = nil
+    ) -> UILayoutGuide {
+        let guide = UILayoutGuide()
+        addLayoutGuide(guide)
+        let edges = frame
+        let leadingEdge = edges?.leadingAnchor ?? leadingAnchor
+        let trailingEdge = edges?.trailingAnchor ?? trailingAnchor
+        let leading = guide.leadingAnchor.constraint(equalTo: readableContentGuide.leadingAnchor)
+        let trailing = guide.trailingAnchor.constraint(equalTo: readableContentGuide.trailingAnchor)
+        leading.priority = .init(999)
+        trailing.priority = .init(999)
+        NSLayoutConstraint.activate([
+            guide.leadingAnchor.constraint(greaterThanOrEqualTo: leadingEdge, constant: padding),
+            guide.trailingAnchor.constraint(lessThanOrEqualTo: trailingEdge, constant: -padding),
+            leading, trailing,
+        ])
+        return guide
+    }
+}
+
 extension UICollectionViewCompositionalLayout {
     /// The list layout every screen uses, kept to the readable column once the window is
     /// regular-width — a row that spans a 13-inch window is a line nobody can read.

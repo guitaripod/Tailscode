@@ -266,6 +266,7 @@ final class UpdateCenterViewController: UIViewController {
         scroll.addSubview(column)
         let content = scroll.contentLayoutGuide
         let frame = scroll.frameLayoutGuide
+        let readable = view.paddedReadableGuide()
         NSLayoutConstraint.activate([
             scroll.topAnchor.constraint(equalTo: view.topAnchor),
             scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -273,10 +274,8 @@ final class UpdateCenterViewController: UIViewController {
             scroll.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             column.topAnchor.constraint(equalTo: content.topAnchor, constant: Theme.Spacing.l),
             column.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -Theme.Spacing.xl),
-            column.leadingAnchor.constraint(
-                equalTo: view.readableContentGuide.leadingAnchor),
-            column.trailingAnchor.constraint(
-                equalTo: view.readableContentGuide.trailingAnchor),
+            column.leadingAnchor.constraint(equalTo: readable.leadingAnchor),
+            column.trailingAnchor.constraint(equalTo: readable.trailingAnchor),
             column.widthAnchor.constraint(
                 lessThanOrEqualTo: frame.widthAnchor, constant: -2 * Theme.Spacing.l),
         ])

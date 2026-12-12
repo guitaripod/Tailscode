@@ -69,6 +69,7 @@ final class DictationEarsViewController: UIViewController {
                 equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -Theme.Spacing.xxl),
             stack.centerXAnchor.constraint(equalTo: scroll.contentLayoutGuide.centerXAnchor),
         ])
+        let readable = view.paddedReadableGuide()
         rail = ReadableRail(
             host: view,
             compact: [
@@ -76,7 +77,7 @@ final class DictationEarsViewController: UIViewController {
                     equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -2 * Theme.Spacing.l)
             ],
             regular: [
-                stack.widthAnchor.constraint(equalTo: view.readableContentGuide.widthAnchor)
+                stack.widthAnchor.constraint(equalTo: readable.widthAnchor)
             ])
 
         stack.addArrangedSubview(serverCard())
