@@ -416,6 +416,17 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
     }
 }
 
+@Suite struct CleanClipTests {
+    @Test("a clip never ends inside an open parenthesis or on a dangling article")
+    func cleanCut() {
+        let line = "Fixed and merged so far: the sidebar's This Week pictures now open on a tap (and the rest of it follows later)"
+        let cut = CleanText.clip(line, words: 16)
+        #expect(cut == "Fixed and merged so far: the sidebar's This Week pictures now open on a tap\u{2026}")
+        #expect(CleanText.clip("one two three the four", words: 4) == "one two three\u{2026}")
+        #expect(CleanText.clip("short line", words: 16) == "short line")
+    }
+}
+
 @Suite struct CleanLadderTests {
     @Test func eachStopKeepsNoMoreThanTheOneAboveIt() {
         let rungs = CleanLadder.rungs(reply, recipe: .standard)

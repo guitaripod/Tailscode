@@ -291,11 +291,21 @@ public enum CleanText {
         text.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "__", with: "")
     }
 
-    /// The first `limit` words of a sentence, cut at a word and closed with an ellipsis.
+    /// Small words a clipped line never ends on: an article or a joint with nothing after it.
+    private static let danglers: Set<String> = [
+        "a", "an", "the", "of", "to", "and", "or", "but", "in", "on", "for", "with", "as", "at", "by", "is", "are", "that",
+    ]
+
+    /// The first `limit` words of a sentence, cut at a word, never inside an open parenthesis or on a dangling article, and closed with an ellipsis.
     public static func clip(_ text: String, words limit: Int) -> String {
         let parts = text.split(separator: " ", omittingEmptySubsequences: true)
         guard parts.count > limit else { return text }
-        var cut = parts.prefix(limit).joined(separator: " ")
+        var kept = Array(parts.prefix(limit))
+        if let open = kept.lastIndex(where: { $0.contains("(") }), !kept[open...].contains(where: { $0.contains(")") }), open > 0 {
+            kept.removeSubrange(open...)
+        }
+        while kept.count > 1, let last = kept.last, danglers.contains(last.lowercased()) { kept.removeLast() }
+        var cut = kept.joined(separator: " ")
         while let last = cut.last, ",;:-–(".contains(last) { cut.removeLast() }
         let opens = cut.components(separatedBy: "**").count - 1
         if opens % 2 == 1 { cut += "**" }
