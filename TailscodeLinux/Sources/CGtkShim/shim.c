@@ -2430,6 +2430,8 @@ void tailscode_sheen_set(GtkWidget *area, double progress, const double *rgb, do
     gtk_widget_queue_draw(area);
 }
 
+#define TAILSCODE_METER_STOPS 64
+
 typedef struct {
     double fraction;
     double ink[3];
@@ -2441,6 +2443,12 @@ typedef struct {
     double outline[3];
     double tail_end;
     double tail_ink[3];
+    int stop_count;
+    double stop_positions[TAILSCODE_METER_STOPS];
+    double stop_inks[TAILSCODE_METER_STOPS * 3];
+    double glow;
+    double gloss;
+    double tail_alpha;
 } TailscodeMeter;
 
 #define TAILSCODE_METER_TICK_OVERHANG 4.0
@@ -2458,6 +2466,54 @@ static void tailscode_meter_pill(
     cairo_close_path(cr);
 }
 
+/// The ink a fill or a tail is painted with: the spectrum laid across the whole bar's width when
+/// one was given, so any span of the bar shows the colours that belong to its place, or the flat
+/// ink otherwise.
+static void tailscode_meter_source(
+    cairo_t *cr, const TailscodeMeter *meter, double w, const double *flat, double alpha) {
+    if (meter->stop_count < 2) {
+        cairo_set_source_rgba(cr, flat[0], flat[1], flat[2], alpha);
+        return;
+    }
+    cairo_pattern_t *pattern = cairo_pattern_create_linear(0, 0, w, 0);
+    for (int index = 0; index < meter->stop_count; index++) {
+        const double *ink = &meter->stop_inks[index * 3];
+        cairo_pattern_add_color_stop_rgba(
+            pattern, meter->stop_positions[index], ink[0], ink[1], ink[2], alpha);
+    }
+    cairo_set_source(cr, pattern);
+    cairo_pattern_destroy(pattern);
+}
+
+/// A soft halo behind the fill in the head's colour: rings of fading pills, since cairo has no
+/// blur. It stays inside the area's allocation, so it shows in whatever room the tick leaves.
+static void tailscode_meter_glow(
+    cairo_t *cr, const TailscodeMeter *meter, double span, double top, double radius) {
+    if (meter->glow <= 0 || span <= 0) return;
+    for (int ring = 4; ring >= 1; ring--) {
+        double grow = ring * 1.0;
+        double alpha = meter->glow * 0.16 * (1.0 - ring / 5.0);
+        cairo_set_source_rgba(cr, meter->ink[0], meter->ink[1], meter->ink[2], alpha);
+        tailscode_meter_pill(cr, -grow, span + grow, top - grow, radius + grow);
+        cairo_fill(cr);
+    }
+}
+
+/// Light along the top of the fill and a touch of shade along its foot, for depth.
+static void tailscode_meter_gloss(
+    cairo_t *cr, const TailscodeMeter *meter, double span, double top, double bar_height,
+    double radius) {
+    if (meter->gloss <= 0 || span <= 0) return;
+    cairo_pattern_t *pattern = cairo_pattern_create_linear(0, top, 0, top + bar_height);
+    cairo_pattern_add_color_stop_rgba(pattern, 0, 1, 1, 1, meter->gloss);
+    cairo_pattern_add_color_stop_rgba(pattern, 0.55, 1, 1, 1, 0);
+    cairo_pattern_add_color_stop_rgba(pattern, 1, 0, 0, 0, 0.12);
+    cairo_set_source(cr, pattern);
+    tailscode_meter_pill(cr, 0, span, top, radius);
+    cairo_fill(cr);
+    cairo_pattern_destroy(pattern);
+}
+
 /// Where the fill is going if nothing changes: 45 degree stripes between the fill and the tail's
 /// end, clipped to the track so the stripes follow its rounded ends.
 static void tailscode_meter_tail(
@@ -2470,9 +2526,9 @@ static void tailscode_meter_tail(
     cairo_clip(cr);
     cairo_rectangle(cr, from, top, to - from, bar_height);
     cairo_clip(cr);
-    cairo_set_source_rgba(
-        cr, meter->tail_ink[0], meter->tail_ink[1], meter->tail_ink[2],
-        TAILSCODE_METER_HATCH_ALPHA);
+    tailscode_meter_source(
+        cr, meter, w, meter->tail_ink,
+        meter->tail_alpha > 0 ? meter->tail_alpha : TAILSCODE_METER_HATCH_ALPHA);
     cairo_set_line_width(cr, TAILSCODE_METER_HATCH_ON);
     double pitch = (TAILSCODE_METER_HATCH_ON + TAILSCODE_METER_HATCH_OFF) * G_SQRT2;
     for (double x = from - bar_height; x < to + pitch; x += pitch) {
@@ -2517,15 +2573,17 @@ static void tailscode_meter_draw(
     double radius = bar_height / 2.0;
     double w = MAX((double) width, bar_height);
     if (radius <= 0) return;
+    double fraction = CLAMP(meter->fraction, 0.0, 1.0);
+    double span = fraction > 0 ? MAX(fraction * w, bar_height) : 0;
+    tailscode_meter_glow(cr, meter, span, top, radius);
     cairo_set_source_rgba(cr, meter->ink[0], meter->ink[1], meter->ink[2], meter->track);
     tailscode_meter_pill(cr, 0, w, top, radius);
     cairo_fill(cr);
-    double fraction = CLAMP(meter->fraction, 0.0, 1.0);
-    double span = fraction > 0 ? MAX(fraction * w, bar_height) : 0;
     if (span > 0) {
-        cairo_set_source_rgb(cr, meter->ink[0], meter->ink[1], meter->ink[2]);
+        tailscode_meter_source(cr, meter, w, meter->ink, 1.0);
         tailscode_meter_pill(cr, 0, span, top, radius);
         cairo_fill(cr);
+        tailscode_meter_gloss(cr, meter, span, top, bar_height, radius);
     }
     if (meter->tail_end >= 0 && meter->tail_end > fraction) {
         tailscode_meter_tail(cr, meter, w, top, bar_height, radius, span);
@@ -2566,6 +2624,25 @@ void tailscode_meter_set(
     meter->track = track;
     meter->stroke = height > 0 ? height : 6.0;
     tailscode_meter_resize(area, meter);
+    gtk_widget_queue_draw(area);
+}
+
+void tailscode_meter_set_spectrum(
+    GtkWidget *area, int count, const double *positions, const double *rgbs, double glow,
+    double gloss, double tail_alpha) {
+    if (!area) return;
+    TailscodeMeter *meter = g_object_get_data(G_OBJECT(area), "tailscode-meter");
+    if (!meter) return;
+    meter->stop_count = (positions && rgbs) ? CLAMP(count, 0, TAILSCODE_METER_STOPS) : 0;
+    for (int index = 0; index < meter->stop_count; index++) {
+        meter->stop_positions[index] = positions[index];
+        for (int channel = 0; channel < 3; channel++) {
+            meter->stop_inks[index * 3 + channel] = rgbs[index * 3 + channel];
+        }
+    }
+    meter->glow = glow;
+    meter->gloss = gloss;
+    meter->tail_alpha = tail_alpha;
     gtk_widget_queue_draw(area);
 }
 

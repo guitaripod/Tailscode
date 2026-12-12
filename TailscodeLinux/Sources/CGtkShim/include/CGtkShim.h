@@ -612,6 +612,15 @@ GtkWidget *tailscode_meter_new(void);
 void tailscode_meter_set(
     GtkWidget *area, double fraction, const double *rgb, double track, double height);
 
+/// Paints a meter with a spectrum instead of one flat ink: `count` stops (at most 64), each a
+/// position across the whole bar in 0-1 and an RGB triple in `rgbs`, so the fill and the tail show
+/// the colours of their own stretch of the bar. `glow` is the halo's strength behind the fill
+/// (0 for none), `gloss` the light along its top, and `tail_alpha` the stripes' opacity. A count
+/// of 0 goes back to the flat ink. Call after `tailscode_meter_set`.
+void tailscode_meter_set_spectrum(
+    GtkWidget *area, int count, const double *positions, const double *rgbs, double glow,
+    double gloss, double tail_alpha);
+
 /// The pace marks on a meter, read against the same 0-1 axis as the fill: `tick` is where an even
 /// burn would be by now (negative for none; the bar grows 4 pixels above and below to carry it, in
 /// `tick_rgb` over a one pixel `outline_rgb` edge, dashed and dimmer when `tick_approximate`), and

@@ -1,0 +1,221 @@
+import Foundation
+import Synchronization
+
+/// The colour a usage bar wears at every point along it: one vivid walk round the whole hue wheel,
+/// violet where nothing is spent, through azure, cyan, spring green, lime, yellow, amber and
+/// orange, to red and a hot magenta at the wall. A bar is painted with the walk from its empty end up to
+/// its fill, so how far round the wheel the head has come is how much is gone, and every client
+/// draws the same colour at the same fraction.
+///
+/// The anchors are authored for a dark ground at full chroma, where every one already reads as a
+/// graphical mark (3:1). On a light ground each sample is moved in OKLab lightness only until it
+/// clears ``lightFloor``: a bar is a shape on a tinted track, not a line of text, and holding a
+/// yellow to 3:1 on white turns it olive, so the floor is set where the walk stays vivid and
+/// still separates cleanly from the ground.
+public struct UsageSpectrum: Sendable, Equatable {
+    public struct Stop: Sendable, Equatable {
+        public let position: Double
+        public let hex: String
+        public let rgb: PresenceRGB
+    }
+
+    /// The authored walk, as fractions of the bar. The floors the rest of the app reads pressure
+    /// at (``QuotaSurface/Pressure``) land on yellow and red, so the hue says the same thing the
+    /// words do.
+    public static let anchors: [(position: Double, hex: String)] = [
+        (0.00, "#7a5cff"),
+        (0.10, "#3f7fff"),
+        (0.20, "#00b8ff"),
+        (0.30, "#00e0e0"),
+        (0.40, "#00f08a"),
+        (0.50, "#8af23a"),
+        (0.60, "#f5e800"),
+        (0.70, "#ffb000"),
+        (0.78, "#ff7a1a"),
+        (0.85, "#ff3d3d"),
+        (0.93, "#ff2d78"),
+        (1.00, "#ff22c4"),
+    ]
+
+    /// How finely the walk is sampled. Neighbouring samples sit close enough in OKLab that a
+    /// toolkit's own linear interpolation between them never visibly leaves the curve.
+    public static let resolution = 48
+
+    /// The contrast every sample holds on a light ground.
+    public static let lightFloor = 1.8
+
+    public let canvas: String
+    public let isDark: Bool
+    public let stops: [Stop]
+
+    /// The walk as it reads on `canvas`. Built once per canvas and remembered: there are a handful
+    /// of grounds and every bar on a busy list asks.
+    public init(canvas: String) {
+        self = Self.memo(canvas)
+    }
+
+    private init(building canvas: String) {
+        self.canvas = canvas
+        let isDark = (Contrast.luminance(canvas) ?? 0) < 0.18
+        self.isDark = isDark
+        let floor = isDark ? Contrast.secondary : Self.lightFloor
+        stops = (0...Self.resolution).map { index in
+            let position = Double(index) / Double(Self.resolution)
+            let raw = Self.authored(at: position)
+            let hex = Contrast.adjusted(raw, on: canvas, ratio: floor) ?? raw
+            return Stop(
+                position: position, hex: hex,
+                rgb: PresenceRGB(hex: hex) ?? PresenceRGB(red: 0.5, green: 0.5, blue: 0.5))
+        }
+    }
+
+    /// The colour at `fraction` of the bar.
+    public func color(at fraction: Double) -> PresenceRGB {
+        let clamped = min(max(fraction.isFinite ? fraction : 0, 0), 1)
+        let scaled = clamped * Double(Self.resolution)
+        let lower = min(Int(scaled), Self.resolution - 1)
+        let amount = scaled - Double(lower)
+        let start = stops[lower].rgb
+        let end = stops[lower + 1].rgb
+        if amount <= 0.000_001 { return start }
+        if amount >= 0.999_999 { return end }
+        let mixed = Contrast.blendChannels(
+            (start.red, start.green, start.blue), (end.red, end.green, end.blue), amount)
+        return PresenceRGB(red: mixed.red, green: mixed.green, blue: mixed.blue)
+    }
+
+    public func hex(at fraction: Double) -> String {
+        let rgb = color(at: fraction)
+        return Contrast.hex(red: rgb.red, green: rgb.green, blue: rgb.blue)
+    }
+
+    /// The walk from `start` to `end` of the bar, as stops re-measured against that span alone:
+    /// what a gradient drawn across just the fill, or just the tail, should be given. The span's
+    /// own ends are always stops, so the gradient begins and lands on the exact colours.
+    public func stops(from start: Double, to end: Double) -> [Stop] {
+        let low = min(max(start, 0), 1)
+        let high = min(max(end, low), 1)
+        let width = high - low
+        guard width > 0.000_1 else {
+            let only = color(at: low)
+            let hex = Contrast.hex(red: only.red, green: only.green, blue: only.blue)
+            return [
+                Stop(position: 0, hex: hex, rgb: only), Stop(position: 1, hex: hex, rgb: only),
+            ]
+        }
+        func stop(at fraction: Double) -> Stop {
+            let rgb = color(at: fraction)
+            return Stop(
+                position: (fraction - low) / width,
+                hex: Contrast.hex(red: rgb.red, green: rgb.green, blue: rgb.blue), rgb: rgb)
+        }
+        let inside = stops.filter { $0.position > low && $0.position < high }
+            .map { Stop(position: ($0.position - low) / width, hex: $0.hex, rgb: $0.rgb) }
+        return [stop(at: low)] + inside + [stop(at: high)]
+    }
+
+    /// The authored walk at `position`, mixed in OKLab between the two anchors around it.
+    private static func authored(at position: Double) -> String {
+        guard let upper = anchors.firstIndex(where: { $0.position >= position }), upper > 0 else {
+            return anchors[0].hex
+        }
+        let below = anchors[upper - 1]
+        let above = anchors[upper]
+        let amount = (position - below.position) / (above.position - below.position)
+        return Contrast.blend(below.hex, above.hex, amount) ?? above.hex
+    }
+
+    private static let cache = Mutex<[String: UsageSpectrum]>([:])
+
+    private static func memo(_ canvas: String) -> UsageSpectrum {
+        let key = canvas.lowercased()
+        if let known = cache.withLock({ $0[key] }) { return known }
+        let built = UsageSpectrum(building: key)
+        cache.withLock { $0[key] = built }
+        return built
+    }
+}
+
+/// How a usage bar dresses for the state it is in, on top of the spectrum's colour: how strongly
+/// its head glows, how loudly its projected tail is striped, how much of the head's colour washes
+/// into the empty track, and whether a spent window breathes. Toolkit-free, so the three clients
+/// cannot disagree about what "nearly out" looks like.
+public struct UsageBarStyle: Sendable, Equatable {
+    public enum State: Sendable, Equatable, CaseIterable {
+        /// Little spent and nothing heading anywhere.
+        case calm
+        /// A real share spent, still nothing to worry about.
+        case building
+        /// Past the tight floor, or a pace that will make it tight.
+        case tight
+        /// Nearly out, or a pace that runs out before the reset.
+        case critical
+        /// Used up.
+        case wall
+    }
+
+    public static let buildingFloor = 0.3
+
+    public let state: State
+    /// Opacity of the halo behind the fill's head, before the canvas scales it.
+    public let glow: Double
+    /// Opacity of the projected tail's stripes.
+    public let tailAlpha: Double
+    /// How much of the head's colour the empty track carries.
+    public let trackTint: Double
+    /// A spent window's halo rises and falls; nothing else on a usage surface moves.
+    public let breathes: Bool
+    /// Opacity of the light along the top of the fill that gives it its depth.
+    public let gloss: Double
+
+    public init(fill: Double, tone: ContextFill.Tone, tailTone: ContextFill.Tone = .quiet) {
+        let state = Self.state(fill: fill, tone: tone, tailTone: tailTone)
+        self.state = state
+        switch state {
+        case .calm: glow = 0.35
+        case .building: glow = 0.5
+        case .tight: glow = 0.65
+        case .critical: glow = 0.85
+        case .wall: glow = 1
+        }
+        switch tailTone {
+        case .quiet: tailAlpha = 0.5
+        case .attention: tailAlpha = 0.75
+        case .danger: tailAlpha = 0.95
+        }
+        trackTint = state == .wall ? 0.26 : state == .critical ? 0.2 : 0.14
+        breathes = state == .wall
+        gloss = 0.28
+    }
+
+    /// The bar's state from its level, raised by what its pace says: a half-spent window running
+    /// out before the reset is critical even though its level alone is only building.
+    public static func state(fill: Double, tone: ContextFill.Tone, tailTone: ContextFill.Tone)
+        -> State
+    {
+        let level: State
+        switch QuotaSurface.Pressure(fraction: fill) {
+        case .usedUp: return .wall
+        case .nearlyOut: level = .critical
+        case .gettingTight: level = .tight
+        case .roomToSpare: level = fill >= buildingFloor ? .building : .calm
+        }
+        let paced: State
+        switch (tone, tailTone) {
+        case (.danger, _), (_, .danger): paced = .critical
+        case (.attention, _), (_, .attention): paced = .tight
+        default: paced = .calm
+        }
+        return rank(paced) > rank(level) ? paced : level
+    }
+
+    /// The halo's opacity on a ground: a light canvas takes a softer halo, since a coloured glow on
+    /// white reads as a smudge long before it reads as light.
+    public func glow(isDark: Bool) -> Double {
+        isDark ? glow : glow * 0.55
+    }
+
+    private static func rank(_ state: State) -> Int {
+        State.allCases.firstIndex(of: state) ?? 0
+    }
+}

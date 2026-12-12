@@ -315,7 +315,7 @@ final class RangePanelViewController: NSViewController {
         var views: [NSView] = [
             Self.heading(RangeSheetWords.cache), top,
             PaceBarView(
-                fraction: cache.fractionLeft, slug: nil, tone: .quiet, height: 3,
+                fraction: cache.fractionLeft, ink: MacTheme.Color.accent, tone: .quiet, height: 3,
                 surround: MacTheme.Color.canvasRaised),
         ]
         if let sentence = cache.sentence {

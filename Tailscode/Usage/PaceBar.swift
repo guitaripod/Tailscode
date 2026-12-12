@@ -2,20 +2,25 @@ import TailscodeCore
 import UIKit
 
 /// A quota window, a conversation's context or a balance's runway as one bar in the range
-/// grammar: a solid fill for what has been used, a tick where an even burn would be by now, and a
+/// grammar: a fill for what has been used, a tick where an even burn would be by now, and a
 /// hatched tail where the fill lands at the pace so far.
 ///
-/// Everything it draws is the row's: this decides only how wide each piece is. A glance (Home's
-/// strip) draws the tail only when it is news; an opened surface (the usage board, the Range
-/// sheet) draws every tail. The bar is as tall as the plain bar it replaces — the tick reaches past
-/// it into the spacing around it, so a row on pace takes no more room than a row with no pace.
+/// The fill is painted with ``UsageSpectrum`` from the empty end up to its head, so how far round
+/// the hue wheel it has come is how much is gone; the tail carries on the same walk to where it
+/// lands. ``UsageBarStyle`` dresses the state: a halo behind the head that grows as the window
+/// tightens, the head's colour washed into the empty track, a light along the top for depth, and a
+/// wall that breathes. A glance (Home's strip) draws the tail only when it is news; an opened
+/// surface draws every tail. The bar is as tall as the plain bar it replaces: the tick and the
+/// halo reach past it into the spacing around it.
 @MainActor
 final class PaceBar: UIView {
     static let height: CGFloat = 6
     private static let tickOverhang: CGFloat = 4
     private static let tickWidth: CGFloat = 2
+    private static let breathKey = "tailscode.pace.breath"
 
-    /// A tick is outlined in the colour of what the bar sits on, so it reads over the fill.
+    /// A tick is outlined in the colour of what the bar sits on, so it reads over the fill; the
+    /// spectrum is measured against the same ground.
     var outline: UIColor = Theme.Color.groupedSurface {
         didSet { refreshColors() }
     }
@@ -29,21 +34,38 @@ final class PaceBar: UIView {
         didSet { isAccessibilityElement = speaks }
     }
 
+    private let halo = CALayer()
     private let track = UIView()
-    private let fill = UIView()
+    private let wash = CALayer()
+    private let fill = CAGradientLayer()
+    private let gloss = CAGradientLayer()
     private let tail = HatchView()
     private let tick = UIView()
     private var row: PaceRow?
+    private var level: Double?
     private var glance = false
+    private var spectrum = UsageSpectrum(canvas: "#1c1c1e")
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        layer.masksToBounds = false
+        halo.shadowOffset = .zero
+        halo.shadowRadius = 5
+        layer.addSublayer(halo)
         track.layer.cornerRadius = Self.height / 2
         track.layer.cornerCurve = .continuous
         track.clipsToBounds = true
-        fill.layer.cornerRadius = Self.height / 2
-        fill.layer.cornerCurve = .continuous
-        track.addSubview(fill)
+        track.layer.addSublayer(wash)
+        fill.startPoint = CGPoint(x: 0, y: 0.5)
+        fill.endPoint = CGPoint(x: 1, y: 0.5)
+        fill.cornerRadius = Self.height / 2
+        fill.cornerCurve = .continuous
+        fill.masksToBounds = true
+        gloss.startPoint = CGPoint(x: 0.5, y: 0)
+        gloss.endPoint = CGPoint(x: 0.5, y: 1)
+        gloss.locations = [0, 0.55, 1]
+        fill.addSublayer(gloss)
+        track.layer.addSublayer(fill)
         track.addSubview(tail)
         addSubview(track)
         tick.layer.borderWidth = 1
@@ -56,6 +78,9 @@ final class PaceBar: UIView {
             (bar: PaceBar, _: UITraitCollection) in
             bar.refreshColors()
         }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(motionPreferenceChanged),
+            name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -67,8 +92,18 @@ final class PaceBar: UIView {
     func configure(_ row: PaceRow, glance: Bool = false) {
         guard self.row != row || self.glance != glance else { return }
         self.row = row
+        level = nil
         self.glance = glance
         accessibilityLabel = row.accessibilityLabel
+        refreshColors()
+        setNeedsLayout()
+    }
+
+    /// A bar with only a level, for a window that has no clock to pace against.
+    func configure(level fraction: Double) {
+        guard row != nil || level != fraction else { return }
+        row = nil
+        level = fraction
         refreshColors()
         setNeedsLayout()
     }
@@ -93,59 +128,128 @@ final class PaceBar: UIView {
         }
     }
 
-    private var isWall: Bool { (row?.fill ?? 0) >= QuotaSurface.exhaustedFloor }
+    private var fillValue: Double? { row?.fill ?? level }
 
-    private var fillColor: UIColor {
-        guard let row else { return Theme.Color.accent }
-        if isWall { return Theme.Color.danger }
-        switch row.tone {
-        case .quiet: return row.kind == .context ? Theme.Color.accent : Self.brand(slug: row.slug)
-        case .attention: return Theme.Color.warning
-        case .danger: return Theme.Color.danger
-        }
+    private var isWall: Bool { (fillValue ?? 0) >= QuotaSurface.exhaustedFloor }
+
+    /// How far along the bar the fill's head is drawn: a wall is the whole bar, and any use at all
+    /// shows as at least a sliver.
+    private var filled: Double {
+        guard let fillValue else { return 0 }
+        return isWall ? 1 : min(1, max(0.02, fillValue))
     }
 
-    private var tailColor: UIColor {
-        guard let row else { return Theme.Color.accent }
-        switch row.tailTone {
-        case .quiet: return fillColor
-        case .attention: return Theme.Color.warning
-        case .danger: return Theme.Color.danger
+    private var style: UsageBarStyle {
+        guard let row else { return UsageBarStyle(fill: level ?? 0, tone: .quiet) }
+        return UsageBarStyle(fill: row.fill, tone: row.tone, tailTone: row.tailTone)
+    }
+
+    private var tailEnd: Double? {
+        guard let row, let end = row.tailEnd, end > filled, !glance || row.tailIsNews else {
+            return nil
         }
+        return min(1, end)
     }
 
     private func refreshColors() {
         let traits = traitCollection
+        spectrum = UsageSpectrum(canvas: outline.resolvedColor(with: traits).hexString)
+        let style = style
+        let head = UIColor(spectrum.color(at: filled))
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
         track.backgroundColor = trackColor.resolvedColor(with: traits)
-        fill.backgroundColor = fillColor.resolvedColor(with: traits)
-        tail.color = tailColor.resolvedColor(with: traits)
+        wash.backgroundColor = head.withAlphaComponent(style.trackTint).cgColor
+        let span = spectrum.stops(from: 0, to: filled)
+        fill.colors = span.map { UIColor($0.rgb).cgColor }
+        fill.locations = span.map { NSNumber(value: $0.position) }
+        let light = UIColor.white
+        gloss.colors = [
+            light.withAlphaComponent(style.gloss).cgColor, light.withAlphaComponent(0).cgColor,
+            UIColor.black.withAlphaComponent(spectrum.isDark ? 0.12 : 0.06).cgColor,
+        ]
+        halo.backgroundColor = head.cgColor
+        halo.shadowColor = head.cgColor
+        halo.shadowOpacity = Float(style.glow(isDark: spectrum.isDark))
+        halo.isHidden = fillValue == nil
+        CATransaction.commit()
+        if let end = tailEnd {
+            tail.spectrum = spectrum.stops(from: filled, to: end).map {
+                (CGFloat($0.position), UIColor($0.rgb))
+            }
+        }
+        tail.alphaOfStripes = CGFloat(style.tailAlpha)
         tick.backgroundColor = Theme.Color.label.resolvedColor(with: traits)
         tick.layer.borderColor = outline.resolvedColor(with: traits).cgColor
         tick.alpha = row?.tickApproximate == true ? 0.55 : 1
+        breathe(style.breathes)
+    }
+
+    /// A spent window's halo rises and falls, the one movement on a usage surface, and holds still
+    /// for anyone who asked the system for less motion.
+    private func breathe(_ on: Bool) {
+        let wanted = on && !UIAccessibility.isReduceMotionEnabled
+        guard wanted != (halo.animation(forKey: Self.breathKey) != nil) else { return }
+        guard wanted else {
+            halo.removeAnimation(forKey: Self.breathKey)
+            return
+        }
+        let breath = CABasicAnimation(keyPath: "shadowOpacity")
+        breath.fromValue = halo.shadowOpacity * 0.35
+        breath.toValue = halo.shadowOpacity
+        breath.duration = 1.4
+        breath.autoreverses = true
+        breath.repeatCount = .infinity
+        breath.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        breath.isRemovedOnCompletion = false
+        halo.add(breath, forKey: Self.breathKey)
+    }
+
+    @objc private func motionPreferenceChanged() {
+        breathe(style.breathes)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil {
+            halo.removeAnimation(forKey: Self.breathKey)
+            breathe(style.breathes)
+        }
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
         let width = bounds.width
         let height = Self.height
         let barY = (bounds.height - height) / 2
         track.frame = CGRect(x: 0, y: barY, width: width, height: height)
-        guard let row else { return }
+        wash.frame = track.bounds
+        guard fillValue != nil else {
+            fill.frame = .zero
+            tail.isHidden = true
+            tick.isHidden = true
+            return
+        }
 
-        let filled = isWall ? 1 : min(1, max(0.02, row.fill))
-        let fillWidth = width * CGFloat(filled)
-        fill.frame = CGRect(x: 0, y: 0, width: fillWidth, height: height)
+        let fillWidth = max(height, width * CGFloat(filled))
+        fill.frame = CGRect(x: 0, y: 0, width: min(fillWidth, width), height: height)
+        gloss.frame = fill.bounds
+        halo.frame = CGRect(x: 0, y: barY, width: min(fillWidth, width), height: height)
+        halo.cornerRadius = height / 2
+        halo.shadowPath = UIBezierPath(roundedRect: halo.bounds, cornerRadius: height / 2).cgPath
 
-        let showsTail = row.tailEnd.map { $0 > filled } == true && (!glance || row.tailIsNews)
-        if showsTail, let end = row.tailEnd {
-            let edge = width * CGFloat(min(1, end))
+        if let end = tailEnd {
+            let edge = width * CGFloat(end)
             tail.frame = CGRect(x: fillWidth, y: 0, width: max(0, edge - fillWidth), height: height)
             tail.isHidden = false
         } else {
             tail.isHidden = true
         }
 
-        if let at = row.tick {
+        if let at = row?.tick {
             let x = min(max(width * CGFloat(at), 1), width - 1) - Self.tickWidth / 2
             tick.frame = CGRect(
                 x: x - 1, y: barY - Self.tickOverhang, width: Self.tickWidth + 2,
@@ -158,10 +262,15 @@ final class PaceBar: UIView {
 }
 
 /// Diagonal stripes, drawn rather than tiled from an image so they stay crisp at any scale and
-/// take the colour of whatever they stand for.
+/// take the colour of whatever they stand for: one colour, or a walk along the spectrum.
 @MainActor
 final class HatchView: UIView {
     var color: UIColor = Theme.Color.warning {
+        didSet { setNeedsDisplay() }
+    }
+
+    /// Stops across the view's width; when set they paint the stripes instead of `color`.
+    var spectrum: [(CGFloat, UIColor)]? {
         didSet { setNeedsDisplay() }
     }
 
@@ -184,7 +293,11 @@ final class HatchView: UIView {
 
     override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext(), bounds.width > 0 else { return }
-        Self.stripes(in: context, rect: bounds, color: color.withAlphaComponent(alphaOfStripes))
+        if let spectrum, spectrum.count >= 2 {
+            Self.stripes(in: context, rect: bounds, spectrum: spectrum, alpha: alphaOfStripes)
+        } else {
+            Self.stripes(in: context, rect: bounds, color: color.withAlphaComponent(alphaOfStripes))
+        }
     }
 
     /// Fills `rect` with the stripes, clipped to it.
@@ -193,15 +306,50 @@ final class HatchView: UIView {
         context.clip(to: rect)
         context.setStrokeColor(color.cgColor)
         context.setLineWidth(stripe)
+        addStripes(to: context, rect: rect)
+        context.strokePath()
+        context.restoreGState()
+    }
+
+    /// The stripes as a stencil over a horizontal gradient through `spectrum`.
+    static func stripes(
+        in context: CGContext, rect: CGRect, spectrum: [(CGFloat, UIColor)], alpha: CGFloat
+    ) {
+        let colors = spectrum.map { $0.1.withAlphaComponent(alpha).cgColor } as CFArray
+        var locations = spectrum.map(\.0)
+        guard
+            let gradient = CGGradient(
+                colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors,
+                locations: &locations)
+        else { return }
+        context.saveGState()
+        context.clip(to: rect)
+        context.setLineWidth(stripe)
+        addStripes(to: context, rect: rect)
+        context.replacePathWithStrokedPath()
+        context.clip()
+        context.drawLinearGradient(
+            gradient, start: CGPoint(x: rect.minX, y: rect.midY),
+            end: CGPoint(x: rect.maxX, y: rect.midY), options: [])
+        context.restoreGState()
+    }
+
+    private static func addStripes(to context: CGContext, rect: CGRect) {
         let step = (stripe + gap) * 2.0.squareRoot()
         var x = rect.minX - rect.height
         while x < rect.maxX + rect.height {
             context.move(to: CGPoint(x: x, y: rect.maxY))
             context.addLine(to: CGPoint(x: x + rect.height, y: rect.minY))
-            context.strokePath()
             x += step
         }
-        context.restoreGState()
+    }
+}
+
+extension UIColor {
+    /// A spectrum sample as a colour.
+    convenience init(_ rgb: PresenceRGB) {
+        self.init(
+            red: CGFloat(rgb.red), green: CGFloat(rgb.green), blue: CGFloat(rgb.blue), alpha: 1)
     }
 }
 

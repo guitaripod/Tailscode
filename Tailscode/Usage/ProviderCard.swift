@@ -25,7 +25,7 @@ final class ProviderCard: UIView {
         rows.spacing = Theme.Spacing.m
         for gauge in gauges {
             rows.addArrangedSubview(
-                gauge.isBalance ? balanceRow(gauge) : gaugeRow(gauge, accent: accent))
+                gauge.isBalance ? balanceRow(gauge) : gaugeRow(gauge))
         }
         if quota.error != nil {
             rows.addArrangedSubview(errorRow(quota, holding: holding))
@@ -107,8 +107,7 @@ final class ProviderCard: UIView {
 
     /// A label with its reset beside it, the value at the far edge and the bar under both: one
     /// idea in two lines, where the reset used to be a second line of fine print of its own.
-    private func gaugeRow(_ gauge: GaugeVM, accent: UIColor) -> UIView {
-        let color = rampColor(for: gauge.fraction, accent: accent)
+    private func gaugeRow(_ gauge: GaugeVM) -> UIView {
         let line = UIStackView(arrangedSubviews: [
             Self.nameLabel(gauge.name, clause: gauge.caption),
             Self.valueLabel(gauge.amountText, fraction: gauge.fraction, pace: gauge.pace),
@@ -125,7 +124,10 @@ final class ProviderCard: UIView {
             views.append(bar)
             if let words = PaceWords.line(for: pace, opened: true) { views.append(words) }
         } else {
-            views.append(UsageStyle.bar(fraction: gauge.fraction, color: color))
+            let bar = PaceBar()
+            bar.speaks = false
+            bar.configure(level: gauge.fraction)
+            views.append(bar)
         }
         let row = UIStackView(arrangedSubviews: views)
         row.axis = .vertical

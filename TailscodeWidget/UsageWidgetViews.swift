@@ -11,6 +11,11 @@ extension Color {
             .sRGB, red: Double(channels.red), green: Double(channels.green),
             blue: Double(channels.blue), opacity: 1)
     }
+
+    /// A usage spectrum sample.
+    init(spectrum rgb: PresenceRGB) {
+        self.init(.sRGB, red: rgb.red, green: rgb.green, blue: rgb.blue, opacity: 1)
+    }
 }
 
 /// The agents' own colours where no theme is chosen — the same values every palette publishes
@@ -156,6 +161,9 @@ struct GaugeBar: View {
     var tail: Color?
     var tickInk: Color = .primary
 
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.widgetRenderingMode) private var renderingMode
+
     private static let tickOverhang: CGFloat = 3
     private static let tickWidth: CGFloat = 2
 
@@ -168,19 +176,72 @@ struct GaugeBar: View {
         return CGFloat(min(1, end))
     }
 
+    /// Full colour on the Home Screen paints the spectrum; a tinted or lock-screen rendering keeps
+    /// the one colour the system recolours anyway.
+    private var spectral: Bool { renderingMode == .fullColor }
+
+    private var spectrum: UsageSpectrum {
+        UsageSpectrum(canvas: scheme == .dark ? "#1c1c1e" : "#ffffff")
+    }
+
+    private var style: UsageBarStyle {
+        UsageBarStyle(
+            fill: fraction, tone: pace?.tone ?? .quiet, tailTone: pace?.tailTone ?? .quiet)
+    }
+
+    private var head: Color { Color(spectrum: spectrum.color(at: Double(filled))) }
+
+    private func walk(from start: Double, to end: Double, opacity: Double = 1) -> LinearGradient {
+        LinearGradient(
+            stops: spectrum.stops(from: start, to: end).map {
+                Gradient.Stop(
+                    color: Color(spectrum: $0.rgb).opacity(opacity), location: $0.position)
+            }, startPoint: .leading, endPoint: .trailing)
+    }
+
+    @ViewBuilder private var fillInk: some View {
+        if spectral {
+            Rectangle().fill(walk(from: 0, to: Double(filled)))
+        } else {
+            Rectangle().fill(color)
+        }
+    }
+
+    @ViewBuilder private func tailInk(to end: Double) -> some View {
+        if spectral {
+            Rectangle().fill(walk(from: Double(filled), to: end, opacity: style.tailAlpha))
+        } else {
+            Rectangle().fill((tail ?? color).opacity(0.6))
+        }
+    }
+
+    @ViewBuilder private var gloss: some View {
+        if spectral {
+            LinearGradient(
+                stops: [
+                    .init(color: .white.opacity(style.gloss), location: 0),
+                    .init(color: .white.opacity(0), location: 0.55),
+                    .init(color: .black.opacity(scheme == .dark ? 0.12 : 0.06), location: 1),
+                ], startPoint: .top, endPoint: .bottom)
+        }
+    }
+
     var body: some View {
         FiniteGeometry { size in
             let width = size.width
             ZStack(alignment: .leading) {
                 ZStack(alignment: .leading) {
                     Capsule().fill(track)
+                    if spectral { Capsule().fill(head.opacity(style.trackTint)) }
                     if let end = tailEnd {
-                        HatchFill(color: (tail ?? color).opacity(0.6))
+                        tailInk(to: Double(end))
+                            .mask(HatchFill(color: .white))
                             .frame(width: width * (end - filled))
                             .offset(x: width * filled)
                     }
-                    Capsule()
-                        .fill(color)
+                    fillInk
+                        .overlay(gloss)
+                        .clipShape(Capsule())
                         .frame(width: width * filled)
                 }
                 .clipShape(Capsule())

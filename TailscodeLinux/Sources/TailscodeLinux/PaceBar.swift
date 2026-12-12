@@ -17,20 +17,24 @@ enum PaceBar {
         _ row: PaceRow, height: Double, glance: Bool, background: String? = nil
     ) -> UnsafeMutablePointer<GtkWidget> {
         let palette = MatrixTheme.palette
+        let ground = background ?? palette.canvasRaised
+        let spectrum = UsageSpectrum(canvas: ground)
+        let style = UsageBarStyle(fill: row.fill, tone: row.tone, tailTone: row.tailTone)
+        let filled = row.fill >= QuotaSurface.exhaustedFloor ? 1 : row.fill
+        let head = spectrum.color(at: filled)
         let area = tailscode_meter_new()!
         gtk_widget_set_hexpand(area, 1)
-        let fill = rgb(fillInk(row, palette: palette))
-        [fill.red, fill.green, fill.blue].withUnsafeBufferPointer {
-            tailscode_meter_set(area, row.fill, $0.baseAddress, 0.12, height)
+        [head.red, head.green, head.blue].withUnsafeBufferPointer {
+            tailscode_meter_set(area, filled, $0.baseAddress, style.trackTint, height)
         }
+        paint(area, spectrum: spectrum, style: style)
         let showsTail = row.tailEnd != nil && (!glance || row.tailIsNews)
         guard row.tick != nil || showsTail else { return area }
         let tick = rgb(palette.text)
-        let outline = rgb(background ?? palette.canvasRaised)
-        let tail = rgb(tailInk(row, palette: palette))
+        let outline = rgb(ground)
         [tick.red, tick.green, tick.blue].withUnsafeBufferPointer { tickBuffer in
             [outline.red, outline.green, outline.blue].withUnsafeBufferPointer { outlineBuffer in
-                [tail.red, tail.green, tail.blue].withUnsafeBufferPointer { tailBuffer in
+                [head.red, head.green, head.blue].withUnsafeBufferPointer { tailBuffer in
                     tailscode_meter_set_pace(
                         area, row.tick ?? -1, row.tickApproximate ? 1 : 0,
                         tickBuffer.baseAddress, outlineBuffer.baseAddress,
@@ -39,6 +43,23 @@ enum PaceBar {
             }
         }
         return area
+    }
+
+    /// Hands the meter the whole spectrum across the bar and the state's dress: the fill and the
+    /// tail each show the stretch of the walk they cover.
+    private static func paint(
+        _ area: UnsafeMutablePointer<GtkWidget>, spectrum: UsageSpectrum, style: UsageBarStyle
+    ) {
+        let positions = spectrum.stops.map(\.position)
+        let inks = spectrum.stops.flatMap { [$0.rgb.red, $0.rgb.green, $0.rgb.blue] }
+        positions.withUnsafeBufferPointer { positionBuffer in
+            inks.withUnsafeBufferPointer { inkBuffer in
+                tailscode_meter_set_spectrum(
+                    area, Int32(positionBuffer.count), positionBuffer.baseAddress,
+                    inkBuffer.baseAddress, style.glow(isDark: spectrum.isDark), style.gloss,
+                    style.tailAlpha)
+            }
+        }
     }
 
     /// One tank as one row of an opened surface: its name and what it is on the left, the figure on
@@ -115,33 +136,6 @@ enum PaceBar {
         case .quiet: return row.kind == .balance ? "usage-detail-value" : "gauge-ok"
         case .attention: return "gauge-warn"
         case .danger: return "gauge-danger"
-        }
-    }
-
-    private static func fillInk(_ row: PaceRow, palette: Palette) -> String {
-        switch row.tone {
-        case .quiet: return brand(row, palette: palette)
-        case .attention: return palette.warn
-        case .danger: return palette.danger
-        }
-    }
-
-    private static func tailInk(_ row: PaceRow, palette: Palette) -> String {
-        row.tailTone == .attention ? palette.warn : brand(row, palette: palette)
-    }
-
-    private static func brand(_ row: PaceRow, palette: Palette) -> String {
-        guard let slug = row.slug else {
-            return row.kind == .context ? palette.accent : palette.accentDim
-        }
-        switch slug {
-        case "claude": return palette.brandClaude
-        case "opencode": return palette.brandOpencode
-        case "omp": return MatrixTheme.brandOmp(in: palette)
-        case "grok": return palette.brandGrok
-        case "deepseek": return palette.brandDeepseek
-        case "ollama-cloud": return palette.brandOllama
-        default: return palette.accentDim
         }
     }
 

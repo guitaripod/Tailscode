@@ -228,7 +228,7 @@ final class UsageFooterView: NSView {
         } else if let fraction = line.fraction {
             views.append(
                 PaceBarView(
-                    fraction: fraction, slug: line.slug, tone: Self.fillTone(of: line.tone),
+                    fraction: fraction, tone: Self.fillTone(of: line.tone),
                     height: 4, width: 44))
         }
         if !line.trailing.isEmpty {
