@@ -19,6 +19,7 @@ enum StatusBand {
     final class State: @unchecked Sendable {
         var facts = StatusFacts()
         fileprivate var widgets: [String: UInt] = [:]
+        var widgetBits: [String: UInt] { widgets }
 
         /// Test-driver access: pops the popover of a menu segment, the way a click would.
         func openMenu(id: String) {
@@ -428,6 +429,7 @@ enum StatusBand {
                     (row.title, row.detail, { if let action = row.action { perform(action) } })
                 }
             }
+            gtk_menu_button_set_can_shrink(op(button), 0)
             clamp(button)
             widget = button
         }

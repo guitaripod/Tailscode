@@ -1,6 +1,7 @@
 import CAdw
 import CGtkShim
 import Foundation
+import AgentCore
 import TailscodeCore
 
 extension SelfTest {
@@ -67,6 +68,34 @@ extension SelfTest {
         try expect(
             (settled["phase"]?.width ?? 0) <= 760 * StatusBandSlots.shareLimit + 12,
             "an absurd tool name does not pin the phase: \(settled["phase"]?.width ?? 0)")
+
+        startOver()
+        var crowd = moments[0]
+        crowd.agents = [
+            SubagentSummary(id: "a", title: "one", updatedAt: Date(), isActive: true),
+            SubagentSummary(id: "b", title: "two", updatedAt: Date(), isActive: true),
+            SubagentSummary(id: "c", title: "three", updatedAt: Date(), isActive: true),
+            SubagentSummary(id: "d", title: "four", updatedAt: Date(), isActive: false, isCompleted: true),
+        ]
+        for _ in 0..<3 { _ = show(crowd) }
+        pump(0.5)
+        for (id, bits) in state.widgetBits where id == "agents" {
+            guard let raw = UnsafeMutableRawPointer(bitPattern: bits) else { continue }
+            let widget: UnsafeMutablePointer<GtkWidget> = ptr(raw)
+            var found: UnsafeMutablePointer<GtkWidget>?
+            var queue = [widget]
+            while let current = queue.popLast() {
+                if tailscode_is_label(current) != 0 { found = current; break }
+                var child = gtk_widget_get_first_child(current)
+                while let next = child {
+                    queue.append(next)
+                    child = gtk_widget_get_next_sibling(next)
+                }
+            }
+            let layout = found.flatMap { gtk_label_get_layout(op($0)) }
+            let cut = layout.map { pango_layout_is_ellipsized($0) != 0 } ?? true
+            try expect(!cut, "the agents count is never cut to an ellipsis on a wide band")
+        }
 
         let label = Gtk.label("", css: "seg", selectable: false)
         gtk_label_set_ellipsize(op(label), PANGO_ELLIPSIZE_NONE)
