@@ -181,6 +181,11 @@ enum LinuxAppInstall {
     /// from this process group with `setsid`, and followed through a state file. Nothing quits here:
     /// the caller keeps rendering the script's own phase, so a build that fails leaves the person
     /// exactly where they were rather than closing their window to no purpose.
+    ///
+    /// The build puts back the `Package.resolved` it rewrote: a checkout that resolves the kit from
+    /// its remote pins it where the committed file does not, and the tree it left changed would
+    /// refuse the next update as one with uncommitted changes. The tree was clean before the pull,
+    /// so what is put back is only the build's own doing.
     static func selfUpdate(install: AppInstall = read()) -> String? {
         if let obstacle = obstacle(for: install) { return obstacle }
         guard let source = install.source, isCheckout(source) else {
@@ -193,7 +198,10 @@ enum LinuxAppInstall {
         let package = source + "/TailscodeLinux"
         let script = SourceUpdatePlan.script(
             source: source, stateDirectory: stateDirectory.path,
-            build: ["cd \(quoted(package)) && swift build -c release --manifest-cache none"],
+            build: [
+                "cd \(quoted(package)) && swift build -c release --manifest-cache none"
+                    + " && { git checkout -q -- Package.resolved 2>/dev/null || true; }"
+            ],
             install: [
                 "install -m 0755 \(quoted(package + "/.build/release/tailscode")) \(quoted(binary))",
                 stampLine(binary: binary),
@@ -238,8 +246,24 @@ enum LinuxAppInstall {
     /// Core's own guess is `git pull`, which is the wrong line here whatever the state of the tree:
     /// it moves the checkout and leaves the binary on `PATH` exactly as it was, so a person who ran
     /// it would watch the app go on reporting the version they had just been told they were past.
+    /// The clone the installer keeps for itself is answered with `--origin`, which moves it to the
+    /// remote whatever stands in its way; building it where it stands would reinstall the old code.
     static func handCommand(of checkout: CheckoutState) -> String {
-        "cd \(quoted(checkout.path)) && scripts/install-linuxapp.sh"
+        guard isOwnedSource(checkout.path) else {
+            return "cd \(quoted(checkout.path)) && scripts/install-linuxapp.sh"
+        }
+        return "\(quoted(checkout.path + "/scripts/install-linuxapp.sh")) --origin"
+    }
+
+    /// Whether a checkout is the one `scripts/install-linuxapp.sh --origin` keeps under the data
+    /// home: a tree nobody edits, which the script fast-forwards and builds in place.
+    private static func isOwnedSource(_ path: String) -> Bool {
+        let dataHome =
+            ProcessInfo.processInfo.environment["XDG_DATA_HOME"].flatMap { $0.isEmpty ? nil : $0 }
+            ?? FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".local/share").path
+        let owned = URL(fileURLWithPath: dataHome + "/tailscode/source").standardizedFileURL
+        return URL(fileURLWithPath: path).standardizedFileURL.path == owned.path
     }
 
     /// The line that rewrites the stamp, run inside the update script where `$SRC` and `$TO` are the

@@ -131,6 +131,16 @@ echo "built in $(span $((SECONDS - BUILD_START)))"
 BUILT=$PWD/.build/release/tailscode
 [ -x "$BUILT" ] || { echo "no binary at $BUILT"; exit 1; }
 
+# The install's own clone is never edited, so anything the build changed in its tracked files is the
+# build's doing: SwiftPM pins the kit from its remote where the committed Package.resolved does not.
+# It is put back, or the stamp would call the tree dirty and the app's updater would refuse it.
+restore_install_source() {
+    [ -d "$INSTALL_SOURCE" ] || return 0
+    [ "$(cd "$REPO_ROOT" && pwd -P)" = "$(cd "$INSTALL_SOURCE" && pwd -P)" ] || return 0
+    git -C "$REPO_ROOT" checkout -q -- .
+}
+restore_install_source
+
 # The app is single-instance on the session bus, so launching it while the old one is still alive
 # remote-activates the process already running — the script then finds a tailscode, says
 # "restarted", and leaves the person on the binary they just replaced. So the old process is waited
