@@ -150,6 +150,7 @@ extension ChatPane {
     /// A turn stopped on a question, so the card can be driven and photographed headlessly. `several`
     /// asks for more than one answer; anything else is the plain pick-one.
     func driverQuestionDemo(_ mode: String) {
+        if mode == "clean" { return driverCleanAskingDemo() }
         let now = Date()
         let asked = ChatMessage(
             id: "demo-question-prompt", role: .user, agentType: .claudeCode,
@@ -194,6 +195,28 @@ extension ChatPane {
                 }
             }
         }
+    }
+
+    /// A finished reply that ends on questions, read at the Briefing stop, so the buttons Clean
+    /// makes of them can be photographed headlessly: a yes or no, and a pick of long answers.
+    private func driverCleanAskingDemo() {
+        CleanSetting.update { $0.level = .briefing }
+        let now = Date()
+        let asked = ChatMessage(
+            id: "demo-clean-prompt", role: .user, agentType: .claudeCode,
+            parts: [MessagePart(id: "t", kind: .text("Why do my Steam games keep updating at night?"))],
+            createdAt: now.addingTimeInterval(-60))
+        let reply = ChatMessage(
+            id: "demo-clean-answer", role: .assistant, agentType: .claudeCode,
+            parts: [
+                MessagePart(
+                    id: "a",
+                    kind: .text(
+                        "Steam schedules updates in the download window set under Downloads, which is 01:00 to 07:00 here, so every game with auto-update on wakes the disk at night.\n\nWant me to check which of your Steam games have auto-update disabled?\n\nShould the window move to the afternoon while the desktop is idle, or stay at night with bandwidth capped at 20 MB/s so the TV stream stays smooth?"
+                    ))
+            ],
+            createdAt: now)
+        reassert(ConversationState(messages: [asked, reply], status: .idle, hasLoadedTranscript: true))
     }
 
     /// A turn waiting on its provider between attempts, so the card and its countdown can be

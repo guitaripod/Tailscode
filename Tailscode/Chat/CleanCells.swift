@@ -158,6 +158,10 @@ final class CleanAskingCell: UICollectionViewCell, RowGapCell {
                 if !short {
                     config.cornerStyle = .large
                     config.titleAlignment = .leading
+                    var words = AttributedString(option.label)
+                    words.font = UIFont.preferredFont(forTextStyle: .subheadline)
+                    config.attributedTitle = words
+                    config.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12)
                 }
                 let button = UIButton(configuration: config)
                 button.contentHorizontalAlignment = .leading

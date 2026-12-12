@@ -91,8 +91,17 @@ extension MatrixStylesheet {
         .clean-line-model { color: \(special); \(t(.responseStat)) }
         .clean-question { color: \(text); \(t(.cardTitle)) }
         .clean-question-past { color: \(textDim); \(t(.cardTitle)) }
-        .clean-option { padding: 6px 14px; border-radius: 999px; }
-        .clean-option:hover { background-color: alpha(\(accent), 0.10); }
+        .clean-asking { margin-top: 4px; }
+        button.clean-option {
+            padding: 5px 14px; border-radius: 999px; min-height: 0; font-weight: 500;
+            background-image: none; box-shadow: none;
+            background-color: alpha(\(text), 0.06); border: 1px solid alpha(\(text), 0.10);
+        }
+        button.clean-option:hover { background-color: alpha(\(accent), 0.10); border-color: alpha(\(accent), 0.35); }
+        button.clean-option.clean-option-long { padding: 8px 12px; border-radius: 10px; font-weight: 400; }
+        button.clean-option.clean-option-chosen, button.clean-option.clean-option-chosen:hover {
+            background-color: alpha(\(accent), 0.14); border-color: \(accent); box-shadow: inset 0 0 0 1px \(accent);
+        }
         .clean-stop-title { font-size: 26px; font-weight: 800; }
         .clean-stop-caption { color: \(special); font-size: 15px; font-weight: 600; }
         .clean-dial { background-color: alpha(\(text), 0.06); border-radius: 999px; padding: 4px; }

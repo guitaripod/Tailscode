@@ -78,9 +78,11 @@ extension TranscriptRow {
                 let answer = option.answer
                 let button = gtk_button_new()!
                 Gtk.addClass(button, "clean-option")
-                if chosen { Gtk.addClass(button, "suggested-action") }
+                if !oneLine { Gtk.addClass(button, "clean-option-long") }
+                if chosen { Gtk.addClass(button, "clean-option-chosen") }
                 let words = Gtk.label(option.label, wrap: true, selectable: false)
                 gtk_label_set_xalign(op(words), 0)
+                gtk_label_set_max_width_chars(op(words), 64)
                 gtk_button_set_child(ptr(button), words)
                 Gtk.connect(UnsafeMutableRawPointer(button), "clicked") {
                     Gtk.onMain {
@@ -108,8 +110,11 @@ extension TranscriptRow {
             gtk_widget_set_sensitive(button, answer == nil ? 0 : 1)
             gtk_box_append(ptr(actions), button)
         }
-        gtk_box_append(
-            ptr(actions), ChatChips.plain(CleanDecisions.yourCall) { Gtk.onMain { deliver(CleanDecisions.yourCallAnswer) } })
+        let yourCall = Gtk.button(CleanDecisions.yourCall, css: ["clean-option"]) {
+            Gtk.onMain { deliver(CleanDecisions.yourCallAnswer) }
+        }
+        gtk_widget_set_valign(yourCall, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(actions), yourCall)
         gtk_box_append(ptr(card), actions)
         return card
     }
