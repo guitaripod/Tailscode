@@ -526,15 +526,35 @@ extension MatrixStylesheet {
             padding: 12px 16px;
         }
         .card-permission { border-left: 2px solid \(warn); }
-        .card-question { border-left: 2px solid \(warn); }
+        .card-question { padding: 16px 18px; }
+        .question-badge {
+            min-width: 28px; min-height: 28px; border-radius: 14px;
+            background-color: alpha(\(accent), 0.16); color: \(accent); font-weight: 800;
+        }
+        .question-topic {
+            \(t(.sectionLabel)) color: \(accent);
+            background-color: alpha(\(accent), 0.14); border-radius: 999px; padding: 2px 10px;
+        }
+        .answer-detail { color: \(textDim); font-weight: 400; }
+        .answer-title { \(t(.cardTitle)) color: \(text); font-weight: 600; }
+        entry.answer-entry {
+            min-height: 38px; padding: 0 12px; border-radius: 10px;
+            border: 1px solid transparent; background-color: alpha(\(text), 0.05); box-shadow: none;
+        }
+        entry.answer-entry:focus-within { border-color: \(accent); box-shadow: inset 0 0 0 1px \(accent); }
         .card-title { \(t(.cardTitle)) color: \(text); }
         .card-title.pending-text-failed { color: \(danger); }
         .update-link { padding: 2px 0; min-height: 0; min-width: 0; }
         .update-heading { \(t(.sectionLabel)) opacity: 0.5; padding: 6px 0 0 0; }
-        button.answer-option, button.answer-option:hover { font-weight: 500; }
+        button.answer-option {
+            padding: 10px 12px; border-radius: 12px; min-height: 0;
+            border: 1px solid transparent; background-image: none; box-shadow: none;
+            background-color: alpha(\(text), 0.05);
+        }
+        button.answer-option:hover { background-color: alpha(\(text), 0.09); }
         button.answer-option.answer-selected, button.answer-option.answer-selected:hover {
             border-color: \(accent);
-            background-color: alpha(\(accent), 0.12);
+            background-color: alpha(\(accent), 0.13);
             box-shadow: inset 0 0 0 1px \(accent);
         }
 

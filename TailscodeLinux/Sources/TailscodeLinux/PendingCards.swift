@@ -113,47 +113,40 @@ enum PendingCards {
             request: request, profileID: entry?.profileID ?? "",
             sessionID: entry?.session.id ?? request.sessionID, submit: submit)
 
+        gtk_box_append(ptr(card), badgeRow())
+
         for (index, item) in request.questions.enumerated() {
-            let section = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
+            let section = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
             if !item.header.isEmpty {
-                gtk_box_append(
-                    ptr(section), Gtk.label(item.header.uppercased(), css: "section-header", selectable: false))
+                let topic = Gtk.label(item.header.uppercased(), css: "question-topic", selectable: false)
+                gtk_label_set_ellipsize(op(topic), PANGO_ELLIPSIZE_NONE)
+                gtk_widget_set_halign(topic, GTK_ALIGN_START)
+                gtk_box_append(ptr(section), topic)
             }
-            gtk_box_append(ptr(section), Gtk.label(item.question, css: "card-title", wrap: true))
+            let asked = Gtk.label(item.question, css: "card-title", wrap: true)
+            gtk_widget_set_margin_bottom(asked, 4)
+            gtk_box_append(ptr(section), asked)
 
             let single = !item.multiple && request.questions.count == 1
             for option in item.options {
-                let parts = ChatChips.control(
-                    glyph: "✓", word: option.label, tone: .live, wraps: true, label: option.label
-                ) {
+                let tile = optionTile(option, multiple: item.multiple, showsMark: !single) {
                     if single {
                         collector.submitSingle(option.label)
                     } else {
                         collector.toggle(question: index, option: option.label)
                     }
                 }
-                let row = parts.button
-                Gtk.addClass(row, "answer-option")
-                if let mark = parts.parts.glyph {
-                    gtk_widget_set_opacity(mark, 0)
-                    Gtk.addClass(mark, "answer-option-mark")
-                }
-                gtk_widget_set_halign(row, GTK_ALIGN_START)
-                if !option.description.isEmpty {
-                    Tip.set(row, option.description)
-                    tailscode_set_accessible_description(row, option.description)
-                }
-                if !single { tailscode_set_accessible_pressed(row, 0) }
-                gtk_box_append(ptr(section), row)
+                if !single { tailscode_set_accessible_pressed(tile.button, 0) }
+                gtk_box_append(ptr(section), tile.button)
                 collector.register(
-                    question: index, option: option.label, widget: row, mark: parts.parts.glyph)
+                    question: index, option: option.label, widget: tile.button, mark: tile.mark)
             }
 
             if item.custom || item.options.isEmpty {
                 let entry = gtk_entry_new()!
                 gtk_entry_set_placeholder_text(
                     ptr(entry), Localized.text("Your own answer…"))
-                Gtk.addClass(entry, "mono")
+                Gtk.addClass(entry, "answer-entry")
                 let scope = collector.draftScope(question: index)
                 gtk_editable_set_text(op(entry), DraftStore.text(for: scope))
                 let entryBits = UInt(bitPattern: entry)
@@ -197,6 +190,60 @@ enum PendingCards {
             gtk_box_append(ptr(card), submitRow)
         }
         return card
+    }
+
+    /// The card's own mark: a tinted badge with a question in it and the words that say who is asking.
+    private static func badgeRow() -> UnsafeMutablePointer<GtkWidget> {
+        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
+        let badge = Gtk.label("?", css: "question-badge", selectable: false)
+        gtk_label_set_xalign(op(badge), 0.5)
+        gtk_label_set_yalign(op(badge), 0.5)
+        gtk_widget_set_halign(badge, GTK_ALIGN_CENTER)
+        gtk_widget_set_valign(badge, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(row), badge)
+        let words = Gtk.label(
+            Localized.text("The agent has a question"), css: "dim-label", selectable: false)
+        gtk_box_append(ptr(row), words)
+        return row
+    }
+
+    /// One answer as a tile: a tick or a dot that says how many it takes, the answer in words and
+    /// what it means under them. The tick is the tile's own state made visible; the tile alone is
+    /// what takes the click.
+    private static func optionTile(
+        _ option: QuestionRequest.Option, multiple: Bool, showsMark: Bool,
+        onClick: @escaping @Sendable () -> Void
+    ) -> (button: UnsafeMutablePointer<GtkWidget>, mark: UnsafeMutablePointer<GtkWidget>?) {
+        let button = gtk_button_new()!
+        Gtk.addClass(button, "answer-option")
+        gtk_widget_set_hexpand(button, 1)
+        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
+        var mark: UnsafeMutablePointer<GtkWidget>?
+        if showsMark {
+            let check = gtk_check_button_new()!
+            gtk_widget_set_can_target(check, 0)
+            gtk_widget_set_can_focus(check, 0)
+            gtk_widget_set_valign(check, GTK_ALIGN_CENTER)
+            if !multiple { Gtk.addClass(check, "selection-mode") }
+            gtk_box_append(ptr(row), check)
+            mark = check
+        }
+        let words = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
+        gtk_widget_set_hexpand(words, 1)
+        let title = Gtk.label(option.label, css: "answer-title", wrap: true, selectable: false)
+        gtk_widget_set_halign(title, GTK_ALIGN_START)
+        gtk_box_append(ptr(words), title)
+        if !option.description.isEmpty {
+            let detail = Gtk.label(option.description, css: "answer-detail", wrap: true, selectable: false)
+            gtk_widget_set_halign(detail, GTK_ALIGN_START)
+            gtk_box_append(ptr(words), detail)
+            tailscode_set_accessible_description(button, option.description)
+        }
+        gtk_box_append(ptr(row), words)
+        gtk_button_set_child(ptr(button), row)
+        tailscode_set_accessible_label(button, option.label)
+        Gtk.connect(UnsafeMutableRawPointer(button), "clicked", onClick)
+        return (button, mark)
     }
 
     /// The minutes-long summarize as a card docked where the turn would be: the sweeping glyph
@@ -399,7 +446,7 @@ enum PendingCards {
                 if let markBits = marks["\(question):\(option.label)"],
                     let markRaw = UnsafeMutableRawPointer(bitPattern: markBits)
                 {
-                    gtk_widget_set_opacity(ptr(markRaw), on ? 1 : 0)
+                    gtk_check_button_set_active(ptr(markRaw), on ? 1 : 0)
                 }
             }
             refreshSubmit()

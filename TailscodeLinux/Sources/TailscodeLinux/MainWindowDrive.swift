@@ -62,7 +62,7 @@ extension MainWindow {
             }
         case "workflowdemo", "workflowmark", "resumedemo", "resumestate", "tablestream", "tabledemo",
             "codedemo", "furnituredemo", "landingchat", "cutoffdemo", "carrydemo", "pastedemo",
-            "chaptersdemo", "chapters", "chapterjump", "retrydemo", "undodemo", "restoredemo",
+            "chaptersdemo", "chapters", "chapterjump", "retrydemo", "questiondemo", "undodemo", "restoredemo",
             "designui", "designdemo", "compactdemo", "compact", "compactui", "orb":
             self.drivePaneDemo(verb, argument)
         case "mark":

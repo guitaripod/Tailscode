@@ -41,6 +41,8 @@ extension MainWindow {
             self.activePane.openChapters(at: argument.isEmpty ? nil : argument)
         case "chapterjump":
             self.activePane.scrollToChapter(argument)
+        case "questiondemo":
+            self.activePane.driverQuestionDemo(argument)
         case "retrydemo":
             self.activePane.driverRetryDemo(argument)
         case "undodemo":

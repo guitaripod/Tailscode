@@ -147,6 +147,55 @@ extension ChatPane {
         reassert(state)
     }
 
+    /// A turn stopped on a question, so the card can be driven and photographed headlessly. `several`
+    /// asks for more than one answer; anything else is the plain pick-one.
+    func driverQuestionDemo(_ mode: String) {
+        let now = Date()
+        let asked = ChatMessage(
+            id: "demo-question-prompt", role: .user, agentType: .claudeCode,
+            parts: [MessagePart(id: "t", kind: .text("Set up the pricing page A/B test."))],
+            createdAt: now.addingTimeInterval(-40))
+        let state = ConversationState(
+            messages: [asked], status: .running, hasLoadedTranscript: true)
+        let several = mode == "several"
+        let questions = [
+            QuestionRequest(
+                id: "demo-question", sessionID: "demo-question",
+                questions: [
+                    QuestionRequest.Item(
+                        question: several
+                            ? "Which surfaces should the experiment run on? Pick every one that applies."
+                            : "Which database should the notes live in?",
+                        header: several ? "Target surfaces" : "Storage",
+                        options: [
+                            QuestionRequest.Option(
+                                label: several ? "Web checkout" : "SQLite",
+                                description: several
+                                    ? "Highest traffic, fastest read on significance"
+                                    : "One file, nothing to run"),
+                            QuestionRequest.Option(
+                                label: several ? "In-app paywall" : "Postgres",
+                                description: several
+                                    ? "Native sheet; needs an app release to change copy"
+                                    : "A server to look after, and room to grow"),
+                            QuestionRequest.Option(
+                                label: several ? "Renewal reminder" : "Neither",
+                                description: ""),
+                        ], multiple: several, custom: true)
+                ])
+        ]
+        reassert(state)
+        Gtk.after(900) { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self else { return }
+                Gtk.removeChildren(of: self.pendingBox)
+                for question in questions {
+                    gtk_box_append(ptr(self.pendingBox), PendingCards.question(question, in: nil) { _ in })
+                }
+            }
+        }
+    }
+
     /// A turn waiting on its provider between attempts, so the card and its countdown can be
     /// driven and photographed headlessly without an account that is actually rate-limited.
     /// `mode == "remedy"` adds the provider's own remedy and its link; anything else is the bare
