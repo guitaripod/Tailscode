@@ -208,6 +208,14 @@ final class QuestionCell: UICollectionViewCell {
     private func style(
         _ button: UIButton, as option: QuestionRequest.Option, selected: Bool, multiple: Bool
     ) {
+        button.configuration = Self.tile(
+            option.label, detail: option.description, selected: selected, multiple: multiple)
+        button.accessibilityTraits = selected ? [.button, .selected] : .button
+    }
+
+    /// One answer as a tile: the mark that says how many it takes, the answer in words and what
+    /// it means under them; chosen, the accent edges it and washes behind it.
+    static func tile(_ label: String, detail: String, selected: Bool, multiple: Bool) -> UIButton.Configuration {
         var config = UIButton.Configuration.plain()
         config.background.backgroundColor =
             selected
@@ -217,12 +225,12 @@ final class QuestionCell: UICollectionViewCell {
         config.background.strokeColor = Theme.Color.accent
         config.background.strokeWidth = selected ? 1.5 : 0
         config.contentInsets = NSDirectionalEdgeInsets(top: 11, leading: 12, bottom: 11, trailing: 14)
-        var titleAttr = AttributedString(option.label)
+        var titleAttr = AttributedString(label)
         titleAttr.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: 16, weight: .semibold))
         titleAttr.foregroundColor = Theme.Color.label
         config.attributedTitle = titleAttr
-        if !option.description.isEmpty {
-            var subAttr = AttributedString(option.description)
+        if !detail.isEmpty {
+            var subAttr = AttributedString(detail)
             subAttr.font = Theme.Ramp.font(.panelDetail)
             subAttr.foregroundColor = Theme.Color.secondaryLabel
             config.attributedSubtitle = subAttr
@@ -238,12 +246,11 @@ final class QuestionCell: UICollectionViewCell {
         config.imagePadding = Theme.Spacing.m
         let tint = selected ? Theme.Color.accent : Theme.Color.tertiaryLabel
         config.imageColorTransformer = UIConfigurationColorTransformer { _ in tint }
-        button.configuration = config
-        button.accessibilityTraits = selected ? [.button, .selected] : .button
+        return config
     }
 
     /// The card's own mark: a tinted badge with a question in it, and the words that say who is asking.
-    private static func badgeRow(submitted: Bool) -> UIView {
+    static func badgeRow(submitted: Bool) -> UIView {
         let badge = UIImageView(
             image: UIImage(
                 systemName: submitted ? "checkmark" : "questionmark",
@@ -268,7 +275,7 @@ final class QuestionCell: UICollectionViewCell {
     }
 
     /// The question's topic as a small capsule, so it reads as a label and not as a heading.
-    private static func headerChip(_ text: String) -> UIView {
+    static func headerChip(_ text: String) -> UIView {
         let label = UILabel()
         label.attributedText = NSAttributedString(
             string: text.uppercased(),

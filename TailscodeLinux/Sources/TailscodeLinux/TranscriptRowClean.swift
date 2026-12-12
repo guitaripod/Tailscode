@@ -51,71 +51,118 @@ extension TranscriptRow {
         return row
     }
 
-    /// The questions a tidied reply asks. The newest settled reply's are answers to press, one
-    /// press sending a lone question's answer at once; an older reply's are read-only lines, so a
-    /// question is never lost to a shorter stop.
+    /// The questions a tidied reply asks. The newest settled reply's are a question card like the
+    /// one an agent's own question tool raises: its badge, each question's topic in a capsule and
+    /// its answers as tiles, one press sending a lone question's answer at once and a radio mark
+    /// on each tile when several questions wait for the Send under them. An older reply's are
+    /// read-only lines, so a question is never lost to a shorter stop.
     static func cleanAsking(_ asking: CleanAsking, context: TranscriptContext) -> UnsafeMutablePointer<GtkWidget> {
-        let card = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
-        Gtk.addClass(card, "clean-asking")
+        guard asking.active else { return Self.askedBefore(asking) }
+        let card = Gtk.groupBox(
+            GTK_ORIENTATION_VERTICAL, spacing: 14,
+            spoken: ActivityKind.needsAnswer.spoken + ". " + asking.decisions.map(\.question).joined(separator: " "))
+        Gtk.addClass(card, "card")
+        Gtk.addClass(card, "card-question")
+        Gtk.addClass(card, "clean-asking-card")
         let send = context.askAgain
         let deliver: @Sendable (String) -> Void = { text in
             send?(text)
             CleanPicks.clear(asking.key)
         }
+        gtk_box_append(ptr(card), PendingCards.badgeRow())
         let picks = asking.picks
         for (index, decision) in asking.decisions.enumerated() {
-            let question = Gtk.label(
-                CleanAsking.heading(decision), css: asking.active ? "clean-question" : "clean-question-past",
-                wrap: true, selectable: true)
-            gtk_widget_set_halign(question, GTK_ALIGN_START)
-            gtk_box_append(ptr(card), question)
-            guard asking.active, !decision.options.isEmpty else { continue }
-            let oneLine = decision.options.count <= 3 && decision.options.allSatisfy { $0.label.count <= 16 }
-            let options = Gtk.box(oneLine ? GTK_ORIENTATION_HORIZONTAL : GTK_ORIENTATION_VERTICAL, spacing: 6)
-            gtk_widget_set_halign(options, GTK_ALIGN_START)
-            for option in decision.options {
-                let chosen = picks[index] == option.answer
-                let answer = option.answer
-                let button = gtk_button_new()!
-                Gtk.addClass(button, "clean-option")
-                if !oneLine { Gtk.addClass(button, "clean-option-long") }
-                if chosen { Gtk.addClass(button, "clean-option-chosen") }
-                let words = Gtk.label(option.label, wrap: true, selectable: false)
-                gtk_label_set_xalign(op(words), 0)
-                gtk_label_set_max_width_chars(op(words), 64)
-                gtk_button_set_child(ptr(button), words)
-                Gtk.connect(UnsafeMutableRawPointer(button), "clicked") {
-                    Gtk.onMain {
-                        if asking.sendsOnPick {
-                            deliver(CleanDecisions.answer([index: answer], to: asking.decisions))
-                        } else {
-                            CleanPicks.pick(answer, question: index, in: asking.key)
-                        }
+            let section = Self.askedSection(decision, index: index, asking: asking, picks: picks, deliver: deliver)
+            gtk_box_append(ptr(card), section)
+        }
+        gtk_box_append(ptr(card), Self.askingActions(asking, deliver: deliver))
+        return card
+    }
+
+    /// One question: its topic, the question itself, and its answers as tiles, side by side when
+    /// they are a few short words each and stacked otherwise. A pick redraws the card, so a tile
+    /// takes no focus from a click: a focused widget torn down hands focus to the transcript's
+    /// first selectable line, which then reads as selected.
+    private static func askedSection(
+        _ decision: CleanDecision, index: Int, asking: CleanAsking, picks: [Int: String],
+        deliver: @escaping @Sendable (String) -> Void
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        let section = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
+        if let topic = decision.topic {
+            let capsule = Gtk.label(topic.uppercased(), css: "question-topic", selectable: false)
+            gtk_label_set_ellipsize(op(capsule), PANGO_ELLIPSIZE_NONE)
+            gtk_widget_set_halign(capsule, GTK_ALIGN_START)
+            gtk_box_append(ptr(section), capsule)
+        }
+        let asked = Gtk.label(decision.asked, css: "card-title", wrap: true, selectable: true)
+        gtk_widget_set_halign(asked, GTK_ALIGN_START)
+        gtk_label_set_xalign(op(asked), 0)
+        gtk_widget_set_margin_bottom(asked, 4)
+        gtk_box_append(ptr(section), asked)
+        guard !decision.options.isEmpty else { return section }
+        let short = decision.options.count <= 3 && decision.options.allSatisfy { $0.label.count <= 16 }
+        let tiles = Gtk.box(short ? GTK_ORIENTATION_HORIZONTAL : GTK_ORIENTATION_VERTICAL, spacing: 8)
+        if short { gtk_box_set_homogeneous(ptr(tiles), 1) }
+        for option in decision.options {
+            let answer = option.answer
+            let tile = PendingCards.optionTile(
+                option.label, detail: "", multiple: false, showsMark: !asking.sendsOnPick
+            ) {
+                Gtk.onMain {
+                    if asking.sendsOnPick {
+                        deliver(CleanDecisions.answer([index: answer], to: asking.decisions))
+                    } else {
+                        CleanPicks.pick(answer, question: index, in: asking.key)
                     }
                 }
-                tailscode_set_accessible_label(button, option.label)
-                Tip.set(button, CleanAsking.accessibilityHint)
-                gtk_box_append(ptr(options), button)
             }
-            gtk_box_append(ptr(card), options)
+            let chosen = picks[index] == answer
+            gtk_widget_set_focus_on_click(tile.button, 0)
+            if chosen { Gtk.addClass(tile.button, "answer-selected") }
+            if let mark = tile.mark { gtk_check_button_set_active(ptr(mark), chosen ? 1 : 0) }
+            if !asking.sendsOnPick { tailscode_set_accessible_pressed(tile.button, chosen ? 1 : 0) }
+            Tip.set(tile.button, CleanAsking.accessibilityHint)
+            gtk_box_append(ptr(tiles), tile.button)
         }
-        guard asking.active else { return card }
+        gtk_box_append(ptr(section), tiles)
+        return section
+    }
+
+    /// Send under several questions, lit once one has an answer, and Your call, which hands every
+    /// question back to the agent.
+    private static func askingActions(
+        _ asking: CleanAsking, deliver: @escaping @Sendable (String) -> Void
+    ) -> UnsafeMutablePointer<GtkWidget> {
         let actions = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
         if !asking.sendsOnPick {
-            let answer = asking.answer
-            let button = Gtk.button(asking.sendTitle, css: ["suggested-action"]) {
-                guard let answer else { return }
-                Gtk.onMain { deliver(answer) }
+            let button = Gtk.button(asking.sendTitle, css: ["btn-primary"]) {
+                Gtk.onMain {
+                    guard let answer = asking.answer else { return }
+                    deliver(answer)
+                }
             }
-            gtk_widget_set_sensitive(button, answer == nil ? 0 : 1)
+            gtk_widget_set_valign(button, GTK_ALIGN_CENTER)
+            gtk_widget_set_sensitive(button, asking.picks.isEmpty ? 0 : 1)
             gtk_box_append(ptr(actions), button)
         }
-        let yourCall = Gtk.button(CleanDecisions.yourCall, css: ["clean-option"]) {
+        let yourCall = Gtk.button(CleanDecisions.yourCall, css: ["btn-quiet"]) {
             Gtk.onMain { deliver(CleanDecisions.yourCallAnswer) }
         }
         gtk_widget_set_valign(yourCall, GTK_ALIGN_CENTER)
         gtk_box_append(ptr(actions), yourCall)
-        gtk_box_append(ptr(card), actions)
-        return card
+        return actions
+    }
+
+    /// An older reply's questions, as the lines they were: the conversation has moved past them.
+    private static func askedBefore(_ asking: CleanAsking) -> UnsafeMutablePointer<GtkWidget> {
+        let lines = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
+        Gtk.addClass(lines, "clean-asking")
+        for decision in asking.decisions {
+            let line = Gtk.label(
+                CleanAsking.heading(decision), css: "clean-question-past", wrap: true, selectable: true)
+            gtk_widget_set_halign(line, GTK_ALIGN_START)
+            gtk_box_append(ptr(lines), line)
+        }
+        return lines
     }
 }

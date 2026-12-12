@@ -212,7 +212,7 @@ extension ChatPane {
                 MessagePart(
                     id: "a",
                     kind: .text(
-                        "Steam schedules updates in the download window set under Downloads, which is 01:00 to 07:00 here, so every game with auto-update on wakes the disk at night.\n\nWant me to check which of your Steam games have auto-update disabled?\n\nShould the window move to the afternoon while the desktop is idle, or stay at night with bandwidth capped at 20 MB/s so the TV stream stays smooth?"
+                        "Steam schedules updates in the download window set under Downloads, which is 01:00 to 07:00 here, so every game with auto-update on wakes the disk at night.\n\nWant me to check which of your Steam games have auto-update disabled?\n\nShould the window move to the afternoon while the desktop is idle, or stay at night with bandwidth capped at 20 MB/s so the TV stream stays smooth?\n\nDisk: Did anything else change lately, like a new drive, a router or a Steam beta, or nothing at all?"
                     ))
             ],
             createdAt: now)

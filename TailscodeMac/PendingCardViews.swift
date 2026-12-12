@@ -184,7 +184,7 @@ enum PendingCards {
     }
 
     /// The card's own mark: a tinted badge with a question in it and the words that say who is asking.
-    private static func questionBadge() -> NSView {
+    static func questionBadge() -> NSView {
         let symbol = NSImageView(
             image: NSImage(systemSymbolName: "questionmark", accessibilityDescription: nil)?
                 .withSymbolConfiguration(.init(pointSize: 12, weight: .bold)) ?? NSImage())
@@ -242,7 +242,7 @@ enum PendingCards {
         return card
     }
 
-    private static func cardColumn() -> CardView {
+    static func cardColumn() -> CardView {
         let card = CardView()
         card.orientation = .vertical
         card.alignment = .leading
@@ -257,7 +257,7 @@ enum PendingCards {
     /// The card's ground and its rule, in a view that resolves both again when the desk changes
     /// colour — a card docked at the end of a transcript nobody has touched since sunset would
     /// otherwise keep the face it was built under.
-    private static func grounded(_ card: CardView) -> NSView {
+    static func grounded(_ card: CardView) -> NSView {
         GroundView(
             around: card, cornerRadius: MacTheme.Radius.card,
             fill: MacTheme.Color.subagentBackground, edge: MacTheme.Color.separator)

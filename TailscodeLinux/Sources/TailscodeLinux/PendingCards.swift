@@ -129,7 +129,9 @@ enum PendingCards {
 
             let single = !item.multiple && request.questions.count == 1
             for option in item.options {
-                let tile = optionTile(option, multiple: item.multiple, showsMark: !single) {
+                let tile = optionTile(
+                    option.label, detail: option.description, multiple: item.multiple, showsMark: !single
+                ) {
                     if single {
                         collector.submitSingle(option.label)
                     } else {
@@ -193,7 +195,7 @@ enum PendingCards {
     }
 
     /// The card's own mark: a tinted badge with a question in it and the words that say who is asking.
-    private static func badgeRow() -> UnsafeMutablePointer<GtkWidget> {
+    static func badgeRow() -> UnsafeMutablePointer<GtkWidget> {
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
         let badge = Gtk.label("?", css: "question-badge", selectable: false)
         gtk_label_set_xalign(op(badge), 0.5)
@@ -210,8 +212,8 @@ enum PendingCards {
     /// One answer as a tile: a tick or a dot that says how many it takes, the answer in words and
     /// what it means under them. The tick is the tile's own state made visible; the tile alone is
     /// what takes the click.
-    private static func optionTile(
-        _ option: QuestionRequest.Option, multiple: Bool, showsMark: Bool,
+    static func optionTile(
+        _ label: String, detail: String, multiple: Bool, showsMark: Bool,
         onClick: @escaping @Sendable () -> Void
     ) -> (button: UnsafeMutablePointer<GtkWidget>, mark: UnsafeMutablePointer<GtkWidget>?) {
         let button = gtk_button_new()!
@@ -230,18 +232,19 @@ enum PendingCards {
         }
         let words = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
         gtk_widget_set_hexpand(words, 1)
-        let title = Gtk.label(option.label, css: "answer-title", wrap: true, selectable: false)
+        gtk_widget_set_valign(words, GTK_ALIGN_CENTER)
+        let title = Gtk.label(label, css: "answer-title", wrap: true, selectable: false)
         gtk_widget_set_halign(title, GTK_ALIGN_START)
         gtk_box_append(ptr(words), title)
-        if !option.description.isEmpty {
-            let detail = Gtk.label(option.description, css: "answer-detail", wrap: true, selectable: false)
-            gtk_widget_set_halign(detail, GTK_ALIGN_START)
-            gtk_box_append(ptr(words), detail)
-            tailscode_set_accessible_description(button, option.description)
+        if !detail.isEmpty {
+            let meaning = Gtk.label(detail, css: "answer-detail", wrap: true, selectable: false)
+            gtk_widget_set_halign(meaning, GTK_ALIGN_START)
+            gtk_box_append(ptr(words), meaning)
+            tailscode_set_accessible_description(button, detail)
         }
         gtk_box_append(ptr(row), words)
         gtk_button_set_child(ptr(button), row)
-        tailscode_set_accessible_label(button, option.label)
+        tailscode_set_accessible_label(button, label)
         Gtk.connect(UnsafeMutableRawPointer(button), "clicked", onClick)
         return (button, mark)
     }
