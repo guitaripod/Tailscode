@@ -22,6 +22,7 @@ REPO_ROOT=$PWD
 BIN_DIR="${XDG_BIN_HOME:-$HOME/.local/bin}"
 APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 INSTALL_SOURCE="${XDG_DATA_HOME:-$HOME/.local/share}/tailscode-source"
+LEGACY_SOURCE="${XDG_DATA_HOME:-$HOME/.local/share}/tailscode/source"
 
 # Swift lives in the login profile's PATH (swiftly, or its shim beside the installed binary), so an
 # install started over a plain `ssh host cmd` or from the app's own updater found no compiler at all.
@@ -62,6 +63,19 @@ install_from_origin() {
     exec "$INSTALL_SOURCE/scripts/install-linuxapp.sh" "${pass[@]}"
 }
 
+# The install's checkout used to live inside the app's data, where the headless harness copies it
+# into a tmpfs. A checkout older than the move still clones there and hands over to that clone's
+# copy of this script, which lands here: it goes on as --origin into the checkout that belongs
+# beside the data, and that checkout's run deletes the old one.
+retire_legacy_source() {
+    [ "$REPO_ROOT" = "$LEGACY_SOURCE" ] && ORIGIN=yes
+    if [ "$REPO_ROOT" = "$INSTALL_SOURCE" ] && [ -d "$LEGACY_SOURCE" ]; then
+        rm -rf "$LEGACY_SOURCE" "$LEGACY_SOURCE.lock"
+    fi
+    return 0
+}
+
+retire_legacy_source
 [ "$ORIGIN" = yes ] && install_from_origin
 find_swift
 
@@ -237,6 +251,10 @@ fi
 if ! grep -q libpulse-simple <<<"$LINKED"; then
     echo "built WITHOUT libpulse: the voice call has no audio (pacman -S libpulse, then rerun)" >&2
 fi
+
+# The install lock is let go before the app comes back: a relaunched app inherits every open
+# descriptor, and one holding the lock made the next --origin install wait on it until the app quit.
+exec 9>&-
 
 # A restart has to look like a launch. The desktop's own portal only grants a key from the whole
 # session to an app it can name, and it names one by the systemd scope its .desktop entry started
