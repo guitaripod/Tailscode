@@ -21,7 +21,7 @@ cd "$(dirname "$0")/.."
 REPO_ROOT=$PWD
 BIN_DIR="${XDG_BIN_HOME:-$HOME/.local/bin}"
 APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-INSTALL_SOURCE="${XDG_DATA_HOME:-$HOME/.local/share}/tailscode/source"
+INSTALL_SOURCE="${XDG_DATA_HOME:-$HOME/.local/share}/tailscode-source"
 
 # Swift lives in the login profile's PATH (swiftly, or its shim beside the installed binary), so an
 # install started over a plain `ssh host cmd` or from the app's own updater found no compiler at all.
@@ -35,7 +35,9 @@ find_swift() {
 # every dependency compiled. A build from a tree that only moved forward is the modules that changed,
 # because SwiftPM keys its work on each file's mtime and a checkout rewrites only the files that
 # differ. So --origin keeps one checkout that belongs to the install itself, a plain clone rather
-# than a worktree so no sweep of side trees finds it, fast-forwards it to origin/master, and hands
+# than a worktree so no sweep of side trees finds it, beside the app's data rather than inside it
+# (the headless harness copies that whole directory into a tmpfs, and a source tree with its build
+# filled it), fast-forwards it to origin/master, and hands
 # over to that tree's own copy of this script, which then builds it like any other checkout. It is
 # also the checkout the stamp names, so the app's own updater pulls and rebuilds the same warm tree.
 # The remote is the whole truth for this tree: a tag the seeding checkout moved locally is replaced

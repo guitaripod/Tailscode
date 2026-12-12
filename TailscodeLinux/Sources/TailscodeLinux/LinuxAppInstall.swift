@@ -255,14 +255,14 @@ enum LinuxAppInstall {
         return "\(quoted(checkout.path + "/scripts/install-linuxapp.sh")) --origin"
     }
 
-    /// Whether a checkout is the one `scripts/install-linuxapp.sh --origin` keeps under the data
-    /// home: a tree nobody edits, which the script fast-forwards and builds in place.
+    /// Whether a checkout is the one `scripts/install-linuxapp.sh --origin` keeps beside the app's
+    /// data: a tree nobody edits, which the script fast-forwards and builds in place.
     private static func isOwnedSource(_ path: String) -> Bool {
         let dataHome =
             ProcessInfo.processInfo.environment["XDG_DATA_HOME"].flatMap { $0.isEmpty ? nil : $0 }
             ?? FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(".local/share").path
-        let owned = URL(fileURLWithPath: dataHome + "/tailscode/source").standardizedFileURL
+        let owned = URL(fileURLWithPath: dataHome + "/tailscode-source").standardizedFileURL
         return URL(fileURLWithPath: path).standardizedFileURL.path == owned.path
     }
 
