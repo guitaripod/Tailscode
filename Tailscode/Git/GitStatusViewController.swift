@@ -78,8 +78,19 @@ final class GitStatusViewController: UIViewController {
         case change(GitRow)
         case run(GitStrata.Run)
         case commit(GitCommitRow)
+        case patch(PatchLine)
+        case patchFoot(GitRow)
         case note(String)
     }
+
+    /// One line of a change opened in place, tied to its file so two files that share a blank
+    /// context line never share an identity.
+    private struct PatchLine: Hashable {
+        let owner: GitRow
+        let line: GitDiffLine
+    }
+
+    private static let inlineLineLimit = 200
 
     private let backend: any GitObservingBackend
     private let directory: String?
@@ -95,6 +106,8 @@ final class GitStatusViewController: UIViewController {
     private let refresher = UIRefreshControl()
     private var makersTask: Task<Void, Never>?
     private var isStaged = false
+    private var patches: [GitRow: [GitDiffLine]] = [:]
+    private var loadingPatches: Set<GitRow> = []
 
     init(
         backend: any GitObservingBackend, directory: String?, sessionID: String?,
@@ -133,6 +146,14 @@ final class GitStatusViewController: UIViewController {
         var configuration = UICollectionLayoutListConfiguration.themed(.insetGrouped)
         configuration.headerMode = .supplementary
         configuration.backgroundColor = .clear
+        configuration.itemSeparatorHandler = { [weak self] indexPath, separators in
+            var separators = separators
+            if case .patch? = self?.dataSource.itemIdentifier(for: indexPath) {
+                separators.topSeparatorVisibility = .hidden
+                separators.bottomSeparatorVisibility = .hidden
+            }
+            return separators
+        }
         collectionView = UICollectionView(
             frame: .zero,
             collectionViewLayout: UICollectionViewCompositionalLayout.list(using: configuration))
@@ -214,6 +235,17 @@ final class GitStatusViewController: UIViewController {
             cell.backgroundConfiguration = Self.rowBackground()
             cell.accessibilityLabel = row.spoken
             var accessories: [UICellAccessory] = []
+            let open = self?.patches[row] != nil
+            accessories.append(
+                .customView(
+                    configuration: .init(
+                        customView: UIImageView(
+                            image: UIImage(
+                                systemName: open ? "chevron.down" : "chevron.right",
+                                withConfiguration: UIImage.SymbolConfiguration(
+                                    textStyle: .caption2, scale: .small)
+                            )?.withTintColor(Theme.Color.tertiaryLabel, renderingMode: .alwaysOriginal)),
+                        placement: .trailing(displayed: .always), reservedLayoutWidth: .actual)))
             if let counts = Self.counts(row) {
                 let label = UILabel()
                 label.attributedText = counts
@@ -292,6 +324,23 @@ final class GitStatusViewController: UIViewController {
             cell.accessories = []
             cell.accessibilityLabel = GitStrata.line(row) + ", " + row.age
         }
+        let patch = UICollectionView.CellRegistration<GitDiffLineCell, PatchLine> {
+            cell, _, item in
+            cell.apply(item.line)
+            cell.backgroundColor = Theme.Color.codeBackground
+        }
+        let foot = UICollectionView.CellRegistration<UICollectionViewListCell, GitRow> {
+            cell, _, _ in
+            var content = cell.defaultContentConfiguration()
+            content.text = String(localized: "Open the full diff")
+            content.textProperties.font = Theme.Ramp.font(.panelDetail)
+            content.textProperties.color = Theme.Color.secondaryLabel
+            cell.contentConfiguration = content
+            var background = UIBackgroundConfiguration.listGroupedCell()
+            background.backgroundColor = Theme.Color.codeBackground
+            cell.backgroundConfiguration = background
+            cell.accessories = [Self.opensAccessory()]
+        }
         let note = UICollectionView.CellRegistration<UICollectionViewListCell, String> {
             cell, _, text in
             var content = cell.defaultContentConfiguration()
@@ -319,6 +368,10 @@ final class GitStatusViewController: UIViewController {
                 return view.dequeueConfiguredReusableCell(using: run, for: indexPath, item: row)
             case .commit(let row):
                 return view.dequeueConfiguredReusableCell(using: commit, for: indexPath, item: row)
+            case .patch(let line):
+                return view.dequeueConfiguredReusableCell(using: patch, for: indexPath, item: line)
+            case .patchFoot(let row):
+                return view.dequeueConfiguredReusableCell(using: foot, for: indexPath, item: row)
             case .note(let text):
                 return view.dequeueConfiguredReusableCell(using: note, for: indexPath, item: text)
             }
@@ -500,6 +553,86 @@ final class GitStatusViewController: UIViewController {
             }
             dataSource.apply(layer, to: .layer(stratum), animatingDifferences: animate)
         }
+        restorePatches()
+    }
+
+    private func sectionsHoldingChanges() -> [Section] {
+        dataSource.snapshot().sectionIdentifiers.filter {
+            switch $0 {
+            case .now, .files: return true
+            default: return false
+            }
+        }
+    }
+
+    /// Opens again, after a redraw, every change that was open: a refresh never closes what a
+    /// reader was in the middle of.
+    private func restorePatches() {
+        guard !patches.isEmpty else { return }
+        var kept: [GitRow: [GitDiffLine]] = [:]
+        for section in sectionsHoldingChanges() {
+            var held = dataSource.snapshot(for: section)
+            var touched = false
+            for (row, lines) in patches where held.contains(.change(row)) {
+                Self.open(row, lines, in: &held)
+                kept[row] = lines
+                touched = true
+            }
+            if touched { dataSource.apply(held, to: section, animatingDifferences: false) }
+        }
+        patches = kept
+    }
+
+    private static func open(
+        _ row: GitRow, _ lines: [GitDiffLine],
+        in held: inout NSDiffableDataSourceSectionSnapshot<Item>
+    ) {
+        let parent = Item.change(row)
+        held.delete(held.snapshot(of: parent, includingParent: false).items)
+        let items = lines.map { Item.patch(PatchLine(owner: row, line: $0)) } + [.patchFoot(row)]
+        held.append(items, to: parent)
+        held.expand([parent])
+    }
+
+    private func toggle(_ row: GitRow, at indexPath: IndexPath) {
+        guard let section = dataSource.sectionIdentifier(for: indexPath.section) else { return }
+        Theme.Haptics.tap()
+        if patches[row] != nil {
+            patches[row] = nil
+            var held = dataSource.snapshot(for: section)
+            held.delete(held.snapshot(of: .change(row), includingParent: false).items)
+            dataSource.apply(held, to: section, animatingDifferences: true)
+            reconfigure(row)
+            return
+        }
+        guard loadingPatches.insert(row).inserted else { return }
+        Task { [weak self] in
+            guard let self else { return }
+            let patch = (try? await self.patchText(row)) ?? nil
+            self.loadingPatches.remove(row)
+            let lines = GitPatchReader.lines(patch ?? "", limit: Self.inlineLineLimit).filter {
+                $0.kind != .meta
+            }
+            self.patches[row] = lines
+            var held = self.dataSource.snapshot(for: section)
+            guard held.contains(.change(row)) else { return }
+            Self.open(row, lines, in: &held)
+            await self.dataSource.apply(held, to: section, animatingDifferences: true)
+            self.reconfigure(row)
+        }
+    }
+
+    private func reconfigure(_ row: GitRow) {
+        var snapshot = dataSource.snapshot()
+        guard snapshot.itemIdentifiers.contains(.change(row)) else { return }
+        snapshot.reconfigureItems([.change(row)])
+        dataSource.apply(snapshot, animatingDifferences: false)
+    }
+
+    private func patchText(_ row: GitRow) async throws -> String? {
+        if isStaged { return GitStrataDemo.patch }
+        return try await backend.gitPatch(
+            directory: directory, sessionID: sessionID, path: row.path, staged: row.staged)?.patch
     }
 
     private func notes(_ state: GitState) -> [String] {
@@ -586,7 +719,7 @@ extension GitStatusViewController {
 extension GitStatusViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
         switch dataSource.itemIdentifier(for: indexPath) {
-        case .fact, .note, .none: return false
+        case .fact, .note, .patch, .none: return false
         case .whose(let group): return group.opens != nil
         default: return true
         }
@@ -595,7 +728,8 @@ extension GitStatusViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: true)
         switch dataSource.itemIdentifier(for: indexPath) {
-        case .change(let row): openDiff(row)
+        case .change(let row): toggle(row, at: indexPath)
+        case .patchFoot(let row): openDiff(row)
         case .commit(let row): openCommit(row)
         case .whose(let group): if let maker = group.opens { openChat(maker) }
         case .run(let run):
