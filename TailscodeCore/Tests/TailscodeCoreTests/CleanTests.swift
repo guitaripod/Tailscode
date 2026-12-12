@@ -91,6 +91,18 @@ private let reply = """
         #expect(CleanDecisions.decision("To be safe, should I rebuild or reuse the cache?", topic: nil)?.options.map(\.answer) == ["rebuild", "reuse the cache"])
     }
 
+    @Test("what a dash sets before the question is not an answer, and the next thing is one subject")
+    func aLeadInBeforeADashGoes() {
+        let build = CleanDecisions.decision(
+            "Both fixes need a new build before they reach the tablet — shall I cut a beta build now, or does the next release carry them?",
+            topic: nil)
+        #expect(build?.options.map(\.label) == ["Cut a beta build now", "The next release carries them"])
+        let lead = CleanDecisions.decision("The cache is stale; should I clear it or rebuild?", topic: nil)
+        #expect(lead?.options.map(\.answer) == ["clear it", "rebuild"])
+        let tangled = CleanDecisions.decision("Since both builds are stale and shall I cut one now or wait?", topic: nil)
+        #expect(tangled?.options.allSatisfy { !$0.label.lowercased().contains("shall i") } == true)
+    }
+
     @Test("an or that offers nothing to pick leaves Yes and No, or words")
     func anOrThatOffersNothingIsNoChoice() {
         #expect(CleanDecisions.decision("Should I push it or not?", topic: nil)?.isYesNo == true)

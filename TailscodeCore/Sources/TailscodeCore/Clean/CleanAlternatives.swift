@@ -21,7 +21,16 @@ enum CleanAlternatives {
             return [first] + later.map { CleanClause($0)?.statement ?? $0 }
         }
         items[0] = Self.stemless(items[0], beside: later)
-        return items.filter { !$0.isEmpty }
+        let answers = items.filter { !$0.isEmpty }
+        return answers.contains(where: Self.stillAsks) ? [] : answers
+    }
+
+    /// An answer that still holds the asking words ("…phone, shall I cut a build"): the question
+    /// was not read apart, so it is answered in words rather than with its own words on a button.
+    private static func stillAsks(_ answer: String) -> Bool {
+        let lower = " " + answer.lowercased() + " "
+        return askingOpeners.contains { lower.contains(" \($0) ") && !lower.hasPrefix(" \($0) ") }
+            || lower.contains("?")
     }
 
     /// Words after a last " or " that round a sentence off rather than offer something ("or not").
@@ -53,7 +62,8 @@ enum CleanAlternatives {
     /// The first piece carries the question's stem. A list it introduces with a colon, "like" or
     /// "such as" opens into its items and the stem goes; so does a "which" or "what" stem before a
     /// comma list. Words before the comma the question starts at are a preamble and go too.
-    static func listed(_ piece: String) -> [String] {
+    static func listed(_ whole: String) -> [String] {
+        let piece = Self.withoutLeadIn(whole)
         if let list = Self.afterMarker(piece) { return Self.split(list, on: ",").map(Self.tidy).filter { !$0.isEmpty } }
         var parts = Self.split(piece, on: ",").map(Self.tidy).filter { !$0.isEmpty }
         guard parts.count >= 2 else { return [piece] }
@@ -65,6 +75,18 @@ enum CleanAlternatives {
         let items = parts.dropFirst()
         guard items.allSatisfy({ CleanText.words($0) <= 6 && !Self.continues($0) }) else { return [piece] }
         return parts
+    }
+
+    /// What a dash or a semicolon sets before the question goes ("Both need a build — shall I cut
+    /// one now"): the question starts at the last break after which the words ask.
+    private static func withoutLeadIn(_ piece: String) -> String {
+        var parts = [piece]
+        for mark in [" — ", " – ", " -- ", " - ", "; "] {
+            parts = parts.flatMap { Self.split($0, on: mark) }
+        }
+        parts = parts.map(Self.tidy).filter { !$0.isEmpty }
+        guard parts.count >= 2, let start = parts.lastIndex(where: Self.asks), start > 0 else { return piece }
+        return Self.withoutConjunction(parts[start...].joined(separator: " — "))
     }
 
     /// The first alternative without the words that only ask, so it reads like the others: an
@@ -214,6 +236,12 @@ struct CleanClause {
         "everything", "nothing", "anyone", "someone",
     ]
     private static let owners: Set<String> = ["the", "your", "my", "our", "their"]
+    /// Words that sit between "the" and the thing it names ("the next release"), so the subject
+    /// runs one word further.
+    private static let describers: Set<String> = [
+        "next", "new", "old", "current", "last", "first", "second", "same", "other", "whole", "main", "latest",
+        "previous", "final", "existing", "full", "public", "internal", "local", "remote", "live", "nightly",
+    ]
 
     let aux: String
     let subject: String
@@ -227,7 +255,7 @@ struct CleanClause {
         if Self.pronouns.contains(lead) {
             subjectLength = 1
         } else if Self.owners.contains(lead), words.count >= 4 {
-            subjectLength = 2
+            subjectLength = Self.describers.contains(words[2].lowercased()) && words.count >= 5 ? 3 : 2
         } else {
             return nil
         }
