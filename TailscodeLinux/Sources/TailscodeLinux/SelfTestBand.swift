@@ -79,22 +79,34 @@ extension SelfTest {
         ]
         for _ in 0..<3 { _ = show(crowd) }
         pump(0.5)
-        for (id, bits) in state.widgetBits where id == "agents" {
-            guard let raw = UnsafeMutableRawPointer(bitPattern: bits) else { continue }
-            let widget: UnsafeMutablePointer<GtkWidget> = ptr(raw)
-            var found: UnsafeMutablePointer<GtkWidget>?
-            var queue = [widget]
-            while let current = queue.popLast() {
-                if tailscode_is_label(current) != 0 { found = current; break }
-                var child = gtk_widget_get_first_child(current)
-                while let next = child {
-                    queue.append(next)
-                    child = gtk_widget_get_next_sibling(next)
+        func cutSegments() -> [String] {
+            var cut: [String] = []
+            for (id, bits) in state.widgetBits {
+                guard let raw = UnsafeMutableRawPointer(bitPattern: bits) else { continue }
+                var found: UnsafeMutablePointer<GtkWidget>?
+                var queue: [UnsafeMutablePointer<GtkWidget>] = [ptr(raw)]
+                while let current = queue.popLast() {
+                    if tailscode_is_label(current) != 0 { found = current; break }
+                    var child = gtk_widget_get_first_child(current)
+                    while let next = child {
+                        queue.append(next)
+                        child = gtk_widget_get_next_sibling(next)
+                    }
                 }
+                guard let found, gtk_widget_get_visible(found) != 0,
+                    let layout = gtk_label_get_layout(op(found))
+                else { continue }
+                if pango_layout_is_ellipsized(layout) != 0 { cut.append(id) }
             }
-            let layout = found.flatMap { gtk_label_get_layout(op($0)) }
-            let cut = layout.map { pango_layout_is_ellipsized($0) != 0 } ?? true
-            try expect(!cut, "the agents count is never cut to an ellipsis on a wide band")
+            return cut.sorted()
+        }
+        try expect(cutSegments().isEmpty, "the agents count is never cut: \(cutSegments())")
+        for moment in moments {
+            var withAgents = moment
+            withAgents.agents = crowd.agents
+            for _ in 0..<2 { _ = show(withAgents) }
+            pump(0.3)
+            try expect(cutSegments().isEmpty, "no fact is cut to an ellipsis at \(moment.elapsed ?? 0)s: \(cutSegments())")
         }
 
         let label = Gtk.label("", css: "seg", selectable: false)

@@ -433,6 +433,7 @@ enum StatusBand {
             clamp(button)
             widget = button
         }
+        if let label = labelInside(widget) { gtk_label_set_ellipsize(op(label), PANGO_ELLIPSIZE_NONE) }
         if wearsGlyphSlot(segment) { write(segment.text, to: widget, segment: segment, state: state) }
         animate(widget, segment: segment, state: state)
         return widget
