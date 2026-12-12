@@ -406,8 +406,10 @@ final class MiniRingView: UIView {
         let style = UsageBarStyle(fill: level, tone: .quiet)
         let head = UIColor(spectrum.color(at: level))
         track.strokeColor = head.withAlphaComponent(style.trackTint + 0.08).cgColor
-        walk.colors = spectrum.stops.map { UIColor($0.rgb).cgColor }
-        walk.locations = spectrum.stops.map { NSNumber(value: $0.position) }
+        let stops =
+            level >= QuotaSurface.exhaustedFloor ? spectrum.loop() : spectrum.stops
+        walk.colors = stops.map { UIColor($0.rgb).cgColor }
+        walk.locations = stops.map { NSNumber(value: $0.position) }
         halo.strokeColor = head.cgColor
         halo.shadowColor = head.cgColor
         halo.shadowOpacity = Float(style.glow(isDark: spectrum.isDark) * 0.9)

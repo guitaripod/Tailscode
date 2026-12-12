@@ -110,6 +110,20 @@ struct UsageSpectrumTests {
         #expect(spectrum.stops(from: 0.5, to: 0.5).count == 2)
     }
 
+    @Test("A closed loop has no seam: it ends on its first colour and every step is small")
+    func loopHasNoSeam() {
+        for ground in ["#1c1c1e", "#ffffff"] {
+            let loop = UsageSpectrum(canvas: ground).loop()
+            #expect(loop.first!.position == 0)
+            #expect(loop.last!.position == 1)
+            #expect(loop.first!.rgb == loop.last!.rgb)
+            #expect(zip(loop, loop.dropFirst()).allSatisfy { $0.position < $1.position })
+            let labs = loop.map { Lab($0.rgb) }
+            let widest = zip(labs, labs.dropFirst()).map { $0.distance(to: $1) }.max()!
+            #expect(widest <= 0.06, "widest step \(widest) on \(ground)")
+        }
+    }
+
     @Test("Pressure floors land on yellow and on red")
     func floorsMatchWords() {
         let spectrum = UsageSpectrum(canvas: "#1c1c1e")

@@ -119,8 +119,10 @@ final class RingGaugeView: UIView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         trackLayer.strokeColor = head.withAlphaComponent(style.trackTint + 0.06).cgColor
-        walkLayer.colors = spectrum.stops.map { UIColor($0.rgb).cgColor }
-        walkLayer.locations = spectrum.stops.map { NSNumber(value: $0.position) }
+        let stops =
+            fraction >= QuotaSurface.exhaustedFloor ? spectrum.loop() : spectrum.stops
+        walkLayer.colors = stops.map { UIColor($0.rgb).cgColor }
+        walkLayer.locations = stops.map { NSNumber(value: $0.position) }
         haloLayer.strokeColor = head.cgColor
         haloLayer.shadowColor = head.cgColor
         haloLayer.shadowOpacity = Float(style.glow(isDark: spectrum.isDark) * 0.8)

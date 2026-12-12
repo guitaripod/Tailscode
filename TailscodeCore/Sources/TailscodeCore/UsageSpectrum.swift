@@ -89,6 +89,29 @@ public struct UsageSpectrum: Sendable, Equatable {
         return Contrast.hex(red: rgb.red, green: rgb.green, blue: rgb.blue)
     }
 
+    /// The walk closed into a loop, for a ring with no head: a spent window's full circle. The
+    /// walk is laid over the first `close` of the turn and the rest blends from magenta back to
+    /// violet in OKLab, so twelve o'clock is a gradient like every other angle instead of the hard
+    /// seam where the walk's two ends meet.
+    public func loop(closingFrom close: Double = 0.9, steps: Int = 10) -> [Stop] {
+        let close = min(max(close, 0.5), 0.99)
+        let walked = stops.map { Stop(position: $0.position * close, hex: $0.hex, rgb: $0.rgb) }
+        guard let first = stops.first, let last = stops.last, steps > 0 else { return walked }
+        let closing = (1...steps).map { step -> Stop in
+            let amount = Double(step) / Double(steps)
+            let position = close + (1 - close) * amount
+            guard step < steps else { return Stop(position: 1, hex: first.hex, rgb: first.rgb) }
+            let mixed = Contrast.blendChannels(
+                (last.rgb.red, last.rgb.green, last.rgb.blue),
+                (first.rgb.red, first.rgb.green, first.rgb.blue), amount)
+            let rgb = PresenceRGB(red: mixed.red, green: mixed.green, blue: mixed.blue)
+            return Stop(
+                position: position,
+                hex: Contrast.hex(red: rgb.red, green: rgb.green, blue: rgb.blue), rgb: rgb)
+        }
+        return walked + closing
+    }
+
     /// The walk from `start` to `end` of the bar, as stops re-measured against that span alone:
     /// what a gradient drawn across just the fill, or just the tail, should be given. The span's
     /// own ends are always stops, so the gradient begins and lands on the exact colours.
