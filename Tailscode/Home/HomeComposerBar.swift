@@ -625,6 +625,16 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
 
     func triggerSend() { sendTapped() }
 
+    /// ⌘Return sends however Return itself is set, because a hardware keyboard's send must not
+    /// depend on the software keyboard's preference.
+    override var keyCommands: [UIKeyCommand]? {
+        [
+            UIKeyCommand(
+                title: String(localized: "Send"), action: #selector(sendTapped), input: "\r",
+                modifierFlags: .command, propertyList: nil)
+        ]
+    }
+
     /// Fades in a small sparkle on the send button when refined prompts are waiting, so the
     /// hold-to-enhance gesture is discoverable.
     func setEnhanceHint(_ visible: Bool) {

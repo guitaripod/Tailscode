@@ -204,6 +204,7 @@ final class ModelDialPill: UIView {
         effortZone.addGestureRecognizer(
             UITapGestureRecognizer(target: self, action: #selector(effortTapped)))
         effortZone.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(slid(_:))))
+        effortZone.answersPointer(cornerRadius: CGFloat(metrics.height) / 2)
         effortZone.allowsSlide = { [weak self] pan in
             guard let self else { return false }
             let velocity = pan.velocity(in: self)

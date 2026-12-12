@@ -173,6 +173,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
                     title: String(localized: "Saved Chats"), action: #selector(menuSaved),
                     input: "s", modifierFlags: [.command, .alternate]),
                 UIKeyCommand(
+                    title: String(localized: "Agents"), action: #selector(menuAgents),
+                    input: "a", modifierFlags: [.command, .alternate]),
+                UIKeyCommand(
                     title: String(localized: "Usage"), action: #selector(menuUsage),
                     input: "u", modifierFlags: [.command, .alternate]),
             ])
@@ -187,14 +190,39 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
                         input: ",", modifierFlags: .command)
                 ]),
             afterMenu: .about)
+        insertShortcutsHelp(into: builder)
+    }
+
+    /// The cheatsheet every key in the app is derived from belongs in Help, which is where a
+    /// person with a keyboard in front of them looks for what the keys do.
+    private func insertShortcutsHelp(into builder: any UIMenuBuilder) {
+        let command = UIKeyCommand(
+            title: String(localized: "Keyboard Shortcuts"), action: #selector(menuShortcuts),
+            input: "/", modifierFlags: .command)
+        guard builder.menu(for: .help) != nil else {
+            builder.insertSibling(
+                UIMenu(title: String(localized: "Help"), children: [command]), afterMenu: .view)
+            return
+        }
+        builder.insertChild(
+            UIMenu(options: .displayInline, children: [command]), atEndOfMenu: .help)
     }
 
     @objc private func menuNewChat() { PendingRoute.deliver(URL(string: "tailscode://compose")!) }
     @objc private func menuQuickAsk() { PendingRoute.deliver(URL(string: "tailscode://ask")!) }
     @objc private func menuSaved() { PendingRoute.deliver(URL(string: "tailscode://saved")!) }
+    @objc private func menuAgents() { PendingRoute.deliver(URL(string: "tailscode://agents")!) }
     @objc private func menuUsage() { PendingRoute.deliver(URL(string: "tailscode://usage")!) }
     @objc private func menuSettings() {
         PendingRoute.deliver(URL(string: "tailscode://settings")!)
+    }
+
+    @objc private func menuShortcuts() {
+        let root = UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }
+            .first
+        guard let root else { return }
+        ShortcutCheatsheetViewController.present(from: root.frontmostPresented)
     }
 
     func application(

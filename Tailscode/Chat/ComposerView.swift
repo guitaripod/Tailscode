@@ -840,6 +840,16 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
 
     func triggerSend() { sendTapped() }
 
+    /// ⌘Return sends however Return itself is set, because a hardware keyboard's send must not
+    /// depend on the software keyboard's preference.
+    override var keyCommands: [UIKeyCommand]? {
+        [
+            UIKeyCommand(
+                title: String(localized: "Send"), action: #selector(sendTapped), input: "\r",
+                modifierFlags: .command, propertyList: nil)
+        ]
+    }
+
     @objc func sendTapped() {
         if dictation.stopAndSend() { return }
         let text = trimmed

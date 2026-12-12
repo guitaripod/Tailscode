@@ -83,6 +83,40 @@ final class ImageViewerViewController: UIViewController {
     override var prefersStatusBarHidden: Bool { true }
     override var prefersHomeIndicatorAutoHidden: Bool { chromeHidden }
 
+    /// A hardware keyboard's way through the shelf: Escape closes the viewer, and the arrows turn
+    /// a page the way a swipe does.
+    override var keyCommands: [UIKeyCommand]? {
+        [
+            UIKeyCommand(
+                title: String(localized: "Close"), action: #selector(closeFromKeyboard),
+                input: UIKeyCommand.inputEscape),
+            UIKeyCommand(
+                title: String(localized: "Previous picture"), action: #selector(showPrevious),
+                input: UIKeyCommand.inputLeftArrow),
+            UIKeyCommand(
+                title: String(localized: "Next picture"), action: #selector(showNext),
+                input: UIKeyCommand.inputRightArrow),
+        ]
+    }
+
+    @objc private func closeFromKeyboard() { dismissViewer() }
+
+    @objc private func showPrevious() { turn(by: -1) }
+
+    @objc private func showNext() { turn(by: 1) }
+
+    /// Turns to the page `delta` away, the way a swipe does: the pager scrolls, and the scroll
+    /// delegate puts the chrome on the page it lands on. A zoomed picture keeps the arrows, so a
+    /// page never turns out from under a pan the person is making.
+    private func turn(by delta: Int) {
+        guard currentCell?.isZoomed != true, collectionView.bounds.width > 0 else { return }
+        let page = min(max(index + delta, 0), items.count - 1)
+        guard page != index else { return }
+        dropPoster()
+        collectionView.scrollToItem(
+            at: IndexPath(item: page, section: 0), at: .centeredHorizontally, animated: true)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .clear

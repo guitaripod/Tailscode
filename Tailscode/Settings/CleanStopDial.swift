@@ -5,7 +5,7 @@ import UIKit
 /// and how much of the preview reply it keeps, and a drag moves the thumb under the finger,
 /// notching at each stop, before it springs onto the nearest one. `.valueChanged` fires as the
 /// stop under the finger changes; `.primaryActionTriggered` when it settles.
-final class CleanStopDial: UIControl {
+final class CleanStopDial: UIControl, UIPointerInteractionDelegate {
     private(set) var level: CleanLevel = .edited
     private(set) var isSettled = true
     private let track = UIView()
@@ -62,6 +62,24 @@ final class CleanStopDial: UIControl {
         let pan = UIPanGestureRecognizer(target: self, action: #selector(panned(_:)))
         addGestureRecognizer(pan)
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
+        addInteraction(UIPointerInteraction(delegate: self))
+    }
+
+    /// The pointer answers the track alone, as a capsule the size of the rail it slides the thumb
+    /// along: the names under the stops are read, never pressed, so they get no plate of their own.
+    func pointerInteraction(
+        _ interaction: UIPointerInteraction, regionFor request: UIPointerRegionRequest,
+        defaultRegion region: UIPointerRegion
+    ) -> UIPointerRegion? {
+        UIPointerRegion(rect: track.frame, identifier: nil)
+    }
+
+    func pointerInteraction(
+        _ interaction: UIPointerInteraction, styleFor region: UIPointerRegion
+    ) -> UIPointerStyle? {
+        UIPointerStyle(
+            effect: .highlight(UITargetedPreview(view: track)),
+            shape: .roundedRect(track.bounds, radius: Self.trackHeight / 2))
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }

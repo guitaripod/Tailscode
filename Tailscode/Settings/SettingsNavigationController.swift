@@ -25,6 +25,25 @@ final class SettingsNavigationController: UINavigationController {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
+    /// Escape steps out of whatever is being typed first, then back a page, then out of the
+    /// sheet, which is where a person's way out of Settings starts.
+    override var keyCommands: [UIKeyCommand]? {
+        [
+            UIKeyCommand(
+                title: String(localized: "Close"), action: #selector(closeFromKeyboard),
+                input: UIKeyCommand.inputEscape)
+        ]
+    }
+
+    @objc private func closeFromKeyboard() {
+        guard !view.endEditing(true) else { return }
+        if viewControllers.count > 1 {
+            popViewController(animated: true)
+        } else {
+            dismiss(animated: true)
+        }
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         onCover?(true)

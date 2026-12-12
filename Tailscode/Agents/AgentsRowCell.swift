@@ -46,6 +46,7 @@ final class AgentsRowCell: UICollectionViewCell {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     private func build() {
+        answersPointer(cornerRadius: Theme.Radius.control)
         highlight.backgroundColor = Theme.Color.groupedSurface
         highlight.alpha = 0
         highlight.layer.cornerRadius = Theme.Radius.control

@@ -11,6 +11,7 @@ final class MonthCard: UIControl {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        answersPointer(cornerRadius: Theme.Radius.card)
         backgroundColor = Theme.Color.groupedSurface
         layer.cornerRadius = Theme.Radius.card
         layer.cornerCurve = .continuous

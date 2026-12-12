@@ -37,6 +37,7 @@ final class DictationButton: UIControl {
         translatesAutoresizingMaskIntoConstraints = false
         isAccessibilityElement = true
         accessibilityTraits = .button
+        answersPointer(cornerRadius: Self.height / 2)
 
         halo.isUserInteractionEnabled = false
         halo.layer.cornerRadius = Self.height / 2 + 7

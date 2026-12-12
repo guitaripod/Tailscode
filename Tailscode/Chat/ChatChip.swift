@@ -239,6 +239,8 @@ final class ChatChip: UIControl {
         badge.setContentHuggingPriority(.required, for: .horizontal)
         badge.setContentCompressionResistancePriority(.required, for: .horizontal)
 
+        answersPointer(cornerRadius: CGFloat(metrics.height) / 2)
+
         content.axis = .horizontal
         content.alignment = .center
         content.spacing = CGFloat(metrics.iconGap)
