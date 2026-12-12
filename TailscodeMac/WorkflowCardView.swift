@@ -518,17 +518,19 @@ enum WorkflowCardView {
     /// The answer a card draws, so a check can read what a person reads rather than the run's raw
     /// result: the words the answer was written as, never the JSON document it was encoded in.
     static func answerReading(of card: NSView) -> String {
-        func find(_ view: NSView) -> String? {
-            if view.identifier == answerID, let column = view as? NSStackView {
-                return column.arrangedSubviews.compactMap { ($0 as? NSTextField)?.stringValue }
-                    .joined(separator: "\n")
-            }
+        func words(_ view: NSView) -> [String] {
+            var found = (view as? NSTextField).map { [$0.stringValue] } ?? []
+            for child in view.subviews { found += words(child) }
+            return found
+        }
+        func find(_ view: NSView) -> [String]? {
+            if view.identifier == answerID { return words(view) }
             for child in view.subviews {
                 if let found = find(child) { return found }
             }
             return nil
         }
-        return find(card) ?? ""
+        return find(card)?.joined(separator: "\n") ?? ""
     }
 
     static func foldReading(of card: NSView) -> String {
