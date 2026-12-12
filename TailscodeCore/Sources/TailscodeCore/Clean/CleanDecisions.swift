@@ -115,9 +115,16 @@ public enum CleanDecisions {
         return CleanDecision(question: question, topic: topic, options: Self.options(body))
     }
 
-    private static let yesNoOpeners = [
-        "should i", "shall i", "want me to", "do you want", "would you like", "can i", "may i", "is it ok", "ok to",
-        "okay to", "go ahead", "proceed", "ship", "merge", "keep", "do i",
+    /// The words that ask the person to do something rather than to decide something.
+    private static let requestOpeners = [
+        "can you", "could you", "would you", "will you", "please", "would you mind", "can u", "could u",
+    ]
+
+    /// The words a request ends on when it waits for word back that it is done.
+    private static let reportBack = [
+        "tell me when", "tell me once", "let me know when", "let me know once", "say done", "reply done",
+        "tell me it's done", "tell me done", "and tell me", "and let me know", "when it's done", "once it's done",
+        "when done", "once done",
     ]
 
     /// The words that only ask, taken off the first option ("Should I ship A, or B?").
@@ -137,10 +144,24 @@ public enum CleanDecisions {
         }
         let lower = body.lowercased()
         if openOpeners.contains(where: { lower.hasPrefix($0 + " ") }) { return [] }
+        if let request = Self.request(lower) { return request }
         return [
             CleanDecision.Option(label: CleanDecision.yes, answer: CleanDecision.yes),
             CleanDecision.Option(label: CleanDecision.no, answer: CleanDecision.no),
         ]
+    }
+
+    /// A sentence asking the person to do something: Yes and No would answer a question nobody
+    /// asked, so one that waits for word back gets a single Done and any other is answered in words.
+    /// An offer ("would you like…") is still a yes or no.
+    private static func request(_ lower: String) -> [CleanDecision.Option]? {
+        let asksToAct =
+            requestOpeners.contains { lower.hasPrefix($0 + " ") } && !lower.hasPrefix("would you like")
+        let waitsForWord = reportBack.contains { lower.contains($0) }
+        guard asksToAct || waitsForWord else { return nil }
+        guard waitsForWord else { return [] }
+        let done = Localized.text("Done")
+        return [CleanDecision.Option(label: done, answer: done)]
     }
 
     /// Splits on " or " outside parentheses, then the first alternative on its commas when the

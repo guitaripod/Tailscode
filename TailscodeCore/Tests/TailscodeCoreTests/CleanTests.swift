@@ -68,6 +68,16 @@ private let reply = """
         #expect(CleanDecisions.decision("Want me to push it?", topic: nil)?.isYesNo == true)
     }
 
+    @Test("a request to act is not a yes or no: one that waits for word back gets Done, any other words")
+    func aRequestIsNotAYesOrNo() {
+        let power = CleanDecisions.decision(
+            "Can you power on the iPad mini and tell me when it's done?", topic: nil)
+        #expect(power?.options.map(\.answer) == [Localized.text("Done")])
+        #expect(CleanDecisions.decision("Could you paste the error from the log?", topic: nil)?.options.isEmpty == true)
+        #expect(CleanDecisions.decision("Would you like me to push it?", topic: nil)?.isYesNo == true)
+        #expect(CleanDecisions.decision("Unlock the iPad and let me know once it's awake?", topic: nil)?.options.count == 1)
+    }
+
     @Test func picksBecomeOneLinePerQuestion() {
         let (decisions, _) = CleanDecisions.read(CleanText.blocks(reply))
         let answer = CleanDecisions.answer([0: "three columns (seasons, episodes, side pane)", 2: "Yes"], to: decisions)
