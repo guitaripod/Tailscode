@@ -515,6 +515,22 @@ enum WorkflowCardView {
 
     /// The fold line's words as drawn, or nothing when the card gives every agent a row — for a
     /// harness that has to prove a wide run folds rather than lays out a row per agent.
+    /// The answer a card draws, so a check can read what a person reads rather than the run's raw
+    /// result: the words the answer was written as, never the JSON document it was encoded in.
+    static func answerReading(of card: NSView) -> String {
+        func find(_ view: NSView) -> String? {
+            if view.identifier == answerID, let column = view as? NSStackView {
+                return column.arrangedSubviews.compactMap { ($0 as? NSTextField)?.stringValue }
+                    .joined(separator: "\n")
+            }
+            for child in view.subviews {
+                if let found = find(child) { return found }
+            }
+            return nil
+        }
+        return find(card) ?? ""
+    }
+
     static func foldReading(of card: NSView) -> String {
         (find(moreID, in: card) as? NSButton)?.title ?? ""
     }

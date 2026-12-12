@@ -499,6 +499,26 @@ enum WorkflowCardView {
         return gtk_button_get_label(ptr(more)).map { String(cString: $0) } ?? ""
     }
 
+    /// The answer a card draws, so a check can read what a person reads rather than the run's raw
+    /// result: the words the answer was written as, never the JSON document it was encoded in.
+    static func answerReading(of card: UnsafeMutablePointer<GtkWidget>) -> String {
+        guard let button = gtk_widget_get_first_child(card),
+            let body = gtk_widget_get_next_sibling(button),
+            let column = children(of: body).first(where: {
+                gtk_widget_has_css_class($0, "workflow-answer-col") != 0
+            })
+        else { return "" }
+        var words = ""
+        var child = gtk_widget_get_first_child(column)
+        while let widget = child {
+            if isA(widget, gtk_label_get_type()) {
+                words += gtk_label_get_text(op(widget)).map { String(cString: $0) } ?? ""
+            }
+            child = gtk_widget_get_next_sibling(widget)
+        }
+        return words
+    }
+
     static func agentReading(of card: UnsafeMutablePointer<GtkWidget>) -> String {
         guard let button = gtk_widget_get_first_child(card),
             let body = gtk_widget_get_next_sibling(button),

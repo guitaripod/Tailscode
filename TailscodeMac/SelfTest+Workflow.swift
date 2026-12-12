@@ -293,6 +293,19 @@ extension SelfTest {
                 "and a card reopened a week later reads the same, because the clock stopped"
                     + " with the run")
         }
+
+        context.workflowRuns = [
+            call.id: WorkflowRun(
+                id: call.id, name: "kaytetty-best", state: .finished,
+                result: #"{"plan":"First line\n\nSecond line","detail":"And the rest."}"#)
+        ]
+        let words = WorkflowCardView.answerReading(
+            of: WorkflowCardView.make(call, key: "wf", context: context))
+        try expect(
+            words.contains("And the rest.") && words.contains("First line\n\nSecond line"),
+            "an object a script returned is the prose it was written as")
+        try expect(
+            !words.contains(#""plan""#), "never the JSON document it was encoded in")
         return checks
     }
 

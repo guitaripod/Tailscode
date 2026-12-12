@@ -177,7 +177,22 @@ extension SelfTest {
                     + finished.headline(at: now.addingTimeInterval(604_800)))
         }
 
-        return 26 + marks
+        let answering = ToolCall(id: "wf-answer", name: "Workflow", status: .completed)
+        let context = TranscriptContext()
+        context.workflowRuns[answering.id] = WorkflowRun(
+            id: answering.id, name: "kaytetty-best", state: .finished,
+            result: #"{"plan":"First line\n\nSecond line","detail":"And the rest."}"#)
+        context.expanded.set("answer", open: true)
+        let words = WorkflowCardView.answerReading(
+            of: WorkflowCardView.make(answering, key: "answer", context: context))
+        guard words.contains("And the rest.") && words.contains("First line\n\nSecond line"),
+            !words.contains(#""plan""#)
+        else {
+            throw SelfTestFailure(
+                "an object a script returned is not the prose it was written as: \(words)")
+        }
+
+        return 27 + marks
     }
 
     /// Everything the card says about a run's ending, read off the widget rather than off the
