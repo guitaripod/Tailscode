@@ -130,6 +130,53 @@ extension TranscriptViewController {
         if followsBottom { schedulePinCorrector() }
     }
 
+    #if DEBUG
+        /// A question docked at the end of the transcript without a backend asking it, so the card
+        /// can be looked at headlessly; `several` offers a pick-many with descriptions.
+        func stageQuestionFixture(several: Bool) {
+            let request = QuestionRequest(
+                id: "fixture-question", sessionID: "fixture",
+                questions: [
+                    QuestionRequest.Item(
+                        question: several
+                            ? "Which surfaces should the experiment run on? Pick every one that applies."
+                            : "Which database should the notes live in?",
+                        header: several ? "Target surfaces" : "Storage",
+                        options: [
+                            QuestionRequest.Option(
+                                label: several ? "Web checkout" : "SQLite",
+                                description: several
+                                    ? "Highest traffic, fastest read on significance" : "One file, nothing to run"),
+                            QuestionRequest.Option(
+                                label: several ? "In-app paywall" : "Postgres",
+                                description: several
+                                    ? "Native sheet; needs an app release to change copy"
+                                    : "A server to look after, and room to grow"),
+                            QuestionRequest.Option(label: several ? "Renewal reminder" : "Neither", description: ""),
+                        ], multiple: several, custom: true)
+                ])
+            let card = PendingCards.question(request, in: nil) { _ in }
+            let holder = NSView(frame: NSRect(x: 0, y: 0, width: 640, height: 560))
+            holder.addSubview(card)
+            card.translatesAutoresizingMaskIntoConstraints = false
+            NSLayoutConstraint.activate([
+                card.topAnchor.constraint(equalTo: holder.topAnchor, constant: 24),
+                card.leadingAnchor.constraint(equalTo: holder.leadingAnchor, constant: 24),
+                card.trailingAnchor.constraint(equalTo: holder.trailingAnchor, constant: -24),
+            ])
+            let window = NSWindow(
+                contentRect: holder.frame, styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            window.title = "Question"
+            window.contentView = holder
+            window.isReleasedWhenClosed = false
+            window.center()
+            window.makeKeyAndOrderFront(nil)
+            Self.fixtureWindows.append(window)
+        }
+
+        private static var fixtureWindows: [NSWindow] = []
+    #endif
+
     /// The running card's own clock line, moved by the transcript's one-second ticker rather than
     /// a rebuild — the card must hold still while its wait counts up.
     func updateCompactingElapsed() {

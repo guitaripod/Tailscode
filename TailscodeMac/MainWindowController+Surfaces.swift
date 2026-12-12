@@ -38,6 +38,10 @@ extension MainWindowController {
                     }
                 }
             }
+        case "question":
+            #if DEBUG
+                transcript.stageQuestionFixture(several: parts.count > 1 && parts[1] == "several")
+            #endif
         case "chat-list":
             sidebar.fixture = ChatListFixture.sections(tail: parts.count > 1 && parts[1] == "tail")
         case "shipped-peek":

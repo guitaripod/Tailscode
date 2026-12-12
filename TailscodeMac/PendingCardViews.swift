@@ -103,26 +103,33 @@ enum PendingCards {
         let card = cardColumn()
         let collector = AnswerCollector(request: request, submit: submit)
 
+        card.addArrangedSubview(Self.questionBadge())
+
         for (index, item) in request.questions.enumerated() {
             let section = NSStackView()
             section.orientation = .vertical
             section.alignment = .leading
-            section.spacing = 6
+            section.spacing = 8
             section.translatesAutoresizingMaskIntoConstraints = false
             if !item.header.isEmpty {
+                let topic = RowKit.label(
+                    item.header.uppercased(), font: MacTheme.Ramp.font(.sectionLabel),
+                    color: MacTheme.Color.accent)
                 section.addArrangedSubview(
-                    RowKit.label(
-                        item.header.uppercased(), font: MacTheme.Ramp.font(.panelFootnote),
-                        color: MacTheme.Color.tertiaryLabel))
+                    TintedPill(
+                        content: topic, insets: NSEdgeInsets(top: 3, left: 9, bottom: 3, right: 9)))
             }
             let asked = RowKit.wrapping(
                 item.question, font: MacTheme.Ramp.font(.cardTitle), color: MacTheme.Color.label)
             asked.setAccessibilityRole(Self.heading)
             section.addArrangedSubview(asked)
+            section.setCustomSpacing(10, after: asked)
 
             let single = !item.multiple && request.questions.count == 1
             for option in item.options {
-                let row = RowKit.ActionButton(title: option.label) { [weak collector] in
+                let row = QuestionOptionRow(
+                    title: option.label, detail: option.description, multiple: item.multiple
+                ) { [weak collector] in
                     guard let collector else { return }
                     if single {
                         collector.submitSingle(option.label)
@@ -130,15 +137,9 @@ enum PendingCards {
                         collector.toggle(question: index, option: option.label)
                     }
                 }
-                row.bezelStyle = .rounded
-                row.font = MacTheme.Ramp.font(.option)
-                row.cell?.lineBreakMode = .byTruncatingTail
-                row.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-                row.toolTip =
-                    option.description.isEmpty
-                    ? option.label : "\(option.label)\n\(option.description)"
                 section.addArrangedSubview(row)
-                collector.register(question: index, option: option.label, button: row)
+                row.widthAnchor.constraint(equalTo: section.widthAnchor).isActive = true
+                collector.register(question: index, option: option.label, row: row)
             }
 
             if item.custom || item.options.isEmpty {
@@ -149,10 +150,16 @@ enum PendingCards {
                 }
                 let field = AnswerField(
                     single: single, collector: collector, question: index, draft: scope)
-                section.addArrangedSubview(field)
-                field.widthAnchor.constraint(greaterThanOrEqualToConstant: 320).isActive = true
+                let frame = AnswerFrame(field: field)
+                section.addArrangedSubview(frame)
+                frame.widthAnchor.constraint(equalTo: section.widthAnchor).isActive = true
+                section.widthAnchor.constraint(greaterThanOrEqualToConstant: 320).isActive = true
             }
             card.addArrangedSubview(section)
+            let wide = section.widthAnchor.constraint(
+                equalTo: card.widthAnchor, constant: -(card.edgeInsets.left + card.edgeInsets.right))
+            wide.priority = .init(900)
+            wide.isActive = true
         }
 
         if request.questions.count > 1 || request.questions.contains(where: \.multiple) {
@@ -160,16 +167,38 @@ enum PendingCards {
                 collector?.submitAll()
             }
             answer.bezelStyle = .rounded
+            answer.controlSize = .large
             answer.font = MacTheme.Ramp.font(.option)
             answer.bezelColor = MacTheme.Color.accent
-            let row = NSStackView(views: [answer, RowKit.spacer()])
+            answer.keyEquivalent = ""
+            collector.attachSubmit(answer)
+            let row = NSStackView(views: [RowKit.spacer(), answer])
             row.orientation = .horizontal
             card.addArrangedSubview(row)
+            row.widthAnchor.constraint(equalTo: card.widthAnchor, constant: -(card.edgeInsets.left + card.edgeInsets.right)).isActive = true
         }
         card.retainedCollector = collector
         let spoken = ([ActivityKind.needsAnswer.spoken] + request.questions.map(\.question))
             .joined(separator: ". ")
         return Self.group(grounded(card), spoken: spoken)
+    }
+
+    /// The card's own mark: a tinted badge with a question in it and the words that say who is asking.
+    private static func questionBadge() -> NSView {
+        let symbol = NSImageView(
+            image: NSImage(systemSymbolName: "questionmark", accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 12, weight: .bold)) ?? NSImage())
+        symbol.contentTintColor = MacTheme.Color.accent
+        symbol.translatesAutoresizingMaskIntoConstraints = false
+        let badge = TintedPill(content: symbol, insets: NSEdgeInsets(top: 7, left: 9, bottom: 7, right: 9))
+        let title = RowKit.label(
+            Localized.text("The agent has a question"), font: MacTheme.Ramp.font(.panelFootnote),
+            color: MacTheme.Color.secondaryLabel)
+        let row = NSStackView(views: [badge, title])
+        row.orientation = .horizontal
+        row.alignment = .centerY
+        row.spacing = MacTheme.Spacing.s
+        return row
     }
 
     /// The minutes-long summarize as a card docked where the turn would be: the symbol says work,
@@ -268,7 +297,8 @@ enum PendingCards {
         private let submit: ([[String]]) -> Void
         private var chosen: [Int: [String]] = [:]
         private var custom: [Int: String] = [:]
-        private var buttons: [String: NSButton] = [:]
+        private var rows: [String: QuestionOptionRow] = [:]
+        private weak var submitButton: NSButton?
         private var drafts: [Int: DraftScope] = [:]
         private var fields: [Int: NSTextField] = [:]
 
@@ -277,8 +307,20 @@ enum PendingCards {
             self.submit = submit
         }
 
-        func register(question: Int, option: String, button: NSButton) {
-            buttons["\(question):\(option)"] = button
+        func register(question: Int, option: String, row: QuestionOptionRow) {
+            rows["\(question):\(option)"] = row
+        }
+
+        /// The Answer button waits until there is an answer to give: an option ticked or words
+        /// typed. A button that sends "(no answer)" on a bare press is a mistake with a label.
+        func attachSubmit(_ button: NSButton) {
+            submitButton = button
+            refreshSubmit()
+        }
+
+        private func refreshSubmit() {
+            submitButton?.isEnabled =
+                chosen.values.contains { !$0.isEmpty } || custom.values.contains { !$0.isEmpty }
         }
 
         /// Which box a free-typed answer is being written into, so the answer going out — by a
@@ -348,13 +390,9 @@ enum PendingCards {
             guard request.questions.indices.contains(question) else { return }
             let selected = Set(chosen[question] ?? [])
             for option in request.questions[question].options {
-                guard let button = buttons["\(question):\(option.label)"] else { continue }
-                let isOn = selected.contains(option.label)
-                button.title = isOn ? "✓ \(option.label)" : option.label
-                button.bezelColor = isOn ? MacTheme.Color.accent : nil
-                button.contentTintColor = isOn ? MacTheme.Color.onAccent : nil
-                button.setAccessibilityValue(isOn ? Localized.text("selected") : "")
+                rows["\(question):\(option.label)"]?.isOn = selected.contains(option.label)
             }
+            refreshSubmit()
         }
     }
 
@@ -375,7 +413,7 @@ enum PendingCards {
             self.draft = draft
             super.init(frame: .zero)
             placeholderString = Localized.text("Your own answer…")
-            font = MacTheme.Ramp.font(.code)
+            font = MacTheme.Font.body()
             translatesAutoresizingMaskIntoConstraints = false
             target = self
             action = #selector(entered)
@@ -407,6 +445,14 @@ enum PendingCards {
             } else {
                 collector?.setCustom(question: question, answer: answer)
             }
+        }
+
+        func controlTextDidBeginEditing(_ obj: Notification) {
+            (superview as? AnswerFrame)?.focused = true
+        }
+
+        func controlTextDidEndEditing(_ obj: Notification) {
+            (superview as? AnswerFrame)?.focused = false
         }
 
         func controlTextDidChange(_ obj: Notification) {
