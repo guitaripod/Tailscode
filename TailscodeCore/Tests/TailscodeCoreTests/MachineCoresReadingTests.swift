@@ -113,4 +113,38 @@ import Testing
         #expect(MachineCoresReading.lent(away) == 0)
         #expect(MachineCoresReading.groupLabel(efficient: false, away) == "4 fast cores · lent to agents")
     }
+
+    /// While a game runs the fast cores are the person's whatever the first switch says, the
+    /// away line and lending stand aside, and the card says which game and keeps following.
+    @Test func aGameInPlayKeepsTheFastCoresAndNamesTheGame() {
+        var playing = cores(yielding: false, measured: true)
+        playing.agents = Array(8..<16)
+        playing.game = MachineCores.Game(enabled: true, playing: true, title: "Outer Wilds", since: nil)
+        playing.away = MachineCores.Away(available: true, enabled: true, after: 60, isAway: true)
+        #expect(MachineCoresReading.showsGame(playing))
+        #expect(MachineCoresReading.gameStatus(playing) == "Playing Outer Wilds.")
+        #expect(MachineCoresReading.detail(playing) == "Agents run on the efficient cores while you play.")
+        #expect(MachineCoresReading.groupLabel(efficient: false, playing) == "4 fast cores · yours while you play")
+        #expect(MachineCoresReading.awayStatus(playing) == nil && MachineCoresReading.lent(playing) == 0)
+        #expect(MachineCoresReading.bars(playing).filter(\.isAgents).map(\.id) == Array(8..<16))
+        #expect(MachineCoresReading.follows(playing))
+        #expect(!MachineCoresReading.measuresOnFirstLook(cores(yielding: false, measured: false).with(game: playing.game)))
+
+        var idle = cores(yielding: false, measured: false)
+        idle.game = MachineCores.Game(enabled: true, playing: false)
+        #expect(MachineCoresReading.gameStatus(idle) == nil)
+        #expect(MachineCoresReading.measuresOnFirstLook(idle))
+        idle.game?.enabled = false
+        #expect(!MachineCoresReading.follows(idle))
+        #expect(!MachineCoresReading.measuresOnFirstLook(cores(yielding: false, measured: false).with(game: nil)))
+        #expect(!MachineCoresReading.showsGame(cores(yielding: false, measured: false).with(game: nil)))
+    }
+}
+
+extension MachineCores {
+    fileprivate func with(game: Game?) -> MachineCores {
+        var copy = self
+        copy.game = game
+        return copy
+    }
 }

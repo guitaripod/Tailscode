@@ -303,6 +303,7 @@ extension ServerManager {
             coresBox.onMeasure = { [weak self] in self?.measureCores(profileID: profile.id) }
             coresBox.onAway = { [weak self] change in self?.setCoreAway(change, profileID: profile.id) }
             coresBox.onLend = { [weak self] count in self?.setCoreLend(count, profileID: profile.id) }
+            coresBox.onGame = { [weak self] enabled in self?.setCoreGame(enabled, profileID: profile.id) }
             let wrapper = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
             Gtk.margins(wrapper, top: 10, bottom: 10, leading: 12, trailing: 12)
             gtk_box_append(ptr(wrapper), coresBox.widget)

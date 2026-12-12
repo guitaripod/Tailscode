@@ -23,6 +23,7 @@ final class MachineCoresBox: @unchecked Sendable {
     var onMeasure: (() -> Void)?
     var onAway: ((CoreAwayChange) -> Void)?
     var onLend: ((Int) -> Void)?
+    var onGame: ((Bool) -> Void)?
 
     let widget: UnsafeMutablePointer<GtkWidget>
 
@@ -49,6 +50,9 @@ final class MachineCoresBox: @unchecked Sendable {
     private let holdsFixed = Gtk.label(MachineCoresReading.holdsFixed, css: "dim", wrap: true, selectable: false)
     private let awayDetail = Gtk.label("", css: "dim", wrap: true, selectable: false)
     private let awayStatus = Gtk.label("", wrap: true, selectable: false)
+    private let gameSection = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
+    private let gameToggle = gtk_switch_new()!
+    private let gameStatus = Gtk.label("", css: "accent", wrap: true, selectable: false)
     private var cores: MachineCores?
     private var bars: [MachineCoresReading.Bar] = []
     private var shown: [Double] = []
@@ -85,6 +89,7 @@ final class MachineCoresBox: @unchecked Sendable {
         gtk_box_append(ptr(root), detailLabel)
         buildLend(in: root)
         buildAway(in: root)
+        buildGame(in: root)
 
         let footer = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
         gtk_label_set_xalign(op(measurementLabel), 0)
@@ -119,6 +124,35 @@ final class MachineCoresBox: @unchecked Sendable {
         gtk_box_append(ptr(line), label)
         gtk_box_append(ptr(line), control)
         return line
+    }
+
+    /// Game mode under both: its own switch, what it does, and the live line naming the game.
+    private func buildGame(in root: UnsafeMutablePointer<GtkWidget>) {
+        gtk_box_append(ptr(gameSection), Self.line(MachineCoresReading.gameToggle, control: gameToggle, strong: true))
+        let detail = Gtk.label(MachineCoresReading.gameDetail, css: "dim", wrap: true, selectable: false)
+        gtk_label_set_xalign(op(detail), 0)
+        gtk_label_set_xalign(op(gameStatus), 0)
+        gtk_box_append(ptr(gameSection), detail)
+        gtk_box_append(ptr(gameSection), gameStatus)
+        gtk_widget_set_margin_top(gameSection, 10)
+        gtk_widget_set_visible(gameSection, 0)
+        gtk_box_append(ptr(root), gameSection)
+        Gtk.onNotify(UnsafeMutableRawPointer(gameToggle), property: "active") { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self, !self.applying else { return }
+                self.onGame?(gtk_switch_get_active(op(self.gameToggle)) != 0)
+            }
+        }
+    }
+
+    private func applyGame(_ cores: MachineCores) {
+        let shown = MachineCoresReading.showsGame(cores)
+        gtk_widget_set_visible(gameSection, shown ? 1 : 0)
+        guard shown, let game = cores.game else { return }
+        gtk_switch_set_active(op(gameToggle), game.enabled ? 1 : 0)
+        let status = MachineCoresReading.gameStatus(cores)
+        gtk_label_set_text(op(gameStatus), status ?? "")
+        gtk_widget_set_visible(gameStatus, status == nil ? 0 : 1)
     }
 
     /// The fast cores agents may borrow while the person is here, under the first switch.
@@ -296,6 +330,7 @@ final class MachineCoresBox: @unchecked Sendable {
         applying = true
         applyLend(cores)
         applyAway(cores)
+        applyGame(cores)
         applying = false
         bars = MachineCoresReading.bars(cores)
         scanStart = nil

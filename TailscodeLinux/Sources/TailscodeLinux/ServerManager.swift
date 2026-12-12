@@ -286,6 +286,7 @@ final class ServerRow {
     var coresWrapper: UnsafeMutablePointer<GtkWidget>?
     /// A read of the cores is already on its way back, so a second chain never starts.
     var coresPolling = false
+    var coresMeasured = false
     var address: UnsafeMutablePointer<GtkWidget>?
     var name: UnsafeMutablePointer<GtkWidget>?
     var password: UnsafeMutablePointer<GtkWidget>?

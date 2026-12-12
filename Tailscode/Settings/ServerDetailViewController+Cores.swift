@@ -29,6 +29,17 @@ extension ServerDetailViewController {
         }
     }
 
+    func setCoreGame(_ enabled: Bool) {
+        guard let backend = backend as? any CoreYieldingBackend else { return }
+        Task { [weak self] in
+            let updated = try? await backend.setCoreGame(enabled)
+            guard let self else { return }
+            if let updated { self.cores = updated }
+            self.coresFailed = updated == nil
+            self.reconfigure([.cores])
+        }
+    }
+
     func setCoreLend(_ count: Int) {
         guard let backend = backend as? any CoreYieldingBackend else { return }
         Task { [weak self] in
@@ -40,15 +51,16 @@ extension ServerDetailViewController {
         }
     }
 
-    /// While the page is on screen and the second switch is on, asks the machine again every few
-    /// seconds, so stepping away from it and coming back show up here as they happen.
+    /// While the page is on screen and something can change on the machine by itself (the person
+    /// stepping away, a game starting or ending), asks again every few seconds, so it shows up here
+    /// as it happens.
     func followCores() {
         guard coresFollow == nil, let backend = backend as? any CoreYieldingBackend else { return }
         coresFollow = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: MachineCoresReading.awayRefresh)
                 guard let self, !Task.isCancelled else { return }
-                guard let cores = self.cores, cores.yielding, cores.away?.enabled == true, !self.coresMeasuring
+                guard let cores = self.cores, MachineCoresReading.follows(cores), !self.coresMeasuring
                 else { continue }
                 guard let updated = try? await backend.machineCores(), updated != self.cores else { continue }
                 self.cores = updated

@@ -143,6 +143,10 @@ extension ServerDetailViewController {
         }
         checkSoftware()
         applySnapshot()
+        if let cores, MachineCoresReading.isShown(cores), MachineCoresReading.measuresOnFirstLook(cores), !coresMeasuredOnce {
+            coresMeasuredOnce = true
+            measureCores()
+        }
         startPermissionPollingIfNeeded()
         if viewIfLoaded?.window != nil { followCores() }
         #if DEBUG

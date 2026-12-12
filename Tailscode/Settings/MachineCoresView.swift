@@ -21,6 +21,7 @@ final class MachineCoresView: UIStackView {
     var onMeasure: (() -> Void)?
     var onAway: ((AwayEdit) -> Void)?
     var onLend: ((Int) -> Void)?
+    var onGame: ((Bool) -> Void)?
 
     private let toggle = UISwitch()
     private let bars = MachineCoreBarsView()
@@ -43,6 +44,9 @@ final class MachineCoresView: UIStackView {
     private let holdsFixed = UILabel()
     private let awayDetail = UILabel()
     private let awayStatus = UILabel()
+    private let gameSection = UIStackView()
+    private let gameToggle = UISwitch()
+    private let gameStatus = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -87,6 +91,7 @@ final class MachineCoresView: UIStackView {
         setCustomSpacing(Theme.Spacing.m, after: detailLabel)
         buildLend()
         buildAway()
+        buildGame()
 
         measurementLabel.numberOfLines = 0
         measureButton.configuration?.cornerStyle = .capsule
@@ -187,6 +192,44 @@ final class MachineCoresView: UIStackView {
         setCustomSpacing(Theme.Spacing.m, after: awaySection)
     }
 
+    /// Game mode under both switches: its own switch, what it does, and the live line naming the
+    /// game while one runs.
+    private func buildGame() {
+        gameToggle.onTintColor = Theme.Color.accent
+        gameToggle.accessibilityLabel = MachineCoresReading.gameToggle
+        gameToggle.setContentHuggingPriority(.required, for: .horizontal)
+        gameToggle.addAction(
+            UIAction { [weak self] _ in
+                guard let self else { return }
+                Theme.Haptics.tap()
+                self.onGame?(self.gameToggle.isOn)
+            }, for: .valueChanged)
+        let row = UIStackView(arrangedSubviews: [Self.title(MachineCoresReading.gameToggle), gameToggle])
+        row.alignment = .center
+        row.spacing = Theme.Spacing.s
+        let detail = UILabel()
+        Self.footnote(detail)
+        detail.text = MachineCoresReading.gameDetail
+        Self.footnote(gameStatus)
+        gameStatus.textColor = Theme.Color.accent
+        gameSection.axis = .vertical
+        gameSection.spacing = Theme.Spacing.xs
+        for view in [row, detail, gameStatus] { gameSection.addArrangedSubview(view) }
+        gameSection.isHidden = true
+        addArrangedSubview(gameSection)
+        setCustomSpacing(Theme.Spacing.m, after: gameSection)
+    }
+
+    private func applyGame(_ cores: MachineCores) {
+        let shown = MachineCoresReading.showsGame(cores)
+        gameSection.isHidden = !shown
+        guard shown, let game = cores.game else { return }
+        gameToggle.setOn(game.enabled, animated: window != nil)
+        let status = MachineCoresReading.gameStatus(cores)
+        gameStatus.text = status
+        gameStatus.isHidden = status == nil
+    }
+
     private static func choiceLabel(_ text: String) -> UILabel {
         let label = UILabel()
         label.text = text
@@ -249,6 +292,9 @@ final class MachineCoresView: UIStackView {
                 holdsToggle.sendActions(for: .valueChanged)
             case "lend":
                 if let count = Int(parts[1]) { onLend?(count) }
+            case "game":
+                gameToggle.setOn(parts[1] == "on", animated: true)
+                gameToggle.sendActions(for: .valueChanged)
             default:
                 break
             }
@@ -299,6 +345,7 @@ final class MachineCoresView: UIStackView {
         bars.accessibilityLabel = MachineCoresReading.accessibility(cores)
         applyLend(cores)
         applyAway(cores)
+        applyGame(cores)
     }
 
     private func toggled() {

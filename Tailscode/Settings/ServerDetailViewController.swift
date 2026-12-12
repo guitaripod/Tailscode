@@ -49,6 +49,9 @@ final class ServerDetailViewController: UIViewController {
     var cores: MachineCores?
     var coresMeasuring = false
     var coresFailed = false
+    /// The card measured itself once on this page, so an answer that still has no measurement
+    /// never starts another.
+    var coresMeasuredOnce = false
     var coresFollow: Task<Void, Never>?
     var turnWaitAvailability: TurnWaitAvailability = .unknown
     var previewReach: PreviewReach = .unknown

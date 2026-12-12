@@ -27,12 +27,17 @@ extension ServerManager {
         }
         box.apply(cores)
         gtk_widget_set_visible(wrapper, 1)
-        if cores.away?.enabled == true, cores.yielding { followAway(profileID: profileID) }
+        if MachineCoresReading.measuresOnFirstLook(cores), rows[profileID]?.coresMeasured != true {
+            rows[profileID]?.coresMeasured = true
+            measureCores(profileID: profileID)
+        }
+        if MachineCoresReading.follows(cores) { follow(profileID: profileID) }
     }
 
-    /// While the second switch is on and this window is open, reads the machine again every few
-    /// seconds, so stepping away and coming back show up here without a refresh.
-    private func followAway(profileID: String) {
+    /// While this window is open and something can change on the machine by itself (the person
+    /// stepping away, a game starting or ending), reads it again every few seconds, so that shows
+    /// up here without a refresh.
+    private func follow(profileID: String) {
         guard let slots = rows[profileID], !slots.coresPolling,
             let profile = profiles.first(where: { $0.id == profileID })
         else { return }
@@ -59,6 +64,10 @@ extension ServerManager {
             try? await $0.setCoreAway(
                 enabled: change.enabled, after: change.after, onLock: change.onLock, holds: change.holds)
         }
+    }
+
+    func setCoreGame(_ enabled: Bool, profileID: String) {
+        coresCall(profileID: profileID, seconds: 15) { try? await $0.setCoreGame(enabled) }
     }
 
     func setCoreLend(_ count: Int, profileID: String) {

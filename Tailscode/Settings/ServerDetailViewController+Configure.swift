@@ -312,6 +312,7 @@ extension ServerDetailViewController {
         cell.coresView.onMeasure = { [weak self] in self?.measureCores() }
         cell.coresView.onAway = { [weak self] edit in self?.setCoreAway(edit) }
         cell.coresView.onLend = { [weak self] count in self?.setCoreLend(count) }
+        cell.coresView.onGame = { [weak self] enabled in self?.setCoreGame(enabled) }
         cell.coresView.apply(cores, measuring: coresMeasuring, failed: coresFailed)
     }
 

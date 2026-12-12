@@ -34,6 +34,10 @@ final class MachineCoresView: NSView {
     private let holdsFixed = RowKit.wrapping("", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
     private let awayDetail = RowKit.wrapping("", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
     private let awayStatus = RowKit.wrapping("", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
+    private let gameSection = NSStackView()
+    private let gameToggle = NSSwitch()
+    private let gameStatus = RowKit.wrapping("", font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.accent)
+    private var measuredOnce = false
     private var follow: Task<Void, Never>?
     private var cores: MachineCores?
     private var measuring = false
@@ -72,7 +76,9 @@ final class MachineCoresView: NSView {
 
         buildLend()
         buildAway()
-        let column = NSStackView(views: [title, header, bars, groups, detailLabel, lendSection, awaySection, footer])
+        buildGame()
+        let column = NSStackView(
+            views: [title, header, bars, groups, detailLabel, lendSection, awaySection, gameSection, footer])
         column.orientation = .vertical
         column.alignment = .leading
         column.spacing = MacTheme.Spacing.s
@@ -89,7 +95,8 @@ final class MachineCoresView: NSView {
         column.setCustomSpacing(MacTheme.Spacing.m, after: detailLabel)
         column.setCustomSpacing(MacTheme.Spacing.m, after: lendSection)
         column.setCustomSpacing(MacTheme.Spacing.m, after: awaySection)
-        for row in [header, bars, groups, detailLabel, lendSection, awaySection, footer] {
+        column.setCustomSpacing(MacTheme.Spacing.m, after: gameSection)
+        for row in [header, bars, groups, detailLabel, lendSection, awaySection, gameSection, footer] {
             row.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
         }
     }
@@ -155,6 +162,49 @@ final class MachineCoresView: NSView {
             view.widthAnchor.constraint(equalTo: awaySection.widthAnchor).isActive = true
         }
         awaySection.isHidden = true
+    }
+
+    /// Game mode under both switches: its own switch, what it does, and the live line naming the
+    /// game while one runs.
+    private func buildGame() {
+        let label = RowKit.label(
+            MachineCoresReading.gameToggle, font: MacTheme.Ramp.font(.panelLabel), color: MacTheme.Color.label)
+        gameToggle.target = self
+        gameToggle.action = #selector(gameToggled)
+        gameToggle.setAccessibilityLabel(MachineCoresReading.gameToggle)
+        let row = NSStackView(views: [label, RowKit.spacer(), gameToggle])
+        row.orientation = .horizontal
+        row.spacing = MacTheme.Spacing.s
+        let detail = RowKit.wrapping(
+            MachineCoresReading.gameDetail, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
+        gameSection.orientation = .vertical
+        gameSection.alignment = .leading
+        gameSection.spacing = MacTheme.Spacing.xs
+        for view in [row, detail, gameStatus] {
+            gameSection.addArrangedSubview(view)
+            view.widthAnchor.constraint(equalTo: gameSection.widthAnchor).isActive = true
+        }
+        gameSection.isHidden = true
+    }
+
+    private func applyGame(_ cores: MachineCores) {
+        let shown = MachineCoresReading.showsGame(cores)
+        gameSection.isHidden = !shown
+        guard shown, let game = cores.game else { return }
+        gameToggle.state = game.enabled ? .on : .off
+        let status = MachineCoresReading.gameStatus(cores)
+        gameStatus.stringValue = status ?? ""
+        gameStatus.isHidden = status == nil
+    }
+
+    @objc private func gameToggled() {
+        let enabled = gameToggle.state == .on
+        Task { [weak self] in
+            guard let self else { return }
+            let updated = try? await self.backend.setCoreGame(enabled)
+            self.failed = updated == nil
+            self.apply(updated)
+        }
     }
 
     private func choiceRow(_ title: String, control: NSView) -> NSStackView {
@@ -276,15 +326,16 @@ final class MachineCoresView: NSView {
         }
     }
 
-    /// While the window is open and the second switch is on, asks the machine again every few
-    /// seconds, so stepping away from it and coming back show up as they happen.
+    /// While the window is open and something can change on the machine by itself (the person
+    /// stepping away, a game starting or ending), asks again every few seconds, so it shows up as
+    /// it happens.
     private func startFollowing() {
         guard follow == nil else { return }
         follow = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: MachineCoresReading.awayRefresh)
                 guard let self, !Task.isCancelled else { return }
-                guard let cores = self.cores, cores.yielding, cores.away?.enabled == true, !self.measuring
+                guard let cores = self.cores, MachineCoresReading.follows(cores), !self.measuring
                 else { continue }
                 guard let updated = try? await self.backend.machineCores(), updated != cores else { continue }
                 self.apply(updated)
@@ -311,6 +362,11 @@ final class MachineCoresView: NSView {
         bars.setAccessibilityLabel(MachineCoresReading.accessibility(cores))
         applyLend(cores)
         applyAway(cores)
+        applyGame(cores)
+        if MachineCoresReading.measuresOnFirstLook(cores), !measuredOnce, !measuring {
+            measuredOnce = true
+            measure()
+        }
     }
 
     @objc private func toggled() {

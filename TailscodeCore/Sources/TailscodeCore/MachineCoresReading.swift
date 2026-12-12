@@ -19,6 +19,7 @@ public enum MachineCoresReading {
 
     /// What the switch does, said as what is true now.
     public static func detail(_ cores: MachineCores) -> String {
+        if cores.isPlayingNow { return Localized.text("Agents run on the efficient cores while you play.") }
         if cores.isAwayNow { return Localized.text("Agents run on every core until you're back.") }
         guard cores.yielding else { return Localized.text("Agents use every core, the fast ones too.") }
         switch lent(cores) {
@@ -32,7 +33,7 @@ public enum MachineCoresReading {
 
     /// Fast physical cores agents use while the person is here.
     public static func lent(_ cores: MachineCores) -> Int {
-        cores.yielding && !cores.isAwayNow ? min(cores.lend ?? 0, cores.mostLent) : 0
+        cores.yielding && !cores.isAwayNow && !cores.isPlayingNow ? min(cores.lend ?? 0, cores.mostLent) : 0
     }
 
     /// The lending choice shows while the fast cores are left free, on a server that lends.
@@ -137,7 +138,7 @@ public enum MachineCoresReading {
     /// The live line: away now, or a machine with nobody signed in to say so; nil while the
     /// person is here, which needs no words.
     public static func awayStatus(_ cores: MachineCores) -> String? {
-        guard let away = cores.away, away.enabled, cores.yielding else { return nil }
+        guard let away = cores.away, away.enabled, cores.yielding, !cores.isPlayingNow else { return nil }
         if away.isAway {
             guard let since = away.since else { return Localized.text("You're away.") }
             return Localized.text("Away since %@.", since.formatted(date: .omitted, time: .shortened))
@@ -146,6 +147,43 @@ public enum MachineCoresReading {
             return Localized.text("Nobody is signed in to this machine's desktop, so nothing can tell when you leave.")
         }
         return nil
+    }
+
+    /// Game mode stands on its own under the cores, whatever the first switch says, on a server
+    /// that has it.
+    public static func showsGame(_ cores: MachineCores) -> Bool {
+        cores.game != nil
+    }
+
+    public static let gameToggle = Localized.text("Free my fast cores while I play")
+
+    public static let gameDetail = Localized.text(
+        "While a game you started from Steam runs, agents keep to the efficient cores, whatever the switches above say, and go back when it ends.")
+
+    /// The live line while a game runs; nil otherwise, which needs no words.
+    public static func gameStatus(_ cores: MachineCores) -> String? {
+        guard cores.isPlayingNow, let game = cores.game else { return nil }
+        let time = game.since.map { $0.formatted(date: .omitted, time: .shortened) }
+        switch (game.title, time) {
+        case let (title?, time?): return Localized.text("Playing %@ since %@.", title, time)
+        case let (title?, nil): return Localized.text("Playing %@.", title)
+        case let (nil, time?): return Localized.text("A game has been running since %@.", time)
+        case (nil, nil): return Localized.text("A game is running.")
+        }
+    }
+
+    /// An open card asks again every few seconds while anything can change under it on its own:
+    /// the person stepping away, or a game starting or ending.
+    public static func follows(_ cores: MachineCores) -> Bool {
+        (cores.yielding && cores.away?.enabled == true) || cores.game?.enabled == true
+    }
+
+    /// A card that has never been measured measures once by itself when it first shows, so its
+    /// bars stand for the machine rather than an even line; never while a game runs, since the
+    /// measurement holds each core for a moment, and never on a server too old to say whether one
+    /// does.
+    public static func measuresOnFirstLook(_ cores: MachineCores) -> Bool {
+        cores.probe == nil && cores.game != nil && !cores.isPlayingNow
     }
 
     /// The offered times as the picker shows them: minutes under an hour, then hours, then
@@ -173,6 +211,14 @@ public enum MachineCoresReading {
     public static func groupLabel(efficient: Bool, _ cores: MachineCores) -> String {
         let count = efficient ? cores.efficientCoreCount : cores.fastCoreCount
         let one = count == 1
+        if cores.isPlayingNow {
+            switch (efficient, one) {
+            case (false, true): return Localized.text("1 fast core · yours while you play")
+            case (false, false): return Localized.text("%@ fast cores · yours while you play", String(count))
+            case (true, true): return Localized.text("1 efficient core · agents")
+            case (true, false): return Localized.text("%@ efficient cores · agents", String(count))
+            }
+        }
         if cores.isAwayNow && !efficient {
             return one
                 ? Localized.text("1 fast core · lent to agents")
@@ -244,6 +290,7 @@ public enum MachineCoresReading {
         var parts = [
             groupLabel(efficient: false, cores), groupLabel(efficient: true, cores), detail(cores),
         ]
+        if let status = gameStatus(cores) { parts.append(status) }
         if let status = awayStatus(cores) { parts.append(status) }
         if cores.efficientShare != nil { parts.append(measurement(cores)) }
         return parts.joined(separator: ". ")
@@ -261,20 +308,24 @@ public enum MachineCoresFixture {
 
     /// `TAILSCODE_CORES_FIXTURE=away` shows the machine while its person is away,
     /// `TAILSCODE_CORES_FIXTURE=lend` while it lends agents its last fast core with the away
-    /// switch on.
+    /// switch on, `TAILSCODE_CORES_FIXTURE=game` while a game runs with the first switch off.
     public static var cores: MachineCores {
         let fast = (0..<8).map { MachineCores.CPU(id: $0, kind: "fast", core: $0 - $0 % 2) }
         let efficient = (8..<16).map { MachineCores.CPU(id: $0, kind: "efficient", core: $0) }
         let mode = ProcessInfo.processInfo.environment[environmentKey]
         let away = mode == "away"
         let lend = mode == "lend" ? 1 : 0
+        let playing = mode == "game"
         return MachineCores(
-            platform: "linux", cpus: fast + efficient, canYield: true, yielding: true,
+            platform: "linux", cpus: fast + efficient, canYield: true, yielding: !playing,
             agents: away ? Array(0..<16) : Array((8 - lend * 2)..<16),
             away: MachineCores.Away(
                 available: true, enabled: away || lend > 0, after: 300, isAway: away,
                 since: away ? Date().addingTimeInterval(-1260) : nil, onLock: true, holds: true,
                 canIgnoreHolds: true),
-            lend: lend, fastCores: 4)
+            lend: lend, fastCores: 4,
+            game: MachineCores.Game(
+                enabled: true, playing: playing, title: playing ? "Outer Wilds" : nil,
+                since: playing ? Date().addingTimeInterval(-2700) : nil))
     }
 }
