@@ -111,6 +111,16 @@ public enum CleanCheck {
             out = String(out.dropFirst(label.count)).trimmingCharacters(in: .whitespaces)
         }
         if out.count > 2, out.first == "\"", out.last == "\"" { out = String(out.dropFirst().dropLast()) }
-        return out
+        return Self.lined(out)
+    }
+
+    /// Bullets a model wrote on one line ("The verdict. - First. - Second.") each on a line of
+    /// their own: a rewrite comes back inside a JSON string, where a model often leaves out the
+    /// newlines, and the list then read as one paragraph strewn with dashes.
+    static func lined(_ text: String) -> String {
+        guard let pattern = try? NSRegularExpression(pattern: "(?<=[.!?:)\\]])[ \\t]+[-•–][ \\t]+(?=\\S)")
+        else { return text }
+        let range = NSRange(text.startIndex..., in: text)
+        return pattern.stringByReplacingMatches(in: text, range: range, withTemplate: "\n- ")
     }
 }

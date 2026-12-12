@@ -143,6 +143,19 @@ private let reply = """
     }
 }
 
+@Suite struct CleanLinedTests {
+    @Test("bullets a model wrote on one line come back one to a line, and a dash inside a sentence stays")
+    func inlineBulletsBreakOntoTheirOwnLines() {
+        let flat = "Two of three builds passed. - Passed: the widget, the watch app. - Running: the Mac build (due 15:00). - After: tag 3.1.0."
+        #expect(
+            CleanCheck.unwrapped(flat)
+                == "Two of three builds passed.\n- Passed: the widget, the watch app.\n- Running: the Mac build (due 15:00).\n- After: tag 3.1.0.")
+        #expect(CleanCheck.unwrapped("Ship it - the tests pass.") == "Ship it - the tests pass.")
+        let blocks = CleanText.blocks(CleanCheck.unwrapped(flat))
+        #expect(blocks.filter(\.isItem).count == 3)
+    }
+}
+
 @Suite struct CleanRulesTests {
     @Test func editedTakesOutFillerAndKeepsEveryOtherSentenceWordForWord() {
         let edited = CleanText.markdown(CleanRules.edited(CleanText.blocks(reply), isNarration: false))
