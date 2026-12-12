@@ -2,14 +2,64 @@
 # Build the Linux client in release and install what was just built, so the `tailscode` on PATH is
 # the code that was just written rather than whatever was there last week.
 #
-#   scripts/install-linuxapp.sh            # build, install, restart if it was running
+#   scripts/install-linuxapp.sh            # build this checkout, install, restart if it was running
 #   scripts/install-linuxapp.sh --no-restart
+#   scripts/install-linuxapp.sh --origin   # build what origin/master holds, in the install's own checkout
 set -euo pipefail
+
+RESTART=yes
+ORIGIN=no
+for arg in "$@"; do
+    case "$arg" in
+        --no-restart) RESTART=no ;;
+        --origin) ORIGIN=yes ;;
+        *) echo "usage: $0 [--origin] [--no-restart]" >&2; exit 2 ;;
+    esac
+done
 
 cd "$(dirname "$0")/.."
 REPO_ROOT=$PWD
 BIN_DIR="${XDG_BIN_HOME:-$HOME/.local/bin}"
 APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+INSTALL_SOURCE="${XDG_DATA_HOME:-$HOME/.local/share}/tailscode/source"
+
+# Swift lives in the login profile's PATH (swiftly, or its shim beside the installed binary), so an
+# install started over a plain `ssh host cmd` or from the app's own updater found no compiler at all.
+find_swift() {
+    command -v swift >/dev/null && return
+    PATH="$BIN_DIR:${SWIFTLY_HOME_DIR:-$HOME/.local/share/swiftly}/bin:$PATH"
+    command -v swift >/dev/null || { echo "no swift on PATH (install it with swiftly)" >&2; exit 1; }
+}
+
+# A release build from a fresh tree is ten minutes or more: every package fetched, ghostty-vt copied,
+# every dependency compiled. A build from a tree that only moved forward is the modules that changed,
+# because SwiftPM keys its work on each file's mtime and a checkout rewrites only the files that
+# differ. So --origin keeps one checkout that belongs to the install itself, a plain clone rather
+# than a worktree so no sweep of side trees finds it, fast-forwards it to origin/master, and hands
+# over to that tree's own copy of this script, which then builds it like any other checkout. It is
+# also the checkout the stamp names, so the app's own updater pulls and rebuilds the same warm tree.
+# A lock holds it for the whole run (the descriptor survives the exec), so two installs queue
+# instead of building one tree at once.
+install_from_origin() {
+    mkdir -p "$(dirname "$INSTALL_SOURCE")"
+    exec 9>"$INSTALL_SOURCE.lock"
+    flock 9
+    if [ ! -d "$INSTALL_SOURCE/.git" ]; then
+        rm -rf "$INSTALL_SOURCE"
+        git clone -q --no-checkout "$REPO_ROOT" "$INSTALL_SOURCE"
+        git -C "$INSTALL_SOURCE" remote set-url origin "$(git -C "$REPO_ROOT" remote get-url origin)"
+    fi
+    git -C "$INSTALL_SOURCE" fetch -q --prune --tags origin
+    git -C "$INSTALL_SOURCE" checkout -q -f -B master origin/master
+    git -C "$INSTALL_SOURCE" clean -fdq
+    echo "building $(git -C "$INSTALL_SOURCE" log -1 --format='%h %s' | cut -c1-100)"
+    local pass=()
+    [ "$RESTART" = no ] && pass=(--no-restart)
+    exec "$INSTALL_SOURCE/scripts/install-linuxapp.sh" "${pass[@]}"
+}
+
+[ "$ORIGIN" = yes ] && install_from_origin
+find_swift
 
 scripts/ghostty-vt.sh
 
@@ -178,7 +228,7 @@ fi
 # session to an app it can name, and it names one by the systemd scope its .desktop entry started
 # it in — an app resurrected with a bare `nohup` inherits the caller's cgroup instead, is refused an
 # app id, and quietly loses its global chord until the next launcher click.
-if [ "${1:-}" != "--no-restart" ] && [ "$WAS_RUNNING" = yes ]; then
+if [ "$RESTART" = yes ] && [ "$WAS_RUNNING" = yes ]; then
     # The display must be the person's, not the caller's: run from an agent or a cron-less shell
     # there is no DISPLAY here, and an app restarted without one starts headless — alive, polling,
     # but with no window. The process being replaced is the authoritative witness of where its
