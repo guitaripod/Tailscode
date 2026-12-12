@@ -214,6 +214,8 @@ final class ServersWindow: NSObject {
             tailnetRemedy.isHidden ? MacTheme.Spacing.xl : MacTheme.Spacing.xs, after: tailnetRow)
     }
 
+    nonisolated(unsafe) private static var columnKey: UInt8 = 0
+
     private func makeContent() -> NSView {
         listColumn.spacing = MacTheme.Spacing.m
 
@@ -262,10 +264,16 @@ final class ServersWindow: NSObject {
         column.setCustomSpacing(MacTheme.Spacing.xl, after: listColumn)
         column.setCustomSpacing(MacTheme.Spacing.xs, after: tailnetRow)
         column.setCustomSpacing(MacTheme.Spacing.xl, after: tailnetRemedy)
-        column.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
-        contentColumn = column
-        MacSettingsFold.apply(to: column, prefix: "servers")
-        return MacDialogs.scrollColumn(holding: column)
+        for field in [addressField, nameField, passwordField] { field.identifier = SettingsColumnsView.stretchID }
+        for boundary in [tailnetHeader, addHeader] {
+            guard let at = column.arrangedSubviews.firstIndex(of: boundary) else { continue }
+            column.insertArrangedSubview(NSView(), at: at)
+        }
+        let sections = SettingsColumnsView.sections(of: column, folding: "servers")
+        contentColumn = sections.first { $0.arrangedSubviews.contains(tailnetRow) }
+        let flow = SettingsColumnsView(sections: sections)
+        objc_setAssociatedObject(flow, &Self.columnKey, column, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        return MacDialogs.scrollColumn(holding: flow)
     }
 
     private func renderList() {

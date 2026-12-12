@@ -19,23 +19,20 @@ extension PreferencesWindow {
         search.action = #selector(shortcutSearchChanged(_:))
         search.setAccessibilityLabel(Localized.text("Search shortcuts"))
         column.addArrangedSubview(search)
-        search.widthAnchor.constraint(equalTo: column.widthAnchor, constant: -48).isActive = true
         column.setCustomSpacing(MacTheme.Spacing.m, after: search)
 
         shortcutNote.font = MacTheme.Ramp.font(.panelFootnote)
         shortcutNote.textColor = MacTheme.Color.warning
         shortcutNote.isHidden = true
         column.addArrangedSubview(shortcutNote)
-        shortcutNote.widthAnchor.constraint(equalTo: column.widthAnchor, constant: -48).isActive =
-            true
 
         let list = ShortcutListView()
         list.onChange = { [weak self] id in self?.changeShortcut(id) }
         list.onRestore = { [weak self] id in self?.restoreShortcut(id) }
         list.reload()
+        list.identifier = SettingsColumnsView.spanID
         shortcutList = list
         column.addArrangedSubview(list)
-        list.widthAnchor.constraint(equalTo: column.widthAnchor, constant: -48).isActive = true
 
         shortcutResetButton.target = self
         shortcutResetButton.action = #selector(resetEveryShortcut)

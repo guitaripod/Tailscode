@@ -46,7 +46,7 @@ final class CleanPane: NSObject, NSTextFieldDelegate {
     private func build(into column: NSStackView) {
         let wide = { (view: NSView) in
             column.addArrangedSubview(view)
-            view.widthAnchor.constraint(equalTo: column.widthAnchor, constant: -48).isActive = true
+            view.identifier = SettingsColumnsView.stretchID
         }
         column.addArrangedSubview(MacDialogs.sectionHeader(CleanSetting.title))
         wide(MacDialogs.detailLabel(CleanSetting.explanation, wraps: true))

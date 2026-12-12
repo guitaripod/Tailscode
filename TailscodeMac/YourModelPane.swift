@@ -50,8 +50,8 @@ final class YourModelPane: NSObject {
         let pane = YourModelPane()
         objc_setAssociatedObject(column, &key, pane, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         pane.build(into: column)
-        for label in column.arrangedSubviews where label is NSTextField {
-            label.widthAnchor.constraint(equalTo: column.widthAnchor, constant: -48).isActive = true
+        for label in column.arrangedSubviews where label is NSTextField && label.identifier != MacSettingsFold.headerID {
+            label.identifier = SettingsColumnsView.stretchID
         }
         if let filed = YourModelStore.current() { pane.showFiled(filed, candidate: nil) }
         pane.look(choosing: YourModelStore.current() == nil)

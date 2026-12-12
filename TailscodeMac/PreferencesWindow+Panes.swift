@@ -156,13 +156,17 @@ extension PreferencesWindow {
         if !column.arrangedSubviews.isEmpty { column.addArrangedSubview(spacer(MacTheme.Spacing.m)) }
     }
 
+    /// The page as the window can use it: its sections in one column while the window is narrow
+    /// and in as many as the width holds once it is wide, inside the scroll view every page has.
+    /// Each section folds on its own, so a fold never moves the section beside it.
     private func scrolled(_ column: NSStackView) -> NSView {
-        if let buildingPane { MacSettingsFold.apply(to: column, prefix: buildingPane) }
-        for view in column.arrangedSubviews where view is NSStackView && !(view is MacSettingsFold.SectionHeaderRow) {
-            view.widthAnchor.constraint(equalTo: column.widthAnchor, constant: -48).isActive = true
-        }
-        return MacDialogs.scrollColumn(holding: column)
+        let sections = SettingsColumnsView.sections(of: column, folding: buildingPane)
+        let flow = SettingsColumnsView(sections: sections)
+        objc_setAssociatedObject(flow, &PreferencesWindow.pageKey, column, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        return MacDialogs.scrollColumn(holding: flow)
     }
+
+    nonisolated(unsafe) private static var pageKey: UInt8 = 0
 
     private func generalPane() -> NSView {
         let column = newColumn()
@@ -231,10 +235,7 @@ extension PreferencesWindow {
     private func addMidgarEntry(to column: NSStackView) {
         let entry = MidgarEntryView(config: TailscodeMidgar.shared.portalConfig)
         column.addArrangedSubview(entry)
-        NSLayoutConstraint.activate([
-            entry.widthAnchor.constraint(equalTo: column.widthAnchor, constant: -48),
-            entry.heightAnchor.constraint(equalToConstant: MidgarEntryView.preferredHeight),
-        ])
+        entry.heightAnchor.constraint(equalToConstant: MidgarEntryView.preferredHeight).isActive = true
     }
 
     private static var versionLine: String {
@@ -450,7 +451,6 @@ extension PreferencesWindow {
         mutedChats.alignment = .leading
         mutedChats.spacing = MacTheme.Spacing.s
         column.addArrangedSubview(mutedChats)
-        mutedChats.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
         renderNotices()
 
         gap(column)

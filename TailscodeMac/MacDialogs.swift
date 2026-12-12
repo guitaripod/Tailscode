@@ -318,7 +318,7 @@ enum MacDialogs {
 
     /// A top-anchored column inside a scroll view — the shape the servers window and every
     /// list-like dialog wants, where AppKit's default document would grow from the bottom.
-    static func scrollColumn(holding column: NSStackView) -> NSScrollView {
+    static func scrollColumn(holding column: NSView) -> NSScrollView {
         let scroll = NSScrollView()
         let clip = TopAnchoredClipView()
         clip.drawsBackground = false

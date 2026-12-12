@@ -148,19 +148,36 @@ final class ShortcutListView: NSView {
     }
 
     override var intrinsicContentSize: NSSize {
-        NSSize(width: NSView.noIntrinsicMetric, height: placements().height)
+        NSSize(width: NSView.noIntrinsicMetric, height: placements(forWidth: bounds.width).height)
     }
 
     override func setFrameSize(_ newSize: NSSize) {
+        let widened = abs(newSize.width - frame.width) > 0.5
         super.setFrameSize(newSize)
         needsLayout = true
+        if widened { invalidateIntrinsicContentSize() }
     }
 
-    /// Where every visible view goes: top to bottom, with the breath a section gets above its
-    /// header and the tighter one between a header and its first row.
-    private func placements() -> (views: [(view: NSView, y: CGFloat, height: CGFloat)], height: CGFloat) {
-        var placed: [(view: NSView, y: CGFloat, height: CGFloat)] = []
-        var y: CGFloat = 0
+    static let minimumColumn: CGFloat = 400
+    static let columnGap: CGFloat = 32
+    static let mostColumns = 4
+
+    /// How many columns of categories a width holds. The list is one long column in a narrow
+    /// window, where a hundred rows are read by scrolling, and a few short ones in a wide window,
+    /// where the same rows are read without.
+    static func columns(forWidth width: CGFloat) -> Int {
+        let fit = Int(((width + columnGap) / (minimumColumn + columnGap)).rounded(.down))
+        return max(1, min(mostColumns, fit))
+    }
+
+    /// Where every visible view goes. A category is a header and its rows, tight together, with
+    /// the breath a section gets above its header; categories stand in as many columns as the
+    /// width holds, each under the column that is shortest so far.
+    private func placements(forWidth width: CGFloat) -> (
+        views: [(view: NSView, x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat)], height: CGFloat
+    ) {
+        var blocks: [[(view: NSView, y: CGFloat, height: CGFloat)]] = []
+        var heights: [CGFloat] = []
         var previous: Entry?
         for entry in order {
             let view: NSView
@@ -170,34 +187,56 @@ final class ShortcutListView: NSView {
                 guard let header = headers[category], !header.isHidden else { continue }
                 view = header
                 height = header.intrinsicContentSize.height
+                blocks.append([])
+                heights.append(0)
+                previous = nil
             case .row(let id):
                 guard let row = rows[id], !row.isHidden else { continue }
                 view = row
                 height = row.height
+                if blocks.isEmpty {
+                    blocks.append([])
+                    heights.append(0)
+                }
             }
+            var y = heights[heights.count - 1]
             if let previous {
                 switch (previous, entry) {
-                case (_, .header): y += Self.beforeSection
                 case (.header, .row): y += Self.afterHeader
                 default: y += Self.betweenRows
                 }
             }
-            placed.append((view, y, height))
-            y += height
+            blocks[blocks.count - 1].append((view, y, height))
+            heights[heights.count - 1] = y + height
             previous = entry
         }
+        let count = Self.columns(forWidth: width)
+        let each = (width - CGFloat(count - 1) * Self.columnGap) / CGFloat(count)
+        var filled = [CGFloat](repeating: 0, count: count)
+        var taken = [Int](repeating: 0, count: count)
+        var placed: [(view: NSView, x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat)] = []
+        for (block, blockHeight) in zip(blocks, heights) {
+            var shortest = 0
+            for index in 1..<max(count, 1) where filled[index] < filled[shortest] { shortest = index }
+            let top = filled[shortest] + (taken[shortest] > 0 ? Self.beforeSection : 0)
+            let x = CGFloat(shortest) * (each + Self.columnGap)
+            for item in block { placed.append((item.view, x, top + item.y, each, item.height)) }
+            filled[shortest] = top + blockHeight
+            taken[shortest] += 1
+        }
+        var total = filled.max() ?? 0
         if !empty.isHidden {
             let height = empty.intrinsicContentSize.height
-            placed.append((empty, 0, height))
-            y = height
+            placed.append((empty, 0, 0, width, height))
+            total = height
         }
-        return (placed, y)
+        return (placed, total)
     }
 
     override func layout() {
         super.layout()
-        for each in placements().views {
-            each.view.frame = NSRect(x: 0, y: each.y, width: bounds.width, height: each.height)
+        for each in placements(forWidth: bounds.width).views {
+            each.view.frame = NSRect(x: each.x, y: each.y, width: each.width, height: each.height)
         }
     }
 
