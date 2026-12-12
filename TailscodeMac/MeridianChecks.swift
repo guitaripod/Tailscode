@@ -406,6 +406,8 @@ enum MeridianChecks {
         guard let row = content.addPlace.rows.first else {
             throw SelfTestFailure("the add-a-place list is empty")
         }
+        row.scrollToVisible(row.bounds)
+        sheet.layoutSubtreeIfNeeded()
         let point = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
         if let host = window.contentView {
             try expect(
