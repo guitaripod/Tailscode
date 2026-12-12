@@ -143,6 +143,7 @@ extension SelfTest {
         do {
             switch name {
             case "party": report("party: \(try checkPartyCards()) claims hold")
+            case "range": report("range: \(try checkRange()) claims hold")
             case "intel": report("model intel: \(try checkModelIntel()) claims hold")
             case "modelnews": report("model news: \(try checkModelNews()) claims hold")
             case "git":
