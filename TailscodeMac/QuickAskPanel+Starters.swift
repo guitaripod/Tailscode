@@ -380,34 +380,21 @@ extension QuickAskPanel {
 
     func pasteImageAttachment() {
         guard abilities.vision else { return }
-        let pasteboard = NSPasteboard.general
-        guard let data = pasteboard.data(forType: .png) ?? pngFromTIFF(pasteboard) else {
+        guard PasteboardPicture.read(from: .general, { [weak self] in self?.takePicture($0) })
+        else {
             setStatus(Localized.text("The clipboard holds no picture."), tone: .failure)
             return
         }
-        addPastedImage(data)
     }
 
-    func addPastedImage(_ data: Data) {
-        guard abilities.vision else { return }
-        guard data.count <= AttachmentIntake.byteCap else {
-            setStatus(
-                Localized.text(
-                    "That picture is %@ — the cap is 8 MB", AttachmentIntake.sizeText(data.count)))
+    /// A picture read off a pasteboard or dropped on the panel, decided like any paste; nil is one
+    /// that did not decode.
+    func takePicture(_ image: ClipboardImage?) {
+        guard let image else {
+            setStatus(Localized.text("The clipboard holds no picture."), tone: .failure)
             return
         }
-        pastedImageCount += 1
-        attachments.append(
-            PendingAttachment(
-                name: "pasted-\(pastedImageCount).png", mime: "image/png", data: data))
-        syncAttachments()
-    }
-
-    func pngFromTIFF(_ pasteboard: NSPasteboard) -> Data? {
-        guard let tiff = pasteboard.data(forType: .tiff),
-            let bitmap = NSBitmapImageRep(data: tiff)
-        else { return nil }
-        return bitmap.representation(using: .png, properties: [:])
+        _ = take(ClipboardOffer(images: [image]))
     }
 
     func syncAttachments() {

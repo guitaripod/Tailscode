@@ -571,11 +571,7 @@ final class ComposerView: NSView {
             attach(paths: urls.map(\.path))
             return true
         }
-        if let data = pasteboard.data(forType: .png) ?? pngFromTIFF(pasteboard) {
-            addPastedImage(data)
-            return true
-        }
-        return false
+        return PasteboardPicture.read(from: pasteboard) { [weak self] in self?.takePicture($0) }
     }
 }
 

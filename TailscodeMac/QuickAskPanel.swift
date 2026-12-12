@@ -439,7 +439,7 @@ final class QuickAskPanel: NSPanel {
             view.setContentCompressionResistancePriority(.required, for: .vertical)
         }
         column.onDrop = { [weak self] urls in self?.attach(paths: urls.map(\.path)) }
-        column.onDropImage = { [weak self] data in self?.addPastedImage(data) }
+        column.onDropImage = { [weak self] image in self?.takePicture(image) }
         column.registerForDraggedTypes([.fileURL, .png, .tiff])
         for view in [head, listRule, listWell, footRule, foot] {
             view.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
@@ -691,10 +691,23 @@ final class QuickAskPanel: NSPanel {
     }
 
     /// The clipboard, whatever it is holding: a screenshot or a file copied in the Finder becomes
-    /// a chip, and words are handed back to AppKit so undo and selection stay the system's.
+    /// a chip, and words are handed back to AppKit so undo and selection stay the system's. A
+    /// picture the source wrote only as TIFF lands once it is encoded, without holding the panel.
     private func takeClipboard() -> Bool {
+        let pasteboard = NSPasteboard.general
+        var offer = ClipboardOffer(paths: copiedPaths(on: pasteboard))
+        if offer.paths.isEmpty {
+            if PasteboardPicture.read(from: pasteboard, { [weak self] in self?.takePicture($0) }) {
+                return true
+            }
+            offer.text = pasteboard.string(forType: .string)
+        }
+        return take(offer)
+    }
+
+    func take(_ offer: ClipboardOffer) -> Bool {
         let plan = PasteIntake.plan(
-            for: pasteboardOffer(), abilities: abilities, alreadyNamed: pastedImageCount)
+            for: offer, abilities: abilities, alreadyNamed: pastedImageCount)
         pastedImageCount = plan.named
         if let notice = plan.notices.first { setStatus(notice) }
         guard plan.text == nil else { return false }
@@ -704,19 +717,20 @@ final class QuickAskPanel: NSPanel {
         return true
     }
 
+    private func copiedPaths(on pasteboard: NSPasteboard) -> [String] {
+        guard let urls = pasteboard.readObjects(forClasses: [NSURL.self]) as? [URL] else { return [] }
+        return urls.filter(\.isFileURL).map(\.path)
+    }
+
     /// The pasteboard whole, in the one shape a paste is decided against: copied files first, then
     /// a picture, then words, the order a person means them in.
     func pasteboardOffer() -> ClipboardOffer {
         let pasteboard = NSPasteboard.general
-        var offer = ClipboardOffer()
-        if let urls = pasteboard.readObjects(forClasses: [NSURL.self]) as? [URL], !urls.isEmpty {
-            offer.paths = urls.filter(\.isFileURL).map(\.path)
+        var offer = ClipboardOffer(paths: copiedPaths(on: pasteboard))
+        if offer.paths.isEmpty, let image = PasteboardPicture.now(on: pasteboard) {
+            offer.images = [image]
         }
-        if offer.paths.isEmpty, let data = pasteboard.data(forType: .png) ?? pngFromTIFF(pasteboard)
-        {
-            offer.image = data
-        }
-        if offer.paths.isEmpty, offer.image == nil {
+        if offer.paths.isEmpty, offer.images.isEmpty {
             offer.text = pasteboard.string(forType: .string)
         }
         return offer
@@ -834,7 +848,7 @@ final class QuickAskTopClip: NSClipView {
 @MainActor
 final class QuickAskDropView: NSStackView {
     var onDrop: (([URL]) -> Void)?
-    var onDropImage: ((Data) -> Void)?
+    var onDropImage: (@MainActor @Sendable (ClipboardImage?) -> Void)?
 
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
         .copy
@@ -846,14 +860,6 @@ final class QuickAskDropView: NSStackView {
             onDrop?(urls)
             return true
         }
-        if let data = pasteboard.data(forType: .png) {
-            onDropImage?(data)
-            return true
-        }
-        guard let tiff = pasteboard.data(forType: .tiff),
-            let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
-        else { return false }
-        onDropImage?(png)
-        return true
+        return PasteboardPicture.read(from: pasteboard) { [weak self] in self?.onDropImage?($0) }
     }
 }

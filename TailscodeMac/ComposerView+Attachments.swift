@@ -94,31 +94,43 @@ extension ComposerView {
     }
 
     private func pasteImageAttachment() {
-        let pasteboard = NSPasteboard.general
-        guard let data = pasteboard.data(forType: .png) ?? pngFromTIFF(pasteboard) else {
+        guard PasteboardPicture.read(from: .general, { [weak self] in self?.takePicture($0) })
+        else {
             onToast?(Localized.text("The clipboard holds no picture."))
             return
         }
-        addPastedImage(data)
     }
 
     /// ⌘V is an attach as much as a paste. What the clipboard is holding is read into the shape
     /// Core decides against, and only a paste that is words is handed back to the text view — so
     /// the ordinary case keeps AppKit's own undo, selection and smart-quote behaviour, and a
-    /// screenshot or a file copied in the Finder becomes a chip instead of nothing at all.
+    /// screenshot or a file copied in the Finder becomes a chip instead of nothing at all. A
+    /// picture the source wrote only as TIFF lands once it is encoded, without holding the window.
     func takeClipboard() -> Bool {
         let pasteboard = NSPasteboard.general
         var offer = ClipboardOffer()
         if let urls = pasteboard.readObjects(forClasses: [NSURL.self]) as? [URL], !urls.isEmpty {
             offer.paths = urls.filter(\.isFileURL).map(\.path)
         }
-        if offer.paths.isEmpty, let data = pasteboard.data(forType: .png) ?? pngFromTIFF(pasteboard)
-        {
-            offer.image = data
-        }
-        if offer.paths.isEmpty, offer.image == nil {
+        if offer.paths.isEmpty {
+            if PasteboardPicture.read(from: pasteboard, { [weak self] in self?.takePicture($0) }) {
+                return true
+            }
             offer.text = pasteboard.string(forType: .string)
         }
+        return take(offer)
+    }
+
+    /// A picture read off a pasteboard, decided like any paste; nil is one that did not decode.
+    func takePicture(_ image: ClipboardImage?) {
+        guard let image else {
+            onToast?(Localized.text("The clipboard holds no picture."))
+            return
+        }
+        _ = take(ClipboardOffer(images: [image]))
+    }
+
+    private func take(_ offer: ClipboardOffer) -> Bool {
         let plan = PasteIntake.plan(
             for: offer, abilities: abilities, alreadyNamed: pastedImageCount, folding: true)
         pastedImageCount = plan.named
@@ -132,27 +144,5 @@ extension ComposerView {
         attachments.append(contentsOf: plan.attachments)
         syncChips()
         return true
-    }
-
-    func addPastedImage(_ data: Data) {
-        guard data.count <= AttachmentIntake.byteCap else {
-            onToast?(
-                Localized.text(
-                    "That picture is %@ — the cap is 8 MB",
-                    AttachmentIntake.sizeText(data.count)))
-            return
-        }
-        pastedImageCount += 1
-        attachments.append(
-            PendingAttachment(
-                name: "pasted-\(pastedImageCount).png", mime: "image/png", data: data))
-        syncChips()
-    }
-
-    func pngFromTIFF(_ pasteboard: NSPasteboard) -> Data? {
-        guard let tiff = pasteboard.data(forType: .tiff),
-            let bitmap = NSBitmapImageRep(data: tiff)
-        else { return nil }
-        return bitmap.representation(using: .png, properties: [:])
     }
 }
