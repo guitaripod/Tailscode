@@ -281,6 +281,24 @@ public struct StatusFacts: Sendable {
             public let title: String
             public let detail: String?
             public let action: Action?
+            /// The same row taken apart for a client that draws an agent as a badge, a name and a
+            /// task rather than one line of text; `title` already says all of it.
+            public var agent: AgentFace? = nil
+        }
+
+        /// One subagent's row in parts: where it stands, what kind of agent it is, and its task
+        /// with any preamble its fan-out shares already trimmed.
+        public struct AgentFace: Sendable, Equatable {
+            public enum Standing: Sendable, Equatable {
+                case working
+                case done
+                case idle
+                case earlier(Int)
+            }
+
+            public let standing: Standing
+            public let name: String
+            public let task: String
         }
 
         /// Every class a segment can wear. A band recycles its widgets, so it has to strip the
@@ -511,7 +529,8 @@ public struct StatusFacts: Sendable {
             return Segment.Row(
                 title: "\(StatusMark.open) \(name) — \(trimmed(agent.title))",
                 detail: Self.liveDetail(agent, at: readAt, under: agentHold),
-                action: .agent(agent.toolUseID ?? agent.id))
+                action: .agent(agent.toolUseID ?? agent.id),
+                agent: Segment.AgentFace(standing: .working, name: name, task: trimmed(agent.title)))
         }
         rows += restShown.map { agent in
             let glyph = agent.isCompleted ? StatusMark.done : StatusMark.idle
@@ -522,14 +541,19 @@ public struct StatusFacts: Sendable {
             return Segment.Row(
                 title: "\(glyph) \(name) — \(trimmed(agent.title))",
                 detail: state,
-                action: .agent(agent.toolUseID ?? agent.id))
+                action: .agent(agent.toolUseID ?? agent.id),
+                agent: Segment.AgentFace(
+                    standing: agent.isCompleted ? .done : .idle, name: name, task: trimmed(agent.title)))
         }
         if buried > 0 {
             rows.append(
                 Segment.Row(
                     title: Localized.text("… %@ earlier agents", "\(buried)"),
                     detail: Localized.text("finished in past fan-outs"),
-                    action: nil))
+                    action: nil,
+                    agent: Segment.AgentFace(
+                        standing: .earlier(buried), name: "",
+                        task: Localized.text("… %@ earlier agents", "\(buried)"))))
         }
         return rows
     }

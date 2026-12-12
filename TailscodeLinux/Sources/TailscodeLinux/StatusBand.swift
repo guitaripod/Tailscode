@@ -423,6 +423,14 @@ enum StatusBand {
             widget = button
         case .menu:
             let id = segment.id
+            if id == "agents" {
+                let button = AgentsPopover.button(segment.text, css: ["flat", "seg", segment.css]) {
+                    state.facts.segments.first { $0.id == id }?.rows ?? []
+                } perform: { perform($0) }
+                clamp(button)
+                widget = button
+                break
+            }
             let button = Gtk.menuButton(segment.text, css: ["flat", "seg", segment.css]) {
                 let rows = state.facts.segments.first { $0.id == id }?.rows ?? []
                 return rows.map { row in

@@ -374,6 +374,36 @@ extension MatrixStylesheet {
         .pill-row arrow { -gtk-icon-size: 8px; opacity: 0.4; }
         popover contents { background-color: \(canvasRaised); border: 1px solid \(rule); }
         popover.context-menu > contents { padding: 4px; }
+        popover.agents-pop > contents, popover.agents-pop > arrow {
+            background-color: \(canvasRaised);
+            border: 1px solid alpha(\(info), 0.42);
+        }
+        popover.agents-pop > contents {
+            padding: 0;
+            border-radius: 14px;
+            box-shadow: 0 0 0 3px alpha(\(info), 0.07), 0 12px 32px alpha(black, 0.45);
+        }
+        .agents-pop-head { padding: 10px 14px 8px 16px; }
+        .agents-pop-title { \(t(.cardTitle)) color: \(text); letter-spacing: 0.04em; }
+        .agents-tally { \(t(.chip)) padding: 1px 8px; border-radius: 999px; }
+        separator.agents-pop-rule { background-color: alpha(\(info), 0.22); min-height: 1px; margin: 0 10px; }
+        .agents-pop-list { padding: 6px; }
+        button.agents-row { padding: 6px 10px 6px 8px; border-radius: 9px; min-height: 0; }
+        button.agents-row:hover { background-color: alpha(\(text), 0.05); }
+        button.agents-row:focus-visible { outline: 2px solid \(accent); outline-offset: -2px; }
+        button.agents-row-working { background-color: alpha(\(info), 0.07); }
+        button.agents-row-working:hover { background-color: alpha(\(info), 0.12); }
+        .agents-badge { border-radius: 999px; min-width: 24px; min-height: 24px; }
+        .agents-glyph { font-weight: 700; font-size: 0.85em; }
+        .agents-badge spinner { color: \(info); }
+        .agents-tone-working { color: \(info); background-color: alpha(\(info), 0.14); }
+        .agents-tone-done { color: \(accent); background-color: alpha(\(accent), 0.13); }
+        .agents-tone-idle { color: \(warn); background-color: alpha(\(warn), 0.13); }
+        .agents-tone-earlier { color: \(textDim); background-color: alpha(\(text), 0.06); }
+        .agents-chip { \(t(.chip)) font-weight: 600; padding: 0 7px; border-radius: 6px; }
+        .agents-task { \(t(.rowTitle)) color: \(text); }
+        .agents-row-done .agents-task, .agents-row-earlier .agents-task { color: alpha(\(text), 0.78); }
+        .agents-detail { \(t(.toolDetail)) color: \(textDim); }
         popover.context-menu button.context-item { min-height: 0; padding: 4px 12px; border-radius: 6px; }
         popover.context-menu separator { margin: 4px 8px; background-color: \(rule); }
 
