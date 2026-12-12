@@ -38,6 +38,8 @@ find_swift() {
 # than a worktree so no sweep of side trees finds it, fast-forwards it to origin/master, and hands
 # over to that tree's own copy of this script, which then builds it like any other checkout. It is
 # also the checkout the stamp names, so the app's own updater pulls and rebuilds the same warm tree.
+# The remote is the whole truth for this tree: a tag the seeding checkout moved locally is replaced
+# by the remote's, where a plain fetch would refuse it and stop the install.
 # A lock holds it for the whole run (the descriptor survives the exec), so two installs queue
 # instead of building one tree at once.
 install_from_origin() {
@@ -49,7 +51,7 @@ install_from_origin() {
         git clone -q --no-checkout "$REPO_ROOT" "$INSTALL_SOURCE"
         git -C "$INSTALL_SOURCE" remote set-url origin "$(git -C "$REPO_ROOT" remote get-url origin)"
     fi
-    git -C "$INSTALL_SOURCE" fetch -q --prune --tags origin
+    git -C "$INSTALL_SOURCE" fetch -q --force --prune --prune-tags --tags origin
     git -C "$INSTALL_SOURCE" checkout -q -f -B master origin/master
     git -C "$INSTALL_SOURCE" clean -fdq
     echo "building $(git -C "$INSTALL_SOURCE" log -1 --format='%h %s' | cut -c1-100)"
