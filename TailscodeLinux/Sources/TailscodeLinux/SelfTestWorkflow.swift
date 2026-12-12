@@ -192,7 +192,20 @@ extension SelfTest {
                 "an object a script returned is not the prose it was written as: \(words)")
         }
 
-        return 27 + marks
+        context.workflowRuns[answering.id] = WorkflowRun(
+            id: answering.id, name: "mk-resume", state: .finished,
+            result: #"[{"app":"tailscode","result":{"verdict":"fixed","reviewed":["one","two"]}}]"#)
+        let fanOut = WorkflowCardView.answerReading(
+            of: WorkflowCardView.make(answering, key: "answer", context: context))
+        guard fanOut.contains("tailscode"), fanOut.contains("Verdict: fixed"),
+            fanOut.contains("• one"), !fanOut.contains("{"),
+            !fanOut.contains("[")
+        else {
+            throw SelfTestFailure(
+                "a fan-out is not outlined as the parts it came back with: \(fanOut)")
+        }
+
+        return 28 + marks
     }
 
     /// Everything the card says about a run's ending, read off the widget rather than off the

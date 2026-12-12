@@ -306,6 +306,21 @@ extension SelfTest {
             "an object a script returned is the prose it was written as")
         try expect(
             !words.contains(#""plan""#), "never the JSON document it was encoded in")
+
+        context.workflowRuns = [
+            call.id: WorkflowRun(
+                id: call.id, name: "mk-resume", state: .finished,
+                result: #"[{"app":"tailscode","result":{"verdict":"fixed","reviewed":["one","two"]}}]"#)
+        ]
+        let fanOut = WorkflowCardView.answerReading(
+            of: WorkflowCardView.make(call, key: "wf", context: context))
+        try expect(
+            fanOut.contains("tailscode") && fanOut.contains("Verdict: fixed")
+                && fanOut.contains("• one"),
+            "a fan-out is outlined as the parts it came back with")
+        try expect(
+            !fanOut.contains("{") && !fanOut.contains("["),
+            "and its document never shows the braces it was encoded in")
         return checks
     }
 
