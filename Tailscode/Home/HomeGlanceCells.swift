@@ -184,6 +184,7 @@ final class GlanceMarkView: UIView {
         let gauge = !sentence && line.fraction != nil
         let tint = GlanceInk.mark(line.tone)
         ring.isHidden = !gauge
+        ring.spectral = gauge
         ring.fraction = line.fraction
         ring.tint = tint
         dot.isHidden = sentence || gauge
@@ -321,27 +322,48 @@ final class CapsuleView: UIView {
     }
 }
 
+/// A small ring that fills from twelve o'clock. A quota's ring is `spectral`: its arc walks
+/// ``UsageSpectrum`` as far round as the window is spent, over a track washed in the head's
+/// colour, with the head glowing as the window tightens, the same dress the usage bars wear.
 final class MiniRingView: UIView {
+    private static let lineWidth: CGFloat = 3
     private let track = CAShapeLayer()
+    private let halo = CAShapeLayer()
     private let fill = CAShapeLayer()
+    private let walk = CAGradientLayer()
 
     var fraction: Double? {
-        didSet { setNeedsLayout() }
+        didSet {
+            refreshColors()
+            setNeedsLayout()
+        }
     }
 
     var tint: UIColor = Theme.Color.accent {
         didSet { refreshColors() }
     }
 
+    var spectral = false {
+        didSet {
+            guard spectral != oldValue else { return }
+            arrange()
+            refreshColors()
+        }
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
-        track.fillColor = UIColor.clear.cgColor
-        track.lineWidth = 3
-        fill.fillColor = UIColor.clear.cgColor
-        fill.lineWidth = 3
+        for stroke in [track, halo, fill] {
+            stroke.fillColor = UIColor.clear.cgColor
+            stroke.lineWidth = Self.lineWidth
+        }
+        halo.lineCap = .round
         fill.lineCap = .round
+        halo.shadowOffset = .zero
+        halo.shadowRadius = 3
+        walk.type = .conic
         layer.addSublayer(track)
-        layer.addSublayer(fill)
+        arrange()
         refreshColors()
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
             (view: MiniRingView, _: UITraitCollection) in
@@ -351,22 +373,72 @@ final class MiniRingView: UIView {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
+    /// A plain ring strokes its fill in the tint; a spectral one uses the fill as the stencil
+    /// of a conic walk, with the halo under it.
+    private func arrange() {
+        fill.removeFromSuperlayer()
+        walk.removeFromSuperlayer()
+        halo.removeFromSuperlayer()
+        walk.mask = nil
+        if spectral {
+            fill.strokeColor = UIColor.black.cgColor
+            walk.mask = fill
+            layer.addSublayer(halo)
+            layer.addSublayer(walk)
+        } else {
+            layer.addSublayer(fill)
+        }
+        setNeedsLayout()
+    }
+
     private func refreshColors() {
-        track.strokeColor = Theme.Color.separator.resolvedColor(with: traitCollection).cgColor
-        fill.strokeColor = tint.resolvedColor(with: traitCollection).cgColor
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        guard spectral else {
+            track.strokeColor = Theme.Color.separator.resolvedColor(with: traitCollection).cgColor
+            fill.strokeColor = tint.resolvedColor(with: traitCollection).cgColor
+            return
+        }
+        let canvas = Theme.Color.groupedSurface.resolvedColor(with: traitCollection).hexString
+        let spectrum = UsageSpectrum(canvas: canvas)
+        let level = min(max(fraction ?? 0, 0), 1)
+        let style = UsageBarStyle(fill: level, tone: .quiet)
+        let head = UIColor(spectrum.color(at: level))
+        track.strokeColor = head.withAlphaComponent(style.trackTint + 0.08).cgColor
+        walk.colors = spectrum.stops.map { UIColor($0.rgb).cgColor }
+        walk.locations = spectrum.stops.map { NSNumber(value: $0.position) }
+        halo.strokeColor = head.cgColor
+        halo.shadowColor = head.cgColor
+        halo.shadowOpacity = Float(style.glow(isDark: spectrum.isDark) * 0.9)
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let radius = (min(bounds.width, bounds.height) - 3) / 2
+        let radius = max((min(bounds.width, bounds.height) - Self.lineWidth) / 2, 0)
         let path = UIBezierPath(
-            arcCenter: CGPoint(x: bounds.midX, y: bounds.midY), radius: max(radius, 0),
+            arcCenter: CGPoint(x: bounds.midX, y: bounds.midY), radius: radius,
             startAngle: -.pi / 2, endAngle: 1.5 * .pi, clockwise: true)
+        let end = CGFloat(min(max(fraction ?? 0, 0), 1))
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         track.path = path.cgPath
-        fill.path = path.cgPath
-        fill.strokeEnd = CGFloat(min(max(fraction ?? 0, 0), 1))
+        for stroke in [fill, halo] {
+            stroke.frame = bounds
+            stroke.path = path.cgPath
+            stroke.strokeEnd = end
+        }
+        walk.frame = bounds
+        walk.startPoint = CGPoint(x: 0.5, y: 0.5)
+        walk.endPoint = Self.walkStart(radius: radius)
         CATransaction.commit()
+    }
+
+    /// Where the conic walk begins: just behind twelve o'clock by the round cap's width, so the
+    /// cap poking back past the top wears the walk's first colour rather than its last.
+    private static func walkStart(radius: CGFloat) -> CGPoint {
+        guard radius > 0 else { return CGPoint(x: 0.5, y: 0) }
+        let back = Double(lineWidth / 2 / radius)
+        return CGPoint(x: 0.5 - 0.5 * sin(back), y: 0.5 - 0.5 * cos(back))
     }
 }
