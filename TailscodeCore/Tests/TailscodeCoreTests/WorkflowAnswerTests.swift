@@ -39,6 +39,17 @@ struct WorkflowAnswerTests {
         #expect(text?.hasSuffix("…") == true)
     }
 
+    @Test func theWholeAnswerKeepsWhatTheCardCuts() {
+        let long = String(repeating: "a", count: 900)
+        #expect(WorkflowAnswer.full(long)?.count == 900)
+        #expect(WorkflowAnswer.text(long)?.count == 601)
+    }
+
+    @Test func theWholeAnswerIsTheProseAnObjectWasWrittenAs() {
+        let result = #"{"plan":"First line\n\nSecond line","detail":"And the rest."}"#
+        #expect(WorkflowAnswer.full(result) == "And the rest.\n\nFirst line\n\nSecond line")
+    }
+
     @Test func theEnginesOwnLineIsNotPartOfTheAnswer() {
         let result =
             #"{"build":"Build complete!","notes":"Two files changed."}"#

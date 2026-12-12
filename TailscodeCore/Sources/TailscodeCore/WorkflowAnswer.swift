@@ -22,6 +22,11 @@ public enum WorkflowAnswer {
         return head.trimmingCharacters(in: .whitespacesAndNewlines) + "…"
     }
 
+    /// The whole result as it should be read, with no card's cut, for the reader behind a card.
+    public static func full(_ result: String?) -> String? {
+        paragraphs(from: result)
+    }
+
     /// The result as paragraphs: an object's string values in the order their keys sort, an array's
     /// string members in order, a JSON string as itself, and anything else as it arrived.
     ///

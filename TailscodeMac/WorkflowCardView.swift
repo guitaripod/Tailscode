@@ -136,7 +136,7 @@ enum WorkflowCardView {
         guard (more != nil) == (window.folded > 0) else { return false }
         if let more, let label = window.foldedLabel, more.title != label { more.title = label }
 
-        let hasAnswer = !(run.result ?? "").isEmpty
+        let hasAnswer = WorkflowAnswer.full(run.result) != nil
         guard (find(answerID, in: body) != nil) == hasAnswer else { return false }
         return true
     }
@@ -213,7 +213,7 @@ enum WorkflowCardView {
         if let label = window.foldedLabel {
             body.addArrangedSubview(moreLine(label, runID: run.id, context: context))
         }
-        if let result = run.result, !result.isEmpty {
+        if let result = WorkflowAnswer.full(run.result) {
             body.addArrangedSubview(RowKit.hairline(verticalPadding: 4))
             body.addArrangedSubview(answer(result, name: run.name, context: context))
         }
@@ -411,8 +411,9 @@ enum WorkflowCardView {
         return row
     }
 
-    /// The run's answer, in the card that started it. Long answers stay behind a reader rather than
-    /// unrolling thousands of words inside a tool row.
+    /// The run's answer, in the card that started it, read through ``WorkflowAnswer`` so an object
+    /// a script returned is the prose it wrote rather than the JSON it was encoded as. Long answers
+    /// stay behind a reader rather than unrolling thousands of words inside a tool row.
     private static func answer(_ result: String, name: String, context: TranscriptContext) -> NSView
     {
         let column = NSStackView()

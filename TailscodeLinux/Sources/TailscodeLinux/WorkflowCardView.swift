@@ -142,7 +142,7 @@ enum WorkflowCardView {
             gtk_button_set_label(ptr(more), label)
         }
 
-        let hasAnswer = !(run.result ?? "").isEmpty
+        let hasAnswer = WorkflowAnswer.full(run.result) != nil
         guard (section("workflow-answer-col") != nil) == hasAnswer else { return false }
         return true
     }
@@ -195,7 +195,7 @@ enum WorkflowCardView {
         if let label = window.foldedLabel {
             gtk_box_append(ptr(body), moreLine(label, runID: run.id, context: context))
         }
-        if let result = run.result, !result.isEmpty {
+        if let result = WorkflowAnswer.full(run.result) {
             gtk_box_append(ptr(body), Gtk.hairline())
             gtk_box_append(ptr(body), answer(result, name: run.name, context: context))
         }
@@ -380,8 +380,9 @@ enum WorkflowCardView {
         return row
     }
 
-    /// The run's answer, in the card that started it. Long answers stay behind a reader rather than
-    /// unrolling thousands of words inside a tool row.
+    /// The run's answer, in the card that started it, read through ``WorkflowAnswer`` so an object
+    /// a script returned is the prose it wrote rather than the JSON it was encoded as. Long answers
+    /// stay behind a reader rather than unrolling thousands of words inside a tool row.
     private static func answer(_ result: String, name: String, context: TranscriptContext)
         -> UnsafeMutablePointer<GtkWidget>
     {
