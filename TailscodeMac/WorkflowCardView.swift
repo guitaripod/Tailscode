@@ -136,7 +136,7 @@ enum WorkflowCardView {
         guard (more != nil) == (window.folded > 0) else { return false }
         if let more, let label = window.foldedLabel, more.title != label { more.title = label }
 
-        let hasAnswer = WorkflowAnswer.full(run.result) != nil
+        let hasAnswer = WorkflowAnswer.text(run.result, limit: .max) != nil
         guard (find(answerID, in: body) != nil) == hasAnswer else { return false }
         return true
     }
@@ -213,9 +213,12 @@ enum WorkflowCardView {
         if let label = window.foldedLabel {
             body.addArrangedSubview(moreLine(label, runID: run.id, context: context))
         }
-        if let result = WorkflowAnswer.full(run.result) {
+        if let preview = WorkflowAnswer.text(run.result, limit: .max) {
             body.addArrangedSubview(RowKit.hairline(verticalPadding: 4))
-            body.addArrangedSubview(answer(result, name: run.name, context: context))
+            body.addArrangedSubview(
+                answer(
+                    preview, full: WorkflowAnswer.full(run.result) ?? preview,
+                    name: run.name, context: context))
         }
         return RowKit.inset(card, leading: 26)
     }
@@ -414,8 +417,9 @@ enum WorkflowCardView {
     /// The run's answer, in the card that started it, read through ``WorkflowAnswer`` so an object
     /// a script returned is the prose it wrote rather than the JSON it was encoded as. Long answers
     /// stay behind a reader rather than unrolling thousands of words inside a tool row.
-    private static func answer(_ result: String, name: String, context: TranscriptContext) -> NSView
-    {
+    private static func answer(
+        _ result: String, full: String, name: String, context: TranscriptContext
+    ) -> NSView {
         let column = NSStackView()
         column.orientation = .vertical
         column.alignment = .leading
@@ -423,11 +427,11 @@ enum WorkflowCardView {
         column.identifier = answerID
         let preview = result.count > 1200 ? String(result.prefix(1200)) + "…" : result
         column.addArrangedSubview(TranscriptRow.richBody(preview, context: context))
-        if result.count > 1200 {
+        if full.count > 1200 {
             let present = context.presentText
             column.addArrangedSubview(
                 RowKit.linkButton(Localized.text("Read the whole answer")) {
-                    present?(name, nil, result, false)
+                    present?(name, nil, full, false)
                 })
         }
         return column

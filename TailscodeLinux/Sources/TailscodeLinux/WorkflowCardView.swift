@@ -142,7 +142,7 @@ enum WorkflowCardView {
             gtk_button_set_label(ptr(more), label)
         }
 
-        let hasAnswer = WorkflowAnswer.full(run.result) != nil
+        let hasAnswer = WorkflowAnswer.text(run.result, limit: .max) != nil
         guard (section("workflow-answer-col") != nil) == hasAnswer else { return false }
         return true
     }
@@ -195,9 +195,13 @@ enum WorkflowCardView {
         if let label = window.foldedLabel {
             gtk_box_append(ptr(body), moreLine(label, runID: run.id, context: context))
         }
-        if let result = WorkflowAnswer.full(run.result) {
+        if let preview = WorkflowAnswer.text(run.result, limit: .max) {
             gtk_box_append(ptr(body), Gtk.hairline())
-            gtk_box_append(ptr(body), answer(result, name: run.name, context: context))
+            gtk_box_append(
+                ptr(body),
+                answer(
+                    preview, full: WorkflowAnswer.full(run.result) ?? preview,
+                    name: run.name, context: context))
         }
         return body
     }
@@ -383,9 +387,9 @@ enum WorkflowCardView {
     /// The run's answer, in the card that started it, read through ``WorkflowAnswer`` so an object
     /// a script returned is the prose it wrote rather than the JSON it was encoded as. Long answers
     /// stay behind a reader rather than unrolling thousands of words inside a tool row.
-    private static func answer(_ result: String, name: String, context: TranscriptContext)
-        -> UnsafeMutablePointer<GtkWidget>
-    {
+    private static func answer(
+        _ result: String, full: String, name: String, context: TranscriptContext
+    ) -> UnsafeMutablePointer<GtkWidget> {
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
         Gtk.addClass(column, "workflow-answer-col")
         let palette = MatrixTheme.palette
@@ -397,10 +401,10 @@ enum WorkflowCardView {
         gtk_label_set_wrap(op(label), 1)
         gtk_widget_set_halign(label, GTK_ALIGN_START)
         gtk_box_append(ptr(column), label)
-        if result.count > 1200 {
+        if full.count > 1200 {
             let present = context.presentText
             let button = Gtk.button(Localized.text("Read the whole answer"), css: ["seam-read"]) {
-                present?(name, nil, result, false)
+                present?(name, nil, full, false)
             }
             gtk_widget_set_halign(button, GTK_ALIGN_START)
             gtk_box_append(ptr(column), button)

@@ -19,12 +19,56 @@ struct WorkflowAnswerTests {
         #expect(WorkflowAnswer.text(#""Said plainly.\nTwice.""#) == "Said plainly.\nTwice.")
     }
 
-    @Test func aResultWithNoProseIsStillDrawnAsLinesRatherThanEscapes() {
+    @Test func aResultWithNoProseIsOutlinedAsTheDataItHolds() {
         let result = #"{"count":3,"names":["a","b"]}"#
-        let text = WorkflowAnswer.text(result)
-        #expect(text?.contains(#""count""#) == true)
-        #expect(text?.contains("\n") == true)
-        #expect(text?.contains(#"\n"#) == false)
+        #expect(WorkflowAnswer.text(result) == "Count: 3\nNames\n  • a\n  • b")
+    }
+
+    @Test func anObjectsLabelsKeepTheirNamesAndItsListItsBullets() {
+        let result = #"{"app":"tailscode","verdict":"fixed","reviewed":["one","two"]}"#
+        #expect(
+            WorkflowAnswer.text(result)
+                == "tailscode\n  Verdict: fixed\n  Reviewed\n    • one\n    • two")
+    }
+
+    @Test func aFanOutIsOutlinedOnePartAfterAnother() {
+        let result = #"""
+            [
+              {"app":"tailscode","result":{"verdict":"fixed","fixed":["escape"]}},
+              {"app":"unrager","result":{"verdict":"pass"}}
+            ]
+            """#
+        #expect(
+            WorkflowAnswer.text(result)
+                == """
+                tailscode
+                  Result
+                    Verdict: fixed
+                    Fixed
+                      • escape
+
+                unrager
+                  Result
+                    Verdict: pass
+                """)
+    }
+
+    @Test func aSummaryTheScriptNamedLeadsTheCard() {
+        let summary = "**Magic Keyboard** — 11-inch $299, 13-inch $349, with a 14-key function row."
+        let result =
+            #"{"product":{"product":"Magic Keyboard","markdown":"\#(summary)","variants":["11-inch","13-inch"]}}"#
+        #expect(WorkflowAnswer.text(result) == summary)
+        #expect(WorkflowAnswer.full(result)?.contains("Variants") == true)
+        #expect(WorkflowAnswer.full(result)?.contains("• 11-inch") == true)
+    }
+
+    @Test func aJsonDocumentNeverShowsItsBraces() {
+        let result = #"{"result":{"app":"App of the Dead","changedFiles":["a.swift","b.swift"]}}"#
+        let text = WorkflowAnswer.text(result) ?? ""
+        #expect(!text.contains("{"))
+        #expect(!text.contains(#"""#))
+        #expect(text.contains("Changed files"))
+        #expect(text.contains("• a.swift"))
     }
 
     @Test func nothingToSayIsNil() {

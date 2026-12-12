@@ -290,7 +290,9 @@ final class WorkflowCardCell: UICollectionViewCell {
         if moreButton.isHidden != (window.folded == 0) { moreButton.isHidden = window.folded == 0 }
 
         let answer = WorkflowAnswer.text(run.result)
-        answerLabel.text = answer
+        answerLabel.attributedText = answer.map {
+            TextBubbleCell.rendered($0, color: Theme.Color.label)
+        }
         answerLabel.isHidden = (answer ?? "").isEmpty
     }
 
