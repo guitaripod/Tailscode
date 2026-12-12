@@ -304,6 +304,7 @@ final class ClockGlanceViewController: NSViewController {
         button.isBordered = false
         button.font = MacTheme.Ramp.font(.panelLabel)
         button.alignment = .left
+        button.lineBreakMode = .byClipping
         button.setButtonType(.momentaryChange)
         button.translatesAutoresizingMaskIntoConstraints = false
         button.attributedTitle = NSAttributedString(

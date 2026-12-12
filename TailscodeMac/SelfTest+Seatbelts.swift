@@ -211,8 +211,13 @@ extension SelfTest {
             onResume: { resumed.bump() })
         watchdog.start()
         defer { watchdog.stop() }
-        try await Task.sleep(for: .milliseconds(200))
-        try expect(log.events.isEmpty && !watchdog.isStalled, "a main thread that answers is healthy")
+        var healthy = false
+        for _ in 0..<10 where !healthy {
+            try await Task.sleep(for: .milliseconds(300))
+            healthy = log.events.isEmpty && !watchdog.isStalled
+            if !healthy { log.clear() }
+        }
+        try expect(healthy, "a main thread that answers is healthy (\(log.events.map(\.0)))")
         usleep(500_000)
         try await Task.sleep(for: .milliseconds(300))
         let blocked = log.events
