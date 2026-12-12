@@ -87,6 +87,7 @@ final class QuestionCell: UICollectionViewCell {
     ) {
         if self.request?.id != request.id { discardRows() }
         self.submitted = submitted
+        stack.alpha = submitted ? 0.6 : 1
         stack.isUserInteractionEnabled = !submitted
         self.request = request
         self.selection = selection
@@ -125,26 +126,20 @@ final class QuestionCell: UICollectionViewCell {
         optionButtons.removeAll()
         guard let request else { return }
 
-        let title = UILabel()
-        title.text = String(localized: "The agent has a question")
-        title.font = Theme.Ramp.font(.panelFootnote)
-        title.textColor = Theme.Color.secondaryLabel
-        stack.addArrangedSubview(title)
+        stack.addArrangedSubview(Self.badgeRow(submitted: submitted))
 
         for (questionIndex, item) in request.questions.enumerated() {
             if !item.header.isEmpty {
-                let header = UILabel()
-                header.attributedText = NSAttributedString(
-                    string: item.header.uppercased(),
-                    attributes: Theme.Ramp.attributes(.sectionLabel, color: Theme.Color.accent))
-                stack.addArrangedSubview(header)
-                stack.setCustomSpacing(Theme.Spacing.xs, after: header)
+                let chip = Self.headerChip(item.header)
+                stack.addArrangedSubview(chip)
+                stack.setCustomSpacing(Theme.Spacing.s, after: chip)
             }
             let question = UILabel()
             question.text = item.question
             question.font = Theme.Ramp.font(.cardTitle)
             question.numberOfLines = 0
             stack.addArrangedSubview(question)
+            stack.setCustomSpacing(Theme.Spacing.m, after: question)
 
             for (optionIndex, option) in item.options.enumerated() {
                 let selected = selection.picked[questionIndex]?.contains(optionIndex) ?? false
@@ -165,16 +160,20 @@ final class QuestionCell: UICollectionViewCell {
         let footer = UIStackView()
         footer.axis = .horizontal
         footer.spacing = Theme.Spacing.m
+        footer.alignment = .center
         skipButton.setTitle(String(localized: "Skip"), for: .normal)
         skipButton.titleLabel?.font = Theme.Ramp.font(.control)
         skipButton.setTitleColor(Theme.Color.secondaryLabel, for: .normal)
         skipButton.addTarget(self, action: #selector(skipTapped), for: .touchUpInside)
+        skipButton.setContentHuggingPriority(.required, for: .horizontal)
         footer.addArrangedSubview(skipButton)
         if !isSingleTapFastPath {
             submitButton.setTitle(String(localized: "Answer"))
             submitButton.isEnabled = selection.answers(for: request) != nil
             submitButton.addTarget(self, action: #selector(submitTapped), for: .touchUpInside)
             footer.addArrangedSubview(submitButton)
+        } else {
+            footer.addArrangedSubview(UIView())
         }
         stack.setCustomSpacing(Theme.Spacing.l, after: stack.arrangedSubviews.last!)
         stack.addArrangedSubview(footer)
@@ -193,6 +192,12 @@ final class QuestionCell: UICollectionViewCell {
             }, for: .touchUpInside)
         optionButtons["\(questionIndex):\(optionIndex)"] = button
         button.heightAnchor.constraint(greaterThanOrEqualToConstant: TouchSlop.hit).isActive = true
+        button.configurationUpdateHandler = { button in
+            let scale: CGFloat = button.isHighlighted ? 0.985 : 1
+            UIView.animate(withDuration: 0.12, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
+                button.transform = CGAffineTransform(scaleX: scale, y: scale)
+            }
+        }
         style(button, as: option, selected: selected, multiple: multiple)
         return button
     }
@@ -204,33 +209,85 @@ final class QuestionCell: UICollectionViewCell {
         _ button: UIButton, as option: QuestionRequest.Option, selected: Bool, multiple: Bool
     ) {
         var config = UIButton.Configuration.plain()
-        config.baseForegroundColor = Theme.Color.label
         config.background.backgroundColor =
             selected
-            ? Theme.Color.accent.withAlphaComponent(0.18)
+            ? Theme.Color.accent.withAlphaComponent(0.12)
             : Theme.Color.secondaryBackground
-        config.background.cornerRadius = Theme.Radius.control
-        config.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12)
+        config.background.cornerRadius = Theme.Radius.card - 2
+        config.background.strokeColor = Theme.Color.accent
+        config.background.strokeWidth = selected ? 1.5 : 0
+        config.contentInsets = NSDirectionalEdgeInsets(top: 11, leading: 12, bottom: 11, trailing: 14)
         var titleAttr = AttributedString(option.label)
-        titleAttr.font = Theme.Ramp.font(.cardTitle)
+        titleAttr.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: 16, weight: .semibold))
+        titleAttr.foregroundColor = Theme.Color.label
         config.attributedTitle = titleAttr
         if !option.description.isEmpty {
             var subAttr = AttributedString(option.description)
             subAttr.font = Theme.Ramp.font(.panelDetail)
             subAttr.foregroundColor = Theme.Color.secondaryLabel
             config.attributedSubtitle = subAttr
-            config.titlePadding = 2
+            config.titlePadding = 3
         }
+        let mark =
+            selected
+            ? (multiple ? "checkmark.square.fill" : "checkmark.circle.fill")
+            : (multiple ? "square" : "circle")
         config.image = UIImage(
-            systemName: selected
-                ? (multiple ? "checkmark.square.fill" : "largecircle.fill.circle")
-                : (multiple ? "square" : "circle"),
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .medium))
+            systemName: mark,
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: selected ? .semibold : .regular))
         config.imagePadding = Theme.Spacing.m
-        config.baseForegroundColor = Theme.Color.label
+        let tint = selected ? Theme.Color.accent : Theme.Color.tertiaryLabel
+        config.imageColorTransformer = UIConfigurationColorTransformer { _ in tint }
         button.configuration = config
-        button.tintColor = selected ? Theme.Color.accent : Theme.Color.tertiaryLabel
         button.accessibilityTraits = selected ? [.button, .selected] : .button
+    }
+
+    /// The card's own mark: a tinted badge with a question in it, and the words that say who is asking.
+    private static func badgeRow(submitted: Bool) -> UIView {
+        let badge = UIImageView(
+            image: UIImage(
+                systemName: submitted ? "checkmark" : "questionmark",
+                withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .bold)))
+        badge.tintColor = Theme.Color.accent
+        badge.contentMode = .center
+        badge.backgroundColor = Theme.Color.accent.withAlphaComponent(0.15)
+        badge.layer.cornerRadius = 15
+        badge.layer.cornerCurve = .continuous
+        badge.translatesAutoresizingMaskIntoConstraints = false
+        badge.widthAnchor.constraint(equalToConstant: 30).isActive = true
+        badge.heightAnchor.constraint(equalToConstant: 30).isActive = true
+        let title = UILabel()
+        title.text = String(localized: "The agent has a question")
+        title.font = Theme.Ramp.font(.panelFootnote)
+        title.textColor = Theme.Color.secondaryLabel
+        let row = UIStackView(arrangedSubviews: [badge, title, UIView()])
+        row.axis = .horizontal
+        row.spacing = Theme.Spacing.s + 2
+        row.alignment = .center
+        return row
+    }
+
+    /// The question's topic as a small capsule, so it reads as a label and not as a heading.
+    private static func headerChip(_ text: String) -> UIView {
+        let label = UILabel()
+        label.attributedText = NSAttributedString(
+            string: text.uppercased(),
+            attributes: Theme.Ramp.attributes(.sectionLabel, color: Theme.Color.accent))
+        let chip = UIView()
+        chip.backgroundColor = Theme.Color.accent.withAlphaComponent(0.12)
+        chip.layer.cornerRadius = 11
+        chip.layer.cornerCurve = .continuous
+        label.translatesAutoresizingMaskIntoConstraints = false
+        chip.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.topAnchor.constraint(equalTo: chip.topAnchor, constant: 4),
+            label.bottomAnchor.constraint(equalTo: chip.bottomAnchor, constant: -4),
+            label.leadingAnchor.constraint(equalTo: chip.leadingAnchor, constant: 10),
+            label.trailingAnchor.constraint(equalTo: chip.trailingAnchor, constant: -10),
+        ])
+        let holder = UIStackView(arrangedSubviews: [chip, UIView()])
+        holder.axis = .horizontal
+        return holder
     }
 
     /// The answer nobody listed. Every ask takes one — the reply travels back as an ordinary
@@ -259,8 +316,18 @@ final class QuestionCell: UICollectionViewCell {
         field.adjustsFontForContentSizeCategory = true
         field.textColor = Theme.Color.label
         field.backgroundColor = Theme.Color.secondaryBackground
-        field.layer.cornerRadius = Theme.Radius.control
+        field.layer.cornerRadius = Theme.Radius.card - 2
         field.layer.cornerCurve = .continuous
+        field.layer.borderColor = Theme.Color.accent.cgColor
+        field.addAction(
+            UIAction { [weak field] _ in
+                field?.layer.borderWidth = 1.5
+                field?.layer.borderColor = Theme.Color.accent.cgColor
+            }, for: .editingDidBegin)
+        field.addAction(
+            UIAction { [weak field] _ in
+                field?.layer.borderWidth = 0
+            }, for: [.editingDidEnd, .editingDidEndOnExit])
         field.clearButtonMode = .whileEditing
         field.returnKeyType = fastPath ? .send : .done
         field.enablesReturnKeyAutomatically = true
@@ -319,10 +386,12 @@ final class QuestionCell: UICollectionViewCell {
         guard let item = request?.questions[safe: questionIndex] else { return }
         for (optionIndex, option) in item.options.enumerated() {
             guard let button = optionButtons["\(questionIndex):\(optionIndex)"] else { continue }
-            style(
-                button, as: option,
-                selected: selection.picked[questionIndex]?.contains(optionIndex) ?? false,
-                multiple: item.multiple)
+            UIView.transition(with: button, duration: 0.18, options: [.transitionCrossDissolve, .allowUserInteraction]) {
+                self.style(
+                    button, as: option,
+                    selected: self.selection.picked[questionIndex]?.contains(optionIndex) ?? false,
+                    multiple: item.multiple)
+            }
         }
     }
 
@@ -332,6 +401,7 @@ final class QuestionCell: UICollectionViewCell {
         submitted = true
         stack.isUserInteractionEnabled = false
         endEditing(true)
+        UIView.animate(withDuration: 0.25) { self.stack.alpha = 0.6 }
     }
 
     private func optionTapped(questionIndex: Int, optionIndex: Int, multiple: Bool) {
@@ -374,7 +444,7 @@ final class QuestionCell: UICollectionViewCell {
 /// The line an answer of your own is written on: the same ground and the same corner as the
 /// options above it, inset far enough that the text starts where their labels do.
 private final class AnswerField: UITextField {
-    private static let padding = UIEdgeInsets(top: 10, left: 12, bottom: 10, right: 12)
+    private static let padding = UIEdgeInsets(top: 12, left: 14, bottom: 12, right: 14)
     private static let clearWidth: CGFloat = 28
 
     override func textRect(forBounds bounds: CGRect) -> CGRect { inset(bounds) }
