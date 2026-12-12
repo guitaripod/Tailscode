@@ -67,13 +67,16 @@ final class NeuralBrainCell: UICollectionViewCell, RowGapCell {
         rowView.refreshLive()
     }
 
+    /// The height of the transcript a reader sees: the pane less the bars and the composer, never
+    /// the room a fresh prompt holds under the transcript or a short one is pushed down by, which is
+    /// scroll room and not screen.
     private var viewportHeight: CGFloat {
         var view: UIView? = superview
         while let current = view {
             if let collection = current as? UICollectionView {
                 return max(
-                    collection.bounds.height - collection.adjustedContentInset.top
-                        - collection.adjustedContentInset.bottom, 320)
+                    collection.bounds.height - collection.safeAreaInsets.top
+                        - collection.verticalScrollIndicatorInsets.bottom - collection.safeAreaInsets.bottom, 320)
             }
             view = current.superview
         }
