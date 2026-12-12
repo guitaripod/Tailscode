@@ -82,6 +82,7 @@ enum SettingsPage: String, CaseIterable {
         case .yourModel: SettingsYourModelPage.fill(page, context)
         case .advanced: SettingsAdvancedPage.fill(page, context)
         }
+        SettingsColumns.apply(to: page)
         return page
     }
 }

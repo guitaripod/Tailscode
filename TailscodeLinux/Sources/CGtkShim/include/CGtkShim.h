@@ -865,6 +865,7 @@ void tailscode_preferences_page_insert_placing(
     AdwPreferencesPage *page, AdwPreferencesGroup *group, int index);
 
 #include "tile.h"
+#include "columns.h"
 #include "previewlens.h"
 #include "meridian.h"
 #include "brain.h"

@@ -75,6 +75,7 @@ enum SettingsNotificationsPage {
         SettingsRows.add(list, to: muted)
 
         let proof = SettingsRows.group(nil, on: page)
+        SettingsColumns.follow(proof)
         SettingsRows.add(
             SettingsRows.buttonRow(
                 Localized.text("Prove the path"),

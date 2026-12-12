@@ -48,6 +48,7 @@ final class SettingsTypeSection: @unchecked Sendable {
                 "Percent of the normal size. The sample is set the way the window sets its own text."))
         SettingsRows.add(Self.previewCard(), to: sample)
         let group = SettingsRows.group(nil, on: page)
+        SettingsColumns.follow(group)
 
         let titles = Self.presets.map(\.title) + [Localized.text("Custom")]
         let presetRow = SettingsRows.comboRow(

@@ -18,6 +18,9 @@ enum SettingsKeyboardPage {
 
         let sectionsGroup = SettingsRows.group(nil, on: page)
         let host = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 32)
+        SettingsColumns.flow(host)
+        SettingsColumns.span(searchGroup)
+        SettingsColumns.span(sectionsGroup)
         adw_preferences_group_add(ptr(sectionsGroup), host)
 
         if let window = context.window.widget { SummonRows.install(on: page, window: window) }

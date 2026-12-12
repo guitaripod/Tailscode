@@ -132,6 +132,10 @@ final class SettingsShell: @unchecked Sendable {
         gtk_widget_measure(viewport, GTK_ORIENTATION_VERTICAL, width, &minimum, &natural, nil, nil)
     }
 
+    static func find(_ type: GType, in root: UnsafeMutablePointer<GtkWidget>) -> UnsafeMutablePointer<GtkWidget>? {
+        first(type, in: root)
+    }
+
     private static func first(_ type: GType, in root: UnsafeMutablePointer<GtkWidget>) -> UnsafeMutablePointer<GtkWidget>? {
         var pending = [root]
         while !pending.isEmpty {
@@ -291,6 +295,7 @@ final class SettingsShell: @unchecked Sendable {
         gtk_stack_set_hhomogeneous(op(UnsafeMutableRawPointer(stack)), 0)
         gtk_stack_set_vhomogeneous(op(UnsafeMutableRawPointer(stack)), 0)
         Gtk.addClass(results, "settings-results")
+        SettingsColumns.apply(to: results)
         gtk_stack_add_named(op(UnsafeMutableRawPointer(stack)), results, Self.searchName)
         adw_toolbar_view_set_content(op(UnsafeMutableRawPointer(content)), stack)
     }

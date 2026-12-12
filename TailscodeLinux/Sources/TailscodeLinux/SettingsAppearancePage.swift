@@ -25,6 +25,7 @@ enum SettingsAppearancePage {
         SettingsRows.add(grid.widget, to: group)
 
         let faces = SettingsRows.group(nil, on: page)
+        SettingsColumns.follow(faces)
         let appearances = Preferences.Appearance.allCases
         SettingsRows.add(
             SettingsRows.segmentedRow(

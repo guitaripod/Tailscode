@@ -139,6 +139,7 @@ final class CleanPageView: @unchecked Sendable {
         SettingsRows.add(renameRow, to: tune)
 
         let tally = SettingsRows.group(nil, on: page)
+        SettingsColumns.follow(tally)
         SettingsRows.add(receiptCard(), to: tally)
 
         observer = NotificationCenter.default.addObserver(

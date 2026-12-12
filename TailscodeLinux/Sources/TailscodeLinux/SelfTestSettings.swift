@@ -22,7 +22,7 @@ extension SelfTest {
             window: Gtk.WeakWidget(host), onLayoutChanged: {}, onShortcutsChanged: {},
             onShowCheatsheet: {}, onOrbChanged: {}, onUsageKeysChanged: {}, onServersChanged: {},
             onOpenUpdates: {}, isPaneShown: { _ in true }, setPaneShown: { _, _ in })
-        try expect(SettingsPage.allCases.count == 9, "the same nine pages the Mac has")
+        try expect(SettingsPage.allCases.count == 10, "ten pages: General, Servers, Appearance, Conversation, Clean, Notifications, Accounts, Keyboard, Your model, Advanced")
         for page in SettingsPage.allCases {
             let built = page.build(context)
             let name = adw_preferences_page_get_name(ptr(built)).map { String(cString: $0) }
