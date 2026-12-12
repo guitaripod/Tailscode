@@ -100,7 +100,8 @@ final class BrainCheckRow: UIControl {
         let tone: UIColor
         let symbol: String
         switch check.verdict {
-        case .fixed: (tone, symbol) = (Theme.Color.warning, "arrow.trianglehead.2.clockwise.rotate.90")
+        case .fixed: (tone, symbol) = (Theme.Color.accent, "arrow.trianglehead.2.clockwise.rotate.90")
+        case .movedOn: (tone, symbol) = (Theme.Color.secondaryLabel, BrainCanvas.hopSymbol)
         case .failed, .tryingAgain: (tone, symbol) = (Theme.Color.danger, "xmark")
         case .running: (tone, symbol) = (Theme.Color.accent, "circle.dotted")
         default: (tone, symbol) = (Theme.Color.accent, "checkmark")

@@ -426,10 +426,9 @@ final class AccountTimelineBlock: AccountBlock {
         NSRect(x: 0, y: baseline, width: bounds.width, height: 1).fill()
         for tick in digest.ticks {
             let center = x(tick.index)
-            let tall = tick.isFailure && !tick.isRecovered
             let h: CGFloat = tick.isFailure ? 28 : 14
-            let color = tick.isFailure ? (tick.isRecovered ? paint.warn : paint.danger) : paint.zone(tick.zone)
-            color.withAlphaComponent(tall || !tick.isFailure ? 1 : 0.85).setFill()
+            let color = tick.isFailure ? paint.danger : paint.zone(tick.zone)
+            color.withAlphaComponent(tick.isDetour ? 0.55 : 1).setFill()
             NSBezierPath(
                 roundedRect: NSRect(x: center - 2, y: baseline - h, width: 4, height: h), xRadius: 2, yRadius: 2
             ).fill()
@@ -508,10 +507,10 @@ final class AccountFailureRow: AccountBlock {
         }
         paint.rule.setFill()
         NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill()
-        let numberInk = failure.verdict == .fixed ? paint.warn : paint.danger
-        AccountType.draw(String(failure.number), .rowMeta, numberInk, x: 0, midY: 15, maxWidth: 28)
+        let ending = failure.verdict == .failed
+        AccountType.draw(String(failure.number), .rowMeta, ending ? paint.danger : paint.dim, x: 0, midY: 15, maxWidth: 28)
         let label = failure.label
-        let labelInk = failure.retriedAt == nil ? paint.danger : paint.accent
+        let labelInk = ending ? paint.danger : (failure.retriedAt == nil ? paint.dim : paint.accent)
         let labelWidth = AccountType.draw(label, .rowMeta, labelInk, x: bounds.width, midY: bounds.midY, rightAligned: true)
         let room = bounds.width - 38 - labelWidth - 12
         AccountType.draw(failure.title, .toolDetail, paint.text, x: 38, midY: 15, maxWidth: room)

@@ -398,6 +398,7 @@ enum BrainPainter {
         if scene.dimmed.contains(node.id) { alpha *= 0.28 }
         alpha *= unfired ? 0.18 + 0.82 * lit : 1
         alpha *= revealAlpha
+        if node.isDetour { alpha *= 0.7 }
         let radius = node.radius
         cairo_save(cr)
         cairo_translate(cr, node.point.x, node.point.y)
@@ -463,10 +464,14 @@ enum BrainPainter {
         _ = tailscode_text_draw(
             cr, node.label, "\(mono) Bold \(size)px", -radius * 1.2, -size * 0.62, radius * 2.4, 1, 1,
             numberColor.red, numberColor.green, numberColor.blue, alpha)
-        if node.status == .failed, node.isRecovered {
-            BrainDraw.retryArrow(
+        if node.isDetour {
+            BrainDraw.verdictGlyph(
+                cr, node.verdict, cx: radius * 1.2, cy: -radius * 1.5, size: max(8, radius * 1.1),
+                color: inks.domeDim, alpha: alpha * 0.8)
+        } else if node.verdict == .tryingAgain {
+            BrainDraw.triangle(
                 cr, cx: radius * 1.2, cy: -radius * 1.5, size: max(8, radius * 1.1), color: inks.warn, alpha: alpha)
-        } else if node.status == .failed {
+        } else if node.verdict == .failed {
             cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND)
             cairo_set_line_width(cr, 2)
             setColor(cr, inks.danger, alpha)
@@ -620,7 +625,7 @@ enum BrainPainter {
         _ = tailscode_text_draw(
             cr, card.title, "\(sans) Bold 12px", x + pad + 26, top + 3, inner - 120, 0, 1,
             titleColor.0, titleColor.1, titleColor.2, 1)
-        let statusColor = statusInk(card.status, inks: inks)
+        let statusColor = toneInk(card.tone, inks: inks)
         var pillWidth = 0.0
         var pillHeight = 0.0
         tailscode_text_measure(card.statusWord.uppercased(), "\(sans) 9px", 0, 1, &pillWidth, &pillHeight)
@@ -648,8 +653,7 @@ enum BrainPainter {
             top += 16
         }
         if !card.output.isEmpty {
-            let failed = card.status == .failed
-            let tint = failed ? inks.danger : inks.domeDim
+            let tint = card.tone == .danger ? inks.danger : inks.domeDim
             setColor(cr, tint, 0.8)
             cairo_set_line_width(cr, 2)
             cairo_new_path(cr)
@@ -676,13 +680,12 @@ enum BrainPainter {
 
     private static func shapeOf(_ zone: NeuralZone) -> NeuralShape { zone.shape }
 
-    private static func statusInk(_ status: NeuralStatus, inks: BrainInks) -> BrainInks.RGB {
-        switch status {
-        case .ok: return inks.domeAccent
-        case .failed: return inks.danger
-        case .running: return inks.live
-        case .stopped: return inks.domeDim
-        case .waitingApproval, .waitingAnswer, .stalled: return inks.attention
+    private static func toneInk(_ tone: NeuralTone, inks: BrainInks) -> BrainInks.RGB {
+        switch tone {
+        case .live, .identity: return inks.domeAccent
+        case .danger: return inks.danger
+        case .attention: return inks.attention
+        case .quiet: return inks.domeDim
         }
     }
 

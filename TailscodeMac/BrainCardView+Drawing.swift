@@ -209,7 +209,7 @@ extension BrainCardView {
             draw(parts.first ?? "", font: diff, color: inks.page(.live, face: content.face), gap: 4)
             if parts.count > 1 { draw(parts[1], font: diff, color: NSColor(hex: inks.palette.danger) ?? .systemRed) }
         }
-        for kind in [NeuralBrainCard.Piece.Kind.failure, .state] {
+        for kind in [NeuralBrainCard.Piece.Kind.failure, .detours, .state] {
             guard let piece = card.headline.piece(kind) else { continue }
             let tone = piece.tone.map { inks.page($0, face: content.face) } ?? inks.textDim
             drawClause(piece.text, kind: kind, tone: tone, x: &x, baseline: baseline, inks: inks)
@@ -221,18 +221,27 @@ extension BrainCardView {
         baseline: CGFloat, inks: BrainInks
     ) {
         let font = MacTheme.Ramp.font(.control)
-        var glyph = ""
-        if kind == .failure, text.lowercased().contains("fixed") || text.lowercased().contains("passed") {
-            glyph = "↻ "
-        }
         let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: tone]
-        let string = glyph + text
+        let string = text
         let size = (string as NSString).size(withAttributes: attributes)
-        let room = layout.headlineRight - x
+        var room = layout.headlineRight - x
         guard room > 40 else { return }
+        if kind == .detours {
+            drawHop(tone: tone, x: &x, baseline: baseline)
+            room = layout.headlineRight - x
+            guard room > 40 else { return }
+        }
         let drawn = size.width > room ? truncated(string, attributes: attributes, width: room) : string
         (drawn as NSString).draw(at: CGPoint(x: x, y: baseline - size.height / 2), withAttributes: attributes)
         x += min(size.width, room) + 8
+    }
+
+    /// The mark before the errors a turn got past: an arc hopping a dot, in the clause's own ink.
+    private func drawHop(tone: NSColor, x: inout CGFloat, baseline: CGFloat) {
+        tone.setStroke()
+        tone.setFill()
+        AccountGlyphs.hop(cx: x + 6, cy: baseline, size: 12)
+        x += 16
     }
 
     private func truncated(_ text: String, attributes: [NSAttributedString.Key: Any], width: CGFloat) -> String {

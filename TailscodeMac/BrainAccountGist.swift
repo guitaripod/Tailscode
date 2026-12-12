@@ -373,8 +373,8 @@ final class AccountGistView: AccountBlock {
         if let tally = row.tally {
             right -= AccountType.draw(tally, .rowStamp, paint.dim, x: right, midY: mid, rightAligned: true) + 12
         }
-        if let fixed = row.fixedWords {
-            right -= AccountType.draw(fixed, .rowStamp, paint.warn, x: right, midY: mid, rightAligned: true) + 12
+        if let detours = row.detourWords {
+            right -= AccountType.draw(detours, .rowStamp, paint.dim, x: right, midY: mid, rightAligned: true) + 12
         }
         if let failed = row.failedWords {
             right -= AccountType.draw(failed, .rowStamp, paint.danger, x: right, midY: mid, rightAligned: true) + 12
@@ -387,8 +387,8 @@ final class AccountGistView: AccountBlock {
             maxWidth: max(right - 30, 40))
     }
 
-    /// The rail: a stretch a stage, as long as its share of the steps, with a tick where an error
-    /// was fixed and a taller one where it stayed.
+    /// The rail: a stretch a stage, as long as its share of the steps, with a quiet tick where the
+    /// turn got past an error and a taller red one where it failed.
     private func drawRail(selected: Int?) {
         let pane = content.pane
         let thick: CGFloat = 6
@@ -412,7 +412,7 @@ final class AccountGistView: AccountBlock {
             if selected == nil || selected == row.index {
                 for tick in row.ticks {
                     let tall: CGFloat = tick.failed ? 16 : 12
-                    (tick.failed ? paint.danger : paint.warn).setFill()
+                    (tick.failed ? paint.danger : paint.dim.withAlphaComponent(0.7)).setFill()
                     NSBezierPath(
                         roundedRect: NSRect(
                             x: x + length * CGFloat(tick.at) - 1, y: railRect.midY - tall / 2, width: 2, height: tall),

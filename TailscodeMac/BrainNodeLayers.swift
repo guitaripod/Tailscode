@@ -136,7 +136,7 @@ final class BrainNode {
 
         body.fillColor = NSColor.black.withAlphaComponent(0.66).cgColor
         body.strokeColor =
-            (next.isRecovered ? tone.withAlphaComponent(0.6) : tone).cgColor
+            (next.isDetour ? tone.withAlphaComponent(0.6) : tone).cgColor
         body.lineWidth = next.isGanglion ? 1.9 : 1.4
         body.lineDashPattern = dashed(next.status) ? [3, 2.4] : nil
         label.string = next.label

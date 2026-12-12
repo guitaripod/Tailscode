@@ -13,7 +13,7 @@ enum NeuralShareRenderer {
     ) -> UIImage {
         let card = NeuralShare.Card.make(
             turn: turn, prompt: prompt.isEmpty ? nil : prompt, style: look, dark: dark, now: now)
-        let failure = NeuralReading.line(for: turn, now: now).failure
+        let failure = NeuralVerdict.read(turn).failed > 0 ? NeuralReading.line(for: turn, now: now).failure : nil
         let size = CGSize(
             width: NeuralShare.Card.width * scale, height: NeuralShare.Card.height * scale)
         let format = UIGraphicsImageRendererFormat()
@@ -176,9 +176,9 @@ enum NeuralShareRenderer {
     }
 
     /// The qualifying line is one line in two inks: what was written in the accent, and what
-    /// else the turn did in the dim ink, the second starting where the first ends. What the turn
-    /// fixed or failed at is the one phrase in the attention ink, because it is the part a reader
-    /// should not miss and a fixed error is not a failure.
+    /// else the turn did in the dim ink, the second starting where the first ends. Where the turn
+    /// failed, saying so is the one phrase in the attention ink, because it is the part a reader
+    /// should not miss; the errors a turn got past stay in the dim ink with the rest.
     private static func paintSub(
         _ card: NeuralShare.Card, failure: String?, scale: CGFloat, ctx: CGContext
     ) {
@@ -199,7 +199,7 @@ enum NeuralShareRenderer {
         }
     }
 
-    /// A run cut around the phrase that names what the turn fixed, which takes the attention slot.
+    /// A run cut around the phrase that says the turn failed, which takes the attention slot.
     private static func segments(
         of run: NeuralShare.Run, failure: String?
     ) -> [(String, NeuralShare.Slot)] {

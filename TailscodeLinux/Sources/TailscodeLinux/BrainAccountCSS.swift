@@ -91,7 +91,7 @@ enum BrainAccountCSS {
         .bn-wc-more { \(t(.control)) color: \(dim); }
         .bn-wc-dot { padding: 0px 8px; }
         .bn-wf-text { \(t(.control)) color: \(text); }
-        .bn-wf-fixed { color: \(warn); }
+        .bn-wf-fixed { color: \(dim); }
         .bn-wf-failed { color: \(danger); }
         .bn-wfile { \(t(.toolDetail)) color: \(text); }
         .bn-wrows {
@@ -187,7 +187,7 @@ enum BrainAccountCSS {
         .bn-ent-who { }
         .bn-ent-name { \(t(.rowTitleStrong)) color: \(text); }
         .bn-ent-time { \(t(.control)) color: \(dim); }
-        .bn-ent-clause { \(t(.control)) color: \(warn); }
+        .bn-ent-clause { \(t(.control)) color: \(dim); }
         .bn-ent-warn { \(t(.control)) color: \(warn); }
         .bn-ent-sentence { }
         .bn-ent-pill { padding: 1px 10px 1px 7px; }
@@ -249,7 +249,7 @@ enum BrainAccountCSS {
         .bn-gs-says { \(t(.rowTitle)) color: \(text); }
         .bn-gs-says-now { \(t(.rowTitleStrong)) color: \(text); }
         .bn-gs-fact { \(t(.rowStamp)) color: \(dim); margin-left: 4px; }
-        .bn-gs-fixed { color: \(warn); }
+        .bn-gs-fixed { color: \(dim); }
         .bn-gs-failed { color: \(danger); }
         .bn-gs-steps { min-width: 64px; }
         .bn-gs-cost { min-width: 56px; color: \(text); }

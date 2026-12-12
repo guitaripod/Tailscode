@@ -16,6 +16,13 @@ public enum NeuralDemo {
         Script(prefix: prefix, origin: origin).turn(answer: answer)
     }
 
+    /// A turn that got there past three errors nobody retried: a page that was gone, a search that
+    /// found nothing and a link check it fixed by hand, then the answer. It reads Done with 3 errors
+    /// on the way, which is how most long turns go.
+    public static func errands(prefix: String = "", origin: TimeInterval = 1_792_000_000, answer: Bool = true) -> [ChatMessage] {
+        Script(prefix: prefix, origin: origin).errands(answer: answer)
+    }
+
     /// Both turns one after the other, ids kept apart.
     public static func conversation() -> [ChatMessage] {
         buildFix(prefix: "a-", origin: 1_792_000_000) + turn(prefix: "b-", origin: 1_792_003_600)
@@ -127,6 +134,29 @@ public enum NeuralDemo {
             out.append(message(12, [bash("scripts/install-linuxapp.sh", out: ["Installed Tailscode 1.79"])]))
             if answer {
                 out.append(message(13, [.text("Fixed. Both switches answer the new cases."), .text("Installed 1.79.")]))
+            }
+            return out
+        }
+
+        func errands(answer: Bool = true) -> [ChatMessage] {
+            var out: [ChatMessage] = [user(0, "Refresh the docs site: rebuild the pages and the search index.")]
+            func add(_ n: Int, _ kinds: MessagePart.Kind...) { out.append(message(n, kinds)) }
+            add(1, read("docs/site.yml", out: ["48 lines"]), read("docs/index.md", out: ["120 lines"]))
+            add(2,
+                bash(
+                    "curl -sf https://docs.example.com/search.json -o /tmp/old-index.json",
+                    out: ["curl: (22) The requested URL returned error: 404"], status: .error))
+            add(3, .text("The live index is gone, so I will build a new one from the pages."))
+            add(4, bash("npm run build:pages", out: ["Built 64 pages in 3.1s"]))
+            add(5, bash("rg -l 'draft: true' docs", status: .error))
+            add(6, bash("npx pagefind --site out", out: ["Indexed 64 pages, 4812 words"]))
+            add(7, bash("npm run lint:links", out: ["docs/old/setup.md: 2 links to removed pages"], status: .error))
+            add(8, read("docs/old/setup.md", out: ["86 lines"]))
+            add(9, edit("docs/old/setup.md", added: 2, removed: 2))
+            add(10, read("out/pagefind/pagefind-entry.json", out: ["{ \"version\": \"1.1.0\" }"]))
+            add(11, bash("scripts/deploy-docs.sh", out: ["Deployed to docs.example.com"]))
+            if answer {
+                add(12, .text("The docs are rebuilt and live, with a fresh search index of 64 pages."))
             }
             return out
         }

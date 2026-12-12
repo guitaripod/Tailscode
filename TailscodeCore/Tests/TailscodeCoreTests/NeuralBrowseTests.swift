@@ -157,7 +157,7 @@ struct NeuralBrowseKeyTests {
             NeuralTurnFixtures.user(0), NeuralTurnFixtures.message(1, [NeuralTurnFixtures.bash("a", out: ["x"])]),
         ], running: false)[0])
         let effects = B.run(&state, B.char("]"), B.char("!"))
-        #expect(effects == [.announce("No failed steps"), .announce("No failed steps")])
+        #expect(effects == [.announce("No errors"), .announce("No errors")])
         #expect(state.cursor == nil)
         #expect(!state.list.filter.failedOnly)
     }

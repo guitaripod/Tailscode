@@ -146,7 +146,7 @@ struct NeuralAccountItemTests {
         #expect(work.clusters == [
             NeuralAccount.Cluster(zone: .act, count: 1, failed: 0),
             NeuralAccount.Cluster(zone: .sense, count: 1, failed: 0),
-            NeuralAccount.Cluster(zone: .shell, count: 1, failed: 1),
+            NeuralAccount.Cluster(zone: .shell, count: 1, failed: 0),
         ])
         #expect(work.failureCount == 1)
         #expect(work.firstFailedStepID == model.steps[6].id)

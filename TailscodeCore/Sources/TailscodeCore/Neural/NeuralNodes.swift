@@ -39,7 +39,9 @@ public struct NeuralNodeDraw: Sendable, Equatable, Identifiable {
     public let pinned: Bool
     /// How many steps a ganglion stands for; nil for every other node.
     public let ganglionCount: Int?
-    public let isRecovered: Bool
+    /// An error the turn got past, fixed or left behind: drawn in its zone's own ink, dimmer,
+    /// never in an alarm.
+    public let isDetour: Bool
     /// What the step is in the reader's terms; a "+7" node wears the most pressing of its members.
     public let verdict: NeuralVerdict.Step
     /// The glyph a waiting node wears in place of its number, a pause or a question mark.
@@ -119,13 +121,15 @@ public enum NeuralNodes {
         model.useInstancedNodes
     }
 
-    /// How a step's status is worn: a running step is live, a step waiting on the person or stalled
-    /// is attention, a failed one is danger, a stopped one is quiet and a finished one is the
-    /// zone's own.
+    /// How a step's verdict is worn: a running step is live, a step waiting on the person, stalled
+    /// or just hit by an error is attention, the step a failed turn failed on is danger, a stopped
+    /// one is quiet, and a finished one, or an error the turn got past, is the zone's own.
     public static func tone(of verdict: NeuralVerdict.Step, status: NeuralStatus) -> NeuralNodeTone {
         switch verdict {
-        case .fixed, .tryingAgain: return .attention
+        case .fixed, .movedOn: return .zone
+        case .tryingAgain: return .attention
         case .failed: return .danger
+        case .stopped where status == .failed: return .quiet
         case .done, .running, .waiting, .stalled, .stopped: return tone(of: status)
         }
     }
@@ -185,9 +189,7 @@ public enum NeuralNodes {
                     motion: moves ? motion(of: status) : .still, lit: ramp.lit, flash: ramp.flash,
                     dimmed: model.isProvenanceActive && !inProvenance, hot: selected || inProvenance,
                     pinned: model.pinned == step.id, ganglionCount: count,
-                    isRecovered: carried.contains { id in
-                        model.indexByID[id].map { steps[$0].recovered } ?? false
-                    },
+                    isDetour: verdict.isDetour,
                     verdict: verdict,
                     mark: step.mark,
                     label: count.map { "+\($0)" } ?? step.mark.map { String($0) }
@@ -269,7 +271,7 @@ public enum NeuralNodes {
             case .stalled: return 4
             case .failed, .tryingAgain: return 3
             case .stopped: return 2
-            case .fixed: return 1
+            case .fixed, .movedOn: return 1
             case .done: return 0
             }
         }
@@ -294,7 +296,7 @@ public enum NeuralNodes {
             case .waitingApproval, .waitingAnswer: weight = 5
             case .running: weight = 4
             case .stalled: weight = 3
-            case .failed: weight = step.recovered ? 0 : 2
+            case .failed: weight = step.isDetour ? 0 : 2
             case .stopped: weight = 1
             case .ok: weight = 0
             }

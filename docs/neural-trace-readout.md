@@ -208,17 +208,18 @@ A step has one verdict (`NeuralVerdict`, Core), derived once and used by every s
 | Verdict | When | Chip words | Tone |
 |---|---|---|---|
 | done | completed | Done (shown only in the detail, never as a list mark) | quiet |
-| fixed | an error, and a later step of the same file or command passed | **Fixed on retry** (the detail says "It failed here and passed at step 12") | attention (amber), never red |
-| failed | an error nobody fixed: the turn ended, or moved on without a passing retry | **Failed** | danger |
-| trying again | an error in a turn that is still running and has not yet been retried | **Hit an error** (triangle glyph) | attention |
+| fixed | an error, and a later step of the same file or command passed | **Fixed on retry** (the detail says "It failed here and passed at step 12") | quiet, retry arrow |
+| moved on | an error the turn went on past: more calls came after it, or the agent answered | **Moved on** (the detail says "It failed here and the turn went on.") | quiet, hop glyph |
+| failed | the error a failed turn ended on: the last thing it did, with no answer after it | **Failed** | danger |
+| trying again | an error in a running turn that fewer than three calls have followed yet | **Hit an error** (triangle glyph) | attention |
 | running | in flight | Running | live |
 | waiting | approval or answer pending | Waiting for you | attention |
 | stalled | the machine found it stuck | Stuck | attention |
-| stopped | the person stopped it | Stopped | quiet |
+| stopped | the person stopped it, or a stopped turn's last error | Stopped | quiet |
 
-The error output itself is shown unchanged (a failed step's output still wears the danger ink on its lines: that is evidence, not a verdict). A step is `failed` only if it stayed failed.
+Each error gets its fate once, from how its turn ended (`NeuralErrorFate`, set by `NeuralVerdict.settle` whenever a turn's steps, outcome or answer change): fixed, moved on, open (a running agent is still on it), cut off (the turn was stopped on it) or the turn's ending. The error output itself is shown unchanged (an errored step's output still wears the danger ink on its lines: that is evidence, not a verdict).
 
-A turn has one verdict too: **Done** (all steps fine), **Done after retries** (the pill still says DONE in quiet ink; the amber lives in one clause beside it, "fixed 1 error on the way" with the retry arrow, never in the pill: the outcome stays calm, how it got there is the amber part), **Needs you**, **Working**, **Stuck**, **Stopped**, **Didn't answer** (answerless), and **Failed** only when the last assistant message carries an error or the turn ended on an unfixed failure. The card's edge, the headline clause, the head's eye, the ring on a zone and the share poster follow the turn verdict: a fixed error is a dashed amber ring and "Done, fixed 1 error", never the danger ring or the word failed; an unfixed failure is the solid danger ring and "1 step failed". The Home row, the Live Activity and the notification keep their own words (they already say what the turn did, not what a step did).
+A turn has one verdict too: **Done** (all steps fine), **Done, N errors on the way** (the pill says DONE in quiet ink, and the clause beside it is quiet too, with the hop glyph: a turn that answered is done however many of its steps errored), **Needs you**, **Working**, **Stuck**, **Stopped**, **Didn't answer** (answerless), and **Failed** only when the server reported a failure or the turn ended on an error with no answer after it. The card's edge, the headline clause, the head's eye, the ring on a zone, the Live Activity's glyph and the share poster follow the turn verdict: an error the turn got past rings nothing, colours nothing and is counted in the quiet ink as "4 errors on the way"; only the ending is the solid danger ring and "1 step failed". The Home row, the Live Activity and the notification keep their own words (they already say what the turn did, not what a step did). Section 11 has the rules and how they are held.
 
 ### Plain words for what a step did
 
@@ -232,11 +233,11 @@ The account (section 8) becomes the entity's window. From the top:
 2. **Asked**: the person's prompt that started the turn, two lines with "Show all", in the quiet ink: the context for everything under it.
 3. **Needs you** (when pending): as section 8, first of the movable items.
 4. **Plan** (when the agent keeps a task list: the task-tracking tool's latest todos): its own items with their states (pending, in progress, done) as a checklist, "3 of 7 done" with a 4 px bar, updated live: the agent's own plan is the best thing a person can watch. While the turn runs it is open under the Now line (compacting to segments plus the current item beside a Now line); once every item is done it folds to its one-line header, because a settled turn is read from the story and the Result.
-5. **The story** (section 8's items: Said, Thought, Work lines, the cursor's detail inline): unchanged in structure; Work lines now read "Built the project, Ran the tests ✓" with fixed errors in amber words ("fixed an error at step 8") instead of red.
+5. **The story** (section 8's items: Said, Thought, Work lines, the cursor's detail inline): unchanged in structure; Work lines now read "Built the project, Ran the tests ✓" with the errors it got past in quiet words ("fixed an error at step 8", "4 errors") instead of red (section 11).
 6. **Result** (settled turns): what came of it, from the transcript's own facts: files changed (path, +N -M, a press sets the cursor on that step), checks (the commands classified as build, test or lint, each with its verdict and "after 1 retry" where it was fixed), anything unfixed (the failures that stayed failed, each with its first error line), then "Then it answered" and the first line of the answer. Nothing is summarised by guessing: a check appears only for a command that is recognisably a build or test, and its mark is the tool's own status.
 7. **Live (while running)**: the Now line (the plain title of the step in flight, its argument, the last 2 lines of output with a caret, "last output 4 s ago", "silent for 40 s" in attention when nothing has arrived for a while) sits under the header and above the story; the header's pill says WORKING; the story follows its newest item as before.
 
-The card (collapsed turn) says the same in short: headline with the verdict clause ("Done, fixed 1 error"), the agent's first words, the zone chips; its edge and rings follow the turn verdict. The step list marks: failed = danger mark, fixed = amber "fixed" mark with "-> 12" to the passing step, nothing for done.
+The card (collapsed turn) says the same in short: headline with the verdict clause ("4 errors on the way" in the quiet ink, "1 step failed" in danger), the agent's first words, the zone chips; its edge and rings follow the turn verdict. The step list marks: failed = danger mark, fixed = quiet retry arrow with "-> 12" to the passing step, moved on = quiet hop, nothing for done.
 
 ### Language for the retry story
 
@@ -408,3 +409,21 @@ Seventh review, 2026-11-16, from looking at the shipped Megatron on the three cl
 5. **A list that continues fades (Linux and the Mac).** The step list's last row is usually cut by its edge; cut hard it read as a drawing fault. The rows are masked to nothing over the last 22 px (12 at the top) whenever they run past, so a sky behind the pane shows through. Linux masks the rows as it paints them; the Mac puts a gradient mask on the list's scroller and takes it off again when the rows fit.
 6. **The digest counts its steps once (Linux and the Mac).** "29 steps" stood in the header, beside WHERE THE WORK WENT and in the foot of one panel. The header keeps it; the foot says when the turn began in the words a step's foot uses.
 7. **An open that gives up on the picture still opens whole (Linux).** When the head's first picture took longer than the fallback, the stage was taken with no move and with only the head made: `makeParts` returned at once because the head existed, and the list and the account never came. Each part is now asked for by itself, and the selftest holds the slow open to a whole stage.
+
+## 11. Seventh pass: the outcome owns the colour (2026-12-12)
+
+Marcus, on a Wolt turn that filled two carts and said so, which the card drew with a red edge, "74 tools ✕ 4 steps failed" in red and a red ring on SHELL: "i dont like how prominent errors are in megatron. agents may have failed steps but still succeed in their task". The fifth pass had already stopped calling a fixed error a failure; it still called every error the agent did not retry word for word a failure, and on long real turns that is nearly every turn (the decision left open in `docs/megatron-in-short.md`).
+
+The language now is: **the outcome owns the colour, the path is quiet, the evidence is on demand.**
+
+- A turn that answered is Done, whatever its steps did. Its errors are detours: "Done, 4 errors on the way" in the quiet ink with the hop glyph (an arc stepping over a dot), never a cross, a ring, a red chip or a red edge.
+- Amber is news while it is happening: "Hit an error" on a running turn until three more calls have followed it, then it has been moved on from. Waiting and stuck keep amber.
+- Red is the ending only: the server reported a failure, or the turn's last calls errored and no answer came after them. Then the step it ended on, and only that step, is Failed, wears the cross, rings its zone and turns the edge, the eye and the Live Activity's glyph red (`NeuralTurn.reportedOutcome`).
+- Evidence stays where a person opens it: an errored step's output lines keep the danger ink, its detail sentence says it failed there, and the list's errors filter (now "N errors", with the hop glyph in the quiet ink on every client) finds every one of them.
+- Checks say what the tool said: "passed", "passed after 1 retry" (live), "didn't pass" (quiet) for a check whose last run errored in a turn that went on, "failed" (danger) only for the ending. The result's red group is "Where it failed", present only on a failed turn.
+
+How it is held (`swift test --filter "Neural verdict"` in TailscodeCore):
+
+- `CARTS`: 74 calls, four errors nobody retried, then an answer, is Done with 4 errors on the way, and calm on the card, the account, the list, the readouts and the head.
+- `PROPERTY`: 600 random turns (seed `0x7A11_5C0D`): every turn that answered is Done and shows no danger or attention tone, no ring, no "fail" in any word a surface shows; every unanswered turn with errors is red only on the steps of its last call group.
+- The step list reads the fates its turn settled (`NeuralVerdict.readSettled`) and never settles bare steps again, which would forget the answer and read an error the turn got past as its ending.

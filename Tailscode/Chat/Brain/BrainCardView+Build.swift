@@ -137,11 +137,11 @@ extension BrainCardView {
                             color: word.hasPrefix("+") ? Theme.Color.accent : Theme.Color.danger)))
             }
         }
-        for kind in [NeuralBrainCard.Piece.Kind.failure, .state] {
+        for kind in [NeuralBrainCard.Piece.Kind.failure, .detours, .state] {
             guard let piece = card.headline.piece(kind) else { continue }
             if tail.length > 0 { tail.append(NSAttributedString(string: "  ")) }
             let ink = piece.tone.map { BrainCanvas.tone($0) } ?? Theme.Color.secondaryLabel
-            if kind == .failure, let name = Self.clauseSymbol(card.verdict),
+            if kind != .state, let name = Self.clauseSymbol(card.verdict),
                 let image = BrainCanvas.image(name, size: 11)
             {
                 let attachment = NSTextAttachment()
@@ -193,7 +193,7 @@ extension BrainCardView {
 
     private static func clauseSymbol(_ verdict: NeuralVerdict.Turn) -> String? {
         switch verdict {
-        case .doneAfterRetries: return "arrow.trianglehead.2.clockwise.rotate.90"
+        case .doneAfterErrors: return BrainCanvas.hopSymbol
         case .failed: return "xmark"
         default: return nil
         }

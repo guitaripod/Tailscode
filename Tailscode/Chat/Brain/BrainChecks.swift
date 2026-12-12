@@ -53,11 +53,11 @@ import MidgarCore
             let words = card.headline.pieces.map(\.text).joined(separator: " ")
             check(
                 "a fixed error is not a failure in the card",
-                { if case .doneAfterRetries = card.verdict { return true } else { return false } }()
-                    && !words.lowercased().contains("failed")
-                    && words.lowercased().contains("fixed"),
+                { if case .doneAfterErrors = card.verdict { return true } else { return false } }()
+                    && !words.lowercased().contains("fail")
+                    && card.headline.piece(.detours)?.tone == .quiet,
                 words)
-            check("a fixed error rings dashed, never solid", card.ringZones.isEmpty && !card.repairedZones.isEmpty)
+            check("a fixed error rings nothing", card.ringZones.isEmpty && card.lights.allSatisfy { $0.ring == nil })
             check("the card's edge is settled", card.edge == .settled)
             check(
                 "the card's third line is the agent's first words",
@@ -257,7 +257,10 @@ import MidgarCore
             check("the account has an Asked", account.asked?.text == "Make a product demonstration .mp4")
             check("the account's result names what came of it", account.result?.answer != nil)
             check("the account has a said item", account.items.contains { if case .said = $0 { return true } else { return false } })
-            check("a fixed error is amber in the header", account.header.clause != nil && account.header.pillWord == NeuralReading.verdictDone)
+            check(
+                "a fixed error is quiet in the header",
+                account.header.clause != nil && account.header.pillWord == NeuralReading.verdictDone
+                    && account.header.tone == .quiet)
             var ask = model
             var turn = ask.turn
             turn.outcome = .running
@@ -389,7 +392,7 @@ import MidgarCore
         private static func runWords(_ all: [NeuralTurn]) {
             let build = NeuralBrainModel(turn: all[0])
             let rows = build.stepList.visibleRows
-            check("a fixed step is Fixed on retry, in amber", rows.contains { $0.verdict == .fixed && $0.markTone == .attention })
+            check("a fixed step is Fixed on retry, in the quiet ink", rows.contains { $0.verdict == .fixed && $0.markTone == .quiet })
             check("no step of a fixed turn reads Failed", !rows.contains { $0.verdict == .failed })
             check("plain titles read as a sentence", rows.contains { $0.title.hasPrefix("Built") || $0.title.hasPrefix("Ran") })
             let result = build.account(answer: "ok", prompt: "p").result

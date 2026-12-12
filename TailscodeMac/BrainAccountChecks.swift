@@ -86,8 +86,8 @@ enum BrainAccountChecks {
                 && pane.rows.last?.to == steps,
             "a row a stage, and their steps add up to the turn's \(steps) (\(pane.rows.map(\.stepCount)))")
         try check(
-            pane.rows.map(\.fixed).reduce(0, +) == row.model.verdicts.fixed,
-            "the stages count every error fixed (\(row.model.verdicts.fixed))")
+            pane.rows.map(\.detours).reduce(0, +) == row.model.verdicts.detours,
+            "the stages count every error on the way (\(row.model.verdicts.detours))")
         _ = account.gistKey(.down)
         _ = account.gistKey(.down)
         try check(account.gistCursor == 1, "the arrows walk the stages (\(account.gistCursor ?? -1))")
@@ -575,7 +575,7 @@ enum BrainAccountChecks {
             return
         }
         var text = account.visibleText
-        try check(text.contains("fixed 1 error on the way"), "the header names what it fixed in words")
+        try check(text.contains("1 error on the way"), "the header counts the error it got past in words")
         try check(text.contains(AccountWords.asked), "the person's question is the first item")
         try check(account.header.accessibilityLabel()?.contains(NeuralReading.verdictDone) == true, "the verdict pill says Done")
         try check(!account.account.header.isRunning, "a settled turn is not running")

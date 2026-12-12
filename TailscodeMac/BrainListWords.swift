@@ -17,7 +17,7 @@ enum BrainListWords {
     static var orPress: String { Localized.text("or press") }
     static var stepList: String { Localized.text("Steps") }
     static var stepFilters: String { Localized.text("Step filters") }
-    static var failedWord: String { Localized.text("failed") }
+    static var errorsWord: String { Localized.text("errors") }
     static var on: String { Localized.text("on") }
     static var off: String { Localized.text("off") }
 
@@ -35,7 +35,7 @@ enum BrainListWords {
     /// What a filter set says it holds, for the empty list: "DELEGATE + failed + “cut”".
     static func filterDescription(_ filter: NeuralStepList.Filter) -> String {
         var parts = NeuralZone.allCases.filter { filter.zones.contains($0) }.map(\.displayLabel)
-        if filter.failedOnly { parts.append(failedWord) }
+        if filter.failedOnly { parts.append(errorsWord) }
         if !filter.query.isEmpty { parts.append("\u{201C}\(filter.query)\u{201D}") }
         return parts.joined(separator: " + ")
     }

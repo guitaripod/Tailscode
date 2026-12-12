@@ -417,6 +417,7 @@ final class AccountReadoutPage: NSView {
         case .stalled: return .stalled
         case .stopped: return .stopped
         case .retried, .fixed: return .fixed
+        case .movedOn: return .movedOn
         case .hitError: return .tryingAgain
         }
     }
@@ -436,7 +437,7 @@ final class AccountReadoutPage: NSView {
         case .digest(let digest):
             let turn = owner.model.turn
             let (word, tone): (String, NeuralTone) = {
-                switch turn.outcome {
+                switch turn.reportedOutcome {
                 case .settled, .running: return (AccountWords.settled.uppercased(), .live)
                 case .failed: return (NeuralReading.chipWord(.failed), .danger)
                 case .stopped, .interrupted, .answerless: return (NeuralReading.chipWord(.stopped), .quiet)
@@ -450,13 +451,12 @@ final class AccountReadoutPage: NSView {
             return AccountPageHeader.Content(leadWord: now.label, zone: nil, zoneWord: "")
         case .ask(let ask): return stepHeader(ask.step.header, lead: AccountWords.needsYou, warn: true)
         case .zone(let list):
-            let verdicts = list.rows.compactMap { owner.model.verdict(ofStep: $0.stepID)?.verdict }
-            let failed = verdicts.filter { $0 == .failed }.count
-            let fixed = verdicts.filter { $0 == .fixed }.count
+            let failed = list.rows.filter { $0.verdict == .failed }.count
+            let detours = list.rows.filter { $0.verdict.isDetour }.count
             let extra: (word: String, tone: NeuralTone)? =
                 failed > 0
                 ? (Localized.text("%lld FAILED", failed), .danger)
-                : (fixed > 0 ? (Localized.text("%lld FIXED", fixed), .attention) : nil)
+                : (detours > 0 ? (NeuralReading.errorCount(detours).uppercased(), .quiet) : nil)
             return AccountPageHeader.Content(
                 zone: list.zone, zoneWord: list.label,
                 chipWord: NeuralNoticeLine.countText(tools: 0, steps: list.rows.count).uppercased(),

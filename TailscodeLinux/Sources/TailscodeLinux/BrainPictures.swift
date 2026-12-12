@@ -252,13 +252,7 @@ enum BrainCardPainter {
             let tone = inks.tone(light.ringTone)
             cairo_set_source_rgba(cr, tone.red, tone.green, tone.blue, alpha)
             cairo_set_line_width(cr, width)
-            if light.ringStyle == .repairedDashed {
-                let pattern = [26 * mapping.scale, 18 * mapping.scale]
-                pattern.withUnsafeBufferPointer { cairo_set_dash(cr, $0.baseAddress, 2, 0) }
-                cairo_set_source_rgba(cr, tone.red, tone.green, tone.blue, alpha * 0.9)
-            } else {
-                cairo_set_dash(cr, nil, 0, 0)
-            }
+            cairo_set_dash(cr, nil, 0, 0)
             cairo_stroke(cr)
         }
         cairo_restore(cr)

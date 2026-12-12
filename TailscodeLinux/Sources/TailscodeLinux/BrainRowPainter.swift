@@ -41,7 +41,7 @@ struct BrainRowPainter {
     ) {
         let zone = inks.corrected(row.zone)
         cairo_save(cr)
-        if row.status == .failed {
+        if row.verdict == .failed {
             BrainDraw.fill(cr, inks.cDanger, 0.08 * alpha)
             cairo_rectangle(cr, 0, y, width, rowH)
             cairo_fill(cr)

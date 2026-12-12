@@ -1,8 +1,9 @@
 import CodingAgentKit
 import Foundation
 
-/// Steps per zone and which zones hold a failure nobody recovered: the two things a glyph is
-/// drawn from, counted once in a single pass over a turn's steps.
+/// Steps per zone and which zones hold the step a failed turn failed on: the two things a glyph
+/// is drawn from, counted once in a single pass over a turn's steps. An error the turn got past
+/// rings nothing.
 struct NeuralGlyphCounts: Sendable, Equatable {
     var zones = [Int](repeating: 0, count: NeuralGlyphGeometry.zoneCount)
     var failed = 0
@@ -10,7 +11,7 @@ struct NeuralGlyphCounts: Sendable, Equatable {
     init(_ steps: [NeuralStep]) {
         for step in steps {
             zones[step.zone.rawValue] += 1
-            if step.status == .failed && !step.recovered { failed |= 1 << step.zone.rawValue }
+            if step.failedTurn { failed |= 1 << step.zone.rawValue }
         }
     }
 
@@ -31,7 +32,9 @@ extension NeuralGlyphWire {
     /// disagree about the same second: a turn that ended well has no tone and its eye wears who
     /// answered, a turn that is waiting rings the zone of what it waits on, a failure rings the
     /// zone that failed. `outcome` replaces the turn's own where the caller knows better.
-    public init(turn: NeuralTurn, activity: ActivityKind?, outcome: NeuralOutcome? = nil) {
+    public init(turn told: NeuralTurn, activity: ActivityKind?, outcome: NeuralOutcome? = nil) {
+        var turn = told
+        if let outcome, outcome != turn.outcome { turn.outcome = outcome }
         let counts = NeuralGlyphCounts(turn.steps)
         let waiting = turn.steps.first { step in
             switch step.status {
@@ -39,10 +42,10 @@ extension NeuralGlyphWire {
             case .ok, .running, .failed, .stopped: return false
             }
         }?.zone
-        let ended = outcome ?? turn.outcome
+        let ended = turn.reportedOutcome
         let failing = ended == .failed || activity == .failed
         let failureZone =
-            turn.steps.last { $0.status == .failed && !$0.recovered }?.zone ?? turn.steps.last?.zone
+            turn.steps.last { $0.failedTurn }?.zone ?? turn.steps.last?.zone
         let state = NeuralState.make(
             activity: activity, outcome: ended,
             waitingZone: waiting ?? (failing ? failureZone : nil))

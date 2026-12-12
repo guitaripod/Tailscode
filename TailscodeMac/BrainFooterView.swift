@@ -433,7 +433,7 @@ final class BrainFooterView: NSView {
         let total = max(model.timeline.duration, 0.001)
         if scrubber.ticks.count != fires.count {
             scrubber.ticks = zip(fires, model.steps).map { time, step in
-                (min(1, max(0, time / total)), step.status == .failed && !step.recovered)
+                (min(1, max(0, time / total)), step.failedTurn)
             }
         }
         let text: String

@@ -326,7 +326,6 @@ final class BrainPictureLayer {
             let ink = inks.page(light.ringTone, face: .unknown)
             shape.strokeColor = ink.cgColor
             shape.lineWidth = max(1.4, CGFloat(ring.strokeWidth) * 0.8)
-            if light.ringStyle == .repairedDashed { shape.lineDashPattern = [22, 16] }
             ringGroup.addSublayer(shape)
             ringLayers.append(shape)
         }

@@ -237,7 +237,7 @@ extension BrainAccount {
     /// own mark for a step still in motion. Nothing for plain done.
     private func clauseMark(_ clause: AccountEntry.Clause, fixedSaid: Bool) -> NeuralVerdict.Step? {
         if isPassedCheck(clause) { return .done }
-        if clause.verdict == .fixed, fixedSaid { return nil }
+        if clause.verdict.isDetour, fixedSaid { return nil }
         return clause.verdict.isMarked ? clause.verdict : nil
     }
 
@@ -272,12 +272,14 @@ extension BrainAccount {
         room -= minimum(markBox)
 
         var summaries: [(words: String, verdict: NeuralVerdict.Step)] = []
-        if work.fixedCount > 0 {
+        if work.movedOnCount > 0 {
+            summaries.append((NeuralReading.errorCount(work.fixedCount + work.movedOnCount), .movedOn))
+        } else if work.fixedCount > 0 {
             let words = work.fixedCount == 1
                 ? (work.fixedWords.first ?? BrainWords.fixedErrors(1)) : BrainWords.fixedErrors(work.fixedCount)
             summaries.append((words, .fixed))
         }
-        if work.unfixedCount > 0 { summaries.append((BrainWords.failedCount(work.unfixedCount), .failed)) }
+        if work.failedCount > 0 { summaries.append((BrainWords.failedCount(work.failedCount), .failed)) }
         func markWidth(_ verdict: NeuralVerdict.Step?) -> Double { verdict == nil ? 0 : 6 + 14 }
         summaries = summaries.filter { item in
             let whole = gap + 14 + 6 + BrainDraw.measure(item.words, fonts.failure)
@@ -291,7 +293,7 @@ extension BrainAccount {
         var used = 0.0
         let moreReserve = BrainDraw.measure(BrainWords.moreClauses(99), fonts.clause) + 20
         for clause in work.clauses {
-            let mark = clauseMark(clause, fixedSaid: summaries.contains { $0.verdict == .fixed })
+            let mark = clauseMark(clause, fixedSaid: summaries.contains { $0.verdict.isDetour })
             let width = BrainDraw.measure(clause.text, fonts.clause) + markWidth(mark) + (taken == 0 ? 0 : 20)
             let remaining = work.clauses.count - taken - 1 + work.more
             let reserve = remaining > 0 ? moreReserve : 0

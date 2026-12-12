@@ -168,7 +168,7 @@ final class BrainListHeader: NSView {
             let toggle = BrainChipElement()
             toggle.setAccessibilityRole(.button)
             toggle.setAccessibilityParent(self)
-            toggle.setAccessibilityLabel("\(list.failedCount) \(BrainListWords.failedWord)")
+            toggle.setAccessibilityLabel("\(list.failedCount) \(BrainListWords.errorsWord)")
             toggle.setAccessibilityValue(list.filter.failedOnly ? BrainListWords.on : BrainListWords.off)
             toggle.setAccessibilityHelp("!")
             toggle.setAccessibilityFrameInParentSpace(rect)
@@ -188,8 +188,8 @@ final class BrainListHeader: NSView {
         return CGRect(x: 0, y: 0, width: 28 + searchWord + 8 + cap + 6, height: bounds.height)
     }
 
-    /// The failed toggle after the search button, nil while the search is open or the turn has no
-    /// failure to filter on.
+    /// The errors toggle after the search button, nil while the search is open or the turn has no
+    /// error to filter on.
     var failedRect: CGRect? {
         let list = owner.snapshot.list
         guard !owner.searchOpen, list.offersFailedFilter || list.filter.failedOnly else { return nil }
@@ -197,7 +197,7 @@ final class BrainListHeader: NSView {
         let cap = BrainKeyCap.width("/", painter: owner.painter)
         let x = 28 + searchWord + 8 + cap + 14
         let width = 10 + 12 + 6 + fonts.width("\(list.failedCount)", fonts.count) + 6
-            + fonts.width(BrainListWords.failedWord, fonts.status) + 10
+            + fonts.width(BrainListWords.errorsWord, fonts.status) + 10
         return CGRect(x: x, y: (bounds.height - 24) / 2, width: width, height: 24)
     }
 
@@ -263,19 +263,21 @@ final class BrainListHeader: NSView {
         let on = list.filter.failedOnly
         let shape = NSBezierPath(
             roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), xRadius: rect.height / 2, yRadius: rect.height / 2)
-        (on ? colors.danger.withAlphaComponent(0.18) : colors.card).setFill()
+        (on ? colors.dim.withAlphaComponent(0.18) : colors.card).setFill()
         shape.fill()
-        (on ? colors.danger : (hover == .failed ? colors.accent : colors.rule2)).setStroke()
+        (on ? colors.ink : (hover == .failed ? colors.accent : colors.rule2)).setStroke()
         shape.lineWidth = 1
         shape.stroke()
-        BrainRowGlyphs.cross(at: CGPoint(x: rect.minX + 16, y: rect.midY), size: 4, color: colors.danger)
+        colors.dim.setStroke()
+        colors.dim.setFill()
+        AccountGlyphs.hop(cx: rect.minX + 16, cy: rect.midY, size: 12)
         var x = rect.minX + 28
         let count = "\(list.failedCount)" as NSString
         let countAttributes: [NSAttributedString.Key: Any] = [.font: fonts.count, .foregroundColor: colors.ink]
         let countSize = count.size(withAttributes: countAttributes)
         count.draw(at: CGPoint(x: x, y: rect.midY - countSize.height / 2), withAttributes: countAttributes)
         x += ceil(countSize.width) + 6
-        let word = BrainListWords.failedWord as NSString
+        let word = BrainListWords.errorsWord as NSString
         let wordAttributes: [NSAttributedString.Key: Any] = [.font: fonts.status, .foregroundColor: colors.dim]
         let wordSize = word.size(withAttributes: wordAttributes)
         word.draw(at: CGPoint(x: x, y: rect.midY - wordSize.height / 2), withAttributes: wordAttributes)

@@ -550,7 +550,7 @@ final class BrainNodeField {
 }
 
 /// The layers of one node: its plate, the halo a thought wears, the ring inside a delegate, the
-/// mark of a failure, the ring of a pin and the number.
+/// cross of the step a failed turn failed on, the ring of a pin and the number.
 @MainActor
 final class BrainNodeLayers {
     let container = CALayer()
@@ -641,12 +641,12 @@ final class BrainNodeLayers {
         inner.isHidden = draw.zone != .delegate || draw.isGanglion
         inner.strokeColor = tone.cgColor
         inner.opacity = lit < 0.5 ? 0.25 : 0.8
-        mark.isHidden = draw.status != .failed
+        mark.isHidden = draw.verdict != .failed
         mark.strokeColor = ink.danger.cgColor
         pin.isHidden = true
         pin.strokeColor = ink.live.cgColor
         let faded = (selecting && !draw.hot) || draw.dimmed
-        restOpacity = filtered ? 0.28 : (faded ? 0.42 : (draw.isRecovered ? 0.7 : 1))
+        restOpacity = filtered ? 0.28 : (faded ? 0.42 : (draw.isDetour ? 0.7 : 1))
         container.opacity = restOpacity
         setLabel(draw.label, tone: ink.rule.mixed(with: tone, lit), ganglion: draw.isGanglion)
         lay(draw.motion, reduceMotion: reduceMotion)

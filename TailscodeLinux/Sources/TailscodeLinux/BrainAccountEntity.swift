@@ -15,7 +15,7 @@ extension BrainAccount {
     /// waits the pause bars, one that works the dot, a stuck one the dashed clock.
     static func stepVerdict(for turn: NeuralVerdict.Turn) -> NeuralVerdict.Step {
         switch turn {
-        case .done, .doneAfterRetries: return .done
+        case .done, .doneAfterErrors: return .done
         case .needsYou: return .waiting
         case .working: return .running
         case .stuck: return .stalled
@@ -107,7 +107,7 @@ extension BrainAccount {
             if let elapsed {
                 gtk_box_append(ptr(box), BrainUI.label(elapsed + " \u{00B7}", "bn-ent-time", ellipsize: true))
             }
-            gtk_box_append(ptr(box), BrainUI.verdictGlyph(.fixed, size: 13, inks: inks))
+            gtk_box_append(ptr(box), BrainUI.verdictGlyph(.movedOn, size: 13, inks: inks))
             gtk_box_append(ptr(box), BrainUI.label(clause, "bn-ent-clause", ellipsize: true))
         } else {
             let tone = header.verdict == .needsYou || header.verdict == .stuck ? "bn-ent-warn" : "bn-ent-time"
@@ -500,14 +500,14 @@ extension BrainAccount {
                 gtk_widget_set_size_request(label, 44, -1)
                 let command = BrainUI.label(check.command, "bn-res-command", ellipsize: true)
                 gtk_widget_set_hexpand(command, 1)
-                let tone = check.verdict == .failed ? "bn-tone-danger" : (check.verdict == .fixed ? "bn-tone-attention" : "bn-tone-live")
+                let tone = check.verdict == .failed ? "bn-tone-danger" : (check.verdict == .movedOn ? "bn-tone-quiet" : "bn-tone-live")
                 let words = BrainUI.label(check.verdictWords, "bn-res-verdict", tone)
                 BrainUI.add(row, label, command, words, numberChips(check.numbers))
                 gtk_box_append(ptr(box), row)
             }
         }
         if !result.unfixed.isEmpty {
-            let box = group(Localized.text("STILL FAILING"))
+            let box = group(NeuralReading.whereItFailedLabel.uppercased())
             if let title = gtk_widget_get_first_child(box) { Gtk.addClass(title, "bn-tone-danger") }
             for item in result.unfixed.prefix(6) {
                 let row = BrainUI.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10, "bn-res-row")

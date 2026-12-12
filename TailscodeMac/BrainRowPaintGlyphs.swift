@@ -73,6 +73,7 @@ enum BrainRowGlyphs {
         switch verdict {
         case .done: check(at: centre, size: size)
         case .fixed: retryArrow(at: centre, size: size)
+        case .movedOn: AccountGlyphs.hop(cx: centre.x, cy: centre.y, size: size)
         case .failed: cross(at: centre, size: size * 0.3, color: color)
         case .tryingAgain: triangle(at: centre, size: size)
         case .running: dot(at: centre, radius: size * 0.3)

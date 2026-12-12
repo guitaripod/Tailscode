@@ -8,7 +8,7 @@ extension NeuralBrowse {
         public let does: String
     }
 
-    public static var noFailedWords: String { Localized.text("No failed steps") }
+    public static var noFailedWords: String { Localized.text("No errors") }
     public static var noRelatedWords: String { Localized.text("No related step") }
 
     /// The line under the list when there is room.
@@ -21,7 +21,7 @@ extension NeuralBrowse {
         case .copyMarkdown: return Localized.text("Copy step as Markdown")
         case .reply: return Localized.text("Reply with this step")
         case .showOnlyThisZone: return Localized.text("Show only this zone")
-        case .failedOnly: return Localized.text("Failed steps only")
+        case .failedOnly: return Localized.text("Errors only")
         case .goToRelated: return Localized.text("Go to related")
         case .goToAsk: return Localized.text("Go to what it is waiting for")
         case .showInRows: return Localized.text("Show in Rows")
@@ -49,13 +49,13 @@ extension NeuralBrowse {
                 does: Localized.text("First, last step; End follows a running turn")),
             LegendEntry(
                 keys: "\u{2190} \u{2192}  h l", does: Localized.text("Previous, next step in the same zone")),
-            LegendEntry(keys: "[ ]  p n", does: Localized.text("Previous, next failed step")),
+            LegendEntry(keys: "[ ]  p n", does: Localized.text("Previous, next error")),
             LegendEntry(keys: "r", does: Localized.text("Go to the related step")),
             LegendEntry(keys: "s S", does: Localized.text("Next, previous thing it said")),
             LegendEntry(keys: "a", does: Localized.text("Go to what it is waiting for")),
             LegendEntry(
                 keys: "1\u{2013}6  0", does: Localized.text("Filter by zone; clear the zones")),
-            LegendEntry(keys: "! x", does: Localized.text("Failed steps only")),
+            LegendEntry(keys: "! x", does: Localized.text("Errors only")),
             LegendEntry(keys: "/", does: Localized.text("Search the steps")),
             LegendEntry(keys: "Enter", does: Localized.text("Move into the readout and back")),
             LegendEntry(keys: "Space o", does: Localized.text("Expand or fold long output")),

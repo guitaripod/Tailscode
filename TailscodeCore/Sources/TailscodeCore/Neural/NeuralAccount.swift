@@ -16,7 +16,7 @@ public struct NeuralAccount: Sendable, Equatable {
     public struct Cluster: Sendable, Equatable {
         public let zone: NeuralZone
         public let count: Int
-        /// How many of them failed.
+        /// How many of them a failed turn failed on.
         public let failed: Int
     }
 
@@ -101,14 +101,29 @@ public struct NeuralAccount: Sendable, Equatable {
         /// What the steps did as sentences, a run of the same sentence being one entry: "Built
         /// the project", "Ran the tests", with how it went.
         public let entries: [Entry]
-        /// How many errors in it were fixed, and how many stayed.
+        /// How many errors in it were fixed on a retry, how many the turn went on past, and how
+        /// many the turn failed on.
         public let fixedCount: Int
-        public let unfixedCount: Int
-        /// The amber words for each fixed error: "fixed an error at step 8".
+        public let movedOnCount: Int
+        public let failedCount: Int
+        /// The quiet words for each fixed error: "fixed an error at step 8".
         public let fixedWords: [String]
         /// The work as clauses: "Searched for case .compaction", "Read 2 files", "Edited Rows.swift
         /// +6 \u{2212}1", "Pushed (4x)". `clauses(limit:)` takes the first few.
         public let clauseList: [Clause]
+
+        /// Errors the work got past, fixed or left behind.
+        public var detourCount: Int { fixedCount + movedOnCount }
+
+        /// The quiet words for what the work got past: "fixed an error at step 8" for one fixed
+        /// error, "fixed 2 errors" when every one was fixed, "3 errors" otherwise; nil when nothing
+        /// errored on the way.
+        public var detourWords: String? {
+            guard detourCount > 0 else { return nil }
+            guard movedOnCount == 0 else { return NeuralReading.errorCount(detourCount) }
+            if fixedCount == 1, let words = fixedWords.first { return words }
+            return Localized.text("fixed %lld errors", fixedCount)
+        }
 
         /// The first `limit` clauses (four) and how many more there are, for "+N more".
         public func clauses(limit: Int = 4) -> (shown: [Clause], more: Int) {
@@ -127,7 +142,7 @@ public struct NeuralAccount: Sendable, Equatable {
     public struct Clause: Sendable, Equatable {
         public let text: String
         /// The most pressing verdict among the steps it stands for: a build that passed gets a
-        /// check, a fixed error is amber, an unfixed one red.
+        /// check, an error the turn got past the quiet mark, the one a failed turn failed on red.
         public let verdict: NeuralVerdict.Step
         public let stepIDs: [String]
     }
@@ -461,9 +476,10 @@ public struct NeuralAccount: Sendable, Equatable {
         var clusters: [Cluster] = []
         var failures = 0
         var firstFailed: String?
-        for step in members {
-            let failed = step.status == .failed
-            if failed {
+        for index in indices {
+            let step = steps[index]
+            let failed = readings.steps[index].verdict == .failed
+            if step.status == .failed {
                 failures += 1
                 if firstFailed == nil { firstFailed = step.id }
             }
@@ -493,14 +509,16 @@ public struct NeuralAccount: Sendable, Equatable {
         var entries: [Entry] = []
         var fixedWords: [String] = []
         var fixedCount = 0
-        var unfixedCount = 0
+        var movedOnCount = 0
+        var failedCount = 0
         for index in indices {
             let verdict = readings.steps[index].verdict
             if verdict == .fixed {
                 fixedCount += 1
                 fixedWords.append(NeuralReading.fixedAtStep(index + 1))
             }
-            if verdict == .failed { unfixedCount += 1 }
+            if verdict == .movedOn { movedOnCount += 1 }
+            if verdict == .failed { failedCount += 1 }
             let title = titles[index].text
             if let last = entries.last, last.title == title {
                 entries[entries.count - 1] = Entry(
@@ -516,7 +534,7 @@ public struct NeuralAccount: Sendable, Equatable {
             numbers: indices.map { $0 + 1 }, clusters: clusters, failureCount: failures,
             firstFailedStepID: firstFailed, retries: retries, changes: changes, added: added,
             removed: removed, tally: NeuralReading.tally(added, removed), words: words(members),
-            entries: entries, fixedCount: fixedCount, unfixedCount: unfixedCount,
+            entries: entries, fixedCount: fixedCount, movedOnCount: movedOnCount, failedCount: failedCount,
             fixedWords: fixedWords,
             clauseList: clauses(indices, steps: steps, readings: readings, titles: titles))
     }
@@ -586,7 +604,7 @@ public struct NeuralAccount: Sendable, Equatable {
             case .tryingAgain: return 4
             case .running: return 3
             case .stopped: return 2
-            case .fixed: return 1
+            case .fixed, .movedOn: return 1
             case .done: return 0
             }
         }

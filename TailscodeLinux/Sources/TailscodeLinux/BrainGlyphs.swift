@@ -3,20 +3,22 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// The small marks every verdict wears, so that amber and red are told apart by shape and word
-/// and never by colour alone: a check for done, a circular arrow for fixed on retry, a cross for
-/// failed, a triangle for an error being retried, a dot for running, pause bars for waiting, a
-/// dashed clock for stuck, a square for stopped.
+/// The small marks every verdict wears, so that a verdict is told by shape and word and never by
+/// colour alone: a check for done, a circular arrow for fixed on retry, an arc hopping a dot for
+/// an error the turn moved on from, a cross for the step a failed turn failed on, a triangle for
+/// an error the agent is on right now, a dot for running, pause bars for waiting, a dashed clock
+/// for stuck, a square for stopped.
 extension BrainDraw {
-    /// The colour a verdict's mark is drawn in: amber for what was fixed or is waiting, red for
-    /// what stayed failed, the live tone for what runs, and the quiet ink for the rest.
+    /// The colour a verdict's mark is drawn in: the quiet ink for an error the turn got past,
+    /// amber for one it is on or a wait, red only for the step a failed turn failed on, the live
+    /// tone for what runs.
     static func verdictColor(_ verdict: NeuralVerdict.Step, inks: BrainInks) -> RGB {
         switch verdict {
         case .done: return inks.accent
-        case .fixed, .tryingAgain, .waiting, .stalled: return inks.warn
+        case .tryingAgain, .waiting, .stalled: return inks.warn
         case .failed: return inks.cDanger
         case .running: return inks.live
-        case .stopped: return inks.dim
+        case .fixed, .movedOn, .stopped: return inks.dim
         }
     }
 
@@ -37,6 +39,7 @@ extension BrainDraw {
         switch verdict {
         case .done: check(cr, cx: cx, cy: cy, size: size, color: color, alpha: alpha)
         case .fixed: retryArrow(cr, cx: cx, cy: cy, size: size, color: color, alpha: alpha)
+        case .movedOn: hop(cr, cx: cx, cy: cy, size: size, color: color, alpha: alpha)
         case .failed: cross(cr, cx: cx, cy: cy, size: size * 0.3, color: color, alpha: alpha)
         case .tryingAgain: triangle(cr, cx: cx, cy: cy, size: size, color: color, alpha: alpha)
         case .running: dot(cr, cx: cx, cy: cy, radius: size * 0.3, color: color, alpha: alpha)
@@ -78,6 +81,29 @@ extension BrainDraw {
         cairo_move_to(cr, tip.x - size * 0.28, tip.y - size * 0.22)
         cairo_line_to(cr, tip.x + size * 0.06, tip.y + size * 0.02)
         cairo_line_to(cr, tip.x - size * 0.26, tip.y + size * 0.26)
+        cairo_stroke(cr)
+        cairo_restore(cr)
+    }
+
+    /// An arc that hops a dot and lands on an arrowhead: the turn stepped over an error and went on.
+    static func hop(_ cr: OpaquePointer, cx: Double, cy: Double, size: Double, color: RGB, alpha: Double) {
+        cairo_save(cr)
+        fill(cr, color, alpha)
+        cairo_set_line_width(cr, 1.6)
+        cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND)
+        cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND)
+        let u = size / 12
+        cairo_new_path(cr)
+        cairo_arc(cr, cx - 0.6 * u, cy + 2.6 * u, 1.15 * u, 0, 2 * .pi)
+        cairo_fill(cr)
+        cairo_new_path(cr)
+        cairo_move_to(cr, cx - 4.6 * u, cy + 2.6 * u)
+        cairo_curve_to(cr, cx - 3.6 * u, cy - 4.2 * u, cx + 2.4 * u, cy - 4.2 * u, cx + 3.6 * u, cy + 1.4 * u)
+        cairo_stroke(cr)
+        cairo_new_path(cr)
+        cairo_move_to(cr, cx + 1.4 * u, cy + 0.2 * u)
+        cairo_line_to(cr, cx + 3.7 * u, cy + 1.9 * u)
+        cairo_line_to(cr, cx + 4.9 * u, cy - 0.8 * u)
         cairo_stroke(cr)
         cairo_restore(cr)
     }
@@ -172,6 +198,7 @@ extension BrainUI {
         case .stalled: return .stalled
         case .stopped: return .stopped
         case .retried, .fixed: return .fixed
+        case .movedOn: return .movedOn
         case .hitError: return .tryingAgain
         }
     }

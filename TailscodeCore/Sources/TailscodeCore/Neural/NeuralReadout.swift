@@ -46,8 +46,10 @@ public struct NeuralReadout: Sendable, Equatable {
         case stopped
         /// A failure a later step cleared. Superseded by `fixed`, which says it in the reader's terms.
         case retried
-        /// An error a later step of the same file or command passed: "Fixed on retry", amber.
+        /// An error a later step of the same file or command passed: "Fixed on retry", quiet.
         case fixed
+        /// An error the turn went on past: "Moved on", quiet.
+        case movedOn
         /// An error in a turn still running that nothing has retried: "Hit an error", amber.
         case hitError
     }
@@ -294,11 +296,12 @@ public struct NeuralReadout: Sendable, Equatable {
         public let stepID: String
         public let zone: NeuralZone
         public let status: NeuralStatus
-        /// A failed step, taller and in danger on the strip.
+        /// The step a failed turn failed on, taller and in danger on the strip.
         public let isFailure: Bool
-        public let isRecovered: Bool
-        /// What the step is in the reader's terms: a fixed one is amber and short, a failed one
-        /// tall and red.
+        /// An error the turn got past: its zone's own tick, dimmer, never taller.
+        public let isDetour: Bool
+        /// What the step is in the reader's terms: an error the turn got past is a quiet tick,
+        /// the one a failed turn failed on tall and red.
         public let verdict: NeuralVerdict.Step
         /// The answer begins after this tick.
         public let answerFollows: Bool
@@ -353,12 +356,14 @@ public struct NeuralReadout: Sendable, Equatable {
         public let answerBegins: Int?
         public let failures: [Failure]
 
-        /// The heading over `failures`: "Failures" while one stayed failed, "Fixed on the way" when
-        /// every error was fixed, so a turn that got there never wears the word.
+        /// The heading over `failures`: "Failures" where the turn failed on one, "On the way" when
+        /// the turn got past every error, so a turn that got there never wears the word.
         public var failuresTitle: String {
-            failures.contains { $0.verdict != .fixed }
-                ? NeuralReading.failuresLabel : NeuralReading.fixedOnTheWayLabel
+            failures.contains { $0.verdict == .failed } ? NeuralReading.failuresLabel : NeuralReading.onTheWayLabel
         }
+
+        /// Whether the turn failed on any of `failures`, which is the only time they are danger.
+        public var failuresAreDanger: Bool { failures.contains { $0.verdict == .failed } }
         public let changed: [Changed]
         /// The final message's first line, when the client passed the text.
         public let answer: String?
@@ -403,6 +408,9 @@ public struct NeuralReadout: Sendable, Equatable {
         /// The command, path, pattern or words, on one line.
         public let argument: String
         public let status: NeuralStatus
+        /// What the step is in the reader's terms, so a zone counts the errors it got past apart
+        /// from the one the turn failed on.
+        public let verdict: NeuralVerdict.Step
         public let tone: NeuralTone
     }
 

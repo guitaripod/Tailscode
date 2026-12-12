@@ -20,7 +20,8 @@ public enum NeuralReading {
         public var removed: Int
         /// "+5 −2", only when something was written.
         public var tally: String?
-        /// "failed", or "fixed 1 error" when a later step passed what failed.
+        /// "failed" for a turn that failed on a step, or "4 errors on the way" for one that got
+        /// past them.
         public var failure: String?
 
         /// Duration, thoughts, notes and failure on one line, the way the collapsed row sets them.
@@ -35,6 +36,9 @@ public enum NeuralReading {
         public var title: String
         public var status: NeuralStatus
         public var statusWord: String
+        /// The status word's tone: an error the turn got past is quiet, only the step a failed
+        /// turn failed on is danger.
+        public var tone: NeuralTone
         /// The command, path or pattern; or the words of a thought or a note.
         public var body: String
         public var tally: String?
@@ -83,7 +87,7 @@ public enum NeuralReading {
                 : census.notes == 1
                     ? Localized.text("1 note") : Localized.text("%lld notes", census.notes),
             added: census.added, removed: census.removed, tally: tally(census.added, census.removed),
-            failure: failure(unrecovered: census.failed, recovered: census.recovered))
+            failure: failure(failed: census.failed, detours: census.detours))
     }
 
     /// The accessibility sentence for a whole turn, written from counts only.
@@ -133,7 +137,8 @@ public enum NeuralReading {
         let thought = isThought(step) || isNote(step)
         return Card(
             zone: step.zone, title: title(of: step), status: step.status,
-            statusWord: statusWord(of: step), body: thought ? step.text : step.detail,
+            statusWord: statusWord(of: step), tone: NeuralReadoutBuilder.tone(of: step),
+            body: thought ? step.text : step.detail,
             tally: thought ? nil : tally(step.added ?? 0, step.removed ?? 0), output: step.outputLines,
             facts: facts, footer: footer)
     }
@@ -146,12 +151,14 @@ public enum NeuralReading {
             facts.append(Localized.text("steps %1$lld to %2$lld", first.index + 1, last.index + 1))
         }
         if census.failed > 0 { facts.append(Localized.text("%lld failed", census.failed)) }
+        if census.detours > 0 { facts.append(errorsOnTheWay(census.detours)) }
         facts.append(
             Localized.text("The zone is full, so the rest gather here. Rows lists every one."))
         return Card(
             zone: zone, title: Localized.text("%@ ganglion", zone.label),
             status: census.failed > 0 ? .failed : .ok,
             statusWord: Localized.text("%lld steps gathered here", members.count),
+            tone: census.failed > 0 ? .danger : .live,
             body: census.mixText, tally: nil, output: [], facts: facts,
             footer: facts.joined(separator: " · "))
     }
@@ -278,11 +285,9 @@ public enum NeuralReading {
         NeuralNoticeLine.countText(tools: census.tools, steps: steps)
     }
 
-    private static func failure(unrecovered: Int, recovered: Int) -> String? {
-        if unrecovered > 0 { return Localized.text("failed") }
-        if recovered == 1 { return Localized.text("fixed 1 error") }
-        if recovered > 1 { return Localized.text("fixed %lld errors", recovered) }
-        return nil
+    private static func failure(failed: Int, detours: Int) -> String? {
+        if failed > 0 { return Localized.text("failed") }
+        return detours > 0 ? errorsOnTheWay(detours) : nil
     }
 
     private static func joined(_ parts: [String]) -> String {
@@ -318,11 +323,7 @@ public enum NeuralReading {
         } else if found.failed > 1 {
             clauses.append(Localized.text("%lld failed", found.failed))
         }
-        if found.recovered == 1 {
-            clauses.append(Localized.text("fixed one error"))
-        } else if found.recovered > 1 {
-            clauses.append(Localized.text("fixed %lld errors", found.recovered))
-        }
+        if found.detours > 0 { clauses.append(errorsOnTheWay(found.detours)) }
         if bucket == .edit, let lines = spokenLines(added: added, removed: removed) {
             clauses.append(lines)
         }
@@ -360,8 +361,10 @@ public enum NeuralReading {
 
         struct Found {
             var calls = 0
+            /// Errors the turn failed on.
             var failed = 0
-            var recovered = 0
+            /// Errors the turn got past, fixed or left behind.
+            var detours = 0
             var keys: Set<String> = []
 
             var distinct: Int { keys.isEmpty ? calls : keys.count }
@@ -370,8 +373,10 @@ public enum NeuralReading {
         var tools = 0
         var thoughts = 0
         var notes = 0
+        /// Errors the turn failed on.
         var failed = 0
-        var recovered = 0
+        /// Errors the turn got past, fixed or left behind.
+        var detours = 0
         var added = 0
         var removed = 0
         var buckets: [Bucket: Found] = [:]
@@ -389,17 +394,17 @@ public enum NeuralReading {
                     continue
                 }
                 if NeuralReading.isSetup(step) {
-                    if step.status == .failed && !step.recovered { failed += 1 }
-                    if step.status == .failed && step.recovered { recovered += 1 }
+                    if step.failedTurn { failed += 1 }
+                    if step.isDetour { detours += 1 }
                     continue
                 }
                 tools += 1
                 added += step.added ?? 0
                 removed += step.removed ?? 0
-                let unrecovered = step.status == .failed && !step.recovered
-                let healed = step.status == .failed && step.recovered
+                let unrecovered = step.failedTurn
+                let healed = step.isDetour
                 if unrecovered { failed += 1 }
-                if healed { recovered += 1 }
+                if healed { detours += 1 }
                 let name = step.title.isEmpty ? step.zone.label : step.title
                 if let at = position[name] {
                     mix[at].count += 1
@@ -411,7 +416,7 @@ public enum NeuralReading {
                 var found = buckets[bucket] ?? Found()
                 found.calls += 1
                 if unrecovered { found.failed += 1 }
-                if healed { found.recovered += 1 }
+                if healed { found.detours += 1 }
                 if let key = step.tieKey ?? (step.detail.isEmpty ? nil : step.detail) {
                     found.keys.insert(key)
                 }

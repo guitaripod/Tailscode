@@ -59,13 +59,20 @@ struct NeuralReadoutBuilder {
             plainWord: reading.verdict.word, detail: reading.detail, fixedBy: reading.fixedBy)
     }
 
-    /// A step's chip from the step alone, which cannot tell a turn still running from one that
-    /// ended: an error nothing fixed reads as failed.
+    /// A step's chip from the step alone, read from the fate its turn gave its error.
     static func chip(for step: NeuralStep) -> R.Chip {
         let verdict: NeuralVerdict.Step
         switch step.status {
         case .ok: verdict = .done
-        case .failed: verdict = step.recovered ? .fixed : .failed
+        case .failed:
+            switch step.fate {
+            case .fixed: verdict = .fixed
+            case .movedOn: verdict = .movedOn
+            case .open: verdict = .tryingAgain
+            case .cutOff: verdict = .stopped
+            case .endedTurn: verdict = .failed
+            case nil: verdict = step.recovered ? .fixed : .failed
+            }
         case .running: verdict = .running
         case .stopped: verdict = .stopped
         case .waitingApproval, .waitingAnswer: verdict = .waiting
@@ -81,8 +88,8 @@ struct NeuralReadoutBuilder {
         case .done: return .quiet
         case .running: return .live
         case .failed: return .danger
-        case .waiting, .stalled, .fixed, .hitError: return .attention
-        case .stopped, .retried: return .quiet
+        case .waiting, .stalled, .hitError: return .attention
+        case .stopped, .retried, .fixed, .movedOn: return .quiet
         }
     }
 
@@ -448,7 +455,8 @@ struct NeuralReadoutBuilder {
         steps.enumerated().map { index, step in
             R.Tick(
                 index: index, stepID: step.id, zone: step.zone, status: step.status,
-                isFailure: step.status == .failed, isRecovered: step.recovered,
+                isFailure: verdicts.steps[index].verdict == .failed,
+                isDetour: verdicts.steps[index].verdict.isDetour,
                 verdict: verdicts.steps[index].verdict,
                 answerFollows: hasAnswer && index == steps.count - 1)
         }
@@ -488,7 +496,8 @@ struct NeuralReadoutBuilder {
                 stepID: step.id, number: index + 1, title: NeuralReading.title(of: step),
                 firstLine: Self.errorLine(of: step), retriedAt: retried?.0,
                 retriedNumber: retried?.1,
-                label: retried.map { NeuralReading.retriedAt($0.1) } ?? NeuralReading.neverRetried,
+                label: retried.map { NeuralReading.retriedAt($0.1) }
+                    ?? (reading.verdict == .movedOn ? Localized.text("moved on") : NeuralReading.neverRetried),
                 verdict: reading.verdict, verdictWord: reading.verdict.word)
         }
     }
@@ -538,7 +547,7 @@ struct NeuralReadoutBuilder {
         return R.ZoneRow(
             number: index + 1, stepID: step.id, title: NeuralReading.title(of: step),
             argument: NeuralReadoutText.oneLine(words, limit: R.argumentLimit), status: step.status,
-            tone: verdicts.steps[index].verdict.tone)
+            verdict: verdicts.steps[index].verdict, tone: verdicts.steps[index].verdict.tone)
     }
 
     func zone(_ zone: NeuralZone) -> R.ZoneList {

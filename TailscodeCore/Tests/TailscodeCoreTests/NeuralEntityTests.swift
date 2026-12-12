@@ -21,17 +21,17 @@ struct NeuralEntityHeaderTests {
 
     private let ended = NeuralTurnFixtures.date(8).addingTimeInterval(0.5)
 
-    @Test("the header names the entity, the verdict in words, the counts and the errors fixed")
+    @Test("the header names the entity, the verdict in words, the counts and the errors on the way")
     func header() {
         let account = A.account(A.model())
         let header = account.header
         #expect(header.speaker == "Fable" && header.family == .fable)
-        #expect(header.verdict == .doneAfterRetries(1))
-        #expect(header.verdictWord == "Done, fixed 1 error" && header.tone == .quiet)
-        #expect(header.pillWord == "Done" && header.clause == "fixed 1 error on the way")
+        #expect(header.verdict == .doneAfterErrors(1))
+        #expect(header.verdictWord == "Done, 1 error on the way" && header.tone == .quiet)
+        #expect(header.pillWord == "Done" && header.clause == "1 error on the way")
         #expect(header.stepCount == 9 && header.saidCount == 2 && header.thoughtCount == 1)
-        #expect(header.fixedCount == 1 && header.unfixedCount == 0)
-        #expect(header.fixedWords == "Fixed 1 error on the way")
+        #expect(header.detourCount == 1 && header.failedCount == 0)
+        #expect(header.detourWords == "1 error on the way")
         #expect(!header.isRunning && header.nowTitle == nil)
         #expect(header.startedAt == NF.date(1) && header.endedAt == ended)
     }
@@ -42,7 +42,7 @@ struct NeuralEntityHeaderTests {
         let vitals = account.vitals(now: ended.addingTimeInterval(389))
         #expect(vitals.statusLine == "Finished, 6m 29s ago")
         #expect(vitals.elapsedWords == "8s")
-        #expect(vitals.counts == "2 said · 9 steps · 1 error fixed")
+        #expect(vitals.counts == "2 said · 9 steps · 1 error")
         #expect(vitals.silentFor == nil && !vitals.isSilent && vitals.silentWords == nil)
     }
 
@@ -194,7 +194,7 @@ struct NeuralEntityResultTests {
     typealias A = AccountFixtures
     typealias NF = NeuralTurnFixtures
 
-    @Test("a work line reads as sentences with how each went, and the amber words for what was fixed")
+    @Test("a work line reads as sentences with how each went, and quiet words for what was fixed")
     func workLine() throws {
         let account = A.account(A.model())
         guard case .work(let work) = account.items[3] else {
@@ -204,7 +204,8 @@ struct NeuralEntityResultTests {
         #expect(work.titles == ["Edited Rows.swift (+3 \u{2212}1)", "Read Other.swift", "Built the project"])
         #expect(work.line == "Edited Rows.swift (+3 \u{2212}1), Read Other.swift, Built the project")
         #expect(work.entries.map(\.verdict) == [.done, .done, .fixed])
-        #expect(work.fixedCount == 1 && work.unfixedCount == 0 && work.fixedWords == ["fixed an error at step 7"])
+        #expect(work.fixedCount == 1 && work.movedOnCount == 0 && work.failedCount == 0)
+        #expect(work.fixedWords == ["fixed an error at step 7"] && work.detourWords == "fixed an error at step 7")
         guard case .work(let first) = account.items[1] else {
             Issue.record("expected work")
             return
@@ -261,7 +262,7 @@ struct NeuralEntityResultTests {
         return BrainFixtures.model(NeuralTurns.partition(messages: messages, running: false)[0])
     }
 
-    @Test("the result is the files changed, the checks with their verdicts, what stayed failed and the answer")
+    @Test("the result is the files changed, the checks with their verdicts, and the answer; a turn that answered failed nowhere")
     func result() throws {
         let model = resultTurn()
         let result = try #require(model.account(tz: A.utc, answer: "Everything works except the linter.\nSecond line.").result)
@@ -270,22 +271,35 @@ struct NeuralEntityResultTests {
         #expect(result.added == 6 && result.removed == 2 && result.tally == "+6 \u{2212}2")
         #expect(result.checks.map(\.kind) == [.build, .test, .lint])
         #expect(result.checks.map(\.title) == ["Built the project", "Ran the tests", "Ran the linter"])
-        #expect(result.checks.map(\.verdict) == [.fixed, .done, .failed])
+        #expect(result.checks.map(\.verdict) == [.fixed, .done, .movedOn])
         #expect(result.checks[0].retries == 1 && result.checks[0].retriesWords == "after 1 retry")
         #expect(result.checks[0].stepID == model.steps[4].id && result.checks[0].number == 5)
         #expect(result.checks[0].stepIDs == [model.steps[3].id, model.steps[4].id])
         #expect(result.checks[1].retriesWords == nil && result.checks[2].retriesWords == nil)
         #expect(result.checks.map(\.label) == ["Build", "Tests", "Lint"])
         #expect(result.checks.map(\.command) == ["swift build", "swift test", "swiftlint"])
-        #expect(result.checks.map(\.verdictWords) == ["passed after 1 retry", "passed", "failed"])
+        #expect(result.checks.map(\.verdictWords) == ["passed after 1 retry", "passed", "didn't pass"])
         #expect(result.checks[0].numbers == [4, 5])
         #expect(result.changedWords == nil && result.answerWords == nil)
-        #expect(NeuralAccount.Result.headings == ["Changed", "Checks", "Still failing", "Then it answered"])
-        #expect(result.unfixed.count == 1)
-        #expect(result.unfixed[0].title == "Ran the linter" && result.unfixed[0].number == 7)
-        #expect(result.unfixed[0].firstLine == "Rows.swift:9: error: line too long")
+        #expect(NeuralAccount.Result.headings == ["Changed", "Checks", "Where it failed", "Then it answered"])
+        #expect(result.unfixed.isEmpty)
         #expect(result.answer == "Everything works except the linter.")
         #expect(!result.isEmpty)
+    }
+
+    @Test("a turn that ended on the linter's error, with no answer after it, says where it failed")
+    func endedOnLint() throws {
+        let messages = [
+            NF.user(0),
+            NF.message(1, [NF.edit("Sources/Chat/Rows.swift", added: 3, removed: 1)]),
+            NF.message(2, [NF.bash("swiftlint", out: ["Rows.swift:9: error: line too long"], status: .error)]),
+        ]
+        let model = BrainFixtures.model(NeuralTurns.partition(messages: messages, running: false)[0])
+        let result = try #require(model.account(tz: A.utc).result)
+        #expect(result.checks.map(\.verdict) == [.failed] && result.checks[0].verdictWords == "failed")
+        try #require(result.unfixed.count == 1)
+        #expect(result.unfixed[0].title == "Ran the linter" && result.unfixed[0].number == 2)
+        #expect(result.unfixed[0].firstLine == "Rows.swift:9: error: line too long")
     }
 
     @Test("two retries read as after 2 retries, and nothing is invented for a command that is no check")

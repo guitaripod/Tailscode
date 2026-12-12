@@ -99,15 +99,18 @@ extension BrainReadout {
     /// a turn of two thousand steps is not two thousand widgets.
     static let digestRows = 6
 
-    /// The headline with its last sentence in the warning colour when the turn had a failure to
-    /// tell, the way the mock sets it.
+    /// The headline with its last sentence in the danger ink when the turn failed, or in the
+    /// quiet ink when it only counts the errors it got past.
     func headlineMarkup(_ digest: R.Digest) -> String {
         let model = owner.model
         let card = model.brainCard(now: Date())
         let sentence = card.digest.isEmpty ? digest.headline : card.digest
-        guard let clause = card.headline.piece(.failure)?.text else { return BrainUI.escape(sentence) }
-        let word = clause.prefix(1).uppercased() + clause.dropFirst() + "."
-        return BrainUI.escape(sentence) + " <span foreground=\"\(inks.hex.warn)\">\(BrainUI.escape(word))</span>"
+        guard let piece = card.headline.piece(.failure) ?? card.headline.piece(.detours) else {
+            return BrainUI.escape(sentence)
+        }
+        let word = piece.text.prefix(1).uppercased() + piece.text.dropFirst() + "."
+        let ink = piece.kind == .failure ? inks.hex.danger : inks.hex.dim
+        return BrainUI.escape(sentence) + " <span foreground=\"\(ink)\">\(BrainUI.escape(word))</span>"
     }
 
     func zoneBarRow(_ bar: R.ZoneBar) -> UnsafeMutablePointer<GtkWidget> {
@@ -304,10 +307,9 @@ extension BrainReadout {
             cairo_stroke(cr)
             for tick in digest.ticks {
                 let center = x(tick.index, width: width)
-                let tall = tick.isFailure && !tick.isRecovered
                 let h = tick.isFailure ? 28.0 : 14.0
                 let color = tick.isFailure ? inks.cDanger : inks.corrected(tick.zone)
-                cairo_set_source_rgba(cr, color.red, color.green, color.blue, tall || !tick.isFailure ? 1 : 0.85)
+                cairo_set_source_rgba(cr, color.red, color.green, color.blue, tick.isDetour ? 0.55 : 1)
                 BrainPainter.round(cr, center - 2, baseline - 4 - h + 4, 4, h, 2)
                 cairo_fill(cr)
                 if hovered == tick.index {

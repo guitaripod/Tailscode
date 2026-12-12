@@ -36,7 +36,8 @@ struct AccountEntry: Identifiable {
         /// The amber words for each error that was fixed: "fixed an error at step 8".
         let fixedWords: [String]
         let fixedCount: Int
-        let unfixedCount: Int
+        let movedOnCount: Int
+        let failedCount: Int
         let file: NeuralAccount.Change?
         let fileCount: Int
         let added: Int
@@ -158,14 +159,16 @@ enum AccountEntries {
         let more: Int
         let fixedWords: [String]
         let fixed: Int
-        let unfixed: Int
+        let movedOn: Int
+        let failed: Int
         if whole {
             let shown = work.clauses(limit: 4)
             clauses = shown.shown.map(AccountEntry.Clause.init)
             more = shown.more
             fixedWords = work.fixedWords
             fixed = work.fixedCount
-            unfixed = work.unfixedCount
+            movedOn = work.movedOnCount
+            failed = work.failedCount
         } else {
             let made = localClauses(rows)
             clauses = Array(made.prefix(4))
@@ -173,15 +176,16 @@ enum AccountEntries {
             let fixedRows = rows.filter { $0.verdict == .fixed }
             fixedWords = fixedRows.map { NeuralReading.fixedAtStep($0.number) }
             fixed = fixedRows.count
-            unfixed = rows.filter { $0.verdict == .failed }.count
+            movedOn = rows.filter { $0.verdict == .movedOn }.count
+            failed = rows.filter { $0.verdict == .failed }.count
         }
-        let chip = rows.first { $0.verdict == .failed }?.id ?? rows.first { $0.verdict == .fixed }?.id ?? ids.first
+        let chip = rows.first { $0.verdict == .failed }?.id ?? rows.first { $0.verdict.isDetour }?.id ?? ids.first
         return AccountEntry(
             id: work.id,
             kind: .work(
                 AccountEntry.Work(
                     stepIDs: ids, numbers: steps.map { $0.index + 1 }, zones: order, clauses: clauses,
-                    more: more, fixedWords: fixedWords, fixedCount: fixed, unfixedCount: unfixed,
+                    more: more, fixedWords: fixedWords, fixedCount: fixed, movedOnCount: movedOn, failedCount: failed,
                     file: changes.first, fileCount: changes.count,
                     added: changes.reduce(0) { $0 + $1.added }, removed: changes.reduce(0) { $0 + $1.removed },
                     chipStepID: chip)))
@@ -218,7 +222,7 @@ enum AccountEntries {
             case .tryingAgain: return 4
             case .running: return 3
             case .stopped: return 2
-            case .fixed: return 1
+            case .fixed, .movedOn: return 1
             case .done: return 0
             }
         }

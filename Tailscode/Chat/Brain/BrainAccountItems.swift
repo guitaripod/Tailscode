@@ -23,7 +23,12 @@ struct BrainAccountItem: Identifiable {
         let numbers: [Int]
         let clusters: [Cluster]
         let clauses: [Clause]
-        let fixedWords: [String]
+        /// The quiet words for the errors the turn got past here: "fixed an error at step 8",
+        /// "4 errors"; nil where there were none or the line is filtered.
+        let detourWords: String?
+        /// Whether every one of those errors was fixed on retry, which wears the retry arrow
+        /// rather than the hop.
+        let detoursAllFixed: Bool
         let failureCount: Int
         let firstFailedStepID: String?
         let isFiltered: Bool
@@ -131,8 +136,8 @@ enum BrainAccountItems {
                         },
                         clauses: work.clauseList.map {
                             BrainAccountItem.Clause(text: $0.text, verdict: $0.verdict, stepIDs: $0.stepIDs)
-                        }, fixedWords: work.fixedWords,
-                        failureCount: work.unfixedCount, firstFailedStepID: work.firstFailedStepID,
+                        }, detourWords: work.detourWords, detoursAllFixed: work.movedOnCount == 0,
+                        failureCount: work.failedCount, firstFailedStepID: work.firstFailedStepID,
                         isFiltered: false)))
         }
         let ids = work.stepIDs.filter { list.isVisible($0) }
@@ -146,10 +151,10 @@ enum BrainAccountItems {
             if let last = clusters.last, last.zone == row.zone {
                 clusters[clusters.count - 1] = BrainAccountItem.Cluster(
                     zone: last.zone, count: last.count + 1,
-                    failed: last.failed + (row.isFailure ? 1 : 0))
+                    failed: last.failed + (row.verdict == .failed ? 1 : 0))
             } else {
                 clusters.append(
-                    BrainAccountItem.Cluster(zone: row.zone, count: 1, failed: row.isFailure ? 1 : 0))
+                    BrainAccountItem.Cluster(zone: row.zone, count: 1, failed: row.verdict == .failed ? 1 : 0))
             }
             if let last = clauses.last, last.text == row.title {
                 clauses[clauses.count - 1] = BrainAccountItem.Clause(
@@ -164,7 +169,7 @@ enum BrainAccountItems {
             kind: .work(
                 BrainAccountItem.Work(
                     stepIDs: ids, numbers: rows.map(\.number), clusters: clusters, clauses: clauses,
-                    fixedWords: [], failureCount: failed,
-                    firstFailedStepID: rows.first { $0.isFailure }?.id, isFiltered: true)))
+                    detourWords: nil, detoursAllFixed: true, failureCount: failed,
+                    firstFailedStepID: rows.first { $0.verdict == .failed }?.id, isFiltered: true)))
     }
 }

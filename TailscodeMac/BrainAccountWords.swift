@@ -19,7 +19,7 @@ enum AccountWords {
     static var plan: String { Localized.text("PLAN") }
     static var result: String { Localized.text("RESULT") }
     static var checks: String { Localized.text("CHECKS") }
-    static var stillFailing: String { Localized.text("STILL FAILING") }
+    static var whereItFailed: String { NeuralReading.whereItFailedLabel.uppercased() }
     static var needsYou: String { Localized.text("NEEDS YOU") }
     static var turn: String { Localized.text("TURN") }
     static var settled: String { Localized.text("Settled") }
@@ -41,7 +41,7 @@ enum AccountWords {
     static var pinned: String { Localized.text("pinned") }
     static var followingPaused: String { Localized.text("Following paused · jump to latest") }
     static var search: String { Localized.text("Search") }
-    static var failedWord: String { Localized.text("FAILED") }
+    static var errorsWord: String { Localized.text("ERRORS") }
     static var replaying: String { Localized.text("REPLAY") }
 
     static func steps(_ count: Int) -> String {

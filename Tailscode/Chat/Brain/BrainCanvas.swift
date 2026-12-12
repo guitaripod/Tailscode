@@ -39,13 +39,15 @@ enum BrainCanvas {
         }
     }
 
-    /// The symbol a verdict wears, so amber and red are told apart by shape and word and never by
-    /// colour alone: a retry arrow for a fixed error, a cross for a failure, a triangle for a hit
-    /// error, pause bars for waiting, a dashed clock for stuck and a square for stopped.
+    /// The symbol a verdict wears, so a verdict is told by shape and word and never by colour
+    /// alone: a retry arrow for a fixed error, a hopping arrow for an error the turn moved on
+    /// from, a cross for the step a failed turn failed on, a triangle for an error the agent is on
+    /// right now, pause bars for waiting, a dashed clock for stuck and a square for stopped.
     static func symbol(for verdict: NeuralVerdict.Step) -> String? {
         switch verdict {
         case .done: return nil
         case .fixed: return "arrow.trianglehead.2.clockwise.rotate.90"
+        case .movedOn: return Self.hopSymbol
         case .failed: return "xmark"
         case .tryingAgain: return "exclamationmark.triangle"
         case .running: return "circle.dotted"
@@ -55,10 +57,13 @@ enum BrainCanvas {
         }
     }
 
+    /// The mark of an error a turn stepped over and went on from.
+    static let hopSymbol = "arrowshape.bounce.forward"
+
     static func symbol(for verdict: NeuralVerdict.Turn) -> String {
         switch verdict {
         case .done: return "checkmark"
-        case .doneAfterRetries: return "checkmark"
+        case .doneAfterErrors: return "checkmark"
         case .failed: return "xmark"
         case .needsYou: return "pause.fill"
         case .working: return "circle.dotted"

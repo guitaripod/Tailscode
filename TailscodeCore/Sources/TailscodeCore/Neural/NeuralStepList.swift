@@ -21,7 +21,11 @@ public struct NeuralStepList: Sendable, Equatable {
     /// What a row says about how its step stands, on the right: nothing for a step that is done.
     public enum Mark: Sendable, Equatable {
         case none
+        /// The step a failed turn failed on, or one a running turn has just hit an error on: the
+        /// row's tone says which.
         case failed
+        /// An error the turn went on past with nothing to point at: a quiet mark.
+        case movedOn
         /// A failure a later step cleared, with the step that did.
         case retried(stepID: String, number: Int)
         case waiting
@@ -113,7 +117,8 @@ public struct NeuralStepList: Sendable, Equatable {
         /// error", "Waiting for you"; nil for a step that is done.
         public var markWord: String? { verdict.isMarked ? verdict.word : nil }
 
-        /// The tone of the mark: amber for fixed and trying again, red for failed only.
+        /// The tone of the mark: quiet for an error the turn got past, amber for one it is on
+        /// right now, red only for the step a failed turn failed on.
         public var markTone: NeuralTone { verdict.tone }
         /// A note the agent said: a message, two lines tall.
         public var isSaid: Bool { kind == .note }
@@ -409,7 +414,7 @@ public struct NeuralStepList: Sendable, Equatable {
         }
     }
 
-    /// Whether the "failed" toggle is offered: the turn has a failure.
+    /// Whether the errors toggle is offered: a step of the turn hit an error.
     public var offersFailedFilter: Bool { failedCount > 0 }
 
     /// A live list that is not following: the pill "Following paused: jump to latest" shows.
@@ -532,8 +537,8 @@ public struct NeuralStepList: Sendable, Equatable {
         return nil
     }
 
-    /// The previous or next failed step among the visible rows; nil at the ends, never wrapping.
-    /// With no cursor, the first failed step going forward and the last going back.
+    /// The previous or next step that hit an error among the visible rows; nil at the ends, never
+    /// wrapping. With no cursor, the first going forward and the last going back.
     public func failedStep(from cursor: String?, forward: Bool) -> String? {
         guard !visible.isEmpty else { return nil }
         var position: Int
@@ -561,6 +566,7 @@ public struct NeuralStepList: Sendable, Equatable {
         hasher.combine(step.id)
         hasher.combine(step.status)
         hasher.combine(step.recovered)
+        hasher.combine(step.fate)
         hasher.combine(step.group)
         hasher.combine(step.zone)
         hasher.combine(step.tieKey)
@@ -647,8 +653,7 @@ public struct NeuralStepList: Sendable, Equatable {
     }
 
     private static func makeRows(_ steps: [NeuralStep], live: Bool) -> [Row] {
-        let readings = NeuralVerdict.read(
-            NeuralTurn(id: "list", steps: steps, outcome: live ? .running : .settled)).steps
+        let readings = NeuralVerdict.readSettled(steps, running: live)
         var uses: [UseKey: [Int]] = [:]
         var toolsInGroup: [Int: [Int]] = [:]
         for (index, step) in steps.enumerated() {
@@ -719,7 +724,8 @@ public struct NeuralStepList: Sendable, Equatable {
             if let related, related.kind == .retry {
                 return .retried(stepID: related.stepID, number: related.number)
             }
-            return .failed
+            return .movedOn
+        case .movedOn: return .movedOn
         case .failed, .tryingAgain: return .failed
         case .running: return .running
         case .stopped: return .stopped

@@ -149,12 +149,13 @@ final class BrainStepCard: UIView {
     private static func verdict(of kind: NeuralReadout.ChipKind) -> NeuralVerdict.Step {
         switch kind {
         case .done: return .done
-        case .failed, .retried: return .failed
+        case .failed: return .failed
         case .running: return .running
         case .waiting: return .waiting
         case .stalled: return .stalled
         case .stopped: return .stopped
-        case .fixed: return .fixed
+        case .retried, .fixed: return .fixed
+        case .movedOn: return .movedOn
         case .hitError: return .tryingAgain
         }
     }
@@ -350,7 +351,7 @@ final class BrainStepCard: UIView {
                 string: detail, attributes: BrainType.attributes(traitCollection, .cardBody, color: Theme.Color.label)))
         let icon = UIImageView(
             image: BrainCanvas.image("arrow.trianglehead.2.clockwise.rotate.90", size: 12)?
-                .withTintColor(Theme.Color.warning.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal))
+                .withTintColor(Theme.Color.secondaryLabel.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal))
         icon.contentMode = .top
         icon.setContentHuggingPriority(.required, for: .horizontal)
         icon.widthAnchor.constraint(equalToConstant: 16).isActive = true

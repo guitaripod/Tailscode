@@ -142,20 +142,18 @@ final class BrainWorkView: UIView, BrainAccountContent {
                 out.append(NSAttributedString(attachment: attachment))
             }
         }
-        for fixed in work.fixedWords.prefix(1) {
-            out.append(
-                NSAttributedString(
-                    string: "   ", attributes: BrainType.attributes(traitCollection, .control, color: Theme.Color.warning)))
-            if let image = BrainCanvas.image("arrow.trianglehead.2.clockwise.rotate.90", size: 10) {
+        if let detours = work.detourWords {
+            let quiet = Theme.Color.secondaryLabel
+            out.append(NSAttributedString(string: "   ", attributes: BrainType.attributes(traitCollection, .control, color: quiet)))
+            let symbol = BrainCanvas.symbol(for: work.detoursAllFixed ? .fixed : .movedOn)
+            if let symbol, let image = BrainCanvas.image(symbol, size: 10) {
                 let attachment = NSTextAttachment()
-                attachment.image = image.withTintColor(Theme.Color.warning.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
+                attachment.image = image.withTintColor(quiet.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
                 attachment.bounds = CGRect(x: 0, y: -1, width: image.size.width, height: image.size.height)
                 out.append(NSAttributedString(attachment: attachment))
                 out.append(NSAttributedString(string: " "))
             }
-            out.append(
-                NSAttributedString(
-                    string: fixed, attributes: BrainType.attributes(traitCollection, .control, color: Theme.Color.warning)))
+            out.append(NSAttributedString(string: detours, attributes: BrainType.attributes(traitCollection, .control, color: quiet)))
         }
         if more > 0 {
             out.append(

@@ -316,13 +316,13 @@ final class BrainGistView: UIView {
             let figure = row.costWords ?? "\(row.stepCount)"
             right -= max(drawLine(figure, .rowStamp, Theme.Color.secondaryLabel, x: right, midY: mid, maxWidth: 90, rightAligned: true), 22) + 8
         }
-        if row.unfixed > 0 {
+        if row.failed > 0 {
             Theme.Color.danger.setFill()
             UIBezierPath(ovalIn: CGRect(x: right - 7, y: mid - 3.5, width: 7, height: 7)).fill()
             right -= 7 + 6
         }
-        if row.fixed > 0 {
-            Theme.Color.warning.setFill()
+        if row.detours > 0 {
+            Theme.Color.secondaryLabel.withAlphaComponent(0.55).setFill()
             UIBezierPath(ovalIn: CGRect(x: right - 7, y: mid - 3.5, width: 7, height: 7)).fill()
             right -= 7 + 6
         }
@@ -331,8 +331,8 @@ final class BrainGistView: UIView {
             maxWidth: max(right - inset - 28, 40))
     }
 
-    /// The rail: a stretch a stage, as long as its share of the steps, with a tick where an error
-    /// was fixed and a taller one where it stayed.
+    /// The rail: a stretch a stage, as long as its share of the steps, with a quiet tick where the
+    /// turn got past an error and a taller red one where it failed.
     private func drawRail(_ pane: NeuralGistPane) {
         let thick: CGFloat = 5
         let top = railRect.midY - thick / 2
@@ -350,7 +350,7 @@ final class BrainGistView: UIView {
             UIBezierPath(roundedRect: CGRect(x: x, y: top, width: length, height: thick), cornerRadius: 2.5).fill()
             for tick in row.ticks {
                 let tall: CGFloat = tick.failed ? 15 : 11
-                (tick.failed ? Theme.Color.danger : Theme.Color.warning).setFill()
+                (tick.failed ? Theme.Color.danger : Theme.Color.secondaryLabel.withAlphaComponent(0.7)).setFill()
                 UIBezierPath(
                     roundedRect: CGRect(x: x + length * CGFloat(tick.at) - 1, y: railRect.midY - tall / 2, width: 2, height: tall),
                     cornerRadius: 1

@@ -2,19 +2,22 @@ import Foundation
 
 /// What a step and a turn are in the reader's terms, derived once and worn by every surface: a
 /// chip, a list mark, a node's ring, a card's clause. The vocabulary reports the outcome, not the
-/// mechanism: an error that a later step of the same file or command passed is the agent doing
-/// its job, so it reads "Fixed on retry" in amber and never "Failed" in red. A step is `failed`
-/// only if it stayed failed. The error's own output is evidence and keeps its ink.
+/// path: a turn that answered is Done however many of its steps hit an error, and an error the
+/// agent got past, fixed on a retry or left behind as it went on, is part of the way and wears
+/// the quiet ink. Red is the ending's alone: a step is `failed` only when the turn failed on it,
+/// and the error's own output is evidence and keeps its ink.
 public enum NeuralVerdict {
     /// How many tool messages the agent may take after an error, in a turn still running, and
-    /// still be trying again; past that it has moved on, and the error stands.
+    /// still be trying again; past that it has moved on.
     public static let movedOnAfter = 3
 
     public enum Step: Sendable, Equatable, CaseIterable {
         case done
         /// An error, and a later step of the same file or command passed.
         case fixed
-        /// An error nobody fixed.
+        /// An error the turn went on past: more calls came after it, or the agent answered.
+        case movedOn
+        /// The error a failed turn ended on.
         case failed
         /// An error in a turn still running that the agent has not yet moved on from.
         case tryingAgain
@@ -23,11 +26,12 @@ public enum NeuralVerdict {
         case stalled
         case stopped
 
-        /// The chip's words in the reader's terms: "Fixed on retry", "Failed", "Hit an error".
+        /// The chip's words in the reader's terms: "Fixed on retry", "Moved on", "Failed".
         public var word: String {
             switch self {
             case .done: return NeuralReading.verdictDone
             case .fixed: return NeuralReading.verdictFixed
+            case .movedOn: return NeuralReading.verdictMovedOn
             case .failed: return NeuralReading.verdictFailed
             case .tryingAgain: return NeuralReading.verdictHitError
             case .running: return NeuralReading.verdictRunning
@@ -37,12 +41,12 @@ public enum NeuralVerdict {
             }
         }
 
-        /// Fixed and trying again are attention, failed is danger, running is live; a finished
-        /// or stopped step is quiet.
+        /// An error the agent got past is quiet, an error it is on right now is attention, the
+        /// error a turn failed on is danger, running is live.
         public var tone: NeuralTone {
             switch self {
-            case .done, .stopped: return .quiet
-            case .fixed, .tryingAgain, .waiting, .stalled: return .attention
+            case .done, .stopped, .fixed, .movedOn: return .quiet
+            case .tryingAgain, .waiting, .stalled: return .attention
             case .failed: return .danger
             case .running: return .live
             }
@@ -53,6 +57,7 @@ public enum NeuralVerdict {
             switch self {
             case .done: return .done
             case .fixed: return .fixed
+            case .movedOn: return .movedOn
             case .failed: return .failed
             case .tryingAgain: return .hitError
             case .running: return .running
@@ -65,14 +70,19 @@ public enum NeuralVerdict {
         /// Whether a list marks it: a step that is done says nothing.
         public var isMarked: Bool { self != .done }
 
-        /// The step ended in an error somebody has since fixed or is about to retry.
-        public var isError: Bool { self == .fixed || self == .failed || self == .tryingAgain }
+        /// The step ended in an error, whatever became of it.
+        public var isError: Bool {
+            self == .fixed || self == .movedOn || self == .failed || self == .tryingAgain
+        }
+
+        /// An error the turn got past.
+        public var isDetour: Bool { self == .fixed || self == .movedOn }
     }
 
     public enum Turn: Sendable, Equatable {
         case done
-        /// Done, and `count` errors were fixed on the way.
-        case doneAfterRetries(Int)
+        /// Done, and `count` of its steps hit an error on the way, fixed or left behind.
+        case doneAfterErrors(Int)
         case needsYou
         case working
         case stuck
@@ -81,12 +91,12 @@ public enum NeuralVerdict {
         case didntAnswer
         case failed
 
-        /// "Done", "Done, fixed 1 error", "Needs you", "Working", "Stuck", "Stopped", "Didn't
-        /// answer", "Failed".
+        /// "Done", "Done, 4 errors on the way", "Needs you", "Working", "Stuck", "Stopped",
+        /// "Didn't answer", "Failed".
         public var word: String {
             switch self {
             case .done: return NeuralReading.verdictDone
-            case .doneAfterRetries(let count): return NeuralReading.doneFixed(count)
+            case .doneAfterErrors(let count): return NeuralReading.doneOnTheWay(count)
             case .needsYou: return NeuralReading.verdictNeedsYou
             case .working: return NeuralReading.verdictWorking
             case .stuck: return NeuralReading.verdictStuck
@@ -96,25 +106,32 @@ public enum NeuralVerdict {
             }
         }
 
-        /// The pill's words: a turn that fixed an error on the way is the same quiet "Done" as a clean
-        /// one, and says what it fixed in a clause beside it.
+        /// The pill's words: a turn that hit errors on the way is the same "Done" as a clean one,
+        /// and counts them in a quiet clause beside it.
         public var pillWord: String {
-            if case .doneAfterRetries = self { return NeuralReading.verdictDone }
+            if case .doneAfterErrors = self { return NeuralReading.verdictDone }
             return word
         }
 
-        /// The pill's tone: quiet for any done turn, the clause carries the amber.
-        public var pillTone: NeuralTone {
-            if case .doneAfterRetries = self { return .quiet }
-            return tone
-        }
+        /// The pill's tone, which is the turn's.
+        public var pillTone: NeuralTone { tone }
 
+        /// The ending's tone: only a turn that failed is danger, and a done turn is quiet however
+        /// it got there.
         public var tone: NeuralTone {
             switch self {
-            case .done, .stopped, .didntAnswer: return .quiet
-            case .doneAfterRetries, .needsYou, .stuck: return .attention
+            case .done, .doneAfterErrors, .stopped, .didntAnswer: return .quiet
+            case .needsYou, .stuck: return .attention
             case .working: return .live
             case .failed: return .danger
+            }
+        }
+
+        /// A turn that finished its work and answered.
+        public var isDone: Bool {
+            switch self {
+            case .done, .doneAfterErrors: return true
+            case .needsYou, .working, .stuck, .stopped, .didntAnswer, .failed: return false
             }
         }
     }
@@ -133,10 +150,18 @@ public enum NeuralVerdict {
         public var tone: NeuralTone { verdict.tone }
 
         /// The sentence under a chip: "It failed here (switch must be exhaustive) and passed at
-        /// step 12." for a fixed step; nil for the others.
+        /// step 12." for a fixed step, "It failed here (no such file) and the turn went on." for
+        /// one the turn went past; nil for the others.
         public var detail: String? {
-            guard verdict == .fixed, let number = fixedByNumber else { return nil }
-            return NeuralReading.fixedDetail(error: error, number: number)
+            switch verdict {
+            case .fixed:
+                guard let number = fixedByNumber else { return nil }
+                return NeuralReading.fixedDetail(error: error, number: number)
+            case .movedOn:
+                return NeuralReading.movedOnDetail(error: error)
+            case .done, .failed, .tryingAgain, .running, .waiting, .stalled, .stopped:
+                return nil
+            }
         }
 
         /// The chip and its sentence: "Fixed on retry. It failed here ... and passed at step 12."
@@ -149,29 +174,40 @@ public enum NeuralVerdict {
     public struct TurnReading: Sendable, Equatable {
         public let verdict: Turn
         public let steps: [StepReading]
-        /// Errors fixed on the way.
+        /// Errors a later step of the same file or command passed.
         public let fixed: Int
-        /// Errors nobody fixed.
-        public let unfixed: Int
-        public let firstUnfixedStepID: String?
+        /// Errors the turn went on past without putting right.
+        public let movedOn: Int
+        /// Errors the turn failed on.
+        public let failed: Int
+        public let firstFailedStepID: String?
 
-        /// The words the card's headline clause wears: "Done, fixed 1 error", "1 step failed";
-        /// nil for a turn that is done, working or waiting, which say so elsewhere.
+        /// Errors the turn got past, fixed or left behind.
+        public var detours: Int { fixed + movedOn }
+
+        /// The words the card's headline clause wears: "4 errors on the way", "1 step failed";
+        /// nil for a turn that is done cleanly, working or waiting, which say so elsewhere.
         public var clause: String? {
             switch verdict {
-            case .doneAfterRetries(let count): return NeuralReading.doneFixed(count)
+            case .doneAfterErrors(let count): return NeuralReading.errorsOnTheWay(count)
             case .failed:
-                return unfixed > 0 ? NeuralReading.stepsFailed(unfixed) : NeuralReading.verdictFailed
+                return failed > 0 ? NeuralReading.stepsFailed(failed) : NeuralReading.verdictFailed
             case .didntAnswer: return NeuralReading.verdictDidntAnswer
             case .done, .needsYou, .working, .stuck, .stopped: return nil
             }
         }
 
+        /// Whether the clause counts the errors on the way rather than an ending.
+        public var clauseIsDetours: Bool {
+            if case .doneAfterErrors = verdict { return true }
+            return false
+        }
+
         public var word: String { verdict.word }
         public var tone: NeuralTone { verdict.tone }
 
-        /// "Fixed 1 error on the way": the turn's count of errors fixed, nil when none.
-        public var onTheWay: String? { fixed > 0 ? NeuralReading.fixedOnTheWay(fixed) : nil }
+        /// "4 errors on the way": the errors the turn got past, nil when none.
+        public var onTheWay: String? { detours > 0 ? NeuralReading.errorsOnTheWay(detours) : nil }
     }
 
     /// Reads a turn once: O(steps).
@@ -179,27 +215,36 @@ public enum NeuralVerdict {
         let steps = turn.steps
         let running = turn.outcome == .running
         let passes = passingIndices(steps)
-        let later = toolGroupsAfter(steps)
         var readings: [StepReading] = []
         readings.reserveCapacity(steps.count)
         var fixed = 0
-        var unfixed = 0
-        var firstUnfixed: String?
+        var movedOn = 0
+        var failed = 0
+        var firstFailed: String?
         for (index, step) in steps.enumerated() {
-            let reading = reading(
-                of: step, at: index, steps: steps, running: running, passes: passes,
-                groupsAfter: later[index])
+            let reading = reading(of: step, at: index, steps: steps, running: running, passes: passes)
             readings.append(reading)
-            if reading.verdict == .fixed { fixed += 1 }
-            if reading.verdict == .failed {
-                unfixed += 1
-                if firstUnfixed == nil { firstUnfixed = step.id }
+            switch reading.verdict {
+            case .fixed: fixed += 1
+            case .movedOn: movedOn += 1
+            case .failed:
+                failed += 1
+                if firstFailed == nil { firstFailed = step.id }
+            case .done, .tryingAgain, .running, .waiting, .stalled, .stopped: break
             }
         }
-        let verdict = turnVerdict(turn, fixed: fixed, unfixed: unfixed, steps: steps)
+        let verdict = turnVerdict(turn, detours: fixed + movedOn, failed: failed, steps: steps)
         return TurnReading(
-            verdict: verdict, steps: readings, fixed: fixed, unfixed: unfixed,
-            firstUnfixedStepID: firstUnfixed)
+            verdict: verdict, steps: readings, fixed: fixed, movedOn: movedOn, failed: failed,
+            firstFailedStepID: firstFailed)
+    }
+
+    /// The verdicts of steps their own turn already settled, for a surface that holds the steps
+    /// alone: it reads each step's fate as the turn left it and never settles them again, which
+    /// would forget the answer the turn ended on and read an error it got past as its ending.
+    public static func readSettled(_ steps: [NeuralStep], running: Bool) -> [StepReading] {
+        let passes = passingIndices(steps)
+        return steps.indices.map { reading(of: steps[$0], at: $0, steps: steps, running: running, passes: passes) }
     }
 
     /// One step's verdict without reading the turn: for a surface that has a step and its turn.
@@ -210,13 +255,40 @@ public enum NeuralVerdict {
         }
         return reading(
             of: steps[index], at: index, steps: steps, running: turn.outcome == .running,
-            passes: passingIndices(steps), groupsAfter: toolGroupsAfter(steps)[index])
+            passes: passingIndices(steps))
     }
 
-    // MARK: Rules
+    /// Gives every error of a turn its fate from how the turn ended: fixed where a later step of
+    /// the same file or command passed; moved on where the agent answered or took more calls
+    /// after it (a running turn's after `movedOnAfter` of them); open while a running agent is
+    /// still on it; cut off where the turn was stopped on it; and the turn's failure only where
+    /// it was the last thing the turn did and no answer came after it. O(steps).
+    public static func settle(_ steps: inout [NeuralStep], outcome: NeuralOutcome, answered: Bool) {
+        guard steps.contains(where: { $0.status == .failed || $0.fate != nil }) else { return }
+        let later = toolGroupsAfter(steps)
+        for index in steps.indices {
+            let step = steps[index]
+            let fate: NeuralErrorFate? =
+                step.status == .failed
+                ? fate(recovered: step.recovered, groupsAfter: later[index], outcome: outcome, answered: answered)
+                : nil
+            if step.fate != fate { steps[index].fate = fate }
+        }
+    }
+
+    private static func fate(
+        recovered: Bool, groupsAfter: Int, outcome: NeuralOutcome, answered: Bool
+    ) -> NeuralErrorFate {
+        if recovered { return .fixed }
+        switch outcome {
+        case .running: return groupsAfter < movedOnAfter ? .open : .movedOn
+        case .stopped, .interrupted: return groupsAfter == 0 ? .cutOff : .movedOn
+        case .settled, .failed, .answerless: return groupsAfter == 0 && !answered ? .endedTurn : .movedOn
+        }
+    }
 
     private static func turnVerdict(
-        _ turn: NeuralTurn, fixed: Int, unfixed: Int, steps: [NeuralStep]
+        _ turn: NeuralTurn, detours: Int, failed: Int, steps: [NeuralStep]
     ) -> Turn {
         switch turn.outcome {
         case .running:
@@ -227,16 +299,16 @@ public enum NeuralVerdict {
             return .working
         case .failed: return .failed
         case .stopped, .interrupted: return .stopped
-        case .answerless: return .didntAnswer
+        case .answerless: return failed > 0 ? .failed : .didntAnswer
         case .settled:
-            if unfixed > 0 { return .failed }
-            return fixed > 0 ? .doneAfterRetries(fixed) : .done
+            if failed > 0 { return .failed }
+            return detours > 0 ? .doneAfterErrors(detours) : .done
         }
     }
 
     private static func reading(
         of step: NeuralStep, at index: Int, steps: [NeuralStep], running: Bool,
-        passes: [String: [Int]], groupsAfter: Int
+        passes: [String: [Int]]
     ) -> StepReading {
         func plain(_ verdict: Step) -> StepReading {
             StepReading(verdict: verdict, fixedBy: nil, fixedByNumber: nil, error: nil)
@@ -249,17 +321,19 @@ public enum NeuralVerdict {
         case .stopped: return plain(.stopped)
         case .failed:
             let error = errorSummary(of: step)
-            if step.recovered, let passing = passer(of: step, at: index, passes: passes) {
+            func errored(_ verdict: Step) -> StepReading {
+                StepReading(verdict: verdict, fixedBy: nil, fixedByNumber: nil, error: error)
+            }
+            switch step.fate {
+            case .fixed:
+                guard let passing = passer(of: step, at: index, passes: passes) else { return errored(.fixed) }
                 return StepReading(
                     verdict: .fixed, fixedBy: steps[passing].id, fixedByNumber: passing + 1, error: error)
+            case .movedOn: return errored(.movedOn)
+            case .open: return errored(running ? .tryingAgain : .movedOn)
+            case .cutOff: return errored(.stopped)
+            case .endedTurn, nil: return errored(.failed)
             }
-            if step.recovered {
-                return StepReading(verdict: .fixed, fixedBy: nil, fixedByNumber: nil, error: error)
-            }
-            let trying = running && groupsAfter < movedOnAfter
-            return StepReading(
-                verdict: trying ? .tryingAgain : .failed, fixedBy: nil, fixedByNumber: nil,
-                error: error)
         }
     }
 
@@ -319,6 +393,7 @@ public enum NeuralVerdict {
 extension NeuralReading {
     public static var verdictDone: String { Localized.text("Done") }
     public static var verdictFixed: String { Localized.text("Fixed on retry") }
+    public static var verdictMovedOn: String { Localized.text("Moved on") }
     public static var verdictFailed: String { Localized.text("Failed") }
     public static var verdictHitError: String { Localized.text("Hit an error") }
     public static var verdictRunning: String { Localized.text("Running") }
@@ -329,31 +404,31 @@ extension NeuralReading {
     public static var verdictWorking: String { Localized.text("Working") }
     public static var verdictDidntAnswer: String { Localized.text("Didn't answer") }
 
-    /// "Done, fixed 1 error", "Done, fixed 3 errors".
-    public static func doneFixed(_ count: Int) -> String {
-        count == 1 ? Localized.text("Done, fixed 1 error") : Localized.text("Done, fixed %lld errors", count)
+    /// "Done, 1 error on the way", "Done, 4 errors on the way".
+    public static func doneOnTheWay(_ count: Int) -> String {
+        Localized.text("%1$@, %2$@", verdictDone, errorsOnTheWay(count))
     }
 
-    /// The heading over a list of errors that were all fixed.
-    public static var fixedOnTheWayLabel: String { Localized.text("Fixed on the way") }
+    /// "1 error on the way", "4 errors on the way": the errors a turn got past, fixed or left
+    /// behind, in the quiet ink beside a Done.
+    public static func errorsOnTheWay(_ count: Int) -> String {
+        count == 1 ? Localized.text("1 error on the way") : Localized.text("%lld errors on the way", count)
+    }
 
-    /// "1 step failed", "2 steps failed".
+    /// "1 error", "4 errors": the same count where the words around it already say whose.
+    public static func errorCount(_ count: Int) -> String {
+        count == 1 ? Localized.text("1 error") : Localized.text("%lld errors", count)
+    }
+
+    /// The heading over the errors a done turn got past.
+    public static var onTheWayLabel: String { Localized.text("On the way") }
+
+    /// The heading over the steps a failed turn failed on.
+    public static var whereItFailedLabel: String { Localized.text("Where it failed") }
+
+    /// "1 step failed", "2 steps failed": the steps a failed turn ended on.
     public static func stepsFailed(_ count: Int) -> String {
         count == 1 ? Localized.text("1 step failed") : Localized.text("%lld steps failed", count)
-    }
-
-    /// "fixed 1 error on the way": the header's clause beside the pill, lower case.
-    public static func fixedOnTheWayClause(_ count: Int) -> String {
-        count == 1
-            ? Localized.text("fixed 1 error on the way")
-            : Localized.text("fixed %lld errors on the way", count)
-    }
-
-    /// "Fixed 1 error on the way", "Fixed 3 errors on the way".
-    public static func fixedOnTheWay(_ count: Int) -> String {
-        count == 1
-            ? Localized.text("Fixed 1 error on the way")
-            : Localized.text("Fixed %lld errors on the way", count)
     }
 
     /// "It failed here (switch must be exhaustive) and passed at step 12."
@@ -364,16 +439,28 @@ extension NeuralReading {
         return Localized.text("It failed here (%1$@) and passed at step %2$lld.", error, number)
     }
 
-    /// "fixed an error at step 8": a work line's amber words.
+    /// "It failed here (no such file) and the turn went on."
+    public static func movedOnDetail(error: String?) -> String {
+        guard let error, !error.isEmpty else { return Localized.text("It failed here and the turn went on.") }
+        return Localized.text("It failed here (%@) and the turn went on.", error)
+    }
+
+    /// "fixed an error at step 8": a work line's quiet words.
     public static func fixedAtStep(_ number: Int) -> String {
         Localized.text("fixed an error at step %lld", number)
     }
 
     /// The status word of a step in the reader's terms: "fixed on retry" for a failure a later
-    /// step passed, the raw status word otherwise.
+    /// step passed, "moved on" for one the turn went past, the raw status word otherwise.
     public static func statusWord(of step: NeuralStep) -> String {
-        step.status == .failed && step.recovered
-            ? Localized.text("fixed on retry") : statusWord(step.status)
+        guard step.status == .failed else { return statusWord(step.status) }
+        switch step.fate {
+        case .fixed: return Localized.text("fixed on retry")
+        case .movedOn: return Localized.text("moved on")
+        case .open, .cutOff: return Localized.text("hit an error")
+        case .endedTurn, nil:
+            return step.recovered ? Localized.text("fixed on retry") : statusWord(step.status)
+        }
     }
 }
 

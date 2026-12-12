@@ -188,7 +188,7 @@ public struct NeuralLiveCard: Sendable, Equatable {
         case .needsYou: return .heartbeat
         case .stuck: return .still
         case .working: return state.motion.isAnimated ? state.motion : .breath
-        case .done, .doneAfterRetries, .failed, .stopped, .didntAnswer: return .still
+        case .done, .doneAfterErrors, .failed, .stopped, .didntAnswer: return .still
         }
     }
 
@@ -259,7 +259,7 @@ public struct NeuralLiveCard: Sendable, Equatable {
                 isRetrying ? NeuralReading.verdictHitErrorTrying : NeuralReading.verdictHitError,
                 .attention, .triangle
             )
-        case .working, .done, .doneAfterRetries, .failed, .stopped, .didntAnswer:
+        case .working, .done, .doneAfterErrors, .failed, .stopped, .didntAnswer:
             (word, tone, glyph) = (verdict.word, verdict.tone, .pulse)
         }
         return Reading(

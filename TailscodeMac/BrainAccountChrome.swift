@@ -180,8 +180,8 @@ final class AccountHeaderView: AccountBlock {
             if let time = words.time {
                 sx += AccountType.draw(time, .rowTitle, paint.dim, x: sx, midY: rect.midY, maxWidth: rect.width) + 6
             }
-            AccountGlyphs.verdict(.fixed, cx: sx + 7, cy: rect.midY, size: 13, color: paint.warn)
-            AccountType.draw(clause, .rowTitle, paint.warn, x: sx + 19, midY: rect.midY, maxWidth: max(rect.maxX - sx - 19, 1))
+            AccountGlyphs.verdict(.movedOn, cx: sx + 7, cy: rect.midY, size: 13, color: paint.dim)
+            AccountType.draw(clause, .rowTitle, paint.dim, x: sx + 19, midY: rect.midY, maxWidth: max(rect.maxX - sx - 19, 1))
         } else {
             let warn = header.verdict == .needsYou || header.verdict == .stuck
             AccountType.draw(words.plain, .rowTitle, warn ? paint.warn : paint.dim, x: rect.minX, midY: rect.midY, maxWidth: rect.width)
@@ -197,7 +197,7 @@ extension NeuralVerdict.Step {
     /// waits the pause bars, one that works the dot, a stuck one the dashed clock.
     static func forTurn(_ turn: NeuralVerdict.Turn) -> NeuralVerdict.Step {
         switch turn {
-        case .done, .doneAfterRetries: return .done
+        case .done, .doneAfterErrors: return .done
         case .needsYou: return .waiting
         case .working: return .running
         case .stuck: return .stalled
@@ -224,7 +224,7 @@ final class AccountNarrowBar: NSView, NSTextFieldDelegate {
     init(paint: AccountPaint) {
         self.paint = paint
         searchButton = AccountButton(title: AccountWords.search, style: .pill, paint: paint)
-        failed = AccountButton(title: AccountWords.failedWord.lowercased(), style: .pill, paint: paint)
+        failed = AccountButton(title: AccountWords.errorsWord.lowercased(), style: .pill, paint: paint)
         super.init(frame: .zero)
         addSubview(searchButton)
         addSubview(failed)
@@ -259,7 +259,7 @@ final class AccountNarrowBar: NSView, NSTextFieldDelegate {
         countAccent = list.isFiltered
         failed.isHidden = !list.offersFailedFilter
         failed.isLit = list.filter.failedOnly
-        failed.title = "\u{2715} " + AccountWords.failedCount(list.failedCount)
+        failed.title = NeuralReading.errorCount(list.failedCount)
         let state = host?.model.browseState
         let open = (state?.searchOpen ?? false) || !list.filter.query.isEmpty
         if open != fieldOpen {

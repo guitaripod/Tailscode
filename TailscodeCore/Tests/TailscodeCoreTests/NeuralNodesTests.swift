@@ -71,6 +71,11 @@ struct NeuralNodesTests {
         #expect(draw.tone == .live)
 
         steps[13].status = .ok
+        let movedOn = try #require(NeuralNodes.draws(model: BrainFixtures.model(NeuralTurn(id: "x", steps: steps)), time: 0, reduceMotion: false).last)
+        #expect(movedOn.status == .ok && movedOn.verdict == .movedOn && movedOn.tone == .zone)
+
+        steps[12].status = .ok
+        steps[13].status = .failed
         let failed = BrainFixtures.model(NeuralTurn(id: "x", steps: steps))
         #expect(NeuralNodes.draws(model: failed, time: 0, reduceMotion: false).last?.status == .failed)
 
@@ -179,15 +184,19 @@ struct NeuralNodesTests {
         #expect(hovered.hot)
     }
 
-    @Test("a recovered failure is flagged and wears attention, not danger")
+    @Test("an error the turn got past is a detour in its zone's own ink, never attention or danger")
     func recovered() throws {
         let model = BrainFixtures.model(BrainFixtures.buildFix())
         let draws = NeuralNodes.draws(model: model, time: 0, reduceMotion: false)
-        let healed = try #require(draws.first { $0.isRecovered })
+        let healed = try #require(draws.first { $0.isDetour })
         #expect(healed.status == .failed)
-        #expect(healed.tone == .attention)
+        #expect(healed.tone == .zone)
         #expect(healed.verdict == .fixed)
-        #expect(draws.filter { $0.isRecovered }.count == 1)
+        #expect(draws.filter { $0.isDetour }.count == 1)
+        let moved = BrainFixtures.model(VerdictFixtures.carts())
+        let movedDraws = NeuralNodes.draws(model: moved, time: 0, reduceMotion: false)
+        #expect(movedDraws.filter { $0.verdict == .movedOn }.allSatisfy { $0.tone == .zone && $0.isDetour })
+        #expect(!movedDraws.contains { $0.tone == .danger || $0.tone == .attention })
     }
 
     @Test("wires are the layout's routes, hot where the selection touches them")

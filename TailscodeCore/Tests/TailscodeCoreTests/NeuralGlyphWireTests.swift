@@ -83,7 +83,7 @@ struct NeuralGlyphWireTests {
         #expect(NeuralGlyphGeometry.zoneCenters.count == NeuralGlyphGeometry.zoneCount)
     }
 
-    @Test("a turn that ended well wears its model's hue, a failure holds danger and rings its zone")
+    @Test("a turn that ended well wears its model's hue; a server failure holds danger where it stopped, and only the error a turn ended on rings its zone")
     func eyeFromTheTurn() throws {
         var turn = ReadingFixtures.buildFix()
         turn.modelID = "claude-fable-1"
@@ -97,9 +97,17 @@ struct NeuralGlyphWireTests {
         broken.steps[9].recovered = false
         let failed = NeuralGlyphWire(turn: broken, activity: nil)
         #expect(failed.eyeTone == .danger)
-        #expect(failed.active == NeuralZone.shell.rawValue)
-        #expect(failed.hasFailure(inZone: NeuralZone.shell.rawValue))
-        #expect(!failed.hasFailure(inZone: NeuralZone.sense.rawValue))
+        #expect(failed.active == broken.steps.last?.zone.rawValue)
+        #expect(failed.failed == nil)
+
+        var ended = ReadingFixtures.buildFix()
+        ended.steps = Array(ended.steps.prefix(10))
+        ended.steps[9].recovered = false
+        let endedOn = NeuralGlyphWire(turn: ended, activity: nil)
+        #expect(endedOn.eyeTone == .danger)
+        #expect(endedOn.active == NeuralZone.shell.rawValue)
+        #expect(endedOn.hasFailure(inZone: NeuralZone.shell.rawValue))
+        #expect(!endedOn.hasFailure(inZone: NeuralZone.sense.rawValue))
     }
 
     @Test("a settled turn with no model has no identity to wear, so its eye is quiet")

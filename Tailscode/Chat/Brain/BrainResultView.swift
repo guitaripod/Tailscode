@@ -62,7 +62,7 @@ final class BrainResultView: UIView, BrainAccountContent {
             groups.append(group)
         }
         if !new.unfixed.isEmpty {
-            let group = BrainResultGroup(title: label(Localized.text("Still failing")))
+            let group = BrainResultGroup(title: label(NeuralReading.whereItFailedLabel))
             for item in new.unfixed.prefix(6) { group.add(unfixedRow(item)) }
             groups.append(group)
         }

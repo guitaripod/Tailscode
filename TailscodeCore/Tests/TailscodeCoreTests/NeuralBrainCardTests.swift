@@ -26,12 +26,13 @@ struct NeuralBrainCardTests {
         let card = card()
         #expect(card.headline.number == 12)
         #expect(card.headline.count == "12 tools")
-        #expect(card.headline.pieces.map(\.kind) == [.count, .duration, .tally, .failure])
+        #expect(card.headline.pieces.map(\.kind) == [.count, .duration, .tally, .detours])
         #expect(card.headline.piece(.duration)?.tone == .quiet)
         #expect(card.headline.piece(.tally)?.text == "+11 \u{2212}3")
         #expect(card.headline.piece(.tally)?.tone == .live)
-        #expect(card.headline.piece(.failure)?.text == "Done, fixed 1 error")
-        #expect(card.headline.piece(.failure)?.tone == .attention)
+        #expect(card.headline.piece(.detours)?.text == "1 error on the way")
+        #expect(card.headline.piece(.detours)?.tone == .quiet)
+        #expect(card.headline.piece(.failure) == nil)
     }
 
     @Test("a failure nobody retried is danger, and a turn that only spoke counts steps")
@@ -138,10 +139,10 @@ struct NeuralBrainCardTests {
         #expect(card(F.model(stopped)).edgeTone == .quiet)
     }
 
-    @Test("the eye wears who answered for a settled turn and the state's tone otherwise")
+    @Test("the eye wears who answered for a turn that got there and the state's tone otherwise, a turn that ended on an error included")
     func eye() {
         #expect(card().eyeTone == .identity)
-        #expect(card(F.model(failedTurn())).eyeTone == .identity)
+        #expect(card(F.model(failedTurn())).eyeTone == .danger)
         let errored = F.turn([
             NeuralTurnFixtures.user(0),
             NeuralTurnFixtures.message(1, [NeuralTurnFixtures.bash("false", out: ["boom"], status: .error)], error: "provider error"),
@@ -197,7 +198,7 @@ struct NeuralBrainCardReviewTests {
         ])
     }
 
-    @Test("a repaired failure wears a dashed ring and the settled edge, an unrepaired one a full ring and the danger edge")
+    @Test("an error the turn got past rings nothing and keeps the settled edge; only the error it ended on rings, on the danger edge")
     func ringStyles() {
         let repaired = F.turn([
             NeuralTurnFixtures.user(0),
@@ -206,22 +207,19 @@ struct NeuralBrainCardReviewTests {
         ])
         let card = F.model(repaired).brainCard(now: now)
         #expect(card.edge == .settled)
-        #expect(card.lights.map(\.ringStyle) == [.repairedDashed])
-        #expect(card.repairedZones == [.shell])
+        #expect(card.lights.map(\.ringStyle) == [.none])
         #expect(card.ringZones.isEmpty)
-        #expect(card.lights[0].ring?.radius == card.lights[0].radius + NeuralGlyph.failureRingGrowth)
-        #expect(card.lights[0].failureRing == nil)
+        #expect(card.lights[0].ring == nil && card.lights[0].failureRing == nil)
 
         let mixed = F.model(repairedThenFailed()).brainCard(now: now)
         #expect(mixed.edge == .failed)
         let styles = Dictionary(uniqueKeysWithValues: mixed.lights.map { ($0.zone, $0.ringStyle) })
-        #expect(styles[.shell] == .repairedDashed)
+        #expect(styles[.shell] == NeuralBrainCard.RingStyle.none)
         #expect(styles[.sense] == .failedSolid)
         #expect(mixed.ringZones == [.sense])
-        #expect(mixed.repairedZones == [.shell])
         let clean = F.model().brainCard(now: now)
-        #expect(clean.lights.filter { $0.ringStyle == .repairedDashed }.map(\.zone) == [.shell])
-        #expect(clean.lights.filter { $0.ringStyle == .none }.count == 4)
+        #expect(clean.lights.allSatisfy { $0.ringStyle == .none })
+        #expect(clean.edge == .settled)
     }
 
     @Test("waiting and stopped say so in the headline's clause, in place of a failure")

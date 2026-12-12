@@ -62,14 +62,17 @@ enum ReadingFixtures {
         #expect(line.thoughts == "2 thoughts")
         #expect(line.notes == "2 notes")
         #expect(line.tally == "+5 −2")
-        #expect(line.failure == "fixed 1 error")
-        #expect(line.detail == "8m 25s · 2 thoughts · 2 notes · fixed 1 error")
+        #expect(line.failure == "1 error on the way")
+        #expect(line.detail == "8m 25s · 2 thoughts · 2 notes · 1 error on the way")
     }
 
-    @Test func aFailureNobodyRetriedIsJustFailed() {
+    @Test func aFailureTheTurnWentOnPastIsOnTheWayAndOnlyTheEndingFails() {
         var turn = ReadingFixtures.buildFix()
         turn.steps[9].recovered = false
+        #expect(NeuralReading.line(for: turn).failure == "1 error on the way")
+        turn.steps = Array(turn.steps.prefix(10))
         #expect(NeuralReading.line(for: turn).failure == "failed")
+        #expect(turn.steps[9].failedTurn && turn.reportedOutcome == .failed)
     }
 
     @Test func oneToolHasNoPluralAndNoTally() {
@@ -117,7 +120,7 @@ enum ReadingFixtures {
     @Test func spokenSentenceCountsWhatHappened() {
         #expect(
             NeuralReading.spoken(ReadingFixtures.buildFix())
-                == "25 tools in 8 minutes 25 seconds. Ran 18 commands, fixed one error. Read 3 files. Edited 2 files, 5 lines added and 2 removed."
+                == "25 tools in 8 minutes 25 seconds. Ran 18 commands, 1 error on the way. Read 3 files. Edited 2 files, 5 lines added and 2 removed."
         )
     }
 

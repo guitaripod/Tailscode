@@ -33,7 +33,10 @@ public struct NeuralBrainCard: Sendable, Equatable {
             case count
             case duration
             case tally
+            /// What a failed turn failed on: "1 step failed", in the danger ink.
             case failure
+            /// The errors a done turn got past: "4 errors on the way", in the quiet ink.
+            case detours
             /// A turn that is waiting on the person or was stopped says so where a failure would.
             case state
         }
@@ -43,7 +46,7 @@ public struct NeuralBrainCard: Sendable, Equatable {
         public let tone: NeuralTone?
     }
 
-    /// The count as the display number, then duration, tally and failure.
+    /// The count as the display number, then duration, tally, and the failure or the detours.
     public struct Headline: Sendable, Equatable {
         /// The tool count, or the step count for a turn that only thought or spoke.
         public let number: Int
@@ -53,16 +56,15 @@ public struct NeuralBrainCard: Sendable, Equatable {
         public func piece(_ kind: Piece.Kind) -> Piece? { pieces.first { $0.kind == kind } }
     }
 
-    /// How a zone's ring is drawn: none, dashed for a failure that was repaired, solid for one
-    /// nobody repaired.
+    /// How a zone's ring is drawn: none, or solid around the zone a failed turn failed in. An
+    /// error the turn got past draws nothing on the head.
     public enum RingStyle: Sendable, Equatable {
         case none
-        case repairedDashed
         case failedSolid
     }
 
-    /// A zone the turn used. `tone` is `.zone` unless the zone holds a failure nobody recovered
-    /// or a step waiting on the person.
+    /// A zone the turn used. `tone` is `.zone` unless the zone holds the step a failed turn
+    /// failed on, or a step waiting on the person.
     public struct ZoneChip: Sendable, Equatable {
         public let zone: NeuralZone
         public let label: String
@@ -80,21 +82,14 @@ public struct NeuralBrainCard: Sendable, Equatable {
         public let radius: Double
         public let strength: Double
         public let count: Int
-        /// The ring on a zone with a failure: solid when nobody repaired it, dashed when a later
-        /// step did. Both share the glyph's geometry.
+        /// The ring on the zone a failed turn failed in, in the glyph's geometry.
         public let ring: NeuralGlyph.Ring?
         public let ringStyle: RingStyle
-        /// The ring's tone: amber for an error that was fixed, red for one that stayed.
-        public var ringTone: NeuralTone {
-            switch ringStyle {
-            case .none: return .quiet
-            case .repairedDashed: return .attention
-            case .failedSolid: return .danger
-            }
-        }
+        /// The ring's tone: red, because only a failed turn wears one.
+        public var ringTone: NeuralTone { ringStyle == .failedSolid ? .danger : .quiet }
         /// The head is dark in every theme: the lights wear the lifted tones.
         public var toneSet: NeuralToneSet { NeuralToneSet.set(for: .cardLight) }
-        /// The ring on a zone with a failure nobody recovered.
+        /// The ring on the zone a failed turn failed in.
         public var failureRing: NeuralGlyph.Ring? { ringStyle == .failedSolid ? ring : nil }
 
         /// The strength with the pointer on the card: 15 percent more, never past full.
@@ -161,8 +156,8 @@ public struct NeuralBrainCard: Sendable, Equatable {
         quoteLine(fittingChars: characters) ?? digest(fitting: characters)
     }
 
-    /// The tone of the 3 pt edge: accent for a settled turn, danger for a failed one, attention
-    /// for one waiting on the person, quiet for one that was stopped.
+    /// The tone of the 3 pt edge: accent for a done turn however it got there, danger for a
+    /// failed one, attention for one waiting on the person, quiet for one that was stopped.
     public var edgeTone: NeuralTone {
         switch edge {
         case .settled, .running: return .live
@@ -172,13 +167,8 @@ public struct NeuralBrainCard: Sendable, Equatable {
         }
     }
 
-    /// The zones that carry the full danger ring: a failure nobody repaired.
+    /// The zones that carry the danger ring: where a failed turn failed.
     public var ringZones: [NeuralZone] { lights.filter { $0.ringStyle == .failedSolid }.map(\.zone) }
-
-    /// The zones that carry the dashed ring: a failure a later step repaired.
-    public var repairedZones: [NeuralZone] {
-        lights.filter { $0.ringStyle == .repairedDashed }.map(\.zone)
-    }
 
     /// The card's left edge sits on the canvas, the eye on the dark head.
     public var edgeToneSet: NeuralToneSet { NeuralToneSet.set(for: .edge) }
@@ -255,26 +245,14 @@ public struct NeuralBrainCard: Sendable, Equatable {
             verdict: reading)
         chips = Self.makeChips(turn.steps)
         digestClauses = Self.makeClauses(census, steps: turn.steps.count)
-        var repaired = Set<NeuralZone>()
-        for step in turn.steps where step.status == .failed && step.recovered {
-            repaired.insert(step.zone)
-        }
         lights = glyph.dots.map { dot in
-            let style: RingStyle =
-                dot.failureRing != nil ? .failedSolid : repaired.contains(dot.zone) ? .repairedDashed : .none
-            let ring =
-                dot.failureRing
-                ?? (style == .repairedDashed
-                    ? NeuralGlyph.Ring(
-                        radius: dot.radius + NeuralGlyph.failureRingGrowth,
-                        strokeWidth: NeuralGlyph.failureRingStroke)
-                    : nil)
-            return Light(
+            Light(
                 zone: dot.zone, center: dot.center, radius: dot.radius, strength: dot.opacity,
-                count: dot.count, ring: ring, ringStyle: style)
+                count: dot.count, ring: dot.failureRing,
+                ringStyle: dot.failureRing == nil ? .none : .failedSolid)
         }
         self.eyeTone = eyeTone
-        edge = Self.makeEdge(turn, census: census)
+        edge = Self.makeEdge(turn, verdict: reading.verdict)
         spoken = NeuralReading.spoken(turn, now: now, census: census)
         quote = NeuralAccount.firstSaid(in: turn.steps).map {
             Quote(
@@ -326,7 +304,8 @@ public struct NeuralBrainCard: Sendable, Equatable {
         if let state {
             pieces.append(state)
         } else if let clause = verdict.clause {
-            pieces.append(Piece(kind: .failure, text: clause, tone: verdict.tone))
+            pieces.append(
+                Piece(kind: verdict.clauseIsDetours ? .detours : .failure, text: clause, tone: verdict.tone))
         }
         return Headline(number: census.tools > 0 ? census.tools : steps, pieces: pieces)
     }
@@ -338,7 +317,7 @@ public struct NeuralBrainCard: Sendable, Equatable {
         for step in steps {
             counts[step.zone.rawValue] += 1
             switch step.status {
-            case .failed where !step.recovered: failed.insert(step.zone)
+            case .failed where step.failedTurn: failed.insert(step.zone)
             case .waitingApproval, .waitingAnswer, .stalled: waiting.insert(step.zone)
             default: break
             }
@@ -356,7 +335,8 @@ public struct NeuralBrainCard: Sendable, Equatable {
         NeuralNoticeLine.clauseParts(NeuralNoticeCounts(census, steps: steps))
     }
 
-    private static func makeEdge(_ turn: NeuralTurn, census: NeuralReading.Census) -> Edge {
+    /// The edge follows how the turn ended, never how it got there.
+    private static func makeEdge(_ turn: NeuralTurn, verdict: NeuralVerdict.Turn) -> Edge {
         let waiting = turn.steps.contains { step in
             switch step.status {
             case .waitingApproval, .waitingAnswer, .stalled: return true
@@ -364,11 +344,12 @@ public struct NeuralBrainCard: Sendable, Equatable {
             }
         }
         if waiting { return .waiting }
-        switch turn.outcome {
-        case .running: return .running
+        switch verdict {
+        case .working: return .running
+        case .needsYou, .stuck: return .waiting
         case .failed: return .failed
-        case .stopped, .interrupted, .answerless: return .stopped
-        case .settled: return census.failed > 0 ? .failed : .settled
+        case .stopped, .didntAnswer: return .stopped
+        case .done, .doneAfterErrors: return .settled
         }
     }
 }

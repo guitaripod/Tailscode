@@ -30,8 +30,10 @@ public struct NeuralGistPane: Sendable, Equatable {
         public let from: Int
         public let to: Int
         public let stepCount: Int
-        public let fixed: Int
-        public let unfixed: Int
+        /// Errors the stage got past, fixed or left behind.
+        public let detours: Int
+        /// Errors the turn failed on, in this stage.
+        public let failed: Int
         public let added: Int
         public let removed: Int
         /// What the stage's messages cost in dollars as the server priced them; nil where it
@@ -45,10 +47,10 @@ public struct NeuralGistPane: Sendable, Equatable {
         public var numbers: ClosedRange<Int> { from...to }
         /// "69 steps".
         public var stepsWords: String { NeuralGistWords.steps(stepCount) }
-        /// "2 fixed", nil when none were.
-        public var fixedWords: String? { fixed > 0 ? Localized.text("%lld fixed", fixed) : nil }
-        /// "1 failed", nil when none stayed failed.
-        public var failedWords: String? { unfixed > 0 ? Localized.text("%lld failed", unfixed) : nil }
+        /// "2 errors", in the quiet ink: what the stage got past; nil when nothing errored.
+        public var detourWords: String? { detours > 0 ? NeuralReading.errorCount(detours) : nil }
+        /// "1 failed", in the danger ink: only where the turn failed; nil otherwise.
+        public var failedWords: String? { failed > 0 ? Localized.text("%lld failed", failed) : nil }
         /// "+612 \u{2212}48", nil when the stage wrote nothing.
         public var tally: String? { NeuralReading.tally(added, removed) }
         /// "steps 92\u{2013}160".
@@ -60,15 +62,15 @@ public struct NeuralGistPane: Sendable, Equatable {
         /// that figure on the first stage alone would say the first stage cost it all.
         var unpriced: Row {
             Row(
-                id: id, index: index, says: says, mark: mark, from: from, to: to, stepCount: stepCount, fixed: fixed,
-                unfixed: unfixed, added: added, removed: removed, costUSD: nil, weight: weight, ticks: ticks,
+                id: id, index: index, says: says, mark: mark, from: from, to: to, stepCount: stepCount, detours: detours,
+                failed: failed, added: added, removed: removed, costUSD: nil, weight: weight, ticks: ticks,
                 firstStepID: firstStepID)
         }
 
         /// Everything counted about the stage on one line, for a sheet's subtitle and a screen
         /// reader: "stage 3 of 6 \u{00B7} steps 92\u{2013}160 \u{00B7} 2 fixed \u{00B7} +612 \u{2212}48".
         public func facts(of count: Int) -> String {
-            [NeuralGistWords.place(index + 1, of: count), rangeWords, fixedWords, failedWords, tally, costWords]
+            [NeuralGistWords.place(index + 1, of: count), rangeWords, detourWords, failedWords, tally, costWords]
                 .compactMap { $0 }.joined(separator: " \u{00B7} ")
         }
     }
@@ -127,8 +129,8 @@ public struct NeuralGistPane: Sendable, Equatable {
                 let from = min(stage.from, steps.count)
                 let to = isLast ? steps.count : min(stage.to, steps.count)
                 guard from >= 1, to >= from else { continue }
-                var fixed = 0
-                var unfixed = 0
+                var detours = 0
+                var failed = 0
                 var added = 0
                 var removed = 0
                 var cost: Double?
@@ -142,11 +144,11 @@ public struct NeuralGistPane: Sendable, Equatable {
                     guard number - 1 < verdicts.count else { continue }
                     let at = (Double(number - from) + 0.5) / Double(count)
                     switch verdicts[number - 1].verdict {
-                    case .fixed:
-                        fixed += 1
+                    case .fixed, .movedOn:
+                        detours += 1
                         ticks.append(Tick(at: at, failed: false))
                     case .failed:
-                        unfixed += 1
+                        failed += 1
                         ticks.append(Tick(at: at, failed: true))
                     case .tryingAgain:
                         ticks.append(Tick(at: at, failed: false))
@@ -158,7 +160,7 @@ public struct NeuralGistPane: Sendable, Equatable {
                 rows.append(
                     Row(
                         id: "stage:\(from)", index: rows.count, says: stage.says, mark: mark, from: from, to: to,
-                        stepCount: count, fixed: fixed, unfixed: unfixed, added: added, removed: removed,
+                        stepCount: count, detours: detours, failed: failed, added: added, removed: removed,
                         costUSD: cost, weight: Double(count) / Double(steps.count), ticks: ticks,
                         firstStepID: steps[from - 1].id))
             }
@@ -278,7 +280,7 @@ public enum NeuralGistWords {
         } else if let words = result.changedWords {
             parts.append(words)
         }
-        if let fixed = account.header.fixedWords { parts.append(fixed) }
+        if let detours = account.header.detourWords { parts.append(detours) }
         if let cost = account.header.costUSD { parts.append(Money.approximate(cost)) }
         return parts.joined(separator: "  \u{00B7}  ")
     }

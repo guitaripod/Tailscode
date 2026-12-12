@@ -54,13 +54,15 @@ struct AccountPaint: Equatable {
         }
     }
 
+    /// The colour a verdict's mark is drawn in: the quiet ink for an error the turn got past,
+    /// amber for one it is on or a wait, red only for the step a failed turn failed on.
     func verdict(_ verdict: NeuralVerdict.Step) -> NSColor {
         switch verdict {
         case .done: return accent
-        case .fixed, .tryingAgain, .waiting, .stalled: return warn
+        case .tryingAgain, .waiting, .stalled: return warn
         case .failed: return danger
         case .running: return accent
-        case .stopped: return dim
+        case .fixed, .movedOn, .stopped: return dim
         }
     }
 
@@ -181,10 +183,11 @@ enum AccountType {
     }
 }
 
-/// The small marks every verdict wears, so amber and red are told apart by shape and word and
-/// never by colour alone: a check for done, a circular arrow for fixed on retry, a cross for
-/// failed, a triangle for an error being retried, a dot for running, pause bars for waiting, a
-/// dashed clock for stuck, a square for stopped.
+/// The small marks every verdict wears, so that a verdict is told by shape and word and never by
+/// colour alone: a check for done, a circular arrow for fixed on retry, an arc hopping a dot for
+/// an error the turn moved on from, a cross for the step a failed turn failed on, a triangle for
+/// an error the agent is on right now, a dot for running, pause bars for waiting, a dashed clock
+/// for stuck, a square for stopped.
 @MainActor
 enum AccountGlyphs {
     static func verdict(
@@ -194,6 +197,7 @@ enum AccountGlyphs {
         switch verdict {
         case .done: check(cx: cx, cy: cy, size: size)
         case .fixed: retryArrow(cx: cx, cy: cy, size: size)
+        case .movedOn: hop(cx: cx, cy: cy, size: size)
         case .failed: cross(cx: cx, cy: cy, half: size * 0.3)
         case .tryingAgain: triangle(cx: cx, cy: cy, size: size)
         case .running: dot(cx: cx, cy: cy, radius: size * 0.3)
@@ -237,6 +241,26 @@ enum AccountGlyphs {
         head.line(to: NSPoint(x: tip.x + size * 0.06, y: tip.y + size * 0.02))
         head.line(to: NSPoint(x: tip.x - size * 0.26, y: tip.y + size * 0.26))
         stroke(head, width: 1.7)
+    }
+
+    /// An arc that hops a dot and lands on an arrowhead: the turn stepped over an error and went on.
+    static func hop(cx: CGFloat, cy: CGFloat, size: CGFloat) {
+        let u = size / 12
+        NSBezierPath(
+            ovalIn: NSRect(x: cx - 0.6 * u - 1.15 * u, y: cy + 2.6 * u - 1.15 * u, width: 2.3 * u, height: 2.3 * u)
+        ).fill()
+        let arc = NSBezierPath()
+        arc.move(to: NSPoint(x: cx - 4.6 * u, y: cy + 2.6 * u))
+        arc.curve(
+            to: NSPoint(x: cx + 3.6 * u, y: cy + 1.4 * u),
+            controlPoint1: NSPoint(x: cx - 3.6 * u, y: cy - 4.2 * u),
+            controlPoint2: NSPoint(x: cx + 2.4 * u, y: cy - 4.2 * u))
+        stroke(arc, width: 1.6)
+        let head = NSBezierPath()
+        head.move(to: NSPoint(x: cx + 1.4 * u, y: cy + 0.2 * u))
+        head.line(to: NSPoint(x: cx + 3.7 * u, y: cy + 1.9 * u))
+        head.line(to: NSPoint(x: cx + 4.9 * u, y: cy - 0.8 * u))
+        stroke(head, width: 1.6)
     }
 
     static func cross(cx: CGFloat, cy: CGFloat, half: CGFloat) {

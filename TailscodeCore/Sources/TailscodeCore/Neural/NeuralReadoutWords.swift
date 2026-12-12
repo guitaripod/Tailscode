@@ -101,6 +101,7 @@ extension NeuralReading {
         case .stopped: return statusWord(.stopped).uppercased()
         case .retried: return retriedWord.uppercased()
         case .fixed: return verdictFixed.uppercased()
+        case .movedOn: return verdictMovedOn.uppercased()
         case .hitError: return verdictHitError.uppercased()
         }
     }

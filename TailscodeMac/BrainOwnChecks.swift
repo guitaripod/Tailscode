@@ -75,8 +75,8 @@ enum BrainOwnChecks {
         let reading = second.card.reading
         try expect(reading.chips > 0 && reading.buttons == 2, "a card holds its zone chips, Replay and Rows")
         try expect(
-            reading.headline.contains("fixed 1 error") && !reading.headline.lowercased().contains("failed"),
-            "a fixed error is words of repair on the card and the word failed is not among them: \(reading.headline)")
+            reading.headline.contains("1 error on the way") && !reading.headline.lowercased().contains("fail"),
+            "an error the turn got past is counted quietly on the card and the word failed is not among them: \(reading.headline)")
         let spoken = second.card.content?.card.spoken ?? ""
         try expect(!spoken.lowercased().contains("failed"), "and the card reads the same to a screen reader")
         try expect(
@@ -219,8 +219,8 @@ enum BrainOwnChecks {
             BrainPictures.rendered - before <= 2,
             "two cards share the pictures of their look instead of rendering one each (\(BrainPictures.rendered - before))")
         try expect(
-            (first?.picture.lightCount ?? 0) > 0 && (second?.picture.ringCount ?? 0) >= 1,
-            "a card is lit where the turn worked and rings a zone that had an error")
+            (first?.picture.lightCount ?? 0) > 0 && second?.picture.ringCount == 0,
+            "a card is lit where the turn worked and rings nothing for an error it got past")
     }
 
     private static func layouts(_ expect: Expect) throws {

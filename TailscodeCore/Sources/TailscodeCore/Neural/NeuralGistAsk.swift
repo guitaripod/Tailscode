@@ -337,7 +337,11 @@ public struct NeuralGistAsk: Sendable, Equatable {
                 let clauses = work.clauses(limit: 6)
                 var words = clauses.shown.map(\.text).joined(separator: ", ")
                 if words.isEmpty { words = work.words }
-                if work.unfixedCount > 0 { words += " (\(work.unfixedCount) failed)" }
+                if work.failedCount > 0 {
+                    words += " (\(work.failedCount) failed)"
+                } else if work.detourCount > 0 {
+                    words += " (\(work.detourCount) errors on the way)"
+                }
                 lines.append("\(range). WORK: " + oneLine(PlainModel.redact(words, limit: 240)))
             case .ask(let ask) where ask.number <= stepCount:
                 lines.append("\(ask.number). WAITING: " + oneLine(ask.sentence))

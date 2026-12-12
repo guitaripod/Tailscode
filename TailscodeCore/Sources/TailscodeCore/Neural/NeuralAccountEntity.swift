@@ -18,11 +18,11 @@ extension NeuralAccount {
         public let verdict: NeuralVerdict.Turn
         /// "Done", "Done, fixed 1 error", "Working", "Needs you", ...
         public let verdictWord: String
-        /// The pill: "Done" for a turn that fixed errors too, and its quiet tone.
+        /// The pill: "Done" for a turn that hit errors on the way too, and its quiet tone.
         public let pillWord: String
-        /// The amber clause beside the pill: "fixed 1 error on the way"; nil when none.
+        /// The quiet clause beside the pill: "4 errors on the way"; nil when none.
         public let clause: String?
-        /// The pill's tone (quiet for a done turn, whatever it fixed).
+        /// The pill's tone (quiet for a done turn, however it got there).
         public let tone: NeuralTone
         public let isRunning: Bool
         public let startedAt: Date?
@@ -33,10 +33,12 @@ extension NeuralAccount {
         public let stepCount: Int
         public let saidCount: Int
         public let thoughtCount: Int
-        public let fixedCount: Int
-        public let unfixedCount: Int
-        /// "Fixed 1 error on the way"; nil when none.
-        public let fixedWords: String?
+        /// Errors the turn got past, fixed or left behind.
+        public let detourCount: Int
+        /// Errors the turn failed on.
+        public let failedCount: Int
+        /// "4 errors on the way"; nil when none.
+        public let detourWords: String?
         /// The plain title of the step in flight, while the turn runs.
         public let nowTitle: String?
         /// What the turn cost so far in dollars, as the server priced it; nil where it priced none.
@@ -47,7 +49,7 @@ extension NeuralAccount {
     public struct Vitals: Sendable, Equatable {
         /// "Finished, 6m 29s ago", "Working on: Ran the tests", "Waiting for you", "Stuck for 40s".
         public let statusLine: String
-        /// The header's sentence: "in 6m 29s · fixed 1 error on the way" once settled, the status
+        /// The header's sentence: "in 6m 29s · 4 errors on the way" once settled, the status
         /// line while it runs.
         public let sentence: String
         /// "last output 4s ago", while the turn runs and something has been heard.
@@ -55,7 +57,7 @@ extension NeuralAccount {
         public let elapsed: TimeInterval?
         /// "6m 29s".
         public let elapsedWords: String?
-        /// "12 steps, 3 said, 1 fixed": the counts, short.
+        /// "3 said · 12 steps · 1 error": the counts, short.
         public let counts: String
         /// How long nothing has arrived, while the turn runs.
         public let silentFor: TimeInterval?
@@ -141,6 +143,7 @@ extension NeuralAccount {
                 return retries == 1
                     ? Localized.text("passed after 1 retry") : Localized.text("passed after %lld retries", retries)
             case .failed, .tryingAgain: return NeuralReading.statusWord(.failed)
+            case .movedOn: return Localized.text("didn't pass")
             case .running: return NeuralReading.statusWord(.running)
             default: return verdict.word.lowercased()
             }
@@ -153,7 +156,7 @@ extension NeuralAccount {
         }
     }
 
-    /// A step that stayed failed.
+    /// A step a failed turn failed on.
     public struct Unfixed: Sendable, Equatable {
         public let stepID: String
         public let number: Int
@@ -178,15 +181,15 @@ extension NeuralAccount {
         /// "It ended without an answer." for a turn that said nothing at its end; nil otherwise.
         public let answerWords: String?
 
-        /// Nothing to report: a settled turn that changed nothing, ran no check, left nothing
-        /// unfixed and gave no answer text.
+        /// Nothing to report: a settled turn that changed nothing, ran no check, failed on
+        /// nothing and gave no answer text.
         public var isEmpty: Bool {
             changes.isEmpty && checks.isEmpty && unfixed.isEmpty && answer == nil
         }
 
         /// The headings over the groups, in the order they are drawn.
         public static var headings: [String] {
-            [NeuralReading.changedLabel, Localized.text("Checks"), Localized.text("Still failing"), NeuralReading.thenItAnswered]
+            [NeuralReading.changedLabel, Localized.text("Checks"), NeuralReading.whereItFailedLabel, NeuralReading.thenItAnswered]
         }
     }
 
@@ -234,7 +237,7 @@ extension NeuralAccount {
         case .needsYou: line = NeuralReading.verdictWaiting
         case .stuck:
             line = Localized.text("Stuck for %@", NeuralReading.duration(silent ?? 0))
-        case .done, .doneAfterRetries, .failed, .stopped, .didntAnswer:
+        case .done, .doneAfterErrors, .failed, .stopped, .didntAnswer:
             let word =
                 header.verdict == .done || header.isFinishedWell
                 ? Localized.text("Finished") : header.verdict.word
@@ -247,8 +250,8 @@ extension NeuralAccount {
             }
         }
         var sentence = line
-        let left = header.verdict == .failed && header.unfixedCount > 0
-            ? NeuralReading.stepsFailed(header.unfixedCount) : nil
+        let left = header.verdict == .failed && header.failedCount > 0
+            ? NeuralReading.stepsFailed(header.failedCount) : nil
         if !header.isRunning, header.verdict != .failed || elapsed != nil || left != nil {
             let inTime = elapsed.map { Localized.text("in %@", NeuralReading.duration($0)) }
             sentence = [inTime, header.clause ?? left].compactMap { $0 }.joined(separator: " \u{00B7} ")
@@ -262,16 +265,12 @@ extension NeuralAccount {
             silentWords: isSilent ? silent.map { Localized.text("silent for %@", NeuralReading.duration($0)) } : nil)
     }
 
-    /// "3 said \u{00B7} 18 steps \u{00B7} 1 error fixed": the header's counts.
+    /// "3 said \u{00B7} 18 steps \u{00B7} 4 errors": the header's counts.
     static func countsWords(_ header: Header) -> String {
         var parts: [String] = []
         if header.saidCount > 0 { parts.append(Localized.text("%lld said", header.saidCount)) }
         parts.append(NeuralNoticeLine.countText(tools: 0, steps: header.stepCount))
-        if header.fixedCount > 0 {
-            parts.append(
-                header.fixedCount == 1
-                    ? Localized.text("1 error fixed") : Localized.text("%lld errors fixed", header.fixedCount))
-        }
+        if header.detourCount > 0 { parts.append(NeuralReading.errorCount(header.detourCount)) }
         if let cost = header.costUSD { parts.append(Money.approximate(cost)) }
         return parts.dropFirst().reduce(parts[0]) { Localized.text("%1$@ · %2$@", $0, $1) }
     }
@@ -290,11 +289,11 @@ extension NeuralAccount {
             speaker: speaker, family: family, effort: turn.effort, face: model.face,
             verdict: readings.verdict, verdictWord: readings.verdict.word,
             pillWord: readings.verdict.pillWord,
-            clause: readings.fixed > 0 ? NeuralReading.fixedOnTheWayClause(readings.fixed) : nil,
+            clause: readings.clauseIsDetours ? readings.clause : nil,
             tone: readings.verdict.pillTone, isRunning: running, startedAt: turn.startedAt,
             endedAt: turn.endedAt, lastStepAt: turn.steps.last?.at, stepCount: turn.steps.count,
-            saidCount: said, thoughtCount: thoughts, fixedCount: readings.fixed,
-            unfixedCount: readings.unfixed, fixedWords: readings.onTheWay, nowTitle: nowTitle,
+            saidCount: said, thoughtCount: thoughts, detourCount: readings.detours,
+            failedCount: readings.failed, detourWords: readings.onTheWay, nowTitle: nowTitle,
             costUSD: turn.costUSD)
     }
 
@@ -498,9 +497,6 @@ extension NeuralAccount {
 }
 
 extension NeuralAccount.Header {
-    /// Done, or done after fixing errors: a turn that got there.
-    var isFinishedWell: Bool {
-        if case .doneAfterRetries = verdict { return true }
-        return false
-    }
+    /// Done, however many errors it got past: a turn that got there.
+    var isFinishedWell: Bool { verdict.isDone }
 }

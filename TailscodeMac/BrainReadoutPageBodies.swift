@@ -321,9 +321,10 @@ extension AccountReadoutPage {
         let card = model.brainCard(now: Date())
         let sentence = card.digest.isEmpty ? digest.headline : card.digest
         let headline = NSMutableAttributedString(string: sentence, attributes: AccountType.attributes(.headline, paint.text))
-        if let clause = card.headline.piece(.failure)?.text {
-            let word = clause.prefix(1).uppercased() + clause.dropFirst() + "."
-            headline.append(NSAttributedString(string: " " + word, attributes: AccountType.attributes(.headline, paint.warn)))
+        if let piece = card.headline.piece(.failure) ?? card.headline.piece(.detours) {
+            let word = piece.text.prefix(1).uppercased() + piece.text.dropFirst() + "."
+            let ink = piece.kind == .failure ? paint.danger : paint.dim
+            headline.append(NSAttributedString(string: " " + word, attributes: AccountType.attributes(.headline, ink)))
         }
         flow.add(textBlock(headline), before: 8)
 
@@ -391,11 +392,10 @@ extension AccountReadoutPage {
 
 
     private func listRow(_ row: R.ZoneRow, selected: Bool) -> AccountListRow {
-        let verdict = owner.model.verdict(ofStep: row.stepID)?.verdict
-        let ink: NSColor = verdict == .failed ? paint.danger : (verdict == .fixed ? paint.warn : paint.text)
+        let ending = row.verdict == .failed
         let content = AccountListRow.Content(
             number: String(row.number), title: row.title, detail: row.argument,
-            titleInk: ink, numberInk: verdict == .failed || verdict == .fixed ? ink : paint.dim,
+            titleInk: ending ? paint.danger : paint.text, numberInk: ending ? paint.danger : paint.dim,
             dot: paint.tone(row.tone), selected: selected, titleWidth: 64)
         let made = AccountListRow(content: content, paint: paint)
         let id = row.stepID

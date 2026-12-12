@@ -52,10 +52,8 @@ final class BrainAccountHeaderView: UIView {
             let range = vitals.sentence.range(of: clause)
         {
             let ns = NSRange(range, in: vitals.sentence)
-            line.addAttributes(
-                [.foregroundColor: Theme.Color.warning.resolvedColor(with: traitCollection)], range: ns)
-            if let image = BrainCanvas.image("arrow.trianglehead.2.clockwise.rotate.90", size: 11)?
-                .withTintColor(Theme.Color.warning.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
+            if let image = BrainCanvas.image(BrainCanvas.hopSymbol, size: 11)?
+                .withTintColor(Theme.Color.secondaryLabel.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
             {
                 let attachment = NSTextAttachment()
                 attachment.image = image

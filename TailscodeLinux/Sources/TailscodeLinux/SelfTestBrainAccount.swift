@@ -68,8 +68,8 @@ extension SelfTest {
             "a row a stage, and their steps add up to the turn's \(steps) (\(pane.rows.map(\.stepCount)))")
         try expect(
             abs(pane.rows.map(\.weight).reduce(0, +) - 1) < 0.001
-                && pane.rows.map(\.fixed).reduce(0, +) == model.verdicts.fixed,
-            "the rail's stretches make the whole turn and the stages count every error fixed (\(model.verdicts.fixed))")
+                && pane.rows.map(\.detours).reduce(0, +) == model.verdicts.detours,
+            "the rail's stretches make the whole turn and the stages count every error on the way (\(model.verdicts.detours))")
         _ = account.gistKey(.down)
         _ = account.gistKey(.down)
         try expect(account.gistCursor == 1, "the arrows walk the stages (\(account.gistCursor ?? -1))")
@@ -271,9 +271,9 @@ extension SelfTest {
         }
         if let work = works.first(where: { $0.fixedCount > 0 }) {
             try expect(
-                work.fixedCount == 1 && work.unfixedCount == 0 && work.fixedWords.count == 1
+                work.fixedCount == 1 && work.failedCount == 0 && work.fixedWords.count == 1
                     && work.clauses.contains { $0.verdict == .fixed },
-                "a work line says an error was fixed, in the amber words, and never calls it failed (\(work.fixedWords))")
+                "a work line says an error was fixed, in the quiet words, and never calls it failed (\(work.fixedWords))")
         }
         if let work = works.first(where: { $0.zones == [.act, .shell, .sense, .delegate] }) {
             try expect(

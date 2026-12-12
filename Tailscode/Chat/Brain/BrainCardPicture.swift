@@ -244,7 +244,6 @@ final class BrainLightsLayer: CALayer {
             ]
             switch light.ringStyle {
             case .none: ringLayers[index].isHidden = true
-            case .repairedDashed: ringLayers[index].strokeColor = ink.attention.cgColor
             case .failedSolid: ringLayers[index].strokeColor = ink.danger.cgColor
             }
         }
@@ -285,9 +284,6 @@ final class BrainLightsLayer: CALayer {
                 ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2),
                 transform: nil)
             ring.lineWidth = max(1.2, CGFloat(spec.strokeWidth) * sx)
-            ring.lineDashPattern =
-                light.ringStyle == .repairedDashed
-                ? [NSNumber(value: Double(26 * sx)), NSNumber(value: Double(18 * sx))] : nil
         }
     }
 

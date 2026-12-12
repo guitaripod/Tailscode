@@ -3,7 +3,7 @@ import UIKit
 
 /// The zone filters as a row of glyph-and-count chips under the head: SAID first, which is the
 /// only chip that carries its word, then the zones the turn has steps in. A press turns a zone's
-/// filter on or off and a long press shows only that zone. In a narrow row the failed toggle is the
+/// filter on or off and a long press shows only that zone. In a narrow row the errors toggle is the
 /// last chip; beside the head it lives in the list's header.
 @MainActor
 final class BrainFilterBar: UIView, UIScrollViewDelegate {
@@ -35,7 +35,7 @@ final class BrainFilterBar: UIView, UIScrollViewDelegate {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// The chips for a list. `showsFailed` puts the failed toggle at the end of the row.
+    /// The chips for a list. `showsFailed` puts the errors toggle at the end of the row.
     func configure(list: NeuralStepList, showsFailed: Bool) {
         let items = list.zoneChips
         let key = items.map { "\($0.zone)\($0.count)\($0.isOn)" }.joined(separator: ",")
@@ -118,7 +118,7 @@ final class BrainFilterBar: UIView, UIScrollViewDelegate {
     }
 }
 
-/// The failed toggle: a cross and how many steps stayed failed, filling when it is on.
+/// The errors toggle: a hopping arrow and how many steps hit an error, filling when it is on.
 @MainActor
 final class BrainFailedChip: UIControl {
     private let icon = UIImageView()
@@ -154,13 +154,13 @@ final class BrainFailedChip: UIControl {
 
     func configure(count: Int, isOn on: Bool) {
         isOn = on
-        icon.image = BrainCanvas.image("xmark", size: 10, weight: .bold)?
-            .withTintColor(Theme.Color.danger.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
+        icon.image = BrainCanvas.image(BrainCanvas.hopSymbol, size: 10, weight: .bold)?
+            .withTintColor(Theme.Color.secondaryLabel.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
         label.attributedText = NSAttributedString(
             string: String(count), attributes: BrainType.attributes(traitCollection, .chip, color: Theme.Color.label))
-        layer.borderColor = (on ? Theme.Color.danger : Theme.Color.separator).resolvedColor(with: traitCollection).cgColor
-        backgroundColor = on ? Theme.Color.danger.wash(0.14) : .clear
-        accessibilityLabel = Localized.text("Failed steps, %lld", count)
+        layer.borderColor = (on ? Theme.Color.label : Theme.Color.separator).resolvedColor(with: traitCollection).cgColor
+        backgroundColor = on ? Theme.Color.secondaryLabel.wash(0.14) : .clear
+        accessibilityLabel = NeuralReading.errorCount(count)
         accessibilityTraits = on ? [.button, .selected] : .button
         invalidateIntrinsicContentSize()
         setNeedsLayout()

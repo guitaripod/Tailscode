@@ -188,13 +188,13 @@ extension BrainAccount {
                 return
             }
             let rows = pane.rows.map {
-                "\($0.says)\($0.mark)\($0.stepCount)\($0.fixed)\($0.unfixed)\($0.added)\($0.removed)\($0.costWords ?? "")"
+                "\($0.says)\($0.mark)\($0.stepCount)\($0.detours)\($0.failed)\($0.added)\($0.removed)\($0.costWords ?? "")"
             }
             let result = gistResultWords()
             let stages = "stages|\(rows.joined(separator: "|"))|\(gistCursor ?? -1)|\(pane.isWriting)|\(result)|\(width)|\(tint)"
             setPin(&stagesPin, signature: stages) { self.buildGistStages(pane, result: result) }
         } else if let scope = gistScope, let row = pane.row(containing: scope.lowerBound) {
-            let crumb = "crumb|\(row.says)|\(row.from)|\(row.to)|\(pane.rows.count)|\(row.fixed)|\(row.unfixed)|\(row.added)|\(row.removed)|\(row.costWords ?? "")|\(width)|\(tint)"
+            let crumb = "crumb|\(row.says)|\(row.from)|\(row.to)|\(pane.rows.count)|\(row.detours)|\(row.failed)|\(row.added)|\(row.removed)|\(row.costWords ?? "")|\(width)|\(tint)"
             setPin(&gistPin, signature: crumb) { self.buildGistCrumb(pane, row: row) }
             setPin(&stagesPin, signature: "") { nil }
         } else {
@@ -330,7 +330,7 @@ extension BrainAccount {
             BrainUI.add(line, mark, says)
             if row.mark == .now { gtk_box_append(ptr(line), BrainUI.label(NeuralReading.nowLabel, "bn-now", "bn-now-live")) }
             if let words = row.failedWords { gtk_box_append(ptr(line), BrainUI.label(words, "bn-gs-fact", "bn-gs-failed")) }
-            if let words = row.fixedWords { gtk_box_append(ptr(line), BrainUI.label(words, "bn-gs-fact", "bn-gs-fixed")) }
+            if let words = row.detourWords { gtk_box_append(ptr(line), BrainUI.label(words, "bn-gs-fact", "bn-gs-fixed")) }
             if let tally = row.tally { gtk_box_append(ptr(line), BrainUI.label(tally, "bn-gs-fact")) }
             if let cost = row.costWords {
                 let money = BrainUI.label(cost, "bn-gs-fact", "bn-gs-cost")
@@ -435,7 +435,7 @@ extension BrainAccount {
             if selected == nil || selected == row.index {
                 for tick in row.ticks {
                     let tall = tick.failed ? 16.0 : 12.0
-                    BrainDraw.fill(cr, tick.failed ? inks.cDanger : inks.warn, 1)
+                    BrainDraw.fill(cr, tick.failed ? inks.cDanger : inks.dim, tick.failed ? 1 : 0.7)
                     BrainDraw.roundedRect(cr, x + length * tick.at - 1, (height - tall) / 2, 2, tall, 1)
                     cairo_fill(cr)
                 }

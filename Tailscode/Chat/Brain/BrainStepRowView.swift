@@ -195,7 +195,12 @@ final class BrainStepRowView: UIControl {
         case .fixed:
             let number = row.related?.number
             let words = number.map { "\u{2192} \($0)" } ?? Localized.text("fixed")
-            return (make(words, Theme.Color.warning), BrainCanvas.symbol(for: .fixed), Theme.Color.warning)
+            return (make(words, Theme.Color.secondaryLabel), BrainCanvas.symbol(for: .fixed), Theme.Color.secondaryLabel)
+        case .movedOn:
+            return (
+                make(Localized.text("moved on"), Theme.Color.secondaryLabel), BrainCanvas.hopSymbol,
+                Theme.Color.secondaryLabel
+            )
         case .failed:
             return (make(NeuralReading.statusWord(.failed), Theme.Color.danger), "xmark", Theme.Color.danger)
         case .tryingAgain:

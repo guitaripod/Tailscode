@@ -163,7 +163,7 @@ final class BrainFilters: @unchecked Sendable {
     private func tooltip(for target: Target) -> String {
         switch target {
         case .zone(let zone): return "\(zone.displayLabel) · \(zone.filterKey)"
-        case .failed: return "\(BrainWords.failedWord) · !"
+        case .failed: return "\(BrainWords.errorsWord) · !"
         }
     }
 
@@ -218,7 +218,7 @@ final class BrainFilters: @unchecked Sendable {
     }
 
     private func tone(_ entry: Entry, inks: BrainInks) -> BrainInks.RGB {
-        entry.zone.map { inks.corrected($0) } ?? inks.cDanger
+        entry.zone.map { inks.corrected($0) } ?? inks.dim
     }
 
     private func paintGlyph(_ cr: OpaquePointer, _ entry: Entry, cx: Double, cy: Double, inks: BrainInks) {
@@ -226,7 +226,7 @@ final class BrainFilters: @unchecked Sendable {
         if let zone = entry.zone {
             BrainDraw.zoneGlyph(cr, zone: zone, cx: cx, cy: cy, color: color, alpha: 1)
         } else {
-            BrainDraw.cross(cr, cx: cx, cy: cy, size: 5.5, color: color, alpha: 1)
+            BrainDraw.hop(cr, cx: cx, cy: cy, size: 12, color: color, alpha: 1)
         }
     }
 
@@ -254,6 +254,6 @@ final class BrainFilters: @unchecked Sendable {
         }
         BrainDraw.line(
             cr, "\(entry.count)", font: fonts.panelCount, lineHeight: fonts.lineHeight, x: textX,
-            top: 0, height: height, color: entry.target == .failed ? inks.cDanger : inks.ink)
+            top: 0, height: height, color: inks.ink)
     }
 }

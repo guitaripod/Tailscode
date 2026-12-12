@@ -547,7 +547,7 @@ final class BrainCard: @unchecked Sendable {
         let mark = BrainUI.verdictGlyph(
             BrainAccount.stepVerdict(for: card.verdict), size: 12, inks: inks,
             color: BrainDraw.toneColor(tone, inks: inks))
-        let words = piece.flatMap { $0.kind == .state ? nil : $0.text } ?? card.verdict.word
+        let words = piece.flatMap { $0.kind == .state ? nil : $0.text } ?? card.verdict.pillWord
         let label = BrainUI.label(words, "bn-clause")
         switch tone {
         case .danger: Gtk.addClass(label, "bn-tone-danger")
@@ -558,8 +558,22 @@ final class BrainCard: @unchecked Sendable {
         BrainUI.add(face, mark, label)
         tailscode_set_accessible_label(face, words)
         gtk_box_append(ptr(row), face)
+        if let detours = card.headline.piece(.detours) {
+            gtk_box_append(ptr(row), detourFace(detours.text, inks: inks))
+        }
         for child in children(of: row) { gtk_widget_set_valign(child, GTK_ALIGN_BASELINE_FILL) }
         return row
+    }
+
+    /// The errors a done turn got past, after its Done: the hop mark and the count in the quiet
+    /// ink, a footnote and never a verdict.
+    private func detourFace(_ words: String, inks: BrainInks) -> UnsafeMutablePointer<GtkWidget> {
+        let face = BrainUI.box(GTK_ORIENTATION_HORIZONTAL, spacing: 5, "bn-detours")
+        let mark = BrainUI.verdictGlyph(.movedOn, size: 12, inks: inks, color: inks.dim)
+        let label = BrainUI.label(words, "bn-clause", "bn-tone-quiet", "bn-detour-words")
+        BrainUI.add(face, mark, label)
+        tailscode_set_accessible_label(face, words)
+        return face
     }
 
     /// Shows the zone chips that fit whole and the digest cut by whole clauses, which is all a

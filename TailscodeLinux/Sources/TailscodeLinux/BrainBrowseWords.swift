@@ -7,7 +7,7 @@ extension BrainWords {
     static var search: String { Localized.text("Search") }
     static var filter: String { Localized.text("FILTER") }
     static var keysOneToSix: String { Localized.text("keys 1–6") }
-    static var failedWord: String { Localized.text("FAILED") }
+    static var errorsWord: String { Localized.text("ERRORS") }
     static var browseVerb: String { Localized.text("browse") }
     static var filterVerb: String { Localized.text("filter") }
     static var copyVerb: String { Localized.text("copy") }
@@ -20,7 +20,7 @@ extension BrainWords {
     static var stepFilters: String { Localized.text("Step filters") }
     static var keyLegend: String { Localized.text("Keys") }
 
-    static func moreFailures(_ count: Int) -> String { Localized.text("%lld more failures", count) }
+    static func moreFailures(_ count: Int) -> String { Localized.text("%lld more errors", count) }
     static func moreFiles(_ count: Int) -> String { Localized.text("%lld more files", count) }
 
     static func noMatch(_ description: String) -> String {
@@ -32,10 +32,10 @@ extension BrainWords {
         return Localized.text("step %1$lld of %2$lld, %3$@, %4$@", number, total, subject, status)
     }
 
-    /// What a filter set says it holds, for the empty list: "DELEGATE + failed + \u{201C}cut\u{201D}".
+    /// What a filter set says it holds, for the empty list: "DELEGATE + errors + \u{201C}cut\u{201D}".
     static func filterDescription(_ filter: NeuralStepList.Filter) -> String {
         var parts = NeuralZone.allCases.filter { filter.zones.contains($0) }.map(\.displayLabel)
-        if filter.failedOnly { parts.append(Localized.text("failed")) }
+        if filter.failedOnly { parts.append(Localized.text("errors")) }
         if !filter.query.isEmpty { parts.append("\u{201C}\(filter.query)\u{201D}") }
         return parts.joined(separator: " + ")
     }

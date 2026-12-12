@@ -424,7 +424,7 @@ final class AccountResultCell: AccountCell {
         var words = [AccountWords.result]
         if !result.changes.isEmpty { words.append(AccountWords.changed) }
         if !result.checks.isEmpty { words.append(AccountWords.checks) }
-        if !result.unfixed.isEmpty { words.append(AccountWords.stillFailing) }
+        if !result.unfixed.isEmpty { words.append(AccountWords.whereItFailed) }
         words.append(contentsOf: result.checks.map { "\($0.label) \($0.verdictWords)" })
         if let words2 = result.changedWords { words.append(words2) }
         if let answer = result.answer ?? result.answerWords {
@@ -549,7 +549,7 @@ final class AccountResultCell: AccountCell {
                 let mid = y + 14
                 var edge = numberChips(check.numbers, right: right, midY: mid)
                 edge -= 8
-                let tone: NSColor = check.verdict == .failed ? paint.danger : (check.verdict == .fixed ? paint.warn : paint.accent)
+                let tone: NSColor = check.verdict == .failed ? paint.danger : (check.verdict == .movedOn ? paint.dim : paint.accent)
                 let verdictWidth = AccountType.width(check.verdictWords, .rowMeta)
                 let verdictX = edge - verdictWidth
                 let commandX = left + 24 + 52
@@ -564,7 +564,7 @@ final class AccountResultCell: AccountCell {
             }
         }
         if !result.unfixed.isEmpty {
-            startGroup(AccountWords.stillFailing, tone: paint.danger)
+            startGroup(AccountWords.whereItFailed, tone: paint.danger)
             for item in result.unfixed.prefix(6) {
                 let mid = y + 14
                 let edge = numberChips([item.number], right: right, midY: mid) - 8

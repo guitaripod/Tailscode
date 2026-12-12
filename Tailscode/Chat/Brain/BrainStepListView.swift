@@ -13,7 +13,7 @@ protocol BrainBrowsing: AnyObject {
 }
 
 /// The header of the step list: a search that is a quiet button until it is opened into a field,
-/// the failed toggle, and the count, which says "29 steps" or "5 of 29" in the accent while a
+/// the errors toggle, and the count, which says "29 steps" or "5 of 29" in the accent while a
 /// filter narrows the list.
 @MainActor
 final class BrainListHeader: UIView, UITextFieldDelegate {

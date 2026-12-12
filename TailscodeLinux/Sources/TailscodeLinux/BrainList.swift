@@ -509,7 +509,7 @@ final class BrainList: @unchecked Sendable {
         let searchWidth = BrainDraw.measure(BrainWords.search, fonts.status)
         let capWidth = max(16, BrainDraw.measure("/", fonts.cap) + 8)
         let x = 28 + searchWidth + 8 + capWidth + 14
-        let word = BrainWords.failedWord.lowercased()
+        let word = BrainWords.errorsWord.lowercased()
         let width = 10 + 12 + 6 + BrainDraw.measure("\(list.failedCount)", fonts.status) + 6
             + BrainDraw.measure(word, fonts.status) + 10
         return NeuralRect(x: x, y: (Self.headerHeight - 24) / 2, width: width, height: 24)
@@ -742,13 +742,13 @@ final class BrainList: @unchecked Sendable {
         let on = list.filter.failedOnly
         let hot = hoverKind == .failed
         BrainDraw.roundedRect(cr, rect.x + 0.5, rect.y + 0.5, rect.width - 1, rect.height - 1, rect.height / 2)
-        BrainDraw.fill(cr, on ? inks.cDanger : inks.card, on ? 0.18 * alpha : alpha)
+        BrainDraw.fill(cr, on ? inks.dim : inks.card, on ? 0.18 * alpha : alpha)
         cairo_fill_preserve(cr)
-        BrainDraw.fill(cr, on ? inks.cDanger : (hot ? inks.accent : inks.rule2), alpha)
+        BrainDraw.fill(cr, on ? inks.ink : (hot ? inks.accent : inks.rule2), alpha)
         cairo_set_line_width(cr, 1)
         cairo_stroke(cr)
         let mid = rect.y + rect.height / 2
-        BrainDraw.cross(cr, cx: rect.x + 10 + 6, cy: mid, size: 4, color: inks.cDanger, alpha: alpha)
+        BrainDraw.hop(cr, cx: rect.x + 10 + 6, cy: mid, size: 12, color: inks.dim, alpha: alpha)
         var x = rect.x + 10 + 12 + 6
         let count = "\(list.failedCount)"
         BrainDraw.line(
@@ -756,7 +756,7 @@ final class BrainList: @unchecked Sendable {
             color: inks.ink, alpha: alpha)
         x += BrainDraw.measure(count, fonts.count) + 6
         BrainDraw.line(
-            cr, BrainWords.failedWord.lowercased(), font: fonts.status, lineHeight: fonts.lineHeight, x: x,
+            cr, BrainWords.errorsWord.lowercased(), font: fonts.status, lineHeight: fonts.lineHeight, x: x,
             top: rect.y, height: rect.height, color: inks.dim, alpha: alpha)
     }
 

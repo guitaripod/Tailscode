@@ -129,7 +129,7 @@ struct NeuralReadoutStepTests {
         #expect(build.header.zone == .shell)
         #expect(build.header.label == NeuralZone.shell.label)
         #expect(build.header.chip.kind == .fixed)
-        #expect(build.header.chip.tone == .attention)
+        #expect(build.header.chip.tone == .quiet)
         #expect(build.header.chip.word == "FIXED ON RETRY")
         #expect(build.header.chip.plainWord == "Fixed on retry")
         #expect(build.header.chip.fixedBy == model.steps[10].id)
@@ -513,8 +513,8 @@ struct NeuralReadoutDigestTests {
         let digest = try readDigest(model)
         #expect(digest.ticks.count == 14)
         #expect(digest.ticks.map(\.index) == Array(0..<14))
-        #expect(digest.ticks.filter(\.isFailure).map(\.index) == [5])
-        #expect(digest.ticks[5].isRecovered)
+        #expect(digest.ticks.filter(\.isFailure).isEmpty)
+        #expect(digest.ticks.filter(\.isDetour).map(\.index) == [5])
         #expect(digest.answerBegins == 14)
         #expect(digest.ticks.last?.answerFollows == true)
         #expect(digest.ticks.dropLast().allSatisfy { !$0.answerFollows })
@@ -639,7 +639,7 @@ struct NeuralReadoutOtherModeTests {
             return
         }
         #expect(list.rows.map(\.number) == [6, 11, 12, 14])
-        #expect(list.rows[0].tone == .attention)
+        #expect(list.rows[0].tone == .quiet)
         #expect(list.rows[1].tone == .quiet)
         #expect(list.rows[0].status == .failed)
         #expect(list.rows[0].argument.hasPrefix("swift build"))

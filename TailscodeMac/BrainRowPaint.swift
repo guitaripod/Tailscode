@@ -82,12 +82,14 @@ struct BrainListColors {
 
     func zone(_ zone: NeuralZone) -> NSColor { zones[zone.rawValue] }
 
+    /// The quiet ink for an error the turn got past, amber for one it is on or a wait, red only
+    /// for the step a failed turn failed on.
     func verdict(_ verdict: NeuralVerdict.Step) -> NSColor {
         switch verdict {
         case .done, .running: return accent
-        case .fixed, .tryingAgain, .waiting, .stalled: return warn
+        case .tryingAgain, .waiting, .stalled: return warn
         case .failed: return danger
-        case .stopped: return dim
+        case .fixed, .movedOn, .stopped: return dim
         }
     }
 }
@@ -345,7 +347,7 @@ final class BrainRowPainter {
         case .failed:
             colors.dangerWash.setFill()
             NSBezierPath.fill(CGRect(x: 0, y: y, width: width, height: height))
-        case .fixed, .tryingAgain:
+        case .tryingAgain:
             colors.warnWash.setFill()
             NSBezierPath.fill(CGRect(x: 0, y: y, width: width, height: height))
         default:

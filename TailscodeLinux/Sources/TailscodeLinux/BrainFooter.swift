@@ -182,7 +182,7 @@ final class BrainFooter: @unchecked Sendable {
             gtk_label_set_text(op(clock), shown)
         }
         let failures = steps.enumerated().compactMap { index, step -> Double? in
-            step.status == .failed && !steps.isEmpty ? (Double(index) + 0.5) / Double(steps.count) : nil
+            step.failedTurn && !steps.isEmpty ? (Double(index) + 0.5) / Double(steps.count) : nil
         }
         if failures != markFractions {
             markFractions = failures

@@ -24,7 +24,7 @@ extension BrainOpenView {
         }
         accessibilityCustomRotors = [
             rotor(Localized.text("Said")) { $0.isSaid },
-            rotor(Localized.text("Errors")) { $0.verdict == .fixed || $0.verdict == .failed || $0.verdict == .tryingAgain },
+            rotor(Localized.text("Errors")) { $0.verdict.isError },
             rotor(Localized.text("Steps")) { _ in true },
         ]
     }

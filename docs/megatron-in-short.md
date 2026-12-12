@@ -111,7 +111,7 @@ What was in the way, in the order it was met:
 | The header | "FAILED" in the pill and "Failed" beside it | The pill, and beside it what failed: "7 steps failed" |
 | The list in a pane 700 points tall | Four rows of a 378-step turn, under a 230-point head and a row of key hints | The hint goes first and the head gives up to 30 percent of its height, for six rows (`rowsComfort`, `headShortestShare`) |
 
-Left for a decision, because it changes what a turn is called: a turn that ended with an answer but left a non-zero exit somewhere reads FAILED in red (`NeuralVerdict.turnVerdict` counts any unfixed failure), where `docs/neural-trace-readout.md` says "the turn ended on an unfixed failure". On real long turns that is nearly every turn. The recommendation is Done with "7 steps failed" beside it in the attention ink, and red only where the last step failed or the server reported an error.
+Decided on 2026-12-12, further than recommended here: a turn that answered is Done with "7 errors on the way" in the quiet ink, never the attention ink, and red only where the turn ended on an error with no answer after it or the server reported a failure (`docs/neural-trace-readout.md`, section 11).
 
 Not changed: the step detail still repeats the step's title and, under WHY, the note that stands right above it in the story.
 

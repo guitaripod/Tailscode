@@ -10,7 +10,7 @@ import TailscodeCore
 /// ran.
 extension MainWindow {
     /// `TAILSCODE_DRIVE="2000:brain=demo;3000:brain=hover=4;4000:brain=pin=4"`. The argument after
-    /// `brain=` is one of: `demo[=build|turn|both|running|failed|waiting|stopped|large|largerun]`
+    /// `brain=` is one of: `demo[=build|turn|errands|both|running|failed|waiting|stopped|large|largerun]`
     /// (`large` is a turn of 174 steps, `largerun` the same one still running), `live[=seconds]`,
     /// `open|close|toggle[=turn]`, `state=<activity>`, `theme=<id>[,light|dark]`,
     /// `style=brain|lines`, `replay`, `stop`, `scrub=<0..1>`, `hover=<step>`, `pin=<step>`,
@@ -518,6 +518,8 @@ extension ChatPane {
             messages = NeuralDemo.turn(prefix: "b-", origin: now.timeIntervalSince1970 - 300, answer: false)
             Self.makeStreaming(&messages)
             state.status = .running
+        case "errands":
+            messages = NeuralDemo.errands(prefix: "e-", origin: origin)
         case "failed":
             messages = NeuralDemo.buildFix(prefix: "a-", origin: origin, answer: false)
             if var last = messages.popLast() {

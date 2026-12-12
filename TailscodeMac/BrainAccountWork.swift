@@ -114,12 +114,14 @@ final class AccountWorkLine: NSView {
         let rightEdge = bounds.width - 12 - chipWidth - 14
         var room = rightEdge - x
         var summaries: [(words: String, verdict: NeuralVerdict.Step)] = []
-        if work.fixedCount > 0 {
+        if work.movedOnCount > 0 {
+            summaries.append((NeuralReading.errorCount(work.fixedCount + work.movedOnCount), .movedOn))
+        } else if work.fixedCount > 0 {
             let words = work.fixedCount == 1
                 ? (work.fixedWords.first ?? AccountWords.fixedErrors(1)) : AccountWords.fixedErrors(work.fixedCount)
             summaries.append((words, .fixed))
         }
-        if work.unfixedCount > 0 { summaries.append((AccountWords.failedCount(work.unfixedCount), .failed)) }
+        if work.failedCount > 0 { summaries.append((AccountWords.failedCount(work.failedCount), .failed)) }
         summaries = summaries.filter { item in
             let whole = 14 + 6 + AccountType.width(item.words, .control) + 14
             guard whole <= room * 0.5 else { return false }
@@ -163,7 +165,7 @@ final class AccountWorkLine: NSView {
             AccountGlyphs.verdict(item.verdict, cx: x + 7, cy: mid, size: 14, color: color)
             x += 14 + 6
             x += AccountType.draw(
-                item.words, .control, item.verdict == .failed ? paint.danger : paint.warn, x: x, midY: mid,
+                item.words, .control, item.verdict == .failed ? paint.danger : paint.dim, x: x, midY: mid,
                 maxWidth: max(rightEdge - x, 20))
         }
     }

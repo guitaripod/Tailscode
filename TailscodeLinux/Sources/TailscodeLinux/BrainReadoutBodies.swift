@@ -169,12 +169,16 @@ extension BrainReadout {
         gtk_box_append(
             ptr(page.header),
             BrainUI.label(BrainWords.steps(list.rows.count).uppercased(), "bn-chip", "bn-chip-live"))
-        let failed = list.rows.filter { $0.status == .failed }.count
+        let failed = list.rows.filter { $0.verdict == .failed }.count
+        let detours = list.rows.filter { $0.verdict.isDetour }.count
         if failed > 0 {
             gtk_box_append(
                 ptr(page.header),
                 BrainUI.label(
                     Localized.text("%lld FAILED", failed), "bn-chip", "bn-chip-danger"))
+        } else if detours > 0 {
+            gtk_box_append(
+                ptr(page.header), BrainUI.label(NeuralReading.errorCount(detours).uppercased(), "bn-chip", "bn-chip-quiet"))
         }
         let hint = BrainUI.label(BrainWords.surfaceHint, "bn-counter", ellipsize: true)
         gtk_widget_set_hexpand(hint, 1)
@@ -196,7 +200,7 @@ extension BrainReadout {
     func zoneRow(_ row: R.ZoneRow, selected: Bool) -> UnsafeMutablePointer<GtkWidget> {
         let line = BrainUI.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8, "bn-zrow")
         if selected { Gtk.addClass(line, "bn-zrow-sel") }
-        if row.status == .failed { Gtk.addClass(line, "bn-zrow-bad") }
+        if row.verdict == .failed { Gtk.addClass(line, "bn-zrow-bad") }
         let number = BrainUI.label(String(row.number), "bn-zrow-no")
         gtk_widget_set_size_request(number, 28, -1)
         gtk_label_set_xalign(op(number), 1)

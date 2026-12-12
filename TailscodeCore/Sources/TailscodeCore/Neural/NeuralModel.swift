@@ -13,6 +13,25 @@ public enum NeuralStatus: Sendable, Hashable {
     case stalled
 }
 
+/// What became of a step's error once the turn's ending is known. Megatron reports the outcome,
+/// not the mechanism: an error the agent got past is part of the way and wears no alarm, and only
+/// the error a turn failed on is a failure.
+public enum NeuralErrorFate: Sendable, Hashable {
+    /// A later step of the same file or command passed.
+    case fixed
+    /// The turn went on past it: more calls came after it, or the agent answered.
+    case movedOn
+    /// The newest error of a turn still running, which the agent has not got past yet.
+    case open
+    /// The person or the machine stopped the turn while it stood.
+    case cutOff
+    /// The turn failed on it: it was the last thing the turn did, and no answer came after it.
+    case endedTurn
+
+    /// An error the turn got past, fixed or left behind: counted as part of the way.
+    public var isDetour: Bool { self == .fixed || self == .movedOn }
+}
+
 /// How a turn ended, or that it has not.
 public enum NeuralOutcome: Sendable, Hashable {
     case running
@@ -95,6 +114,9 @@ public struct NeuralStep: Identifiable, Sendable, Hashable {
     public var mark: Character?
     /// A failure a later step retried to success.
     public var recovered: Bool
+    /// What became of the step's error, set by its turn (`NeuralVerdict.settle`); nil for a step
+    /// without one.
+    public var fate: NeuralErrorFate?
     /// The call also draws a card of its own (a subagent, a board), which the client keeps.
     public var isCard: Bool
     /// A note the chat already showed and keeps showing where it was read: the turn's opening
@@ -105,6 +127,14 @@ public struct NeuralStep: Identifiable, Sendable, Hashable {
     /// The tool call the step was read from; nil for a thought or a note. The readout reads the
     /// full output and an edit's strings from it.
     public var call: NeuralStepCall?
+
+    /// An error the turn got past, fixed or left behind.
+    public var isDetour: Bool { status == .failed && (fate?.isDetour ?? recovered) }
+
+    /// The error a failed turn ended on: the only step Megatron calls failed. A step no turn has
+    /// settled reads as failed unless a retry passed.
+    public var failedTurn: Bool { status == .failed && (fate.map { $0 == .endedTurn } ?? !recovered) }
+
     /// What the message this step arrived in cost, in dollars as the server priced it, carried by
     /// the message's first step so a run of steps sums to what its messages cost. Nil for the
     /// other steps of the message and where the server priced nothing.
@@ -144,9 +174,14 @@ public struct NeuralStep: Identifiable, Sendable, Hashable {
 public struct NeuralTurn: Identifiable, Sendable, Hashable {
     /// The id of the turn's first assistant message.
     public let id: String
-    public var steps: [NeuralStep]
+    /// The steps, each error's fate settled from the outcome whenever either changes.
+    public var steps: [NeuralStep] {
+        didSet { NeuralVerdict.settle(&steps, outcome: outcome, answered: !answerPartIDs.isEmpty) }
+    }
     /// The trailing text parts after the last tool or reasoning part: the answer, never a step.
-    public var answerPartIDs: [String]
+    public var answerPartIDs: [String] {
+        didSet { NeuralVerdict.settle(&steps, outcome: outcome, answered: !answerPartIDs.isEmpty) }
+    }
     /// The parts the brain consumes. A client skips their own rows.
     public var memberPartIDs: Set<String>
     /// The messages the turn covers: its own, and any note the server wrote while it ran. A client
@@ -154,7 +189,9 @@ public struct NeuralTurn: Identifiable, Sendable, Hashable {
     /// handed back, a note between two of its steps — goes with the brain instead of standing
     /// beside it.
     public var memberMessageIDs: Set<String>
-    public var outcome: NeuralOutcome
+    public var outcome: NeuralOutcome {
+        didSet { NeuralVerdict.settle(&steps, outcome: outcome, answered: !answerPartIDs.isEmpty) }
+    }
     public var startedAt: Date?
     public var endedAt: Date?
     public var modelID: String?
@@ -181,6 +218,16 @@ public struct NeuralTurn: Identifiable, Sendable, Hashable {
         self.modelID = modelID
         self.effort = effort
         self.costUSD = costUSD
+        NeuralVerdict.settle(&self.steps, outcome: outcome, answered: !answerPartIDs.isEmpty)
+    }
+
+    /// How the turn ended in the reader's terms: one that ended on an error without a word after
+    /// it failed, and every other ending is its own.
+    public var reportedOutcome: NeuralOutcome {
+        switch outcome {
+        case .answerless, .settled: return steps.contains(where: \.failedTurn) ? .failed : outcome
+        case .running, .failed, .stopped, .interrupted: return outcome
+        }
     }
 }
 

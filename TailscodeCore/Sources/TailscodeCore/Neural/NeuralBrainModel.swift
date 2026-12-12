@@ -603,6 +603,7 @@ public struct NeuralBrainModel: Sendable {
         hasher.combine(step.detail.utf8.count)
         hasher.combine(step.outputLines.count)
         hasher.combine(step.recovered)
+        hasher.combine(step.fate)
         hasher.combine(step.isCard)
         return hasher.finalize()
     }
@@ -677,13 +678,14 @@ public struct NeuralBrainModel: Sendable {
             }
         }?.zone
         failureZone =
-            steps.last { $0.status == .failed && !$0.recovered }?.zone ?? steps.last?.zone
+            steps.last { $0.failedTurn }?.zone ?? steps.last?.zone
     }
 
     private mutating func refreshState() {
-        let failing = turn.outcome == .failed || context.activity == .failed
+        let ended = turn.reportedOutcome
+        let failing = ended == .failed || context.activity == .failed
         state = NeuralState.make(
-            activity: context.activity, outcome: turn.outcome,
+            activity: context.activity, outcome: ended,
             waitingZone: waitingZone ?? (failing ? failureZone : nil))
     }
 
