@@ -27,6 +27,22 @@ enum GistFixtures {
             NeuralTurns.partition(messages: messages(rounds: rounds, answer: !running, secret: secret), running: running)[0])
     }
 
+    /// A turn the agent never spoke in, the way opencode runs one: calls with thoughts between
+    /// them and no note anywhere, the answer still being written.
+    static func quietMessages(calls: Int = 30, thoughts: Bool = false) -> [ChatMessage] {
+        var parts: [MessagePart.Kind] = []
+        for call in 0..<calls {
+            if thoughts { parts.append(.reasoning("Considering call \(call) before making it.")) }
+            parts.append(NF.bash("step \(call)", out: ["ok"]))
+        }
+        return [NF.user(0, "widen the cards"), NF.message(1, parts, streaming: true)]
+    }
+
+    static func quietModel(calls: Int = 30, thoughts: Bool = false) -> NeuralBrainModel {
+        BrainFixtures.model(
+            NeuralTurns.partition(messages: quietMessages(calls: calls, thoughts: thoughts), running: true)[0])
+    }
+
     static func ask(_ model: NeuralBrainModel, told: NeuralGist? = nil, answer: String? = nil) -> NeuralGistAsk? {
         NeuralGistAsk.make(
             account: model.account(answer: answer), stepCount: model.steps.count,
@@ -117,6 +133,39 @@ struct NeuralGistTests {
         #expect(NeuralGistPolicy.stageBounds(stepCount: 20) == 2...3)
         #expect(NeuralGistPolicy.stageBounds(stepCount: 150) == 3...5)
         #expect(NeuralGistPolicy.stageBounds(stepCount: 900) == 5...7)
+    }
+
+    @Test func aTurnTheAgentNeverSpokeInIsToldInPartsItNames() throws {
+        let model = G.quietModel(calls: 120, thoughts: true)
+        let ask = try #require(G.ask(model))
+        let parts = try #require(ask.parts)
+        let bounds = NeuralGistPolicy.stageBounds(stepCount: model.steps.count)
+        #expect(bounds.contains(parts.count))
+        #expect(parts.first?.from == 1 && parts.last?.to == model.steps.count)
+        #expect(zip(parts, parts.dropFirst()).allSatisfy { $0.to + 1 == $1.from })
+        #expect(ask.system.contains("exactly \(parts.count) names"))
+        let names = parts.indices.map { "\"did part \($0 + 1)\"" }.joined(separator: ", ")
+        let gist = try #require(
+            ask.read(#"{"title": "Widening the cards", "now": "Widening the second card", "stages": [\#(names)]}"#, writer: "w", place: ""))
+        #expect(gist.stages.count == parts.count && gist.stages.count > 1)
+    }
+
+    @Test func aNoteLessTurnWithNoThoughtsIsCutIntoEvenRunsRatherThanKeptWhole() throws {
+        let model = G.quietModel(calls: 30)
+        let ask = try #require(
+            NeuralGistAsk.makeParted(
+                account: model.account(), stepCount: model.steps.count, running: true,
+                prompt: "widen the cards", answer: nil, language: "English"))
+        let parts = try #require(ask.parts)
+        #expect(parts.count > 1)
+        #expect(parts.first?.from == 1 && parts.last?.to == model.steps.count)
+        #expect(zip(parts, parts.dropFirst()).allSatisfy { $0.to + 1 == $1.from })
+    }
+
+    @Test func aTurnTheAgentSpokeInIsStillToldInItsOwnStages() throws {
+        let ask = try #require(G.ask(G.model()))
+        #expect(ask.parts == nil)
+        #expect(ask.system.contains(#""stages": [{"says""#))
     }
 
     @Test func aTurnIsToldAgainOnlyWhenItGrewAndTheWaitPassed() {

@@ -21,6 +21,7 @@ A model on the person's own machine reads the 46 notes in two seconds and writes
 4. **It is the person's model on the person's network or it is not asked.** The same vetting plain words uses (`PlainModel.endpoint`), and never a model its server would have to load: whether it is in memory is read from the server first.
 5. **It gets the account, not the transcript.** The notes and each run of work as its one line, secrets taken out; never reasoning, tool output or pictures. 373 steps are 19 KB.
 6. **Words wear a mark.** `✦` and the theme's special ink mean a model the person runs wrote this, with who and where beside it.
+7. **A turn nobody spoke in is told in parts.** opencode answers once at the end and writes no note between its calls, so there are no stages of the agent's own to find and a stage ending the model wrote would fold into the next; asked to find stages, it told a turn of two hundred steps in one. Such a turn is asked for fixed parts instead, cut at the runs its account has or evenly where it has none, and the model only names them, which is how the device's own model has always been asked. A turn the agent did speak in is still told in its own stages.
 
 ## 3. The design
 

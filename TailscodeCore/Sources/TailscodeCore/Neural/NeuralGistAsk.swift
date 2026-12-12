@@ -51,11 +51,25 @@ public struct NeuralGistAsk: Sendable, Equatable {
 
     /// The ask for a turn's account as it stands. Nil for a turn too short to be worth telling
     /// or one with nothing in it a model could read.
+    ///
+    /// A turn the agent never spoke in has no stages of its own to find: opencode answers once at
+    /// the end and writes no note between its calls, so every stage ending the model might write
+    /// snaps to an item that does not exist, the stages fold into one, and a turn of two hundred
+    /// steps is told in a single line. Such a turn is asked for its parts instead, exactly as the
+    /// device's own model is, and the same fixed parts it names stand on the rail.
     public static func make(
         account: NeuralAccount, stepCount: Int, running: Bool, prompt: String?, answer: String?,
         told: NeuralGist?, language: String? = NeuralGistAsk.appLanguage, budget: Int = NeuralGistAsk.logBudget
     ) -> NeuralGistAsk? {
         guard NeuralGistPolicy.worthTelling(stepCount: stepCount) else { return nil }
+        if NeuralGistOutline.make(
+            account: account, stepCount: stepCount, running: running, prompt: nil, answer: nil,
+            at: .distantPast) == nil
+        {
+            return makeParted(
+                account: account, stepCount: stepCount, running: running, prompt: prompt,
+                answer: answer, language: language, budget: budget)
+        }
         var ends: [Int] = []
         for item in account.items {
             if let end = lastNumber(of: item), end <= stepCount, end > (ends.last ?? 0) { ends.append(end) }
@@ -150,7 +164,9 @@ public struct NeuralGistAsk: Sendable, Equatable {
 
     /// Where a turn's parts begin and end: the outline's stages, the heaviest cut in two at the run
     /// of work nearest its middle while it holds more than twice an even share, or even runs where
-    /// the agent spoke too little to have stages.
+    /// the agent spoke too little to have stages. A run with no item ending inside it — an opencode
+    /// turn whose model said nothing in the log — is cut at its middle, since a part is a name for
+    /// a stretch of steps and not a boundary the account itself has to have.
     static func parts(account: NeuralAccount, stepCount: Int, running: Bool, ends: [Int]) -> [NeuralGist.Stage] {
         let bounds = NeuralGistPolicy.stageBounds(stepCount: stepCount)
         var parts =
@@ -163,9 +179,10 @@ public struct NeuralGistAsk: Sendable, Equatable {
             let part = parts[heaviest]
             let wanted = parts.count < bounds.lowerBound || Double(part.stepCount) > 2 * share
             let middle = (part.from + part.to) / 2
-            guard wanted,
-                let cut = ends.filter({ $0 >= part.from && $0 < part.to }).min(by: { abs($0 - middle) < abs($1 - middle) })
-            else { break }
+            let nearest = ends.filter { $0 >= part.from && $0 < part.to }.min {
+                abs($0 - middle) < abs($1 - middle)
+            }
+            guard wanted, let cut = nearest ?? (part.from < part.to ? middle : nil) else { break }
             parts.replaceSubrange(
                 heaviest...heaviest,
                 with: [
