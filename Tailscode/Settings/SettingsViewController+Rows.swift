@@ -267,6 +267,7 @@ extension SettingsViewController {
         var content = quiet(.cell())
         if !(cell is SettingsSwitchCell) { cell.accessories = [] }
         cell.accessibilityLabel = nil
+        (cell as? SurfaceListCell)?.washesSelection = splitSettings != nil && Self.opensScreen(item)
         let secondary = Theme.Color.secondaryLabel
         switch item {
         case .midgar:
@@ -286,7 +287,7 @@ extension SettingsViewController {
             default:
                 break
             }
-            cell.accessories = [.disclosureIndicator()]
+            cell.accessories = [disclosure(item)]
         case .connectionAlert:
             let tailnetDown = ServerHealthMonitor.verdict() == .tailnetDown
             content = quiet(.subtitleCell())
@@ -315,7 +316,7 @@ extension SettingsViewController {
             content.secondaryTextProperties.numberOfLines = 2
             content.image = tile(SettingsTile(rollup.icon.symbol, Self.hue(for: rollup.tone)))
             cell.accessibilityLabel = rollup.accessibilityLine()
-            cell.accessories = [.disclosureIndicator()]
+            cell.accessories = [disclosure(item)]
         case .softwareUpdate:
             let rollup = facts.updates
             content = quiet(.valueCell())
@@ -326,7 +327,7 @@ extension SettingsViewController {
             }
             var accessories: [UICellAccessory] = []
             if !rollup.standing.isEmpty { accessories.append(countBadge(rollup.standing.count)) }
-            accessories.append(.disclosureIndicator())
+            accessories.append(disclosure(item))
             cell.accessories = accessories
             cell.accessibilityLabel = rollup.accessibilityLine()
         case .profile(let profile) where facts.resting.contains(profile.id):
@@ -431,7 +432,7 @@ extension SettingsViewController {
         case .usage:
             content.text = String(localized: "Usage")
             content.image = tile(SettingsTile("gauge.with.dots.needle.67percent", .orange))
-            cell.accessories = [.disclosureIndicator()]
+            cell.accessories = [disclosure(item)]
         case .deepseekKey:
             content = quiet(.valueCell())
             content.text = String(localized: "DeepSeek API key")
@@ -470,13 +471,13 @@ extension SettingsViewController {
             content.text = CleanSetting.title
             content.secondaryText = CleanSetting.current.name(of: CleanSetting.current.level)
             content.image = tile(SettingsTile("text.line.last.and.arrowtriangle.forward", .cyan))
-            cell.accessories = [.disclosureIndicator()]
+            cell.accessories = [disclosure(item)]
         case .yourModel:
             content = quiet(.valueCell())
             content.text = YourModelWords.title
             content.secondaryText = YourModelStore.current().map { $0.label ?? $0.model } ?? YourModelWords.setUp
             content.image = tile(SettingsTile("sparkles", .purple))
-            cell.accessories = [.disclosureIndicator()]
+            cell.accessories = [disclosure(item)]
         case .haptics:
             content = quiet(.valueCell())
             content.text = String(localized: "Haptics")
@@ -484,7 +485,7 @@ extension SettingsViewController {
                 AppPreferences.hapticsEnabled
                 ? HapticStrength.label(AppPreferences.hapticIntensity) : String(localized: "Off")
             content.image = tile(SettingsTile("hand.tap.fill", .pink))
-            cell.accessories = [.disclosureIndicator()]
+            cell.accessories = [disclosure(item)]
         case .appearance:
             content = quiet(.valueCell())
             content.text = String(localized: "Theme")
@@ -605,7 +606,17 @@ extension SettingsViewController {
         if content.image != nil {
             content.imageProperties.maximumSize = SettingsTile.size(for: collectionView.traitCollection)
         }
+        if (cell as? SurfaceListCell)?.washesSelection == true {
+            content.textProperties.color = Theme.Color.label
+        }
         cell.contentConfiguration = content
+    }
+
+    /// The chevron of a row that opens a screen: quiet where the row stays lit beside the list, so
+    /// it is not white on the wash.
+    private func disclosure(_ item: Item) -> UICellAccessory {
+        guard splitSettings != nil, Self.opensScreen(item) else { return .disclosureIndicator() }
+        return .disclosureIndicator(options: .init(tintColor: Theme.Color.tertiaryLabel))
     }
 
     /// A row style whose second line is set in the theme's quiet register; a row with something to

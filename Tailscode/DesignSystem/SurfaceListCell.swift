@@ -22,9 +22,19 @@ class SurfaceListCell: UICollectionViewListCell {
         }
     }
 
+    /// A row that opens a screen beside the list stays lit while that screen shows, and the
+    /// system's fill for a selected row is a solid tint its grey value text cannot be read on, so
+    /// it is the soft wash a theme gives every selected row.
+    var washesSelection = false {
+        didSet {
+            guard washesSelection != oldValue else { return }
+            setNeedsUpdateConfiguration()
+        }
+    }
+
     override func updateConfiguration(using state: UICellConfigurationState) {
         var background = defaultBackgroundConfiguration().updated(for: state)
-        guard surface == .ground || traitCollection.palette != nil else {
+        guard surface == .ground || traitCollection.palette != nil || washesSelection else {
             backgroundConfiguration = background
             return
         }

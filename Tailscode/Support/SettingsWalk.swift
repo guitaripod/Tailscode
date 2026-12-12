@@ -151,8 +151,8 @@
             for _ in 0..<200 {
                 var top = window.rootViewController
                 while let presented = top?.presentedViewController { top = presented }
-                if let settings = (top as? UINavigationController)?.topViewController
-                    as? SettingsViewController, settings.isViewLoaded, settings.view.window != nil
+                if let settings = SettingsViewController.onScreen(in: top), settings.isViewLoaded,
+                    settings.view.window != nil
                 {
                     return settings
                 }

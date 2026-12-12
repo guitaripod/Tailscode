@@ -162,7 +162,7 @@ import MidgarCore
         }
 
         private var settings: SettingsViewController? {
-            presentedNav?.viewControllers.first as? SettingsViewController
+            SettingsViewController.root(in: window.rootViewController?.presentedViewController)
         }
 
         private var modelPicker: ModelPickerViewController? {

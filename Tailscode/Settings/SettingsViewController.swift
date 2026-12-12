@@ -28,6 +28,7 @@ final class SettingsViewController: UIViewController {
     var deskAnswer: DeskLookout.Answer?
     var deskAsked = false
     var deskTimer: Timer?
+    var sidebarSelection: Item?
 
     /// A page of Settings, the first one unless told otherwise, optionally pointing at the row a
     /// search led to.
@@ -94,22 +95,24 @@ final class SettingsViewController: UIViewController {
     }
 
     #if DEBUG
+        private var openedForDebug = false
+
         /// Opens a server's detail screen on launch so it can be screenshotted
         /// without driving touches. The value is a name prefix; empty takes the
         /// first saved server.
         private func pushServerDetailForDebugIfNeeded() {
-            guard page == .root, navigationController?.viewControllers.count == 1 else { return }
+            guard page == .root, navigationController?.viewControllers.count == 1, !openedForDebug
+            else { return }
+            openedForDebug = true
             let environment = ProcessInfo.processInfo.environment
             if let wanted = environment["TAILSCODE_OPEN_SERVER"],
                 wanted.hasPrefix(UpdateFixtures.profilePrefix),
                 let url = URL(string: "http://100.64.0.99:4098")
             {
-                navigationController?.pushViewController(
-                    ServerDetailViewController(
+                show(ServerDetailViewController(
                         profile: ConnectionProfile(
                             id: wanted, name: String(wanted.dropFirst(UpdateFixtures.profilePrefix.count)),
-                            backend: .claudeCode, baseURL: url, username: "claude")),
-                    animated: false)
+                            backend: .claudeCode, baseURL: url, username: "claude")), animated: false)
                 return
             }
             if let wanted = environment["TAILSCODE_OPEN_SERVER"],
@@ -117,29 +120,26 @@ final class SettingsViewController: UIViewController {
                     wanted.isEmpty || $0.name.hasPrefix(wanted)
                 })
             {
-                navigationController?.pushViewController(
-                    ServerDetailViewController(profile: profile), animated: false)
+                show(ServerDetailViewController(profile: profile), animated: false)
                 return
             }
             switch environment["TAILSCODE_OPEN_SCREEN"] {
             case "licenses":
-                navigationController?.pushViewController(LicensesViewController(), animated: false)
+                show(LicensesViewController(), animated: false)
             case "token":
-                navigationController?.pushViewController(
-                    TailnetTokenViewController(), animated: false)
+                show(TailnetTokenViewController(), animated: false)
             case "logs":
-                navigationController?.pushViewController(LogViewerViewController(), animated: false)
+                show(LogViewerViewController(), animated: false)
             case "haptics":
-                navigationController?.pushViewController(HapticsViewController(), animated: false)
+                show(HapticsViewController(), animated: false)
             case "clean":
-                navigationController?.pushViewController(CleanSettingsViewController(), animated: false)
+                show(CleanSettingsViewController(), animated: false)
             case "yourModel":
-                navigationController?.pushViewController(YourModelViewController(), animated: false)
+                show(YourModelViewController(), animated: false)
             case "yourModelSetup":
                 YourModelSetupViewController.present()
             case "updates":
-                navigationController?.pushViewController(
-                    UpdateCenterViewController(), animated: false)
+                show(UpdateCenterViewController(), animated: false)
             case let screen?:
                 if let page = Page(rawValue: screen) { open(page, animated: false) }
             default:

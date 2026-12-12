@@ -149,6 +149,7 @@ extension SettingsViewController {
         let carried = snapshot.itemIdentifiers.filter { existing.contains($0) }
         if !carried.isEmpty { snapshot.reconfigureItems(carried) }
         dataSource.apply(snapshot, animatingDifferences: false)
+        restoreSidebarSelection()
         refreshFooters()
         updateEmptyState(itemCount: snapshot.numberOfItems)
     }
@@ -188,8 +189,9 @@ extension SettingsViewController {
     }
 
     func open(_ page: Page, highlighting item: Item? = nil, animated: Bool) {
-        let next = SettingsViewController(page: page, highlight: item)
-        navigationController?.pushViewController(next, animated: animated)
+        show(
+            SettingsViewController(page: page, highlight: item), selecting: .page(page),
+            animated: animated)
     }
 
     /// Puts the row a search led to in the middle of its page and lights it for a moment, the way

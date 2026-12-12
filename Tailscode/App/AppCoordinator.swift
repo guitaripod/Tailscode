@@ -235,7 +235,9 @@ final class AppCoordinator: NSObject {
                 self?.openSettings(page: deeper.page)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
                     let presenter = self?.home?.navigationController ?? self?.home
-                    guard let nav = presenter?.presentedViewController as? UINavigationController
+                    guard
+                        let nav = SettingsViewController.root(in: presenter?.presentedViewController)?
+                            .deepestNavigation
                     else { return }
                     nav.pushViewController(deeper.screen, animated: false)
                 }
@@ -843,13 +845,11 @@ final class AppCoordinator: NSObject {
     func openSettings(page: SettingsViewController.Page?) {
         guard let home else { return }
         let presenter = home.navigationController ?? home
-        if let nav = presenter.presentedViewController as? UINavigationController,
-            let settings = nav.viewControllers.first as? SettingsViewController
-        {
+        if let settings = SettingsViewController.root(in: presenter.presentedViewController) {
             if let page {
                 settings.reveal(page: page)
             } else {
-                nav.popToRootViewController(animated: true)
+                settings.revealList()
             }
             return
         }
@@ -938,11 +938,22 @@ final class AppCoordinator: NSObject {
     ) {
         let settings = SettingsViewController()
         settings.onFinish = { [weak self] in self?.reconcileRoot() }
+        let cover: (Bool) -> Void = { [weak home = mainHome] covered in home?.setUnderSettings(covered) }
+        if let window = presenter.view.window,
+            SettingsSplitViewController.fits(
+                windowWidth: window.bounds.width, sizeClass: window.traitCollection.horizontalSizeClass)
+        {
+            let split = SettingsSplitViewController(sidebar: settings, firstPage: page ?? .root)
+            split.onCover = cover
+            split.presentationController?.delegate = self
+            presenter.present(split, animated: true)
+            return
+        }
         let nav = SettingsNavigationController(rootViewController: settings)
         if let page, page != .root {
             nav.pushViewController(SettingsViewController(page: page), animated: false)
         }
-        nav.onCover = { [weak home = mainHome] covered in home?.setUnderSettings(covered) }
+        nav.onCover = cover
         nav.presentationController?.delegate = self
         presenter.present(nav, animated: true)
     }

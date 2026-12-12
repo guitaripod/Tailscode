@@ -45,8 +45,10 @@ extension SettingsViewController: UICollectionViewDelegate {
     }
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        collectionView.deselectItem(at: indexPath, animated: true)
         guard let item = dataSource.itemIdentifier(for: indexPath) else { return }
+        if splitSettings == nil || !Self.opensScreen(item) {
+            collectionView.deselectItem(at: indexPath, animated: true)
+        }
         if case .results(let page)? = section(at: indexPath), page != .root {
             Theme.Haptics.tap()
             open(page, highlighting: item, animated: true)
@@ -109,9 +111,13 @@ extension SettingsViewController: UICollectionViewDelegate {
             presentSamplePicker()
         case .software, .softwareUpdate:
             Theme.Haptics.tap()
-            UpdateCenterViewController.present(from: self)
+            if splitSettings != nil {
+                show(UpdateCenterViewController(), selecting: item)
+            } else {
+                UpdateCenterViewController.present(from: self)
+            }
         case .usage:
-            navigationController?.pushViewController(UsageViewController(), animated: true)
+            show(UsageViewController(), selecting: item)
         case .deepseekKey:
             Theme.Haptics.tap()
             let editor = DeepSeekKeyViewController()
@@ -168,13 +174,13 @@ extension SettingsViewController: UICollectionViewDelegate {
                 StreamRendererViewController(), animated: true)
         case .haptics:
             Theme.Haptics.tap()
-            navigationController?.pushViewController(HapticsViewController(), animated: true)
+            show(HapticsViewController(), selecting: item)
         case .clean:
             Theme.Haptics.tap()
-            navigationController?.pushViewController(CleanSettingsViewController(), animated: true)
+            show(CleanSettingsViewController(), selecting: item)
         case .yourModel:
             Theme.Haptics.tap()
-            navigationController?.pushViewController(YourModelViewController(), animated: true)
+            show(YourModelViewController(), selecting: item)
         case .appearance:
             Theme.Haptics.tap()
             let picker = ThemePickerViewController()
