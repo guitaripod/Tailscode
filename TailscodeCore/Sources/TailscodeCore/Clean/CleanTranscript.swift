@@ -232,20 +232,22 @@ public struct CleanAsking: Sendable, Hashable {
     /// Under the newest reply of a settled turn: the questions are still open, so they are buttons.
     /// Older ones stand as lines.
     public let active: Bool
+    /// What the person picked so far, by question, as it stood when the row was made: part of the
+    /// row's identity, so a pick is a changed row every client redraws rather than one it keeps.
+    public let picks: [Int: String]
 
     public init(key: String, chat: String?, decisions: [CleanDecision], active: Bool) {
         self.key = key
         self.chat = chat
         self.decisions = decisions
         self.active = active
+        self.picks = CleanPicks.picks(key)
     }
 
-    /// What the person picked so far, by question.
-    public var picks: [Int: String] { CleanPicks.picks(key) }
-
-    /// The reply the picks make, nil before any.
+    /// The reply the picks make, nil before any: read from the picks held now, so a Send wired to
+    /// a row drawn before the last pick still sends every answer.
     public var answer: String? {
-        let picks = picks
+        let picks = CleanPicks.picks(key)
         guard !picks.isEmpty else { return nil }
         return CleanDecisions.answer(picks, to: decisions)
     }

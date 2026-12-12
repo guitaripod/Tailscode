@@ -120,6 +120,22 @@ private let reply = """
         #expect(CleanDecisions.answer([0: "No"], to: lone) == "No")
     }
 
+    @Test("a pick changes the questions row, so a client that keeps equal rows still redraws it")
+    func aPickIsPartOfTheRow() {
+        let key = "pick-row-test:part"
+        let decisions = [
+            CleanDecisions.decision("Should I restart it or wait?", topic: nil)!,
+            CleanDecisions.decision("Want me to push it?", topic: nil)!,
+        ]
+        let before = CleanAsking(key: key, chat: nil, decisions: decisions, active: true)
+        CleanPicks.pick("wait", question: 0, in: key)
+        defer { CleanPicks.clear(key) }
+        let after = CleanAsking(key: key, chat: nil, decisions: decisions, active: true)
+        #expect(before != after)
+        #expect(after.picks == [0: "wait"])
+        #expect(before.answer == "wait")
+    }
+
     @Test func picksBecomeOneLinePerQuestion() {
         let (decisions, _) = CleanDecisions.read(CleanText.blocks(reply))
         let answer = CleanDecisions.answer([0: "three columns (seasons, episodes, side pane)", 2: "Yes"], to: decisions)
