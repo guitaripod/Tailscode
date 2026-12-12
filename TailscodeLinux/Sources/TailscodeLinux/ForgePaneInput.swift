@@ -229,14 +229,14 @@ extension ForgePane {
                     self.runner.start(from: .file(path))
                     return
                 }
-                guard let data = offer.image else {
+                guard let image = offer.images.first else {
                     self.reason = Localized.text("The clipboard holds no picture")
                     self.render()
                     return
                 }
                 let url = FileManager.default.temporaryDirectory
-                    .appendingPathComponent("tailscode-start-\(UUID().uuidString).png")
-                guard (try? data.write(to: url)) != nil else { return }
+                    .appendingPathComponent("tailscode-start-\(UUID().uuidString).\(image.fileExtension)")
+                guard (try? image.data.write(to: url)) != nil else { return }
                 self.runner.start(from: .file(url.path))
             }
         }

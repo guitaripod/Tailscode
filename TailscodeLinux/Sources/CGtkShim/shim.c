@@ -1003,40 +1003,121 @@ void tailscode_select_folder(
 }
 
 typedef struct {
-    void (*handler)(const void *bytes, gsize len, void *data);
+    void (*handler)(const void *bytes, gsize len, const char *mime, void *data);
     void *data;
+    GdkClipboard *clipboard;
+    char *mime;
 } TailscodeClipboardRead;
 
-static void tailscode_clipboard_read_done(GObject *source, GAsyncResult *result, gpointer raw) {
+static const char *const tailscode_clipboard_picture_mimes[] = {
+    "image/png", "image/jpeg", "image/webp", "image/gif", NULL};
+
+static void tailscode_clipboard_read_finish(TailscodeClipboardRead *box, GBytes *bytes) {
+    gsize len = 0;
+    const void *raw = bytes ? g_bytes_get_data(bytes, &len) : NULL;
+    box->handler(len > 0 ? raw : NULL, len, box->mime ? box->mime : "image/png", box->data);
+    if (bytes) g_bytes_unref(bytes);
+    g_object_unref(box->clipboard);
+    g_free(box->mime);
+    g_free(box);
+}
+
+static void tailscode_clipboard_png_encode(
+    GTask *task, gpointer source, gpointer texture, GCancellable *cancellable) {
+    g_task_return_pointer(
+        task, gdk_texture_save_to_png_bytes(GDK_TEXTURE(texture)), (GDestroyNotify)g_bytes_unref);
+}
+
+static void tailscode_clipboard_png_done(GObject *source, GAsyncResult *result, gpointer raw) {
+    tailscode_clipboard_read_finish(raw, g_task_propagate_pointer(G_TASK(result), NULL));
+}
+
+static void tailscode_clipboard_texture_done(GObject *source, GAsyncResult *result, gpointer raw) {
     TailscodeClipboardRead *box = raw;
     GdkTexture *texture =
         gdk_clipboard_read_texture_finish(GDK_CLIPBOARD(source), result, NULL);
     if (!texture) {
-        box->handler(NULL, 0, box->data);
-        g_free(box);
+        tailscode_clipboard_read_finish(box, NULL);
         return;
     }
-    GBytes *png = gdk_texture_save_to_png_bytes(texture);
+    g_free(box->mime);
+    box->mime = g_strdup("image/png");
+    GTask *task = g_task_new(NULL, NULL, tailscode_clipboard_png_done, box);
+    g_task_set_task_data(task, texture, g_object_unref);
+    g_task_run_in_thread(task, tailscode_clipboard_png_encode);
+    g_object_unref(task);
+}
+
+static void tailscode_clipboard_read_texture(TailscodeClipboardRead *box) {
+    gdk_clipboard_read_texture_async(box->clipboard, NULL, tailscode_clipboard_texture_done, box);
+}
+
+static gboolean tailscode_clipboard_bytes_are(GBytes *bytes, const char *mime) {
     gsize len = 0;
-    const void *bytes = g_bytes_get_data(png, &len);
-    box->handler(bytes, len, box->data);
-    g_bytes_unref(png);
-    g_object_unref(texture);
-    g_free(box);
+    const guchar *b = g_bytes_get_data(bytes, &len);
+    if (!b) return FALSE;
+    if (g_strcmp0(mime, "image/png") == 0)
+        return len >= 8 && memcmp(b, "\x89PNG\r\n\x1a\n", 8) == 0;
+    if (g_strcmp0(mime, "image/jpeg") == 0)
+        return len >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF;
+    if (g_strcmp0(mime, "image/gif") == 0) return len >= 4 && memcmp(b, "GIF8", 4) == 0;
+    if (g_strcmp0(mime, "image/webp") == 0)
+        return len >= 12 && memcmp(b, "RIFF", 4) == 0 && memcmp(b + 8, "WEBP", 4) == 0;
+    return FALSE;
+}
+
+static void tailscode_clipboard_spliced(GObject *source, GAsyncResult *result, gpointer raw) {
+    TailscodeClipboardRead *box = raw;
+    GOutputStream *sink = G_OUTPUT_STREAM(source);
+    GBytes *bytes = NULL;
+    if (g_output_stream_splice_finish(sink, result, NULL) > 0) {
+        bytes = g_memory_output_stream_steal_as_bytes(G_MEMORY_OUTPUT_STREAM(sink));
+    }
+    g_object_unref(sink);
+    if (bytes && !tailscode_clipboard_bytes_are(bytes, box->mime)) {
+        g_bytes_unref(bytes);
+        bytes = NULL;
+    }
+    if (!bytes) {
+        tailscode_clipboard_read_texture(box);
+        return;
+    }
+    tailscode_clipboard_read_finish(box, bytes);
+}
+
+static void tailscode_clipboard_raw_done(GObject *source, GAsyncResult *result, gpointer raw) {
+    TailscodeClipboardRead *box = raw;
+    const char *mime = NULL;
+    GInputStream *stream =
+        gdk_clipboard_read_finish(GDK_CLIPBOARD(source), result, &mime, NULL);
+    if (!stream) {
+        tailscode_clipboard_read_texture(box);
+        return;
+    }
+    box->mime = g_strdup(mime);
+    GOutputStream *sink = g_memory_output_stream_new_resizable();
+    g_output_stream_splice_async(
+        sink, stream,
+        G_OUTPUT_STREAM_SPLICE_CLOSE_SOURCE | G_OUTPUT_STREAM_SPLICE_CLOSE_TARGET,
+        G_PRIORITY_DEFAULT, NULL, tailscode_clipboard_spliced, box);
+    g_object_unref(stream);
 }
 
 void tailscode_clipboard_read_image(
-    void (*handler)(const void *bytes, gsize len, void *data), void *data) {
+    void (*handler)(const void *bytes, gsize len, const char *mime, void *data), void *data) {
     GdkDisplay *display = gdk_display_get_default();
     GdkClipboard *clipboard = display ? gdk_display_get_clipboard(display) : NULL;
     if (!clipboard) {
-        handler(NULL, 0, data);
+        handler(NULL, 0, "image/png", data);
         return;
     }
     TailscodeClipboardRead *box = g_new0(TailscodeClipboardRead, 1);
     box->handler = handler;
     box->data = data;
-    gdk_clipboard_read_texture_async(clipboard, NULL, tailscode_clipboard_read_done, box);
+    box->clipboard = g_object_ref(clipboard);
+    gdk_clipboard_read_async(
+        clipboard, (const char **)tailscode_clipboard_picture_mimes, G_PRIORITY_DEFAULT, NULL,
+        tailscode_clipboard_raw_done, box);
 }
 
 static GdkClipboard *tailscode_clipboard(void) {
@@ -1060,7 +1141,9 @@ gboolean tailscode_clipboard_has_image(void) {
     if (!formats) return FALSE;
     return gdk_content_formats_contain_gtype(formats, GDK_TYPE_TEXTURE) ||
            gdk_content_formats_contain_mime_type(formats, "image/png") ||
-           gdk_content_formats_contain_mime_type(formats, "image/jpeg");
+           gdk_content_formats_contain_mime_type(formats, "image/jpeg") ||
+           gdk_content_formats_contain_mime_type(formats, "image/webp") ||
+           gdk_content_formats_contain_mime_type(formats, "image/gif");
 }
 
 typedef struct {

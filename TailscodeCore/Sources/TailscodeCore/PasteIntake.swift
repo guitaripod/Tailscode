@@ -12,6 +12,18 @@ public struct ClipboardImage: Sendable, Equatable {
         self.mime = mime
         self.name = name
     }
+
+    /// The extension a file of these bytes is written under.
+    public var fileExtension: String {
+        switch mime {
+        case "image/jpeg": return "jpg"
+        case "image/gif": return "gif"
+        case "image/webp": return "webp"
+        case "image/heic": return "heic"
+        case "image/heif": return "heif"
+        default: return "png"
+        }
+    }
 }
 
 /// What the clipboard is holding, as the platform found it. Every desktop and the phone report the
@@ -187,22 +199,11 @@ public enum PasteIntake {
     /// A picture keeps the name it was copied under, given the extension its bytes call for, and
     /// one that came without a name is numbered so two pastes never collide.
     private static func pictureName(_ image: ClipboardImage, ordinal: Int) -> String {
-        let ext = Self.extension(forImage: image.mime)
+        let ext = image.fileExtension
         guard let given = image.name?.trimmingCharacters(in: .whitespacesAndNewlines),
             !given.isEmpty
         else { return "pasted-\(ordinal).\(ext)" }
         let stem = given.lastIndex(of: ".").map { String(given[..<$0]) } ?? given
         return "\(stem.isEmpty ? "pasted-\(ordinal)" : stem).\(ext)"
-    }
-
-    private static func `extension`(forImage mime: String) -> String {
-        switch mime {
-        case "image/jpeg": return "jpg"
-        case "image/gif": return "gif"
-        case "image/webp": return "webp"
-        case "image/heic": return "heic"
-        case "image/heif": return "heif"
-        default: return "png"
-        }
     }
 }

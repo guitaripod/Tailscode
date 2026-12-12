@@ -206,11 +206,13 @@ void tailscode_select_folder(
     GtkWindow *parent, const char *initial,
     void (*handler)(const char *path, void *data), void *data);
 
-/// Reads the clipboard as an image and calls back with PNG bytes, or with NULL when the clipboard
-/// holds no picture. Same GAsyncResult shape, same rule: the callback runs on the main context and
-/// the bytes are only valid inside it.
+/// Reads the clipboard's picture and calls back with its bytes and their MIME type, or with NULL
+/// when the clipboard holds no picture. A PNG, JPEG, WebP or GIF arrives as the bytes the source
+/// offered, streamed without decoding; anything else is decoded and encoded as PNG off the main
+/// thread. Same GAsyncResult shape, same rule: the callback runs on the main context and the bytes
+/// and the type are only valid inside it.
 void tailscode_clipboard_read_image(
-    void (*handler)(const void *bytes, gsize len, void *data), void *data);
+    void (*handler)(const void *bytes, gsize len, const char *mime, void *data), void *data);
 
 /// Puts PNG bytes on the clipboard as an image. No-op when the display has no clipboard.
 void tailscode_clipboard_set_image_png(const void *bytes, gsize len);

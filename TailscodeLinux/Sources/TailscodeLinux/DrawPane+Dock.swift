@@ -269,13 +269,13 @@ extension DrawPane {
                     self.attachFiles(offer.paths)
                     return
                 }
-                guard let data = offer.image else {
+                guard let image = offer.images.first else {
                     self.onNotice?(Localized.text("The clipboard holds no picture"))
                     return
                 }
                 let url = FileManager.default.temporaryDirectory
-                    .appendingPathComponent("tailscode-reference-\(UUID().uuidString).png")
-                guard (try? data.write(to: url)) != nil else { return }
+                    .appendingPathComponent("tailscode-reference-\(UUID().uuidString).\(image.fileExtension)")
+                guard (try? image.data.write(to: url)) != nil else { return }
                 self.attachFiles([url.path])
             }
         }

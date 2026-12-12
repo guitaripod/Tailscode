@@ -268,6 +268,8 @@ extension MainWindow {
             }
             FileHandle.standardOutput.write(
                 Data("\(MediaDeck.shared.inlineSummary)\n".utf8))
+        case "pastepicture":
+            PasteProbe.run()
         case "clipclose":
             ClipSheet.current?.dismiss()
             FileHandle.standardOutput.write(

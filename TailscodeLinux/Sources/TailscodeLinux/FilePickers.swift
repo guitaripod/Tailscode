@@ -75,18 +75,23 @@ extension Gtk {
         }
     }
 
-    /// The clipboard as PNG bytes, or nil when it holds no picture.
-    static func readClipboardImage(_ handler: @escaping (Data?) -> Void) {
+    /// The clipboard's picture in the format it was copied in, or nil when it holds no picture.
+    static func readClipboardImage(_ handler: @escaping (ClipboardImage?) -> Void) {
         let box = Unmanaged.passRetained(ImageBox(handler)).toOpaque()
-        let callback: @convention(c) (UnsafeRawPointer?, gsize, UnsafeMutableRawPointer?) -> Void =
-            { bytes, length, raw in
+        let callback:
+            @convention(c) (
+                UnsafeRawPointer?, gsize, UnsafePointer<CChar>?, UnsafeMutableRawPointer?
+            ) -> Void = { bytes, length, mime, raw in
                 guard let raw else { return }
                 let box = Unmanaged<ImageBox>.fromOpaque(raw).takeRetainedValue()
                 guard let bytes, length > 0 else {
                     box.handler(nil)
                     return
                 }
-                box.handler(Data(bytes: bytes, count: Int(length)))
+                box.handler(
+                    ClipboardImage(
+                        data: Data(bytes: bytes, count: Int(length)),
+                        mime: mime.map { String(cString: $0) } ?? "image/png"))
             }
         tailscode_clipboard_read_image(callback, box)
     }
@@ -118,8 +123,8 @@ extension Gtk {
             return
         }
         if tailscode_clipboard_has_image() != 0 {
-            readClipboardImage { data in
-                handler(ClipboardOffer(image: data))
+            readClipboardImage { image in
+                handler(ClipboardOffer(images: image.map { [$0] } ?? []))
             }
             return
         }
@@ -151,7 +156,7 @@ extension Gtk {
     }
 
     final class ImageBox {
-        let handler: (Data?) -> Void
-        init(_ handler: @escaping (Data?) -> Void) { self.handler = handler }
+        let handler: (ClipboardImage?) -> Void
+        init(_ handler: @escaping (ClipboardImage?) -> Void) { self.handler = handler }
     }
 }

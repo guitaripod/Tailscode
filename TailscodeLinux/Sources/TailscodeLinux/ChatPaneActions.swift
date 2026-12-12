@@ -356,24 +356,20 @@ extension ChatPane {
     }
 
     func pasteImageAttachment() {
-        Gtk.readClipboardImage { [weak self] data in
+        let able = abilities
+        Gtk.readClipboardImage { [weak self] image in
             guard let self else { return }
-            guard let data else {
-                self.setNotice(
-                            Localized.text("The clipboard holds no picture."))
+            guard let image else {
+                self.setNotice(Localized.text("The clipboard holds no picture."))
                 return
             }
-            guard data.count <= AttachmentIntake.byteCap else {
-                self.setNotice(
-                            Localized.text(
-                        "That picture is %@ — the cap is 8 MB",
-                        AttachmentIntake.sizeText(data.count)))
-                return
-            }
-            self.pastedImageCount += 1
-            self.attachments.append(
-                PendingAttachment(
-                    name: "pasted-\(self.pastedImageCount).png", mime: "image/png", data: data))
+            let plan = PasteIntake.plan(
+                for: ClipboardOffer(images: [image]), abilities: able,
+                alreadyNamed: self.pastedImageCount)
+            self.pastedImageCount = plan.named
+            if let notice = plan.notices.first { self.setNotice(notice) }
+            guard !plan.attachments.isEmpty else { return }
+            self.attachments.append(contentsOf: plan.attachments)
             self.renderAttachments()
         }
     }
