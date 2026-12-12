@@ -362,7 +362,7 @@ final class TranscriptRowBuilder: @unchecked Sendable {
         let writing = messages.last?.id
         var prompt: ChatMessage?
         var sawUser = false
-        for message in messages {
+        for message in messages where !clean.hides(message) {
             var rows = Self.messageRows(
                 message, after: prompt, writing: writing, turnOpen: turnOpen, look: look,
                 carried: message.role == .user && !sawUser, clean: clean, modelName: modelName)
@@ -381,6 +381,9 @@ final class TranscriptRowBuilder: @unchecked Sendable {
             }
             if let seam = seams[message.id] {
                 all.append(TranscriptRow(key: "seam:\(message.id)", kind: .modelSeam(seam)))
+            }
+            if let bar = clean.updatesBar(above: message) {
+                all.append(TranscriptRow(key: "updates:\(message.id)", kind: .cleanBar(bar)))
             }
             all += rows
         }

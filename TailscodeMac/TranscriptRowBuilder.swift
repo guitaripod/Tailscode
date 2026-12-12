@@ -212,6 +212,10 @@ final class TranscriptRowBuilder {
         } else {
             shaped = nil
         }
+        if clean.hides(message) { rows = [] }
+        if !rows.isEmpty, let bar = clean.updatesBar(above: message) {
+            rows.insert(TranscriptRow(key: "\(message.id):updates", kind: .cleanBar(bar)), at: 0)
+        }
         if !rows.isEmpty, let change = seams[message.id] {
             rows.insert(Self.seamRow(change, before: message), at: 0)
         }

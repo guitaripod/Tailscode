@@ -85,6 +85,10 @@ public enum CleanLevel: Int, Sendable, CaseIterable, Codable, Comparable, Hashab
     /// Megatron already say what it is doing.
     public var hidesNarration: Bool { self >= .briefing }
 
+    /// Whether a run of short status lines, one message each as background work reports in, reads
+    /// as its newest line with the rest folded behind a bar (`CleanUpdates`).
+    public var foldsUpdates: Bool { self >= .briefing }
+
     public func shorter(_ steps: Int = 1) -> CleanLevel {
         CleanLevel(rawValue: min(Self.grunt.rawValue, max(0, rawValue + steps))) ?? self
     }

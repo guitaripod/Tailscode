@@ -35,6 +35,9 @@ enum ChatRowBuilder {
         let messages = MediaMentions.expanded(messages, turnOpen: turnOpen)
         let eligible = clean.isOn ? CleanTranscript.eligible(messages) : []
         let openQuestions = clean.isOn && !turnOpen ? CleanTranscript.newestAnswer(messages) : nil
+        let updates =
+            clean.isOn
+            ? CleanUpdates.read(messages, chat: clean.chat, surface: clean.surface, turnOpen: turnOpen) : .none
         var rows: [ChatRow] = []
         var lastDate: Date?
         var seenMessageIDs = Set<String>()
@@ -66,6 +69,7 @@ enum ChatRowBuilder {
                 if brain == nil, !brains.isEmpty { brain = brains.turn(startingAt: message.id) }
             case .system: break
             }
+            if updates.hidden.contains(message.id) { continue }
             if message.role == .user, let heading = headings[message.id] {
                 rows.append(ChatRow(
                     id: "chapter:\(message.id)", messageID: message.id, role: .system,
@@ -89,6 +93,10 @@ enum ChatRowBuilder {
                     content: .modelSeam(seam)))
             }
             let contentStart = rows.count
+            if let bar = updates.bars[message.id] {
+                rows.append(
+                    ChatRow(id: "\(message.id):updates", messageID: message.id, role: message.role, content: .cleanBar(bar)))
+            }
             /// A time is put above what a message draws where it stays, and a message the brain took
             /// whole draws nothing, as does one whose pictures were only looked at or gather up
             /// under the turn's card: a stamp left standing there is a date over an empty gap, and

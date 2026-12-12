@@ -1,0 +1,106 @@
+import CodingAgentKit
+import Foundation
+
+/// The short lines an agent writes as its background work reports in: one message each, nothing of
+/// the person's between them, each one superseding the last. Read whole they are a wall, so at a
+/// stop that folds them a run reads as its newest line under a bar that says how many came before
+/// and opens them. A line may follow a glance or two at the work's output (`glances` tool calls at
+/// most). A reply of substance never folds: one that did more work than that, carries a picture,
+/// code or a table, asks the person something, or runs past `longest` words stands as it is and
+/// ends the run, as does the message still being written. The harness's notes that the work ended,
+/// which set off each line, fold with the lines they set off; one after the newest line stays, since
+/// it opens whatever comes next.
+public struct CleanUpdates: Sendable, Equatable {
+    /// The messages folded under a newer status line.
+    public let hidden: Set<String>
+    /// The bar above each run's newest status line, by that line's message.
+    public let bars: [String: CleanBar]
+
+    public static let none = CleanUpdates(hidden: [], bars: [:])
+
+    /// The most words a status line runs to; past it a message is read as a reply of its own.
+    public static let longest = 60
+    /// The most tool calls a status line follows: reading the output it reports on.
+    public static let glances = 3
+
+    public static func read(
+        _ messages: [ChatMessage], chat: String?, surface: CleanSurface, turnOpen: Bool
+    ) -> CleanUpdates {
+        let recipe = CleanSetting.current
+        let level = recipe.level(chat: CleanChatLevels.level(for: chat), surface: surface)
+        return read(messages, level: level, name: recipe.name(of: level), turnOpen: turnOpen)
+    }
+
+    /// The bars name no chat: opening a fold shows lines that were each already short, so it is
+    /// not counted toward offering the chat a fuller stop.
+    static func read(
+        _ messages: [ChatMessage], level: CleanLevel, name: String, turnOpen: Bool
+    ) -> CleanUpdates {
+        guard level.foldsUpdates else { return .none }
+        let writing = turnOpen ? messages.last?.id : nil
+        var hidden: Set<String> = []
+        var bars: [String: CleanBar] = [:]
+        var run: [String] = []
+        var notices: [String] = []
+        var waiting: [String] = []
+        var afterAssistant = false
+        func close() {
+            defer {
+                run.removeAll()
+                notices.removeAll()
+                waiting.removeAll()
+            }
+            guard run.count > 1, let newest = run.last else { return }
+            let key = "updates:\(run[0])"
+            let unfolded = CleanUnfold.isOpen(key)
+            if !unfolded { hidden.formUnion(run.dropLast() + notices) }
+            bars[newest] = CleanBar(
+                key: key, chat: nil, level: level, name: name, wordsBefore: 0, wordsAfter: 0, writer: nil,
+                place: nil, unfolded: unfolded, writing: false, suggestion: nil, folded: run.count - 1)
+        }
+        for message in messages {
+            if message.role == .system {
+                if message.reportsWorkBack, message.parts.allSatisfy(Self.isNote) { waiting.append(message.id) }
+                continue
+            }
+            if afterAssistant, message.role == .assistant, message.id != writing, isStatusLine(message) {
+                run.append(message.id)
+                notices += waiting
+                waiting.removeAll()
+            } else {
+                close()
+            }
+            afterAssistant = message.role == .assistant
+        }
+        close()
+        return CleanUpdates(hidden: hidden, bars: bars)
+    }
+
+    private static func isNote(_ part: MessagePart) -> Bool {
+        if case .note = part.kind { return true }
+        return false
+    }
+
+    /// A finished message of a few words after a glance at most, with nothing kept verbatim and no
+    /// question to the person in it.
+    static func isStatusLine(_ message: ChatMessage) -> Bool {
+        guard !message.isStreaming else { return false }
+        var words: [String] = []
+        var tools = 0
+        for part in message.parts {
+            switch part.kind {
+            case .text(let text): words.append(text)
+            case .reasoning: continue
+            case .tool: tools += 1
+            default: return false
+            }
+        }
+        guard tools <= glances else { return false }
+        let text = words.joined(separator: "\n\n")
+        let blocks = CleanText.blocks(text)
+        guard !blocks.isEmpty, !blocks.contains(where: \.isVerbatim), CleanText.words(text) <= longest else {
+            return false
+        }
+        return CleanDecisions.read(blocks).decisions.isEmpty
+    }
+}

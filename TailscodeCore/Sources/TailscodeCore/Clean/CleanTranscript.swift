@@ -18,9 +18,17 @@ public struct CleanBar: Sendable, Equatable, Hashable {
     public let writing: Bool
     /// The stop the chat could move to, because the person keeps opening replies whole.
     public let suggestion: CleanLevel?
+    /// How many status lines this bar folds above the newest one (`CleanUpdates`); 0 for the bar
+    /// under a tidied reply.
+    public let folded: Int
 
-    /// "✦ Telegram · 619 → 48 words"; the mark only when a model wrote.
+    /// "✦ Telegram · 619 → 48 words"; the mark only when a model wrote. "21 earlier updates" over
+    /// a run of status lines.
     public var line: String {
+        if folded > 0 {
+            return folded == 1
+                ? Localized.text("1 earlier update") : Localized.text("%lld earlier updates", folded)
+        }
         let counts = Localized.text("%ld → %ld words", wordsBefore, wordsAfter)
         let mark = writer == nil ? "" : "\u{2726} "
         return "\(mark)\(name) · \(counts)"
@@ -28,6 +36,7 @@ public struct CleanBar: Sendable, Equatable, Hashable {
 
     /// Who tidied, for an accessibility label and a tooltip.
     public var credit: String {
+        if folded > 0 { return Localized.text("Earlier status updates, folded away") }
         guard let writer else { return Localized.text("Tidied by the rules on this device") }
         if let place, !place.isEmpty { return Localized.text("Tidied by %@ %@", writer, place) }
         return Localized.text("Tidied by %@", writer)
@@ -91,7 +100,7 @@ public enum CleanTranscript {
         let bar = CleanBar(
             key: key, chat: chat, level: level, name: recipe.name(of: level), wordsBefore: result.wordsBefore,
             wordsAfter: result.wordsAfter, writer: result.writer, place: result.place, unfolded: unfolded,
-            writing: writing, suggestion: CleanUnfold.suggestion(for: chat, at: level))
+            writing: writing, suggestion: CleanUnfold.suggestion(for: chat, at: level), folded: 0)
         return CleanShown(text: unfolded ? text : result.text, bar: bar, decisions: result.decisions)
     }
 
@@ -113,7 +122,7 @@ public enum CleanTranscript {
         let bar = CleanBar(
             key: "preview", chat: nil, level: level, name: recipe.name(of: level), wordsBefore: result.wordsBefore,
             wordsAfter: result.wordsAfter, writer: result.writer, place: result.place, unfolded: false,
-            writing: writing, suggestion: nil)
+            writing: writing, suggestion: nil, folded: 0)
         return CleanShown(text: result.text, bar: bar, decisions: result.decisions)
     }
 
@@ -320,16 +329,26 @@ public struct CleanReading: Sendable {
     public let eligible: Set<String>
     public let open: String?
     public let isOn: Bool
+    /// The status lines folded under newer ones, and the bar above each run's newest.
+    public let updates: CleanUpdates
 
-    public static let off = CleanReading(chat: nil, surface: .regular, eligible: [], open: nil, isOn: false)
+    public static let off = CleanReading(
+        chat: nil, surface: .regular, eligible: [], open: nil, isOn: false, updates: .none)
 
     public static func of(
         _ messages: [ChatMessage], chat: String, surface: CleanSurface, turnOpen: Bool
     ) -> CleanReading {
         CleanReading(
             chat: chat, surface: surface, eligible: CleanTranscript.eligible(messages),
-            open: turnOpen ? nil : CleanTranscript.newestAnswer(messages), isOn: true)
+            open: turnOpen ? nil : CleanTranscript.newestAnswer(messages), isOn: true,
+            updates: CleanUpdates.read(messages, chat: chat, surface: surface, turnOpen: turnOpen))
     }
+
+    /// Whether a message is a status line folded under a newer one, and draws nothing.
+    public func hides(_ message: ChatMessage) -> Bool { updates.hidden.contains(message.id) }
+
+    /// The bar that stands above the newest status line of a run, naming the ones before it.
+    public func updatesBar(above message: ChatMessage) -> CleanBar? { updates.bars[message.id] }
 
     /// The words as Clean shows them, or nil when Clean is off and they are drawn as written.
     /// `isAnswer` is whether `key` is one of `CleanTranscript.answerKeys(of:)` of its message.
