@@ -147,11 +147,15 @@ enum RowKit {
             guard let pressed = pressedLink else { return super.mouseUp(with: event) }
             pressedLink = nil
             guard link(at: convert(event.locationInWindow, from: nil)) == pressed else { return }
+            if CleanMark.press(pressed) {
+                MacHaptics.shared.play(.step)
+                return
+            }
             NSWorkspace.shared.open(pressed)
         }
 
         override func menu(for event: NSEvent) -> NSMenu? {
-            guard let target = link(at: convert(event.locationInWindow, from: nil)) else {
+            guard let target = link(at: convert(event.locationInWindow, from: nil)), !CleanMark.owns(target) else {
                 return super.menu(for: event)
             }
             let menu = NSMenu()

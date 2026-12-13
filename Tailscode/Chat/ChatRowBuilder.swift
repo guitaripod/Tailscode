@@ -280,7 +280,7 @@ enum ChatRowBuilder {
                                     for: id, text: text, role: message.role, sealed: sealed,
                                     split: split) ?? split())
                         }
-                        if let bar = cleaned?.bar {
+                        if let bar = cleaned?.bar, !Self.markLastWords(&rows, with: bar, of: id) {
                             rows.append(
                                 ChatRow(
                                     id: "\(id):clean", messageID: message.id, role: message.role,
@@ -528,6 +528,17 @@ enum ChatRowBuilder {
     /// replacement the whole text at once — the reveal snaps to the end and starts again on an
     /// empty code block. The index is the one name a paragraph keeps while everything after it
     /// grows. Both desktops have always built it unconditionally; this client was the outlier.
+    /// Hangs a tidied reply's Clean mark on its last words when they are prose, so the mark costs
+    /// no line of its own. A reply ending on code or a table, and a bar offering a fuller stop,
+    /// keep the line, since a glyph cannot carry the offer.
+    private static func markLastWords(_ rows: inout [ChatRow], with bar: CleanBar, of id: String) -> Bool {
+        guard CleanMark.fits(bar), let last = rows.indices.last, rows[last].id.hasPrefix("\(id):seg"),
+            case .text = rows[last].content
+        else { return false }
+        rows[last].clean = bar
+        return true
+    }
+
     private static func segmentRows(
         _ text: String, id: String, messageID: String, role: MessageRole, sealed: Bool
     ) -> [ChatRow] {

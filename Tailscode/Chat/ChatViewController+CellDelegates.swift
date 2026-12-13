@@ -165,6 +165,10 @@ extension ChatViewController: TextBubbleCellDelegate {
             togglePromptFold(row)
             return
         }
+        if CleanMark.press(url) {
+            Theme.Haptics.selection()
+            return
+        }
         if let path = TextBubbleCell.path(fromActionURL: url) {
             presentPathActions(path, from: cell)
             return

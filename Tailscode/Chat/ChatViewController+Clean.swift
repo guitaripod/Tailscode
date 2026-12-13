@@ -74,6 +74,18 @@ extension ChatViewController {
         CleanUnfold.toggle(bar.key, chat: bar.chat, level: bar.level)
     }
 
+    /// The mark's press as an action VoiceOver and Full Keyboard Access can reach, since a glyph
+    /// inside the words is not an element of its own.
+    func offerCleanToggle(_ bar: CleanBar?, on cell: TextBubbleCell) {
+        guard let bar else { return }
+        cell.accessibilityCustomActions = [
+            UIAccessibilityCustomAction(name: CleanMark.spoken(bar)) { [weak self] _ in
+                self?.toggleClean(bar)
+                return true
+            }
+        ]
+    }
+
     func answerCleanSuggestion(_ bar: CleanBar, accepted: Bool) {
         guard let chat = bar.chat else { return }
         if accepted {

@@ -7,7 +7,8 @@ extension TextBubbleCell {
     /// its words and the address a press on it is told by (`PromptFold`).
     func configure(
         text: String, role: MessageRole, reasoning: Bool, timestamp: Bool = false,
-        cascade: CascadeTail? = nil, foldLine: (words: String, address: URL)? = nil
+        cascade: CascadeTail? = nil, foldLine: (words: String, address: URL)? = nil,
+        clean: CleanBar? = nil
     ) {
         let isUser = role == .user
         contentChanged()
@@ -104,7 +105,8 @@ extension TextBubbleCell {
                 restyle(color: Theme.Color.label)
                 restyle(font: Theme.Ramp.font(.answer))
             }
-            let rendered = Self.rendered(text, color: Theme.Color.label)
+            let rendered = clean.map { Self.marked(Self.rendered(text, color: Theme.Color.label), with: $0) }
+                ?? Self.rendered(text, color: Theme.Color.label)
             let drawn = cascade.map { paintAurora(rendered, cascade: $0, reasoning: false) } ?? false
             if !drawn {
                 adopt(cascade.map { $0.paint(rendered, settled: Theme.Color.label) } ?? rendered)
@@ -135,6 +137,33 @@ extension TextBubbleCell {
     /// holds; the words the view holds from another row go first, so those sets cost nothing.
     private func emptyBeforeRestyling(for text: String) {
         if textView.textStorage.length > 0, textView.text != text { textView.text = nil }
+    }
+
+    /// The answer with its Clean mark after the last word: one glyph in the answer's own line, so a
+    /// tidied reply is no taller than its words (`CleanMark`): the model's colour when a model wrote it,
+    /// dimmed while it is still writing.
+    private static func marked(_ words: NSAttributedString, with bar: CleanBar) -> NSAttributedString {
+        let font = Theme.Ramp.font(.answer)
+        let ink = (bar.writer == nil ? Theme.Color.tertiaryLabel : Theme.Color.special)
+            .withAlphaComponent(bar.writing ? 0.45 : 1)
+        guard let image = UIImage(
+            systemName: CleanMark.symbol(bar),
+            withConfiguration: UIImage.SymbolConfiguration(font: Theme.Ramp.font(.rowMeta)))?
+            .withTintColor(ink, renderingMode: .alwaysOriginal)
+        else { return words }
+        let attachment = CleanMarkAttachment(image: image, address: CleanMark.address(bar))
+        attachment.accessibilityLabel = CleanMark.spoken(bar)
+        let lift = (font.capHeight - image.size.height) / 2
+        attachment.bounds = CGRect(origin: CGPoint(x: 0, y: lift), size: image.size)
+        let result = NSMutableAttributedString(attributedString: words)
+        var tail = result.length > 0 ? result.attributes(at: result.length - 1, effectiveRange: nil) : [:]
+        tail[.link] = nil
+        tail[.attachment] = nil
+        result.append(NSAttributedString(string: "\u{00A0}", attributes: tail))
+        let glyph = NSMutableAttributedString(attachment: attachment)
+        glyph.addAttributes(tail, range: NSRange(location: 0, length: glyph.length))
+        result.append(glyph)
+        return result
     }
 
     /// The line under a long prompt that opens or folds it: its words as a link on a line tall
@@ -426,4 +455,18 @@ extension TextBubbleCell {
             text.addAttribute(.link, value: url, range: range)
         }
     }
+}
+
+/// The Clean mark's glyph, carrying the address its press is told by: an attachment rather than a
+/// link, so the answer's link ink and underline never reach it.
+final class CleanMarkAttachment: NSTextAttachment {
+    let address: URL
+
+    init(image: UIImage, address: URL) {
+        self.address = address
+        super.init(data: nil, ofType: nil)
+        self.image = image
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 }

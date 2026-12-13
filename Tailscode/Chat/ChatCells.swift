@@ -12,6 +12,9 @@ struct ChatRow: Hashable {
     let messageID: String
     let role: MessageRole
     let content: Content
+    /// The Clean mark a reply's last words end on: a glyph after the final word that opens the
+    /// reply whole, in place of a line of its own under it.
+    var clean: CleanBar? = nil
 
     enum Content: Hashable {
         case text(String)

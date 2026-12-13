@@ -878,9 +878,16 @@ GtkWidget *tailscode_picture_for_texture_sized(GdkTexture *texture, int width, i
     return tailscode_picture_with_intrinsic(texture, width, height);
 }
 
+static gboolean (*tailscode_label_link_hook)(const char *uri) = NULL;
+
+void tailscode_label_set_link_hook(gboolean (*hook)(const char *uri)) {
+    tailscode_label_link_hook = hook;
+}
+
 static gboolean tailscode_label_link_activated(GtkLabel *label, const char *uri, gpointer data) {
     (void)data;
     if (uri == NULL || *uri == '\0') { return TRUE; }
+    if (tailscode_label_link_hook != NULL && tailscode_label_link_hook(uri)) { return TRUE; }
     GtkRoot *root = gtk_widget_get_root(GTK_WIDGET(label));
     GtkWindow *parent = GTK_IS_WINDOW(root) ? GTK_WINDOW(root) : NULL;
     GtkUriLauncher *launcher = gtk_uri_launcher_new(uri);

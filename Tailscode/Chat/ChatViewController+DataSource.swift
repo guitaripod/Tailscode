@@ -229,10 +229,12 @@ extension ChatViewController {
             return self.bubble(collectionView, indexPath, text, .system, reasoning: false, timestamp: true)
         case .text(let text):
             let fold = row.role == .user ? self.promptFold(text, row: id) : nil
-            return self.bubble(
+            let cell = self.bubble(
                 collectionView, indexPath, fold?.shown ?? text, row.role, reasoning: false,
                 cascade: self.cascade.tail(for: id, traits: self.traitCollection),
-                foldLine: fold?.line)
+                foldLine: fold?.line, clean: row.clean)
+            if let bubble = cell as? TextBubbleCell { self.offerCleanToggle(row.clean, on: bubble) }
+            return cell
         case .code(let block):
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: CodeBlockCell.reuseID, for: indexPath) as! CodeBlockCell
@@ -432,13 +434,15 @@ extension ChatViewController {
     func bubble(
         _ collectionView: UICollectionView, _ indexPath: IndexPath, _ text: String,
         _ role: MessageRole, reasoning: Bool, timestamp: Bool = false,
-        cascade: CascadeTail? = nil, foldLine: (words: String, address: URL)? = nil
+        cascade: CascadeTail? = nil, foldLine: (words: String, address: URL)? = nil,
+        clean: CleanBar? = nil
     ) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(
             withReuseIdentifier: TextBubbleCell.reuseID, for: indexPath) as! TextBubbleCell
         cell.configure(
             text: text, role: role, reasoning: reasoning, timestamp: timestamp, cascade: cascade,
-            foldLine: foldLine)
+            foldLine: foldLine, clean: clean)
+        cell.accessibilityCustomActions = nil
         cell.linkDelegate = self
         return cell
     }

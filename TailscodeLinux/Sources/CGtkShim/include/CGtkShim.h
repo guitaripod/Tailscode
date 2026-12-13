@@ -177,6 +177,10 @@ GtkWidget *tailscode_picture_for_texture_sized(GdkTexture *texture, int width, i
 /// the launch also needs the toplevel as its parent so the portal knows who asked.
 void tailscode_label_open_links(GtkWidget *label);
 
+/// Hands every `<a href>` a label opens to `hook` first: an address the app keeps for itself (a
+/// Clean mark's) answers TRUE and is never given to the browser.
+void tailscode_label_set_link_hook(gboolean (*hook)(const char *uri));
+
 /// Opens a link or a file in whatever the desktop uses for it, through GTK's own launcher rather
 /// than an `xdg-open` child: the launcher hands the browser the display this window is on, where a
 /// bare child inherits only this process's environment — and a process restarted by a script

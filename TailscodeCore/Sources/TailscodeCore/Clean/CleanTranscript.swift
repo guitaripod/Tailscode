@@ -375,3 +375,56 @@ public struct CleanReading: Sendable {
         return CleanState.generation(of: message) &* 2 &+ (open ? 1 : 0)
     }
 }
+
+/// The glyph a tidied reply's last words end on, in place of a line of its own under the reply:
+/// which symbol it wears, where a press on it is addressed, and what that press does. Every client
+/// draws the mark from here, so a reply reads the same and toggles the same on each.
+public enum CleanMark {
+    static let scheme = "tailscode-clean"
+
+    /// A reply keeps its line instead of the mark when the line offers a fuller stop, since a glyph
+    /// cannot carry the offer.
+    public static func fits(_ bar: CleanBar) -> Bool { bar.suggestion == nil && bar.folded == 0 }
+
+    /// Expand while the reply is tidied, compress once it is open whole.
+    public static func symbol(_ bar: CleanBar) -> String {
+        bar.unfolded ? "rectangle.compress.vertical" : "rectangle.expand.vertical"
+    }
+
+    /// The mark as a character, for a toolkit whose text cannot hold a symbol image: down while the
+    /// reply is tidied, up once it is open whole, the same pair a long prompt's fold line wears.
+    public static func glyph(_ bar: CleanBar) -> String { bar.unfolded ? "\u{2303}" : "\u{2304}" }
+
+    /// What the mark says to a reader who cannot see it, and as a tooltip.
+    public static func spoken(_ bar: CleanBar) -> String {
+        let state = bar.writing ? " · " + Localized.text("tidying…") : ""
+        return "\(bar.toggleTitle): \(bar.line)\(state). \(bar.credit)"
+    }
+
+    /// Whether an address is a mark's, so a link menu never offers to open or copy one.
+    public static func owns(_ address: URL) -> Bool { address.scheme == scheme }
+
+    public static func address(_ bar: CleanBar) -> URL {
+        var parts = URLComponents()
+        parts.scheme = scheme
+        parts.host = "toggle"
+        parts.queryItems = [
+            URLQueryItem(name: "key", value: bar.key),
+            URLQueryItem(name: "level", value: String(bar.level.rawValue)),
+        ] + (bar.chat.map { [URLQueryItem(name: "chat", value: $0)] } ?? [])
+        return parts.url ?? URL(fileURLWithPath: "/")
+    }
+
+    /// Opens the reply a mark's address names whole, or tidies it again. False for any other
+    /// address, which the caller opens as it would.
+    @discardableResult
+    public static func press(_ address: URL) -> Bool {
+        guard address.scheme == scheme,
+            let items = URLComponents(url: address, resolvingAgainstBaseURL: false)?.queryItems,
+            let key = items.first(where: { $0.name == "key" })?.value,
+            let level = items.first(where: { $0.name == "level" })?.value.flatMap(Int.init).flatMap(CleanLevel.init)
+        else { return false }
+        CleanUnfold.toggle(key, chat: items.first { $0.name == "chat" }?.value, level: level)
+        return true
+    }
+}

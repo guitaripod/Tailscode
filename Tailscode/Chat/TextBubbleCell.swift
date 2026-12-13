@@ -374,6 +374,12 @@ extension TextBubbleCell: UITextViewDelegate {
     func textView(
         _ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction
     ) -> UIAction? {
+        if case .textAttachment(let attachment) = textItem.content, let mark = attachment as? CleanMarkAttachment {
+            return UIAction { [weak self] _ in
+                guard let self else { return }
+                self.linkDelegate?.textBubbleCell(self, didTapLink: mark.address)
+            }
+        }
         guard case .link(let url) = textItem.content else { return defaultAction }
         return UIAction { [weak self] _ in
             guard let self else { return }

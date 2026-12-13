@@ -671,3 +671,36 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
         #expect(before == after)
     }
 }
+
+@Suite struct CleanMarkTests {
+    private func bar(key: String, chat: String?, suggestion: CleanLevel? = nil, folded: Int = 0) -> CleanBar {
+        CleanBar(
+            key: key, chat: chat, level: .briefing, name: "Briefing", wordsBefore: 400, wordsAfter: 60,
+            writer: nil, place: nil, unfolded: CleanUnfold.isOpen(key), writing: false, suggestion: suggestion,
+            folded: folded)
+    }
+
+    @Test func aPressOpensTheReplyAndASecondTidiesItAgain() {
+        let key = "mark-\(UUID().uuidString)"
+        let address = CleanMark.address(bar(key: key, chat: "chat with spaces & marks"))
+        #expect(CleanMark.owns(address))
+        #expect(CleanMark.press(address))
+        #expect(CleanUnfold.isOpen(key))
+        #expect(CleanMark.symbol(bar(key: key, chat: nil)) == "rectangle.compress.vertical")
+        #expect(CleanMark.press(address))
+        #expect(!CleanUnfold.isOpen(key))
+        #expect(CleanMark.glyph(bar(key: key, chat: nil)) == "\u{2304}")
+    }
+
+    @Test func anotherAddressIsLeftToTheBrowser() {
+        let web = URL(string: "https://example.com/?key=x&level=2")!
+        #expect(!CleanMark.owns(web))
+        #expect(!CleanMark.press(web))
+    }
+
+    @Test func aLineWithAnOfferOrFoldedUpdatesKeepsItsRow() {
+        #expect(CleanMark.fits(bar(key: "a", chat: "c")))
+        #expect(!CleanMark.fits(bar(key: "a", chat: "c", suggestion: .edited)))
+        #expect(!CleanMark.fits(bar(key: "a", chat: "c", folded: 3)))
+    }
+}

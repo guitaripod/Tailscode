@@ -5,15 +5,49 @@ import Foundation
 import TailscodeCore
 
 extension CleanReading {
-    /// The rows that follow a tidied reply's words: its line, then its questions.
-    func rows(_ shown: CleanShown, key: String) -> [TranscriptRow] {
-        var rows: [TranscriptRow] = []
-        if let bar = shown.bar { rows.append(TranscriptRow(key: "\(key):clean", kind: .cleanBar(bar))) }
+    /// What follows a tidied reply's words: its mark on the last line of prose, or its line when the
+    /// reply ends on code or a table or the line has an offer to make, then its questions.
+    func append(_ shown: CleanShown, key: String, to rows: inout [TranscriptRow]) {
+        if let bar = shown.bar, !Self.mark(bar, lastOf: key, in: &rows) {
+            rows.append(TranscriptRow(key: "\(key):clean", kind: .cleanBar(bar)))
+        }
         if let asking = asking(shown, key: key) {
             rows.append(TranscriptRow(key: "\(key):asking", kind: .cleanAsking(asking)))
         }
-        return rows
     }
+
+    /// Hangs the mark on the reply's last words when they are prose, so it costs no line of its own.
+    private static func mark(_ bar: CleanBar, lastOf key: String, in rows: inout [TranscriptRow]) -> Bool {
+        guard CleanMark.fits(bar), let last = rows.indices.last, rows[last].key.hasPrefix("\(key):s"),
+            case .agentProse(let text, let markup) = rows[last].kind
+        else { return false }
+        _ = linkHookInstalled
+        rows[last] = TranscriptRow(key: rows[last].key, kind: .agentProse(text: text, markup: markup + Self.markup(bar)))
+        return true
+    }
+
+    /// The mark as a link after the last word: Pango draws no symbol images, so it is a glyph in the
+    /// dimmest ink unless a model wrote the short version, faded while a model is still writing,
+    /// its tooltip saying what it is and what a press does (`CleanMark`).
+    private static func markup(_ bar: CleanBar) -> String {
+        let palette = MatrixTheme.palette
+        let ink = bar.writer == nil ? MatrixTheme.quietInk(for: palette) : palette.special
+        let fade = bar.writing ? " alpha=\"45%\"" : ""
+        let address = PangoMarkdown.escape(CleanMark.address(bar).absoluteString)
+        let title = PangoMarkdown.escape(CleanMark.spoken(bar))
+        return "\u{00A0}<a href=\"\(address)\" title=\"\(title)\"><span foreground=\"\(ink)\"\(fade) underline=\"none\">"
+            + CleanMark.glyph(bar) + "</span></a>"
+    }
+
+    /// A mark's press toggles its reply instead of reaching the browser; set once, before the
+    /// first mark is drawn.
+    private static let linkHookInstalled: Void = {
+        tailscode_label_set_link_hook { uri in
+            guard let uri, let address = URL(string: String(cString: uri)), CleanMark.owns(address) else { return 0 }
+            Gtk.onMain { CleanMark.press(address) }
+            return 1
+        }
+    }()
 }
 
 extension TranscriptRow {

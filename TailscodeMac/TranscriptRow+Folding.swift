@@ -102,7 +102,7 @@ extension TranscriptRow {
                                     ? .tableDraft(TableDraft(table)) : .table(table)))
                     }
                 }
-                if let cleaned { rows += clean.rows(cleaned, key: key) }
+                if let cleaned { clean.append(cleaned, key: key, to: &rows) }
             case .reasoning(let text):
                 let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !trimmed.isEmpty else { continue }

@@ -17,12 +17,13 @@ extension TranscriptRow {
         case .agentProse(_, let rendered):
             let label = RowKit.attributedLabel(rendered)
             let rowKey = key
+            let mark = Self.cleanMark(in: rendered)
             (label as? RowKit.ProseLabel)?.verbs = { [weak context] in
                 [
                     RowKit.verb(Localized.text("Copy")) {
                         context?.copyAnswer?(rowKey)
                     }
-                ]
+                ] + (mark.map { mark in [RowKit.verb(mark.spoken) { CleanMark.press(mark.address) }] } ?? [])
             }
             return label
         case .codeBlock(let language, let body):
