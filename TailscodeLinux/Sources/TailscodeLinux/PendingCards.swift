@@ -124,10 +124,12 @@ enum PendingCards {
                 gtk_box_append(ptr(section), topic)
             }
             let asked = Gtk.label(item.question, css: "card-title", wrap: true)
+            capWidth(asked)
             gtk_widget_set_margin_bottom(asked, 4)
             gtk_box_append(ptr(section), asked)
 
             let single = !item.multiple && request.questions.count == 1
+            let tiles = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
             for option in item.options {
                 let tile = optionTile(
                     option.label, detail: option.description, multiple: item.multiple, showsMark: !single
@@ -139,10 +141,12 @@ enum PendingCards {
                     }
                 }
                 if !single { tailscode_set_accessible_pressed(tile.button, 0) }
-                gtk_box_append(ptr(section), tile.button)
+                gtk_box_append(ptr(tiles), tile.button)
                 collector.register(
                     question: index, option: option.label, widget: tile.button, mark: tile.mark)
             }
+
+            if !item.options.isEmpty { gtk_box_append(ptr(section), scrolling(tiles)) }
 
             if item.custom || item.options.isEmpty {
                 let entry = gtk_entry_new()!
@@ -194,6 +198,29 @@ enum PendingCards {
         return card
     }
 
+    /// A wrapping label asks for the width of its text on one line unless told otherwise, so a long
+    /// answer pushed the whole card wider than the transcript. Capped, it asks for a readable
+    /// measure and wraps to whatever the card is given.
+    private static func capWidth(_ label: UnsafeMutablePointer<GtkWidget>) {
+        gtk_label_set_max_width_chars(op(label), 48)
+        gtk_widget_set_hexpand(label, 1)
+    }
+
+    /// The answers of one question in a box that grows to fit them and then scrolls, so any number
+    /// of options, with any amount of text, never makes a card taller than the window or wider
+    /// than the transcript.
+    private static func scrolling(_ content: UnsafeMutablePointer<GtkWidget>)
+        -> UnsafeMutablePointer<GtkWidget>
+    {
+        let scroller = gtk_scrolled_window_new()!
+        gtk_scrolled_window_set_policy(op(scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC)
+        gtk_scrolled_window_set_propagate_natural_height(op(scroller), 1)
+        gtk_scrolled_window_set_max_content_height(op(scroller), 360)
+        gtk_scrolled_window_set_child(op(scroller), content)
+        gtk_widget_set_hexpand(scroller, 1)
+        return scroller
+    }
+
     /// The card's own mark: a tinted badge with a question in it and the words that say who is asking.
     static func badgeRow() -> UnsafeMutablePointer<GtkWidget> {
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
@@ -234,10 +261,12 @@ enum PendingCards {
         gtk_widget_set_hexpand(words, 1)
         gtk_widget_set_valign(words, GTK_ALIGN_CENTER)
         let title = Gtk.label(label, css: "answer-title", wrap: true, selectable: false)
+        capWidth(title)
         gtk_widget_set_halign(title, GTK_ALIGN_START)
         gtk_box_append(ptr(words), title)
         if !detail.isEmpty {
             let meaning = Gtk.label(detail, css: "answer-detail", wrap: true, selectable: false)
+            capWidth(meaning)
             gtk_widget_set_halign(meaning, GTK_ALIGN_START)
             gtk_box_append(ptr(words), meaning)
             tailscode_set_accessible_description(button, detail)
