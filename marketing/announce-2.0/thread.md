@@ -4,7 +4,7 @@ Post on 2026-12-15 at 16:00 UTC (18:00 in Finland, 11:00 in New York), after the
 
 Run from arch: `unrager post ~/Dev/iOS/Tailscode/marketing/announce-2.0/thread.md` (add `--dry-run` to read it first).
 
-The numbers in post 1 are Marcus's own Claude Code sessions started through Tailscode from 2026-11-13 to 2026-12-12, on the Mac and on arch, test prompts left out: 264 sessions, 91 of them about neither his apps nor code. The examples in posts 3 to 5 are his prompts from those sessions, shortened.
+The numbers in post 1 are Marcus's own Claude Code sessions started through Tailscode from 2026-11-13 to 2026-12-12, on the Mac and on arch, test prompts left out: 264 sessions, 91 of them about neither his apps nor code. The examples in posts 3 and 4 are his prompts from those sessions, shortened.
 
 ## 1
 I built Tailscode so I could leave my desk while Claude Code works. Now it's how I use my computers from anywhere.
@@ -29,32 +29,26 @@ My Linux PC is my game machine too. From the couch: lock StarCraft 2 at 144 fps.
 
 It fixes the machine it runs on.
 
-Media: 5-long-runs.jpg
-Alt: A queued follow-up message in a running chat, and a shell with esc, tab and ctrl keys.
+Media: 3-pc.jpg
+Alt: A chat that capped StarCraft II at 144 fps on the Linux machine, and a real terminal with esc, tab and ctrl keys.
 
 ## 4
-The chores go too. Frame the latest screen recording and send it to my phone. Make this clip a gif. Split this album into its tracks. Upscale this.
+The chores go too. Frame the latest screen recording and send it to my phone. Make this clip a gif. Split this album into tracks.
 
-One sentence, and the file lands where I need it.
+And I send it screenshots. Is this spam? Why do I see this every day? It checks my own machines and fixes what it finds.
 
-Media: none
+Media: 4-everyday.jpg
+Alt: A chat that framed a screen recording and sent it to the phone over Taildrop, and a chat answering a screenshot of a spam text and removing a leftover login helper.
 
 ## 5
-I send it screenshots. Is this spam? What am I being sold? Why do I see this every day?
-
-It's the same chat whether the question is about code or anything else, and the agent can check and act on my own machines.
-
-Media: none
-
-## 6
 Claude Code, Codex, opencode, Oh My Pi, Hermes and any ACP agent, on any model, from the cloud to Ollama on your own GPU.
 
 Home ranks every chat on every machine: what needs you first, then what's working, then what finished while you were away.
 
-Media: 3-glance.jpg
+Media: 5-glance.jpg
 Alt: The board showing 2 working and 1 needing approval, and Home showing 8 finished today.
 
-## 7
+## 6
 Long runs don't need babysitting. A Live Activity shows what it's doing, the notification says what changed, and you can queue the next message while it works.
 
 Every conversation is priced, and each provider's limits show the window you'll hit first.
@@ -62,7 +56,7 @@ Every conversation is priced, and each provider's limits show the window you'll 
 Media: 6-costs.jpg
 Alt: The iPad usage screen with the tightest quota at 62 percent, and the month view with daily spend.
 
-## 8
+## 7
 Setup is one line on each computer and a QR code. Chats go point to point over your own Tailscale network: no relay, no sign-in, no tracking.
 
 iPhone, iPad and Mac, plus a Linux desktop app. The app, the engine and the server are open source under GPL-3.0.
@@ -70,7 +64,7 @@ iPhone, iPad and Mac, plus a Linux desktop app. The app, the engine and the serv
 Media: 7-mac.jpg
 Alt: The Mac app showing every agent on one screen, and the servers page listing Claude Code, Hermes, Gemini CLI and goose.
 
-## 9
+## 8
 Watching is free for good. Sending, approving and answering are Pro, and your first one starts a free Pro week that counts only the days you use it.
 
 Pro is $39.99 a year and yours for good after the third payment, or $79.99 once.
