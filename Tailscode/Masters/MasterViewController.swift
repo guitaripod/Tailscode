@@ -108,7 +108,7 @@ final class MasterViewController: UIViewController {
         let safe = view.safeAreaLayoutGuide
         composerFloor = composer.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -Theme.Spacing.m)
         composerKeyboard = composer.bottomAnchor.constraint(
-            lessThanOrEqualTo: view.keyboardLayoutGuide.topAnchor, constant: -Theme.Spacing.s)
+            lessThanOrEqualTo: view.keyboardTopAnchor, constant: -Theme.Spacing.s)
         narrowConstraints = [
             columns.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
             columns.trailingAnchor.constraint(equalTo: guide.trailingAnchor),

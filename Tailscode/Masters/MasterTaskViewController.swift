@@ -93,7 +93,7 @@ final class MasterTaskViewController: UIViewController {
             content.topAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.topAnchor, constant: Theme.Spacing.m),
             composer.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
             composer.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
-            composer.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -Theme.Spacing.s),
+            composer.bottomAnchor.constraint(equalTo: view.keyboardTopAnchor, constant: -Theme.Spacing.s),
         ])
         render()
         NotificationCenter.default.addObserver(

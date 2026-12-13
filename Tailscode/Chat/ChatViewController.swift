@@ -471,6 +471,14 @@ final class ChatViewController: UIViewController {
             openAskLaterForVerification()
             if ProcessInfo.processInfo.environment["TAILSCODE_CHAT_FOCUS"] != nil {
                 Task { [weak self] in
+                    if ProcessInfo.processInfo.environment["TAILSCODE_LANDSCAPE"] != nil {
+                        try? await Task.sleep(for: .seconds(2))
+                        self?.view.window?.windowScene?.requestGeometryUpdate(
+                            .iOS(interfaceOrientations: .landscapeRight)
+                        ) { error in
+                            MidgarLog.info("landscape refused \(error)", category: .ui)
+                        }
+                    }
                     try? await Task.sleep(for: .seconds(4))
                     self?.composer.focus()
                 }

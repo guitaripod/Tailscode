@@ -74,7 +74,7 @@ extension HomeViewController {
         composerFloor = composerBar.bottomAnchor.constraint(
             equalTo: view.safeAreaLayoutGuide.bottomAnchor)
         composerRidesKeyboard = composerBar.bottomAnchor.constraint(
-            equalTo: view.keyboardLayoutGuide.topAnchor)
+            equalTo: view.keyboardTopAnchor)
         NSLayoutConstraint.activate([composerFloor])
         rails.append(ReadableRail(composerBar, in: view))
         if #available(iOS 26.0, *) {

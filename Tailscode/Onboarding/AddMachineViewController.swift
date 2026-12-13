@@ -161,7 +161,7 @@ final class AddMachineViewController: UIViewController {
             buttons.trailingAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -Theme.Spacing.l),
             buttons.bottomAnchor.constraint(
-                equalTo: view.keyboardLayoutGuide.topAnchor, constant: -Theme.Spacing.s),
+                equalTo: view.keyboardTopAnchor, constant: -Theme.Spacing.s),
         ])
     }
 

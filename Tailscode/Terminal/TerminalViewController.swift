@@ -52,7 +52,7 @@ final class TerminalViewController: UIViewController {
             terminal.topAnchor.constraint(equalTo: caption.bottomAnchor, constant: Theme.Spacing.xs),
             terminal.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             terminal.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-            terminal.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+            terminal.bottomAnchor.constraint(equalTo: view.keyboardTopAnchor),
         ])
         recolour()
         terminal.session = session

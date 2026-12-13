@@ -220,7 +220,7 @@ final class FolderBrowserViewController: UIViewController {
 
             startBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             startBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-            startBar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+            startBar.bottomAnchor.constraint(equalTo: view.keyboardTopAnchor),
 
             startButton.topAnchor.constraint(equalTo: startBar.topAnchor, constant: Theme.Spacing.s),
             startButton.bottomAnchor.constraint(

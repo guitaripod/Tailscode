@@ -362,7 +362,7 @@ final class EffortRailPresenter {
             probe.leadingAnchor.constraint(equalTo: host.leadingAnchor),
             probe.widthAnchor.constraint(equalToConstant: 1),
             probe.heightAnchor.constraint(equalToConstant: 0),
-            probe.bottomAnchor.constraint(equalTo: host.keyboardLayoutGuide.topAnchor),
+            probe.bottomAnchor.constraint(equalTo: host.keyboardTopAnchor),
         ])
         keyboardProbe = probe
     }

@@ -124,7 +124,7 @@ extension VideoForgeViewController {
             equalTo: dock.safeAreaLayoutGuide.bottomAnchor, constant: -Theme.Spacing.xs)
         promptClear.priority = UILayoutPriority(999)
         let promptAboveKeyboard = promptView.bottomAnchor.constraint(
-            lessThanOrEqualTo: view.keyboardLayoutGuide.topAnchor, constant: -Theme.Spacing.xs)
+            lessThanOrEqualTo: view.keyboardTopAnchor, constant: -Theme.Spacing.xs)
         NSLayoutConstraint.activate([
             stage.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 2),
             stage.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: margin),

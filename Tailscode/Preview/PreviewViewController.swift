@@ -425,7 +425,7 @@ final class PreviewViewController: UIViewController {
 
         let guide = view.safeAreaLayoutGuide
         pillSafe = pillGlass.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -Theme.Spacing.s)
-        pillKeyboard = pillGlass.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -Theme.Spacing.s)
+        pillKeyboard = pillGlass.bottomAnchor.constraint(equalTo: view.keyboardTopAnchor, constant: -Theme.Spacing.s)
         pillSafe?.isActive = true
 
         NSLayoutConstraint.activate([

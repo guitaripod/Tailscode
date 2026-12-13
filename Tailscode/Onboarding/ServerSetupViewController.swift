@@ -196,7 +196,7 @@ final class ServerSetupViewController: UIViewController {
         footer.isHidden = true
 
         let toFooter = scroll.bottomAnchor.constraint(equalTo: footer.topAnchor)
-        let toKeyboard = scroll.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
+        let toKeyboard = scroll.bottomAnchor.constraint(equalTo: view.keyboardTopAnchor)
         scrollToFooter = toFooter
         scrollToKeyboard = toKeyboard
 
@@ -208,7 +208,7 @@ final class ServerSetupViewController: UIViewController {
 
             footer.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             footer.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-            footer.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+            footer.bottomAnchor.constraint(equalTo: view.keyboardTopAnchor),
 
             box.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
             box.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),

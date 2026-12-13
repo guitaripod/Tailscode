@@ -163,7 +163,7 @@ final class PartyViewController: UIViewController {
             scroll.topAnchor.constraint(equalTo: view.topAnchor),
             scroll.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-            scroll.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: view.keyboardTopAnchor),
             column.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: Self.topInset),
             column.bottomAnchor.constraint(
                 equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -Theme.Spacing.s),

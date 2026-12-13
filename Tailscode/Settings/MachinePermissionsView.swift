@@ -333,7 +333,7 @@ final class MachinePermissionsStepViewController: UIViewController {
 
             footer.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             footer.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-            footer.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+            footer.bottomAnchor.constraint(equalTo: view.keyboardTopAnchor),
 
             column.topAnchor.constraint(
                 equalTo: scroll.contentLayoutGuide.topAnchor, constant: Theme.Spacing.xl),

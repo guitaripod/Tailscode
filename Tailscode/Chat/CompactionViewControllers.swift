@@ -74,7 +74,7 @@ final class CompactPreflightViewController: UIViewController {
             action.trailingAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -Theme.Spacing.l),
             action.bottomAnchor.constraint(
-                equalTo: view.keyboardLayoutGuide.topAnchor, constant: -Theme.Spacing.l),
+                equalTo: view.keyboardTopAnchor, constant: -Theme.Spacing.l),
 
             stack.topAnchor.constraint(equalTo: content.topAnchor, constant: Theme.Spacing.l),
             stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -Theme.Spacing.l),

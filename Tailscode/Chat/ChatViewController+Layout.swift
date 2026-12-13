@@ -189,7 +189,7 @@ extension ChatViewController {
             banner.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             banner.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
 
-            composer.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+            composer.bottomAnchor.constraint(equalTo: view.keyboardTopAnchor),
         ])
         rails.append(ReadableRail(composer, in: view))
         composer.hearHandle(in: view)

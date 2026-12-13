@@ -81,7 +81,7 @@ final class YourModelSetupViewController: UIViewController, UITextFieldDelegate 
             stack.widthAnchor.constraint(lessThanOrEqualToConstant: 640),
             footer.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: Theme.Spacing.l),
             footer.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -Theme.Spacing.l),
-            footer.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -Theme.Spacing.m),
+            footer.bottomAnchor.constraint(equalTo: view.keyboardTopAnchor, constant: -Theme.Spacing.m),
         ])
         for field in [addressField, modelField] {
             field.borderStyle = .roundedRect

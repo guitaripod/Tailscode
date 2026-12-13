@@ -168,7 +168,7 @@ final class ForgeSetupViewController: UIViewController {
                 equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -2 * Theme.Spacing.l),
             dock.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             dock.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-            dock.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+            dock.bottomAnchor.constraint(equalTo: view.keyboardTopAnchor),
             primary.topAnchor.constraint(
                 equalTo: dock.contentView.topAnchor, constant: Theme.Spacing.s),
             primary.bottomAnchor.constraint(

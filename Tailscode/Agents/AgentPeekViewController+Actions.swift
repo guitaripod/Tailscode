@@ -99,7 +99,7 @@ extension AgentPeekViewController {
         NSLayoutConstraint.activate([
             nudgeBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             nudgeBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            nudgeBar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+            nudgeBar.bottomAnchor.constraint(equalTo: view.keyboardTopAnchor),
             row.topAnchor.constraint(equalTo: nudgeBar.topAnchor, constant: Theme.Spacing.s),
             row.bottomAnchor.constraint(equalTo: nudgeBar.bottomAnchor, constant: -Theme.Spacing.s),
             row.leadingAnchor.constraint(equalTo: nudgeBar.leadingAnchor, constant: Theme.Spacing.l + 4),

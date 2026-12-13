@@ -212,7 +212,7 @@ final class NewChatViewController: UIViewController {
             hintLabel.trailingAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -Theme.Spacing.l),
             hintLabel.bottomAnchor.constraint(
-                equalTo: view.keyboardLayoutGuide.topAnchor, constant: -Theme.Spacing.s),
+                equalTo: view.keyboardTopAnchor, constant: -Theme.Spacing.s),
 
             statusView.topAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.topAnchor, constant: Theme.Spacing.xl),
