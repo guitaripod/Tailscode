@@ -61,6 +61,12 @@ final class BrainResultView: UIView, BrainAccountContent {
             for check in new.checks { group.add(checkRow(check)) }
             groups.append(group)
         }
+        if !new.receipts.isEmpty {
+            let group = BrainResultGroup(title: label(NeuralReading.claimsLabel))
+            if let tally = new.receipts.tally { group.add(note(tally)) }
+            for claim in new.receipts.claims { group.add(claimRow(claim)) }
+            groups.append(group)
+        }
         if !new.unfixed.isEmpty {
             let group = BrainResultGroup(title: label(NeuralReading.whereItFailedLabel))
             for item in new.unfixed.prefix(6) { group.add(unfixedRow(item)) }
@@ -105,6 +111,13 @@ final class BrainResultView: UIView, BrainAccountContent {
     private func checkRow(_ check: NeuralAccount.Check) -> UIView {
         BrainCheckRow(check: check) { [weak self] in
             self?.env?.chooseStep(check.stepID, false)
+        }
+    }
+
+    private func claimRow(_ claim: NeuralReceipts.Claim) -> UIView {
+        BrainCheckRow(claim: claim) { [weak self] in
+            guard let stepID = claim.stepID else { return }
+            self?.env?.chooseStep(stepID, false)
         }
     }
 

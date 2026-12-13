@@ -424,8 +424,11 @@ final class AccountResultCell: AccountCell {
         var words = [AccountWords.result]
         if !result.changes.isEmpty { words.append(AccountWords.changed) }
         if !result.checks.isEmpty { words.append(AccountWords.checks) }
+        if !result.receipts.isEmpty { words.append(AccountWords.claims) }
         if !result.unfixed.isEmpty { words.append(AccountWords.whereItFailed) }
         words.append(contentsOf: result.checks.map { "\($0.label) \($0.verdictWords)" })
+        if let tally = result.receipts.tally { words.append(tally) }
+        words.append(contentsOf: result.receipts.claims.map { "\($0.kind.word) \($0.verdictWords)" })
         if let words2 = result.changedWords { words.append(words2) }
         if let answer = result.answer ?? result.answerWords {
             words.append(NeuralReading.thenItAnswered.uppercased())
@@ -563,6 +566,33 @@ final class AccountResultCell: AccountCell {
                 y += 28
             }
         }
+        if !result.receipts.isEmpty {
+            startGroup(AccountWords.claims)
+            let tally = result.receipts.tally ?? ""
+            let tallyTop = y
+            drawing.append { [paint] in
+                AccountType.draw(tally, .rowMeta, paint.dim, x: left, midY: tallyTop + 10, maxWidth: right - left)
+            }
+            y += 20
+            for claim in result.receipts.claims {
+                let mid = y + 14
+                let edge = numberChips(claim.number.map { [$0] } ?? [], right: right, midY: mid) - 8
+                let step = Self.glyph(of: claim.standing)
+                let tone = claim.standing.isDoubtful ? paint.warn : (claim.standing == .delegated ? paint.dim : paint.accent)
+                let words = claim.verdictWords
+                let verdictWidth = AccountType.width(words, .rowMeta)
+                let verdictX = edge - verdictWidth
+                let shownX = left + 24 + 72
+                let shownRoom = verdictX - 12 - shownX
+                drawing.append { [paint] in
+                    AccountGlyphs.verdict(step, cx: left + 7, cy: mid, size: 14, color: claim.standing.isDoubtful ? paint.warn : paint.verdict(step))
+                    AccountType.draw(claim.kind.word, .rowTitleStrong, paint.text, x: left + 24, midY: mid, maxWidth: 68)
+                    AccountType.draw(claim.shown, .rowDetail, paint.dim, x: shownX, midY: mid, maxWidth: max(shownRoom, 20))
+                    AccountType.draw(words, .rowMeta, tone, x: verdictX, midY: mid, maxWidth: verdictWidth + 2)
+                }
+                y += 28
+            }
+        }
         if !result.unfixed.isEmpty {
             startGroup(AccountWords.whereItFailed, tone: paint.danger)
             for item in result.unfixed.prefix(6) {
@@ -595,6 +625,17 @@ final class AccountResultCell: AccountCell {
         setFrameSize(NSSize(width: width, height: y))
         needsDisplay = true
         return y
+    }
+
+    /// The mark a claim's standing wears: the one a check wears when it holds, fails, was handed
+    /// on or is still owed.
+    private static func glyph(of standing: NeuralReceipts.Standing) -> NeuralVerdict.Step {
+        switch standing {
+        case .backed: return .done
+        case .contradicted: return .failed
+        case .delegated: return .movedOn
+        case .unbacked: return .tryingAgain
+        }
     }
 
     private var meterViews: [AccountMeterView] = []

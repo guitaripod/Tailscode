@@ -39,6 +39,8 @@ public struct NeuralBrainCard: Sendable, Equatable {
             case detours
             /// A turn that is waiting on the person or was stopped says so where a failure would.
             case state
+            /// Claims of the answer the turn does not back: "1 claim not shown", in attention.
+            case claims
         }
 
         public let kind: Kind
@@ -110,7 +112,7 @@ public struct NeuralBrainCard: Sendable, Equatable {
     public static let hoverLift = 1.15
 
     public let turnID: String
-    public let headline: Headline
+    public private(set) var headline: Headline
     public let chips: [ZoneChip]
     /// One clause per thing the work did: "Ran 18 commands", "Read 3 files".
     public let digestClauses: [String]
@@ -137,6 +139,17 @@ public struct NeuralBrainCard: Sendable, Equatable {
         card.quote = Quote(speaker: line.heading, words: line.sentence)
         card.told = line.isModelWritten
         card.live = live?.telling(line)
+        return card
+    }
+
+    /// The card with the answer's doubtful claims in its headline: "2 claims not shown", after
+    /// whatever the turn's ending says. A card whose claims all stand says nothing more.
+    public func vouched(_ receipts: NeuralReceipts.Reading) -> NeuralBrainCard {
+        guard let words = receipts.doubtWords, headline.piece(.claims) == nil else { return self }
+        var card = self
+        card.headline = Headline(
+            number: headline.number,
+            pieces: headline.pieces + [Piece(kind: .claims, text: words, tone: .attention)])
         return card
     }
 
@@ -359,7 +372,8 @@ extension NeuralBrainModel {
     public func brainCard(now: Date) -> NeuralBrainCard {
         NeuralBrainCard(
             turn: turn, glyph: glyph, eyeTone: state.tone, now: now, verdicts: verdicts, live: liveCard,
-            census: censusMemo.census(revision: revision, steps: turn.steps))
+            census: censusMemo.census(revision: revision, steps: turn.steps)
+        ).vouched(receiptsReading)
     }
 
     /// The card as of now.

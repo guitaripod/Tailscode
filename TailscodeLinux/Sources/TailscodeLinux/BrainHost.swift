@@ -40,6 +40,8 @@ final class BrainHost: @unchecked Sendable {
     var revealAnswer: ((String) -> Void)?
     /// What a turn was asked and how it answered, for a closed card that says it in short.
     var turnWords: ((String) -> (prompt: String?, answer: String)?)?
+    /// Reads a settled turn's claims against the conversation before it (`NeuralBrainModel.vouch`).
+    var vouch: ((inout NeuralBrainModel) -> Void)?
     /// How tall the part of the transcript the reader sees is, which sets how many list rows an
     /// open brain asks for.
     var viewport: (() -> Double?)?

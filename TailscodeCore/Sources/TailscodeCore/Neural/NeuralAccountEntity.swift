@@ -172,6 +172,8 @@ extension NeuralAccount {
         public let removed: Int
         public let tally: String?
         public let checks: [Check]
+        /// What the answer claims the agent did, each held against the step that shows it.
+        public let receipts: NeuralReceipts.Reading
         public let unfixed: [Unfixed]
         /// The first line of the final message.
         public let answer: String?
@@ -189,7 +191,10 @@ extension NeuralAccount {
 
         /// The headings over the groups, in the order they are drawn.
         public static var headings: [String] {
-            [NeuralReading.changedLabel, Localized.text("Checks"), NeuralReading.whereItFailedLabel, NeuralReading.thenItAnswered]
+            [
+                NeuralReading.changedLabel, Localized.text("Checks"), NeuralReading.claimsLabel,
+                NeuralReading.whereItFailedLabel, NeuralReading.thenItAnswered,
+            ]
         }
     }
 
@@ -442,7 +447,7 @@ extension NeuralAccount {
 
     static func makeResult(
         steps: [NeuralStep], readings: NeuralVerdict.TurnReading, titles: [NeuralHuman.Title],
-        answer: String?, outcome: NeuralOutcome = .settled
+        answer: String?, outcome: NeuralOutcome = .settled, earlier: NeuralReceipts.Ledger = .empty
     ) -> Result {
         let changes = changes(in: Array(steps.indices), steps: steps)
         let added = changes.reduce(0) { $0 + $1.added }
@@ -490,10 +495,19 @@ extension NeuralAccount {
         }
         return Result(
             changes: changes, added: added, removed: removed,
-            tally: NeuralReading.tally(added, removed), checks: checks, unfixed: unfixed, answer: first,
+            tally: NeuralReading.tally(added, removed), checks: checks,
+            receipts: outcome == .running || answer == nil
+                ? NeuralReceipts.Reading(claims: [])
+                : NeuralReceipts.read(answer: answer ?? "", steps: steps, earlier: earlier),
+            unfixed: unfixed, answer: first,
             changedWords: changedWords,
             answerWords: outcome == .answerless ? Localized.text("It ended without an answer.") : nil)
     }
+}
+
+extension NeuralReading {
+    /// The heading over what the answer claims: "Claims".
+    public static var claimsLabel: String { Localized.text("Claims") }
 }
 
 extension NeuralAccount.Header {

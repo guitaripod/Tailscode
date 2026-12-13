@@ -118,7 +118,8 @@ extension BrainAccountView {
         case .plan(let plan):
             return planStoryOpen(entry, plan) ? CGFloat(6 + 24 + 4 + plan.items.count * 24 + 8) : 38
         case .result(let result):
-            return CGFloat(40 + (result.changes.count + result.checks.count + result.unfixed.count) * 28 + 90)
+            let claims = result.receipts.isEmpty ? 0 : result.receipts.claims.count * 28 + 51
+            return CGFloat(40 + (result.changes.count + result.checks.count + result.unfixed.count) * 28 + 90 + claims)
         }
     }
 

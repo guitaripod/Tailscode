@@ -522,13 +522,20 @@ final class BrainStore {
         return text
     }
 
+    /// Holds the claims of a settled turn's answer against the runs of the conversation.
+    private func vouch(_ model: inout NeuralBrainModel) {
+        let turnID = model.turn.id
+        model.vouch(answer: self.answerText(for: turnID), messages: self.messages)
+    }
+
     /// Makes the model of a turn nobody has asked for yet, against the context its row was last
     /// stamped with.
     private func realise(_ turnID: String) -> NeuralBrainModel? {
         let began = CACurrentMediaTime()
         defer { BrainDebug.note("realise", since: began, detail: "steps=\(models[turnID]?.steps.count ?? 0)") }
         guard let entry = held[turnID], let turn = turn(for: turnID) else { return nil }
-        let made = NeuralBrainModel(turn: turn, context: entry.context)
+        var made = NeuralBrainModel(turn: turn, context: entry.context)
+        vouch(&made)
         models[turnID] = made
         if memories[turnID] == nil { memory(for: turnID).note(model: made) }
         return made
@@ -546,12 +553,14 @@ final class BrainStore {
             model = made
         } else {
             model = NeuralBrainModel(turn: turn, context: context)
+            vouch(&model)
             models[turn.id] = model
         }
         if var entry = held[turn.id] {
             let changed = entry.generation != generation || entry.context != context
             if changed {
                 model.update(turn: turn, context: context)
+                vouch(&model)
                 models[turn.id] = model
             }
             guard changed || entry.open != open || entry.showsRows != rows || entry.latest != latest

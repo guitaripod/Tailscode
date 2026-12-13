@@ -168,6 +168,13 @@ public struct NeuralBrainModel: Sendable {
     /// it through `browse(_:)`.
     public internal(set) var browseState = NeuralBrowse.State(steps: [])
     var pendingBrowseEffects: [NeuralBrowse.Effect] = []
+    /// The last run of each kind of claim in the conversation before this turn, which backs what
+    /// the answer says was done earlier (`NeuralReceipts.ledger(before:in:)`). A client sets it
+    /// where it holds the messages; empty, an answer is held against its own turn alone.
+    public internal(set) var receiptsLedger = NeuralReceipts.Ledger.empty
+    /// What the turn's answer claims, as the last `vouch(answer:earlier:)` read it; the card wears
+    /// its doubt (`NeuralBrainCard.vouched`). Empty while the turn runs.
+    public internal(set) var receiptsReading = NeuralReceipts.Reading(claims: [])
     /// The account this model last read; see `account(now:tz:answer:)`.
     let accountCache = NeuralAccountCache()
     /// The verdicts this model last read; see `verdicts`.
@@ -209,6 +216,9 @@ public struct NeuralBrainModel: Sendable {
 
     /// Brings the model to the turn as the transcript now has it.
     public mutating func update(turn newTurn: NeuralTurn, context newContext: NeuralBrainContext) {
+        if newTurn.outcome == .running, !receiptsReading.isEmpty {
+            receiptsReading = NeuralReceipts.Reading(claims: [])
+        }
         let old = turn
         let oldContext = context
         turn = newTurn

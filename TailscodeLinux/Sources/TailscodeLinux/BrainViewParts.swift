@@ -53,6 +53,7 @@ extension BrainView {
     func refreshContextInto() {
         let brainContext = host?.context(for: turnID) ?? .none
         model.update(turn: row.turn, context: brainContext)
+        host?.vouch?(&model)
         syncBrowse()
     }
 
@@ -71,6 +72,7 @@ extension BrainView {
     func refreshContext() {
         let brainContext = host?.context(for: turnID) ?? .none
         model.update(turn: row.turn, context: brainContext)
+        host?.vouch?(&model)
         syncBrowse()
         stage?.modelChanged()
         card.refresh()

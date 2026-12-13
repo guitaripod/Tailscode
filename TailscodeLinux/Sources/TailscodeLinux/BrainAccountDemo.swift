@@ -199,6 +199,9 @@ enum BrainAccountDemo {
                 6,
                 [
                     b.todo(Builder.buildPlan, done: 7),
+                    b.bash(
+                        "git commit -qm 'Answer Compaction and Note in every transcript switch' -- TailscodeLinux",
+                        out: ["[master 3f9c2e1] Answer Compaction and Note in every transcript switch"]),
                     b.bash("scripts/install-linuxapp.sh", out: ["Installed Tailscode 1.79 (pid 41872)"]),
                     b.task(
                         "Review the diff for any switch over the part kind that is still not exhaustive",
@@ -210,7 +213,7 @@ enum BrainAccountDemo {
                 [
                     .text(
                         "Fixed. The build stopped on two switches that did not answer the new Compaction and Note cases. Both do now, the Mac manifest answers the same capability, and the parity check reports no gaps."),
-                    .text("Tailscode 1.79 is installed on this machine (pid 41872)."),
+                    .text("It's committed as 3f9c2e1 and pushed, and Tailscode 1.79 is installed on this machine (pid 41872)."),
                 ]))
         return out
     }

@@ -95,8 +95,7 @@ final class BrainCheckRow: UIControl {
     private let verdict = UILabel()
     private let numbers = UILabel()
 
-    init(check: NeuralAccount.Check, action: @escaping () -> Void) {
-        super.init(frame: .zero)
+    convenience init(check: NeuralAccount.Check, action: @escaping () -> Void) {
         let tone: UIColor
         let symbol: String
         switch check.verdict {
@@ -106,25 +105,53 @@ final class BrainCheckRow: UIControl {
         case .running: (tone, symbol) = (Theme.Color.accent, "circle.dotted")
         default: (tone, symbol) = (Theme.Color.accent, "checkmark")
         }
+        self.init(
+            label: check.label, command: check.command, verdict: check.verdictWords, numbers: check.numbers,
+            tone: tone, symbol: symbol, action: action)
+        accessibilityLabel = Localized.text("%1$@, %2$@", check.label, check.verdictWords)
+    }
+
+    /// A claim of the answer laid out as a check: what it claims, the command behind it (or the
+    /// answer's own words), its standing and the step.
+    convenience init(claim: NeuralReceipts.Claim, action: @escaping () -> Void) {
+        let tone: UIColor
+        let symbol: String
+        switch claim.standing {
+        case .backed: (tone, symbol) = (Theme.Color.accent, "checkmark")
+        case .delegated: (tone, symbol) = (Theme.Color.secondaryLabel, BrainCanvas.hopSymbol)
+        case .contradicted: (tone, symbol) = (Theme.Color.warning, "xmark")
+        case .unbacked: (tone, symbol) = (Theme.Color.warning, "questionmark")
+        }
+        self.init(
+            label: claim.kind.word, command: claim.shown, verdict: claim.verdictWords,
+            numbers: claim.number.map { [$0] } ?? [], tone: tone, symbol: symbol, action: action)
+        accessibilityLabel = Localized.text("%1$@, %2$@", claim.kind.word, claim.reason)
+        accessibilityHint = claim.quote
+    }
+
+    private init(
+        label: String, command commandText: String, verdict verdictText: String, numbers numberList: [Int],
+        tone: UIColor, symbol: String, action: @escaping () -> Void
+    ) {
+        super.init(frame: .zero)
         icon.image = BrainCanvas.image(symbol, size: 11, weight: .bold)?
             .withTintColor(tone.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
         icon.contentMode = .center
         name.attributedText = NSAttributedString(
-            string: check.label, attributes: BrainType.attributes(traitCollection, .rowTitleStrong, color: Theme.Color.label))
+            string: label, attributes: BrainType.attributes(traitCollection, .rowTitleStrong, color: Theme.Color.label))
         command.attributedText = NSAttributedString(
-            string: check.command, attributes: BrainType.attributes(traitCollection, .rowDetail, color: Theme.Color.secondaryLabel))
+            string: commandText, attributes: BrainType.attributes(traitCollection, .rowDetail, color: Theme.Color.secondaryLabel))
         command.lineBreakMode = .byTruncatingTail
         verdict.attributedText = NSAttributedString(
-            string: check.verdictWords, attributes: BrainType.attributes(traitCollection, .rowMeta, color: tone))
+            string: verdictText, attributes: BrainType.attributes(traitCollection, .rowMeta, color: tone))
         numbers.attributedText = NSAttributedString(
-            string: check.numbers.map { "#\($0)" }.joined(separator: ", "),
+            string: numberList.map { "#\($0)" }.joined(separator: ", "),
             attributes: BrainType.attributes(traitCollection, .rowStamp, color: Theme.Color.secondaryLabel, alignment: .right))
         numbers.lineBreakMode = .byTruncatingHead
         for view in [icon, name, command, verdict, numbers] { addSubview(view) }
         addAction(UIAction { _ in action() }, for: .touchUpInside)
         isAccessibilityElement = true
         accessibilityTraits = .button
-        accessibilityLabel = Localized.text("%1$@, %2$@", check.label, check.verdictWords)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }

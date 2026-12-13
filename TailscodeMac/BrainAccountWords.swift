@@ -19,6 +19,7 @@ enum AccountWords {
     static var plan: String { Localized.text("PLAN") }
     static var result: String { Localized.text("RESULT") }
     static var checks: String { Localized.text("CHECKS") }
+    static var claims: String { NeuralReading.claimsLabel.uppercased() }
     static var whereItFailed: String { NeuralReading.whereItFailedLabel.uppercased() }
     static var needsYou: String { Localized.text("NEEDS YOU") }
     static var turn: String { Localized.text("TURN") }

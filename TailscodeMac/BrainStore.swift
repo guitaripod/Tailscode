@@ -452,6 +452,7 @@ final class BrainStore {
                     built[id]!.model.update(turn: turn, context: context)
                     built[id]!.turn = turn
                     built[id]!.answer = Self.answerText(of: turn, in: slot.messages)
+                    vouch(id)
                 }
                 remember(placed[id]!, id: id)
             } else {
@@ -490,7 +491,14 @@ final class BrainStore {
             answer: Self.answerText(of: turn, in: held.slot.messages),
             prompt: Self.prompt(asked: held.slot.asked))
         built[turnID] = made
-        return made
+        vouch(turnID)
+        return built[turnID]
+    }
+
+    /// Holds the claims of a settled turn's answer against the runs of the whole conversation.
+    private func vouch(_ turnID: String) {
+        guard let made = built[turnID] else { return }
+        built[turnID]!.model.vouch(answer: made.answer, messages: self.lastRead?.messages ?? [])
     }
 
     /// Holds the live turn's context: what the machine is doing, how full the window is, whether a

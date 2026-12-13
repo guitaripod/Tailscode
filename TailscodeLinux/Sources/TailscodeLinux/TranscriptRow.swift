@@ -258,6 +258,21 @@ final class TranscriptRowBuilder: @unchecked Sendable {
         return brains.words(of: turnID, in: messages)
     }
 
+    /// Holds a settled turn's answer against the turn and the conversation before it.
+    func brainVouch(_ model: inout NeuralBrainModel) {
+        guard model.turn.outcome != .running else {
+            model.vouch(answer: "", messages: [])
+            return
+        }
+        published.lock()
+        let messages = publishedMessages
+        published.unlock()
+        lock.lock()
+        let answer = brains.words(of: model.turn.id, in: messages)?.answer ?? ""
+        lock.unlock()
+        model.vouch(answer: answer, messages: messages)
+    }
+
     /// How many turns the brains have read from their messages, for the harness.
     var brainReadings: (partitions: Int, reuses: Int) {
         lock.lock()

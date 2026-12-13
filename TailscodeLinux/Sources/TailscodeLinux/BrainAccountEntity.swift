@@ -506,6 +506,13 @@ extension BrainAccount {
                 gtk_box_append(ptr(box), row)
             }
         }
+        if let tally = result.receipts.tally {
+            let box = group(NeuralReading.claimsLabel.uppercased())
+            gtk_box_append(ptr(box), BrainUI.label(tally, "bn-fact"))
+            for claim in result.receipts.claims {
+                gtk_box_append(ptr(box), claimRow(claim))
+            }
+        }
         if !result.unfixed.isEmpty {
             let box = group(NeuralReading.whereItFailedLabel.uppercased())
             if let title = gtk_widget_get_first_child(box) { Gtk.addClass(title, "bn-tone-danger") }
@@ -534,6 +541,37 @@ extension BrainAccount {
         }
         tailscode_set_accessible_label(block, Localized.text("RESULT"))
         return cell
+    }
+
+    /// One claim of the answer: its standing's mark, the claim, the command behind it (or the
+    /// answer's own words where nothing ran), its standing and the step; on hover, the answer's
+    /// words, why it stands and the run's last line.
+    private func claimRow(_ claim: NeuralReceipts.Claim) -> UnsafeMutablePointer<GtkWidget> {
+        let inks = owner.inks
+        let row = BrainUI.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10, "bn-res-row", "bn-claim")
+        let glyph: NeuralVerdict.Step
+        switch claim.standing {
+        case .backed: glyph = .done
+        case .contradicted: glyph = .failed
+        case .delegated: glyph = .movedOn
+        case .unbacked: glyph = .tryingAgain
+        }
+        gtk_box_append(ptr(row), BrainUI.verdictGlyph(glyph, size: 14, inks: inks))
+        let label = BrainUI.label(claim.kind.word, "bn-res-check")
+        gtk_widget_set_size_request(label, 44, -1)
+        let quote = BrainUI.label(claim.shown, "bn-res-command", ellipsize: true)
+        gtk_widget_set_hexpand(quote, 1)
+        let tone: String
+        switch claim.standing {
+        case .backed: tone = "bn-tone-live"
+        case .delegated: tone = "bn-tone-quiet"
+        case .contradicted, .unbacked: tone = "bn-tone-attention"
+        }
+        let reason = BrainUI.label(claim.verdictWords, "bn-res-verdict", tone)
+        BrainUI.add(row, label, quote, reason, numberChips(claim.number.map { [$0] } ?? []))
+        Tip.set(row, [claim.quote, claim.reason, claim.evidence].compactMap { $0 }.joined(separator: "\n"))
+        tailscode_set_accessible_label(row, Localized.text("%1$@: %2$@", claim.kind.word, claim.reason))
+        return row
     }
 
     /// Step numbers as small chips, each one setting the cursor to its step.

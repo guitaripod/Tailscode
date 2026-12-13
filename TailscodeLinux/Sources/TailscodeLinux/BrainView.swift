@@ -144,6 +144,7 @@ final class BrainView: @unchecked Sendable {
         turnID = row.id
         let brainContext = context.brains?.context(for: row.id) ?? .none
         model = NeuralBrainModel(turn: row.turn, context: brainContext)
+        context.brains?.vouch?(&model)
         inks = BrainInks(palette: MatrixTheme.palette, face: model.face)
         let holder = RowHost()
         _ = Gtk.releaseInstalled

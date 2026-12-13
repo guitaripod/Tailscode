@@ -353,7 +353,8 @@ public struct NeuralAccount: Sendable, Equatable {
             turn.outcome == .running
             ? nil
             : makeResult(
-                steps: steps, readings: readings, titles: titles, answer: answer, outcome: turn.outcome)
+                steps: steps, readings: readings, titles: titles, answer: answer, outcome: turn.outcome,
+                earlier: model.receiptsLedger)
         return NeuralAccount(
             items: items, needsYou: needsYou, answer: shown, speaker: speaker,
             utteranceCount: order.count, thoughtCount: thoughts, revision: model.revision,
@@ -821,6 +822,7 @@ extension NeuralBrainModel {
         hasher.combine(turn.answerPartIDs.count)
         hasher.combine(turn.costUSD)
         hasher.combine(context.providerID)
+        hasher.combine(receiptsLedger)
         return hasher.finalize()
     }
 

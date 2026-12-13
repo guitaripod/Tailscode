@@ -581,7 +581,7 @@ extension BrainAccountView {
             let open = planStoryOpen(entry, plan)
             return "p|\(entry.id)|\(plan.items.map { "\($0.text)\($0.state)" }.joined(separator: "|"))|\(open)|\(stamp)"
         case .result(let result):
-            return "r|\(entry.id)|\(result.checks.map { "\($0.command)\($0.verdict)\($0.retries)" }.joined(separator: "|"))|\(result.changes.map { "\($0.path)\($0.added)\($0.removed)" }.joined(separator: "|"))|\(result.unfixed.count)|\(result.answer ?? "")|\(stamp)"
+            return "r|\(entry.id)|\(result.checks.map { "\($0.command)\($0.verdict)\($0.retries)" }.joined(separator: "|"))|\(result.changes.map { "\($0.path)\($0.added)\($0.removed)" }.joined(separator: "|"))|\(result.unfixed.count)|\(result.receipts.tally ?? "")|\(result.receipts.claims.map { "\($0.kind)\($0.standing)" }.joined())|\(result.answer ?? "")|\(stamp)"
         }
     }
 

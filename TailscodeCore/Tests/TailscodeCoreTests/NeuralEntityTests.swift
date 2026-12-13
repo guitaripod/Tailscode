@@ -281,7 +281,7 @@ struct NeuralEntityResultTests {
         #expect(result.checks.map(\.verdictWords) == ["passed after 1 retry", "passed", "didn't pass"])
         #expect(result.checks[0].numbers == [4, 5])
         #expect(result.changedWords == nil && result.answerWords == nil)
-        #expect(NeuralAccount.Result.headings == ["Changed", "Checks", "Where it failed", "Then it answered"])
+        #expect(NeuralAccount.Result.headings == ["Changed", "Checks", "Claims", "Where it failed", "Then it answered"])
         #expect(result.unfixed.isEmpty)
         #expect(result.answer == "Everything works except the linter.")
         #expect(!result.isEmpty)

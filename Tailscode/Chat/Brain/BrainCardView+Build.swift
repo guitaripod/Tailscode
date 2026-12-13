@@ -137,11 +137,12 @@ extension BrainCardView {
                             color: word.hasPrefix("+") ? Theme.Color.accent : Theme.Color.danger)))
             }
         }
-        for kind in [NeuralBrainCard.Piece.Kind.failure, .detours, .state] {
+        for kind in [NeuralBrainCard.Piece.Kind.failure, .detours, .claims, .state] {
             guard let piece = card.headline.piece(kind) else { continue }
             if tail.length > 0 { tail.append(NSAttributedString(string: "  ")) }
             let ink = piece.tone.map { BrainCanvas.tone($0) } ?? Theme.Color.secondaryLabel
-            if kind != .state, let name = Self.clauseSymbol(card.verdict),
+            if kind != .state,
+                let name = kind == .claims ? Self.claimsSymbol : Self.clauseSymbol(card.verdict),
                 let image = BrainCanvas.image(name, size: 11)
             {
                 let attachment = NSTextAttachment()
@@ -190,6 +191,9 @@ extension BrainCardView {
             liveCounts.attributedText = nil
         }
     }
+
+    /// The mark before "1 claim not shown": the answer said something the turn does not show.
+    private static let claimsSymbol = "exclamationmark.bubble"
 
     private static func clauseSymbol(_ verdict: NeuralVerdict.Turn) -> String? {
         switch verdict {

@@ -209,7 +209,7 @@ extension BrainCardView {
             draw(parts.first ?? "", font: diff, color: inks.page(.live, face: content.face), gap: 4)
             if parts.count > 1 { draw(parts[1], font: diff, color: NSColor(hex: inks.palette.danger) ?? .systemRed) }
         }
-        for kind in [NeuralBrainCard.Piece.Kind.failure, .detours, .state] {
+        for kind in [NeuralBrainCard.Piece.Kind.failure, .detours, .claims, .state] {
             guard let piece = card.headline.piece(kind) else { continue }
             let tone = piece.tone.map { inks.page($0, face: content.face) } ?? inks.textDim
             drawClause(piece.text, kind: kind, tone: tone, x: &x, baseline: baseline, inks: inks)

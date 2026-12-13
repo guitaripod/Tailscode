@@ -561,6 +561,9 @@ final class BrainCard: @unchecked Sendable {
         if let detours = card.headline.piece(.detours) {
             gtk_box_append(ptr(row), detourFace(detours.text, inks: inks))
         }
+        if let claims = card.headline.piece(.claims) {
+            gtk_box_append(ptr(row), claimsFace(claims.text, inks: inks))
+        }
         for child in children(of: row) { gtk_widget_set_valign(child, GTK_ALIGN_BASELINE_FILL) }
         return row
     }
@@ -571,6 +574,18 @@ final class BrainCard: @unchecked Sendable {
         let face = BrainUI.box(GTK_ORIENTATION_HORIZONTAL, spacing: 5, "bn-detours")
         let mark = BrainUI.verdictGlyph(.movedOn, size: 12, inks: inks, color: inks.dim)
         let label = BrainUI.label(words, "bn-clause", "bn-tone-quiet", "bn-detour-words")
+        BrainUI.add(face, mark, label)
+        tailscode_set_accessible_label(face, words)
+        return face
+    }
+
+    /// Claims of the answer the turn does not back, after the verdict: a footnote in the
+    /// attention ink that says where to look, never a verdict of its own.
+    private func claimsFace(_ words: String, inks: BrainInks) -> UnsafeMutablePointer<GtkWidget> {
+        let face = BrainUI.box(GTK_ORIENTATION_HORIZONTAL, spacing: 5, "bn-claims")
+        let mark = BrainUI.verdictGlyph(
+            .tryingAgain, size: 12, inks: inks, color: BrainDraw.toneColor(.attention, inks: inks))
+        let label = BrainUI.label(words, "bn-clause", "bn-tone-attention")
         BrainUI.add(face, mark, label)
         tailscode_set_accessible_label(face, words)
         return face
