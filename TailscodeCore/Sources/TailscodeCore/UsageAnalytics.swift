@@ -41,6 +41,14 @@ public struct UsageAnalytics: Sendable, Equatable {
     public let deltaLine: String?
     public let trend: Trend
     public let days: [DayBar]
+    /// The day grid: one row per app that did work in the window, its columns on the chart's own
+    /// grain. Empty when one server answered, since a grid of one app repeats the bars.
+    public let appDays: [AppRow]
+    /// The bars added up from the start of the window, so the last point is the window's total.
+    public let runningTotal: [RunningPoint]
+    /// The share of what the models read that came from the prompt cache, per column. Empty when
+    /// no server counted cache reads.
+    public let cacheDays: [CacheColumn]
     public let weekdays: [Meter]
     /// The one-letter name of each weekday in the language of the calendar the analytics were
     /// read with, Monday first like ``weekdays``, for a chart too narrow for the short name.
@@ -126,6 +134,8 @@ public struct UsageAnalytics: Sendable, Equatable {
         var dayTurns: [String: Int] = [:]
         var dayTools: [String: Int] = [:]
         var daySessions: [String: Int] = [:]
+        var dayTokensAll: [String: SessionSpendReport.Tokens] = [:]
+        var apps: [AppTally] = []
         var modelRows: [String: SessionSpendReport.ModelShare] = [:]
         var projectRows: [String: UsageAnalyticsReport.Project] = [:]
         var toolRows: [String: Int] = [:]
@@ -151,6 +161,8 @@ public struct UsageAnalytics: Sendable, Equatable {
             case .mixed: localDaysAreKnown = false
             case .none: break
             }
+            var appCost: [String: Double] = [:]
+            var appTokens: [String: SessionSpendReport.Tokens] = [:]
             for day in report.daily
             where day.turns > 0 || day.costUSD > 0 || day.tokens.total > 0 {
                 dayCost[day.day, default: 0] += day.costUSD
@@ -159,7 +171,11 @@ public struct UsageAnalytics: Sendable, Equatable {
                 dayTurns[day.day, default: 0] += day.turns
                 dayTools[day.day, default: 0] += day.toolCalls
                 daySessions[day.day, default: 0] += day.sessions
+                appCost[day.day, default: 0] += day.costUSD
+                appTokens[day.day] = Self.add(appTokens[day.day] ?? .init(), day.tokens)
+                dayTokensAll[day.day] = Self.add(dayTokensAll[day.day] ?? .init(), day.tokens)
             }
+            apps.append(AppTally(name: name, cost: appCost, tokens: appTokens))
             for share in report.models {
                 var row = modelRows[share.model]
                     ?? SessionSpendReport.ModelShare(
@@ -249,6 +265,12 @@ public struct UsageAnalytics: Sendable, Equatable {
                     isToday: group.holdsToday))
         }
         self.days = bars
+        self.appDays =
+            reports.count > 1
+            ? Self.appRows(apps: apps, groups: groups, priced: priced, prefix: prefix, work: work)
+            : []
+        self.runningTotal = Self.runningPoints(bars: bars, priced: priced, prefix: prefix)
+        self.cacheDays = Self.cacheColumns(groups: groups, tokens: dayTokensAll)
 
         self.totalMoney = prefix + SessionSpend.money(totals.costUSD)
         self.workHeadline = workUnit

@@ -291,4 +291,67 @@ struct UsageAnalyticsTests {
         #expect(!analytics.insights.isEmpty)
         #expect(analytics.clockLine != nil)
     }
+
+    @Test("Every app gets a row on one shared scale, busiest first")
+    func appDayGrid() throws {
+        let analytics = try #require(
+            UsageAnalytics(
+                servers: [
+                    ("studio", report(daily: [day(1, cost: 40)])),
+                    ("arch", report(daily: [day(1, cost: 10), day(2, cost: 5)])),
+                ],
+                now: now, calendar: calendar))
+        #expect(analytics.appDays.map(\.label) == ["studio", "arch"])
+        let studio = try #require(analytics.appDays.first)
+        let arch = analytics.appDays[1]
+        #expect(studio.columns.count == 30)
+        #expect(studio.columns[28].share == 1)
+        #expect(studio.columns[27].share == 0)
+        #expect(arch.columns[28].share == 0.25)
+        #expect(arch.columns[27].share == 0.125)
+        #expect(studio.columns[29].isToday)
+        #expect(!studio.total.isEmpty)
+    }
+
+    @Test("One server draws no day grid, since a grid of one app repeats the bars")
+    func noGridForOneServer() throws {
+        let analytics = try #require(
+            UsageAnalytics(
+                servers: [("studio", report(daily: [day(1, cost: 40)]))],
+                now: now, calendar: calendar))
+        #expect(analytics.appDays.isEmpty)
+    }
+
+    @Test("The running total climbs from nothing to the window's whole")
+    func runningTotalClimbs() throws {
+        let analytics = try #require(
+            UsageAnalytics(
+                servers: [("studio", report(daily: [day(3, cost: 10), day(1, cost: 30)]))],
+                now: now, calendar: calendar))
+        #expect(analytics.runningTotal.count == 30)
+        #expect(analytics.runningTotal.first?.share == 0)
+        #expect(analytics.runningTotal.last?.share == 1)
+        let shares = analytics.runningTotal.map(\.share)
+        #expect(shares == shares.sorted())
+    }
+
+    @Test("The cache chart is the cached share of what the model read, column by column")
+    func cacheShareIsReadBack() throws {
+        let cached = UsageAnalyticsReport.Day(
+            day: key(daysAgo: 1), costUSD: 20,
+            tokens: UsageAnalyticsReport.Tokens(input: 100, output: 100, cacheRead: 300),
+            turns: 4, toolCalls: 8, sessions: 1)
+        let analytics = try #require(
+            UsageAnalytics(
+                servers: [("studio", report(daily: [cached]))], now: now, calendar: calendar))
+        #expect(analytics.cacheDays.count == 30)
+        #expect(analytics.cacheDays[28].share == 0.75)
+        #expect(analytics.cacheDays[28].value == "75%")
+        #expect(analytics.cacheDays[27].value == nil)
+        let uncached = try #require(
+            UsageAnalytics(
+                servers: [("studio", report(daily: [day(1, cost: 40)]))],
+                now: now, calendar: calendar))
+        #expect(uncached.cacheDays.isEmpty)
+    }
 }
