@@ -4,9 +4,11 @@ import Foundation
 ///
 /// A phone held sideways keeps about half of its height for the bar and the box, which leaves a
 /// few lines of the answer between them. So while a reader drags the page anywhere away from its
-/// two ends, the bar slides up and the box, with its chips, slides down past the bottom edge, and
-/// both come back at either end of the conversation, at the arrow that jumps to the end, and the
-/// moment anything wants the box itself: the keyboard, a lift, a list over it, a find, a call.
+/// two ends, the bar slides up and the box, with its chips, slides down past the bottom edge. The
+/// bar comes back on the first row, where the title and the way back are what a reader looks for,
+/// but the box stays away there: the oldest words are being read, and a box over them only hides
+/// them. Both come back at the end of the conversation, at the arrow that jumps to the end, and
+/// the moment anything wants the box itself: the keyboard, a lift, a list over it, a find, a call.
 ///
 /// Near the end the box rides in with the page rather than waiting for it: the room under the
 /// last row is the box's own, so as the end scrolls into view the box is drawn exactly into the
@@ -18,6 +20,8 @@ public struct ReadingRoom: Sendable, Equatable {
     public enum Stance: Sendable, Equatable {
         case docked
         case aside
+        /// On the first row: the bar is home and the box is still away.
+        case atTop
     }
 
     /// Where the page stands, read from the scroll view on every pass.
@@ -99,8 +103,12 @@ public struct ReadingRoom: Sendable, Equatable {
     /// can bring the chrome home at an end but never sends it away.
     public mutating func scrolled(to page: Page, byReader: Bool, depth: Double) -> Stance? {
         defer { lastOffset = page.offset }
+        if page.fromEnd <= Self.arrival { return dock() }
         if stance == .aside {
-            return Self.isOnEnd(page) ? dock() : nil
+            guard page.fromTop <= Self.arrival else { return nil }
+            travel = 0
+            stance = .atTop
+            return .atTop
         }
         guard byReader, !homing else { return nil }
         if let lastOffset { travel += abs(page.offset - lastOffset) }
@@ -112,20 +120,26 @@ public struct ReadingRoom: Sendable, Equatable {
     }
 
     /// The finger lifted. A page let go where it will come to rest within the box's own room at
-    /// the end, or on the first row, is a reader arriving, so the chrome docks now rather than
-    /// after the glide.
+    /// the end is a reader arriving, so everything docks now rather than after the glide; one let
+    /// go onto the first row brings the bar home now and leaves the box away.
     public mutating func released(toward landing: Page, depth: Double) -> Stance? {
-        guard stance == .aside else { return nil }
-        guard landing.fromEnd < depth || Self.isOnEnd(landing) else { return nil }
+        guard stance != .docked else { return nil }
+        if landing.fromEnd < depth || landing.fromEnd <= Self.arrival {
+            homing = true
+            return dock()
+        }
+        guard stance == .aside, landing.fromTop <= Self.arrival else { return nil }
         homing = true
-        return dock()
+        travel = 0
+        stance = .atTop
+        return .atTop
     }
 
     /// Brings everything home, whatever the page is doing: a press on the arrow, the keyboard, a
     /// pose or a window that no longer allows it, the conversation leaving the screen.
     public mutating func dock() -> Stance? {
         travel = 0
-        guard stance == .aside else { return nil }
+        guard stance != .docked else { return nil }
         stance = .docked
         return .docked
     }
@@ -133,12 +147,8 @@ public struct ReadingRoom: Sendable, Equatable {
     /// How far below its place the box is drawn. Aside it is gone, except where the end of the
     /// page has scrolled into the room it left, which it fills exactly; docked it is home.
     public func boxDrop(at page: Page, depth: Double) -> Double {
-        guard stance == .aside, depth > 0 else { return 0 }
+        guard stance != .docked, depth > 0 else { return 0 }
         return min(depth, max(0, page.fromEnd))
-    }
-
-    private static func isOnEnd(_ page: Page) -> Bool {
-        page.fromEnd <= arrival || page.fromTop <= arrival
     }
 }
 
@@ -162,6 +172,6 @@ public enum ReadingRoomSetting {
 
     public static var explanation: String {
         Localized.text(
-            "On a short screen the header and the message box step aside while you scroll a conversation, and come back at either end of it or when you tap the arrow.")
+            "On a short screen the header and the message box step aside while you scroll a conversation. The header comes back at the top, and both come back at the end or when you tap the arrow.")
     }
 }

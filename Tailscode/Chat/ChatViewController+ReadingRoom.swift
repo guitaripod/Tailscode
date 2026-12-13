@@ -39,17 +39,15 @@ extension ChatViewController {
             screenReader: UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning)
         if parts != readingParts {
             let lost = (readingParts.header && !parts.header) || (readingParts.box && !parts.box)
-            if lost, readingRoom.stance == .aside {
+            if lost, readingRoom.stance != .docked {
                 bringReadingHome(felt: false)
                 readingParts = parts
                 return
             }
             readingParts = parts
         }
-        guard readingRoom.stance == .aside else {
-            if keepsTopThroughDock { keepTopUnderBar() }
-            return
-        }
+        if keepsTopThroughDock, readingRoom.stance != .aside { keepTopUnderBar() }
+        guard readingRoom.stance != .docked else { return }
         if readingHeld {
             bringReadingHome(felt: false)
             return
@@ -107,7 +105,7 @@ extension ChatViewController {
             to: page, byReader: readerScrolling, depth: Double(boxDepth))
         {
             show(change, at: page, felt: readerScrolling)
-        } else if readingRoom.stance == .aside {
+        } else if readingRoom.stance != .docked {
             drawBox(at: page, animated: false)
         }
     }
@@ -123,7 +121,7 @@ extension ChatViewController {
         landing.fromEnd -= travel
         landing.fromTop += travel
         guard let change = readingRoom.released(toward: landing, depth: Double(boxDepth)) else { return }
-        if landing.fromTop > ReadingRoom.arrival, landing.fromEnd > 0 {
+        if change == .docked, landing.fromTop > ReadingRoom.arrival, landing.fromEnd > 0 {
             target.y += CGFloat(landing.fromEnd)
             landing.offset += landing.fromEnd
             landing.fromTop += landing.fromEnd
@@ -137,7 +135,7 @@ extension ChatViewController {
     }
 
     /// The arrow, the keyboard, a leaving: everything home, felt only when the reader's own hand
-    /// brought it.
+    /// brought it. On the first row the bar is already home, so only the box rises.
     func bringReadingHome(felt: Bool, animated: Bool = true) {
         guard readingRoom.dock() != nil else { return }
         show(.docked, at: readingPage(), felt: felt, animated: animated)
@@ -160,12 +158,14 @@ extension ChatViewController {
         let aside = stance == .aside
         if felt { aside ? Theme.Haptics.stepAside() : Theme.Haptics.stepBack() }
         MidgarLog.info(
-            "reading room \(aside ? "aside" : "docked") offset=\(Int(page.offset)) fromEnd=\(Int(page.fromEnd))",
+            "reading room \(stance) offset=\(Int(page.offset)) fromEnd=\(Int(page.fromEnd))",
             category: .ui)
         let motion = animated && !UIAccessibility.isReduceMotionEnabled
-        if !aside, page.fromTop <= ReadingRoom.arrival { keepsTopThroughDock = true }
+        if !aside, page.fromTop <= ReadingRoom.arrival, navigationController?.isNavigationBarHidden == true {
+            keepsTopThroughDock = true
+        }
         moveBar(aside: aside, animated: motion)
-        drawBox(at: page, animated: motion, rising: !aside)
+        drawBox(at: page, animated: motion, rising: stance == .docked)
     }
 
     private func moveBar(aside: Bool, animated: Bool) {

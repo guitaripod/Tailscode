@@ -741242,103 +741242,103 @@
         }
       }
     },
-    "On a short screen the header and the message box step aside while you scroll a conversation, and come back at either end of it or when you tap the arrow.": {
+    "On a short screen the header and the message box step aside while you scroll a conversation. The header comes back at the top, and both come back at the end or when you tap the arrow.": {
       "extractionState": "manual",
       "localizations": {
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "På en lav skærm træder overskriften og beskedfeltet til side, mens du ruller i en samtale, og vender tilbage i hver ende af den, eller når du trykker på pilen."
+            "value": "På en lav skærm træder overskriften og beskedfeltet til side, mens du ruller i en samtale. Overskriften vender tilbage øverst, og begge vender tilbage i bunden, eller når du trykker på pilen."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf einem niedrigen Bildschirm treten Kopfzeile und Nachrichtenfeld beiseite, während du durch eine Unterhaltung scrollst, und kehren an ihrem Anfang oder Ende zurück oder wenn du auf den Pfeil tippst."
+            "value": "Auf einem niedrigen Bildschirm treten Kopfzeile und Nachrichtenfeld beiseite, während du durch eine Unterhaltung scrollst. Die Kopfzeile kehrt am Anfang zurück, beide kehren am Ende zurück oder wenn du auf den Pfeil tippst."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On a short screen the header and the message box step aside while you scroll a conversation, and come back at either end of it or when you tap the arrow."
+            "value": "On a short screen the header and the message box step aside while you scroll a conversation. The header comes back at the top, and both come back at the end or when you tap the arrow."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En una pantalla baja, la cabecera y el cuadro del mensaje se apartan mientras te desplazas por una conversación, y vuelven en cualquiera de sus extremos o al tocar la flecha."
+            "value": "En una pantalla baja, la cabecera y el cuadro del mensaje se apartan mientras te desplazas por una conversación. La cabecera vuelve al principio, y ambos vuelven al final o al tocar la flecha."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Matalalla näytöllä yläpalkki ja viestikenttä väistyvät, kun vierität keskustelua, ja palaavat sen kummassakin päässä tai kun napautat nuolta."
+            "value": "Matalalla näytöllä yläpalkki ja viestikenttä väistyvät, kun vierität keskustelua. Yläpalkki palaa alussa, ja molemmat palaavat lopussa tai kun napautat nuolta."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sur un écran peu haut, l’en-tête et la zone de message s’écartent pendant que vous faites défiler une conversation, et reviennent à l’une ou l’autre de ses extrémités ou quand vous touchez la flèche."
+            "value": "Sur un écran peu haut, l’en-tête et la zone de message s’écartent pendant que vous faites défiler une conversation. L’en-tête revient au début, et les deux reviennent à la fin ou quand vous touchez la flèche."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Á lágum skjá víkja haus og skilaboðareitur til hliðar meðan þú flettir samtali og koma aftur við hvorn enda hennar eða þegar þú ýtir á örina."
+            "value": "Á lágum skjá víkja haus og skilaboðareitur til hliðar meðan þú flettir samtali. Hausinn kemur aftur efst, og hvort tveggja kemur aftur neðst eða þegar þú ýtir á örina."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Su uno schermo basso, l’intestazione e il campo del messaggio si fanno da parte mentre scorri una conversazione, e tornano a entrambe le estremità o quando tocchi la freccia."
+            "value": "Su uno schermo basso, l’intestazione e il campo del messaggio si fanno da parte mentre scorri una conversazione. L’intestazione torna all’inizio, ed entrambi tornano alla fine o quando tocchi la freccia."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "高さの低い画面では、会話をスクロールしている間ヘッダとメッセージ欄が脇によけ、会話の先頭か末尾に来たときや矢印をタップしたときに戻ります。"
+            "value": "高さの低い画面では、会話をスクロールしている間ヘッダとメッセージ欄が脇によけます。先頭に来るとヘッダが戻り、末尾に来たときや矢印をタップしたときに両方が戻ります。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "높이가 낮은 화면에서는 대화를 스크롤하는 동안 헤더와 메시지 상자가 비켜나고, 대화의 처음이나 끝에 닿거나 화살표를 탭하면 돌아옵니다."
+            "value": "높이가 낮은 화면에서는 대화를 스크롤하는 동안 헤더와 메시지 상자가 비켜납니다. 처음에 닿으면 헤더가 돌아오고, 끝에 닿거나 화살표를 탭하면 둘 다 돌아옵니다."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "På en lav skjerm trer toppfeltet og meldingsboksen til side mens du blar i en samtale, og kommer tilbake i hver ende av den eller når du trykker på pilen."
+            "value": "På en lav skjerm trer toppfeltet og meldingsboksen til side mens du blar i en samtale. Toppfeltet kommer tilbake øverst, og begge kommer tilbake nederst eller når du trykker på pilen."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Na niskim ekranie nagłówek i pole wiadomości usuwają się na bok, gdy przewijasz rozmowę, i wracają na jej początku lub końcu albo po stuknięciu strzałki."
+            "value": "Na niskim ekranie nagłówek i pole wiadomości usuwają się na bok, gdy przewijasz rozmowę. Nagłówek wraca na jej początku, a oba wracają na końcu albo po stuknięciu strzałki."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Em uma tela baixa, o cabeçalho e a caixa de mensagem saem do caminho enquanto você rola uma conversa, e voltam em qualquer uma das pontas dela ou quando você toca na seta."
+            "value": "Em uma tela baixa, o cabeçalho e a caixa de mensagem saem do caminho enquanto você rola uma conversa. O cabeçalho volta no início, e os dois voltam no fim ou quando você toca na seta."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "På en låg skärm kliver rubrikfältet och meddelanderutan åt sidan medan du scrollar i en konversation, och kommer tillbaka i någon av dess ändar eller när du trycker på pilen."
+            "value": "På en låg skärm kliver rubrikfältet och meddelanderutan åt sidan medan du scrollar i en konversation. Rubrikfältet kommer tillbaka i början, och båda kommer tillbaka i slutet eller när du trycker på pilen."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在较矮的屏幕上，滚动对话时标题栏和消息框会让开，滚到对话的开头或末尾、或轻点箭头时再回来。"
+            "value": "在较矮的屏幕上，滚动对话时标题栏和消息框会让开。滚到开头时标题栏回来，滚到末尾或轻点箭头时两者都回来。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在較矮的螢幕上，捲動對話時標題列和訊息框會讓開，捲到對話的開頭或結尾、或點一下箭頭時再回來。"
+            "value": "在較矮的螢幕上，捲動對話時標題列和訊息框會讓開。捲到開頭時標題列回來，捲到結尾或點一下箭頭時兩者都回來。"
           }
         }
       }

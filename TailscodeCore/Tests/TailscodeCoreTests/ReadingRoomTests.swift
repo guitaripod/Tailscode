@@ -72,11 +72,37 @@ struct ReadingRoomTests {
         #expect(room.boxDrop(at: Self.page(3900), depth: Self.depth) == 0)
     }
 
-    @Test("Reaching the first row brings the chrome back")
-    func theTopBringsItBack() {
+    @Test("Reaching the first row brings the bar back and leaves the box away")
+    func theTopBringsTheBarOnly() {
         var room = ReadingRoom()
         _ = Self.drag(&room, from: 2000, to: 1500)
-        #expect(Self.drag(&room, from: 1500, to: 0) == [.docked])
+        #expect(Self.drag(&room, from: 1500, to: 0) == [.atTop])
+        #expect(room.boxDrop(at: Self.page(0), depth: Self.depth) == Self.depth)
+    }
+
+    @Test("Reading on from the first row sends the bar away again after the same travel")
+    func readingOnFromTheTop() {
+        var room = ReadingRoom()
+        _ = Self.drag(&room, from: 2000, to: 0)
+        #expect(Self.drag(&room, from: 0, to: 40).isEmpty)
+        #expect(Self.drag(&room, from: 40, to: 300) == [.aside])
+    }
+
+    @Test("From the first row the arrow or the end brings the box home")
+    func theBoxComesHomeFromTheTop() {
+        var room = ReadingRoom()
+        _ = Self.drag(&room, from: 2000, to: 0)
+        #expect(room.dock() == .docked)
+        _ = Self.drag(&room, from: 2000, to: 0)
+        #expect(room.stance == .atTop)
+        #expect(room.scrolled(to: Self.page(4000), byReader: false, depth: Self.depth) == .docked)
+    }
+
+    @Test("A page whose first row and end are both in view docks rather than waiting at the top")
+    func aShortRunDocks() {
+        var room = ReadingRoom()
+        _ = Self.drag(&room, from: 2000, to: 0)
+        #expect(room.released(toward: Self.page(3900), depth: Self.depth) == .docked)
     }
 
     @Test("A fling that will land in the box's room docks as the finger lifts")
@@ -100,11 +126,15 @@ struct ReadingRoomTests {
         #expect(Self.drag(&room, from: 4000, to: 3700) == [.aside])
     }
 
-    @Test("A fling to the first row docks as the finger lifts")
-    func aFlingToTheTopDocks() {
+    @Test("A fling to the first row brings the bar home as the finger lifts, not the box")
+    func aFlingToTheTopBringsTheBar() {
         var room = ReadingRoom()
         _ = Self.drag(&room, from: 3000, to: 2000)
-        #expect(room.released(toward: Self.page(0), depth: Self.depth) == .docked)
+        #expect(room.released(toward: Self.page(0), depth: Self.depth) == .atTop)
+        for offset in stride(from: 2000.0, through: 0, by: -40) {
+            #expect(room.scrolled(to: Self.page(offset), byReader: true, depth: Self.depth) == nil)
+        }
+        #expect(room.stance == .atTop)
     }
 
     @Test("Docking is said once and forgets the travel, so the next drag counts afresh")
