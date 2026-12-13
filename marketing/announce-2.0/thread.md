@@ -2,61 +2,75 @@
 
 Post on 2026-12-15 at 16:00 UTC (18:00 in Finland, 11:00 in New York), after the store page shows 2.0. Each post goes with the image named under it. Only the last post has a link.
 
-## 1
-I built Tailscode so I can leave my desk while Claude Code works. 2.0 is out today.
+Run from arch: `unrager post ~/Dev/iOS/Tailscode/marketing/announce-2.0/thread.md` (add `--dry-run` to read it first).
 
-Your agents keep running on your own computer. When one wants to run a risky command, the question lands on your Lock Screen. Read it, tap Approve, and it carries on.
+The numbers in post 1 are Marcus's own Claude Code sessions started through Tailscode from 2026-11-13 to 2026-12-12, on the Mac and on arch, test prompts left out: 264 sessions, 91 of them about neither his apps nor code. The examples in posts 3 to 5 are his prompts from those sessions, shortened.
+
+## 1
+I built Tailscode so I could leave my desk while Claude Code works. Now it's how I use my computers from anywhere.
+
+In the last 30 days I started 264 agent sessions from my phone. A third had nothing to do with code.
+
+Tailscode 2.0 is out today.
 
 Media: 1-approve.jpg
 Alt: The Tailscode approval on an iPhone Lock Screen, and the in-app card with Allow once, Always and Deny.
 
 ## 2
-Setup is one line on the computer you code on. It installs one server for Claude Code, opencode and Oh My Pi and ends with a QR code. Scan it and the app has your machine.
+The obvious part: I ship 16 apps, and most of that work now starts as a sentence on my phone. Fix this crash. Polish this screen. Send the apps with changes to TestFlight.
 
-Then send a sentence. It reads, runs and edits on your computer.
+When an agent wants to run something risky, I approve it from the Lock Screen.
 
 Media: 2-setup.jpg
 Alt: The setup screen with its single install command, and a one-sentence prompt running the tests.
 
 ## 3
-Home ranks every chat on every machine: what needs you first, then what's working, then what finished while you were away.
+My Linux PC is my game machine too. From the couch: lock StarCraft 2 at 144 fps. Fix the mouse in a game port. Update a port on my Steam Deck. My displays froze but the audio still plays, find out why.
 
-A calendar files every chat by its day, so last Tuesday's work is one tap away.
-
-Media: 3-glance.jpg
-Alt: The board showing 2 working and 1 needing approval, and Home showing 8 finished today.
-
-## 4
-Any model your agent runs, from the cloud to Ollama or llama.cpp on your own GPU, picked per chat with its effort.
-
-Keep six favourites a swipe away. Switch mid-chat and the next model gets a short brief. The chooser reads OpenRouter's week and points out what's rising.
-
-Media: 4-models.jpg
-Alt: Six model slots on the Mac, and the model chooser with this week's rising models from OpenRouter.
-
-## 5
-Long runs don't need babysitting. A Live Activity shows what it's doing and for how long, and the notification says what changed.
-
-Queue the next message while a turn runs, stop it, or open a real terminal on the machine.
+It fixes the machine it runs on.
 
 Media: 5-long-runs.jpg
 Alt: A queued follow-up message in a running chat, and a shell with esc, tab and ctrl keys.
 
+## 4
+The chores go too. Frame the latest screen recording and send it to my phone. Make this clip a gif. Split this album into its tracks. Upscale this.
+
+One sentence, and the file lands where I need it.
+
+Media: none
+
+## 5
+I send it screenshots. Is this spam? What am I being sold? Why do I see this every day?
+
+It's the same chat whether the question is about code or anything else, and the agent can check and act on my own machines.
+
+Media: none
+
 ## 6
-Every conversation priced and every month totalled by model, project and tool. Plan limits for each provider show the tightest window and when it resets, so you don't hit the wall mid-task.
+Claude Code, Codex, opencode, Oh My Pi, Hermes and any ACP agent, on any model, from the cloud to Ollama on your own GPU.
+
+Home ranks every chat on every machine: what needs you first, then what's working, then what finished while you were away.
+
+Media: 3-glance.jpg
+Alt: The board showing 2 working and 1 needing approval, and Home showing 8 finished today.
+
+## 7
+Long runs don't need babysitting. A Live Activity shows what it's doing, the notification says what changed, and you can queue the next message while it works.
+
+Every conversation is priced, and each provider's limits show the window you'll hit first.
 
 Media: 6-costs.jpg
 Alt: The iPad usage screen with the tightest quota at 62 percent, and the month view with daily spend.
 
-## 7
-Native on iPhone, iPad and Mac, with a Linux desktop app too. Chats go point to point over your own Tailscale network. No relay, no sign-in, no tracking.
+## 8
+Setup is one line on each computer and a QR code. Chats go point to point over your own Tailscale network: no relay, no sign-in, no tracking.
 
-The app, the engine and the server are open source under GPL-3.0.
+iPhone, iPad and Mac, plus a Linux desktop app. The app, the engine and the server are open source under GPL-3.0.
 
 Media: 7-mac.jpg
 Alt: The Mac app showing every agent on one screen, and the servers page listing Claude Code, Hermes, Gemini CLI and goose.
 
-## 8
+## 9
 Watching is free for good. Sending, approving and answering are Pro, and your first one starts a free Pro week that counts only the days you use it.
 
 Pro is $39.99 a year and yours for good after the third payment, or $79.99 once.
