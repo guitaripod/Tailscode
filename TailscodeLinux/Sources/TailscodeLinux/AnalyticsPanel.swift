@@ -17,6 +17,9 @@ enum AnalyticsPanel {
     private static let weekdayBarWidth = 52
     private static let hourChartHeight = 34
     private static let hourBarWidth = 16
+    private static let gridNameWidth = 120
+    private static let gridCellHeight = 16
+    private static let gridFloor = 0.15
 
     /// The open panel's own widgets, so a span picked inside it can reload it. The window owns
     /// them for as long as it is up; every load takes its own reference for the trip through the
@@ -188,9 +191,14 @@ enum AnalyticsPanel {
             appendModels(analytics, to: column)
         }
         if !analytics.days.isEmpty { gtk_box_append(ptr(column), daily(analytics)) }
+        if !analytics.appDays.isEmpty { gtk_box_append(ptr(column), appGrid(analytics)) }
+        if !analytics.runningTotal.isEmpty {
+            gtk_box_append(ptr(column), runningTotal(analytics))
+        }
         if analytics.weekdays.contains(where: { $0.share > 0 }) || !analytics.hours.isEmpty {
             gtk_box_append(ptr(column), rhythm(analytics))
         }
+        if !analytics.cacheDays.isEmpty { gtk_box_append(ptr(column), cacheChart(analytics)) }
         if !analytics.providers.isEmpty {
             gtk_box_append(
                 ptr(column),
@@ -383,6 +391,130 @@ enum AnalyticsPanel {
         }
         gtk_box_append(ptr(card), captions)
         return card
+    }
+
+    private static func appGrid(_ analytics: UsageAnalytics) -> UnsafeMutablePointer<GtkWidget> {
+        let card = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
+        Gtk.addClass(card, "usage-card")
+        gtk_box_append(ptr(card), heading(Localized.text("Every app, side by side"), trailing: nil))
+        for row in analytics.appDays {
+            gtk_box_append(ptr(card), appGridRow(row))
+        }
+        gtk_box_append(
+            ptr(card),
+            Gtk.label(
+                Localized.text("One shade, one scale across every app. Darker is busier."),
+                css: "spend-caption", wrap: true, selectable: false))
+        return card
+    }
+
+    private static func appGridRow(_ row: UsageAnalytics.AppRow) -> UnsafeMutablePointer<GtkWidget> {
+        let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+        gtk_widget_set_valign(line, GTK_ALIGN_CENTER)
+        let name = Gtk.label(row.label, css: "spend-caption", selectable: false)
+        gtk_label_set_ellipsize(op(name), PANGO_ELLIPSIZE_END)
+        gtk_widget_set_size_request(name, Int32(gridNameWidth), -1)
+        gtk_box_append(ptr(line), name)
+
+        let cells = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 2)
+        gtk_widget_set_hexpand(cells, 1)
+        for column in row.columns {
+            let cell = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+            gtk_widget_set_hexpand(cell, 1)
+            gtk_widget_set_size_request(cell, -1, Int32(gridCellHeight))
+            if column.share > 0 {
+                Gtk.addClass(cell, column.isToday ? "analytics-cell-today" : "analytics-cell")
+                gtk_widget_set_opacity(cell, gridFloor + (1 - gridFloor) * column.share)
+            } else {
+                Gtk.addClass(cell, "analytics-cell-empty")
+            }
+            Tip.set(cell, "\(column.title) · \(column.value)")
+            gtk_box_append(ptr(cells), cell)
+        }
+        gtk_box_append(ptr(line), cells)
+
+        let total = Gtk.label(row.total, css: "spend-caption", selectable: false)
+        gtk_label_set_ellipsize(op(total), PANGO_ELLIPSIZE_NONE)
+        gtk_box_append(ptr(line), total)
+        return line
+    }
+
+    private static func runningTotal(_ analytics: UsageAnalytics) -> UnsafeMutablePointer<GtkWidget> {
+        let card = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
+        Gtk.addClass(card, "usage-card")
+        gtk_box_append(ptr(card), heading(Localized.text("Running total"), trailing: nil))
+        let (red, green, blue) = rgb(MatrixTheme.palette.info)
+        let box = RunningTotalBox(shares: analytics.runningTotal.map(\.share), red: red, green: green, blue: blue)
+        let canvas = tailscode_canvas_new(
+            { cr, width, height, raw in
+                guard let cr, let raw else { return }
+                Unmanaged<RunningTotalBox>.fromOpaque(raw).takeUnretainedValue()
+                    .draw(cr, width: Double(width), height: Double(height))
+            },
+            Unmanaged.passRetained(box).toOpaque(),
+            { raw in
+                guard let raw else { return }
+                Unmanaged<RunningTotalBox>.fromOpaque(raw).release()
+            })!
+        gtk_widget_set_size_request(canvas, -1, Int32(dayChartHeight))
+        gtk_widget_set_hexpand(canvas, 1)
+        gtk_box_append(ptr(card), canvas)
+        if let total = analytics.runningTotal.last {
+            gtk_box_append(
+                ptr(card),
+                Gtk.label(
+                    Localized.text("Window total %@", total.value), css: "spend-caption",
+                    selectable: false))
+        }
+        return card
+    }
+
+    private static func cacheChart(_ analytics: UsageAnalytics) -> UnsafeMutablePointer<GtkWidget> {
+        let card = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
+        Gtk.addClass(card, "usage-card")
+        gtk_box_append(ptr(card), heading(Localized.text("Cache, column by column"), trailing: nil))
+        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 2)
+        gtk_widget_set_valign(row, GTK_ALIGN_END)
+        gtk_widget_set_size_request(row, -1, Int32(dayChartHeight))
+        let barWidth = analytics.cacheDays.count <= 16 ? 34 : dayBarWidth
+        for column in analytics.cacheDays {
+            let holder = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+            gtk_widget_set_valign(holder, GTK_ALIGN_END)
+            let bar = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+            if column.share > 0 {
+                Gtk.addClass(bar, column.isToday ? "analytics-bar-today" : "analytics-bar")
+            } else {
+                Gtk.addClass(bar, "analytics-cell-empty")
+            }
+            let height = max(2, Int(Double(dayChartHeight) * min(max(column.share, 0), 1)))
+            gtk_widget_set_size_request(bar, Int32(barWidth), Int32(height))
+            Tip.set(bar, [column.title, column.value].compactMap { $0 }.joined(separator: " · "))
+            gtk_box_append(ptr(holder), bar)
+            gtk_box_append(ptr(row), holder)
+        }
+        gtk_box_append(ptr(card), row)
+        gtk_box_append(
+            ptr(card),
+            Gtk.label(
+                Localized.text(
+                    "The share of what the models read that came from the prompt cache"),
+                css: "spend-caption", wrap: true, selectable: false))
+        if let today = analytics.cacheDays.last(where: \.isToday), let value = today.value {
+            gtk_box_append(
+                ptr(card),
+                Gtk.label(
+                    Localized.text("Today %@", value), css: "spend-caption", selectable: false))
+        }
+        return card
+    }
+
+    private static func rgb(_ hex: String) -> (Double, Double, Double) {
+        let digits = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+        let value = UInt32(digits, radix: 16) ?? 0
+        return (
+            Double((value >> 16) & 0xff) / 255, Double((value >> 8) & 0xff) / 255,
+            Double(value & 0xff) / 255
+        )
     }
 
     private static func rhythm(_ analytics: UsageAnalytics) -> UnsafeMutablePointer<GtkWidget> {
@@ -599,5 +731,43 @@ enum AnalyticsPanel {
         gtk_box_append(ptr(track), fill)
         gtk_box_append(ptr(block), track)
         return block
+    }
+}
+
+private final class RunningTotalBox {
+    let shares: [Double]
+    let red: Double
+    let green: Double
+    let blue: Double
+
+    init(shares: [Double], red: Double, green: Double, blue: Double) {
+        self.shares = shares
+        self.red = red
+        self.green = green
+        self.blue = blue
+    }
+
+    func draw(_ cr: OpaquePointer, width: Double, height: Double) {
+        guard shares.count > 1, width > 0, height > 0 else { return }
+        let step = width / Double(shares.count - 1)
+        let points = shares.enumerated().map { index, share in
+            (x: Double(index) * step, y: height * (1 - min(1, max(0, share))))
+        }
+        cairo_new_path(cr)
+        cairo_move_to(cr, 0, height)
+        for point in points { cairo_line_to(cr, point.x, point.y) }
+        cairo_line_to(cr, width, height)
+        cairo_close_path(cr)
+        cairo_set_source_rgba(cr, red, green, blue, 0.18)
+        cairo_fill(cr)
+
+        cairo_new_path(cr)
+        cairo_move_to(cr, points[0].x, points[0].y)
+        for point in points.dropFirst() { cairo_line_to(cr, point.x, point.y) }
+        cairo_set_source_rgba(cr, red, green, blue, 1)
+        cairo_set_line_width(cr, 2)
+        cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND)
+        cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND)
+        cairo_stroke(cr)
     }
 }

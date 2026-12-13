@@ -526,6 +526,9 @@ extension MatrixStylesheet {
         .share-card-preview { border-radius: 14px; }
         .analytics-bar { background-color: \(accentDim); border-radius: 2px; }
         .analytics-bar-today { background-color: \(accent); border-radius: 2px; }
+        .analytics-cell { background-color: \(info); border-radius: 2px; }
+        .analytics-cell-today { background-color: \(info); border-radius: 2px; box-shadow: inset 0 0 0 1px \(accent); }
+        .analytics-cell-empty { background-color: alpha(currentColor, 0.08); border-radius: 2px; }
         .analytics-hour { background-color: alpha(\(info), 0.75); border-radius: 2px; }
         .record-card {
             background-color: alpha(currentColor, 0.04);
