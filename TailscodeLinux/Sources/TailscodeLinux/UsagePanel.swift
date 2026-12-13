@@ -15,6 +15,7 @@ import TailscodeCore
 final class UsagePanel: @unchecked Sendable {
     static let trackWidth = 320
     private static let windowWidth: Int32 = 780
+    private static let widestWindow: Int32 = 1040
     private static let windowHeight: Int32 = 760
 
     /// The open panel. A class-backed window presented from a local is dead on arrival — released
@@ -51,6 +52,17 @@ final class UsagePanel: @unchecked Sendable {
         }
     }
 
+    /// Two cards across need room for a provider, its plan, its verdict and its percent on one
+    /// line each, so the panel opens as wide as the monitor leaves it, up to ``widestWindow``. A
+    /// monitor too small for that keeps the width the board was first drawn for.
+    private static func width(near widget: UnsafeMutablePointer<GtkWidget>?) -> Int32 {
+        var monitorWidth: Int32 = 0
+        var monitorHeight: Int32 = 0
+        tailscode_monitor_size(widget, &monitorWidth, &monitorHeight)
+        guard monitorWidth > 0 else { return windowWidth }
+        return min(widestWindow, max(windowWidth, monitorWidth - 2 * FeatureWindow.inset))
+    }
+
     private init(
         parent: UnsafeMutablePointer<GtkWidget>?, initial: [(String, UsageQuota)], fronted: Bool,
         refresh: @escaping @Sendable () async -> [(String, UsageQuota)]
@@ -58,9 +70,10 @@ final class UsagePanel: @unchecked Sendable {
         self.quotas = initial
         self.refresh = refresh
         self.fronted = fronted
+        let width = Self.width(near: parent)
         let (window, content) = Dialogs.window(
-            title: Localized.text("Usage"), parent: parent, width: Self.windowWidth)
-        gtk_window_set_default_size(ptr(window), Self.windowWidth, Self.windowHeight)
+            title: Localized.text("Usage"), parent: parent, width: width)
+        gtk_window_set_default_size(ptr(window), width, Self.windowHeight)
         windowHold = Gtk.WeakWidget(window)
 
         let board = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
