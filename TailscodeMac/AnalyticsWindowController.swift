@@ -24,6 +24,9 @@ final class AnalyticsWindowController: NSWindowController {
     /// looked up.
 
     private static let chartHeight: CGFloat = 100
+    private static let appNameWidth: CGFloat = 120
+    private static let gridCellHeight: CGFloat = 16
+    private static let gridFloor: CGFloat = 0.15
     private static let weekdayHeight: CGFloat = 56
     private static let weekdayBarWidth: CGFloat = 30
     private static let hourHeight: CGFloat = 32
@@ -212,9 +215,14 @@ final class AnalyticsWindowController: NSWindowController {
             addModelsSection(analytics)
         }
         if !analytics.days.isEmpty { column.addArrangedSubview(dailySection(analytics)) }
+        if !analytics.appDays.isEmpty { column.addArrangedSubview(appGridSection(analytics)) }
+        if !analytics.runningTotal.isEmpty {
+            column.addArrangedSubview(runningTotalSection(analytics))
+        }
         if analytics.weekdays.contains(where: { $0.share > 0 }) || !analytics.hours.isEmpty {
             column.addArrangedSubview(rhythmSection(analytics))
         }
+        if !analytics.cacheDays.isEmpty { column.addArrangedSubview(cacheSection(analytics)) }
         if !analytics.providers.isEmpty {
             column.addArrangedSubview(
                 meterSection(title: Localized.text("Providers"), meters: analytics.providers))
@@ -336,6 +344,111 @@ final class AnalyticsWindowController: NSWindowController {
         annotation.spacing = MacTheme.Spacing.s
 
         return card(views: [heading(analytics.window.chartTitle), bars, annotation])
+    }
+
+    private func appGridSection(_ analytics: UsageAnalytics) -> NSView {
+        var views: [NSView] = [heading(Localized.text("Every app, side by side"))]
+        views += analytics.appDays.map(appGridRow)
+        views.append(
+            caption(Localized.text("One shade, one scale across every app. Darker is busier.")))
+        return card(views: views)
+    }
+
+    private func appGridRow(_ row: UsageAnalytics.AppRow) -> NSView {
+        let name = RowKit.label(
+            row.label, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
+        name.lineBreakMode = .byTruncatingTail
+        name.maximumNumberOfLines = 1
+        name.widthAnchor.constraint(equalToConstant: Self.appNameWidth).isActive = true
+
+        let cells = NSStackView()
+        cells.orientation = .horizontal
+        cells.distribution = .fillEqually
+        cells.spacing = 1.5
+        for column in row.columns {
+            let fill =
+                column.share > 0
+                ? MacTheme.Color.info.withAlphaComponent(
+                    Self.gridFloor + (1 - Self.gridFloor) * column.share)
+                : MacTheme.Color.separator
+            let cell = AnalyticsBar(fill: fill)
+            cell.toolTip = "\(column.title) · \(column.value)"
+            cell.heightAnchor.constraint(equalToConstant: Self.gridCellHeight).isActive = true
+            if column.isToday {
+                cell.layer?.borderWidth = 1
+                cell.layer?.borderColor = MacTheme.Color.accent.cgColor
+            }
+            cells.addArrangedSubview(cell)
+        }
+
+        let total = RowKit.label(
+            row.total, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.tertiaryLabel)
+        total.setContentHuggingPriority(.required, for: .horizontal)
+
+        let line = NSStackView(views: [name, cells, total])
+        line.orientation = .horizontal
+        line.alignment = .centerY
+        line.spacing = MacTheme.Spacing.s
+        line.setAccessibilityElement(true)
+        line.setAccessibilityLabel("\(row.label), \(row.total)")
+        return line
+    }
+
+    private func runningTotalSection(_ analytics: UsageAnalytics) -> NSView {
+        let line = RunningTotalLine()
+        line.shares = analytics.runningTotal.map(\.share)
+        line.heightAnchor.constraint(equalToConstant: Self.chartHeight).isActive = true
+        line.setAccessibilityElement(true)
+        line.setAccessibilityLabel(Localized.text("Running total"))
+        line.setAccessibilityValue(analytics.runningTotal.last?.value)
+        var views: [NSView] = [heading(Localized.text("Running total")), line]
+        if let total = analytics.runningTotal.last {
+            views.append(caption(Localized.text("Window total %@", total.value)))
+        }
+        return card(views: views)
+    }
+
+    private func cacheSection(_ analytics: UsageAnalytics) -> NSView {
+        let bars = NSStackView()
+        bars.orientation = .horizontal
+        bars.alignment = .bottom
+        bars.distribution = .fill
+        bars.spacing = 2
+        bars.translatesAutoresizingMaskIntoConstraints = false
+        let barWidth = Self.barWidth(columns: analytics.cacheDays.count)
+        for column in analytics.cacheDays {
+            let zero = column.share <= 0
+            let fill =
+                column.isToday
+                ? MacTheme.Color.accent : zero ? MacTheme.Color.separator : MacTheme.Color.info
+            let bar = AnalyticsBar(fill: fill)
+            let sentence = [column.title, column.value].compactMap { $0 }.joined(separator: " · ")
+            bar.toolTip = sentence
+            bar.speak(sentence)
+            NSLayoutConstraint.activate([
+                bar.widthAnchor.constraint(equalToConstant: barWidth),
+                bar.heightAnchor.constraint(
+                    equalToConstant: zero ? 2 : max(2, Self.chartHeight * column.share)),
+            ])
+            bars.addArrangedSubview(bar)
+        }
+        bars.addArrangedSubview(RowKit.spacer())
+        bars.heightAnchor.constraint(equalToConstant: Self.chartHeight).isActive = true
+
+        var annotations: [NSView] = [
+            caption(Localized.text("The share of what the models read that came from the prompt cache"))
+        ]
+        annotations.append(RowKit.spacer())
+        if let today = analytics.cacheDays.last(where: { $0.isToday }), let value = today.value {
+            annotations.append(caption(Localized.text("Today %@", value)))
+        }
+        let annotation = NSStackView(views: annotations)
+        annotation.orientation = .horizontal
+        annotation.spacing = MacTheme.Spacing.s
+
+        return card(views: [
+            heading(Localized.text("Cache, column by column")), bars, annotation,
+        ])
     }
 
     /// Two charts, not one heap. The week and the clock answer different questions — which day the
@@ -803,6 +916,36 @@ final class AnalyticsWindowController: NSWindowController {
 /// A plain filled rectangle — the same shape `SpendPanelView` draws its bars with, because the
 /// chart needs a rounded fill whose height is the whole message and AppKit has no bar.
 @MainActor
+private final class RunningTotalLine: NSView {
+    var shares: [Double] = [] {
+        didSet { needsDisplay = true }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard shares.count > 1, bounds.width > 0 else { return }
+        let step = bounds.width / CGFloat(shares.count - 1)
+        let points = shares.enumerated().map { index, share in
+            CGPoint(x: CGFloat(index) * step, y: bounds.height * CGFloat(min(1, max(0, share))))
+        }
+        let curve = NSBezierPath()
+        curve.move(to: points[0])
+        for point in points.dropFirst() { curve.line(to: point) }
+        let area = NSBezierPath()
+        area.move(to: points[0])
+        for point in points.dropFirst() { area.line(to: point) }
+        area.line(to: CGPoint(x: bounds.width, y: 0))
+        area.line(to: CGPoint(x: 0, y: 0))
+        area.close()
+        MacTheme.Color.info.withAlphaComponent(0.18).setFill()
+        area.fill()
+        curve.lineWidth = 2
+        curve.lineJoinStyle = .round
+        curve.lineCapStyle = .round
+        MacTheme.Color.info.setStroke()
+        curve.stroke()
+    }
+}
+
 private final class AnalyticsBar: NSView {
     init(fill: NSColor) {
         super.init(frame: .zero)
