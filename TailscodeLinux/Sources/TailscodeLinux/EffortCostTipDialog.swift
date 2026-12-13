@@ -15,7 +15,7 @@ enum EffortCostTipDialog {
         gtk_box_append(
             ptr(content), Gtk.label(notice.message, css: "agent-text", wrap: true, selectable: false))
         let windowBits = UInt(bitPattern: window)
-        let close = {
+        let close: @Sendable () -> Void = {
             guard let raw = UnsafeMutableRawPointer(bitPattern: windowBits) else { return }
             gtk_window_destroy(ptr(raw))
         }
