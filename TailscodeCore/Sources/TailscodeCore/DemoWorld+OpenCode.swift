@@ -13,7 +13,7 @@ extension DemoWorld {
             "demo-o4": openCodeNotesScript,
             "demo-o5": openCodeGPUScript,
             carriedSessionID: openCodeCarriedScript,
-        ],
+        ].merging(everydayOpenCodeScripts) { current, _ in current },
         replyTurns: [openCodeReplyA, openCodeReplyB],
         interactive: true,
         sessions: [
@@ -47,7 +47,7 @@ extension DemoWorld {
                 directory: "/home/demo/dev/acme-api", createdAt: ago(1_500), updatedAt: ago(1_200),
                 model: "qwen3.6-27b",
                 agentID: "opencode", agentName: "opencode"),
-        ],
+        ] + everydayOpenCodeSessions,
         models: [
             ModelInfo(id: "claude-sonnet-5", name: "Sonnet 5", providerID: "anthropic"),
             ModelInfo(id: "claude-opus-4-8", name: "Opus 4.8", providerID: "anthropic"),

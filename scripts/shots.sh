@@ -14,6 +14,7 @@
 #   scripts/shots.sh lock            # the real Lock Screen with the app's Live Activities (drives Device Hub)
 #   TAILSCODE_SHOT_NEWCOMER=1 scripts/shots.sh welcome   # what a first launch wears; otherwise every shot keeps one look
 #   Every shot starts on a device already told the demo machine's agent news, so Home carries no card about it.
+#   scripts/shots.sh ev-chores ev-questions ev-game   # the chats that are not about code (TAILSCODE_DEMO_EVERYDAY)
 #
 # The Studio shots (studio-paint, studio-done, video-run, video-done) need real pictures:
 #   TAILSCODE_STUDIO_ART=<folder with lighthouse.png, cat-roof.png, ... and manifest.json> scripts/shots.sh studio-paint
@@ -199,6 +200,9 @@ SHOTS=(
   "fl-discover|--demo|TAILSCODE_OPEN_SESSION=demo-c2 TAILSCODE_OPEN_MODELS=demo TAILSCODE_MODELS_DELAY=8|14"
   "fl-compare|--demo|TAILSCODE_OPEN_SESSION=demo-c2 TAILSCODE_OPEN_MODELS=demo TAILSCODE_MODELS_DELAY=8 TAILSCODE_MODELS_PEEK=kimi-k3|17"
   "fl-week|--demo|TAILSCODE_OPEN_SESSION=demo-c2 TAILSCODE_OPEN_MODELS=demo TAILSCODE_MODELS_DELAY=8 TAILSCODE_MODELS_WEEK=large|16"
+  "ev-chores|--demo|TAILSCODE_DEMO_EVERYDAY=1 TAILSCODE_OPEN_SESSION=demo-e1 SHOT_CONTENT_SIZE=extra-extra-large|10"
+  "ev-questions|--demo|TAILSCODE_DEMO_EVERYDAY=1 TAILSCODE_EVERYDAY_ART=$ROOT/marketing/everyday-art TAILSCODE_OPEN_SESSION=demo-e2 SHOT_CONTENT_SIZE=extra-extra-large|12"
+  "ev-game|--demo|TAILSCODE_DEMO_EVERYDAY=1 TAILSCODE_OPEN_SESSION=demo-e3 SHOT_CONTENT_SIZE=extra-extra-large|10"
 )
 
 # The iPad is photographed as the workspace it is, in landscape: the device boots upright and
