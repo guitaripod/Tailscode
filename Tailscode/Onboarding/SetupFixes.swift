@@ -16,10 +16,9 @@ enum SetupFixes {
         case .none:
             break
         case .openTailscale:
-            TailnetStatus.openTailscaleApp()
+            SettingsHandoff.run(.tailscale, from: presenter) { TailnetStatus.openTailscaleApp() }
         case .openAppSettings:
-            guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-            UIApplication.shared.open(url)
+            SettingsHandoff.run(.localNetwork, from: presenter) { SettingsHandoff.openAppSettings() }
         case .retry:
             Task { await flow.retry() }
         case .retryOtherPort(let url), .usePlainHTTP(let url):

@@ -329,10 +329,9 @@ final class ForgeSetupViewController: UIViewController {
     private func apply(_ fix: ConnectDiagnosis.Fix) {
         switch fix {
         case .openTailscale:
-            TailnetStatus.openTailscaleApp()
+            SettingsHandoff.run(.tailscale, from: self) { TailnetStatus.openTailscaleApp() }
         case .openAppSettings:
-            guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-            UIApplication.shared.open(url)
+            SettingsHandoff.run(.localNetwork, from: self) { SettingsHandoff.openAppSettings() }
         case .retry:
             perform(setup.primary.action)
         case .copyCommand(let command):
