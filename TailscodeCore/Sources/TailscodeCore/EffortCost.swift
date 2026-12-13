@@ -55,13 +55,16 @@ public final class EffortCostLedger: @unchecked Sendable {
         seen = Set(book.recorded)
     }
 
-    /// Feeds one transcript message. Only a settled, priced assistant turn with a model counts,
-    /// and each turn once, so a row build may call it on every message every time.
+    /// Feeds one transcript message. Only a settled, priced assistant turn with a model and the
+    /// level it ran at counts, and each turn once, so a row build may call it on every message
+    /// every time. A turn whose server did not say its level (a bridge before 1.65.0) is left out
+    /// rather than counted against a level it may not have run at.
     public func note(_ message: ChatMessage) {
         guard message.role == .assistant, !message.isStreaming, message.error == nil,
-            let cost = message.costUSD, let model = message.modelID
+            let cost = message.costUSD, let model = message.modelID,
+            let effort = message.reasoningEffort, !effort.isEmpty
         else { return }
-        record(turnID: message.id, model: model, effort: message.reasoningEffort, cost: cost)
+        record(turnID: message.id, model: model, effort: effort, cost: cost)
     }
 
     public func record(turnID: String, model: String, effort: String?, cost: Double) {

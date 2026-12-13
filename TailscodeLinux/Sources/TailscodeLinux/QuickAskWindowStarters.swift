@@ -52,10 +52,14 @@ extension QuickAskWindow {
     /// A level set from the open dial leaves the focus where it is — the dial stays up for the
     /// next nudge — while a level set any other way hands the caret back to the question.
     func setEffort(_ level: String?, on profileID: String, refocus: Bool = true) {
+        let old = QuickAskDefaults.effort(forProfileID: profileID)
         QuickAskDefaults.recordEffort(level, forProfileID: profileID)
         refreshTarget()
         if refocus { editor.focus() }
         AppLog.write(.ui, "ASK effort=\(level ?? "server")")
+        EffortCostTipDialog.offer(
+            model: QuickAskDefaults.model(forProfileID: profileID)?.modelID, from: old, to: level,
+            parent: window)
     }
 
     /// Vim is the composer's, so it is the quick ask's: the same engine, the same badge, the same

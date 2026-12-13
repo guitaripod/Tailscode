@@ -110,7 +110,13 @@ struct EffortCostTests {
                 id: "u\(index)", role: .user, agentType: .claudeCode, createdAt: Date(),
                 costUSD: 9, modelID: "opus", reasoningEffort: "high"))
         }
+        for index in 0..<10 {
+            ledger.note(ChatMessage(
+                id: "n\(index)", role: .assistant, agentType: .claudeCode, createdAt: Date(),
+                costUSD: 9, modelID: "opus", reasoningEffort: nil))
+        }
         #expect(abs((ledger.quote(model: "opus", level: "high")?.dollars ?? 0) - 0.2) < 1e-9)
+        #expect(ledger.quote(model: "opus", level: nil) == nil, "a turn with no level is left out")
     }
 
     @Test("The ladder carries each level's price when it knows the model")

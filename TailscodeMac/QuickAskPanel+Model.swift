@@ -85,8 +85,7 @@ extension QuickAskPanel {
             from: dialPill, state: dialState(),
             onEffort: { [weak self] level in
                 guard let self else { return }
-                QuickAskDefaults.recordEffort(level, forProfileID: self.targetServer.id)
-                self.refreshAim()
+                self.recordAimEffort(level)
             },
             onPick: { [weak self] pick, effort, notice in
                 self?.takePick(pick, effort: effort, notice: notice)
@@ -166,11 +165,20 @@ extension QuickAskPanel {
         }
         let current = QuickAskDefaults.effort(forProfileID: server.id)
         let notch = ModelDial.notch(from: current, by: delta, options: options)
-        if notch.level != current {
-            QuickAskDefaults.recordEffort(notch.level, forProfileID: server.id)
-            refreshAim()
-        }
+        if notch.level != current { recordAimEffort(notch.level) }
         EffortSpeech.note(notch)
+    }
+
+    /// The level the next question goes at, remembered for the aimed machine, with the one-time
+    /// word when it costs clearly more than the level it replaces.
+    func recordAimEffort(_ level: String?) {
+        let server = targetServer
+        let old = QuickAskDefaults.effort(forProfileID: server.id)
+        QuickAskDefaults.recordEffort(level, forProfileID: server.id)
+        refreshAim()
+        EffortCostTipAlert.offer(
+            model: QuickAskDefaults.model(forProfileID: server.id)?.modelID, from: old, to: level,
+            in: self)
     }
 
     /// The catalog is asked once per aim, in the background: a server that has never been

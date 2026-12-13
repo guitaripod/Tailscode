@@ -69,8 +69,7 @@ extension QuickAskPanel {
     }
 
     private func setAimEffort(_ level: String?) {
-        QuickAskDefaults.recordEffort(level, forProfileID: targetServer.id)
-        refreshAim()
+        recordAimEffort(level)
     }
 
     /// The party opened on the model pill, below it where there is room and above where there is
