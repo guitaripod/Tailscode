@@ -188,13 +188,7 @@ extension BrainView {
             gtk_widget_set_opacity(part, 1)
         }
         if let edgeCanvas { gtk_widget_set_opacity(edgeCanvas, 0) }
-        if let readout { gtk_widget_set_opacity(readout.widget, 1) }
-        if let account { gtk_widget_set_opacity(account.root, 1) }
-        if let footer { gtk_widget_set_opacity(footer.widget, 1) }
-        if let wordmark { gtk_widget_set_opacity(wordmark, 1) }
-        if let filters { gtk_widget_set_opacity(filters.canvas, 1) }
-        list?.setReveal(nil, headerAlpha: 1)
-        if let list { gtk_widget_set_opacity(list.entry, 1) }
+        if opening { restoreOpenParts() }
         recordMove(move)
         if opening {
             stage?.leaveLayered()
@@ -215,6 +209,19 @@ extension BrainView {
         host?.moveFinished(self, opening: opening)
         relayout()
         updateClock()
+    }
+
+    /// Puts the open brain's parts back to full strength once a move has landed on the open stage;
+    /// a close never does, because those parts are about to be dropped and a frame of them at full
+    /// strength is the flash of words above the card.
+    private func restoreOpenParts() {
+        if let readout { gtk_widget_set_opacity(readout.widget, 1) }
+        if let account { gtk_widget_set_opacity(account.root, 1) }
+        if let footer { gtk_widget_set_opacity(footer.widget, 1) }
+        if let wordmark { gtk_widget_set_opacity(wordmark, 1) }
+        if let filters { gtk_widget_set_opacity(filters.canvas, 1) }
+        list?.setReveal(nil, headerAlpha: 1)
+        if let list { gtk_widget_set_opacity(list.entry, 1) }
     }
 
     private func recordMove(_ move: BrainMove) {
