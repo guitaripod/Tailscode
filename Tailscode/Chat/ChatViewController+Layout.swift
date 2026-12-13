@@ -202,7 +202,8 @@ extension ChatViewController {
                 equalTo: composerAccessories.topAnchor, constant: -Theme.Spacing.xs),
             commandPalette.topAnchor.constraint(
                 greaterThanOrEqualTo: view.safeAreaLayoutGuide.topAnchor,
-                constant: Theme.Spacing.s),
+                constant: Theme.Spacing.s
+            ).withPriority(.required - 1),
         ])
         rails.append(
             ReadableRail(
