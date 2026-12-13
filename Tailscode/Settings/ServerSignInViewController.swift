@@ -1,5 +1,6 @@
 import CodingAgentKit
 import CodingAgentKitApple
+import AuthenticationServices
 import SafariServices
 import UIKit
 
@@ -42,11 +43,15 @@ final class ServerSignInViewController: UIViewController {
         ))
     private let stepTwo = StepCard(
         number: 2, title: String(localized: "Paste the code back"),
-        detail: String(localized: "That is what signs the machine in. Nothing is stored on this phone."))
+        detail: String(
+            localized:
+                "It comes back on its own. If it doesn't, paste it here. Nothing is stored on this phone."))
     private let codeField = UITextField()
     private let action = PrimaryButton(title: String(localized: "Open the sign-in page"))
     private let spinner = ActivityBadgeView(pointSize: 16)
     private let statusLabel = UILabel()
+    private var webSession: ASWebAuthenticationSession?
+    private var openedOnItsOwn = false
 
     init(profile: ConnectionProfile, backend: any AuthenticatingBackend) {
         self.profile = profile
@@ -68,6 +73,19 @@ final class ServerSignInViewController: UIViewController {
             self, selector: #selector(returnedToApp),
             name: UIApplication.didBecomeActiveNotification, object: nil)
         Task { await begin() }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        openOnItsOwn()
+    }
+
+    /// The link is the only thing to do on this screen, so it opens the moment both the link and
+    /// the screen are there, once; a later visit leaves it to the button.
+    private func openOnItsOwn() {
+        guard !openedOnItsOwn, view.window != nil, case .awaitingCode(let url) = step else { return }
+        openedOnItsOwn = true
+        openLink(url)
     }
 
     /// The code lands on the pasteboard while the browser is still open, so coming back to a
@@ -101,6 +119,7 @@ final class ServerSignInViewController: UIViewController {
                 return
             }
             step = .awaitingCode(url: url)
+            openOnItsOwn()
         } catch AgentError.http(let code, _) where code == 404 {
             step = .failed(
                 String(
@@ -143,6 +162,31 @@ final class ServerSignInViewController: UIViewController {
 
     private func openLink(_ url: URL) {
         Theme.Haptics.tap()
+        guard let callback = SignInRedirect.callback(for: url) else {
+            openInSafari(url)
+            return
+        }
+        let session = ASWebAuthenticationSession(url: url, callback: callback) {
+            [weak self] returned, _ in
+            Task { @MainActor in self?.returned(from: returned) }
+        }
+        session.presentationContextProvider = self
+        webSession = session
+        if !session.start() { openInSafari(url) }
+    }
+
+    /// The account page ends on the redirect the CLI asked for, which carries the code the CLI
+    /// would have shown for pasting; catching it is what makes the second step disappear.
+    private func returned(from url: URL?) {
+        webSession = nil
+        guard case .awaitingCode = step, let url, let code = SignInRedirect.code(in: url) else {
+            return
+        }
+        codeField.text = code
+        Task { await submit() }
+    }
+
+    private func openInSafari(_ url: URL) {
         let safari = SFSafariViewController(url: url)
         safari.preferredControlTintColor = Theme.Color.accent
         present(safari, animated: true)
@@ -319,6 +363,37 @@ final class ServerSignInViewController: UIViewController {
             column.widthAnchor.constraint(
                 equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -2 * Theme.Spacing.l),
         ])
+    }
+}
+
+extension ServerSignInViewController: ASWebAuthenticationPresentationContextProviding {
+    nonisolated func presentationAnchor(for session: ASWebAuthenticationSession)
+        -> ASPresentationAnchor
+    {
+        MainActor.assumeIsolated { view.window ?? ASPresentationAnchor() }
+    }
+}
+
+/// The CLI's sign-in link names its own `redirect_uri`, the page that would show the code for
+/// pasting. Waiting on that address lets the sheet hand the code straight back.
+enum SignInRedirect {
+    static func callback(for url: URL) -> ASWebAuthenticationSession.Callback? {
+        guard let redirect = query(url, "redirect_uri").flatMap(URL.init(string:)),
+            redirect.scheme == "https", let host = redirect.host(), !redirect.path().isEmpty
+        else { return nil }
+        return .https(host: host, path: redirect.path())
+    }
+
+    /// The CLI reads the pasted code as `code#state`, the form its callback page prints.
+    static func code(in url: URL) -> String? {
+        guard let code = query(url, "code"), !code.isEmpty else { return nil }
+        guard let state = query(url, "state"), !state.isEmpty else { return code }
+        return "\(code)#\(state)"
+    }
+
+    private static func query(_ url: URL, _ name: String) -> String? {
+        URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == name }?.value
     }
 }
 

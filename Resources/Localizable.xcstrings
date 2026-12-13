@@ -145271,103 +145271,103 @@
         }
       }
     },
-    "That is what signs the machine in. Nothing is stored on this phone.": {
+    "It comes back on its own. If it doesn't, paste it here. Nothing is stored on this phone.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Damit ist der Rechner angemeldet. Auf diesem Telefon wird nichts gespeichert."
+            "value": "Er kommt von selbst zurück. Falls nicht, füge ihn hier ein. Auf diesem Telefon wird nichts gespeichert."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That is what signs the machine in. Nothing is stored on this phone."
+            "value": "It comes back on its own. If it doesn't, paste it here. Nothing is stored on this phone."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eso es lo que inicia la sesión de la máquina. En este teléfono no se guarda nada."
+            "value": "Vuelve solo. Si no, pégalo aquí. En este teléfono no se guarda nada."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "C'est ce qui connecte la machine. Rien n'est stocké sur ce téléphone."
+            "value": "Il revient tout seul. Sinon, colle-le ici. Rien n'est stocké sur ce téléphone."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "È questo che fa accedere la macchina. Su questo telefono non viene salvato nulla."
+            "value": "Torna da solo. Se non succede, incollalo qui. Su questo telefono non viene salvato nulla."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "これでマシンがサインインします。この端末には何も保存されません。"
+            "value": "コードは自動で戻ります。戻らない場合はここに貼り付けてください。この端末には何も保存されません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이것으로 그 컴퓨터가 로그인됩니다. 이 휴대폰에는 아무것도 저장되지 않습니다."
+            "value": "코드는 자동으로 돌아옵니다. 돌아오지 않으면 여기에 붙여 넣으세요. 이 휴대폰에는 아무것도 저장되지 않습니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "É isso que conecta a máquina. Nada fica guardado neste telefone."
+            "value": "Ele volta sozinho. Se não voltar, cole aqui. Nada fica guardado neste telefone."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这一步会让那台机器登录。手机上不会保存任何内容。"
+            "value": "代码会自动带回来。如果没有，请粘贴到这里。手机上不会保存任何内容。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這一步會讓那台機器登入。手機上不會儲存任何內容。"
+            "value": "代碼會自動帶回來。如果沒有，請貼到這裡。手機上不會儲存任何內容。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "To właśnie loguje komputer. Na tym telefonie nic nie jest przechowywane."
+            "value": "Wraca sam. Jeśli nie, wklej go tutaj. Na tym telefonie nic nie jest przechowywane."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Det er det, der logger computeren ind. Intet gemmes på denne telefon."
+            "value": "Den kommer selv tilbage. Hvis ikke, så indsæt den her. Intet gemmes på denne telefon."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tämä kirjaa tietokoneen sisään. Mitään ei tallenneta tähän iPhoneen."
+            "value": "Se palaa itsestään. Jos ei palaa, liitä se tähän. Mitään ei tallenneta tähän iPhoneen."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Þetta er það sem skráir tölvuna inn. Ekkert er geymt í þessum síma."
+            "value": "Hann kemur sjálfkrafa til baka. Ef ekki, límdu hann hér. Ekkert er geymt í þessum síma."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Det er dette som logger maskinen på. Ingenting lagres på denne telefonen."
+            "value": "Den kommer tilbake av seg selv. Hvis ikke, lim den inn her. Ingenting lagres på denne telefonen."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Det är det som loggar in datorn. Inget sparas på den här telefonen."
+            "value": "Den kommer tillbaka av sig själv. Om inte, klistra in den här. Inget sparas på den här telefonen."
           }
         }
       }
