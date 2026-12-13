@@ -53,6 +53,16 @@ struct MasterShelfTests {
         #expect(MasterReading.state(master(tasks: [drafting]), now: now).tone == .active)
     }
 
+    @Test("Only notes waiting and a failing guard raise a master out of the sidebar strip")
+    func raisedOnlyWhenWanted() {
+        let task = ExpertTaskRef(sessionID: "S", title: "T", updatedAt: now, active: true)
+        let failing = failingGuard(since: now.addingTimeInterval(-7_200))
+        #expect(!MasterReading.state(master(), now: now).tone.wantsThePerson)
+        #expect(!MasterReading.state(master(task: task), now: now).tone.wantsThePerson)
+        #expect(MasterReading.state(master(pending: 2), now: now).tone.wantsThePerson)
+        #expect(MasterReading.state(master(guards: [failing]), calendar: utc, now: now).tone.wantsThePerson)
+    }
+
     @Test("The board keeps machines in the person's order and masters in the order they were made")
     func order() {
         var later = master()

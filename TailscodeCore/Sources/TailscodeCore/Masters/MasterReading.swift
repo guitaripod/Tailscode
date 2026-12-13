@@ -13,6 +13,9 @@ public enum MasterTone: String, Sendable, Hashable {
     case failing
     /// All is well and worth saying so: guards passing, a device ready.
     case good
+
+    /// Whether a line in this tone needs the person, so a compact list raises it to a full row.
+    public var wantsThePerson: Bool { self == .attention || self == .failing }
 }
 
 /// One line with its tone.

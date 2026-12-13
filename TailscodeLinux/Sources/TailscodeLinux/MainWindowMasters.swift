@@ -17,9 +17,10 @@ struct MasterShelfLine: Equatable, Sendable {
 }
 
 extension MainWindow {
-    /// The sidebar's shelf: a heading that opens Masters and one row per master — its mark, its
-    /// name, its one state line in its tone, the notes waiting. It says nothing while no machine
-    /// keeps masters, and offers New master while one does but has none.
+    /// The sidebar's shelf: one strip with the heading, every master's mark (its tone as a ring,
+    /// opening the master) and the way to Masters. A master that needs the person (notes waiting,
+    /// a failing guard) also gets a full row below with its state line and badge. It says nothing
+    /// while no machine keeps masters, and offers New master while one does but has none.
     func makeMasterShelf() -> UnsafeMutablePointer<GtkWidget> {
         Gtk.addClass(masterShelf, "master-shelf")
         gtk_widget_set_visible(masterShelf, 0)
@@ -63,18 +64,8 @@ extension MainWindow {
             gtk_widget_set_visible(masterShelf, 0)
             return
         }
-        let heading = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
-        let title = Gtk.label(MasterWords.title.uppercased(), css: "master-shelf-heading", selectable: false)
-        gtk_label_set_xalign(op(title), 0)
-        gtk_widget_set_hexpand(title, 1)
-        gtk_box_append(ptr(heading), title)
-        let more = Gtk.label("›", css: "dim-label", selectable: false)
-        gtk_box_append(ptr(heading), more)
-        gtk_widget_set_cursor_from_name(heading, "pointer")
-        Tip.set(heading, MasterWords.title)
-        Gtk.onRelease(heading) { [weak self] in self?.presentMasters() }
-        gtk_box_append(ptr(masterShelf), heading)
-        for (line, row) in zip(lines, board.rows) {
+        gtk_box_append(ptr(masterShelf), shelfStrip(lines, rows: board.rows))
+        for (line, row) in zip(lines, board.rows) where line.state.tone.wantsThePerson {
             gtk_box_append(ptr(masterShelf), shelfRow(line, row: row))
         }
         if lines.isEmpty, board.machines.isEmpty {
@@ -100,6 +91,50 @@ extension MainWindow {
             lastSidebar = nil
             renderSidebar()
         }
+    }
+
+    /// The heading line: MASTERS, then a mark per master, then › for the Masters window. The
+    /// heading and the arrow open Masters; a mark opens its master.
+    private func shelfStrip(_ lines: [MasterShelfLine], rows: [MasterRow]) -> UnsafeMutablePointer<GtkWidget> {
+        let strip = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
+        Gtk.addClass(strip, "master-shelf-strip")
+        let title = Gtk.label(MasterWords.title.uppercased(), css: "master-shelf-heading", selectable: false)
+        gtk_label_set_xalign(op(title), 0)
+        opensMasters(title)
+        gtk_box_append(ptr(strip), title)
+        let marks = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
+        gtk_widget_set_hexpand(marks, 1)
+        gtk_widget_set_valign(marks, GTK_ALIGN_CENTER)
+        for (line, row) in zip(lines, rows) {
+            gtk_box_append(ptr(marks), stripMark(line, row: row))
+        }
+        gtk_box_append(ptr(strip), marks)
+        let more = Gtk.label("›", css: "dim-label", selectable: false)
+        opensMasters(more)
+        gtk_box_append(ptr(strip), more)
+        return strip
+    }
+
+    private func opensMasters(_ widget: UnsafeMutablePointer<GtkWidget>) {
+        gtk_widget_set_cursor_from_name(widget, "pointer")
+        Tip.set(widget, MasterWords.title)
+        Gtk.onRelease(widget) { [weak self] in self?.presentMasters() }
+    }
+
+    /// A master's mark in the strip, ringed in its tone when it is not idle; the tooltip says its
+    /// name, state and machine.
+    private func stripMark(_ line: MasterShelfLine, row: MasterRow) -> UnsafeMutablePointer<GtkWidget> {
+        let mark = MasterMarks.mark(row.master, size: .tiny)
+        Gtk.addClass(mark, "master-strip-mark")
+        if line.state.tone != .quiet { Gtk.addClass(mark, "master-ring-\(line.state.tone.rawValue)") }
+        gtk_widget_set_valign(mark, GTK_ALIGN_CENTER)
+        gtk_widget_set_cursor_from_name(mark, "pointer")
+        Tip.set(mark, [line.name, line.state.text, row.machine].joined(separator: " · "))
+        tailscode_set_accessible_label(mark, [line.name, line.state.text].joined(separator: ", "))
+        let profileID = line.profileID
+        let expertID = line.expertID
+        Gtk.onRelease(mark) { [weak self] in self?.presentMaster(profileID: profileID, expertID: expertID) }
+        return mark
     }
 
     private func shelfRow(_ line: MasterShelfLine, row: MasterRow) -> UnsafeMutablePointer<GtkWidget> {

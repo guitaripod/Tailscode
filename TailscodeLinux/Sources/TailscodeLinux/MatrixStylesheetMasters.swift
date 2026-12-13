@@ -38,6 +38,12 @@ extension MatrixStylesheet {
         .master-line-good .subtitle { color: alpha(\(accent), 0.9); opacity: 1; }
         .master-shelf { border-top: 1px solid alpha(currentColor, 0.15); padding: 4px 6px 6px 6px; }
         .master-shelf-heading { \(t(.sectionLabel)) color: \(textDim); padding: 2px 4px; }
+        .master-shelf-strip { padding: 2px 4px; }
+        .master-strip-mark { min-width: 18px; min-height: 18px; border-radius: 5px; font-size: 0.6em; }
+        .master-ring-active { outline: 2px solid \(info); outline-offset: 1px; }
+        .master-ring-attention { outline: 2px solid \(warn); outline-offset: 1px; }
+        .master-ring-failing { outline: 2px solid \(danger); outline-offset: 1px; }
+        .master-ring-good { outline: 2px solid alpha(\(accent), 0.9); outline-offset: 1px; }
         .master-shelf-row { padding: 3px 4px; border-radius: 8px; }
         .master-shelf-row:hover { background-color: alpha(currentColor, 0.05); }
         .master-shelf-name { \(t(.rowTitle)) color: \(text); }
