@@ -1,74 +1,74 @@
 {
   "iphone": [
     {
-      "master": "lock",
-      "slug": "01-leave-your-desk",
-      "headline": "Claude Code,\nfra din iPhone.",
-      "subline": "Den kjører på din egen maskin og sier fra når den trenger deg. Også Codex, opencode og Hermes.",
-      "highlight": "fra din iPhone."
-    },
-    {
-      "master": "03-approval",
-      "slug": "02-it-asks",
-      "headline": "Den spør.\nDu trykker Godkjenn.",
-      "subline": "Risikable kommandoer venter på deg og din Face ID, uansett hvor du er.",
-      "highlight": "Du trykker Godkjenn."
-    },
-    {
       "master": "01-live",
-      "slug": "03-one-sentence",
+      "slug": "01-one-sentence",
       "headline": "Send én setning.\nDen gjør jobben.",
       "subline": "Den leser, kjører og redigerer på din egen maskin. Følg hvert steg, eller legg telefonen i lomma.",
       "highlight": "Den gjør jobben."
     },
     {
       "master": "07-home",
-      "slug": "04-finished-work",
+      "slug": "02-finished-work",
       "headline": "Kom tilbake til\nferdig arbeid.",
       "subline": "Hva som kjørte, hva som ble endret og hva som er ferdig, venter i lommen.",
       "highlight": "ferdig arbeid."
     },
     {
-      "master": "fl-agents",
-      "slug": "05-every-agent",
-      "headline": "Hver agent.\nÉn tavle.",
-      "subline": "Claude Code, Codex, Hermes, opencode og enhver ACP-agent, med enhver modell, på dine egne maskiner.",
-      "highlight": "Én tavle."
-    },
-    {
-      "master": "setup",
-      "slug": "06-one-command",
-      "headline": "Én linje holder.\nUten SSH og tmux.",
-      "subline": "Én kommando installerer serveren for alle agenter. Ingen mellomledd, ingen innlogging.",
-      "highlight": "Uten SSH og tmux."
-    },
-    {
-      "master": "fl-discover",
-      "slug": "07-next-model",
-      "headline": "Finn din\nneste modell.",
-      "subline": "Det som stiger på OpenRouter denne uken, og den på dine egne maskiner som er verd en titt.",
-      "highlight": "neste modell."
-    },
-    {
       "master": "fl-steer",
-      "slug": "08-steer",
+      "slug": "03-steer",
       "headline": "Styr den\nmidt i turen",
       "subline": "Legg neste melding i kø, eller stopp turen på serveren.",
       "highlight": "midt i turen"
     },
     {
       "master": "fl-terminal",
-      "slug": "09-terminal",
+      "slug": "04-terminal",
       "headline": "En ekte terminal\npå maskinen din.",
       "subline": "Gjør det selv når du heller vil: et skall på maskinen din, med esc, tab og ctrl.",
       "highlight": "på maskinen din."
     },
     {
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "Finn din\nneste modell.",
+      "subline": "Det som stiger på OpenRouter denne uken, og den på dine egne maskiner som er verd en titt.",
+      "highlight": "neste modell."
+    },
+    {
       "master": "08-usage",
-      "slug": "10-limits",
+      "slug": "06-limits",
       "headline": "Alle kvoter,\npå én skjerm",
       "subline": "Strammeste vindu og når det tilbakestilles, lest fra maskinene dine.",
       "highlight": "på én skjerm"
+    },
+    {
+      "master": "fl-agents",
+      "slug": "07-every-agent",
+      "headline": "Hver agent.\nÉn tavle.",
+      "subline": "Claude Code, Codex, Hermes, opencode og enhver ACP-agent, med enhver modell, på dine egne maskiner.",
+      "highlight": "Én tavle."
+    },
+    {
+      "master": "setup",
+      "slug": "08-one-command",
+      "headline": "Én linje holder.\nUten SSH og tmux.",
+      "subline": "Én kommando installerer serveren for alle agenter. Ingen mellomledd, ingen innlogging.",
+      "highlight": "Uten SSH og tmux."
+    },
+    {
+      "master": "lock",
+      "slug": "09-leave-your-desk",
+      "headline": "Claude Code,\nfra din iPhone.",
+      "subline": "Den kjører på din egen maskin og sier fra når den trenger deg. Også Codex, opencode og Hermes.",
+      "highlight": "fra din iPhone."
+    },
+    {
+      "master": "03-approval",
+      "slug": "10-it-asks",
+      "headline": "Den spør.\nDu trykker Godkjenn.",
+      "subline": "Risikable kommandoer venter på deg og din Face ID, uansett hvor du er.",
+      "highlight": "Du trykker Godkjenn."
     }
   ],
   "ipad": [

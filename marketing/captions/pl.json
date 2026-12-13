@@ -1,74 +1,74 @@
 {
   "iphone": [
     {
-      "master": "lock",
-      "slug": "01-leave-your-desk",
-      "headline": "Claude Code\nz twojego iPhone'a.",
-      "subline": "Działa na twoim komputerze i daje znać, gdy cię potrzebuje. Także Codex, opencode i Hermes.",
-      "highlight": "z twojego iPhone'a."
-    },
-    {
-      "master": "03-approval",
-      "slug": "02-it-asks",
-      "headline": "On pyta.\nStukasz Zatwierdź.",
-      "subline": "Ryzykowne polecenia czekają na ciebie i twoje Face ID, gdziekolwiek jesteś.",
-      "highlight": "Stukasz Zatwierdź."
-    },
-    {
       "master": "01-live",
-      "slug": "03-one-sentence",
+      "slug": "01-one-sentence",
       "headline": "Wyślij jedno zdanie.\nResztę zrobi sam.",
       "subline": "Czyta, uruchamia i edytuje na twoim komputerze. Śledź każdy krok albo schowaj telefon.",
       "highlight": "Resztę zrobi sam."
     },
     {
       "master": "07-home",
-      "slug": "04-finished-work",
+      "slug": "02-finished-work",
       "headline": "Wróć do\nskończonej pracy.",
       "subline": "Co się uruchomiło, co się zmieniło i co jest gotowe, czeka w kieszeni.",
       "highlight": "skończonej pracy."
     },
     {
-      "master": "fl-agents",
-      "slug": "05-every-agent",
-      "headline": "Każdy agent.\nJedna tablica.",
-      "subline": "Claude Code, Codex, Hermes, opencode i każdy agent ACP, z dowolnym modelem, na twoich własnych komputerach.",
-      "highlight": "Jedna tablica."
-    },
-    {
-      "master": "setup",
-      "slug": "06-one-command",
-      "headline": "Jedna linijka.\nBez SSH i tmux.",
-      "subline": "Jedno polecenie instaluje serwer dla wszystkich agentów. Bez przekaźnika, bez logowania.",
-      "highlight": "Bez SSH i tmux."
-    },
-    {
-      "master": "fl-discover",
-      "slug": "07-next-model",
-      "headline": "Znajdź swój\nnastępny model.",
-      "subline": "Co rośnie na OpenRouter i który model na twoich maszynach warto sprawdzić.",
-      "highlight": "następny model."
-    },
-    {
       "master": "fl-steer",
-      "slug": "08-steer",
+      "slug": "03-steer",
       "headline": "Zmieniaj kurs\nw biegu",
       "subline": "Ustaw kolejną wiadomość w kolejce albo zatrzymaj turę na serwerze.",
       "highlight": "w biegu"
     },
     {
       "master": "fl-terminal",
-      "slug": "09-terminal",
+      "slug": "04-terminal",
       "headline": "Prawdziwy terminal\nna twojej maszynie.",
       "subline": "Zrób to sam, kiedy wolisz: powłoka na twoim komputerze, z esc, tab i ctrl.",
       "highlight": "na twojej maszynie."
     },
     {
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "Znajdź swój\nnastępny model.",
+      "subline": "Co rośnie na OpenRouter i który model na twoich maszynach warto sprawdzić.",
+      "highlight": "następny model."
+    },
+    {
       "master": "08-usage",
-      "slug": "10-limits",
+      "slug": "06-limits",
       "headline": "Każdy limit,\nna jednym ekranie",
       "subline": "Najciaśniejsze okno i zegar resetu, odczytane z twoich komputerów.",
       "highlight": "na jednym ekranie"
+    },
+    {
+      "master": "fl-agents",
+      "slug": "07-every-agent",
+      "headline": "Każdy agent.\nJedna tablica.",
+      "subline": "Claude Code, Codex, Hermes, opencode i każdy agent ACP, z dowolnym modelem, na twoich własnych komputerach.",
+      "highlight": "Jedna tablica."
+    },
+    {
+      "master": "setup",
+      "slug": "08-one-command",
+      "headline": "Jedna linijka.\nBez SSH i tmux.",
+      "subline": "Jedno polecenie instaluje serwer dla wszystkich agentów. Bez przekaźnika, bez logowania.",
+      "highlight": "Bez SSH i tmux."
+    },
+    {
+      "master": "lock",
+      "slug": "09-leave-your-desk",
+      "headline": "Claude Code\nz twojego iPhone'a.",
+      "subline": "Działa na twoim komputerze i daje znać, gdy cię potrzebuje. Także Codex, opencode i Hermes.",
+      "highlight": "z twojego iPhone'a."
+    },
+    {
+      "master": "03-approval",
+      "slug": "10-it-asks",
+      "headline": "On pyta.\nStukasz Zatwierdź.",
+      "subline": "Ryzykowne polecenia czekają na ciebie i twoje Face ID, gdziekolwiek jesteś.",
+      "highlight": "Stukasz Zatwierdź."
     }
   ],
   "ipad": [

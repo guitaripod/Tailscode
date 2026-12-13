@@ -1,74 +1,74 @@
 {
   "iphone": [
     {
-      "master": "lock",
-      "slug": "01-leave-your-desk",
-      "headline": "Claude Code,\ndepuis votre iPhone.",
-      "subline": "Il tourne sur votre propre ordinateur et vous prévient quand il a besoin de vous. Codex, opencode et Hermes aussi.",
-      "highlight": "depuis votre iPhone."
-    },
-    {
-      "master": "03-approval",
-      "slug": "02-it-asks",
-      "headline": "Il demande.\nTouchez Approuver.",
-      "subline": "Les commandes risquées vous attendent, vous et votre Face ID, où que vous soyez.",
-      "highlight": "Touchez Approuver."
-    },
-    {
       "master": "01-live",
-      "slug": "03-one-sentence",
+      "slug": "01-one-sentence",
       "headline": "Envoyez une phrase.\nIl fait le travail.",
       "subline": "Il lit, exécute et modifie sur votre propre ordinateur. Suivez chaque étape ou rangez l'iPhone.",
       "highlight": "Il fait le travail."
     },
     {
       "master": "07-home",
-      "slug": "04-finished-work",
+      "slug": "02-finished-work",
       "headline": "Revenez à un\ntravail terminé.",
       "subline": "Ce qui a tourné, ce qui a changé et ce qui est fait vous attendent dans votre poche.",
       "highlight": "travail terminé."
     },
     {
-      "master": "fl-agents",
-      "slug": "05-every-agent",
-      "headline": "Chaque agent.\nUn seul tableau.",
-      "subline": "Claude Code, Codex, Hermes, opencode et tout agent ACP, avec tout modèle, sur vos propres ordinateurs.",
-      "highlight": "Un seul tableau."
-    },
-    {
-      "master": "setup",
-      "slug": "06-one-command",
-      "headline": "Une ligne suffit.\nNi SSH, ni tmux.",
-      "subline": "Une commande installe le serveur pour tous les agents. Sans relais, sans s'identifier.",
-      "highlight": "Ni SSH, ni tmux."
-    },
-    {
-      "master": "fl-discover",
-      "slug": "07-next-model",
-      "headline": "Trouvez votre\nprochain modèle.",
-      "subline": "Ce qui monte cette semaine sur OpenRouter, et le modèle à voir sur vos propres machines.",
-      "highlight": "prochain modèle."
-    },
-    {
       "master": "fl-steer",
-      "slug": "08-steer",
+      "slug": "03-steer",
       "headline": "Guidez-le\nen plein tour",
       "subline": "Mettez le message suivant en file, ou arrêtez le tour sur le serveur.",
       "highlight": "en plein tour"
     },
     {
       "master": "fl-terminal",
-      "slug": "09-terminal",
+      "slug": "04-terminal",
       "headline": "Un vrai terminal\nsur votre machine.",
       "subline": "Faites-le vous-même si vous préférez : un shell sur votre ordinateur, avec esc, tab et ctrl.",
       "highlight": "sur votre machine."
     },
     {
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "Trouvez votre\nprochain modèle.",
+      "subline": "Ce qui monte cette semaine sur OpenRouter, et le modèle à voir sur vos propres machines.",
+      "highlight": "prochain modèle."
+    },
+    {
       "master": "08-usage",
-      "slug": "10-limits",
+      "slug": "06-limits",
       "headline": "Toutes les limites,\nsur un seul écran",
       "subline": "La fenêtre la plus serrée et son horloge, lues sur vos machines.",
       "highlight": "sur un seul écran"
+    },
+    {
+      "master": "fl-agents",
+      "slug": "07-every-agent",
+      "headline": "Chaque agent.\nUn seul tableau.",
+      "subline": "Claude Code, Codex, Hermes, opencode et tout agent ACP, avec tout modèle, sur vos propres ordinateurs.",
+      "highlight": "Un seul tableau."
+    },
+    {
+      "master": "setup",
+      "slug": "08-one-command",
+      "headline": "Une ligne suffit.\nNi SSH, ni tmux.",
+      "subline": "Une commande installe le serveur pour tous les agents. Sans relais, sans s'identifier.",
+      "highlight": "Ni SSH, ni tmux."
+    },
+    {
+      "master": "lock",
+      "slug": "09-leave-your-desk",
+      "headline": "Claude Code,\ndepuis votre iPhone.",
+      "subline": "Il tourne sur votre propre ordinateur et vous prévient quand il a besoin de vous. Codex, opencode et Hermes aussi.",
+      "highlight": "depuis votre iPhone."
+    },
+    {
+      "master": "03-approval",
+      "slug": "10-it-asks",
+      "headline": "Il demande.\nTouchez Approuver.",
+      "subline": "Les commandes risquées vous attendent, vous et votre Face ID, où que vous soyez.",
+      "highlight": "Touchez Approuver."
     }
   ],
   "ipad": [

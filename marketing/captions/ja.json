@@ -1,74 +1,74 @@
 {
   "iphone": [
     {
-      "master": "lock",
-      "slug": "01-leave-your-desk",
-      "headline": "Claude Code を、\niPhone から",
-      "subline": "エージェントは自分のコンピュータで動き、必要なときに知らせます。Codex、opencode、Hermes にも対応。",
-      "highlight": "iPhone から"
-    },
-    {
-      "master": "03-approval",
-      "slug": "02-it-asks",
-      "headline": "聞かれたら、\n承認をタップ",
-      "subline": "リスクのあるコマンドは、どこにいても、あなたと Face ID を待ちます。",
-      "highlight": "承認をタップ"
-    },
-    {
       "master": "01-live",
-      "slug": "03-one-sentence",
+      "slug": "01-one-sentence",
       "headline": "一文を送るだけ。\nあとは任せられます",
       "subline": "自分のコンピュータで読み、実行し、編集します。一歩ずつ見守っても、ポケットにしまっても。",
       "highlight": "あとは任せられます"
     },
     {
       "master": "07-home",
-      "slug": "04-finished-work",
+      "slug": "02-finished-work",
       "headline": "戻れば、\n仕事は終わっています",
       "subline": "何を実行し、何が変わり、何が完了したか。すべてポケットの中に。",
       "highlight": "仕事は終わっています"
     },
     {
-      "master": "fl-agents",
-      "slug": "05-every-agent",
-      "headline": "全エージェントを\nひとつのボードに",
-      "subline": "Claude Code、Codex、Hermes、opencode、そしてあらゆるACPエージェントを、どんなモデルでも、手元のマシンで。",
-      "highlight": "ひとつのボードに"
-    },
-    {
-      "master": "setup",
-      "slug": "06-one-command",
-      "headline": "設定は 1 行だけ。\nSSH も tmux も不要",
-      "subline": "コマンド 1 つで、すべてのエージェント用のサーバーが入ります。中継もサインインも不要。",
-      "highlight": "SSH も tmux も不要"
-    },
-    {
-      "master": "fl-discover",
-      "slug": "07-next-model",
-      "headline": "次のモデルを\n探す。",
-      "subline": "今週 OpenRouter で伸びているモデルと、自分のマシンで動く要チェックの一つ。",
-      "highlight": "探す。"
-    },
-    {
       "master": "fl-steer",
-      "slug": "08-steer",
+      "slug": "03-steer",
       "headline": "走行中に\n操作できる",
       "subline": "次のメッセージを予約するか、サーバー上でターンを止められます。",
       "highlight": "操作できる"
     },
     {
       "master": "fl-terminal",
-      "slug": "09-terminal",
+      "slug": "04-terminal",
       "headline": "本物のターミナルを、\n自分のマシンで",
       "subline": "自分でやりたいときは、コンピュータのシェルを。esc、tab、ctrl キー付き。",
       "highlight": "自分のマシンで"
     },
     {
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "次のモデルを\n探す。",
+      "subline": "今週 OpenRouter で伸びているモデルと、自分のマシンで動く要チェックの一つ。",
+      "highlight": "探す。"
+    },
+    {
       "master": "08-usage",
-      "slug": "10-limits",
+      "slug": "06-limits",
       "headline": "すべての上限を\n一画面で",
       "subline": "最も厳しい枠とリセット時刻を、マシンから読み取って表示。",
       "highlight": "一画面で"
+    },
+    {
+      "master": "fl-agents",
+      "slug": "07-every-agent",
+      "headline": "全エージェントを\nひとつのボードに",
+      "subline": "Claude Code、Codex、Hermes、opencode、そしてあらゆるACPエージェントを、どんなモデルでも、手元のマシンで。",
+      "highlight": "ひとつのボードに"
+    },
+    {
+      "master": "setup",
+      "slug": "08-one-command",
+      "headline": "設定は 1 行だけ。\nSSH も tmux も不要",
+      "subline": "コマンド 1 つで、すべてのエージェント用のサーバーが入ります。中継もサインインも不要。",
+      "highlight": "SSH も tmux も不要"
+    },
+    {
+      "master": "lock",
+      "slug": "09-leave-your-desk",
+      "headline": "Claude Code を、\niPhone から",
+      "subline": "エージェントは自分のコンピュータで動き、必要なときに知らせます。Codex、opencode、Hermes にも対応。",
+      "highlight": "iPhone から"
+    },
+    {
+      "master": "03-approval",
+      "slug": "10-it-asks",
+      "headline": "聞かれたら、\n承認をタップ",
+      "subline": "リスクのあるコマンドは、どこにいても、あなたと Face ID を待ちます。",
+      "highlight": "承認をタップ"
     }
   ],
   "ipad": [

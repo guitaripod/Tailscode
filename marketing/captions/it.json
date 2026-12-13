@@ -1,74 +1,74 @@
 {
   "iphone": [
     {
-      "master": "lock",
-      "slug": "01-leave-your-desk",
-      "headline": "Claude Code,\ndal tuo iPhone.",
-      "subline": "Gira sul tuo computer e ti avvisa quando ha bisogno di te. Anche Codex, opencode e Hermes.",
-      "highlight": "dal tuo iPhone."
-    },
-    {
-      "master": "03-approval",
-      "slug": "02-it-asks",
-      "headline": "Lui chiede.\nTu tocchi Approva.",
-      "subline": "I comandi rischiosi aspettano te e il tuo Face ID, ovunque tu sia.",
-      "highlight": "Tu tocchi Approva."
-    },
-    {
       "master": "01-live",
-      "slug": "03-one-sentence",
+      "slug": "01-one-sentence",
       "headline": "Scrivi una frase.\nIl lavoro lo fa lui.",
       "subline": "Legge, esegue e modifica sul tuo computer. Segui ogni passo o metti via il telefono.",
       "highlight": "Il lavoro lo fa lui."
     },
     {
       "master": "07-home",
-      "slug": "04-finished-work",
+      "slug": "02-finished-work",
       "headline": "Torna e trovi\nil lavoro finito.",
       "subline": "Cosa è stato eseguito, cosa è cambiato e cosa è fatto, in tasca ad aspettarti.",
       "highlight": "il lavoro finito."
     },
     {
-      "master": "fl-agents",
-      "slug": "05-every-agent",
-      "headline": "Ogni agente.\nUn'unica bacheca.",
-      "subline": "Claude Code, Codex, Hermes, opencode e qualsiasi agente ACP, con qualsiasi modello, sui tuoi computer.",
-      "highlight": "Un'unica bacheca."
-    },
-    {
-      "master": "setup",
-      "slug": "06-one-command",
-      "headline": "Basta una riga.\nSenza SSH né tmux.",
-      "subline": "Un comando installa il server per tutti gli agenti. Nessun relay, nessun login.",
-      "highlight": "Senza SSH né tmux."
-    },
-    {
-      "master": "fl-discover",
-      "slug": "07-next-model",
-      "headline": "Trova il tuo\nprossimo modello.",
-      "subline": "Cosa sale questa settimana su OpenRouter e il modello da vedere sulle tue macchine.",
-      "highlight": "prossimo modello."
-    },
-    {
       "master": "fl-steer",
-      "slug": "08-steer",
+      "slug": "03-steer",
       "headline": "Correggi\na metà corsa",
       "subline": "Accoda il messaggio successivo o ferma il turno sul server.",
       "highlight": "a metà corsa"
     },
     {
       "master": "fl-terminal",
-      "slug": "09-terminal",
+      "slug": "04-terminal",
       "headline": "Un vero terminale\nsulla tua macchina.",
       "subline": "Fallo tu quando preferisci: una shell sul tuo computer, con esc, tab e ctrl.",
       "highlight": "sulla tua macchina."
     },
     {
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "Trova il tuo\nprossimo modello.",
+      "subline": "Cosa sale questa settimana su OpenRouter e il modello da vedere sulle tue macchine.",
+      "highlight": "prossimo modello."
+    },
+    {
       "master": "08-usage",
-      "slug": "10-limits",
+      "slug": "06-limits",
       "headline": "Ogni limite,\nsu un solo schermo",
       "subline": "Finestra più stretta e orario di reset, letti dai tuoi computer.",
       "highlight": "su un solo schermo"
+    },
+    {
+      "master": "fl-agents",
+      "slug": "07-every-agent",
+      "headline": "Ogni agente.\nUn'unica bacheca.",
+      "subline": "Claude Code, Codex, Hermes, opencode e qualsiasi agente ACP, con qualsiasi modello, sui tuoi computer.",
+      "highlight": "Un'unica bacheca."
+    },
+    {
+      "master": "setup",
+      "slug": "08-one-command",
+      "headline": "Basta una riga.\nSenza SSH né tmux.",
+      "subline": "Un comando installa il server per tutti gli agenti. Nessun relay, nessun login.",
+      "highlight": "Senza SSH né tmux."
+    },
+    {
+      "master": "lock",
+      "slug": "09-leave-your-desk",
+      "headline": "Claude Code,\ndal tuo iPhone.",
+      "subline": "Gira sul tuo computer e ti avvisa quando ha bisogno di te. Anche Codex, opencode e Hermes.",
+      "highlight": "dal tuo iPhone."
+    },
+    {
+      "master": "03-approval",
+      "slug": "10-it-asks",
+      "headline": "Lui chiede.\nTu tocchi Approva.",
+      "subline": "I comandi rischiosi aspettano te e il tuo Face ID, ovunque tu sia.",
+      "highlight": "Tu tocchi Approva."
     }
   ],
   "ipad": [

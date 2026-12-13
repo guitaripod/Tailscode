@@ -1,74 +1,74 @@
 {
   "iphone": [
     {
-      "master": "lock",
-      "slug": "01-leave-your-desk",
-      "headline": "Claude Code,\nfrom your phone.",
-      "subline": "It runs on your own computer and reaches you when it needs you. Codex, opencode and Hermes too.",
-      "highlight": "from your phone."
-    },
-    {
-      "master": "03-approval",
-      "slug": "02-it-asks",
-      "headline": "It asks.\nYou tap Approve.",
-      "subline": "Risky commands wait for you and your Face ID, wherever you are.",
-      "highlight": "You tap Approve."
-    },
-    {
       "master": "01-live",
-      "slug": "03-one-sentence",
+      "slug": "01-one-sentence",
       "headline": "Send a sentence.\nIt does the work.",
       "subline": "It reads, runs and edits on your own computer. Watch every step or pocket the phone.",
       "highlight": "It does the work."
     },
     {
       "master": "07-home",
-      "slug": "04-finished-work",
+      "slug": "02-finished-work",
       "headline": "Come back to\nfinished work.",
       "subline": "What ran, what changed and what is done, waiting in your pocket.",
       "highlight": "finished work."
     },
     {
-      "master": "fl-agents",
-      "slug": "05-every-agent",
-      "headline": "Every agent.\nOne board.",
-      "subline": "Claude Code, Codex, Hermes, opencode and any ACP agent, with any model, on your own computers.",
-      "highlight": "One board."
-    },
-    {
-      "master": "setup",
-      "slug": "06-one-command",
-      "headline": "Set up in one line.\nNo SSH, no tmux.",
-      "subline": "One command installs the server for every agent. No relay, no sign-in.",
-      "highlight": "No SSH, no tmux."
-    },
-    {
-      "master": "fl-discover",
-      "slug": "07-next-model",
-      "headline": "Find your\nnext model.",
-      "subline": "What is rising on OpenRouter this week, and the one worth a look on your own machines.",
-      "highlight": "next model."
-    },
-    {
       "master": "fl-steer",
-      "slug": "08-steer",
+      "slug": "03-steer",
       "headline": "Steer it\nmid-run",
       "subline": "Queue the next message, or stop the turn on the server.",
       "highlight": "mid-run"
     },
     {
       "master": "fl-terminal",
-      "slug": "09-terminal",
+      "slug": "04-terminal",
       "headline": "A real terminal\non your machine.",
       "subline": "Run it yourself when you'd rather: a shell on your computer, with esc, tab and ctrl.",
       "highlight": "on your machine."
     },
     {
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "Find your\nnext model.",
+      "subline": "What is rising on OpenRouter this week, and the one worth a look on your own machines.",
+      "highlight": "next model."
+    },
+    {
       "master": "08-usage",
-      "slug": "10-limits",
+      "slug": "06-limits",
       "headline": "Every quota,\non one screen",
       "subline": "Tightest window and reset clock, read from your machines.",
       "highlight": "on one screen"
+    },
+    {
+      "master": "fl-agents",
+      "slug": "07-every-agent",
+      "headline": "Every agent.\nOne board.",
+      "subline": "Claude Code, Codex, Hermes, opencode and any ACP agent, with any model, on your own computers.",
+      "highlight": "One board."
+    },
+    {
+      "master": "setup",
+      "slug": "08-one-command",
+      "headline": "Set up in one line.\nNo SSH, no tmux.",
+      "subline": "One command installs the server for every agent. No relay, no sign-in.",
+      "highlight": "No SSH, no tmux."
+    },
+    {
+      "master": "lock",
+      "slug": "09-leave-your-desk",
+      "headline": "Claude Code,\nfrom your phone.",
+      "subline": "It runs on your own computer and reaches you when it needs you. Codex, opencode and Hermes too.",
+      "highlight": "from your phone."
+    },
+    {
+      "master": "03-approval",
+      "slug": "10-it-asks",
+      "headline": "It asks.\nYou tap Approve.",
+      "subline": "Risky commands wait for you and your Face ID, wherever you are.",
+      "highlight": "You tap Approve."
     }
   ],
   "ipad": [

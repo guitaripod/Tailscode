@@ -1,74 +1,74 @@
 {
   "iphone": [
     {
-      "master": "lock",
-      "slug": "01-leave-your-desk",
-      "headline": "Claude Code,\ndo seu iPhone.",
-      "subline": "Ele roda no seu próprio computador e avisa quando precisa de você. Codex, opencode e Hermes também.",
-      "highlight": "do seu iPhone."
-    },
-    {
-      "master": "03-approval",
-      "slug": "02-it-asks",
-      "headline": "Ele pergunta.\nToque em Aprovar.",
-      "subline": "Comandos arriscados esperam por você e seu Face ID, onde estiver.",
-      "highlight": "Toque em Aprovar."
-    },
-    {
       "master": "01-live",
-      "slug": "03-one-sentence",
+      "slug": "01-one-sentence",
       "headline": "Envie uma frase.\nEle faz o trabalho.",
       "subline": "Ele lê, executa e edita no seu próprio computador. Acompanhe cada passo ou guarde o iPhone.",
       "highlight": "Ele faz o trabalho."
     },
     {
       "master": "07-home",
-      "slug": "04-finished-work",
+      "slug": "02-finished-work",
       "headline": "Volte para o\ntrabalho pronto.",
       "subline": "O que rodou, o que mudou e o que está pronto, esperando no seu bolso.",
       "highlight": "trabalho pronto."
     },
     {
-      "master": "fl-agents",
-      "slug": "05-every-agent",
-      "headline": "Todo agente.\nUm só painel.",
-      "subline": "Claude Code, Codex, Hermes, opencode e qualquer agente ACP, com qualquer modelo, nos seus próprios computadores.",
-      "highlight": "Um só painel."
-    },
-    {
-      "master": "setup",
-      "slug": "06-one-command",
-      "headline": "Uma linha e pronto.\nSem SSH nem tmux.",
-      "subline": "Um comando instala o servidor para todos os agentes. Sem relay, sem login.",
-      "highlight": "Sem SSH nem tmux."
-    },
-    {
-      "master": "fl-discover",
-      "slug": "07-next-model",
-      "headline": "Encontre seu\npróximo modelo.",
-      "subline": "O que sobe no OpenRouter esta semana e o que vale a pena nas suas máquinas.",
-      "highlight": "próximo modelo."
-    },
-    {
       "master": "fl-steer",
-      "slug": "08-steer",
+      "slug": "03-steer",
       "headline": "Ajuste no meio\ndo turno",
       "subline": "Enfileire a próxima mensagem ou pare o turno no servidor.",
       "highlight": "do turno"
     },
     {
       "master": "fl-terminal",
-      "slug": "09-terminal",
+      "slug": "04-terminal",
       "headline": "Terminal de verdade\nna sua máquina.",
       "subline": "Faça você mesmo quando preferir: um shell no seu computador, com esc, tab e ctrl.",
       "highlight": "na sua máquina."
     },
     {
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "Encontre seu\npróximo modelo.",
+      "subline": "O que sobe no OpenRouter esta semana e o que vale a pena nas suas máquinas.",
+      "highlight": "próximo modelo."
+    },
+    {
       "master": "08-usage",
-      "slug": "10-limits",
+      "slug": "06-limits",
       "headline": "Todas as cotas,\nnuma só tela",
       "subline": "A janela mais apertada e o reset, lidos das suas máquinas.",
       "highlight": "numa só tela"
+    },
+    {
+      "master": "fl-agents",
+      "slug": "07-every-agent",
+      "headline": "Todo agente.\nUm só painel.",
+      "subline": "Claude Code, Codex, Hermes, opencode e qualquer agente ACP, com qualquer modelo, nos seus próprios computadores.",
+      "highlight": "Um só painel."
+    },
+    {
+      "master": "setup",
+      "slug": "08-one-command",
+      "headline": "Uma linha e pronto.\nSem SSH nem tmux.",
+      "subline": "Um comando instala o servidor para todos os agentes. Sem relay, sem login.",
+      "highlight": "Sem SSH nem tmux."
+    },
+    {
+      "master": "lock",
+      "slug": "09-leave-your-desk",
+      "headline": "Claude Code,\ndo seu iPhone.",
+      "subline": "Ele roda no seu próprio computador e avisa quando precisa de você. Codex, opencode e Hermes também.",
+      "highlight": "do seu iPhone."
+    },
+    {
+      "master": "03-approval",
+      "slug": "10-it-asks",
+      "headline": "Ele pergunta.\nToque em Aprovar.",
+      "subline": "Comandos arriscados esperam por você e seu Face ID, onde estiver.",
+      "highlight": "Toque em Aprovar."
     }
   ],
   "ipad": [

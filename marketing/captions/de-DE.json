@@ -1,74 +1,74 @@
 {
   "iphone": [
     {
-      "master": "lock",
-      "slug": "01-leave-your-desk",
-      "headline": "Claude Code,\nvom iPhone aus.",
-      "subline": "Es läuft auf deinem eigenen Rechner und meldet sich, wenn es dich braucht. Auch Codex, opencode und Hermes.",
-      "highlight": "vom iPhone aus."
-    },
-    {
-      "master": "03-approval",
-      "slug": "02-it-asks",
-      "headline": "Er fragt.\nDu tippst Erlauben.",
-      "subline": "Riskante Befehle warten auf dich und deine Face ID, egal wo du bist.",
-      "highlight": "Du tippst Erlauben."
-    },
-    {
       "master": "01-live",
-      "slug": "03-one-sentence",
+      "slug": "01-one-sentence",
       "headline": "Schick einen Satz.\nDie Arbeit läuft.",
       "subline": "Es liest, führt aus und bearbeitet auf deinem eigenen Rechner. Sieh jedem Schritt zu oder steck das iPhone ein.",
       "highlight": "Die Arbeit läuft."
     },
     {
       "master": "07-home",
-      "slug": "04-finished-work",
+      "slug": "02-finished-work",
       "headline": "Komm zurück zu\nfertiger Arbeit.",
       "subline": "Was lief, was sich geändert hat und was fertig ist, wartet in deiner Tasche.",
       "highlight": "fertiger Arbeit."
     },
     {
-      "master": "fl-agents",
-      "slug": "05-every-agent",
-      "headline": "Jeder Agent.\nEin Board.",
-      "subline": "Claude Code, Codex, Hermes, opencode und jeder ACP-Agent, mit jedem Modell, auf deinen eigenen Rechnern.",
-      "highlight": "Ein Board."
-    },
-    {
-      "master": "setup",
-      "slug": "06-one-command",
-      "headline": "Eine Zeile genügt.\nKein SSH, kein tmux.",
-      "subline": "Ein Befehl installiert den Server für alle Agenten. Kein Relay, keine Anmeldung.",
-      "highlight": "Kein SSH, kein tmux."
-    },
-    {
-      "master": "fl-discover",
-      "slug": "07-next-model",
-      "headline": "Finde dein\nnächstes Modell.",
-      "subline": "Was auf OpenRouter steigt und was auf deinen Rechnern einen Blick wert ist.",
-      "highlight": "nächstes Modell."
-    },
-    {
       "master": "fl-steer",
-      "slug": "08-steer",
+      "slug": "03-steer",
       "headline": "Greif ein,\nmitten im Lauf",
       "subline": "Nächste Nachricht einreihen oder den Lauf auf dem Server stoppen.",
       "highlight": "mitten im Lauf"
     },
     {
       "master": "fl-terminal",
-      "slug": "09-terminal",
+      "slug": "04-terminal",
       "headline": "Ein echtes Terminal\nauf deinem Rechner.",
       "subline": "Mach es selbst, wenn dir das lieber ist: eine Shell auf deinem Rechner, mit esc, tab und ctrl.",
       "highlight": "auf deinem Rechner."
     },
     {
+      "master": "fl-discover",
+      "slug": "05-next-model",
+      "headline": "Finde dein\nnächstes Modell.",
+      "subline": "Was auf OpenRouter steigt und was auf deinen Rechnern einen Blick wert ist.",
+      "highlight": "nächstes Modell."
+    },
+    {
       "master": "08-usage",
-      "slug": "10-limits",
+      "slug": "06-limits",
       "headline": "Jedes Kontingent,\nein Bildschirm",
       "subline": "Engstes Fenster und Reset-Uhr, von deinen Rechnern gelesen.",
       "highlight": "ein Bildschirm"
+    },
+    {
+      "master": "fl-agents",
+      "slug": "07-every-agent",
+      "headline": "Jeder Agent.\nEin Board.",
+      "subline": "Claude Code, Codex, Hermes, opencode und jeder ACP-Agent, mit jedem Modell, auf deinen eigenen Rechnern.",
+      "highlight": "Ein Board."
+    },
+    {
+      "master": "setup",
+      "slug": "08-one-command",
+      "headline": "Eine Zeile genügt.\nKein SSH, kein tmux.",
+      "subline": "Ein Befehl installiert den Server für alle Agenten. Kein Relay, keine Anmeldung.",
+      "highlight": "Kein SSH, kein tmux."
+    },
+    {
+      "master": "lock",
+      "slug": "09-leave-your-desk",
+      "headline": "Claude Code,\nvom iPhone aus.",
+      "subline": "Es läuft auf deinem eigenen Rechner und meldet sich, wenn es dich braucht. Auch Codex, opencode und Hermes.",
+      "highlight": "vom iPhone aus."
+    },
+    {
+      "master": "03-approval",
+      "slug": "10-it-asks",
+      "headline": "Er fragt.\nDu tippst Erlauben.",
+      "subline": "Riskante Befehle warten auf dich und deine Face ID, egal wo du bist.",
+      "highlight": "Du tippst Erlauben."
     }
   ],
   "ipad": [
