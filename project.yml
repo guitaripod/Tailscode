@@ -157,6 +157,9 @@ targets:
       - path: Resources/Neural/ntex
         type: folder
         buildPhase: resources
+      - path: Resources/Handoff
+        type: folder
+        buildPhase: resources
       - path: Resources/Localizable.xcstrings
         buildPhase: resources
       - path: Resources/InfoPlist.xcstrings
