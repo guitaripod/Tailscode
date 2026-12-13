@@ -313,7 +313,7 @@ extension ChatViewController {
         var snapshot = dataSource.snapshot()
         guard snapshot.itemIdentifiers.contains(id) else { return }
         snapshot.reconfigureItems([id])
-        dataSource.apply(snapshot, animatingDifferences: false)
+        applyTranscript(snapshot, animatingDifferences: false)
     }
 }
 

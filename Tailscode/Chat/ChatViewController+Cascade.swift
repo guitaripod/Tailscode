@@ -28,14 +28,14 @@ extension ChatViewController {
         if paint != .painted, revealMoved, dataSource.indexPath(for: id) != nil {
             var snapshot = dataSource.snapshot()
             snapshot.reconfigureItems([id])
-            dataSource.apply(snapshot, animatingDifferences: false)
+            applyTranscript(snapshot, animatingDifferences: false)
         }
         if paint == .painted { followWriting(revealMoved: revealMoved) }
         guard let settled = settleDrainedCascade(), dataSource.indexPath(for: settled) != nil
         else { return }
         var snapshot = dataSource.snapshot()
         snapshot.reconfigureItems([settled])
-        dataSource.apply(snapshot, animatingDifferences: false)
+        applyTranscript(snapshot, animatingDifferences: false)
         settledCascadeRows.remove(settled)
     }
 
@@ -171,7 +171,7 @@ extension ChatViewController {
         rowsByID[key] = row
         var snapshot = dataSource.snapshot()
         snapshot.reconfigureItems([key])
-        dataSource.apply(snapshot, animatingDifferences: false)
+        applyTranscript(snapshot, animatingDifferences: false)
         return true
     }
 
@@ -252,7 +252,7 @@ extension ChatViewController {
             return
         }
         snapshot.reconfigureItems([key])
-        dataSource.apply(snapshot, animatingDifferences: false)
+        applyTranscript(snapshot, animatingDifferences: false)
         settledCascadeRows.remove(key)
     }
 
@@ -272,7 +272,9 @@ extension ChatViewController {
                 var snapshot = self.dataSource.snapshot()
                 guard snapshot.itemIdentifiers.contains(key) else { continue }
                 snapshot.reconfigureItems([key])
-                await self.dataSource.apply(snapshot, animatingDifferences: false)
+                await withCheckedContinuation { finished in
+                    self.applyTranscript(snapshot, animatingDifferences: false) { finished.resume() }
+                }
                 self.settledCascadeRows.remove(key)
                 return
             }

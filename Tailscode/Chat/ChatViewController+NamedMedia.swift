@@ -4,6 +4,16 @@ import TailscodeCore
 import UIKit
 
 extension ChatViewController {
+    /// The reuse identifier of the cell a named file stands as, or nil for a file drawn as words.
+    static func namedMediaReuseID(_ file: FileReference) -> String? {
+        if MediaMisses.isMissed(file) { return VideoTileCell.reuseID }
+        switch MediaKind.of(file) {
+        case .video?: return VideoTileCell.reuseID
+        case .audio?: return AudioLineCell.reuseID
+        default: return nil
+        }
+    }
+
     /// The cell a video or a song an agent named stands as, or nil for any other file.
     func namedMediaCell(
         _ collectionView: UICollectionView, _ indexPath: IndexPath, _ file: FileReference,

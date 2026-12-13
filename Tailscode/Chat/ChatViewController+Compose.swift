@@ -238,7 +238,7 @@ extension ChatViewController {
         }
         let risingSend = !canvasIntent.isEmpty && !Self.freshSendRows(among: entranceBubbles).isEmpty
         if risingSend {
-            dataSource.apply(snapshotToApply(), animatingDifferences: false) { [weak self] in
+            applyTranscript(snapshotToApply(), animatingDifferences: false) { [weak self] in
                 guard let self else { return }
                 if handOffEmptyState { self.animateEmptyStateHandoff() }
                 let riders = (entranceThinking ? ["thinking"] : []).compactMap {
@@ -251,7 +251,7 @@ extension ChatViewController {
                 self.settleFreshCanvas(fading: riders)
             }
         } else if !entranceBubbles.isEmpty || entranceThinking {
-            dataSource.apply(snapshotToApply(), animatingDifferences: false) { [weak self] in
+            applyTranscript(snapshotToApply(), animatingDifferences: false) { [weak self] in
                 guard let self else { return }
                 self.updateTranscriptInsets()
                 self.settleFreshCanvas(fading: [])
@@ -290,7 +290,7 @@ extension ChatViewController {
             } else {
                 openingStageStart = CACurrentMediaTime()
                 let held = readingPlace(before: shownIDs)
-                dataSource.apply(snapshotToApply(), animatingDifferences: animated) { [weak self] in
+                applyTranscript(snapshotToApply(), animatingDifferences: animated) { [weak self] in
                     finishApply()
                     self?.restoreReadingPlace(held)
                     if !arrivingStatus.isEmpty { self?.easeInStatusRows(arrivingStatus) }

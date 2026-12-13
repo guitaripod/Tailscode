@@ -151,7 +151,7 @@ extension ChatViewController {
         render(viewModel.state)
         var snapshot = dataSource.snapshot()
         snapshot.reloadItems(snapshot.itemIdentifiers)
-        dataSource.apply(snapshot, animatingDifferences: false)
+        applyTranscript(snapshot, animatingDifferences: false)
     }
 
     /// Brain or lines is what every turn's work is made of, so a chat left open behind the settings

@@ -119,10 +119,10 @@ extension ChatViewController {
         appliedIDs = shown
         if let layout = collectionView.collectionViewLayout as? TranscriptLayout, following {
             layout.holdingEnd(of: collectionView.contentSize.height) {
-                dataSource.apply(snapshot, animatingDifferences: false)
+                applyTranscript(snapshot, animatingDifferences: false)
             }
         } else {
-            dataSource.apply(snapshot, animatingDifferences: false)
+            applyTranscript(snapshot, animatingDifferences: false)
         }
         let covered = layOutOpeningWindow(anchor: anchor)
         openingStage = TranscriptOpening.Stage(

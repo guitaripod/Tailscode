@@ -183,7 +183,7 @@ extension ChatViewController {
             questionSelection.picked[question] = picked
             var snapshot = dataSource.snapshot()
             snapshot.reconfigureItems(["question:\(request.id)"])
-            dataSource.apply(snapshot, animatingDifferences: false)
+            applyTranscript(snapshot, animatingDifferences: false)
         }
 
         func tourSubmitQuestion() {

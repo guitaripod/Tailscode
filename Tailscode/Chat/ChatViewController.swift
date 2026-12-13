@@ -766,6 +766,8 @@ final class ChatViewController: UIViewController {
     /// The rows a send this device is holding is drawn as — its words and its paste cards, made
     /// by the same builder as the server's own rows so the two are the same shape.
     var pendingRowsByID: [String: ChatRow] = [:]
+    /// The reuse identifier each row's cell was last dequeued with, which a reconfigure must match.
+    var drawnCellKinds: [String: String] = [:]
     /// The one wake for the moment a held send's status row next appears on its own.
     var pendingWake: Task<Void, Never>?
 

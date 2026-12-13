@@ -73,7 +73,7 @@ extension ChatViewController {
             let id = "question:\(questionID)"
             if snapshot.itemIdentifiers.contains(id) {
                 snapshot.reconfigureItems([id])
-                self.dataSource.apply(snapshot, animatingDifferences: false)
+                self.applyTranscript(snapshot, animatingDifferences: false)
             }
         }
         viewModel.onPending = { [weak self] in

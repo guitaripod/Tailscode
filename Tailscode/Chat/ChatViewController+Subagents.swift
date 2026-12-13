@@ -66,7 +66,7 @@ extension ChatViewController {
         }
         guard !live.isEmpty else { return }
         snapshot.reconfigureItems(live)
-        dataSource.apply(snapshot, animatingDifferences: false)
+        applyTranscript(snapshot, animatingDifferences: false)
     }
 
     /// A background run keeps working after the turn that launched it ended, so its cards need a

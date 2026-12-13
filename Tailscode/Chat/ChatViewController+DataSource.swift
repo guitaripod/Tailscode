@@ -10,19 +10,65 @@ extension ChatViewController {
             #if DEBUG
                 self.providedItems.append(indexPath.item)
             #endif
-            let cell = self.makeCell(collectionView, indexPath, id)
+            let plan = self.cellPlan(for: id)
+            let cell = self.makeCell(collectionView, indexPath, id, plan: plan)
+            self.noteCellKind(cell, for: id, planned: plan.reuseID)
             (cell as? RowGapCell)?.gapAbove = self.gapAbove(forID: id)
             return cell
         }
     }
 
+    /// The cell plan for one id, read from the same state the provider draws from, so a reconfigure
+    /// can be checked against the cell the row already has before UIKit dequeues anything.
+    func cellPlan(for id: String) -> TranscriptCellPlan {
+        if id.hasPrefix("queued:") || Self.isQueuedLevel(id) || id == Self.queuePausedRowID {
+            let display = viewModel.queueDisplay
+            if id.hasPrefix("queued:"), let message = display.row(key: id) {
+                return .queued(message, display)
+            }
+            if Self.isQueuedLevel(id),
+                let message = display.rows.first(where: { Self.queuedLevelID($0) == id }),
+                let face = viewModel.queuedLevelFace(message)
+            {
+                return .queuedLevel(message, face)
+            }
+            if id == Self.queuePausedRowID, display.paused { return .queuePaused(display) }
+        }
+        if id == "thinking" { return .thinking }
+        if let live = liveCompaction, live.id == id { return .liveCompaction(live) }
+        if id.hasPrefix("pending:"), id.contains(":img"),
+            let echo = viewModel.pendingSends.first(where: {
+                id.hasPrefix("pending:\($0.id.uuidString):img")
+            }),
+            let index = Int(id.components(separatedBy: ":img").last ?? ""),
+            echo.pictures.indices.contains(index)
+        {
+            return .pendingPicture(echo, index: index)
+        }
+        if Self.isPendingStatus(id),
+            let send = viewModel.pendingSends.first(where: { Self.pendingStatusID($0.id) == id })
+        {
+            return .pendingStatus(send)
+        }
+        if let row = pendingRowsByID[id] { return .pending(row) }
+        if id == Self.interruptedRowID, let interrupted { return .interrupted(interrupted) }
+        if id == Self.masterCardRowID, let masterCard { return .master(masterCard) }
+        if id == Self.retryRowID, let retryStanding { return .retry(retryStanding) }
+        if id == Self.revertRowID, let revertBanner { return .revert(revertBanner) }
+        if id.hasPrefix("question:"), let pendingQuestion { return .question(pendingQuestion) }
+        if id.hasPrefix("permission:"), let pendingPermission { return .permission(pendingPermission) }
+        if let row = rowsByID[id] { return .row(row) }
+        return .blank
+    }
+
     /// The cell for one row. The air above it is not decided here: the provider hands every cell
     /// the gap `ChatSpacing` computes for its place, so no case below names a number.
     private func makeCell(
-        _ collectionView: UICollectionView, _ indexPath: IndexPath, _ id: String
+        _ collectionView: UICollectionView, _ indexPath: IndexPath, _ id: String,
+        plan: TranscriptCellPlan
     ) -> UICollectionViewCell {
-        let display = self.viewModel.queueDisplay
-        if id.hasPrefix("queued:"), let message = display.row(key: id) {
+        switch plan {
+        case .queued(let message, let display):
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: TextBubbleCell.reuseID, for: indexPath) as! TextBubbleCell
             let held = self.viewModel.queueHold != nil
@@ -54,11 +100,7 @@ extension ChatViewController {
                     : QueueReading.hint(message),
                 actions: actions)
             return cell
-        }
-        if Self.isQueuedLevel(id),
-            let message = display.rows.first(where: { Self.queuedLevelID($0) == id }),
-            let face = self.viewModel.queuedLevelFace(message)
-        {
+        case .queuedLevel(let message, let face):
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: QueuedLevelCell.reuseID, for: indexPath) as! QueuedLevelCell
             cell.configure(
@@ -66,8 +108,7 @@ extension ChatViewController {
                 menu: self.queuedLevelMenu(message, face: face),
                 dimmed: self.editingQueued == message.id)
             return cell
-        }
-        if id == Self.queuePausedRowID, display.paused {
+        case .queuePaused(let display):
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: QueuePausedCell.reuseID, for: indexPath) as! QueuePausedCell
             cell.configure(count: display.count) { [weak self] in
@@ -75,24 +116,15 @@ extension ChatViewController {
                 self?.viewModel.resumeQueue()
             }
             return cell
-        }
-        if id == "thinking" {
+        case .thinking:
             return collectionView.dequeueReusableCell(
                 withReuseIdentifier: ThinkingCell.reuseID, for: indexPath)
-        }
-        if let live = self.liveCompaction, live.id == id {
+        case .liveCompaction(let live):
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: CompactionCell.reuseID, for: indexPath) as! CompactionCell
             cell.configure(live, onTap: nil)
             return cell
-        }
-        if id.hasPrefix("pending:"), id.contains(":img"),
-            let echo = self.viewModel.pendingSends.first(where: {
-                id.hasPrefix("pending:\($0.id.uuidString):img")
-            }),
-            let index = Int(id.components(separatedBy: ":img").last ?? ""),
-            echo.pictures.indices.contains(index)
-        {
+        case .pendingPicture(let echo, let index):
             let attachment = echo.pictures[index]
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: ImageBubbleCell.reuseID, for: indexPath) as! ImageBubbleCell
@@ -104,23 +136,16 @@ extension ChatViewController {
                     filename: attachment.filename),
                 role: .user, backend: self.viewModel.backend, localData: attachment.data)
             return cell
-        }
-        if Self.isPendingStatus(id),
-            let send = self.viewModel.pendingSends.first(where: {
-                Self.pendingStatusID($0.id) == id
-            })
-        {
+        case .pendingStatus(let send):
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: PendingSendCell.reuseID, for: indexPath)
                 as! PendingSendCell
             cell.configure(
                 send, plan: self.viewModel.resumePlan(for: send.id), delegate: self)
             return cell
-        }
-        if let row = self.pendingRowsByID[id] {
+        case .pending(let row):
             return self.pendingCell(collectionView, indexPath, row: row)
-        }
-        if id == Self.interruptedRowID, let turn = self.interrupted {
+        case .interrupted(let turn):
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: InterruptedTurnCell.reuseID, for: indexPath)
                 as! InterruptedTurnCell
@@ -129,18 +154,15 @@ extension ChatViewController {
                 onResume: { [weak self] in self?.viewModel.resumeInterruptedTurn() },
                 onDismiss: { [weak self] in self?.viewModel.dismissInterruptedTurn() })
             return cell
-        }
-        if id == Self.masterCardRowID, let face = self.masterCard {
+        case .master(let face):
             return masterCardCell(collectionView, indexPath, face: face)
-        }
-        if id == Self.retryRowID, let retry = self.retryStanding {
+        case .retry(let retry):
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: ProviderRetryCell.reuseID, for: indexPath)
                 as! ProviderRetryCell
             cell.configure(retry) { [weak self] url in self?.openWebLink(url) }
             return cell
-        }
-        if id == Self.revertRowID, let banner = self.revertBanner {
+        case .revert(let banner):
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: RevertBannerCell.reuseID, for: indexPath)
                 as! RevertBannerCell
@@ -148,8 +170,7 @@ extension ChatViewController {
                 [weak self] in self?.viewModel.restoreRevert()
             }
             return cell
-        }
-        if id.hasPrefix("question:"), let request = self.pendingQuestion {
+        case .question(let request):
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: QuestionCell.reuseID, for: indexPath) as! QuestionCell
             cell.configure(
@@ -181,8 +202,7 @@ extension ChatViewController {
                     self.viewModel.rejectQuestion(request)
                 })
             return cell
-        }
-        if id.hasPrefix("permission:"), let request = self.pendingPermission {
+        case .permission(let request):
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: PermissionCell.reuseID, for: indexPath) as! PermissionCell
             cell.configure(
@@ -194,8 +214,16 @@ extension ChatViewController {
                 self?.viewModel.respond(to: request, decision: decision)
             }
             return cell
+        case .blank:
+            return Self.blankCell(collectionView, indexPath)
+        case .row(let row):
+            return rowCell(collectionView, indexPath, id, row: row)
         }
-        guard let row = self.rowsByID[id] else { return Self.blankCell(collectionView, indexPath) }
+    }
+
+    private func rowCell(
+        _ collectionView: UICollectionView, _ indexPath: IndexPath, _ id: String, row: ChatRow
+    ) -> UICollectionViewCell {
         switch row.content {
         case .timestamp(let text):
             return self.bubble(collectionView, indexPath, text, .system, reasoning: false, timestamp: true)

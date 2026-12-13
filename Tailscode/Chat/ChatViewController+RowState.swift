@@ -87,7 +87,7 @@ extension ChatViewController {
         var snapshot = dataSource.snapshot()
         guard snapshot.itemIdentifiers.contains(id) else { return }
         snapshot.reconfigureItems([id])
-        dataSource.apply(snapshot, animatingDifferences: false)
+        applyTranscript(snapshot, animatingDifferences: false)
     }
 
     /// Opens or folds a link rail in place. The reader's eyes are on the rail they tapped, so the
@@ -103,7 +103,7 @@ extension ChatViewController {
         snapshot.reconfigureItems([id])
         let change = { [weak self] in
             guard let self else { return }
-            self.dataSource.apply(snapshot, animatingDifferences: false)
+            self.applyTranscript(snapshot, animatingDifferences: false)
             self.collectionView.performBatchUpdates(nil)
             self.collectionView.layoutIfNeeded()
             self.holdRail(id, at: before)
@@ -214,7 +214,7 @@ extension ChatViewController {
         var snapshot = dataSource.snapshot()
         guard snapshot.indexOfItem(id) != nil else { return }
         snapshot.reconfigureItems([id])
-        dataSource.apply(snapshot, animatingDifferences: false)
+        applyTranscript(snapshot, animatingDifferences: false)
     }
 
     func toggleReasoning(_ id: String) {
@@ -228,7 +228,7 @@ extension ChatViewController {
         refocusCascade(on: id)
         var snapshot = dataSource.snapshot()
         snapshot.reconfigureItems([id])
-        dataSource.apply(snapshot, animatingDifferences: false)
+        applyTranscript(snapshot, animatingDifferences: false)
         if opened { revealToggledRow(id) }
     }
 
@@ -246,7 +246,7 @@ extension ChatViewController {
         var snapshot = dataSource.snapshot()
         guard snapshot.indexOfItem(id) != nil else { return }
         snapshot.reconfigureItems([id])
-        dataSource.apply(snapshot, animatingDifferences: false)
+        applyTranscript(snapshot, animatingDifferences: false)
         if opened { revealToggledRow(id) }
     }
 
