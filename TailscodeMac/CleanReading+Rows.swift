@@ -3,8 +3,8 @@ import CodingAgentKit
 import TailscodeCore
 
 extension CleanReading {
-    /// What follows a tidied reply's words: its mark on the last line of prose, or its line when the
-    /// reply ends on code or a table or the line has an offer to make, then its questions.
+    /// What follows a tidied reply's words: its mark on its last run of prose, even with code or a
+    /// table after it, or its line when it has no prose or an offer to make, then its questions.
     func append(_ shown: CleanShown, key: String, to rows: inout [TranscriptRow]) {
         if let bar = shown.bar, !Self.mark(bar, lastOf: key, in: &rows) {
             rows.append(TranscriptRow(key: "\(key):clean", kind: .cleanBar(bar)))
@@ -14,9 +14,12 @@ extension CleanReading {
         }
     }
 
-    /// Hangs the mark on the reply's last words when they are prose, so it costs no line of its own.
+    /// Hangs the mark on the reply's last run of prose, so it costs no line of its own.
     private static func mark(_ bar: CleanBar, lastOf key: String, in rows: inout [TranscriptRow]) -> Bool {
-        guard CleanMark.fits(bar), let last = rows.indices.last, rows[last].key.hasPrefix("\(key):s"),
+        guard CleanMark.fits(bar),
+            let last = rows.indices.reversed().prefix(while: { rows[$0].key.hasPrefix("\(key):s") }).first(where: {
+                if case .agentProse = rows[$0].kind { return true } else { return false }
+            }),
             case .agentProse(let text, let rendered) = rows[last].kind
         else { return false }
         rows[last] = TranscriptRow(

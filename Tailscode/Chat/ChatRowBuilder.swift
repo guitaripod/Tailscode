@@ -528,12 +528,14 @@ enum ChatRowBuilder {
     /// replacement the whole text at once — the reveal snaps to the end and starts again on an
     /// empty code block. The index is the one name a paragraph keeps while everything after it
     /// grows. Both desktops have always built it unconditionally; this client was the outlier.
-    /// Hangs a tidied reply's Clean mark on its last words when they are prose, so the mark costs
-    /// no line of its own. A reply ending on code or a table, and a bar offering a fuller stop,
-    /// keep the line, since a glyph cannot carry the offer.
+    /// Hangs a tidied reply's Clean mark on its last run of prose, even when code or a table follows
+    /// it, so the mark costs no line of its own. A reply with no prose, and a bar offering a fuller
+    /// stop, keep the line, since a glyph cannot carry the offer.
     private static func markLastWords(_ rows: inout [ChatRow], with bar: CleanBar, of id: String) -> Bool {
-        guard CleanMark.fits(bar), let last = rows.indices.last, rows[last].id.hasPrefix("\(id):seg"),
-            case .text = rows[last].content
+        guard CleanMark.fits(bar),
+            let last = rows.indices.reversed().prefix(while: { rows[$0].id.hasPrefix("\(id):seg") }).first(where: {
+                if case .text = rows[$0].content { return true } else { return false }
+            })
         else { return false }
         rows[last].clean = bar
         return true
