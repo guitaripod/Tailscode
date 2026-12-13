@@ -26,6 +26,9 @@ final class AnalyticsViewController: UIViewController {
     private static let weekdayHeight: CGFloat = 48
     private static let hoursHeight: CGFloat = 32
     private static let dimmedBarAlpha: CGFloat = 0.7
+    private static let appNameWidth: CGFloat = 84
+    private static let gridCellHeight: CGFloat = 16
+    private static let gridFloor: CGFloat = 0.15
 
     init(analytics: UsageAnalytics?) {
         self.analytics = analytics
@@ -212,9 +215,12 @@ final class AnalyticsViewController: UIViewController {
             if !analytics.models.isEmpty { column.addArrangedSubview(models(analytics)) }
         }
         column.addArrangedSubview(daily(analytics))
+        if !analytics.appDays.isEmpty { column.addArrangedSubview(appGrid(analytics)) }
+        if !analytics.runningTotal.isEmpty { column.addArrangedSubview(runningTotal(analytics)) }
         if analytics.weekdays.contains(where: { $0.share > 0 }) || !analytics.hours.isEmpty {
             column.addArrangedSubview(rhythm(analytics))
         }
+        if !analytics.cacheDays.isEmpty { column.addArrangedSubview(cacheChart(analytics)) }
         if !analytics.providers.isEmpty { column.addArrangedSubview(providers(analytics)) }
         if !analytics.isLocalLed {
             if !analytics.models.isEmpty { column.addArrangedSubview(models(analytics)) }
@@ -338,6 +344,121 @@ final class AnalyticsViewController: UIViewController {
         }
         bars.heightAnchor.constraint(equalToConstant: Self.chartHeight).isActive = true
         return bars
+    }
+
+    private func appGrid(_ analytics: UsageAnalytics) -> UIView {
+        var views: [UIView] = [heading(String(localized: "Every app, side by side"), trailing: nil)]
+        views += analytics.appDays.map(appGridRow)
+        views.append(
+            label(
+                String(localized: "One shade, one scale across every app. Darker is busier."),
+                role: .panelFootnote, color: Theme.Color.tertiaryLabel))
+        return card(views)
+    }
+
+    private func appGridRow(_ row: UsageAnalytics.AppRow) -> UIView {
+        let name = label(row.label, role: .panelFootnote, color: Theme.Color.secondaryLabel)
+        name.numberOfLines = 1
+        name.lineBreakMode = .byTruncatingTail
+        name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        name.widthAnchor.constraint(equalToConstant: Self.appNameWidth).isActive = true
+
+        let cells = UIStackView()
+        cells.axis = .horizontal
+        cells.distribution = .fillEqually
+        cells.spacing = 1.5
+        for column in row.columns {
+            let cell = UIView()
+            cell.layer.cornerRadius = 2
+            cell.layer.cornerCurve = .continuous
+            if column.share > 0 {
+                cell.backgroundColor = Theme.Color.info.withAlphaComponent(
+                    Self.gridFloor + (1 - Self.gridFloor) * column.share)
+            } else {
+                cell.backgroundColor = Theme.Color.separator
+            }
+            if column.isToday {
+                cell.layer.borderWidth = 1
+                cell.layer.borderColor = Theme.Color.accent.cgColor
+            }
+            cell.heightAnchor.constraint(equalToConstant: Self.gridCellHeight).isActive = true
+            cells.addArrangedSubview(cell)
+        }
+
+        let total = label(row.total, role: .panelFootnote, color: Theme.Color.tertiaryLabel)
+        total.numberOfLines = 1
+        total.textAlignment = .right
+        total.setContentHuggingPriority(.required, for: .horizontal)
+        total.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+        let line = UIStackView(arrangedSubviews: [name, cells, total])
+        line.axis = .horizontal
+        line.alignment = .center
+        line.spacing = Theme.Spacing.xs
+        line.isAccessibilityElement = true
+        line.accessibilityLabel = "\(row.label), \(row.total)"
+        return line
+    }
+
+    private func runningTotal(_ analytics: UsageAnalytics) -> UIView {
+        let chart = RunningTotalChart()
+        chart.setShares(analytics.runningTotal.map(\.share))
+        chart.heightAnchor.constraint(equalToConstant: Self.chartHeight).isActive = true
+        chart.isAccessibilityElement = true
+        chart.accessibilityLabel = String(localized: "Running total")
+        chart.accessibilityValue = analytics.runningTotal.last?.value
+        var views: [UIView] = [heading(String(localized: "Running total"), trailing: nil), chart]
+        if let total = analytics.runningTotal.last {
+            views.append(
+                label(
+                    String(localized: "Window total \(total.value)"),
+                    role: .panelFootnote, color: Theme.Color.tertiaryLabel))
+        }
+        return card(views)
+    }
+
+    private func cacheChart(_ analytics: UsageAnalytics) -> UIView {
+        let bars = UIStackView()
+        bars.axis = .horizontal
+        bars.alignment = .bottom
+        bars.distribution = .equalSpacing
+        let barWidth: CGFloat = analytics.cacheDays.count <= 16 ? 14 : Self.dayBarWidth
+        for column in analytics.cacheDays {
+            let bar = UIView()
+            let height = max(2, Self.chartHeight * column.share)
+            if column.share > 0 {
+                bar.backgroundColor = column.isToday ? Theme.Color.accent : Theme.Color.info
+                if !column.isToday { bar.alpha = Self.dimmedBarAlpha }
+                pendingBars.append((bar, height))
+            } else {
+                bar.backgroundColor = Theme.Color.separator
+            }
+            bar.layer.cornerRadius = 2
+            bar.isAccessibilityElement = true
+            bar.accessibilityLabel = [column.title, column.value].compactMap { $0 }
+                .joined(separator: ", ")
+            bar.translatesAutoresizingMaskIntoConstraints = false
+            NSLayoutConstraint.activate([
+                bar.widthAnchor.constraint(equalToConstant: barWidth),
+                bar.heightAnchor.constraint(equalToConstant: height),
+            ])
+            bars.addArrangedSubview(bar)
+        }
+        bars.heightAnchor.constraint(equalToConstant: Self.chartHeight).isActive = true
+        var views: [UIView] = [
+            heading(String(localized: "Cache, column by column"), trailing: nil),
+            bars,
+            label(
+                String(localized: "The share of what the models read that came from the prompt cache"),
+                role: .panelFootnote, color: Theme.Color.tertiaryLabel),
+        ]
+        if let today = analytics.cacheDays.last(where: \.isToday), let value = today.value {
+            views.append(
+                label(
+                    String(localized: "Today \(value)"), role: .panelFootnote,
+                    color: Theme.Color.tertiaryLabel))
+        }
+        return card(views)
     }
 
     private func rhythm(_ analytics: UsageAnalytics) -> UIView {
