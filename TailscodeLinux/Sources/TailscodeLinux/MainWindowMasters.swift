@@ -100,6 +100,7 @@ extension MainWindow {
         Gtk.addClass(strip, "master-shelf-strip")
         let title = Gtk.label(MasterWords.title.uppercased(), css: "master-shelf-heading", selectable: false)
         gtk_label_set_xalign(op(title), 0)
+        gtk_label_set_ellipsize(op(title), PANGO_ELLIPSIZE_NONE)
         opensMasters(title)
         gtk_box_append(ptr(strip), title)
         let marks = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
