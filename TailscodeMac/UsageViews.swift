@@ -313,7 +313,7 @@ final class UsagePanelViewController: NSViewController {
     private let calmSwitch = NSButton(
         checkboxWithTitle: Localized.text("Muted colors"), target: nil, action: nil)
 
-    static let openingSize = NSSize(width: 720, height: 680)
+    static let openingSize = NSSize(width: 960, height: 680)
 
     init(
         initial: [(String, UsageQuota)],
