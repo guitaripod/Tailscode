@@ -38,15 +38,19 @@ public struct QuotaBoardPreferences: Codable, Sendable, Equatable {
     public var arrangement: Arrangement
     /// Whether the tightest window across the visible providers leads the board.
     public var leadsWithTightest: Bool
+    /// Whether the meters wear their colours muted, the same walk at a fraction of its chroma, so a
+    /// board that is read all day does not glare.
+    public var calmColors: Bool
 
     public init(
         hidden: Set<String> = [], order: [String] = [], arrangement: Arrangement = .custom,
-        leadsWithTightest: Bool = true
+        leadsWithTightest: Bool = true, calmColors: Bool = false
     ) {
         self.hidden = hidden
         self.order = order
         self.arrangement = arrangement
         self.leadsWithTightest = leadsWithTightest
+        self.calmColors = calmColors
     }
 
     public static let `default` = QuotaBoardPreferences()
@@ -69,6 +73,24 @@ public struct QuotaBoardPreferences: Codable, Sendable, Equatable {
         ordered.insert(key, at: target)
         order = ordered
         arrangement = .custom
+    }
+}
+
+extension QuotaBoardPreferences {
+    private enum StoredKeys: String, CodingKey {
+        case hidden, order, arrangement, leadsWithTightest, calmColors
+    }
+
+    /// A board saved before the colour switch existed has no key for it, and reads it as off
+    /// rather than throwing the whole board away.
+    public init(from decoder: Decoder) throws {
+        let stored = try decoder.container(keyedBy: StoredKeys.self)
+        self.init(
+            hidden: try stored.decode(Set<String>.self, forKey: .hidden),
+            order: try stored.decode([String].self, forKey: .order),
+            arrangement: try stored.decode(Arrangement.self, forKey: .arrangement),
+            leadsWithTightest: try stored.decode(Bool.self, forKey: .leadsWithTightest),
+            calmColors: try stored.decodeIfPresent(Bool.self, forKey: .calmColors) ?? false)
     }
 }
 

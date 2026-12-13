@@ -168,4 +168,36 @@ struct UsageSpectrumTests {
             UsageBarStyle(fill: 0.2, tone: .quiet, tailTone: .danger).tailAlpha
                 > UsageBarStyle(fill: 0.2, tone: .quiet, tailTone: .attention).tailAlpha)
     }
+
+    @Test("A calm walk keeps every sample on its floor and cuts its chroma well below the walk")
+    func calmWalkStaysReadable() throws {
+        for ground in Self.everyGround {
+            let calm = UsageSpectrum(canvas: ground, calm: true)
+            let loud = UsageSpectrum(canvas: ground)
+            let floor = calm.isDark ? Contrast.secondary : UsageSpectrum.lightFloor
+            for stop in calm.stops {
+                let ratio = try #require(Contrast.ratio(stop.hex, on: ground))
+                #expect(ratio >= floor, "\(stop.hex) at \(stop.position) on \(ground)")
+            }
+            let calmChroma = calm.stops.map { Lab($0.rgb).chroma }.reduce(0, +)
+            let loudChroma = loud.stops.map { Lab($0.rgb).chroma }.reduce(0, +)
+            #expect(
+                calmChroma < loudChroma * 0.5,
+                "calm \(calmChroma) against \(loudChroma) on \(ground)")
+        }
+    }
+
+    @Test("A calm walk keeps its hue order, and its halo is turned down")
+    func calmWalkKeepsItsHue() {
+        let calm = UsageSpectrum(canvas: "#1c1c1e", calm: true)
+        let loud = UsageSpectrum(canvas: "#1c1c1e")
+        #expect(calm.calm && !loud.calm)
+        #expect(calm.haloScale == UsageSpectrum.calmHalo && loud.haloScale == 1)
+        for (quiet, bright) in zip(calm.stops, loud.stops) {
+            let muted = Lab(quiet.rgb)
+            guard muted.chroma > 0.03 else { continue }
+            let hueGap = abs(muted.hue - Lab(bright.rgb).hue).truncatingRemainder(dividingBy: 360)
+            #expect(min(hueGap, 360 - hueGap) < 6, "hue moved at \(quiet.position)")
+        }
+    }
 }

@@ -74,6 +74,18 @@ public enum Contrast {
         return lab.rgb
     }
 
+    /// The same colour with its chroma scaled toward the neutral of its own lightness: the hue and
+    /// the lightness stay, so a muted colour still reads as the one it was and sits at the same
+    /// contrast on every ground.
+    public static func muted(_ hex: String, chroma factor: Double) -> String? {
+        guard let color = RGB(hex) else { return nil }
+        var lab = OKLab(color)
+        let scale = min(max(factor, 0), 1)
+        lab.a *= scale
+        lab.b *= scale
+        return lab.rgb.hex
+    }
+
     /// A hex string from linear-free 0…1 channels — the form the shared rainbow stops are authored
     /// in, for the toolkits that speak hex rather than a colour type.
     public static func hex(red: Double, green: Double, blue: Double) -> String {

@@ -114,4 +114,23 @@ struct QuotaBoardTests {
         QuotaBoardStore.save(.default)
         #expect(UserDefaults.standard.data(forKey: key) == nil)
     }
+
+    @Test("A board saved before the colour switch existed reads it as off and keeps the rest")
+    func savedBoardWithoutColorSwitch() throws {
+        let saved = #"{"hidden":["grok"],"order":["claude"],"arrangement":"custom","leadsWithTightest":false}"#
+        let decoded = try JSONDecoder().decode(QuotaBoardPreferences.self, from: Data(saved.utf8))
+        #expect(
+            decoded
+                == QuotaBoardPreferences(
+                    hidden: ["grok"], order: ["claude"], arrangement: .custom,
+                    leadsWithTightest: false, calmColors: false))
+    }
+
+    @Test("The colour switch is remembered with the rest of the board")
+    func calmColorsRoundTrip() throws {
+        let preferences = QuotaBoardPreferences(hidden: ["deepseek"], calmColors: true)
+        let data = try JSONEncoder().encode(preferences)
+        #expect(try JSONDecoder().decode(QuotaBoardPreferences.self, from: data) == preferences)
+        #expect(QuotaBoardPreferences.default.calmColors == false)
+    }
 }

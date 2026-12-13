@@ -44,24 +44,39 @@ public struct UsageSpectrum: Sendable, Equatable {
     /// The contrast every sample holds on a light ground.
     public static let lightFloor = 1.8
 
+    /// The share of each sample's chroma a calm walk keeps. Lightness and hue stay, so the walk
+    /// still runs violet to magenta and the contrast floors still hold; only the glare goes.
+    public static let calmChroma = 0.3
+
+    /// The share of a bar's halo a calm walk keeps: a coloured glow is most of what makes a
+    /// usage surface look loud, so it is turned down with the walk.
+    public static let calmHalo = 0.4
+
     public let canvas: String
     public let isDark: Bool
+    public let calm: Bool
     public let stops: [Stop]
 
-    /// The walk as it reads on `canvas`. Built once per canvas and remembered: there are a handful
-    /// of grounds and every bar on a busy list asks.
-    public init(canvas: String) {
-        self = Self.memo(canvas)
+    /// The walk as it reads on `canvas`, muted when `calm` is set. Built once per canvas and per
+    /// register and remembered: there are a handful of grounds and every bar on a busy list asks.
+    public init(canvas: String, calm: Bool = false) {
+        self = Self.memo(canvas, calm: calm)
     }
 
-    private init(building canvas: String) {
+    /// How much of a bar's halo this walk keeps, as a share of the state's own glow.
+    public var haloScale: Double { calm ? Self.calmHalo : 1 }
+
+    private init(building canvas: String, calm: Bool) {
         self.canvas = canvas
+        self.calm = calm
         let isDark = (Contrast.luminance(canvas) ?? 0) < 0.18
         self.isDark = isDark
         let floor = isDark ? Contrast.secondary : Self.lightFloor
         stops = (0...Self.resolution).map { index in
             let position = Double(index) / Double(Self.resolution)
-            let raw = Self.authored(at: position)
+            let authored = Self.authored(at: position)
+            let raw =
+                calm ? Contrast.muted(authored, chroma: Self.calmChroma) ?? authored : authored
             let hex = Contrast.adjusted(raw, on: canvas, ratio: floor) ?? raw
             return Stop(
                 position: position, hex: hex,
@@ -150,10 +165,10 @@ public struct UsageSpectrum: Sendable, Equatable {
 
     private static let cache = Mutex<[String: UsageSpectrum]>([:])
 
-    private static func memo(_ canvas: String) -> UsageSpectrum {
-        let key = canvas.lowercased()
+    private static func memo(_ canvas: String, calm: Bool) -> UsageSpectrum {
+        let key = "\(canvas.lowercased())|\(calm)"
         if let known = cache.withLock({ $0[key] }) { return known }
-        let built = UsageSpectrum(building: key)
+        let built = UsageSpectrum(building: canvas.lowercased(), calm: calm)
         cache.withLock { $0[key] = built }
         return built
     }
