@@ -184,6 +184,14 @@ struct ReadingRoomTests {
         #expect(laptop == ReadingRoom.Parts(header: true, box: false))
     }
 
+    @Test("A phone's titleless header of floating buttons never steps aside; its box still does")
+    func aFloatingHeaderStays() {
+        let phone = ReadingRoom.parts(
+            windowHeight: 844, barOnSide: false, headerFloats: true, laptopPose: false, enabled: true,
+            screenReader: false)
+        #expect(phone == ReadingRoom.Parts(header: false, box: true))
+    }
+
     @Test("Turned off, or under a screen reader, nothing moves")
     func offAndSpoken() {
         #expect(

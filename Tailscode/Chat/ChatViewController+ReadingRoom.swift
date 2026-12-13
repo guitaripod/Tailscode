@@ -33,10 +33,12 @@ extension ChatViewController {
     /// window dragged taller, the bar moving to a side. Whatever may no longer stay aside comes
     /// home, and a box that is aside is drawn for the depth the new layout gives it.
     func refreshReadingRoom(fold: FoldReading?) {
+        let screenReader = UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
+        placeTitle(spoken: screenReader)
         let parts = ReadingRoom.parts(
             windowHeight: Double(view.bounds.height), barOnSide: sideBar.isVertical,
-            laptopPose: fold?.isLaptop == true, enabled: ReadingRoomSetting.isEnabled,
-            screenReader: UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning)
+            headerFloats: headerFloats, laptopPose: fold?.isLaptop == true,
+            enabled: ReadingRoomSetting.isEnabled, screenReader: screenReader)
         if parts != readingParts {
             let lost = (readingParts.header && !parts.header) || (readingParts.box && !parts.box)
             if lost, readingRoom.stance != .docked {
@@ -53,6 +55,21 @@ extension ChatViewController {
             return
         }
         drawBox(at: readingPage(), animated: false)
+    }
+
+    /// The phone's header is Home's: floating buttons over the page with no title between them, so
+    /// it covers nothing worth reading and never has to leave. The title and the status line under
+    /// it stay drawn for a screen reader, which reads the header to know where it is.
+    private var headerFloats: Bool { traitCollection.userInterfaceIdiom == .phone }
+
+    func placeTitle(spoken: Bool) {
+        let floating = headerFloats && !spoken
+        let wanted: UIView = floating ? floatingTitle : navTitleStack
+        if navigationItem.titleView !== wanted { navigationItem.titleView = wanted }
+        if #available(iOS 26.0, *) {
+            let edge: UIScrollEdgeEffect.Style = floating ? .soft : .hard
+            if collectionView.topEdgeEffect.style != edge { collectionView.topEdgeEffect.style = edge }
+        }
     }
 
     /// Anything that wants the box itself keeps it home: words being typed, a lift, the list over
@@ -156,7 +173,8 @@ extension ChatViewController {
         _ stance: ReadingRoom.Stance, at page: ReadingRoom.Page, felt: Bool, animated: Bool = true
     ) {
         let aside = stance == .aside
-        if felt { aside ? Theme.Haptics.stepAside() : Theme.Haptics.stepBack() }
+        let seen = stance != .atTop || readingParts.header
+        if felt, seen { aside ? Theme.Haptics.stepAside() : Theme.Haptics.stepBack() }
         MidgarLog.info(
             "reading room \(stance) offset=\(Int(page.offset)) fromEnd=\(Int(page.fromEnd))",
             category: .ui)

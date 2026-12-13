@@ -76,19 +76,21 @@ public struct ReadingRoom: Sendable, Equatable {
     /// or the largest held sideways, has a dozen answers' worth of room already.
     public static let shortWindow: Double = 1000
 
-    /// What may step aside, by what each part costs this window. A bar that runs down a side edge
-    /// costs width, not height, and taking it away would reflow every line of the transcript; in
+    /// What may step aside, by what each part costs this window. A header of floating buttons with
+    /// no title, the phone's, covers no more than its buttons and never needs to leave. A bar that
+    /// runs down a side edge costs width, not height, and taking it away would reflow every line
+    /// of the transcript; in
     /// the laptop pose the box lives on the base, under the hands, and takes its room from the
     /// half that lies flat rather than the half being read. A screen reader keeps everything
     /// where it was found.
     public static func parts(
-        windowHeight: Double, barOnSide: Bool, laptopPose: Bool, enabled: Bool,
-        screenReader: Bool
+        windowHeight: Double, barOnSide: Bool, headerFloats: Bool = false, laptopPose: Bool,
+        enabled: Bool, screenReader: Bool
     ) -> Parts {
         guard enabled, !screenReader, windowHeight > 0, windowHeight < shortWindow else {
             return .none
         }
-        return Parts(header: !barOnSide, box: !laptopPose)
+        return Parts(header: !barOnSide && !headerFloats, box: !laptopPose)
     }
 
     /// A reader has put a finger on the page: the distance is counted from here.

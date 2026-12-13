@@ -121,7 +121,7 @@ extension ChatViewController {
         navTitleStack.isAccessibilityElement = true
         navTitleStack.accessibilityTraits = .header
         installHorizonSuns()
-        navigationItem.titleView = navTitleStack
+        placeTitle(spoken: UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning)
         refreshNavAccessibility()
     }
 

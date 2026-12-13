@@ -220,6 +220,7 @@ final class ChatViewController: UIViewController {
     var streamingActivityID: String?
     var expandedAgentGroups: Set<String> = []
     let navTitleStack = UIStackView()
+    let floatingTitle = UIView()
     let horizonSuns = HorizonSunsView()
     /// What the turn is doing, in the same symbol and the same motion the desks use — a terminal
     /// while a shell runs, a raised hand while it waits on you. A bare spinner said only that
