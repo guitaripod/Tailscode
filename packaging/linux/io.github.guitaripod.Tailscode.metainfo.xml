@@ -69,6 +69,37 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="2.0.1" date="2026-12-13">
+      <description>
+        <p>Clean, game mode, pull requests filed under In review, and question cards you answer with a click.</p>
+        <p>New:</p>
+        <ul>
+          <li>Clean sets how much reading a reply asks, in five stops from Every word to Grunt, with a live preview of your own last reply. A question in a reply becomes a card with answers to pick.</li>
+          <li>Game mode on the Cores card keeps agents on the efficient cores while a Steam game runs, and names the game.</li>
+          <li>A chat that opened a pull request waits under In review until GitHub closes it. Click its #N to open it.</li>
+          <li>Question cards are redrawn: options as tiles with a check or a radio, and a request to act gets a single Done.</li>
+          <li>Settings lays a page out in columns in a wide window.</li>
+          <li>The agents popover has its own face: how many agents work, idle or are done, and a badge for each.</li>
+          <li>Usage bars and quota rings walk the whole spectrum.</li>
+          <li>A workflow's answer reads as words instead of a screen of JSON.</li>
+          <li>A turn that got there reads Done, with the errors on the way in quiet ink; red is kept for a turn that ended on one.</li>
+        </ul>
+        <p>Faster:</p>
+        <ul>
+          <li>All models opens in half the time, and a model search answers ten times sooner on a big catalog.</li>
+          <li>The model picker opens in a fraction of the time, and the arrow keys move through it without rebuilding it.</li>
+          <li>Pasting a picture takes milliseconds instead of freezing the window.</li>
+        </ul>
+        <p>Fixes:</p>
+        <ul>
+          <li>The status band no longer cuts its facts to an ellipsis.</li>
+          <li>The Cores card keeps following a server that restarts mid-game.</li>
+          <li>Answering a single question sends only your pick.</li>
+          <li>An agent's &lt;br&gt; is a line break, not four characters.</li>
+          <li>The app's own updater keeps its source clean, so the next update is not refused.</li>
+        </ul>
+      </description>
+    </release>
     <release version="2.0" date="2026-12-11">
       <description>
         <p>One server for all your agents, a calendar of your chats, a model switcher that reads the week, and your own model in three steps.</p>
