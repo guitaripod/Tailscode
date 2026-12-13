@@ -14,11 +14,12 @@ enum PaceBar {
     /// The bar alone, drawn against whatever width its container gives it. A glance surface draws
     /// the tail only when it carries news; an opened one always draws it.
     static func make(
-        _ row: PaceRow, height: Double, glance: Bool, background: String? = nil
+        _ row: PaceRow, height: Double, glance: Bool, background: String? = nil,
+        calm: Bool = false
     ) -> UnsafeMutablePointer<GtkWidget> {
         let palette = MatrixTheme.palette
         let ground = background ?? palette.canvasRaised
-        let spectrum = UsageSpectrum(canvas: ground)
+        let spectrum = UsageSpectrum(canvas: ground, calm: calm)
         let style = UsageBarStyle(fill: row.fill, tone: row.tone, tailTone: row.tailTone)
         let filled = row.fill >= QuotaSurface.exhaustedFloor ? 1 : row.fill
         let head = spectrum.color(at: filled)
@@ -52,12 +53,12 @@ enum PaceBar {
     ) {
         let positions = spectrum.stops.map(\.position)
         let inks = spectrum.stops.flatMap { [$0.rgb.red, $0.rgb.green, $0.rgb.blue] }
+        let halo = style.glow(isDark: spectrum.isDark) * spectrum.haloScale
         positions.withUnsafeBufferPointer { positionBuffer in
             inks.withUnsafeBufferPointer { inkBuffer in
                 tailscode_meter_set_spectrum(
                     area, Int32(positionBuffer.count), positionBuffer.baseAddress,
-                    inkBuffer.baseAddress, style.glow(isDark: spectrum.isDark), style.gloss,
-                    style.tailAlpha)
+                    inkBuffer.baseAddress, halo, style.gloss, style.tailAlpha)
             }
         }
     }
@@ -67,7 +68,7 @@ enum PaceBar {
     /// remark, when there is no news). A row on pace is the two lines it always was.
     static func row(
         _ row: PaceRow, amount override: String? = nil, trailing: String? = nil,
-        background: String? = nil
+        background: String? = nil, calm: Bool = false
     ) -> UnsafeMutablePointer<GtkWidget> {
         let block = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 3)
         let head = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
@@ -90,7 +91,9 @@ enum PaceBar {
         gtk_box_append(ptr(block), head)
 
         if row.kind != .balance {
-            gtk_box_append(ptr(block), make(row, height: 6, glance: false, background: background))
+            gtk_box_append(
+                ptr(block),
+                make(row, height: 6, glance: false, background: background, calm: calm))
         }
         if let line = words(row, trailing: trailing) { gtk_box_append(ptr(block), line) }
         gtk_widget_set_opacity(block, row.dimmed ? 0.62 : 1)

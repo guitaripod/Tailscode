@@ -185,11 +185,14 @@ final class UsagePanel: @unchecked Sendable {
                     css: "dim", selectable: false))
         }
         if let lead = QuotaBoard.lead(visible, preferences: preferences) {
-            gtk_box_append(ptr(column), hero(quota: lead.holding.quota, gauge: lead.gauge))
+            gtk_box_append(
+                ptr(column),
+                hero(quota: lead.holding.quota, gauge: lead.gauge, calm: preferences.calmColors))
         }
         var cards: [UnsafeMutablePointer<GtkWidget>] = visible.enumerated().map { index, holding in
             card(
-                holding, position: keys.firstIndex(of: QuotaBoard.key(holding)) ?? index, of: keys)
+                holding, position: keys.firstIndex(of: QuotaBoard.key(holding)) ?? index, of: keys,
+                calm: preferences.calmColors)
         }
         for offer in offers where QuotaBoard.shows(offer, preferences: preferences) {
             if let invitation = offerCard(offer) { cards.append(invitation) }
@@ -278,6 +281,20 @@ final class UsagePanel: @unchecked Sendable {
             }
         }
         gtk_box_append(ptr(board), lead)
+
+        let calm = gtk_check_button_new_with_label(Localized.text("Muted colors"))!
+        Gtk.addClass(calm, "usage-calm")
+        gtk_check_button_set_active(ptr(calm), preferences.calmColors ? 1 : 0)
+        let calmHold = Gtk.WeakWidget(calm)
+        Gtk.connect(UnsafeMutableRawPointer(calm), "toggled") { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let held = calmHold.widget else { return }
+                let on = gtk_check_button_get_active(ptr(held)) != 0
+                guard on != QuotaBoardStore.current.calmColors else { return }
+                self?.change { $0.calmColors = on }
+            }
+        }
+        gtk_box_append(ptr(board), calm)
     }
 
     /// What the panel says about a door with no reading to draw: a key nobody has set is a state
@@ -334,7 +351,7 @@ final class UsagePanel: @unchecked Sendable {
         return card
     }
 
-    private func hero(quota: UsageQuota, gauge: UsageQuota.Gauge)
+    private func hero(quota: UsageQuota, gauge: UsageQuota.Gauge, calm: Bool)
         -> UnsafeMutablePointer<GtkWidget>
     {
         let card = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
@@ -372,7 +389,7 @@ final class UsagePanel: @unchecked Sendable {
         gtk_box_append(ptr(card), header)
 
         if !isBalance {
-            gtk_box_append(ptr(card), PaceBar.make(pace, height: 10, glance: false))
+            gtk_box_append(ptr(card), PaceBar.make(pace, height: 10, glance: false, calm: calm))
             if let news = PaceBar.newsLine(pace) { gtk_box_append(ptr(card), news) }
         }
 
@@ -386,7 +403,7 @@ final class UsagePanel: @unchecked Sendable {
         return card
     }
 
-    private func card(_ holding: QuotaHolding, position: Int, of keys: [String])
+    private func card(_ holding: QuotaHolding, position: Int, of keys: [String], calm: Bool)
         -> UnsafeMutablePointer<GtkWidget>
     {
         let quota = holding.quota
@@ -438,7 +455,8 @@ final class UsagePanel: @unchecked Sendable {
 
         let slug = ProviderBrand.slug(quota.providerName)
         for gauge in quota.gauges {
-            gtk_box_append(ptr(card), Self.gaugeRows(gauge, slug: slug, quota: quota))
+            gtk_box_append(
+                ptr(card), Self.gaugeRows(gauge, slug: slug, quota: quota, calm: calm))
         }
 
         gtk_box_append(
@@ -493,7 +511,7 @@ final class UsagePanel: @unchecked Sendable {
     }
 
     private static func gaugeRows(
-        _ gauge: UsageQuota.Gauge, slug: String?, quota: UsageQuota
+        _ gauge: UsageQuota.Gauge, slug: String?, quota: UsageQuota, calm: Bool
     ) -> UnsafeMutablePointer<GtkWidget> {
         let isBalance = QuotaBoard.isBalance(gauge)
         let row =
@@ -503,7 +521,7 @@ final class UsagePanel: @unchecked Sendable {
             : PaceRow.window(
                 provider: quota.providerName, slug: slug, gauge: gauge, trail: RangeStore.trail)
         let block = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 3)
-        gtk_box_append(ptr(block), PaceBar.row(row, amount: amount(for: gauge)))
+        gtk_box_append(ptr(block), PaceBar.row(row, amount: amount(for: gauge), calm: calm))
         if let extra = moneyCaption(for: gauge, in: quota) {
             gtk_box_append(ptr(block), Gtk.label(extra, css: "gauge-reset", selectable: false))
         }

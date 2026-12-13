@@ -479,7 +479,8 @@ final class UsageViewController: UIViewController {
             heroCard.apply(
                 provider: lead.holding.providerName,
                 gauge: Self.gaugeVM(lead.gauge, in: lead.holding.quota, trail: trail),
-                accent: Self.accent(for: QuotaBoard.key(lead.holding)))
+                accent: Self.accent(for: QuotaBoard.key(lead.holding)),
+                calm: preferences.calmColors)
         } else {
             heroCard.isHidden = true
         }
@@ -499,7 +500,8 @@ final class UsageViewController: UIViewController {
             let key = QuotaBoard.key(holding)
             let card = ProviderCard(
                 holding: holding, accent: Self.accent(for: key),
-                gauges: holding.gauges.map { Self.gaugeVM($0, in: holding.quota, trail: trail) })
+                gauges: holding.gauges.map { Self.gaugeVM($0, in: holding.quota, trail: trail) },
+                calm: preferences.calmColors)
             card.onMenu = { [weak self] in
                 self?.cardMenu(
                     for: key, position: keys.firstIndex(of: key) ?? index, of: keys) ?? UIMenu()

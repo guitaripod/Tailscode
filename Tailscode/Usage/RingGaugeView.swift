@@ -13,6 +13,13 @@ final class RingGaugeView: UIView {
     private let lineWidth: CGFloat = 10
     private var fraction: Double = 0
 
+    var calm = false {
+        didSet {
+            guard oldValue != calm else { return }
+            refreshColors()
+        }
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         setup()
@@ -113,7 +120,7 @@ final class RingGaugeView: UIView {
 
     private func refreshColors() {
         let canvas = Theme.Color.groupedSurface.resolvedColor(with: traitCollection).hexString
-        let spectrum = UsageSpectrum(canvas: canvas)
+        let spectrum = UsageSpectrum(canvas: canvas, calm: calm)
         let style = UsageBarStyle(fill: fraction, tone: .quiet)
         let head = UIColor(spectrum.color(at: fraction))
         CATransaction.begin()
@@ -125,7 +132,8 @@ final class RingGaugeView: UIView {
         walkLayer.locations = stops.map { NSNumber(value: $0.position) }
         haloLayer.strokeColor = head.cgColor
         haloLayer.shadowColor = head.cgColor
-        haloLayer.shadowOpacity = Float(style.glow(isDark: spectrum.isDark) * 0.8)
+        haloLayer.shadowOpacity = Float(
+            style.glow(isDark: spectrum.isDark) * 0.8 * spectrum.haloScale)
         CATransaction.commit()
     }
 }

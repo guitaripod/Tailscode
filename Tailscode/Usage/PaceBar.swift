@@ -29,6 +29,14 @@ final class PaceBar: UIView {
         didSet { refreshColors() }
     }
 
+    /// Whether the walk is drawn muted, for a surface the person asked to keep quiet.
+    var calm = false {
+        didSet {
+            guard oldValue != calm else { return }
+            refreshColors()
+        }
+    }
+
     /// Whether the bar is its own accessibility element. A row that speaks for itself turns it off.
     var speaks = true {
         didSet { isAccessibilityElement = speaks }
@@ -153,7 +161,7 @@ final class PaceBar: UIView {
 
     private func refreshColors() {
         let traits = traitCollection
-        spectrum = UsageSpectrum(canvas: outline.resolvedColor(with: traits).hexString)
+        spectrum = UsageSpectrum(canvas: outline.resolvedColor(with: traits).hexString, calm: calm)
         let style = style
         let head = UIColor(spectrum.color(at: filled))
         CATransaction.begin()
@@ -170,7 +178,7 @@ final class PaceBar: UIView {
         ]
         halo.backgroundColor = head.cgColor
         halo.shadowColor = head.cgColor
-        halo.shadowOpacity = Float(style.glow(isDark: spectrum.isDark))
+        halo.shadowOpacity = Float(style.glow(isDark: spectrum.isDark) * spectrum.haloScale)
         halo.isHidden = fillValue == nil
         CATransaction.commit()
         if let end = tailEnd {

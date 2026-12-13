@@ -106,13 +106,19 @@ final class BoardBar: UIView {
         ) { _ in
             change { $0.leadsWithTightest.toggle() }
         }
+        let calm = UIAction(
+            title: String(localized: "Muted colors"),
+            state: preferences.calmColors ? .on : .off
+        ) { _ in
+            change { $0.calmColors.toggle() }
+        }
         let item = UIBarButtonItem(
             image: UIImage(systemName: "line.3.horizontal.decrease"),
             menu: UIMenu(children: [
                 UIMenu(
                     title: String(localized: "Arrange"), options: .displayInline,
                     children: arrangements),
-                UIMenu(options: .displayInline, children: [lead]),
+                UIMenu(options: .displayInline, children: [lead, calm]),
             ]))
         item.accessibilityLabel = String(localized: "Arrange the board")
         return item

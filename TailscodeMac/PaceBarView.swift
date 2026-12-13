@@ -48,6 +48,14 @@ final class PaceBarView: NSView {
     private let tickInk = CALayer()
     private var spectrum = UsageSpectrum(canvas: "#1e1e1e")
 
+    /// Whether the walk is drawn muted, for a surface the person asked to keep quiet.
+    var calm = false {
+        didSet {
+            guard oldValue != calm else { return }
+            restyle()
+        }
+    }
+
     private static let stripeWidth: CGFloat = 2.5
     private static let stripePitch: CGFloat = 5.5 * 2.0.squareRoot()
     private static let approximateAlpha: Float = 0.55
@@ -267,7 +275,8 @@ final class PaceBarView: NSView {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             let ground = surround()
-            spectrum = UsageSpectrum(canvas: MacBrainPalette.hex(ground, in: effectiveAppearance))
+            spectrum = UsageSpectrum(
+                canvas: MacBrainPalette.hex(ground, in: effectiveAppearance), calm: calm)
             let style = style
             let head = reading.ink?.usingColorSpace(.sRGB) ?? NSColor(spectrum.color(at: filled))
             trackLayer.backgroundColor = trackInk().cgColor
@@ -287,7 +296,7 @@ final class PaceBarView: NSView {
             ]
             haloLayer.backgroundColor = head.cgColor
             haloLayer.shadowColor = head.cgColor
-            haloLayer.shadowOpacity = Float(style.glow(isDark: spectrum.isDark))
+            haloLayer.shadowOpacity = Float(style.glow(isDark: spectrum.isDark) * spectrum.haloScale)
             if let end = tailEnd {
                 let walk = spectrum.stops(from: filled, to: end)
                 hatchInk.colors = walk.map { NSColor($0.rgb).cgColor }

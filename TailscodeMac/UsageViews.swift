@@ -310,6 +310,8 @@ final class UsagePanelViewController: NSViewController {
     private let arrangementPicker = NSPopUpButton(frame: .zero, pullsDown: false)
     private let leadSwitch = NSButton(
         checkboxWithTitle: Localized.text("Lead with the tightest"), target: nil, action: nil)
+    private let calmSwitch = NSButton(
+        checkboxWithTitle: Localized.text("Muted colors"), target: nil, action: nil)
 
     static let openingSize = NSSize(width: 720, height: 680)
 
@@ -350,6 +352,9 @@ final class UsagePanelViewController: NSViewController {
         leadSwitch.controlSize = .small
         leadSwitch.target = self
         leadSwitch.action = #selector(leadToggled)
+        calmSwitch.controlSize = .small
+        calmSwitch.target = self
+        calmSwitch.action = #selector(calmToggled)
 
         column.spacing = MacTheme.Spacing.m
         column.edgeInsets = NSEdgeInsets(
@@ -443,6 +448,12 @@ final class UsagePanelViewController: NSViewController {
         QuotaBoardStore.update { $0.leadsWithTightest = on }
     }
 
+    @objc private func calmToggled() {
+        let on = calmSwitch.state == .on
+        guard on != QuotaBoardStore.current.calmColors else { return }
+        QuotaBoardStore.update { $0.calmColors = on }
+    }
+
     private func renderCards() {
         let preferences = QuotaBoardStore.current
         let holdings = QuotaRollup.account(from: reports())
@@ -468,11 +479,13 @@ final class UsagePanelViewController: NSViewController {
                     font: MacTheme.Ramp.font(.panelLabel), color: MacTheme.Color.secondaryLabel))
         }
         if let lead = QuotaBoard.lead(visible, preferences: preferences) {
-            column.addArrangedSubview(heroCard(lead.holding, lead.gauge))
+            column.addArrangedSubview(
+                heroCard(lead.holding, lead.gauge, calm: preferences.calmColors))
         }
         var cards: [NSView] = visible.enumerated().map { index, holding in
             card(
-                holding, position: keys.firstIndex(of: QuotaBoard.key(holding)) ?? index, of: keys)
+                holding, position: keys.firstIndex(of: QuotaBoard.key(holding)) ?? index, of: keys,
+                calm: preferences.calmColors)
         }
         for offer in offers where QuotaBoard.shows(offer, preferences: preferences) {
             cards.append(offerCard(offer))
@@ -524,8 +537,10 @@ final class UsagePanelViewController: NSViewController {
             at: QuotaBoardPreferences.Arrangement.allCases.firstIndex(of: preferences.arrangement)
                 ?? 0)
         leadSwitch.state = preferences.leadsWithTightest ? .on : .off
+        calmSwitch.state = preferences.calmColors ? .on : .off
         boardBar.addArrangedSubview(arrangementPicker)
         boardBar.addArrangedSubview(leadSwitch)
+        boardBar.addArrangedSubview(calmSwitch)
     }
 
     @objc private func chipPressed(_ sender: NSButton) {
@@ -637,7 +652,9 @@ final class UsagePanelViewController: NSViewController {
 
     /// The board leads with the tightest window across the visible providers — the one that
     /// decides when the next send unlocks — as one big bar with its countdown.
-    private func heroCard(_ holding: QuotaHolding, _ gauge: UsageQuota.Gauge) -> NSView {
+    private func heroCard(
+        _ holding: QuotaHolding, _ gauge: UsageQuota.Gauge, calm: Bool
+    ) -> NSView {
         let quota = holding.quota
         let slug = holding.slug
         let row = UsageFormat.paceRow(gauge, in: quota, slug: slug, trail: RangeStore.trail)
@@ -669,9 +686,10 @@ final class UsagePanelViewController: NSViewController {
 
         var views: [NSView] = [captionRow, nameRow]
         if !UsageFormat.isBalance(gauge) {
-            views.append(
-                PaceBarView(
-                    row: row, surface: .opened, height: 9, track: MacTheme.Color.separator))
+            let bar = PaceBarView(
+                row: row, surface: .opened, height: 9, track: MacTheme.Color.separator)
+            bar.calm = calm
+            views.append(bar)
         }
         if let line = QuotaSurface.windowLine(gauge) {
             views.append(
@@ -696,7 +714,9 @@ final class UsagePanelViewController: NSViewController {
         return hero
     }
 
-    private func card(_ holding: QuotaHolding, position: Int, of keys: [String]) -> NSView {
+    private func card(
+        _ holding: QuotaHolding, position: Int, of keys: [String], calm: Bool
+    ) -> NSView {
         let quota = holding.quota
         let slug = holding.slug
         let card = Self.cardStack()
@@ -746,7 +766,8 @@ final class UsagePanelViewController: NSViewController {
         for gauge in quota.gauges {
             card.addArrangedSubview(
                 Self.gaugeBlock(
-                    gauge, row: UsageFormat.paceRow(gauge, in: quota, slug: slug, trail: trail)))
+                    gauge, row: UsageFormat.paceRow(gauge, in: quota, slug: slug, trail: trail),
+                    calm: calm))
         }
 
         if !quota.details.isEmpty {
@@ -815,7 +836,9 @@ final class UsagePanelViewController: NSViewController {
     /// One gauge, and one exception to it: money with no ceiling is drawn as the number itself.
     /// A bar under a balance would have to invent the cap it fills against, and the card's own
     /// details already say what the money is made of — topped up, and granted.
-    private static func gaugeBlock(_ gauge: UsageQuota.Gauge, row paceRow: PaceRow) -> NSView {
+    private static func gaugeBlock(
+        _ gauge: UsageQuota.Gauge, row paceRow: PaceRow, calm: Bool
+    ) -> NSView {
         let isBalance = UsageFormat.isBalance(gauge)
         let block = FillingStack()
         block.spacing = 3
@@ -835,8 +858,9 @@ final class UsagePanelViewController: NSViewController {
         block.addArrangedSubview(row)
 
         if !isBalance {
-            block.addArrangedSubview(
-                PaceBarView(row: paceRow, surface: .opened, height: 6))
+            let bar = PaceBarView(row: paceRow, surface: .opened, height: 6)
+            bar.calm = calm
+            block.addArrangedSubview(bar)
         }
 
         if let line = QuotaSurface.windowLine(gauge) {

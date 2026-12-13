@@ -47,11 +47,12 @@ final class HeroCard: UIView {
         gauge.pace?.status
     }
 
-    func apply(provider: String, gauge: GaugeVM, accent: UIColor) {
+    func apply(provider: String, gauge: GaugeVM, accent: UIColor, calm: Bool) {
         let paced = Self.verdict(for: gauge)
         let color =
             gauge.pace.flatMap { _ in paced.map { Self.pacedColor($0.tone, accent: accent) } }
             ?? rampColor(for: gauge.fraction, accent: accent)
+        ring.calm = calm
         ring.configure(fraction: gauge.fraction, percentText: gauge.percentText)
         titleLabel.text = "\(provider) · \(gauge.name)"
         captionLabel.text = gauge.caption

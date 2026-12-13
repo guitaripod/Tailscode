@@ -11,7 +11,10 @@ import UIKit
 final class ProviderCard: UIView {
     var onMenu: (() -> UIMenu)?
 
-    init(holding: QuotaHolding, accent: UIColor, gauges: [GaugeVM]) {
+    private let calm: Bool
+
+    init(holding: QuotaHolding, accent: UIColor, gauges: [GaugeVM], calm: Bool) {
+        self.calm = calm
         super.init(frame: .zero)
         build(holding: holding, accent: accent, gauges: gauges)
     }
@@ -120,12 +123,14 @@ final class ProviderCard: UIView {
         if let pace = gauge.pace {
             let bar = PaceBar()
             bar.speaks = false
+            bar.calm = calm
             bar.configure(pace)
             views.append(bar)
             if let words = PaceWords.line(for: pace, opened: true) { views.append(words) }
         } else {
             let bar = PaceBar()
             bar.speaks = false
+            bar.calm = calm
             bar.configure(level: gauge.fraction)
             views.append(bar)
         }
