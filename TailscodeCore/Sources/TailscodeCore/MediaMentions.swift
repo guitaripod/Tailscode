@@ -189,8 +189,18 @@ public enum MediaMentions {
         for placement in placed { after[placement.part, default: []].append(placement) }
         var parts: [MessagePart] = []
         parts.reserveCapacity(message.parts.count + placed.count)
+        let shown = Set(placed.map(\.path))
         for (index, part) in message.parts.enumerated() {
-            parts.append(part)
+            if case .text(let text) = part.kind {
+                let rest = ledger.shownText(message: message.id, part: part.id, text: text, shown: shown)
+                if !rest.isEmpty {
+                    var kept = part
+                    kept.kind = .text(rest)
+                    parts.append(kept)
+                }
+            } else {
+                parts.append(part)
+            }
             for (offset, placement) in (after[index] ?? []).enumerated() {
                 var file = ServerFile.reference(
                     path: placement.path, mime: placement.mime, revision: message.id)
@@ -206,6 +216,58 @@ public enum MediaMentions {
         var copy = message
         copy.parts = parts
         return copy
+    }
+
+    /// A text without the lines that are nothing but a path its tiles already show, so a reply
+    /// that lists the files it made reads as its words and its tiles, never the paths twice. Runs
+    /// of blank lines left behind close up, and a fenced block is left as it was written.
+    static func withoutShownLines(_ text: String, shown: Set<String>) -> String {
+        guard !shown.isEmpty else { return text }
+        var lines: [Substring] = []
+        var fence: Substring?
+        var dropped = false
+        for rawLine in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            let line = rawLine.trimmingCharacters(in: .whitespaces)[...]
+            if let marker = fenceMarker(line) {
+                fence = fence == nil ? marker : (marker.first == fence?.first ? nil : fence)
+                lines.append(rawLine)
+                continue
+            }
+            if fence == nil, let path = lonePath(line), shown.contains(path) {
+                dropped = true
+                continue
+            }
+            lines.append(rawLine)
+        }
+        guard dropped else { return text }
+        var closed: [Substring] = []
+        for line in lines {
+            let blank = line.allSatisfy(\.isWhitespace)
+            if blank, closed.last?.allSatisfy(\.isWhitespace) ?? true { continue }
+            closed.append(line)
+        }
+        while let last = closed.last, last.allSatisfy(\.isWhitespace) { closed.removeLast() }
+        return closed.joined(separator: "\n")
+    }
+
+    /// The path a line names when the line is that path alone, bare, quoted, in a code span, a
+    /// list item or a link whose words are the path or its name.
+    private static func lonePath(_ line: Substring) -> String? {
+        var bare = line
+        for bullet in ["- ", "* ", "+ ", "• "] where bare.hasPrefix(bullet) {
+            bare = bare.dropFirst(bullet.count)
+        }
+        bare = Substring(bare.trimmingCharacters(in: .whitespaces))
+        if bare.hasPrefix("["), bare.hasSuffix(")"), let targets = linkTargets(in: bare).first,
+            let close = bare.range(of: "](")
+        {
+            let label = trimmed(bare[bare.index(after: bare.startIndex)..<close.lowerBound])
+            guard let path = normalized(targets) else { return nil }
+            return label == path[...] || label == ServerFileName.of(path)[...] ? path : nil
+        }
+        let inner = trimmed(unwrapped(bare))
+        guard onePath(inner) else { return nil }
+        return normalized(inner)
     }
 
     /// The names of the pictures tools handed back in a turn, which `PictureShowing` draws itself.
@@ -392,6 +454,23 @@ public enum MediaMentions {
         }
 
         private var entries: [Key: (text: String, paths: [String])] = [:]
+        private var stripped: [Key: (text: String, shown: Set<String>, rest: String)] = [:]
+
+        func shownText(message: String, part: String, text: String, shown: Set<String>) -> String {
+            let key = Key(message: message, part: part)
+            lock.lock()
+            if let entry = stripped[key], entry.shown == shown, entry.text == text {
+                lock.unlock()
+                return entry.rest
+            }
+            lock.unlock()
+            let rest = MediaMentions.withoutShownLines(text, shown: shown)
+            lock.lock()
+            if stripped.count >= Self.capacity, stripped[key] == nil { stripped.removeAll() }
+            stripped[key] = (text, shown, rest)
+            lock.unlock()
+            return rest
+        }
         private static let capacity = 8192
 
         func paths(message: String, part: String, text: String) -> [String] {

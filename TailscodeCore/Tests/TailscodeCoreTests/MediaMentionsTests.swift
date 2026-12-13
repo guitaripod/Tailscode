@@ -135,6 +135,24 @@ import Testing
         #expect(attached[0].file.url?.contains("rev=a1") == true)
     }
 
+    @Test func aPathOnALineOfItsOwnIsLeftToItsTile() throws {
+        let text = "Ready:\n\n/tmp/out/a.png\n\n- `/tmp/out/b.png`\n\n[c.png](/tmp/out/c.png)\n\nSee /tmp/out/d.png too."
+        let expanded = MediaMentions.expanded([prompt("u1"), answer("a1", [words("t1", text)])])
+        guard case .text(let shown) = expanded[1].parts[0].kind else { throw CancellationError() }
+        #expect(shown == "Ready:\n\nSee /tmp/out/d.png too.")
+        #expect(files(expanded[1]).count == 4)
+    }
+
+    @Test func aReplyThatIsOnlyPathsKeepsOnlyItsTiles() {
+        let expanded = MediaMentions.expanded([prompt("u1"), answer("a1", [words("t1", "/tmp/a.png\n/tmp/b.mp4")])])
+        #expect(expanded[1].parts.map(\.id) == ["t1#media0", "t1#media1"])
+    }
+
+    @Test func aFencedPathStaysWritten() {
+        let text = "```\n/tmp/a.png\n```"
+        #expect(MediaMentions.withoutShownLines(text, shown: ["/tmp/a.png"]) == text)
+    }
+
     @Test func aStreamingReplyWaitsUntilItSettles() {
         let messages = [prompt("u1"), answer("a1", [words("t", "Saved /tmp/a.png")], streaming: true)]
         #expect(MediaMentions.expanded(messages) == messages)
