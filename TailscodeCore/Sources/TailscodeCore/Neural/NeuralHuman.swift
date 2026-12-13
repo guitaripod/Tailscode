@@ -396,6 +396,47 @@ public enum NeuralHuman {
         return .none
     }
 
+    /// Every program a command line runs, each with its class and its words past the prefixes:
+    /// `cd x && swift test && git push` is a test and a push, where `classify` says only the
+    /// first. A command handed to `ssh` or to a shell's `-c` is read as the commands it holds.
+    public static func everyClass(of command: String) -> [(cls: CommandClass, words: [String])] {
+        everyClass(of: command, depth: 0)
+    }
+
+    private static func everyClass(of command: String, depth: Int) -> [(cls: CommandClass, words: [String])] {
+        var out: [(cls: CommandClass, words: [String])] = []
+        for head in heads(of: command) {
+            let words = strippedPrefixes(head)
+            guard let first = words.first else { continue }
+            let program = baseName(first)
+            if skipped.contains(program) { continue }
+            let arguments = Array(words.dropFirst())
+            if depth < 2, let inner = carried(program: program, arguments: arguments) {
+                out.append(contentsOf: everyClass(of: inner, depth: depth + 1))
+                continue
+            }
+            out.append((classify(program: program, arguments: arguments), words))
+        }
+        return out
+    }
+
+    /// The command another program was handed to run: the last word of `ssh host 'cmd'`, the word
+    /// after a shell's `-c`.
+    private static func carried(program: String, arguments: [String]) -> String? {
+        switch program.lowercased() {
+        case "ssh":
+            guard arguments.count >= 2, let last = arguments.last, !last.hasPrefix("-") else { return nil }
+            return last
+        case "bash", "sh", "zsh", "dash", "fish":
+            guard let at = arguments.firstIndex(of: "-c") ?? arguments.firstIndex(of: "-lc"),
+                at + 1 < arguments.count
+            else { return nil }
+            return arguments[at + 1]
+        default:
+            return nil
+        }
+    }
+
     /// The first meaningful program of a command, as written: "swift", "foo.sh".
     public static func program(of command: String) -> String? {
         switch classify(command) {
@@ -453,7 +494,10 @@ public enum NeuralHuman {
         }
         if let first = rest.first, baseName(first) == "timeout" {
             rest = rest.dropFirst()
-            while let next = rest.first, next.hasPrefix("-") { rest = rest.dropFirst() }
+            while let next = rest.first, next.hasPrefix("-") {
+                rest = rest.dropFirst()
+                if ["-k", "-s", "--kill-after", "--signal"].contains(next), !rest.isEmpty { rest = rest.dropFirst() }
+            }
             if !rest.isEmpty { rest = rest.dropFirst() }
             return strippedPrefixes(Array(rest))
         }
@@ -492,7 +536,13 @@ public enum NeuralHuman {
                 inWord = true
                 escaped = false
             } else if let open = quote {
-                if c == open { quote = nil } else { word.append(c) }
+                if c == open {
+                    quote = nil
+                } else if c == "\\", open == "\"" {
+                    escaped = true
+                } else {
+                    word.append(c)
+                }
                 inWord = true
             } else if c == "\\" {
                 escaped = true
@@ -573,7 +623,11 @@ public enum NeuralHuman {
             case "clean", "distclean": return .other(program)
             default: return .build
             }
-        case "npm", "yarn", "pnpm", "bun-run", "npx":
+        case "npx", "bunx", "uvx", "pipx-run":
+            let rest = Array(arguments.drop { $0.hasPrefix("-") })
+            guard let tool = rest.first else { return .other(program) }
+            return classify(program: baseName(tool), arguments: Array(rest.dropFirst()))
+        case "npm", "yarn", "pnpm", "bun-run":
             return packageManager(program: program, arguments: arguments)
         case "go":
             switch first {
