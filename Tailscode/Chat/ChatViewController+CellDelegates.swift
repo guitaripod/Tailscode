@@ -160,13 +160,24 @@ extension ChatViewController: ImageBubbleCellDelegate {
 }
 
 extension ChatViewController: TextBubbleCellDelegate {
+    func textBubbleCell(_ cell: TextBubbleCell, pressedCleanMark address: URL, steps: Int) {
+        guard steps != 0 else {
+            if CleanMark.press(address) { renderCleanNow() }
+            return
+        }
+        guard let chat = CleanMark.chat(address),
+            let level = CleanChatLevels.nudge(chat, by: steps, surface: Self.cleanSurface(traitCollection))
+        else {
+            Theme.Haptics.warning()
+            return
+        }
+        renderCleanNow()
+        showCleanStop(level)
+    }
+
     func textBubbleCell(_ cell: TextBubbleCell, didTapLink url: URL) {
         if let row = Self.promptFoldRow(url) {
             togglePromptFold(row)
-            return
-        }
-        if CleanMark.press(url) {
-            Theme.Haptics.selection()
             return
         }
         if let path = TextBubbleCell.path(fromActionURL: url) {

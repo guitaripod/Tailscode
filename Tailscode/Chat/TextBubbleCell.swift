@@ -8,6 +8,8 @@ final class TextBubbleCell: UICollectionViewCell {
 
     let bubble = BubbleView()
     let textView = MeasuredTextView()
+    /// Where a hold on the Clean mark opens its menu from: an empty button over the glyph.
+    let markAnchor = UIButton(type: .custom)
     var measuresItself = false
     var leadingPin: NSLayoutConstraint!
     var trailingPin: NSLayoutConstraint!
@@ -61,6 +63,7 @@ final class TextBubbleCell: UICollectionViewCell {
         textView.translatesAutoresizingMaskIntoConstraints = false
         textView.adjustsFontForContentSizeCategory = true
         textView.delegate = self
+        installMarkTap()
         contentView.addSubview(bubble)
         bubble.addSubview(textView)
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
@@ -374,16 +377,106 @@ extension TextBubbleCell: UITextViewDelegate {
     func textView(
         _ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction
     ) -> UIAction? {
-        if case .textAttachment(let attachment) = textItem.content, let mark = attachment as? CleanMarkAttachment {
-            return UIAction { [weak self] _ in
-                guard let self else { return }
-                self.linkDelegate?.textBubbleCell(self, didTapLink: mark.address)
-            }
-        }
+        if case .textAttachment(let attachment) = textItem.content, attachment is CleanMarkAttachment { return nil }
         guard case .link(let url) = textItem.content else { return defaultAction }
         return UIAction { [weak self] _ in
             guard let self else { return }
             self.linkDelegate?.textBubbleCell(self, didTapLink: url)
         }
+    }
+
+    func textView(
+        _ textView: UITextView, menuConfigurationFor textItem: UITextItem, defaultMenu: UIMenu
+    ) -> UITextItem.MenuConfiguration? {
+        guard case .textAttachment(let attachment) = textItem.content,
+            let mark = attachment as? CleanMarkAttachment
+        else { return UITextItem.MenuConfiguration(menu: defaultMenu) }
+        return UITextItem.MenuConfiguration(menu: markMenu(mark))
+    }
+}
+
+extension TextBubbleCell: UIGestureRecognizerDelegate {
+    /// A press on the Clean mark answers on touch-up, not after the text view has waited to tell a
+    /// tap from a hold: the mark sits in the words, and a text item's own tap arrives late.
+    /// A hold opens the mark's menu instead; the tap waits on the hold only until the finger lifts,
+    /// which is when a hold fails, so a tap is never later for it.
+    fileprivate func installMarkTap() {
+        let hold = UILongPressGestureRecognizer(target: self, action: #selector(markHeld(_:)))
+        hold.minimumPressDuration = 0.35
+        hold.delegate = self
+        textView.addGestureRecognizer(hold)
+        let tap = UITapGestureRecognizer(target: self, action: #selector(markTapped(_:)))
+        tap.delegate = self
+        tap.require(toFail: hold)
+        textView.addGestureRecognizer(tap)
+    }
+
+    override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        guard gesture.view === textView, gesture.delegate === self else {
+            return super.gestureRecognizerShouldBegin(gesture)
+        }
+        return mark(at: gesture.location(in: textView)) != nil
+    }
+
+    /// Opens the mark's menu over the glyph, as Liquid Glass like every menu the system draws.
+    @objc private func markHeld(_ hold: UILongPressGestureRecognizer) {
+        guard hold.state == .began, let (mark, rect) = markFrame(at: hold.location(in: textView)) else { return }
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.8)
+        markAnchor.removeFromSuperview()
+        markAnchor.frame = rect
+        markAnchor.menu = markMenu(mark)
+        markAnchor.showsMenuAsPrimaryAction = true
+        textView.addSubview(markAnchor)
+        markAnchor.performPrimaryAction()
+    }
+
+    func gestureRecognizer(
+        _ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+    ) -> Bool { false }
+
+    func gestureRecognizer(
+        _ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
+    ) -> Bool { true }
+
+    @objc private func markTapped(_ tap: UITapGestureRecognizer) {
+        guard let mark = mark(at: tap.location(in: textView)) else { return }
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.55)
+        linkDelegate?.textBubbleCell(self, pressedCleanMark: mark.address, steps: 0)
+    }
+
+    private func mark(at point: CGPoint) -> CleanMarkAttachment? { markFrame(at: point)?.mark }
+
+    /// The Clean mark under a point, with a finger's slop around the glyph, and where it is drawn.
+    private func markFrame(at point: CGPoint) -> (mark: CleanMarkAttachment, rect: CGRect)? {
+        let storage = textView.textStorage
+        guard storage.length > 0,
+            let mark = storage.attribute(.attachment, at: storage.length - 1, effectiveRange: nil) as? CleanMarkAttachment
+        else { return nil }
+        let manager = textView.layoutManager
+        let glyphs = manager.glyphRange(
+            forCharacterRange: NSRange(location: storage.length - 1, length: 1), actualCharacterRange: nil)
+        let glyph = manager.boundingRect(forGlyphRange: glyphs, in: textView.textContainer)
+            .offsetBy(dx: textView.textContainerInset.left, dy: textView.textContainerInset.top)
+        let slop = max(0, (TouchSlop.hit - glyph.height) / 2)
+        return glyph.insetBy(dx: -slop, dy: -slop).contains(point) ? (mark, glyph) : nil
+    }
+
+    /// What a hold on the mark offers: what Clean did to this reply, opening or tidying it, and
+    /// moving the whole chat a stop shorter or fuller.
+    fileprivate func markMenu(_ mark: CleanMarkAttachment) -> UIMenu {
+        let send: (Int) -> Void = { [weak self] steps in
+            guard let self else { return }
+            self.linkDelegate?.textBubbleCell(self, pressedCleanMark: mark.address, steps: steps)
+        }
+        var actions = [
+            UIAction(title: mark.toggleTitle, image: UIImage(systemName: mark.symbol)) { _ in send(0) }
+        ]
+        if CleanMark.chat(mark.address) != nil {
+            actions += [
+                UIAction(title: Localized.text("Shorter in this chat"), image: UIImage(systemName: "text.badge.minus")) { _ in send(1) },
+                UIAction(title: Localized.text("Fuller in this chat"), image: UIImage(systemName: "text.badge.plus")) { _ in send(-1) },
+            ]
+        }
+        return UIMenu(title: mark.summary, options: .displayInline, children: actions)
     }
 }

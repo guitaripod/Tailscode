@@ -151,7 +151,9 @@ extension TextBubbleCell {
             withConfiguration: UIImage.SymbolConfiguration(font: Theme.Ramp.font(.rowMeta)))?
             .withTintColor(ink, renderingMode: .alwaysOriginal)
         else { return words }
-        let attachment = CleanMarkAttachment(image: image, address: CleanMark.address(bar))
+        let attachment = CleanMarkAttachment(
+            image: image, address: CleanMark.address(bar), toggleTitle: bar.toggleTitle,
+            symbol: CleanMark.symbol(bar), summary: CleanMark.spoken(bar))
         attachment.accessibilityLabel = CleanMark.spoken(bar)
         let lift = (font.capHeight - image.size.height) / 2
         attachment.bounds = CGRect(origin: CGPoint(x: 0, y: lift), size: image.size)
@@ -461,9 +463,15 @@ extension TextBubbleCell {
 /// link, so the answer's link ink and underline never reach it.
 final class CleanMarkAttachment: NSTextAttachment {
     let address: URL
+    let toggleTitle: String
+    let symbol: String
+    let summary: String
 
-    init(image: UIImage, address: URL) {
+    init(image: UIImage, address: URL, toggleTitle: String, symbol: String, summary: String) {
         self.address = address
+        self.toggleTitle = toggleTitle
+        self.symbol = symbol
+        self.summary = summary
         super.init(data: nil, ofType: nil)
         self.image = image
     }

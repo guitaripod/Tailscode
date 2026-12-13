@@ -60,6 +60,15 @@ extension ChatViewController {
         }
     }
 
+    /// Draws a reply opened or tidied by its mark in the same turn as the press, with no animation,
+    /// rather than on the change notice a hop later: the reply is under the reader's finger.
+    func renderCleanNow() {
+        UIView.performWithoutAnimation {
+            render(lastRenderedState ?? viewModel.state)
+            collectionView.layoutIfNeeded()
+        }
+    }
+
     @objc func cleanDidChange(_ note: Notification) {
         guard !cleanRebuildPending else { return }
         cleanRebuildPending = true

@@ -5,6 +5,9 @@ import UIKit
 @MainActor
 protocol TextBubbleCellDelegate: AnyObject {
     func textBubbleCell(_ cell: TextBubbleCell, didTapLink url: URL)
+    /// A Clean mark was pressed: `steps` 0 opens or tidies the reply, otherwise the chat moves that
+    /// many stops shorter (positive) or fuller.
+    func textBubbleCell(_ cell: TextBubbleCell, pressedCleanMark address: URL, steps: Int)
 }
 
 struct ChatRow: Hashable {

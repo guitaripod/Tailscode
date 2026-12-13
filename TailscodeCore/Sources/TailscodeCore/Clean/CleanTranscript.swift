@@ -415,6 +415,12 @@ public enum CleanMark {
         return parts.url ?? URL(fileURLWithPath: "/")
     }
 
+    /// The chat a mark's address names, for moving the whole chat a stop shorter or fuller.
+    public static func chat(_ address: URL) -> String? {
+        guard owns(address) else { return nil }
+        return URLComponents(url: address, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "chat" }?.value
+    }
+
     /// Opens the reply a mark's address names whole, or tidies it again. False for any other
     /// address, which the caller opens as it would.
     @discardableResult
