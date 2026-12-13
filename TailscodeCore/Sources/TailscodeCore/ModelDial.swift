@@ -323,22 +323,37 @@ public enum ModelDial {
 
     /// The ladder, top down: the power first, then the levels hottest first, the server last —
     /// the order a person reads heat in, which is the reverse of the order they step it in.
-    public static func rungs(options: [String]) -> [EffortRung] {
+    ///
+    /// Given the model, each rung's caption also carries what a turn at that level has cost here
+    /// (`EffortCostQuote`), so the price is read where the level is chosen.
+    public static func rungs(
+        options: [String], model: String? = nil, ledger: EffortCostLedger = .shared
+    ) -> [EffortRung] {
         let ordered = ascending(options: options)
         var rungs: [EffortRung] = []
         for (index, level) in ordered.enumerated().reversed() {
             rungs.append(
                 EffortRung(
                     level: level, title: isPower(level) ? Ultracode.menuTitle.lowercased() : level,
-                    caption: caption(level), key: index + 1,
+                    caption: priced(caption(level), model: model, level: level, ledger: ledger),
+                    key: index + 1,
                     heat: heat(level, options: options), isPower: isPower(level),
                     isEmber: isEmber(level)))
         }
         rungs.append(
             EffortRung(
-                level: nil, title: Localized.text("server decides"), caption: caption(nil),
+                level: nil, title: Localized.text("server decides"),
+                caption: priced(caption(nil), model: model, level: nil, ledger: ledger),
                 key: 0, heat: 0, isPower: false))
         return rungs
+    }
+
+    private static func priced(
+        _ caption: String, model: String?, level: String?, ledger: EffortCostLedger
+    ) -> String {
+        guard let model, let cost = EffortCostQuote.line(model: model, level: level, ledger: ledger)
+        else { return caption }
+        return caption.isEmpty ? cost : caption + " · " + cost
     }
 
     /// The rung a digit picks, or nil for a digit past the ladder.

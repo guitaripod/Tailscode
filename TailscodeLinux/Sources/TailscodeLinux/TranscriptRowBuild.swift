@@ -152,6 +152,7 @@ extension TranscriptRow {
         if let failed = FailedTurnReading.read(message, prompt: prompt) {
             rows.append(TranscriptRow(key: "\(message.id):failed", kind: .failed(failed)))
         }
+        EffortCostLedger.shared.note(message)
         if Preferences.responseStats, !rows.isEmpty,
             let stats = ResponseStats(turn: message, promptedAt: prompt?.createdAt)
         {

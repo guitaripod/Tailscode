@@ -31,7 +31,7 @@ extension ModelPickerViewController {
             effortStrip.render(
                 modelName: dial.modelName, chip: dial.chip,
                 context: context == .composer ? String(localized: "Next chat") : String(localized: "This chat"),
-                options: dial.options, effort: dial.effort)
+                options: dial.options, effort: dial.effort, modelID: dial.modelID)
             effortStrip.onSet = { [weak self] level in
                 guard let self else { return }
                 self.dial?.effort = level

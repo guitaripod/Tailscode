@@ -38,6 +38,7 @@ final class EffortStripView: UIView {
     private var buttons: [UIControl] = []
     private var effort: String?
     private var options: [String] = []
+    private var modelID: String?
     private var modelName = ""
     private var chip: ModelChip?
     private var contextWord = ""
@@ -137,8 +138,10 @@ final class EffortStripView: UIView {
     }
 
     func render(
-        modelName: String, chip: ModelChip?, context: String, options: [String], effort: String?
+        modelName: String, chip: ModelChip?, context: String, options: [String], effort: String?,
+        modelID: String? = nil
     ) {
+        self.modelID = modelID
         self.modelName = modelName
         self.chip = chip
         self.contextWord = context
@@ -150,7 +153,7 @@ final class EffortStripView: UIView {
     private func render() {
         isHidden = !ModelEffort.isOffered(options: options)
         guard !isHidden else { return }
-        rungs = Array(ModelDial.rungs(options: options).reversed())
+        rungs = Array(ModelDial.rungs(options: options, model: modelID).reversed())
         dot.image = chip.map { EffortMeterView.dotImage(Theme.Color.modelIdentity($0)) }
             ?? UIImage(
                 systemName: "circle",
@@ -203,9 +206,15 @@ final class EffortStripView: UIView {
     private func choose(_ level: String?) {
         guard level != effort else { return }
         Theme.Haptics.notch()
+        let old = effort
         effort = level
         render()
         onSet?(level)
+        offerCostTip(from: old, to: level)
+    }
+
+    private func offerCostTip(from old: String?, to new: String?) {
+        EffortCostTipAlert.offer(model: modelID, from: old, to: new, over: self)
     }
 
     @objc private func slid(_ gesture: UIPanGestureRecognizer) {

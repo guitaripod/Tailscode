@@ -111,8 +111,15 @@ extension NewChatSheet {
     /// A rung pressed on the open dial: the dial stays up for the next nudge.
     func setStartingEffort(_ level: String?) {
         guard let profileID = chooser.server?.profileID else { return }
+        let old = chooser.defaults?.effort
         NewChatDefaults.record(effort: level, profileID: profileID)
         refreshDial()
+        offerCostTip(from: old, to: level)
+    }
+
+    private func offerCostTip(from old: String?, to new: String?) {
+        EffortCostTipAlert.offer(
+            model: chooser.defaults?.model?.modelID, from: old, to: new, in: sheet)
     }
 
     /// One notch of the wheel over the pill: the level moves one stop along the starting model's
@@ -126,6 +133,7 @@ extension NewChatSheet {
         if notch.level != current {
             NewChatDefaults.record(effort: notch.level, profileID: profileID)
             refreshDial()
+            offerCostTip(from: current, to: notch.level)
         }
         EffortSpeech.note(notch)
     }

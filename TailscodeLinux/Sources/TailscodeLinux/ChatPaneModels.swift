@@ -396,6 +396,7 @@ extension ChatPane {
     }
 
     func setChosenEffort(_ level: String?) {
+        let old = resolvedEffort()
         chosenEffort = level
         if let entry {
             EffortPreferenceStore.recordPick(
@@ -405,6 +406,9 @@ extension ChatPane {
         refreshPills()
         refreshUltracodeAura()
         updateStatus()
+        EffortCostTipDialog.offer(
+            model: (chosenModel ?? activeSelection)?.modelID, from: old, to: level,
+            parent: host?.windowWidget)
     }
 
     static func preferenceKey(_ entry: SessionEntry) -> String {

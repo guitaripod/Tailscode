@@ -508,7 +508,8 @@ extension ComposerView {
             sources: modelSources(), selected: chosenModel, effort: displayedEffort(),
             options: effortOptions(), modelWord: modelPillText(observed: observedModelID()),
             quotas: quotasForModels?() ?? [],
-            agentOptions: backend?.reasoningEffortOptions ?? [])
+            agentOptions: backend?.reasoningEffortOptions ?? [],
+            runningModelID: observedModelID())
     }
 
     /// Takes the model a turn begun after this device's pick ran — another device switched this
@@ -536,6 +537,7 @@ extension ComposerView {
     }
 
     func setEffort(_ level: String?) {
+        let old = displayedEffort()
         chosenEffort = level
         if let entry {
             EffortPreferenceStore.recordPick(
@@ -544,5 +546,7 @@ extension ComposerView {
         refreshPills()
         refreshAura()
         onModelChanged?()
+        EffortCostTipAlert.offer(
+            model: chosenModel?.modelID ?? observedModelID(), from: old, to: level, in: window)
     }
 }

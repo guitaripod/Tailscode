@@ -331,6 +331,7 @@ enum ChatRowBuilder {
                     id: "\(message.id):answerless", messageID: message.id, role: message.role,
                     content: .answerless(answerless)))
             }
+            EffortCostLedger.shared.note(message)
             if statsEnabled,
                 let stats = ResponseStats(turn: message, promptedAt: lastPrompt?.createdAt)
             {

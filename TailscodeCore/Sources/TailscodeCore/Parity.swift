@@ -134,6 +134,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case queuedEffort
     case modelEffortPicker
     case modelEffortDial
+    case effortCostPrices
     case modelPresets
     case unifiedModelChooser
     case modelEffortDisplay

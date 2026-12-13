@@ -124,6 +124,7 @@ enum ParityManifest {
         case .queuedEffort: return .implemented("queuedLevelChip")
         case .modelEffortPicker: return .implemented("setChosenEffort")
         case .modelEffortDial: return .implemented("ModelDialPopover")
+        case .effortCostPrices: return .implemented("EffortCostTipDialog")
         case .modelPresets: return .implemented("reachablePresets")
         case .modelParty: return .implemented("PartyPopover")
         case .partyHold: return .partial("PartyCardMenu", missing: "a recent model is put in the party from its own menu, not dragged onto a slot, and the model's id is copied from the chooser's pane, not from the card's menu")

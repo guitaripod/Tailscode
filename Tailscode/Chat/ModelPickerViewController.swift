@@ -30,6 +30,7 @@ final class ModelPickerViewController: UIViewController {
         var effort: String?
         let contextTokens: Int?
         let onEffort: (String?) -> Void
+        var modelID: String? = nil
     }
 
     /// Where the picker was opened from, which decides what a pick means and what the sheet says

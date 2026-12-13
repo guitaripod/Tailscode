@@ -134,10 +134,17 @@ extension NewChatWindow {
     /// A rung pressed on the open dial: the dial stays up for the next nudge.
     func setStartingEffort(_ level: String?) {
         guard let profileID = chooser.server?.profileID else { return }
+        let old = chooser.defaults?.effort
         NewChatDefaults.record(effort: level, profileID: profileID)
         SettingsFile.capture()
         AppLog.write(.ui, "NEWCHAT effort=\(level ?? "server")")
         render()
+        offerCostTip(from: old, to: level)
+    }
+
+    private func offerCostTip(from old: String?, to new: String?) {
+        EffortCostTipDialog.offer(
+            model: chooser.defaults?.model?.modelID, from: old, to: new, parent: window)
     }
 
     /// One notch of the wheel over the pill: the level moves one stop along the starting model's
@@ -153,6 +160,7 @@ extension NewChatWindow {
         NewChatDefaults.record(effort: notch.level, profileID: profileID)
         SettingsFile.capture()
         render()
+        offerCostTip(from: current, to: notch.level)
     }
 
     /// The whole catalog, from the fleet's own cache, as the composer opens it; a pick on another

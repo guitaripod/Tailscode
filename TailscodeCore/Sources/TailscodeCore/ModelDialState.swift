@@ -33,6 +33,7 @@ public struct ModelDialState: Sendable {
     private let catalog: [ModelInfo]
     private let modelWord: String
     private let recents: [ModelSelection]
+    private let runningModelID: String?
     private var pinned: [ModelPreset]
     private var stepped: (rowID: String, level: String?)?
 
@@ -42,8 +43,10 @@ public struct ModelDialState: Sendable {
         sources: [ModelSource], selected: ModelSelection?, effort: String?, options: [String],
         modelWord: String, quotas: [UsageQuota] = [],
         recents: [ModelSelection] = RecentModelsStore.all(),
-        presets: [ModelPreset] = ModelPresetStore.all(), agentOptions: [String]? = nil
+        presets: [ModelPreset] = ModelPresetStore.all(), agentOptions: [String]? = nil,
+        runningModelID: String? = nil
     ) {
+        self.runningModelID = runningModelID
         self.sources = sources
         self.selected = selected
         self.quotas = quotas
@@ -86,7 +89,16 @@ public struct ModelDialState: Sendable {
             models: catalog, selection: candidate.selection, agentOptions: agentOptions)
     }
 
-    public var rungs: [EffortRung] { ModelDial.rungs(options: focusedOptions) }
+    public var rungs: [EffortRung] { ModelDial.rungs(options: focusedOptions, model: focusedModelID) }
+
+    /// The model the ladder is drawn for, by id, for the prices beside its rungs: the chat's pick,
+    /// or the model its last answer came from while the server decides.
+    public var focusedModelID: String? {
+        guard !effortIsLive, let candidate = focused?.candidate else {
+            return selected?.modelID ?? runningModelID
+        }
+        return candidate.selection.modelID
+    }
 
     public var headline: String {
         let name = effortIsLive ? modelWord : (focused?.candidate?.name ?? modelWord)

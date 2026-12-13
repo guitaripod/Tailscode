@@ -274,16 +274,17 @@ extension HomeViewController {
         configureDialPill()
         let choice = modelChoices[aim.memoryKey] ?? ModelChoice()
         let options = dialOptions(for: aim)
-        composerBar.setDial(
-            ModelDialPill.Content(
-                word: ModelPill.word(
-                    for: choice.model, effort: ModelEffort.surviving(choice.effort, options: options),
-                    in: ModelCatalog.cached(for: aim.profile.id), profileID: aim.profile.id),
-                chip: ModelBadge.chip(
-                    selection: choice.model, effort: nil,
-                    catalog: ModelCatalog.cached(for: aim.profile.id)),
-                effort: ModelEffort.surviving(choice.effort, options: options), options: options,
-                choosesModel: backend.capabilities.supportsModelSelection))
+        var content = ModelDialPill.Content(
+            word: ModelPill.word(
+                for: choice.model, effort: ModelEffort.surviving(choice.effort, options: options),
+                in: ModelCatalog.cached(for: aim.profile.id), profileID: aim.profile.id),
+            chip: ModelBadge.chip(
+                selection: choice.model, effort: nil,
+                catalog: ModelCatalog.cached(for: aim.profile.id)),
+            effort: ModelEffort.surviving(choice.effort, options: options), options: options,
+            choosesModel: backend.capabilities.supportsModelSelection)
+        content.modelID = choice.model?.modelID
+        composerBar.setDial(content)
         resolveModelChoiceIfNeeded(for: aim, backend: backend)
     }
 

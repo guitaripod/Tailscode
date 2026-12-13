@@ -127,6 +127,7 @@ enum ParityManifest {
         case .queuedEffort: return .implemented("QueuedLevelCell")
         case .modelEffortPicker: return .implemented("presentParty")
         case .modelEffortDial: return .implemented("EffortRailPresenter")
+        case .effortCostPrices: return .implemented("EffortCostTipAlert")
         case .modelPresets: return .implemented("ModelPresetStore")
         case .modelParty: return .implemented("PartyViewController")
         case .partyHold: return .implemented("levelMenu")

@@ -754068,6 +754068,511 @@
           }
         }
       }
+    },
+    "avg %@ a turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "avg %@ a turn"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ø %@ pro Runde"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "media %@ por turno"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moy. %@ par tour"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "media %@ a turno"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均 %@／ターン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "평균 턴당 %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "śr. %@ za turę"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "média %@ por turno"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均每轮 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均每輪 %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "snitt %@ per tur"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gns. %@ pr. tur"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "snitt %@ per tur"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keskim. %@ / vuoro"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "meðaltal %@ á umferð"
+          }
+        }
+      }
+    },
+    "est. %@ a turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "est. %@ a turn"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ca. %@ pro Runde"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aprox. %@ por turno"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "env. %@ par tour"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "circa %@ a turno"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推定 %@／ターン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "예상 턴당 %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ok. %@ za turę"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aprox. %@ por turno"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预计每轮 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預估每輪 %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ca %@ per tur"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ca. %@ pr. tur"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ca. %@ per tur"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "arvio %@ / vuoro"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "áætl. %@ á umferð"
+          }
+        }
+      }
+    },
+    "Don't show again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't show again"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht mehr anzeigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No volver a mostrar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne plus afficher"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non mostrare più"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今後表示しない"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 보지 않기"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie pokazuj ponownie"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não mostrar novamente"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不再显示"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不再顯示"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa inte igen"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vis ikke igen"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikke vis igjen"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Älä näytä uudelleen"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekki sýna aftur"
+          }
+        }
+      }
+    },
+    "%@ costs about %@× %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ costs about %@× %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ kostet etwa %2$@× so viel wie %3$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ cuesta unas %2$@× lo que %3$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ coûte environ %2$@× %3$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ costa circa %2$@× %3$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ は %3$@ の約 %2$@ 倍のコスト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@은(는) %3$@의 약 %2$@배 비용"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ kosztuje ok. %2$@× tyle co %3$@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ custa cerca de %2$@× %3$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 的花费约为 %3$@ 的 %2$@ 倍"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 的花費約為 %3$@ 的 %2$@ 倍"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ kostar ungefär %2$@× %3$@"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ koster omkring %2$@× %3$@"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ koster omtrent %2$@× %3$@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ maksaa noin %2$@× %3$@"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ kostar um %2$@× %3$@"
+          }
+        }
+      }
+    },
+    "A turn at %@ has run about %@ here, against %@ at %@. Prices are metered API rates; a subscription bills a flat fee. The ladder shows each level's price.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A turn at %@ has run about %@ here, against %@ at %@. Prices are metered API rates; a subscription bills a flat fee. The ladder shows each level's price."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Runde auf %1$@ hat hier etwa %2$@ gekostet, gegenüber %3$@ auf %4$@. Die Preise sind API-Tarife nach Verbrauch; ein Abo kostet pauschal. Die Leiter zeigt den Preis jeder Stufe."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un turno en %1$@ ha costado aquí unos %2$@, frente a %3$@ en %4$@. Los precios son tarifas de API por uso; una suscripción cobra una tarifa fija. La escala muestra el precio de cada nivel."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un tour en %1$@ a coûté ici environ %2$@, contre %3$@ en %4$@. Les prix sont les tarifs de l'API à l'usage ; un abonnement facture un forfait. L'échelle affiche le prix de chaque niveau."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un turno a %1$@ è costato qui circa %2$@, contro %3$@ a %4$@. I prezzi sono tariffe API a consumo; un abbonamento costa una cifra fissa. La scala mostra il prezzo di ogni livello."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここでは %1$@ の1ターンは約 %2$@、%4$@ では %3$@ でした。価格は従量課金の API 料金です。サブスクリプションは定額です。各レベルの価格はラダーに表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여기서 %1$@의 한 턴은 약 %2$@였고, %4$@에서는 %3$@였습니다. 가격은 사용량 기준 API 요금이며, 구독은 정액으로 청구됩니다. 각 단계의 가격은 사다리에 표시됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tura na %1$@ kosztowała tu ok. %2$@, wobec %3$@ na %4$@. Ceny to stawki API za użycie; subskrypcja to stała opłata. Drabinka pokazuje cenę każdego poziomu."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um turno em %1$@ custou aqui cerca de %2$@, contra %3$@ em %4$@. Os preços são tarifas de API por uso; uma assinatura cobra um valor fixo. A escala mostra o preço de cada nível."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这里，%1$@ 的一轮约花费 %2$@，而 %4$@ 为 %3$@。价格按 API 计量费率计算；订阅按固定费用收费。阶梯上会显示每个级别的价格。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在這裡，%1$@ 的一輪約花費 %2$@，而 %4$@ 為 %3$@。價格按 API 計量費率計算；訂閱按固定費用收費。階梯上會顯示每個等級的價格。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En tur på %1$@ har kostat ungefär %2$@ här, mot %3$@ på %4$@. Priserna är API-taxor efter förbrukning; en prenumeration kostar ett fast belopp. Stegen visar varje nivås pris."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En tur på %1$@ har kostet omkring %2$@ her, mod %3$@ på %4$@. Priserne er API-takster efter forbrug; et abonnement koster et fast beløb. Stigen viser hvert niveaus pris."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En tur på %1$@ har kostet omtrent %2$@ her, mot %3$@ på %4$@. Prisene er API-takster etter forbruk; et abonnement koster et fast beløp. Stigen viser prisen for hvert nivå."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuoro tasolla %1$@ on maksanut täällä noin %2$@, tasolla %4$@ %3$@. Hinnat ovat käytön mukaisia API-hintoja; tilaus laskutetaan kiinteänä maksuna. Tikkaat näyttävät jokaisen tason hinnan."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umferð á %1$@ hefur kostað um %2$@ hér, á móti %3$@ á %4$@. Verðin eru API-taxtar eftir notkun; áskrift er föst greiðsla. Stiginn sýnir verð hvers stigs."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

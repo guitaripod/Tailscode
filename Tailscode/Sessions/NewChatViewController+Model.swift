@@ -23,12 +23,14 @@ extension NewChatViewController {
     func renderDial(_ defaults: NewChatDefaults) {
         let catalog = ModelCatalog.cached(for: chooser.server?.profileID ?? "")
         let backend = chooser.server.flatMap { viewModel.backend(forProfileID: $0.profileID) }
-        dialPill.content = ModelDialPill.Content(
+        var content = ModelDialPill.Content(
             word: ModelPill.word(
                 for: defaults.model, effort: defaults.effort, in: catalog,
                 profileID: chooser.server?.profileID),
             chip: defaults.chip, effort: defaults.effort, options: effortOptions(),
             choosesModel: backend?.capabilities.supportsModelSelection ?? true)
+        content.modelID = defaults.model?.modelID
+        dialPill.content = content
         dialPill.accessibilityLabel = defaults.sentence
     }
 
@@ -65,7 +67,8 @@ extension NewChatViewController {
                 chip: defaults?.chip,
                 options: effortOptions(), agentOptions: server.agentEfforts ?? [],
                 effort: defaults?.effort, contextTokens: nil,
-                onEffort: { [weak self] level in self?.setStartingEffort(level) }),
+                onEffort: { [weak self] level in self?.setStartingEffort(level) },
+                modelID: defaults?.model?.modelID),
             context: .composer
         ) { [weak self] pick in self?.take(pick) }
         let nav = ModelPickerViewController.dressed(picker, over: self)

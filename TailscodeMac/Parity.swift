@@ -141,6 +141,7 @@ enum ParityManifest {
         case .queuedEffort: return .implemented("QueuedLevelChip")
         case .modelEffortPicker: return .implemented("PillsRow")
         case .modelEffortDial: return .implemented("ModelDialPopover")
+        case .effortCostPrices: return .implemented("EffortCostTipAlert")
         case .modelPresets: return .implemented("ModelPresetCycle.step")
         case .unifiedModelChooser: return .implemented("MachineChip")
         case .modelEffortDisplay: return .implemented("ModelBadge")

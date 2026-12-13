@@ -161,6 +161,7 @@ extension HomeViewController {
                     catalog: ModelCatalog.cached(for: aim.profile.id)),
             options: dialOptions(for: aim), agentOptions: backend.reasoningEffortOptions,
             effort: choice.effort, contextTokens: nil,
-            onEffort: { [weak self] level in self?.setComposeEffort(level, for: aim) })
+            onEffort: { [weak self] level in self?.setComposeEffort(level, for: aim) },
+            modelID: choice.model?.modelID)
     }
 }

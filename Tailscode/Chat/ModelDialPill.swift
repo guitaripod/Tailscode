@@ -20,6 +20,8 @@ final class ModelDialPill: UIView {
         var effort: String?
         var options: [String]
         var choosesModel: Bool
+        /// The model's id, for the price beside each rung and the word when a level costs more.
+        var modelID: String?
 
         init(
             modelWord: String, chip: ModelChip?, effort: String?, options: [String],
@@ -93,6 +95,7 @@ final class ModelDialPill: UIView {
     private var slotWidth: NSLayoutConstraint!
     private var presenter: EffortRailPresenter?
     private var scrub: EffortScrub?
+    private var scrubFrom: String?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -343,7 +346,12 @@ final class ModelDialPill: UIView {
         guard let railHost else { return nil }
         let made = EffortRailPresenter(host: railHost, below: railBelow)
         made.footer = { [weak self] rung in self?.footer?(rung) }
-        made.onSet = { [weak self] level in self?.onEffort?(level) }
+        made.onSet = { [weak self] level in
+            guard let self else { return }
+            let old = self.content.effort
+            self.onEffort?(level)
+            self.offerCostTip(from: old, to: level)
+        }
         presenter = made
         return made
     }
@@ -355,7 +363,7 @@ final class ModelDialPill: UIView {
         else { return }
         if presenter.isPresented { return presenter.dismiss(committing: false) }
         presenter.present(
-            anchor: effortZone, rungs: ModelDial.rungs(options: content.options),
+            anchor: effortZone, rungs: ModelDial.rungs(options: content.options, model: content.modelID),
             current: ModelEffort.surviving(content.effort, options: content.options))
     }
 
@@ -373,6 +381,7 @@ final class ModelDialPill: UIView {
         switch gesture.state {
         case .began:
             presenter?.dismiss(committing: false)
+            scrubFrom = content.effort
             scrub = EffortScrub(level: ModelEffort.surviving(content.effort, options: content.options))
         case .changed:
             guard var held = scrub else { return }
@@ -385,6 +394,7 @@ final class ModelDialPill: UIView {
             }
             scrub = held
         default:
+            if scrub != nil { offerCostTip(from: scrubFrom, to: content.effort) }
             scrub = nil
         }
     }
@@ -409,6 +419,13 @@ final class ModelDialPill: UIView {
         let next = ModelDial.step(level, by: delta, options: content.options)
         guard next != level else { return }
         onEffort?(next)
+        offerCostTip(from: level, to: next)
+    }
+
+    /// Says once, over the screen the pill sits in, when a level just chosen costs clearly more
+    /// than the one it replaced (`EffortCostTip`), with a way to never hear it again.
+    func offerCostTip(from old: String?, to new: String?) {
+        EffortCostTipAlert.offer(model: content.modelID, from: old, to: new, over: self)
     }
 }
 

@@ -26,12 +26,14 @@ extension ChatViewController {
         }
         let model = viewModel.displayedModel
         let effort = viewModel.displayedEffort
-        dialPill.content = ModelDialPill.Content(
+        var content = ModelDialPill.Content(
             word: ModelPill.word(
                 for: model, effort: effort, in: availableModels, profileID: viewModel.contextID),
             chip: ModelBadge.chip(selection: model, effort: nil, catalog: availableModels),
             effort: effort, options: viewModel.reasoningEffortOptions,
             choosesModel: viewModel.supportsModelSelection)
+        content.modelID = model?.modelID
+        dialPill.content = content
         composer.heatColor = Self.heatColor(for: effort)
     }
 
@@ -108,8 +110,10 @@ extension ChatViewController {
             presentToast(ModelDial.headline(modelName: name, options: []))
             return
         }
-        let notch = ModelDial.notch(from: viewModel.displayedEffort, by: delta, options: options)
+        let old = viewModel.displayedEffort
+        let notch = ModelDial.notch(from: old, by: delta, options: options)
         setEffortFromDial(notch.level)
+        dialPill.offerCostTip(from: old, to: notch.level)
         Theme.Haptics.notch()
         EffortSpeech.note(notch)
     }
@@ -195,7 +199,8 @@ extension ChatViewController {
             options: viewModel.reasoningEffortOptions,
             agentOptions: viewModel.backend.reasoningEffortOptions,
             effort: viewModel.displayedEffort, contextTokens: transcriptFill?.used,
-            onEffort: { [weak self] level in self?.setEffortFromDial(level) })
+            onEffort: { [weak self] level in self?.setEffortFromDial(level) },
+            modelID: model?.modelID)
     }
 
     /// What the picker names the current server's ask as: `nil` while it is still out.
