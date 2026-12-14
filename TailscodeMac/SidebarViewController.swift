@@ -241,6 +241,7 @@ final class SidebarViewController: NSViewController {
     /// One live listing per server, keyed by the profile it was opened for, so a server removed,
     /// re-added or re-addressed gets its stream replaced rather than kept.
     var listStreams: [String: (profile: ConnectionProfile, task: Task<Void, Never>)] = [:]
+    var catalogFollows: [String: Task<Void, Never>] = [:]
     var suppressSelectionSync = false
     /// The row the pointer is resting on, which wears a ground and — for a chat — its verbs. The
     /// list is watched through one tracking area for the whole table rather than one per row, and

@@ -137,6 +137,8 @@ extension MainWindow {
         watchCheck = nil
         for task in listStreamTasks.values { task.cancel() }
         listStreamTasks.removeAll()
+        for task in catalogFollows.values { task.cancel() }
+        catalogFollows.removeAll()
         Seatbelts.shared.stop()
         UpdateWatch.stop()
         ClockWatch.shared.stop()

@@ -282,6 +282,7 @@ final class MainWindow: @unchecked Sendable {
     var demoDial: ModelDialPopover?
     var demoParty: PartyPopover?
     var listStreamTasks: [String: Task<Void, Never>] = [:]
+    var catalogFollows: [String: Task<Void, Never>] = [:]
     var lastCatalogWarm: [String: Date] = [:]
     var usageStripSignature = ""
 

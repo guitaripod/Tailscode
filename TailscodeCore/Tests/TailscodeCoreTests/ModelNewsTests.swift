@@ -88,6 +88,24 @@ import Testing
     }
 }
 
+@Suite struct ModelCatalogFollowTests {
+    @Test func aGoneLineNamesTheServerToAsk() {
+        let saved = ModelNews.isMuted
+        ModelNews.isMuted = false
+        defer {
+            ModelNews.isMuted = saved
+            ModelNews.forget()
+        }
+        ModelNews.replaceAll([
+            ModelNewsItem(
+                kind: .gone, profileID: "arch",
+                selection: ModelSelection(providerID: "opencode", modelID: "xai/grok-4.7"),
+                name: "xai/Grok 4.7", at: Date().timeIntervalSince1970)
+        ])
+        #expect(ModelCatalogFollow.owed() == ["arch"])
+    }
+}
+
 @Suite struct ModelNewsReadTests {
     private func model(_ id: String, _ provider: String = "zai", name: String? = nil) -> ModelInfo {
         ModelInfo(id: id, name: name ?? id.uppercased(), providerID: provider)

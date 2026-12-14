@@ -50,6 +50,9 @@ final class SessionListViewModel {
         for task in streamTasks { task.cancel() }
         streamTasks = []
         for source in sources {
+            if let follow = ModelCatalogFollow.listen(profileID: source.profile.id, backend: source.backend) {
+                streamTasks.append(follow)
+            }
             guard let streaming = source.backend as? SessionListStreaming else { continue }
             let profile = source.profile
             let task = Task { [weak self] in

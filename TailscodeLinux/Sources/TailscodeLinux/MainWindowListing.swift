@@ -27,9 +27,21 @@ extension MainWindow {
             task.cancel()
             listStreamTasks[id] = nil
         }
+        for (id, task) in catalogFollows where !wanted.contains(id) {
+            task.cancel()
+            catalogFollows[id] = nil
+        }
         for profile in profiles {
-            guard listStreamTasks[profile.id] == nil else { continue }
             let profileID = profile.id
+            if catalogFollows[profileID] == nil {
+                catalogFollows[profileID] = Task {
+                    guard let backend = await ServerDirectory.shared.backend(for: profile),
+                        let follow = ModelCatalogFollow.listen(profileID: profileID, backend: backend)
+                    else { return }
+                    await follow.value
+                }
+            }
+            guard listStreamTasks[profile.id] == nil else { continue }
             listStreamTasks[profileID] = Task { [weak self] in
                 guard let backend = await ServerDirectory.shared.backend(for: profile),
                     let streaming = backend as? SessionListStreaming,

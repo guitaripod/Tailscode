@@ -235,6 +235,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         main?.presentProWeekEndIfDue()
         showMovingDayIfDue()
         MacReviewPrompt.shared.appDidBecomeActive()
+        let servers = ServerDirectory.shared.profiles.compactMap { profile in
+            ServerDirectory.shared.backend(for: profile).map { (profileID: profile.id, backend: $0) }
+        }
+        Task { await ModelCatalogFollow.catchUp(servers) }
     }
 
     /// The moving day, when it is owed and the main window is there to hang it on: after launch,

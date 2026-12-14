@@ -145,6 +145,15 @@ final class PartyPopover: @unchecked Sendable {
         let start = ContinuousClock.now
         retire()
         gtk_popover_set_child(ptr(popover), fitted(prepare()))
+        Task {
+            var servers: [(profileID: String, backend: any CodingAgentBackend)] = []
+            for profile in await ServerDirectory.shared.profiles() {
+                if let backend = await ServerDirectory.shared.backend(for: profile) {
+                    servers.append((profile.id, backend))
+                }
+            }
+            await ModelCatalogFollow.catchUp(servers)
+        }
         Trace.mark("party fill \(AskTimer.microseconds(since: start))us")
         Trace.markAfterFrames(of: popover, 2) {
             "party shown \(AskTimer.microseconds(since: start))us"

@@ -127,6 +127,10 @@ final class PartyPanelView: NSView {
             MainActor.assumeIsolated { self?.showNews() }
         }
         ModelNews.markSeen()
+        let servers = ServerDirectory.shared.profiles.compactMap { profile in
+            ServerDirectory.shared.backend(for: profile).map { (profileID: profile.id, backend: $0) }
+        }
+        Task { await ModelCatalogFollow.catchUp(servers) }
         reload()
     }
 

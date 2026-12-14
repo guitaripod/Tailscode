@@ -133,6 +133,10 @@ final class PartyViewController: UIViewController {
         super.viewDidAppear(animated)
         MidgarSignals.noteScreen("party")
         ModelNews.markSeen()
+        let servers = ConnectionController.shared.profiles.compactMap { profile in
+            MachineDesk.shared.backend(for: profile).map { (profileID: profile.id, backend: $0) }
+        }
+        Task { await ModelCatalogFollow.catchUp(servers) }
         becomeFirstResponder()
     }
 
