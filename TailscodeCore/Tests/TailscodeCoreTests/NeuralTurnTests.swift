@@ -551,7 +551,7 @@ struct NeuralTurnTests {
         #expect(turn.memberPartIDs == ["m1:p1", "m1:p2", "m1:p3"])
     }
 
-    /// A note the server wrote while the turn ran is the turn's work, so the brain consumes it with
+    /// A note opencode wrote while the turn ran is the turn's work, so the brain consumes it with
     /// its steps. A picture is what the reader is meant to see, whether a tool read it mid-turn or
     /// the agent delivered it after its answer, so every picture keeps its row.
     @Test("a note goes with the brain, every picture keeps its row")
@@ -559,7 +559,7 @@ struct NeuralTurnTests {
         let picture = MessagePart.Kind.file(FileReference(path: "shot.png", mime: "image/png"))
         let delivered = MessagePart.Kind.file(FileReference(path: "out.png", mime: "image/png"))
         let note = ChatMessage(
-            id: "n2", role: .system, agentType: .claudeCode,
+            id: "n2", role: .system, agentType: .openCode,
             parts: [
                 MessagePart(
                     id: "note", kind: .note(TranscriptNote(.workFinished("swift build", work: .command, outcome: .completed))))

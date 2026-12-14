@@ -42,24 +42,7 @@ public enum NeuralTurns {
     public static func partition(
         messages: [ChatMessage], running: Bool, awaiting: NeuralAwaiting = .none
     ) -> [NeuralTurn] {
-        var turns: [[ChatMessage]] = []
-        var current: [ChatMessage] = []
-        var seen = Set<String>()
-        for message in messages {
-            guard seen.insert(message.id).inserted else { continue }
-            switch message.role {
-            case .user:
-                if !current.isEmpty {
-                    turns.append(current)
-                    current = []
-                }
-            case .assistant:
-                current.append(message)
-            case .system:
-                if !current.isEmpty { current.append(message) }
-            }
-        }
-        if !current.isEmpty { turns.append(current) }
+        let turns = NeuralTurnCache.groups(of: messages)
         let last = turns.count - 1
         return turns.enumerated().map { index, turn in
             read(turn, running: running && index == last, awaiting: awaiting)

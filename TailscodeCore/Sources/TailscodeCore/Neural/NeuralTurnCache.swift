@@ -331,21 +331,29 @@ public final class NeuralTurnCache: @unchecked Sendable {
         var tail: [(start: Int, indices: [Int])] = []
         var current: [Int] = []
         var currentStart = tailStart
+        var reportedBack = false
         for index in tailStart..<messages.count {
             let message = messages[index]
             guard !state.prefixIDs.contains(message.id), seenIDs.insert(message.id).inserted
             else { continue }
             switch message.role {
             case .user:
+                reportedBack = false
                 if !current.isEmpty {
                     tail.append((currentStart, current))
                     current = []
                 }
             case .assistant:
+                if reportedBack, !current.isEmpty {
+                    tail.append((currentStart, current))
+                    current = []
+                }
+                reportedBack = false
                 if current.isEmpty { currentStart = index }
                 current.append(index)
             case .system:
                 if !current.isEmpty { current.append(index) }
+                if message.opensHarnessTurn { reportedBack = true }
             }
         }
         if !current.isEmpty { tail.append((currentStart, current)) }
@@ -433,7 +441,9 @@ public final class NeuralTurnCache: @unchecked Sendable {
 
     /// The runs of assistant messages between user messages, the way the partition splits them:
     /// a message seen twice counts once, a system note joins the turn it arrived in, and a user
-    /// message ends a run.
+    /// message ends a run. The harness's note that background work ended is a prompt nobody typed
+    /// (``ChatMessage/opensHarnessTurn``): it stays in the turn it arrived in, and the answer the
+    /// agent gives to it opens a run of its own, so it never stands in for the answer before it.
     static func groups(of messages: [ChatMessage]) -> [[ChatMessage]] { grouped(messages).groups }
 
     /// The runs, the index of each run's first message, and the indices of the last run's messages.
@@ -446,10 +456,12 @@ public final class NeuralTurnCache: @unchecked Sendable {
         var indices: [Int] = []
         var currentStart = 0
         var seen = Set<String>()
+        var reportedBack = false
         for (index, message) in messages.enumerated() {
             guard seen.insert(message.id).inserted else { continue }
             switch message.role {
             case .user:
+                reportedBack = false
                 if !current.isEmpty {
                     groups.append(current)
                     starts.append(currentStart)
@@ -457,6 +469,13 @@ public final class NeuralTurnCache: @unchecked Sendable {
                     indices = []
                 }
             case .assistant:
+                if reportedBack, !current.isEmpty {
+                    groups.append(current)
+                    starts.append(currentStart)
+                    current = []
+                    indices = []
+                }
+                reportedBack = false
                 if current.isEmpty { currentStart = index }
                 current.append(message)
                 indices.append(index)
@@ -465,6 +484,7 @@ public final class NeuralTurnCache: @unchecked Sendable {
                     current.append(message)
                     indices.append(index)
                 }
+                if message.opensHarnessTurn { reportedBack = true }
             }
         }
         if !current.isEmpty {
@@ -548,4 +568,12 @@ public final class NeuralTurnCache: @unchecked Sendable {
         }
         return total
     }
+}
+
+extension ChatMessage {
+    /// Whether this note is Claude Code's harness reporting background work back, which the agent
+    /// answers in a turn of its own: tailscode-server sends the harness's line as a note in place
+    /// of the prompt it was. opencode writes the same note inside the turn that is still running,
+    /// so there it is that turn's work and opens nothing.
+    var opensHarnessTurn: Bool { agentType != .openCode && reportsWorkBack }
 }
