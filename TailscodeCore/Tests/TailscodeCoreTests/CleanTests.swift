@@ -103,6 +103,20 @@ private let reply = """
         #expect(tangled?.options.allSatisfy { !$0.label.lowercased().contains("shall i") } == true)
     }
 
+    @Test("a statement setting the question up never rides on the first button")
+    func aSetUpStatementLeavesTheFirstAnswer() {
+        let cache = CleanDecisions.decision(
+            "The only remaining judgement call is the 74M `vkd3d-proton.cache` (a stale Nov 8 shader cache) plus the 0-byte `state.db` — clear those too, or leave them?",
+            topic: nil)
+        #expect(cache?.options.map(\.label) == ["Clear those too", "Leave them"])
+        let semi = CleanDecisions.decision(
+            "Everything else is cleaned up and the build products are gone from both machines; push the branch, or keep it local?",
+            topic: nil)
+        #expect(semi?.options.map(\.label) == ["Push the branch", "Keep it local"])
+        let short = CleanDecisions.decision("Keep the cache — it's 74M — or clear it?", topic: nil)
+        #expect(short?.options.count == 2)
+    }
+
     @Test("an or that offers nothing to pick leaves Yes and No, or words")
     func anOrThatOffersNothingIsNoChoice() {
         #expect(CleanDecisions.decision("Should I push it or not?", topic: nil)?.isYesNo == true)

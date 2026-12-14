@@ -18,11 +18,32 @@ enum CleanAlternatives {
         let later = Array(items.dropFirst())
         if later.contains(where: { CleanClause($0) != nil }) {
             let first = CleanClause(items[0])?.statement ?? Self.stemless(items[0], beside: later)
-            return [first] + later.map { CleanClause($0)?.statement ?? $0 }
+            return Self.withoutSetUp([first] + later.map { CleanClause($0)?.statement ?? $0 })
         }
         items[0] = Self.stemless(items[0], beside: later)
         let answers = items.filter { !$0.isEmpty }
-        return answers.contains(where: Self.stillAsks) ? [] : answers
+        return answers.contains(where: Self.stillAsks) ? [] : Self.withoutSetUp(answers)
+    }
+
+    /// Breaks that can end the words setting a question up and start the first answer.
+    private static let setUpBreaks = [" — ", " – ", " -- ", " - ", "; ", ": ", ", "]
+
+    /// A first answer that still carries the statement setting the question up ("The only call
+    /// left is the 74M cache — clear it", beside "leave it") keeps only what follows its last
+    /// break; with no break to cut at, the question is answered in words.
+    private static func withoutSetUp(_ answers: [String]) -> [String] {
+        guard answers.count >= 2, let first = answers.first else { return answers }
+        let longest = answers.dropFirst().map(CleanText.words).max() ?? 0
+        let bound = max(longest * 2, 4)
+        guard CleanText.words(first) >= 8, CleanText.words(first) > bound else { return answers }
+        let tails = setUpBreaks.compactMap { mark -> String? in
+            let parts = Self.split(first, on: mark)
+            guard parts.count >= 2, let tail = parts.last.map(Self.tidy), !tail.isEmpty else { return nil }
+            return tail
+        }
+        guard let tail = tails.filter({ CleanText.words($0) <= bound }).min(by: { CleanText.words($0) < CleanText.words($1) })
+        else { return [] }
+        return [tail] + answers.dropFirst()
     }
 
     /// An answer that still holds the asking words ("…phone, shall I cut a build"): the question
