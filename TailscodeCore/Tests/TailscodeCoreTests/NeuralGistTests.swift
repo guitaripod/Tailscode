@@ -640,3 +640,19 @@ struct NeuralGistTests {
         #expect(desk.writer == nil)
     }
 }
+
+@Suite struct NeuralGistFreeFormTests {
+    @Test func qwengineRefusalLoosensTheAsk() throws {
+        let refusal = #"{"error":{"code":"response_format_not_supported","message":"this response_format requires constrained output, which qwengine cannot guarantee; only {\"type\":\"text\"} is available","param":"response_format","type":"invalid_request_error"}}"#
+        #expect(NeuralGistFreeForm.says(Data(refusal.utf8)))
+        #expect(!NeuralGistTooLong.says(Data(refusal.utf8)))
+        #expect(!NeuralGistFreeForm.says(Data(#"{"error":{"message":"request exceeds the available context size"}}"#.utf8)))
+        let ask = NeuralGistAsk(system: "s", user: "u", stepCount: 3, running: false, ends: [3], parts: nil)
+        let loose = try #require(NeuralGistFreeForm.loosened(ask.body(model: "optimus-crime")))
+        let object = try #require(try JSONSerialization.jsonObject(with: loose) as? [String: Any])
+        #expect(object["response_format"] == nil)
+        #expect(object["model"] as? String == "optimus-crime")
+        #expect((object["messages"] as? [[String: Any]])?.count == 2)
+        #expect(NeuralGistFreeForm.loosened(loose) == nil)
+    }
+}

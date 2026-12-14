@@ -19,6 +19,25 @@ public struct NeuralGistTooLong: Error, Equatable {
     }
 }
 
+/// The model's server refused to hold its answer to JSON (qwengine's "response_format_not_supported"),
+/// so the same ask goes again without `response_format`: every reader finds the JSON in free text.
+public struct NeuralGistFreeForm: Error, Equatable {
+    public init() {}
+
+    /// Whether an error body is a server refusing the ask's `response_format`.
+    public static func says(_ body: Data) -> Bool {
+        String(decoding: body.prefix(2_000), as: UTF8.self).lowercased().contains("response_format")
+    }
+
+    /// The ask's body without `response_format`, or nil when it carried none.
+    public static func loosened(_ body: Data) -> Data? {
+        guard var object = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any],
+            object.removeValue(forKey: "response_format") != nil
+        else { return nil }
+        return try? JSONSerialization.data(withJSONObject: object)
+    }
+}
+
 /// The one request a telling makes, behind a seam so a check answers it without a network.
 public protocol NeuralGistTransport: Sendable {
     func post(_ url: URL, body: Data) async throws -> Data
@@ -59,13 +78,24 @@ public final class NeuralGistURLTransport: NSObject, NeuralGistTransport, URLSes
     #endif
 
     public func post(_ url: URL, body: Data) async throws -> Data {
+        do {
+            return try await send(url, body: body)
+        } catch let refusal as NeuralGistFreeForm {
+            guard let loose = NeuralGistFreeForm.loosened(body) else { throw refusal }
+            return try await send(url, body: loose)
+        }
+    }
+
+    private func send(_ url: URL, body: Data) async throws -> Data {
         var request = URLRequest(url: url, timeoutInterval: Self.timeout)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = body
         let (data, response) = try await session.data(for: request)
         guard let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status) else {
-            throw NeuralGistTooLong.says(data) ? NeuralGistTooLong() as Error : URLError(.badServerResponse)
+            if NeuralGistTooLong.says(data) { throw NeuralGistTooLong() }
+            if NeuralGistFreeForm.says(data) { throw NeuralGistFreeForm() }
+            throw URLError(.badServerResponse)
         }
         return data
     }
