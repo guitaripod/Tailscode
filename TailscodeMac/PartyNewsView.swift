@@ -4,8 +4,10 @@ import TailscodeCore
 
 /// The strip at the head of the party that says what the catalogs said lately (`ModelNews`): a
 /// newer model on a line the person uses, or one they hold that a server stopped offering. A line
-/// is the model on its house's colour, one sentence, its presses and a close; everything it says
-/// is Core's reading (`PartyInputs.news`). Placed by frame, as tall as its words need.
+/// is the model on its house's colour, one sentence, its presses and a close. A hold offers those
+/// presses and dismisses the line, or every line when more than one is showing. Everything it
+/// says is Core's reading (`PartyInputs.news`, `ModelNewsLine.hold`). Placed by frame, as tall as
+/// its words need.
 @MainActor
 final class PartyNewsView: NSView {
     var onPress: ((ModelNewsLine, ModelNewsLine.Action) -> Void)?
@@ -42,7 +44,7 @@ final class PartyNewsView: NSView {
         head.stringValue = ModelNewsLine.heading(fresh.count).uppercased()
         rows.forEach { $0.removeFromSuperview() }
         rows = fresh.map { line in
-            let row = Row(line: line)
+            let row = Row(line: line, among: fresh.count)
             row.onPress = { [weak self] action in self?.onPress?(line, action) }
             addSubview(row)
             return row
@@ -101,6 +103,7 @@ final class PartyNewsView: NSView {
             didSet { rule.isHidden = !showsRule }
         }
         let line: ModelNewsLine
+        let among: Int
         private let dot = CALayer()
         private let title = NSTextField(wrappingLabelWithString: "")
         private let detail = NSTextField(wrappingLabelWithString: "")
@@ -118,8 +121,9 @@ final class PartyNewsView: NSView {
             ceil(PartyMetrics.width(of: button.title, font: pressFont)) + 22 * PartyMetrics.scale
         }
 
-        init(line: ModelNewsLine) {
+        init(line: ModelNewsLine, among: Int) {
             self.line = line
+            self.among = among
             super.init(frame: .zero)
             wantsLayer = true
             layer?.addSublayer(dot)
@@ -264,6 +268,39 @@ final class PartyNewsView: NSView {
 
         @objc private func dismiss() {
             ModelNews.dismiss(line.id)
+        }
+
+        override func menu(for event: NSEvent) -> NSMenu? {
+            let menu = NSMenu()
+            menu.autoenablesItems = false
+            var section = -1
+            for hold in line.hold(among: among) {
+                if section >= 0, hold.section != section { menu.addItem(.separator()) }
+                section = hold.section
+                let item = ClosureMenuItem(title: hold.title) { [weak self] in self?.perform(hold.verb) }
+                item.image = NSImage(systemSymbolName: Self.symbol(hold.verb), accessibilityDescription: nil)
+                menu.addItem(item)
+            }
+            return menu
+        }
+
+        private func perform(_ verb: ModelNewsLine.Hold.Verb) {
+            switch verb {
+            case .act(let action): onPress?(action)
+            case .dismiss: ModelNews.dismiss(line.id)
+            case .dismissAll: ModelNews.dismissAll()
+            }
+        }
+
+        private static func symbol(_ verb: ModelNewsLine.Hold.Verb) -> String {
+            switch verb {
+            case .act(.take): return "arrow.right.circle"
+            case .act(.swap): return "arrow.left.arrow.right"
+            case .act(.place): return "plus.circle"
+            case .act(.refill): return "arrow.triangle.2.circlepath"
+            case .dismiss: return "xmark"
+            case .dismissAll: return "xmark.circle"
+            }
         }
     }
 }

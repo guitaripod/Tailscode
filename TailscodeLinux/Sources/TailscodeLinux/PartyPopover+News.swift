@@ -6,7 +6,8 @@ import TailscodeCore
 
 /// The strip at the head of the party that says what the catalogs said lately (`ModelNews`): a
 /// newer model on a line the person uses, or one they hold that a server stopped offering. Each
-/// line is the model on its house's colour, one sentence, its presses and a close. It is built
+/// line is the model on its house's colour, one sentence, its presses and a close. A hold offers
+/// those presses and dismisses the line, or every line when more than one is showing. It is built
 /// with the popover and only ever shrinks while open, because a popover pops down when what it
 /// holds asks for more room than it was presented with.
 extension PartyPopover {
@@ -35,10 +36,10 @@ extension PartyPopover {
         gtk_widget_set_valign(title, GTK_ALIGN_CENTER)
         gtk_box_append(ptr(head), title)
         gtk_box_append(ptr(newsBox), head)
-        for line in lines { gtk_box_append(ptr(newsBox), newsRow(line)) }
+        for line in lines { gtk_box_append(ptr(newsBox), newsRow(line, among: lines.count)) }
     }
 
-    private func newsRow(_ line: ModelNewsLine) -> UnsafeMutablePointer<GtkWidget> {
+    private func newsRow(_ line: ModelNewsLine, among: Int) -> UnsafeMutablePointer<GtkWidget> {
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
         Gtk.addClass(row, "party-news-row")
         if line.kind == .gone { Gtk.addClass(row, "party-news-gone") }
@@ -78,6 +79,14 @@ extension PartyPopover {
             Gtk.onMain { ModelNews.dismiss(id) }
         }
         gtk_box_append(ptr(row), close)
+        let bits = UInt(bitPattern: row)
+        let count = among
+        Gtk.onRightClickCapture(row) { [weak self] x, y in
+            Gtk.onMain { [weak self] in
+                guard let self, let source = UnsafeMutablePointer<GtkWidget>(bitPattern: bits) else { return }
+                self.presentNewsMenu(line, among: count, on: source, x: x, y: y)
+            }
+        }
         return row
     }
 
@@ -94,6 +103,34 @@ extension PartyPopover {
             Gtk.onMain { [weak self] in self?.pressNews(action, id: id, title: name) }
         }
         return button
+    }
+
+    private func presentNewsMenu(
+        _ line: ModelNewsLine, among: Int, on widget: UnsafeMutablePointer<GtkWidget>, x: Double, y: Double
+    ) {
+        var buckets: [Int: [(title: String, detail: String?, action: @Sendable () -> Void)]] = [:]
+        for hold in line.hold(among: among) {
+            let verb = hold.verb
+            let id = line.id
+            let name = line.title
+            buckets[hold.section, default: []].append((
+                title: hold.title, detail: nil,
+                action: { [weak self] in
+                    Gtk.onMain { [weak self] in self?.performHold(verb, id: id, title: name) }
+                }
+            ))
+        }
+        let sections = buckets.keys.sorted().compactMap { buckets[$0] }
+        guard !sections.isEmpty else { return }
+        Gtk.contextMenu(on: widget, x: x, y: y, sections: sections)
+    }
+
+    private func performHold(_ verb: ModelNewsLine.Hold.Verb, id: String, title: String) {
+        switch verb {
+        case .act(let action): pressNews(action, id: id, title: title)
+        case .dismiss: ModelNews.dismiss(id)
+        case .dismissAll: ModelNews.dismissAll()
+        }
     }
 
     /// What a press on a line does. A swap and a refill are dealt with once pressed, so the line

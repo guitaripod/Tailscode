@@ -5,8 +5,9 @@ import UIKit
 /// The card at the head of the party sheet that says what the catalogs said lately (`ModelNews`):
 /// a newer model on a line the person uses, or one they hold that a server stopped offering. Each
 /// line is the model on its house's colour over one sentence, with its presses under the words so
-/// they keep a thumb's width on the narrowest phone, and a close. Everything it says is Core's
-/// reading (`PartyInputs.news`).
+/// they keep a thumb's width on the narrowest phone, and a close. A hold offers those presses and
+/// dismisses the line, or every line when more than one is showing. Everything it says is Core's
+/// reading (`PartyInputs.news`, `ModelNewsLine.hold`).
 @MainActor
 final class PartyNewsCard: UIView {
     var onPress: ((ModelNewsLine, ModelNewsLine.Action) -> Void)?
@@ -59,7 +60,7 @@ final class PartyNewsCard: UIView {
         stack.setCustomSpacing(4, after: head)
         for (index, line) in fresh.enumerated() {
             if index > 0 { stack.addArrangedSubview(Self.rule()) }
-            let row = Row(line: line)
+            let row = Row(line: line, among: fresh.count)
             row.onPress = { [weak self] action in self?.onPress?(line, action) }
             stack.addArrangedSubview(row)
         }
@@ -83,9 +84,11 @@ final class PartyNewsCard: UIView {
     final class Row: UIView {
         var onPress: ((ModelNewsLine.Action) -> Void)?
         let line: ModelNewsLine
+        let among: Int
 
-        init(line: ModelNewsLine) {
+        init(line: ModelNewsLine, among: Int) {
             self.line = line
+            self.among = among
             super.init(frame: .zero)
             let hue = line.chip.map { Theme.Color.modelIdentity($0) } ?? Theme.Color.tertiaryLabel
             let dot = UIView()
@@ -164,6 +167,8 @@ final class PartyNewsCard: UIView {
             isAccessibilityElement = false
             words.isAccessibilityElement = true
             words.accessibilityLabel = line.spoken
+            words.accessibilityCustomActions = Self.removals(line: line, among: among)
+            addInteraction(UIContextMenuInteraction(delegate: self))
         }
 
         @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -187,5 +192,83 @@ final class PartyNewsCard: UIView {
             button.heightAnchor.constraint(greaterThanOrEqualToConstant: 34).isActive = true
             return button
         }
+
+        private func menu() -> UIMenu {
+            var sections: [Int: [UIMenuElement]] = [:]
+            for hold in line.hold(among: among) {
+                let verb = hold.verb
+                let action = UIAction(
+                    title: hold.title, image: UIImage(systemName: Self.symbol(verb)),
+                    attributes: hold.removes ? .destructive : []
+                ) { [weak self] _ in self?.perform(verb) }
+                sections[hold.section, default: []].append(action)
+            }
+            return UIMenu(children: sections.keys.sorted().map { key in
+                UIMenu(options: .displayInline, children: sections[key] ?? [])
+            })
+        }
+
+        private func perform(_ verb: ModelNewsLine.Hold.Verb) {
+            switch verb {
+            case .act(let action): onPress?(action)
+            case .dismiss: ModelNews.dismiss(line.id)
+            case .dismissAll: ModelNews.dismissAll()
+            }
+        }
+
+        private var previewTarget: UITargetedPreview {
+            let parameters = UIPreviewParameters()
+            parameters.backgroundColor = Theme.Color.accent.withAlphaComponent(0.09)
+            parameters.visiblePath = UIBezierPath(roundedRect: bounds, cornerRadius: 14)
+            return UITargetedPreview(view: self, parameters: parameters)
+        }
+
+        private static func removals(line: ModelNewsLine, among: Int) -> [UIAccessibilityCustomAction] {
+            line.hold(among: among).filter(\.removes).map { hold in
+                UIAccessibilityCustomAction(name: hold.title) { _ in
+                    switch hold.verb {
+                    case .dismiss: ModelNews.dismiss(line.id)
+                    case .dismissAll: ModelNews.dismissAll()
+                    case .act: break
+                    }
+                    return true
+                }
+            }
+        }
+
+        private static func symbol(_ verb: ModelNewsLine.Hold.Verb) -> String {
+            switch verb {
+            case .act(.take): return "arrow.right.circle"
+            case .act(.swap): return "arrow.left.arrow.right"
+            case .act(.place): return "plus.circle"
+            case .act(.refill): return "arrow.triangle.2.circlepath"
+            case .dismiss: return "xmark"
+            case .dismissAll: return "xmark.circle"
+            }
+        }
+    }
+}
+
+extension PartyNewsCard.Row: UIContextMenuInteractionDelegate {
+    func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+            self?.menu()
+        }
+    }
+
+    func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction,
+        previewForHighlightingMenuWithConfiguration configuration: UIContextMenuConfiguration
+    ) -> UITargetedPreview? {
+        previewTarget
+    }
+
+    func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction,
+        previewForDismissingMenuWithConfiguration configuration: UIContextMenuConfiguration
+    ) -> UITargetedPreview? {
+        previewTarget
     }
 }

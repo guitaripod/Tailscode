@@ -120,6 +120,43 @@ extension ModelNewsLine.Action {
     }
 }
 
+extension ModelNewsLine {
+    /// What a hold on the line offers, in sections. The line's own presses come first, the
+    /// prominent one then the other. Taking the line off the strip is its own section, and
+    /// clearing the whole strip is offered only when more than one line is showing, so a strip
+    /// of one does not ask twice.
+    public struct Hold: Sendable, Hashable {
+        public enum Verb: Sendable, Hashable {
+            case act(Action)
+            case dismiss
+            case dismissAll
+        }
+
+        public let title: String
+        public let verb: Verb
+        /// Whether the press takes news off the strip, so a menu can mark it destructive.
+        public let removes: Bool
+        public let section: Int
+    }
+
+    public func hold(among count: Int) -> [Hold] {
+        var rows: [Hold] = []
+        if let primary {
+            rows.append(Hold(title: primary.title, verb: .act(primary.action), removes: false, section: 0))
+        }
+        if let secondary {
+            rows.append(Hold(title: secondary.title, verb: .act(secondary.action), removes: false, section: 0))
+        }
+        let section = rows.isEmpty ? 0 : 1
+        rows.append(Hold(title: Localized.text("Dismiss"), verb: .dismiss, removes: true, section: section))
+        if count > 1 {
+            rows.append(
+                Hold(title: Localized.text("Dismiss all"), verb: .dismissAll, removes: true, section: section))
+        }
+        return rows
+    }
+}
+
 extension ModelNewsItem {
     /// The item as a desk's notification says it: the model and where, then the sentence.
     public func notice(server: String) -> (title: String, body: String) {

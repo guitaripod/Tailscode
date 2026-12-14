@@ -47,6 +47,47 @@ import Testing
     }
 }
 
+@Suite struct ModelNewsHoldTests {
+    private func line(
+        primary: (String, ModelNewsLine.Action)? = ("Pick another", .refill(slot: 3)),
+        secondary: (String, ModelNewsLine.Action)? = nil
+    ) -> ModelNewsLine {
+        ModelNewsLine(
+            id: "gone·arch·xai/grok-4.7", kind: .gone, title: "xai/Grok 4.7",
+            detail: "Gone from arch", chip: nil, profileID: "arch",
+            primary: primary, secondary: secondary, spoken: "xai/Grok 4.7. Gone from arch")
+    }
+
+    @Test func aHoldOffersThePressesThenDismiss() {
+        let one = line().hold(among: 1)
+        #expect(one.map(\.title) == ["Pick another", Localized.text("Dismiss")])
+        #expect(one.map(\.removes) == [false, true])
+        #expect(one.map(\.section) == [0, 1])
+        #expect(!one.contains { $0.verb == .dismissAll })
+    }
+
+    @Test func aStripOfSeveralOffersToClearAll() {
+        let many = line(
+            primary: ("Try it", .take(ModelPick(
+                profileID: "arch", selection: ModelSelection(providerID: "xai", modelID: "grok-4.7"),
+                isElsewhere: false, serverName: "arch", modelName: "Grok 4.7"))),
+            secondary: ("Add to party", .place(
+                ModelPreset(
+                    selection: ModelSelection(providerID: "xai", modelID: "grok-4.7"), effort: .keep),
+                home: "arch"))
+        ).hold(among: 2)
+        #expect(many.map(\.title) == ["Try it", "Add to party", Localized.text("Dismiss"), Localized.text("Dismiss all")])
+        #expect(many.map(\.section) == [0, 0, 1, 1])
+        #expect(many.dropFirst(2).map(\.removes) == [true, true])
+    }
+
+    @Test func aLineWithNoPressStillDismisses() {
+        let only = line(primary: nil).hold(among: 1)
+        #expect(only.map(\.verb) == [.dismiss])
+        #expect(only.map(\.section) == [0])
+    }
+}
+
 @Suite struct ModelNewsReadTests {
     private func model(_ id: String, _ provider: String = "zai", name: String? = nil) -> ModelInfo {
         ModelInfo(id: id, name: name ?? id.uppercased(), providerID: provider)
