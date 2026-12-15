@@ -12,7 +12,7 @@ extension ChatViewController {
 
     func configureTerminalReveal() {
         TerminalDesk.warm()
-        terminalReveal.install(in: view)
+        terminalReveal.install(in: navigationController?.view ?? view)
     }
 
     /// The shell on this chat's machine, in this chat's folder.

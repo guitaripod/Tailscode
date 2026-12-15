@@ -3,15 +3,17 @@ import MidgarCore
 import TailscodeCore
 import UIKit
 
-/// The reveal from a chat to its terminal: a finger drags left (right in a right-to-left language)
-/// and the chat blurs and dissolves away like an iPhone Duo unfolding, uncovering the shell
-/// underneath. The drag drives a paused property animator, so it can be reversed before it lands,
-/// and the same animator plays the transition by itself when the menu opens the terminal.
+/// The reveal from a chat to its terminal: a finger comes in from the trailing screen edge (the
+/// right edge in a left-to-right language) and the chat blurs and dissolves away like an iPhone
+/// Duo unfolding, uncovering the shell underneath. The edge drag drives a paused property
+/// animator, so it can be reversed before it lands, and the same animator plays the transition by
+/// itself when the menu opens the terminal.
 @MainActor
 final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIViewControllerInteractiveTransitioning {
     private weak var chat: ChatViewController?
     private let pan = UIPanGestureRecognizer()
-    private var touched: UIView?
+    private var collectionWaits = false
+    private var edgeStart: CGPoint?
     private var motion = TerminalRevealMotion(width: 390)
 
     private(set) var pendingTerminal: TerminalViewController?
@@ -34,6 +36,7 @@ final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIV
 
     private static let duration: TimeInterval = 0.46
     private static let blurRadius: CGFloat = 14
+    private static let edgeWidth: CGFloat = 24
     private static let ciContext = CIContext(options: [.cacheIntermediates: false])
 
     init(chat: ChatViewController) {
@@ -47,13 +50,21 @@ final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIV
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    /// Listens for the swipe on the chat's own view; the transcript's vertical scroll waits for it
-    /// to fail so a sideways pull is never eaten by the list.
+    /// Listens for the edge swipe on the host's view; the transcript's vertical scroll waits for it
+    /// to fail so a sideways pull from the edge is never eaten by the list.
     func install(in view: UIView) {
-        guard pan.view == nil else { return }
+        if pan.view === view { return }
+        pan.view?.removeGestureRecognizer(pan)
         view.addGestureRecognizer(pan)
-        guard let chat else { return }
-        chat.collectionView.panGestureRecognizer.require(toFail: pan)
+        if !collectionWaits, let chat {
+            collectionWaits = true
+            chat.collectionView.panGestureRecognizer.require(toFail: pan)
+        }
+    }
+
+    func uninstall() {
+        guard !isDragging, !isEnding, transitionContext == nil else { return }
+        pan.view?.removeGestureRecognizer(pan)
     }
 
     /// Opens the terminal the way the menu asks: the same reveal, played by its animator alone.
@@ -409,35 +420,11 @@ final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIV
         view.effectiveUserInterfaceLayoutDirection == .rightToLeft ? 1 : -1
     }
 
-    private func horizontalScrollerKeepsSwipe(_ view: UIView?, forward: CGFloat) -> Bool {
-        guard let chat, let root = chat.view else { return false }
-        var current = view
-        while let candidate = current, candidate !== root {
-            if let scroll = candidate as? UIScrollView, scroll.isScrollEnabled,
-                scroll.scrollsSideways, !scroll.isAtEnd(facing: forward)
-            {
-                return true
-            }
-            if candidate is UISlider || candidate is UISwitch { return true }
-            current = candidate.superview
+    private static func isTrailingEdge(_ point: CGPoint, in view: UIView) -> Bool {
+        if view.effectiveUserInterfaceLayoutDirection == .rightToLeft {
+            return point.x <= edgeWidth
         }
-        return false
-    }
-
-    private func isChrome(_ view: UIView?) -> Bool {
-        guard let chat, let root = chat.view else { return false }
-        var current = view
-        while let candidate = current, candidate !== root {
-            if candidate === chat.composer || candidate === chat.composerAccessories
-                || candidate === chat.commandPalette || candidate === chat.banner
-                || candidate === chat.liftScrim || candidate === chat.findBar
-                || candidate is UIControl
-            {
-                return true
-            }
-            current = candidate.superview
-        }
-        return false
+        return point.x >= view.bounds.width - edgeWidth
     }
 
     #if DEBUG
@@ -462,33 +449,21 @@ final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIV
 }
 
 extension TerminalReveal: UIGestureRecognizerDelegate {
-    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard gestureRecognizer === pan, let chat, let host = chat.view else { return false }
-        guard canReveal else { return false }
-        let velocity = pan.velocity(in: host)
-        let forward = Self.fingerForward(for: host)
-        guard abs(velocity.x) > abs(velocity.y), velocity.x * forward > 0 else { return false }
-        return !horizontalScrollerKeepsSwipe(touched, forward: forward)
-    }
-
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        guard gestureRecognizer === pan else { return true }
-        touched = touch.view
-        if isChrome(touch.view) { return false }
-        guard let host = chat?.view else { return false }
-        let forward = Self.fingerForward(for: host)
-        guard !horizontalScrollerKeepsSwipe(touch.view, forward: forward) else { return false }
+        guard gestureRecognizer === pan, let host = pan.view else { return false }
+        let point = touch.location(in: host)
+        guard Self.isTrailingEdge(point, in: host) else { return false }
+        edgeStart = point
         return true
     }
-}
 
-extension UIScrollView {
-    fileprivate var scrollsSideways: Bool {
-        isScrollEnabled && contentSize.width + adjustedContentInset.left + adjustedContentInset.right > bounds.width + 0.5
-    }
-
-    fileprivate func isAtEnd(facing forward: CGFloat) -> Bool {
-        guard forward < 0 else { return contentOffset.x <= -adjustedContentInset.left + 1 }
-        return contentOffset.x >= contentSize.width + adjustedContentInset.right - bounds.width - 1
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard gestureRecognizer === pan, let chat, let host = chat.view, canReveal else { return false }
+        guard let start = edgeStart, let surface = pan.view,
+            Self.isTrailingEdge(start, in: surface)
+        else { return false }
+        let velocity = pan.velocity(in: host)
+        let forward = Self.fingerForward(for: host)
+        return abs(velocity.x) > abs(velocity.y) && velocity.x * forward > 0
     }
 }

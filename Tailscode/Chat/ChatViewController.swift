@@ -619,6 +619,7 @@ final class ChatViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         timeline.mark("will")
+        configureTerminalReveal()
         pushBegan()
         viewModel.isBound = true
         viewModel.startSubagentTracking()
@@ -713,6 +714,7 @@ final class ChatViewController: UIViewController {
         if !setAsideUnread { SessionSeenStore.markSeen(viewModel.session.id) }
         viewModel.stopSubagentTracking()
         callController.screenGone()
+        if !isChangingColumns { terminalReveal.uninstall() }
         if !isChangingColumns, isCoveredByAnotherChat {
             callController.chatLeft()
             NamedMediaStore.shared.stop()
