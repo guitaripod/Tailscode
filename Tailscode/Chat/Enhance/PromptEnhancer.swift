@@ -148,17 +148,23 @@ final class PromptEnhancer {
             let session = LanguageModelSession(instructions: Self.instructions)
             let options = GenerationOptions(temperature: 0.7, maximumResponseTokens: 700)
             do {
-                let response = try await session.respond(
-                    to: Self.userPrompt(for: clipped),
-                    generating: EnhancementSet.self,
-                    options: options)
-                let ms = Int(Date().timeIntervalSince(started) * 1000)
-                let result = response.content.suggestions.enumerated().map { index, item in
-                    EnhancedPrompt(
-                        id: index,
-                        label: item.label.trimmingCharacters(in: .whitespacesAndNewlines),
-                        text: item.prompt.trimmingCharacters(in: .whitespacesAndNewlines))
+                let result: [EnhancedPrompt]
+                do {
+                    let response = try await session.respond(
+                        to: Self.userPrompt(for: clipped),
+                        generating: EnhancementSet.self,
+                        options: options)
+                    result = response.content.suggestions.enumerated().map { index, item in
+                        EnhancedPrompt(
+                            id: index,
+                            label: item.label.trimmingCharacters(in: .whitespacesAndNewlines),
+                            text: item.prompt.trimmingCharacters(in: .whitespacesAndNewlines))
+                    }
+                } catch LanguageModelSession.GenerationError.guardrailViolation {
+                    MidgarLog.info("enhance: guardrail refused guided rewrite, retrying as text", category: .ui)
+                    result = try await Self.permissiveRewrite(clipped, options: options)
                 }
+                let ms = Int(Date().timeIntervalSince(started) * 1000)
                 MidgarLog.info(
                     "enhance: got \(result.count) suggestions in \(ms)ms — labels=\(result.map(\.label))", category: .ui)
                 return result
@@ -173,6 +179,50 @@ final class PromptEnhancer {
     }
 
     private struct Unavailable: Error {}
+
+    #if canImport(FoundationModels)
+    /// Rewrites the draft as plain text under Apple's permissive transformation guardrails. The
+    /// default guardrails refuse ordinary coding drafts as "sensitive", and the permissive ones
+    /// apply only to text output, so guided generation cannot use them.
+    @available(iOS 26.0, *)
+    private static func permissiveRewrite(
+        _ draft: String, options: GenerationOptions
+    ) async throws -> [EnhancedPrompt] {
+        let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
+        let session = LanguageModelSession(model: model, instructions: instructions)
+        let response = try await session.respond(to: textPrompt(for: draft), options: options)
+        return parseRewrites(response.content)
+    }
+
+    /// Reads `Label :: prompt` lines; a reply that ignores the format becomes one card.
+    nonisolated static func parseRewrites(_ text: String) -> [EnhancedPrompt] {
+        let lines = text.split(whereSeparator: \.isNewline).compactMap { line -> (String, String)? in
+            let parts = line.components(separatedBy: "::")
+            guard parts.count >= 2 else { return nil }
+            let label = parts[0].trimmingCharacters(in: CharacterSet(charactersIn: "-*•0123456789. ").union(.whitespaces))
+            let body = parts.dropFirst().joined(separator: "::").trimmingCharacters(in: .whitespaces)
+            return body.isEmpty ? nil : (label, body)
+        }
+        if lines.isEmpty {
+            let whole = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return whole.isEmpty ? [] : [EnhancedPrompt(id: 0, label: String(localized: "Refined"), text: whole)]
+        }
+        return lines.prefix(PromptEnhancement.suggestionCount).enumerated().map { index, item in
+            EnhancedPrompt(id: index, label: item.0.isEmpty ? String(localized: "Refined") : item.0, text: item.1)
+        }
+    }
+
+    private static func textPrompt(for draft: String) -> String {
+        """
+        Rewrite the following coding request in three distinctly different ways. Answer with \
+        exactly three lines and nothing else, each written as a 2 to 4 word label naming its \
+        angle, then " :: ", then the rewritten prompt on the same line.
+
+        Request:
+        \(draft)
+        """
+    }
+    #endif
 
     private static let instructions = """
         You are a prompt engineer. Rewrite a developer's rough request into a prompt optimized \
