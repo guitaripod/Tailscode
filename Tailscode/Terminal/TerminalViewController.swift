@@ -12,6 +12,8 @@ import UIKit
 /// its scrollback are there when it is opened again.
 final class TerminalViewController: UIViewController {
     private let session: TerminalSession
+    /// The reveal that brought this screen over its chat, which plays itself backwards to leave.
+    weak var reveal: TerminalReveal?
     private let caption = UILabel()
     private let terminal = PhoneTerminalView(frame: .zero)
     lazy var sideBar = TerminalSideBar(
@@ -78,6 +80,8 @@ final class TerminalViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         MidgarSignals.noteScreen("terminal", feature: true)
+        if let navigationController { terminal.yield(to: navigationController.backSwipes) }
+        reveal?.terminalAppeared(self)
         terminal.becomeFirstResponder()
         terminal.requestFrame()
     }
@@ -138,6 +142,8 @@ final class TerminalViewController: UIViewController {
 final class PhoneTerminalView: TerminalMetalView, UIKeyInput, UITextInputTraits, UIEditMenuInteractionDelegate {
     private let bar = TerminalKeyBar()
     private var scrolled: CGFloat = 0
+    private let scroll = UIPanGestureRecognizer()
+    private var yielded: [ObjectIdentifier] = []
     private lazy var editMenu = UIEditMenuInteraction(delegate: self)
 
     var autocorrectionType: UITextAutocorrectionType = .no
@@ -169,9 +175,9 @@ final class PhoneTerminalView: TerminalMetalView, UIKeyInput, UITextInputTraits,
         bar.onKey = { [weak self] key in self?.barKey(key) }
         addInteraction(editMenu)
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
-        let pan = UIPanGestureRecognizer(target: self, action: #selector(panned(_:)))
-        pan.maximumNumberOfTouches = 1
-        addGestureRecognizer(pan)
+        scroll.addTarget(self, action: #selector(panned(_:)))
+        scroll.maximumNumberOfTouches = 1
+        addGestureRecognizer(scroll)
         let hold = UILongPressGestureRecognizer(target: self, action: #selector(held(_:)))
         hold.minimumPressDuration = 0.35
         addGestureRecognizer(hold)
@@ -269,6 +275,15 @@ final class PhoneTerminalView: TerminalMetalView, UIKeyInput, UITextInputTraits,
         requestFrame()
     }
 
+    /// Lets the navigation's back swipes go first: a sideways drag leaves the screen, and the
+    /// scrolling drag begins only once a back swipe has been ruled out.
+    func yield(to backSwipes: [UIGestureRecognizer]) {
+        for swipe in backSwipes where !yielded.contains(ObjectIdentifier(swipe)) {
+            yielded.append(ObjectIdentifier(swipe))
+            scroll.require(toFail: swipe)
+        }
+    }
+
     /// A finger dragged is a wheel turned: whole rows are spent as the drag adds up to them.
     @objc private func panned(_ gesture: UIPanGestureRecognizer) {
         guard let session, let screen = session.screen else { return }
@@ -331,5 +346,14 @@ final class PhoneTerminalView: TerminalMetalView, UIKeyInput, UITextInputTraits,
     override func selectAll(_ sender: Any?) {
         session?.screen?.selectAll()
         requestFrame()
+    }
+}
+
+extension UINavigationController {
+    /// The system's back swipes: the one from the edge, and from iOS 26 the one across the content.
+    var backSwipes: [UIGestureRecognizer] {
+        var swipes = [interactivePopGestureRecognizer]
+        if #available(iOS 26.0, *) { swipes.append(interactiveContentPopGestureRecognizer) }
+        return swipes.compactMap { $0 }
     }
 }
