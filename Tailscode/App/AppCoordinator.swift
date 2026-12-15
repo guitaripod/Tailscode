@@ -33,6 +33,7 @@ final class AppCoordinator: NSObject {
         #endif
         SessionSeenStore.bootstrapIfNeeded()
         NeuralMetalContext.warm()
+        TerminalDesk.warm()
         DraftStore.warm()
         UpdateMonitor.start()
         AppPreferences.adoptThemeDefaults()

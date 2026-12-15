@@ -34,6 +34,7 @@ final class WorkspaceSplitViewController: UISplitViewController {
         detailNav = UINavigationController()
         compactNav = UINavigationController()
         super.init(style: .tripleColumn)
+        compactNav.delegate = self
         sidebarNav.navigationBar.prefersLargeTitles = true
         detailNav.navigationBar.prefersLargeTitles = true
         compactNav.navigationBar.prefersLargeTitles = true
@@ -805,8 +806,30 @@ extension WorkspaceSplitViewController: UINavigationControllerDelegate {
         _ navigationController: UINavigationController, didShow viewController: UIViewController,
         animated: Bool
     ) {
+        guard navigationController !== compactNav else { return }
         refreshMarks()
         fitFold()
+    }
+
+    func navigationController(
+        _ navigationController: UINavigationController,
+        animationControllerFor operation: UINavigationController.Operation,
+        from fromVC: UIViewController, to toVC: UIViewController
+    ) -> (any UIViewControllerAnimatedTransitioning)? {
+        guard operation == .push, let chat = fromVC as? ChatViewController,
+            let terminal = toVC as? TerminalViewController,
+            chat.terminalReveal.pendingTerminal === terminal
+        else { return nil }
+        return chat.terminalReveal
+    }
+
+    func navigationController(
+        _ navigationController: UINavigationController,
+        interactionControllerFor animationController: any UIViewControllerAnimatedTransitioning
+    ) -> (any UIViewControllerInteractiveTransitioning)? {
+        guard let reveal = animationController as? TerminalReveal, reveal.wantsInteractiveStart
+        else { return nil }
+        return reveal
     }
 }
 

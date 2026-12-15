@@ -99,8 +99,26 @@ public enum TerminalFollow {
 /// The name a client gives its terminal on a server, so that after it has been closed and opened
 /// it finds the shell it left: one per desk and kind of client.
 public enum TerminalDeskName {
+    nonisolated(unsafe) private static var host: String?
+    private static let lock = NSLock()
+
+    /// Reads the machine's host name once. Asking the system for it can take a few hundred
+    /// milliseconds, so a client warms it off its interface thread before a shell is asked for.
+    public static func prepare() {
+        _ = cachedHost
+    }
+
     public static func current(client: String) -> String {
-        "\(ProcessInfo.processInfo.hostName) (\(client))"
+        "\(cachedHost) (\(client))"
+    }
+
+    private static var cachedHost: String {
+        lock.lock()
+        defer { lock.unlock() }
+        if let host { return host }
+        let name = ProcessInfo.processInfo.hostName
+        host = name
+        return name
     }
 }
 

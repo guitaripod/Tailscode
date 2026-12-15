@@ -72,6 +72,7 @@ final class TerminalViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         applyTerminalSideBar()
+        terminal.requestFrame()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -110,6 +111,13 @@ final class TerminalViewController: UIViewController {
         let reading = session.reading
         caption.text = reading.caption
         navigationItem.title = reading.job ?? reading.shell ?? String(localized: "Terminal")
+    }
+
+    /// Draws the first frame while the reveal still has the screen, so the shell is already there
+    /// when the chat finishes dissolving.
+    func showFirstFrame() {
+        view.layoutIfNeeded()
+        terminal.requestFrame()
     }
 
     /// What the screen and the caption hold, for a check that has no eyes.

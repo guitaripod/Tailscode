@@ -1,4 +1,5 @@
 import CodingAgentKit
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -9,15 +10,26 @@ extension ChatViewController {
         viewModel.backend is any TerminalHostingBackend
     }
 
-    /// The shell on this chat's machine, in this chat's folder, pushed like any other screen.
-    func presentTerminal() {
-        guard SteerGate.steer(from: self, { [weak self] in self?.presentTerminal() }) else { return }
-        Theme.Haptics.tap()
+    func configureTerminalReveal() {
+        TerminalDesk.warm()
+        terminalReveal.install(in: view)
+    }
+
+    /// The shell on this chat's machine, in this chat's folder.
+    func terminalScreen() -> TerminalViewController {
         let session = TerminalDesk.session(
             profileID: viewModel.contextID,
             server: viewModel.serverName.isEmpty ? String(localized: "this server") : viewModel.serverName,
             backend: viewModel.backend, directory: viewModel.session.directory, sessionID: viewModel.session.id)
-        navigationController?.pushViewController(TerminalViewController(session: session), animated: true)
+        return TerminalViewController(session: session)
+    }
+
+    /// The shell on this chat's machine, in this chat's folder, revealed over this chat and pushed
+    /// like any other screen.
+    func presentTerminal() {
+        guard SteerGate.steer(from: self, { [weak self] in self?.presentTerminal() }) else { return }
+        Theme.Haptics.tap()
+        terminalReveal.open()
     }
 
     #if DEBUG
@@ -25,7 +37,9 @@ extension ChatViewController {
         /// `TAILSCODE_TERMINAL_TYPE` types into it a line at a time (`\n` between lines), and
         /// `TAILSCODE_TERMINAL_KEY_GAP=<ms>` types those lines a letter at a time, and
         /// `TAILSCODE_TERMINAL_KEYS=0` puts the keyboard away afterwards, so a picture can be
-        /// taken of a shell that has been used.
+        /// taken of a shell that has been used. `TAILSCODE_TERMINAL_REVEAL` drives the reveal
+        /// without a finger: `0.5` holds it paused at that share, and `open@0.5` / `cancel@0.5`
+        /// carries it to an end.
         func stageTerminalIfAsked() {
             let environment = ProcessInfo.processInfo.environment
             guard let wait = environment["TAILSCODE_OPEN_TERMINAL"] else { return }
@@ -33,7 +47,18 @@ extension ChatViewController {
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(Double(wait) ?? 3))
                 guard let self else { return }
-                self.presentTerminal()
+                if let spec = environment["TAILSCODE_TERMINAL_REVEAL"] {
+                    let pieces = spec.split(separator: "@", maxSplits: 1).map(String.init)
+                    let action = pieces.count == 2 ? pieces[0] : ""
+                    let share = CGFloat(Double(pieces.count == 2 ? pieces[1] : pieces[0]) ?? 0.5)
+                    self.terminalReveal.stageReveal(at: share, ending: action.isEmpty ? nil : action)
+                    MidgarLog.info(
+                        "terminal reveal staged at \(share) action=\(action.isEmpty ? "hold" : action)",
+                        category: .ui)
+                    guard action == "open" else { return }
+                } else {
+                    self.presentTerminal()
+                }
                 try? await Task.sleep(for: .seconds(2))
                 guard let screen = self.navigationController?.topViewController as? TerminalViewController else { return }
                 let gap = Int(environment["TAILSCODE_TERMINAL_KEY_GAP"] ?? "") ?? 0

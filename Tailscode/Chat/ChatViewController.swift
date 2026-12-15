@@ -17,6 +17,7 @@ final class ChatViewController: UIViewController {
         chatID: viewModel.session.id, profileID: viewModel.contextID, host: callHost)
     let dialPill = ChatSpares.takePill()
     let commandPalette = ChatSpares.takePalette()
+    lazy var terminalReveal = TerminalReveal(chat: self)
     /// Whether the list over the box is meant to be up, whatever its fade is doing.
     var paletteWanted = false
     /// What the conversation recedes behind while the box is lifted over it. A press on it lets
@@ -320,6 +321,7 @@ final class ChatViewController: UIViewController {
         navigationItem.backButtonDisplayMode = .minimal
         view.backgroundColor = Theme.Color.background
         configureLayout()
+        configureTerminalReveal()
         viewModel.onActivityLimitChange = { [weak self] in self?.updateNotices() }
         NotificationCenter.default.addObserver(
             self, selector: #selector(proAccessChanged), name: ProAccess.didChange, object: nil)

@@ -10,6 +10,15 @@ import UIKit
 @MainActor
 enum TerminalDesk {
     private static var sessions: [String: TerminalSession] = [:]
+    private static var warming = false
+
+    /// Reads what a fresh shell's name needs while nothing is waiting for it; the system's host
+    /// name can take a few hundred milliseconds, which a swipe must not.
+    static func warm() {
+        guard !warming else { return }
+        warming = true
+        Task.detached(priority: .utility) { TerminalDeskName.prepare() }
+    }
 
     static var name: String {
         TerminalDeskName.current(client: UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone")
