@@ -166,6 +166,14 @@ private let reply = """
         #expect(before.answer == "wait")
     }
 
+    @Test("a reply leaking the model's template tags asks nothing")
+    func leakedTemplateAsksNothing() {
+        let leaked = "<assistant>\n<tool call>\n</assistant>\n</reasoning_end>Why do I keep doing this? To break it, I should make a decisive change: output a shell command?"
+        let (decisions, rest) = CleanDecisions.read(CleanText.blocks(leaked))
+        #expect(decisions.isEmpty)
+        #expect(!rest.isEmpty)
+    }
+
     @Test func picksBecomeOneLinePerQuestion() {
         let (decisions, _) = CleanDecisions.read(CleanText.blocks(reply))
         let answer = CleanDecisions.answer([0: "three columns (seasons, episodes, side pane)", 2: "Yes"], to: decisions)

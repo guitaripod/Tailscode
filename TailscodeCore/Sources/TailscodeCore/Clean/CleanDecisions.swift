@@ -40,6 +40,7 @@ public enum CleanDecisions {
     /// the last stretch of the reply or under a heading that asks for something; one in a code
     /// block, a table or a quote is not the agent asking.
     public static func read(_ blocks: [CleanBlock]) -> (decisions: [CleanDecision], rest: [CleanBlock]) {
+        guard !blocks.contains(where: { Self.leaksTemplate($0.body) }) else { return ([], blocks) }
         var decisions: [CleanDecision] = []
         var rest: [CleanBlock] = []
         let tail = max(0, blocks.count - max(3, blocks.count * 2 / 5))
@@ -70,6 +71,16 @@ public enum CleanDecisions {
             }
         }
         return (decisions, Self.droppingEmptySections(rest))
+    }
+
+    /// A reply carrying the model's own chat-template tags (`</reasoning_end>`, `<tool call>`) is a
+    /// model talking to itself, so its questions are never the person's to answer.
+    static func leaksTemplate(_ body: String) -> Bool {
+        let lower = body.lowercased()
+        return ["</reasoning_end>", "<reasoning_end>", "<tool call>", "<tool_call>", "</tool_call>", "<assistant>",
+            "</assistant>", "<|im_start|>", "<|im_end|>", "<｜end▁of▁sentence｜>", "<｜assistant｜>"].contains {
+            lower.contains($0)
+        }
     }
 
     private static func asksFor(_ heading: String) -> Bool {
