@@ -57,7 +57,7 @@ extension SettingsViewController {
         case tailnetStatus, discovery
         case summary, permission, finished, needsYou, desk, muted, usageAlerts, liveActivities, push
         case testNotice
-        case composer, dictation, agentSteps, answers, resume
+        case composer, dictation, agentSteps, answers, resume, terminal
         case theme, density, chatList
         case keys
         case logs, report
@@ -74,6 +74,7 @@ extension SettingsViewController {
             case .answers: return String(localized: "Answers")
             case .usageAlerts: return String(localized: "Usage")
             case .chatList: return ChatListSettingsWords.groupTitle
+            case .terminal: return String(localized: "Terminal")
             case .results(let page): return page.title
             default: return nil
             }
@@ -90,6 +91,7 @@ extension SettingsViewController {
         case notifyApprovals, notifyUsage, notifyRunningLow, serverPush
         case liveActivities
         case quietAtDesk
+        case terminalReveal
 
         var title: String {
             switch self {
@@ -110,6 +112,7 @@ extension SettingsViewController {
             case .serverPush: return String(localized: "Push from servers")
             case .liveActivities: return String(localized: "Live Activities")
             case .quietAtDesk: return NoticeRulesWords.quietAtDeskTitle
+            case .terminalReveal: return TerminalRevealSetting.title
             }
         }
 
@@ -150,6 +153,8 @@ extension SettingsViewController {
             case .quietAtDesk:
                 return "\(NoticeRulesWords.quietAtDeskSubtitle) \(NoticeRulesWords.deskGroupDescription) "
                     + Localized.text("desk computer mac pc desktop away idle presence quiet phone")
+            case .terminalReveal:
+                return "\(BetaFeature.terminalReveal.card.lead) \(BetaFeature.terminalReveal.card.title)"
             }
         }
 
@@ -172,6 +177,7 @@ extension SettingsViewController {
             case .serverPush: return AppPreferences.pushAlertsEnabled
             case .liveActivities: return AppPreferences.liveActivitiesEnabled
             case .quietAtDesk: return AppPreferences.noticeRules.quietAtDesk
+            case .terminalReveal: return TerminalRevealSetting.isEnabled
             }
         }
 
@@ -206,6 +212,8 @@ extension SettingsViewController {
                 var rules = AppPreferences.noticeRules
                 rules.quietAtDesk = value
                 AppPreferences.noticeRules = rules
+            case .terminalReveal:
+                TerminalRevealSetting.setEnabled(value)
             }
         }
     }

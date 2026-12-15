@@ -57,6 +57,7 @@ extension SettingsViewController {
                 ),
                 (.answers, [.streamRenderer, .toggle(.responseStats), .currency, .toggle(.linkEmbeds)]),
                 (.resume, [.toggle(.autoResume)]),
+                (.terminal, [.toggle(.terminalReveal)]),
             ]
         case .appearance:
             return [

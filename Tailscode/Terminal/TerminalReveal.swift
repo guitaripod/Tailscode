@@ -12,9 +12,9 @@ import UIKit
 final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIViewControllerInteractiveTransitioning {
     private weak var chat: ChatViewController?
     private let pan = UIPanGestureRecognizer()
-    private var collectionWaits = false
     private var edgeStart: CGPoint?
     private var motion = TerminalRevealMotion(width: 390)
+    private var scrollWasEnabled: Bool?
 
     private(set) var pendingTerminal: TerminalViewController?
     private(set) var wantsInteractiveStart = false
@@ -27,7 +27,6 @@ final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIV
     private var animator: UIViewPropertyAnimator?
     private var picture: UIView?
     private var blurredView: UIImageView?
-    private var barMask: UIView?
     private var presetSnapshot: UIImage?
     private var didSetup = false
     private var isEnding = false
@@ -50,22 +49,18 @@ final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIV
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    /// Listens for the edge swipe on the host's view; the transcript's vertical scroll waits for it
-    /// to fail so a sideways pull from the edge is never eaten by the list.
     func install(in view: UIView) {
-        if pan.view === view { return }
+        guard pan.view !== view else { return }
         pan.view?.removeGestureRecognizer(pan)
         view.addGestureRecognizer(pan)
-        if !collectionWaits, let chat {
-            collectionWaits = true
-            chat.collectionView.panGestureRecognizer.require(toFail: pan)
-        }
     }
 
     func uninstall() {
         guard !isDragging, !isEnding, transitionContext == nil else { return }
         pan.view?.removeGestureRecognizer(pan)
     }
+
+    var isInstalled: Bool { pan.view != nil }
 
     /// Opens the terminal the way the menu asks: the same reveal, played by its animator alone.
     func open() {
@@ -79,7 +74,7 @@ final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIV
             return
         }
         if !UIAccessibility.isReduceMotionEnabled {
-            presetSnapshot = Self.photograph(navigation.view)
+            presetSnapshot = Self.photograph(chat.view)
         }
         pendingTerminal = terminal
         navigation.pushViewController(terminal, animated: true)
@@ -92,7 +87,8 @@ final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIV
 
     private func canStart(in navigation: UINavigationController) -> Bool {
         guard let chat else { return false }
-        return chat.offersTerminal && navigation.topViewController === chat
+        return TerminalRevealSetting.isEnabled && chat.offersTerminal
+            && navigation.topViewController === chat
             && navigation.delegate is WorkspaceSplitViewController
             && navigation.transitionCoordinator == nil
             && navigation.view.window != nil && chat.presentedViewController == nil
@@ -132,7 +128,7 @@ final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIV
         }
         let terminal = chat.terminalScreen()
         motion = TerminalRevealMotion(width: Double(chat.view.bounds.width))
-        presetSnapshot = Self.photograph(navigation.view)
+        presetSnapshot = Self.photograph(chat.view)
         wantsInteractiveStart = true
         pendingTerminal = terminal
         isDragging = true
@@ -141,6 +137,8 @@ final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIV
         pendingProgress = nil
         pendingRelease = nil
         crossedCommit = false
+        scrollWasEnabled = chat.collectionView.isScrollEnabled
+        chat.collectionView.isScrollEnabled = false
         Theme.Haptics.selection()
         navigation.pushViewController(terminal, animated: true)
         return true
@@ -272,8 +270,7 @@ final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIV
         else { return }
         let reduceMotion = UIAccessibility.isReduceMotionEnabled && !context.isInteractive
         let bounds = container.bounds
-        let host = fromVC.navigationController?.view ?? container
-        let screenshot = reduceMotion ? nil : (presetSnapshot ?? Self.photograph(host))
+        let screenshot = reduceMotion ? nil : (presetSnapshot ?? Self.photograph(fromView))
         presetSnapshot = nil
         let frame = context.finalFrame(for: toVC)
         toView.frame = frame.isEmpty ? bounds : frame
@@ -281,18 +278,7 @@ final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIV
         toView.layoutIfNeeded()
         toVC.showFirstFrame()
         guard let screenshot, !reduceMotion else { return }
-        if let navigation = fromVC.navigationController, !navigation.isNavigationBarHidden {
-            let bar = navigation.navigationBar
-            let rect = host.convert(bar.bounds, from: bar)
-            if rect.width > 0, rect.height > 0 {
-                let mask = UIView(frame: rect)
-                mask.backgroundColor = toVC.view.backgroundColor ?? Theme.Color.background
-                mask.isUserInteractionEnabled = false
-                host.addSubview(mask)
-                barMask = mask
-            }
-        }
-        let picture = UIView(frame: host.bounds)
+        let picture = UIView(frame: bounds)
         picture.isUserInteractionEnabled = false
         picture.clipsToBounds = false
         let sharp = UIImageView(image: screenshot)
@@ -312,7 +298,7 @@ final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIV
             picture.addSubview(view)
             blurred = view
         }
-        host.addSubview(picture)
+        container.addSubview(picture)
         self.picture = picture
         blurredView = blurred
     }
@@ -334,30 +320,13 @@ final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIV
     private func animationCompleted() {
         guard let context = transitionContext else { return }
         let opened = settledOpen ?? !context.transitionWasCancelled
-        let mask = barMask
         let reached = progress
         context.completeTransition(opened)
         MidgarLog.info(
             "terminal reveal \(opened ? "opened" : "cancelled") progress=\(String(format: "%.2f", reached))",
             category: .ui)
-        if !opened {
-            cleanup()
-            restoreChatBar()
-            return
-        }
-        cleanup(keepingBarMask: true)
-        guard let mask else { return }
-        if UIAccessibility.isReduceMotionEnabled {
-            mask.removeFromSuperview()
-            return
-        }
-        UIView.animate(
-            withDuration: 0.16, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]
-        ) {
-            mask.alpha = 0
-        } completion: { _ in
-            mask.removeFromSuperview()
-        }
+        cleanup()
+        if !opened { restoreChatBar() }
     }
 
     /// A cancelled interactive push can leave the navigation bar holding the terminal's item even
@@ -366,17 +335,17 @@ final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIV
         chat?.applyBarItems()
     }
 
-    private func cleanup(keepingBarMask: Bool = false) {
+    private func cleanup() {
         picture?.removeFromSuperview()
         picture = nil
         blurredView = nil
-        if !keepingBarMask {
-            barMask?.removeFromSuperview()
-        }
-        barMask = nil
         presetSnapshot = nil
         animator = nil
         transitionContext = nil
+        if let scrollWasEnabled {
+            chat?.collectionView.isScrollEnabled = scrollWasEnabled
+            self.scrollWasEnabled = nil
+        }
         pendingTerminal = nil
         pendingProgress = nil
         pendingRelease = nil
@@ -449,8 +418,14 @@ final class TerminalReveal: NSObject, UIViewControllerAnimatedTransitioning, UIV
 }
 
 extension TerminalReveal: UIGestureRecognizerDelegate {
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+    ) -> Bool {
+        gestureRecognizer === pan && other === chat?.collectionView.panGestureRecognizer
+    }
+
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        guard gestureRecognizer === pan, let host = pan.view else { return false }
+        guard gestureRecognizer === pan, let host = pan.view, TerminalRevealSetting.isEnabled else { return false }
         let point = touch.location(in: host)
         guard Self.isTrailingEdge(point, in: host) else { return false }
         edgeStart = point

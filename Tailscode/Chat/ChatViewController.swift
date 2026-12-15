@@ -362,6 +362,9 @@ final class ChatViewController: UIViewController {
         NotificationCenter.default.addObserver(
             self, selector: #selector(cleanDidChange(_:)), name: CleanSetting.didChange, object: nil)
         NotificationCenter.default.addObserver(
+            self, selector: #selector(terminalRevealSettingChanged),
+            name: TerminalRevealSetting.didChange, object: nil)
+        NotificationCenter.default.addObserver(
             self, selector: #selector(namedMediaMissed), name: MediaMisses.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(linkEmbedsDidChange),

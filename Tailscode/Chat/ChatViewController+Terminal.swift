@@ -12,7 +12,15 @@ extension ChatViewController {
 
     func configureTerminalReveal() {
         TerminalDesk.warm()
-        terminalReveal.install(in: navigationController?.view ?? view)
+        if TerminalRevealSetting.isEnabled {
+            terminalReveal.install(in: view)
+        } else {
+            terminalReveal.uninstall()
+        }
+    }
+
+    @objc func terminalRevealSettingChanged() {
+        configureTerminalReveal()
     }
 
     /// The shell on this chat's machine, in this chat's folder.
@@ -29,7 +37,11 @@ extension ChatViewController {
     func presentTerminal() {
         guard SteerGate.steer(from: self, { [weak self] in self?.presentTerminal() }) else { return }
         Theme.Haptics.tap()
-        terminalReveal.open()
+        if TerminalRevealSetting.isEnabled {
+            terminalReveal.open()
+        } else {
+            navigationController?.pushViewController(terminalScreen(), animated: true)
+        }
     }
 
     #if DEBUG

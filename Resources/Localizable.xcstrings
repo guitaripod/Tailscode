@@ -755470,6 +755470,1016 @@
           }
         }
       }
+    },
+    "Terminal swipe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal swipe"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal-Wischen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deslizar al terminal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glissement vers le terminal"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scorrimento al terminale"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナルスワイプ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "터미널 스와이프"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przesunięcie do terminala"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deslizar para o terminal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "终端滑动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終端機滑動"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svep till terminalen"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svej til terminal"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sveip til terminalen"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pyyhkäisy terminaaliin"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sveifla á flugstöð"
+          }
+        }
+      }
+    },
+    "Terminal swipe is in alpha": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal swipe is in alpha"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal-Wischen ist in Alpha"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El deslizar al terminal está en alfa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le glissement vers le terminal est en alpha"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo scorrimento al terminale è in alpha"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナルスワイプはアルファ版です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "터미널 스와이프는 알파입니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przesunięcie do terminala jest w fazie alfa"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O deslizar para o terminal está em alfa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "终端滑动处于 Alpha 阶段"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終端機滑動處於 Alpha 階段"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svepet till terminalen är i alfa"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svejet til terminal er i alfa"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sveipet til terminalen er i alfa"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pyyhkäisy terminaaliin on alfassa"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sveiflan á flugstöð er í alfa"
+          }
+        }
+      }
+    },
+    "Reveal a chat's terminal by swiping in from the right edge.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reveal a chat's terminal by swiping in from the right edge."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enthülle das Terminal eines Chats, indem du vom rechten Rand nach innen wischt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra el terminal de un chat deslizando desde el borde derecho."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Révélez le terminal d’un chat en glissant depuis le bord droit."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rivela il terminale di una chat scorrendo dal bordo destro."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャットの右端から内側へスワイプしてターミナルを表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "채팅의 오른쪽 가장자리에서 안으로 스와이프하여 터미널을 엽니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odsłoń terminal czatu, przesuwając palcem od prawej krawędzi."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revele o terminal de um chat deslizando a partir da borda direita."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从聊天右侧边缘向内滑动以显示终端。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從聊天右側邊緣向內滑動以顯示終端機。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa en chats terminal genom att svepa in från högerkanten."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vis en chats terminal ved at svejpe ind fra højre kant."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vis terminalen til en chat ved å sveipe inn fra høyre kant."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paljasta chatin terminaali pyyhkäisemällä sisään oikealta reunalta."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sýndu flugstöð spjalls með því að sveifla inn frá hægri brún."
+          }
+        }
+      }
+    },
+    "With this on, a swipe in from the trailing edge of a chat pulls its terminal over the conversation with a blurring dissolve, like an iPhone Duo unfolding. The drag follows your finger and can be reversed before it lands; turn it off in Settings anytime.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With this on, a swipe in from the trailing edge of a chat pulls its terminal over the conversation with a blurring dissolve, like an iPhone Duo unfolding. The drag follows your finger and can be reversed before it lands; turn it off in Settings anytime."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn dies aktiviert ist, zieht ein Wischen vom rechten Rand eines Chats dessen Terminal mit einer verschwimmenden Überblendung über die Unterhaltung – wie beim Aufklappen eines iPhone Duo. Die Bewegung folgt deinem Finger und lässt sich vor dem Loslassen umkehren; du kannst sie jederzeit in den Einstellungen ausschalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con esto activado, un deslizamiento desde el borde final de un chat trae su terminal sobre la conversación con una disolución borrosa, como al desplegar un iPhone Duo. El arrastre sigue el dedo y puede revertirse antes de soltarlo; desactívalo en Ajustes cuando quieras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lorsque cette option est activée, un glissement depuis le bord droit d’un chat fait apparaître son terminal par-dessus la conversation avec une dissolution floue, comme lorsqu’on déplie un iPhone Duo. Le geste suit votre doigt et peut être annulé avant de relâcher ; désactivez-le dans Réglages à tout moment."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con questa opzione attiva, uno scorrimento dal bordo finale di una chat porta il suo terminale sopra la conversazione con una dissolvenza sfocata, come quando si apre un iPhone Duo. Il trascinamento segue il dito e può essere annullato prima di rilasciare; disattivalo in Impostazioni quando vuoi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これをオンにすると、チャットの右端からスワイプすると、iPhone Duo を開くときのようにぼかしながら溶け込むように、会話の上にターミナルが引き出されます。ドラッグは指に追従し、離す前に戻せます。設定でいつでもオフにできます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기능을 켜면 채팅의 뒤쪽 가장자리에서 스와이프할 때 iPhone Duo를 펼칠 때처럼 흐려지며 사라지는 효과와 함께 대화 위로 터미널이 드러납니다. 드래그는 손가락을 따라가며 놓기 전에 되돌릴 수 있습니다. 설정에서 언제든 끌 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gdy ta opcja jest włączona, przesunięcie od prawej krawędzi czatu wysuwa jego terminal nad rozmowę z rozmywanym przenikaniem, jak przy rozkładaniu iPhone’a Duo. Przeciągnięcie podąża za palcem i można je cofnąć przed puszczeniem; wyłączysz je w każdej chwili w Ustawieniach."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Com isso ativado, um deslizar a partir da borda direita de um chat traz o terminal sobre a conversa com uma dissolução desfocada, como ao desdobrar um iPhone Duo. O arrasto acompanha o dedo e pode ser revertido antes de soltar; desative em Ajustes quando quiser."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启后，从聊天右侧边缘向内滑动会像展开 iPhone Duo 一样，以模糊溶解的方式把终端拉到对话上方。拖动会跟随手指，并可在松手前撤回；随时可在设置中关闭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟後，從聊天右側邊緣向內滑動會像展開 iPhone Duo 一樣，以模糊溶解的方式把終端機拉到對話上方。拖曳會跟隨手指，並可在放開前復原；隨時可在設定中關閉。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När detta är på drar ett svep in från en chats högerkant fram dess terminal över konversationen med en suddig upplösning, som när en iPhone Duo vecklas ut. Draget följer fingret och kan ångras innan du släpper; stäng av det i Inställningar när du vill."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Når dette er slået til, trækker et svej fra en chats højre kant dens terminal ind over samtalen med en sløret opløsning, som når en iPhone Duo foldes ud. Trækket følger fingeren og kan fortrydes, før du slipper; slå det fra i Indstillinger når som helst."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Når dette er på, trekker et sveip fra høyre kant av en chat terminalen inn over samtalen med en uskarp oppløsning, slik som når en iPhone Duo brettes ut. Draget følger fingeren og kan angres før du slipper; slå det av i Innstillinger når som helst."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun tämä on päällä, pyyhkäisy chatin oikealta reunalta vetää terminaalin keskustelun päälle sumeana sulautumisena, kuten iPhone Duo avatessa. Vetäminen seuraa sormea ja voidaan perua ennen irrottamista; voit kytkeä sen pois Asetuksissa milloin tahansa."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þegar þetta er kveikt dregur sveifla inn frá hægri brún spjalls flugstöð þess yfir samtalið með þokukenndri upplausn, eins og þegar iPhone Duo er brotið út. Drátturinn fylgir fingrinum og hægt er að afturkalla hann áður en sleppt er; slökktu á því í Stillingum hvenær sem er."
+          }
+        }
+      }
+    },
+    "It is alpha because it takes over a screen edge, where iOS keeps its own back swipe. It is off until you turn it on, and the terminal's menu item keeps working without it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is alpha because it takes over a screen edge, where iOS keeps its own back swipe. It is off until you turn it on, and the terminal's menu item keeps working without it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist Alpha, weil es einen Bildschirmrand übernimmt, an dem iOS das eigene Zurück-Wischen behält. Es ist aus, bis du es einschaltest, und der Terminal-Menüpunkt funktioniert auch ohne."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está en alfa porque ocupa un borde de la pantalla, donde iOS reserva su propio gesto de volver. Está desactivado hasta que lo actives, y la opción Terminal del menú sigue funcionando sin él."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il est en alpha car il occupe un bord de l’écran, là où iOS conserve son propre geste de retour. Il est désactivé tant que vous ne l’activez pas, et l’élément Terminal du menu fonctionne sans lui."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "È in alpha perché occupa un bordo dello schermo, dove iOS tiene il proprio gesto indietro. È disattivato finché non lo attivi e la voce Terminale del menu continua a funzionare senza."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面の端を使うためアルファ版です。そこは iOS が独自の「戻る」スワイプを担当しています。オンにするまで無効で、メニューのターミナル項目はオフでもそのまま使えます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 가장자리를 사용하기 때문에 알파입니다. 그곳은 iOS가 자체 뒤로 가기 스와이프를 쓰는 곳입니다. 켜기 전까지는 꺼져 있으며, 메뉴의 터미널 항목은 꺼져 있어도 그대로 작동합니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jest w fazie alfa, bo zajmuje krawędź ekranu, gdzie iOS ma własne przesunięcie wstecz. Jest wyłączone, dopóki go nie włączysz, a pozycja Terminal w menu działa bez niego."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está em alfa porque usa uma borda da tela, onde o iOS mantém o próprio gesto de voltar. Fica desativado até você ativá-lo, e o item Terminal do menu continua funcionando sem ele."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它处于 Alpha 阶段，因为它占用了屏幕边缘，而 iOS 在该处保留了自己的返回滑动手势。它默认关闭，直到你开启；菜单中的“终端”项在关闭时仍可正常使用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它處於 Alpha 階段，因為它佔用了螢幕邊緣，而 iOS 在該處保留了自己的返回滑動手勢。它預設關閉，直到你開啟；選單中的「終端機」項目在關閉時仍可正常使用。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det är i alfa eftersom det tar över en skärmkant, där iOS har sitt eget bakåtsvep. Det är av tills du slår på det, och Terminal-posten i menyn fungerar ändå."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det er i alfa, fordi det bruger en skærmkant, hvor iOS har sit eget tilbagesvej. Det er slået fra, indtil du slår det til, og menupunktet Terminal virker uden det."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det er i alfa fordi det bruker en skjermkant, der iOS har sitt eget tilbakesveip. Det er av til du slår det på, og Terminal-valget i menyen virker uten."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se on alfassa, koska se käyttää näytön reunaa, jossa iOS:llä on oma takaisinpyyhkäisynsä. Se on pois päältä kunnes kytket sen, ja valikon Terminaali toimii ilman sitä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Það er í alfa vegna þess að það notar skjábrún, þar sem iOS heldur eigin bakka-sveiflu. Það er slökkt þangað til þú kveikir á því, og Flugstöð-valmyndin virkar án þess."
+          }
+        }
+      }
+    },
+    "Swipe in from the right edge of a chat to uncover its terminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe in from the right edge of a chat to uncover its terminal"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vom rechten Rand eines Chats nach innen wischen, um sein Terminal zu enthüllen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desliza desde el borde derecho de un chat para descubrir su terminal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glissez depuis le bord droit d’un chat pour révéler son terminal"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scorri dal bordo destro di una chat per scoprire il suo terminale"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャットの右端から内側へスワイプしてターミナルを表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "채팅의 오른쪽 가장자리에서 스와이프하여 터미널 열기"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przesuń od prawej krawędzi czatu, aby odsłonić jego terminal"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deslize a partir da borda direita de um chat para revelar seu terminal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从聊天右侧边缘向内滑动以显示终端"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從聊天右側邊緣向內滑動以顯示終端機"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svep in från högerkanten av en chat för att visa dess terminal"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svejpe ind fra højre kant af en chat for at vise dens terminal"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sveip inn fra høyre kant av en chat for å vise terminalen"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pyyhkäise sisään chatin oikealta reunalta paljastaaksesi sen terminaalin"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sveifla inn frá hægri brún spjalls til að sýna flugstöð þess"
+          }
+        }
+      }
+    },
+    "The Terminal menu item uses the same reveal while it is on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Terminal menu item uses the same reveal while it is on"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Menüpunkt Terminal nutzt dieselbe Enthüllung, solange es an ist"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La opción Terminal del menú usa la misma revelación mientras está activado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’élément Terminal du menu utilise la même révélation lorsqu’elle est activée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La voce Terminale del menu usa la stessa rivelazione mentre è attiva"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンの間、メニューのターミナル項目も同じ表示効果を使います"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "켜져 있는 동안 메뉴의 터미널 항목도 같은 방식으로 엽니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozycja Terminal w menu używa tego samego odsłonięcia, gdy opcja jest włączona"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O item Terminal do menu usa a mesma revelação enquanto estiver ativado"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启时，菜单中的“终端”项使用相同的显示效果"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟時，選單中的「終端機」項目使用相同的顯示效果"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal-posten i menyn använder samma visning när det är på"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menupunktet Terminal bruger samme visning, mens det er slået til"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal-valget i menyen bruker samme visning mens det er på"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valikon Terminaali käyttää samaa paljastusta, kun se on päällä"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flugstöð-valmyndin notar sömu sýn á meðan það er kveikt"
+          }
+        }
+      }
+    },
+    "Alpha: edge gestures are still being tuned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alpha: edge gestures are still being tuned"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alpha: Randgesten werden noch abgestimmt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alfa: los gestos de borde aún se están afinando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alpha : les gestes de bord sont encore en cours de réglage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alpha: i gesti sui bordi sono ancora in messa a punto"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アルファ版：端からのジェスチャーは調整中です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알파: 가장자리 제스처는 아직 조정 중입니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alfa: gesty na krawędziach są jeszcze dostrajane"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alfa: os gestos de borda ainda estão sendo ajustados"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alpha：边缘手势仍在调整中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alpha：邊緣手勢仍在調整中"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alfa: kantgester finjusteras fortfarande"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alfa: kantbevægelser finjusteres stadig"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alfa: kantbevegelser finjusteres fortsatt"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alfa: reunaeleitä vielä hienosäädetään"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alfa: brúnarhreyfingar eru enn að stillast"
+          }
+        }
+      }
+    },
+    "Off by default; turn it on in Settings ▸ Chat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off by default; turn it on in Settings ▸ Chat"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standardmäßig aus; schalte es in Einstellungen ▸ Chat ein"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado de forma predeterminada; actívalo en Ajustes ▸ Chat"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé par défaut ; activez-le dans Réglages ▸ Chat"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disattivato per impostazione predefinita; attivalo in Impostazioni ▸ Chat"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "既定ではオフ。設定 ▸ チャットでオンにします"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본적으로 꺼져 있음. 설정 ▸ 채팅에서 켜세요"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Domyślnie wyłączone; włącz w Ustawienia ▸ Czat"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativado por padrão; ative em Ajustes ▸ Chat"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认关闭；请在 设置 ▸ 聊天 中开启"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預設關閉；請在 設定 ▸ 聊天 中開啟"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Av som standard; slå på det i Inställningar ▸ Chat"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slået fra som standard; slå det til i Indstillinger ▸ Chat"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Av som standard; slå det på i Innstillinger ▸ Chat"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oletuksena pois; kytke se Asetukset ▸ Chat-kohdasta"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slökkt að sjálfgefnu; kveiktu á í Stillingum ▸ Spjall"
+          }
+        }
+      }
+    },
+    "Tailscode's log on this phone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscode's log on this phone"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscodes Protokoll auf diesem Telefon"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El registro de Tailscode en este teléfono"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le journal de Tailscode sur ce téléphone"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il registro di Tailscode su questo telefono"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この電話の Tailscode のログ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 휴대폰의 Tailscode 로그"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dziennik Tailscode na tym telefonie"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O log do Tailscode neste telefone"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此电话上的 Tailscode 日志"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此電話上的 Tailscode 日誌"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscodes logg på den här telefonen"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscodes log på denne telefon"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscode-loggen på denne telefonen"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscoden loki tässä puhelimessa"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscode-logg þessa síma"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

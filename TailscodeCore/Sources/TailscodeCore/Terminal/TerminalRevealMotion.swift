@@ -5,6 +5,24 @@ import Foundation
 /// The finger pulls a share of the window's width; a release past the commit share, or thrown
 /// faster than `flick`, opens the terminal, and a flick the other way takes it back. The numbers
 /// live here so every client can agree on what a drag means without a view to measure.
+public enum TerminalRevealSetting {
+    public static let defaultsKey = "tailscode.terminalRevealAlpha"
+    public static let didChange = Notification.Name("tailscode.terminalRevealAlpha.didChange")
+
+    public static var isEnabled: Bool {
+        UserDefaults.standard.bool(forKey: defaultsKey)
+    }
+
+    public static func setEnabled(_ value: Bool) {
+        UserDefaults.standard.set(value, forKey: defaultsKey)
+        StoreNotice.post(didChange)
+    }
+
+    public static var title: String { BetaFeature.terminalReveal.card.name }
+
+    public static var explanation: String { BetaFeature.terminalReveal.card.lead }
+}
+
 public struct TerminalRevealMotion: Sendable, Equatable {
     public let travel: Double
 
