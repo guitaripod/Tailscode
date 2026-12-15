@@ -135,14 +135,14 @@ struct QuotaKeepingTests {
         #expect(RangeWords.resets(over, now: now) == "")
     }
 
-    @Test("A window with a stated start is drawn flat wherever it is drawn")
-    func statedWindowIsFlat() {
+    @Test("A window with a stated start carries its exact pace wherever it is drawn")
+    func statedWindowPaces() {
         let stated = gauge("5-hour", 0.5, resetsIn: 3 * hour, startsIn: -2 * hour)
         let inferred = gauge("5-hour", 0.5, resetsIn: 3 * hour)
-        let flat = PaceRow.window(provider: "opencode go", slug: "opencode", gauge: stated, now: now)
+        let exact = PaceRow.window(provider: "opencode go", slug: "opencode", gauge: stated, now: now)
         let drawn = PaceRow.window(provider: "opencode go", slug: "opencode", gauge: inferred, now: now)
-        #expect(flat.tick == nil)
-        #expect(flat.tailEnd == nil)
+        #expect(abs((exact.tick ?? 0) - 0.4) < 0.001)
+        #expect(exact.detail.contains("→"))
         #expect(drawn.tick != nil)
     }
 

@@ -3,12 +3,13 @@ import Foundation
 
 /// How long a provider's quota window is, which is what turns "62%" into a pace.
 ///
-/// A gauge carries how much is used and when the window opens again, but not how long the window
-/// is — that lives in its key and its label (`five_hour`, "5-hour session", "Weekly · Opus",
-/// opencode's `monthly`). Reading it from them is a parse rather than a table for the reason
-/// `QuotaBinding` is one: the window that ships tomorrow is named by the same words. A window the
-/// words do not name, or one that is *rolling* — where the reset is when the oldest spend expires
-/// and not a moment the window ends — has no span, and a window with no span has no pace.
+/// A gauge may state both ends of its window, or carry only how much is used and when the window
+/// opens again. Where it leaves the length out, that lives in its key and its label (`five_hour`,
+/// "5-hour session", "Weekly · Opus", opencode's `monthly`). Reading it from them is a parse
+/// rather than a table for the reason `QuotaBinding` is one: the window that ships tomorrow is
+/// named by the same words. A window the words do not name, or one that is *rolling* — where the
+/// reset is when the oldest spend expires and not a moment the window ends — has no span, and a
+/// window with no span has no pace.
 public enum QuotaWindowSpan {
     private static let hour: TimeInterval = 3600
 
@@ -150,19 +151,34 @@ public struct QuotaPace: Sendable, Equatable {
     }
 
     /// The pace of one window, or nil when it has none: no reset, a reset already behind us (a
-    /// photograph of a moment that ended), a window whose length cannot be told, or a reset further
-    /// away than the window is long, which means the length was guessed wrong.
+    /// photograph of a moment that ended), a window whose length cannot be told, or an inferred
+    /// reset further away than the window is long, which means the length was guessed wrong.
+    ///
+    /// A window that states both ends is paced from those exact ends alone: its elapsed share is
+    /// the clock's movement from start to reset, and its landing is the average since the start, so
+    /// the same reading gives every device the same tick and tail with no dependence on its trail.
+    /// Only an inferred window reads its span from the words and its recent rate from the trail.
     public static func read(
         _ gauge: UsageQuota.Gauge, provider: String = "", now: Date = Date(),
         trail: QuotaTrail? = nil, calendar: Calendar = .current
     ) -> QuotaPace? {
         guard gauge.usedUSD == nil || gauge.limitUSD != nil else { return nil }
         guard let resetsAt = gauge.resetsAt, resetsAt > now else { return nil }
-        guard let span = QuotaWindowSpan.read(gauge, calendar: calendar), span > 0 else { return nil }
+        let span: TimeInterval
+        let elapsedSeconds: TimeInterval
+        if let startsAt = gauge.startsAt {
+            guard startsAt < resetsAt else { return nil }
+            span = resetsAt.timeIntervalSince(startsAt)
+            elapsedSeconds = min(span, max(0, now.timeIntervalSince(startsAt)))
+        } else {
+            guard let inferred = QuotaWindowSpan.read(gauge, calendar: calendar), inferred > 0
+            else { return nil }
+            let remaining = resetsAt.timeIntervalSince(now)
+            guard remaining <= inferred * 1.1 else { return nil }
+            span = inferred
+            elapsedSeconds = max(0, inferred - remaining)
+        }
         let remaining = resetsAt.timeIntervalSince(now)
-        guard remaining <= span * 1.1 else { return nil }
-
-        let elapsedSeconds = max(0, span - remaining)
         let elapsed = min(1, elapsedSeconds / span)
         let used = min(1, max(0, gauge.fraction))
         let approximate = !gauge.trustedReset
@@ -182,7 +198,7 @@ public struct QuotaPace: Sendable, Equatable {
 
         var rate = used / elapsedSeconds
         var basis = Basis.sinceStart
-        if let trail,
+        if gauge.startsAt == nil, let trail,
             let recent = trail.recentRate(
                 id: QuotaTrail.identity(provider: provider, gauge: gauge), now: now,
                 current: used, within: recentWindow(span: span))

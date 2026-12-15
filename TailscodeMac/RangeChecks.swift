@@ -94,8 +94,8 @@ enum RangeChecks {
         return checks
     }
 
-    /// A full spend window reads "Used up" beside its bar, and a window that states its start is
-    /// drawn flat, whichever surface asks.
+    /// A full spend window reads "Used up" beside its bar, and a window that states its start
+    /// paces from its exact ends, whichever surface asks.
     private static func checkWindowReadings(_ expect: (Bool, String) throws -> Void) throws {
         let full = UsageQuota.Gauge(
             key: "monthly", label: "Monthly", fraction: 1, resetsAt: now.addingTimeInterval(hour),
@@ -111,6 +111,9 @@ enum RangeChecks {
             resetsAt: now.addingTimeInterval(3 * hour), trustedReset: true,
             startsAt: now.addingTimeInterval(-2 * hour))
         let row = PaceRow.window(provider: "opencode go", slug: "opencode", gauge: stated, now: now)
-        try expect(row.tick == nil && row.tailEnd == nil, "a stated window is drawn flat")
+        try expect(
+            abs((row.tick ?? 0) - 0.4) < 0.001,
+            "a stated window ticks at its exact elapsed share")
+        try expect(row.detail.contains("→"), "a stated window still shows its stated range")
     }
 }

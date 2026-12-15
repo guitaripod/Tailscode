@@ -41,19 +41,30 @@ struct QuotaWindowSpanTests {
 
 @Suite("Where a quota window is heading")
 struct QuotaPaceTests {
-    @Test("A window that states both ends is drawn flat, with no projected tail or ETA")
-    func statedWindowHasNoProjection() {
+    @Test("A window that states both ends paces from those exact ends, not the words or the trail")
+    func statedWindowHasDeterministicPace() throws {
         let gauge = UsageQuota.Gauge(
-            key: "five_hour", label: "5-hour session", fraction: 0.4,
-            resetsAt: now.addingTimeInterval(3 * hour), trustedReset: true,
-            startsAt: now.addingTimeInterval(-2 * hour))
-        let row = PaceRow.window(
-            provider: "opencode go", slug: "opencode", gauge: gauge, now: now)
+            key: "monthly", label: "Monthly", fraction: 0.4,
+            resetsAt: now.addingTimeInterval(20 * 24 * hour), trustedReset: true,
+            startsAt: now.addingTimeInterval(-10 * 24 * hour))
+        let id = QuotaTrail.identity(provider: "opencode go", gauge: gauge)
+        var trail = QuotaTrail()
+        trail.note(0.10, id: id, at: now.addingTimeInterval(-2 * hour))
+        trail.note(0.40, id: id, at: now)
+        let clean = try #require(QuotaPace.read(gauge, provider: "opencode go", now: now))
+        let trailed = try #require(
+            QuotaPace.read(gauge, provider: "opencode go", now: now, trail: trail))
 
-        #expect(row.tick == nil)
-        #expect(row.tailEnd == nil)
-        #expect(row.news == nil)
-        #expect(row.detail.contains("→"))
+        #expect(abs(clean.span - 30 * 24 * hour) < 1)
+        #expect(abs(clean.elapsed - (10.0 / 30.0)) < 0.001)
+        #expect(clean.basis == .sinceStart)
+        #expect(trailed == clean)
+        guard case .willRunOut(let at) = clean.verdict else {
+            Issue.record("expected a deterministic wall, got \(clean.verdict)")
+            return
+        }
+        #expect(abs(at.timeIntervalSince(now) - 15 * 24 * hour) < 1)
+        #expect(abs((clean.tailEnd ?? 0) - 1) < 0.001)
     }
 
     @Test("Sixty-two percent of a five-hour window with 2h 47m left runs out in about 81 minutes")

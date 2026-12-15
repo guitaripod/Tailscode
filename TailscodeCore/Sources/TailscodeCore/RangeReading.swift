@@ -183,16 +183,14 @@ public struct PaceRow: Sendable, Equatable, Identifiable {
 
     /// A quota window. With a pace the tone follows where the fill lands; without one it follows
     /// the level, by the same ramp the bars have always worn. A window whose provider states its
-    /// start is drawn flat on every surface, so the pace is inferred only for one that does not.
+    /// start takes its elapsed share from those exact ends, so the pace never guesses the span or
+    /// leans on this device's trail.
     public static func window(
         provider: String, slug: String?, gauge: UsageQuota.Gauge, now: Date = Date(),
         trail: QuotaTrail? = nil, dimmed: Bool = false, clock: RangeClock = .current
     ) -> PaceRow {
-        let pace =
-            gauge.startsAt == nil
-            ? QuotaPace.read(
-                gauge, provider: provider, now: now, trail: trail, calendar: clock.calendar)
-            : nil
+        let pace = QuotaPace.read(
+            gauge, provider: provider, now: now, trail: trail, calendar: clock.calendar)
         let fill = min(1, max(0, gauge.fraction))
         let percent = "\(Int((fill * 100).rounded()))%"
         let level = levelTone(gauge.fraction)
