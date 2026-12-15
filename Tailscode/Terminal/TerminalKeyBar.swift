@@ -2,12 +2,14 @@ import TailscodeCore
 import UIKit
 
 /// The keys a shell needs that a phone's keyboard does not have, in a row above it: Escape, Tab,
-/// Control held for the next key, the arrows, the punctuation a path and a pipe are made of, and
-/// paste.
-final class TerminalKeyBar: UIInputView {
+/// Control held for the next key, Control-C in one press, the arrows (which repeat while held),
+/// the punctuation a path and a pipe are made of, and paste. Each press clicks like a key of the
+/// keyboard under it.
+final class TerminalKeyBar: UIInputView, UIInputViewAudioFeedback {
     enum Key: Equatable {
         case press(TerminalKey)
         case text(String)
+        case interrupt
         case control
         case paste
         case dismiss
@@ -16,6 +18,9 @@ final class TerminalKeyBar: UIInputView {
     var onKey: ((Key) -> Void)?
 
     private let controlButton = UIButton(configuration: .gray())
+    private var repeating: Timer?
+
+    var enableInputClicksWhenVisible: Bool { true }
 
     /// Whether Control is held for the next key typed.
     var controlHeld = false {
@@ -40,6 +45,7 @@ final class TerminalKeyBar: UIInputView {
             ("esc", nil, .press(.escape), String(localized: "Escape")),
             ("tab", nil, .press(.tab), String(localized: "Tab")),
             ("ctrl", nil, .control, String(localized: "Control")),
+            ("^C", nil, .interrupt, String(localized: "Control-C")),
             (nil, "arrow.left", .press(.arrowLeft), String(localized: "Left")),
             (nil, "arrow.down", .press(.arrowDown), String(localized: "Down")),
             (nil, "arrow.up", .press(.arrowUp), String(localized: "Up")),
@@ -63,7 +69,14 @@ final class TerminalKeyBar: UIInputView {
             }
             button.configuration = configuration
             button.accessibilityLabel = spoken
-            button.addAction(UIAction { [weak self] _ in self?.onKey?(key) }, for: .touchUpInside)
+            if case .press(let pressed) = key, Self.repeats.contains(pressed) {
+                button.addAction(UIAction { [weak self] _ in self?.startRepeating(key) }, for: .touchDown)
+                for ending in [UIControl.Event.touchUpInside, .touchUpOutside, .touchCancel, .touchDragExit] {
+                    button.addAction(UIAction { [weak self] _ in self?.stopRepeating() }, for: ending)
+                }
+            } else {
+                button.addAction(UIAction { [weak self] _ in self?.send(key) }, for: .touchUpInside)
+            }
             row.addArrangedSubview(button)
         }
         scroll.addSubview(row)
@@ -83,4 +96,39 @@ final class TerminalKeyBar: UIInputView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    private static let repeats: [TerminalKey] = [.arrowLeft, .arrowRight, .arrowUp, .arrowDown]
+
+    private func send(_ key: Key) {
+        UIDevice.current.playInputClick()
+        onKey?(key)
+    }
+
+    /// An arrow held is an arrow pressed again and again, after the pause a keyboard leaves.
+    private func startRepeating(_ key: Key) {
+        stopRepeating()
+        send(key)
+        let delay = Timer(timeInterval: 0.42, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let repeatTimer = Timer(timeInterval: 0.07, repeats: true) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.onKey?(key) }
+                }
+                RunLoop.main.add(repeatTimer, forMode: .common)
+                self.repeating = repeatTimer
+            }
+        }
+        RunLoop.main.add(delay, forMode: .common)
+        repeating = delay
+    }
+
+    private func stopRepeating() {
+        repeating?.invalidate()
+        repeating = nil
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil { stopRepeating() }
+    }
 }

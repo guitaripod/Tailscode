@@ -15,7 +15,12 @@ final class TerminalViewController: UIViewController {
     /// The reveal that brought this screen over its chat, which plays itself backwards to leave.
     weak var reveal: TerminalReveal?
     private let caption = UILabel()
+    private let spinner = UIActivityIndicatorView(style: .medium)
+    private let status = UIStackView()
     private let terminal = PhoneTerminalView(frame: .zero)
+    private var underStatus: NSLayoutConstraint?
+    private var underBar: NSLayoutConstraint?
+    private var statusShown: Bool?
     lazy var sideBar = TerminalSideBar(
         actions: .init(
             paste: { [weak self] in self?.terminal.paste(nil) },
@@ -38,20 +43,28 @@ final class TerminalViewController: UIViewController {
         caption.adjustsFontForContentSizeCategory = true
         caption.textColor = Theme.Color.secondaryLabel
         caption.lineBreakMode = .byTruncatingMiddle
-        caption.translatesAutoresizingMaskIntoConstraints = false
+        caption.numberOfLines = 2
+        spinner.hidesWhenStopped = true
+        status.axis = .horizontal
+        status.alignment = .center
+        status.spacing = Theme.Spacing.s
+        status.addArrangedSubview(spinner)
+        status.addArrangedSubview(caption)
+        status.translatesAutoresizingMaskIntoConstraints = false
         terminal.translatesAutoresizingMaskIntoConstraints = false
         terminal.inset = Theme.Spacing.m
-        terminal.setFontSize(
-            UIFontMetrics(forTextStyle: .body).scaledValue(for: traitCollection.horizontalSizeClass == .compact ? 12 : 13))
-        view.addSubview(caption)
+        terminal.setTextSize(TerminalTextSize.points(compact: traitCollection.horizontalSizeClass == .compact))
+        terminal.onPointsChanged = { points in TerminalTextSize.store(points) }
+        view.addSubview(status)
         view.addSubview(terminal)
+        underStatus = terminal.topAnchor.constraint(equalTo: status.bottomAnchor, constant: Theme.Spacing.xs)
+        underBar = terminal.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor)
         NSLayoutConstraint.activate([
-            caption.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: Theme.Spacing.s),
-            caption.leadingAnchor.constraint(
+            status.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: Theme.Spacing.s),
+            status.leadingAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: Theme.Spacing.m),
-            caption.trailingAnchor.constraint(
-                equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -Theme.Spacing.m),
-            terminal.topAnchor.constraint(equalTo: caption.bottomAnchor, constant: Theme.Spacing.xs),
+            status.trailingAnchor.constraint(
+                lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -Theme.Spacing.m),
             terminal.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             terminal.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             terminal.bottomAnchor.constraint(equalTo: view.keyboardTopAnchor),
@@ -111,10 +124,37 @@ final class TerminalViewController: UIViewController {
         terminal.canvas = colors.background
     }
 
+    /// The program in front names the screen and where it stands goes under it, in the bar; the
+    /// line over the shell is only for what keeps it from being a live shell, with a spinner
+    /// while that is being waited out.
     private func restate() {
         let reading = session.reading
-        caption.text = reading.caption
         navigationItem.title = reading.job ?? reading.shell ?? String(localized: "Terminal")
+        let live = reading.phase == .live
+        let waiting = reading.phase == .opening || reading.phase == .reconnecting
+        if waiting { spinner.startAnimating() } else { spinner.stopAnimating() }
+        caption.text = reading.caption
+        caption.textColor = reading.phase == .reconnecting ? Theme.Color.warning : Theme.Color.secondaryLabel
+        let showsStatus: Bool
+        if #available(iOS 26.0, *) {
+            navigationItem.subtitle = live ? Self.whereabouts(reading) : nil
+            showsStatus = !live
+        } else {
+            showsStatus = true
+        }
+        guard statusShown != showsStatus else { return }
+        statusShown = showsStatus
+        status.isHidden = !showsStatus
+        (showsStatus ? underBar : underStatus)?.isActive = false
+        (showsStatus ? underStatus : underBar)?.isActive = true
+        if view.window != nil {
+            UIView.animate(withDuration: 0.25) { self.view.layoutIfNeeded() }
+        }
+    }
+
+    private static func whereabouts(_ reading: TerminalReading) -> String {
+        guard let directory = reading.directory else { return reading.server }
+        return String(localized: "\(TerminalFollow.shortened(directory)) on \(reading.server)")
     }
 
     /// Draws the first frame while the reveal still has the screen, so the shell is already there
@@ -144,6 +184,14 @@ final class PhoneTerminalView: TerminalMetalView, UIKeyInput, UITextInputTraits,
     private var scrolled: CGFloat = 0
     private let scroll = UIPanGestureRecognizer()
     private var yielded: [ObjectIdentifier] = []
+    private var travelled: CGFloat = 0
+    private var glide: CADisplayLink?
+    private var glideSpeed: CGFloat = 0
+    private var glidePoint: CGPoint = .zero
+    private var pinchStart: CGFloat = 0
+    private(set) var textPoints: CGFloat = 12
+    /// Told the size the text settles on once a pinch lets go.
+    var onPointsChanged: ((CGFloat) -> Void)?
     private lazy var editMenu = UIEditMenuInteraction(delegate: self)
 
     var autocorrectionType: UITextAutocorrectionType = .no
@@ -181,6 +229,22 @@ final class PhoneTerminalView: TerminalMetalView, UIKeyInput, UITextInputTraits,
         let hold = UILongPressGestureRecognizer(target: self, action: #selector(held(_:)))
         hold.minimumPressDuration = 0.35
         addGestureRecognizer(hold)
+        addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinched(_:))))
+    }
+
+    func setTextSize(_ points: CGFloat) {
+        textPoints = points
+        setFontSize(points)
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        stopGlide()
+        super.touchesBegan(touches, with: event)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil { stopGlide() }
     }
 
     override var accessibilityValue: String? {
@@ -229,6 +293,9 @@ final class PhoneTerminalView: TerminalMetalView, UIKeyInput, UITextInputTraits,
             bar.controlHeld = false
         case .text(let text):
             insertText(text)
+        case .interrupt:
+            bar.controlHeld = false
+            session?.press(TerminalKeyPress(key: .typing("c"), modifiers: .control, unshifted: "c"))
         case .control:
             bar.controlHeld.toggle()
         case .paste:
@@ -270,6 +337,7 @@ final class PhoneTerminalView: TerminalMetalView, UIKeyInput, UITextInputTraits,
     }
 
     @objc private func tapped() {
+        stopGlide()
         if !isFirstResponder { _ = becomeFirstResponder() }
         session?.screen?.clearSelection()
         requestFrame()
@@ -284,20 +352,85 @@ final class PhoneTerminalView: TerminalMetalView, UIKeyInput, UITextInputTraits,
         }
     }
 
-    /// A finger dragged is a wheel turned: whole rows are spent as the drag adds up to them.
+    /// A finger dragged is a wheel turned: whole rows are spent as the drag adds up to them, and
+    /// a drag let go while moving keeps turning the wheel and slows the way a list does.
     @objc private func panned(_ gesture: UIPanGestureRecognizer) {
+        let point = gesture.location(in: self)
+        switch gesture.state {
+        case .began:
+            stopGlide()
+            scrolled = 0
+            travelled = 0
+        case .changed:
+            let now = gesture.translation(in: self).y
+            turn(by: now - travelled, at: point)
+            travelled = now
+        case .ended:
+            startGlide(speed: gesture.velocity(in: self).y, at: point)
+        default:
+            break
+        }
+    }
+
+    private func turn(by distance: CGFloat, at point: CGPoint) {
         guard let session, let screen = session.screen else { return }
-        if gesture.state == .began { scrolled = 0 }
-        let travelled = gesture.translation(in: self).y
-        let rows = Int(((scrolled - travelled) / rowHeight).rounded(.towardZero))
+        scrolled += distance
+        let rows = Int((-scrolled / rowHeight).rounded(.towardZero))
         guard rows != 0 else { return }
-        scrolled -= CGFloat(rows) * rowHeight
-        let at = pixel(gesture.location(in: self))
+        scrolled += CGFloat(rows) * rowHeight
+        let at = pixel(point)
         let bytes = screen.wheel(rows: rows, modifiers: [], x: at.x, y: at.y)
         if bytes.isEmpty {
             requestFrame()
         } else {
             session.send(bytes)
+        }
+    }
+
+    private func startGlide(speed: CGFloat, at point: CGPoint) {
+        stopGlide()
+        guard abs(speed) > 240, !UIAccessibility.isReduceMotionEnabled else { return }
+        glideSpeed = speed
+        glidePoint = point
+        let link = CADisplayLink(target: self, selector: #selector(glided(_:)))
+        link.add(to: .main, forMode: .common)
+        glide = link
+    }
+
+    private func stopGlide() {
+        glide?.invalidate()
+        glide = nil
+        glideSpeed = 0
+    }
+
+    @objc private func glided(_ link: CADisplayLink) {
+        let elapsed = CGFloat(max(link.targetTimestamp - link.timestamp, 1.0 / 120))
+        turn(by: glideSpeed * elapsed, at: glidePoint)
+        glideSpeed *= pow(0.9975, elapsed * 1000)
+        if abs(glideSpeed) < 40 { stopGlide() }
+    }
+
+    /// Two fingers set the size of the text, a half point at a time, felt at each whole point;
+    /// the size kept is the one the fingers leave.
+    @objc private func pinched(_ gesture: UIPinchGestureRecognizer) {
+        switch gesture.state {
+        case .began:
+            stopGlide()
+            pinchStart = textPoints
+        case .changed:
+            let wanted = (pinchStart * gesture.scale * 2).rounded() / 2
+            let next = min(max(wanted, TerminalTextSize.smallest), TerminalTextSize.largest)
+            guard next != textPoints else { return }
+            if next.rounded(.down) != textPoints.rounded(.down) || next == TerminalTextSize.smallest
+                || next == TerminalTextSize.largest
+            {
+                Theme.Haptics.selection()
+            }
+            setTextSize(next)
+        case .ended, .cancelled:
+            onPointsChanged?(textPoints)
+        default:
+            break
         }
     }
 
@@ -355,5 +488,23 @@ extension UINavigationController {
         var swipes = [interactivePopGestureRecognizer]
         if #available(iOS 26.0, *) { swipes.append(interactiveContentPopGestureRecognizer) }
         return swipes.compactMap { $0 }
+    }
+}
+
+/// The size the terminal's text is set in: what a pinch last left, or the reading size scaled by
+/// the person's text size.
+enum TerminalTextSize {
+    static let smallest: CGFloat = 8
+    static let largest: CGFloat = 24
+    private static let key = "tailscode.terminalPoints"
+
+    static func points(compact: Bool) -> CGFloat {
+        let kept = CGFloat(UserDefaults.standard.double(forKey: key))
+        if kept >= smallest, kept <= largest { return kept }
+        return UIFontMetrics(forTextStyle: .body).scaledValue(for: compact ? 12 : 13)
+    }
+
+    static func store(_ points: CGFloat) {
+        UserDefaults.standard.set(Double(points), forKey: key)
     }
 }

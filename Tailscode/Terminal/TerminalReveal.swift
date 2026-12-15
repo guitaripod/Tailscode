@@ -124,6 +124,7 @@ final class TerminalReveal: NSObject {
     }
 
     private func conceal(in navigation: UINavigationController) {
+        terminal?.view.endEditing(true)
         motion = TerminalRevealMotion(width: Double(navigation.view.bounds.width))
         way = .conceal
         begin(interactive: true)
@@ -310,7 +311,7 @@ final class TerminalReveal: NSObject {
             (toVC as? TerminalViewController)?.showFirstFrame()
             composeReveal(in: container, terminalView: toView)
         case .conceal:
-            composeConceal(chatView: toView)
+            composeConceal(chatView: toView, in: container)
         }
     }
 
@@ -322,41 +323,43 @@ final class TerminalReveal: NSObject {
             touched.append(terminalView)
             return
         }
-        let picture = UIView(frame: container.bounds)
-        picture.isUserInteractionEnabled = false
-        let sharp = UIImageView(image: chatPicture)
-        sharp.frame = picture.bounds
-        sharp.contentMode = .scaleToFill
-        picture.addSubview(sharp)
-        if let chatBlur {
-            let blur = UIImageView(image: chatBlur)
-            blur.frame = picture.bounds
-            blur.contentMode = .scaleToFill
-            blur.alpha = 0
-            blur.tag = Self.blurTag
-            picture.addSubview(blur)
-        }
-        container.addSubview(picture)
+        overlays.append(Self.picture(sharp: chatPicture, blur: chatBlur, in: container))
+    }
+
+    /// The same photograph, taken of the chat as it stands now, starts where the reveal ended,
+    /// faded out, grown and blurred, and is carried back along the reveal's own frames in reverse;
+    /// the live chat takes its place only once it has landed, so the way back is the way in
+    /// played backwards and nothing in the chat moves while it comes.
+    private func composeConceal(chatView: UIView, in container: UIView) {
+        let photo = UIAccessibility.isReduceMotionEnabled ? nil : Self.photograph(chatView, fromScreen: false)
+        chatView.alpha = 0
+        touched.append(chatView)
+        guard let photo else { return }
+        let blur = Self.blurred(photo, radius: Self.blurRadius) ?? chatBlur
+        let picture = Self.picture(sharp: photo, blur: blur, in: container)
+        picture.alpha = 0
+        picture.transform = CGAffineTransform(scaleX: Self.lift, y: Self.lift)
+        picture.viewWithTag(Self.blurTag)?.alpha = 1
         overlays.append(picture)
     }
 
-    /// The live chat comes back over the terminal from a blurred, lifted picture of itself: the
-    /// reveal's frames played backwards. The blur lies inside the chat's own view, as it lay
-    /// inside the reveal's photograph, so the chat sharpens under it without the shell showing
-    /// through twice.
-    private func composeConceal(chatView: UIView) {
-        chatView.alpha = 0
-        touched.append(chatView)
-        guard !UIAccessibility.isReduceMotionEnabled else { return }
-        chatView.transform = CGAffineTransform(scaleX: Self.lift, y: Self.lift)
-        guard let chatBlur else { return }
-        let blur = UIImageView(image: chatBlur)
-        blur.frame = chatView.bounds
-        blur.contentMode = .scaleToFill
-        blur.isUserInteractionEnabled = false
-        blur.tag = Self.blurTag
-        chatView.addSubview(blur)
-        overlays.append(blur)
+    private static func picture(sharp: UIImage, blur: UIImage?, in container: UIView) -> UIView {
+        let picture = UIView(frame: container.bounds)
+        picture.isUserInteractionEnabled = false
+        let photo = UIImageView(image: sharp)
+        photo.frame = picture.bounds
+        photo.contentMode = .scaleToFill
+        picture.addSubview(photo)
+        if let blur {
+            let blurred = UIImageView(image: blur)
+            blurred.frame = picture.bounds
+            blurred.contentMode = .scaleToFill
+            blurred.alpha = 0
+            blurred.tag = blurTag
+            picture.addSubview(blurred)
+        }
+        container.addSubview(picture)
+        return picture
     }
 
     private static let blurTag = 0x7E7
@@ -382,12 +385,18 @@ final class TerminalReveal: NSObject {
                 }
             }
         case .conceal:
-            let blur = overlays.first
-            let chatView = touched.first
+            guard let picture = overlays.first else {
+                let chatView = touched.first
+                UIView.animateKeyframes(withDuration: 0, delay: 0, options: [.calculationModeLinear]) {
+                    UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 1) { chatView?.alpha = 1 }
+                }
+                return
+            }
+            let blur = picture.viewWithTag(Self.blurTag)
             UIView.animateKeyframes(withDuration: 0, delay: 0, options: [.calculationModeLinear]) {
-                UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 0.8) { chatView?.alpha = 1 }
+                UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 0.8) { picture.alpha = 1 }
                 UIView.addKeyframe(withRelativeStartTime: 0.55, relativeDuration: 0.45) { blur?.alpha = 0 }
-                UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 1) { chatView?.transform = .identity }
+                UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 1) { picture.transform = .identity }
             }
         }
     }
@@ -446,14 +455,21 @@ final class TerminalReveal: NSObject {
         }
     }
 
-    private static func photograph(_ view: UIView) -> UIImage? {
+    /// A picture of `view`: taken from the screen when it is the chat on show for the reveal, or
+    /// drawn from `view`'s own layers when it is the chat waiting under the terminal for the way
+    /// back, whose on-screen pixels the terminal covers and a fresh screen capture comes back blank.
+    private static func photograph(_ view: UIView, fromScreen: Bool = true) -> UIImage? {
         let bounds = view.bounds
         guard bounds.width > 0, bounds.height > 0 else { return nil }
         let format = UIGraphicsImageRendererFormat.default()
         format.scale = max(1, view.traitCollection.displayScale)
         format.opaque = false
-        return UIGraphicsImageRenderer(bounds: bounds, format: format).image { _ in
-            view.drawHierarchy(in: bounds, afterScreenUpdates: false)
+        return UIGraphicsImageRenderer(bounds: bounds, format: format).image { context in
+            if fromScreen {
+                view.drawHierarchy(in: bounds, afterScreenUpdates: false)
+            } else {
+                view.layer.render(in: context.cgContext)
+            }
         }
     }
 
