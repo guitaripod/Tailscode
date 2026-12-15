@@ -100,9 +100,9 @@ enum CleanAlternatives {
 
     /// What a dash or a semicolon sets before the question goes ("Both need a build — shall I cut
     /// one now"): the question starts at the last break after which the words ask.
-    private static func withoutLeadIn(_ piece: String) -> String {
+    static func withoutLeadIn(_ piece: String) -> String {
         var parts = [piece]
-        for mark in [" — ", " – ", " -- ", " - ", "; "] {
+        for mark in [" — ", " – ", " -- ", " - ", "; ", "—", "–"] {
             parts = parts.flatMap { Self.split($0, on: mark) }
         }
         parts = parts.map(Self.tidy).filter { !$0.isEmpty }

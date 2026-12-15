@@ -113,6 +113,10 @@ private let reply = """
             "Everything else is cleaned up and the build products are gone from both machines; push the branch, or keep it local?",
             topic: nil)
         #expect(semi?.options.map(\.label) == ["Push the branch", "Keep it local"])
+        let offer = CleanDecisions.decision(
+            "Fixing it needs a spend route or per-turn pricing for OpenCode history, with DeepSeek's own rates instead of `Rate.forModel`'s Claude fallback—want me to implement that?",
+            topic: nil)
+        #expect(offer?.isYesNo == true)
         let short = CleanDecisions.decision("Keep the cache — it's 74M — or clear it?", topic: nil)
         #expect(short?.options.count == 2)
     }

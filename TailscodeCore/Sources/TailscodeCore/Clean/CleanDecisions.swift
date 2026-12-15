@@ -136,7 +136,8 @@ public enum CleanDecisions {
 
     /// The answers a question offers (``CleanAlternatives``), or Yes and No for a question that
     /// offers no alternatives; none for a question asking for words ("Which port?").
-    static func options(_ body: String) -> [CleanDecision.Option] {
+    static func options(_ whole: String) -> [CleanDecision.Option] {
+        let body = CleanAlternatives.withoutLeadIn(whole)
         let parts = CleanAlternatives.read(body)
         if parts.count >= 2 {
             return parts.map { CleanDecision.Option(label: Self.label($0), answer: $0) }
