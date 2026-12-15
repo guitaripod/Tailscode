@@ -94,7 +94,6 @@ final class BrainStore {
     private var turnIDs: [String] = []
     private(set) var order: [String] = []
     private var messageTurn: [String: String] = [:]
-    private var boardOwner: [String: String] = [:]
     private var arrival: [String] = []
     private var counter = 0
 
@@ -574,7 +573,6 @@ final class BrainStore {
         searchCache = [:]
         order = []
         messageTurn = [:]
-        boardOwner = [:]
         arrival = []
         openTurnID = nil
         latestTurnID = nil
@@ -829,13 +827,6 @@ final class BrainStore {
         return shaped
     }
 
-    /// Whether a one-line tool row is an earlier call on the task board, whose steps belong to the
-    /// brain: the board card keeps the last call, and the others are nodes.
-    func isSupersededBoardCall(_ key: String) -> Bool {
-        guard let owner = boardOwner[key] else { return false }
-        return !rowsShown.contains(owner)
-    }
-
     /// The index of the part a row was folded from, when it was folded from one: a row's key is
     /// its part's key alone or with a suffix after a colon (a paragraph, a rail).
     static func partIndex(of rowKey: String, among partKeys: [String]) -> Int? {
@@ -881,7 +872,6 @@ final class BrainStore {
 
     private func remember(_ held: Placed, id: String) {
         for message in held.outline.messageIDs { messageTurn[message] = id }
-        for key in held.outline.boardPartIDs { boardOwner[key] = id }
     }
 
     private func forget(_ held: Placed) {
@@ -889,7 +879,6 @@ final class BrainStore {
         for message in held.outline.messageIDs where messageTurn[message] == id {
             messageTurn[message] = nil
         }
-        for key in held.outline.boardPartIDs where boardOwner[key] == id { boardOwner[key] = nil }
     }
 
     private func evict() {

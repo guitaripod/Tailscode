@@ -251,8 +251,8 @@ extension TranscriptRow {
     }
 
     /// The agent's plan shows once: the last call that moved the to-do list becomes the board —
-    /// the fold of every board call before it — and every earlier one stays the one-line tool row
-    /// it was, so a long run reads as one plan updating rather than twenty snapshots.
+    /// the fold of every board call before it — and every earlier one disappears with it, so a
+    /// long run reads as one plan updating rather than twenty snapshots.
     ///
     /// The row keeps one identity wherever it lands. Naming it after the call it is standing on
     /// re-identified the whole card every time the agent revised its plan: a delete and an insert
@@ -299,8 +299,11 @@ extension TranscriptRow {
         }
         let board = TaskBoard.fold(calls)
         guard !board.isEmpty, let anchor = calls.last?.id else { return rows }
-        return rows.map { row in
-            guard case .tool(let call) = row.kind, call.id == anchor else { return row }
+        return rows.compactMap { row in
+            guard case .tool(let call) = row.kind, TaskBoard.isBoardCall(call.name) else {
+                return row
+            }
+            guard call.id == anchor else { return nil }
             return TranscriptRow(key: Self.boardKey, kind: .taskBoard(board))
         }
     }

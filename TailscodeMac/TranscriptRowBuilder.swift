@@ -249,18 +249,11 @@ final class TranscriptRowBuilder {
     }
 
     /// The rows laid out as a transcript shows them: the pictures the agent only looked at left
-    /// out, the plan promoted to a board, the brain's superseded board calls dropped, and runs
-    /// folded.
+    /// out, the plan promoted to a board, and runs folded.
     private func finish(
-        _ base: [TranscriptRow], brains: BrainStore?, hiding unshown: Set<String>
+        _ base: [TranscriptRow], hiding unshown: Set<String>
     ) -> [TranscriptRow] {
-        var all = TranscriptRow.placeBoard(in: TranscriptRow.shown(base, hiding: unshown))
-        if let brains {
-            all.removeAll { row in
-                guard Self.isBoardRow(row) else { return false }
-                return brains.isSupersededBoardCall(row.key)
-            }
-        }
+        let all = TranscriptRow.placeBoard(in: TranscriptRow.shown(base, hiding: unshown))
         return TranscriptRow.gallery(TranscriptRow.compactTools ? TranscriptRow.fuse(all) : all)
     }
 
@@ -289,7 +282,7 @@ final class TranscriptRowBuilder {
         }
         cache = next
         let unshown = PictureShowing.unshown(in: messages)
-        let result = finish(base, brains: brains, hiding: unshown)
+        let result = finish(base, hiding: unshown)
         prefix = nil
         if let cut = messages.lastIndex(where: { $0.role == .user }), cut > 0 {
             let at = starts[cut]
@@ -297,7 +290,7 @@ final class TranscriptRowBuilder {
                 prefix = Prefix(
                     messages: Array(messages[..<cut]), turnOpen: turnOpen,
                     stamp: stamp(of: messages[..<cut], brains: brains),
-                    rows: finish(Array(base[..<at]), brains: brains, hiding: unshown),
+                    rows: finish(Array(base[..<at]), hiding: unshown),
                     hadRows: at > 0,
                     prompt: messages[..<cut].last { $0.role == .user })
             }

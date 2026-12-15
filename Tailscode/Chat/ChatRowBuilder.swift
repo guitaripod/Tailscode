@@ -196,8 +196,6 @@ enum ChatRowBuilder {
                                 ChatRow(
                                     id: Self.boardKey, messageID: message.id,
                                     role: message.role, content: .taskBoard(board)))
-                        } else {
-                            steps.append(.tool(call))
                         }
                         continue
                     }
