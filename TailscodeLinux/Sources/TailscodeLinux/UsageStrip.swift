@@ -66,7 +66,7 @@ enum UsageStrip {
         gtk_box_append(ptr(row), text)
 
         if bars, let fraction = line.fraction {
-            if let pace = line.row, pace.tick != nil || (pace.tailEnd != nil && pace.tailIsNews) {
+            if let pace = line.row {
                 gtk_box_append(ptr(row), pacedTrack(pace))
             } else {
                 gtk_box_append(ptr(row), track(fraction, line: line))
