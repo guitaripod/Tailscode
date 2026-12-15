@@ -59,8 +59,9 @@ public struct CleanShown: Sendable, Equatable {
 }
 
 /// The one call each client's row builder makes for an agent's words: what to draw at the stop the
-/// chat is read at. Nothing changes while words are still streaming in, nothing waits on a model,
-/// and nothing here costs more than the rules on one reply.
+/// chat is read at. Words still streaming in are drawn as the rules will leave them, so a reply
+/// never shrinks under its reader when it settles; nothing waits on a model, and nothing here costs
+/// more than the rules on one reply.
 public enum CleanTranscript {
     /// A reply this short is read as it is; only its questions become buttons.
     public static let shortest = 40
@@ -77,7 +78,6 @@ public enum CleanTranscript {
         _ text: String, key: String, chat: String?, surface: CleanSurface, isAnswer: Bool, sealed: Bool,
         eligible: Bool, desk: CleanDesk = .shared
     ) -> CleanShown {
-        guard sealed else { return .plain(text) }
         let recipe = CleanSetting.current
         let level = recipe.level(chat: CleanChatLevels.level(for: chat), surface: surface)
         guard level > .everyWord else { return .plain(text) }
@@ -87,6 +87,7 @@ public enum CleanTranscript {
             return .plain(edited.isEmpty ? "" : CleanText.markdown(edited))
         }
         let unfolded = CleanUnfold.isOpen(key)
+        guard sealed else { return streaming(text, key: key, level: level, recipe: recipe, unfolded: unfolded) }
         let short = CleanText.words(text) <= shortest
         let (result, writing) = desk.result(
             key: key, text: text, level: level, recipe: recipe, eligible: eligible && !short && !unfolded)
@@ -102,6 +103,17 @@ public enum CleanTranscript {
             wordsAfter: result.wordsAfter, writer: result.writer, place: result.place, unfolded: unfolded,
             writing: writing, suggestion: CleanUnfold.suggestion(for: chat, at: level), folded: 0)
         return CleanShown(text: unfolded ? text : result.text, bar: bar, decisions: result.decisions)
+    }
+
+    /// A reply still being written, as the rules leave it: the same words its settled version
+    /// starts from, without the bar or a model's version, which wait for it to settle.
+    private static func streaming(
+        _ text: String, key: String, level: CleanLevel, recipe: CleanRecipe, unfolded: Bool
+    ) -> CleanShown {
+        guard !unfolded, CleanText.words(text) > shortest else { return .plain(text) }
+        let result = CleanStreamMemo.rules(key: key, text: text, level: level, recipe: recipe)
+        guard result.wordsAfter < result.wordsBefore || !result.decisions.isEmpty else { return .plain(text) }
+        return CleanShown(text: result.text, bar: nil, decisions: result.decisions)
     }
 
     /// The keys of a chat's newest answers a model may tidy, newest last: what a row builder
@@ -267,6 +279,24 @@ public struct CleanAsking: Sendable, Hashable {
     }
 
     public static var accessibilityHint: String { Localized.text("Picks an answer to send to the agent.") }
+}
+
+/// The rules' version of each reply being written, as it stood at its last length, so a rebuild
+/// with no new words costs nothing.
+enum CleanStreamMemo {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var held: [String: (id: String, result: CleanResult)] = [:]
+
+    static func rules(key: String, text: String, level: CleanLevel, recipe: CleanRecipe) -> CleanResult {
+        let id = CleanDesk.id(key: key, text: text, level: level, recipe: recipe)
+        if let kept = lock.withLock({ held[key] }), kept.id == id { return kept.result }
+        let result = CleanDesk.rules(text, level: level, recipe: recipe)
+        lock.withLock {
+            if held.count >= 8 { held.removeAll() }
+            held[key] = (id, result)
+        }
+        return result
+    }
 }
 
 /// The answers a person picked under a reply, in memory until sent.

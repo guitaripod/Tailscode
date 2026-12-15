@@ -448,13 +448,39 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
     }
 }
 
-@Suite struct CleanTranscriptTests {
-    @Test func streamingWordsAndEveryWordAreDrawnAsWritten() {
+@Suite(.serialized) struct CleanTranscriptTests {
+    @Test func streamingWordsAreDrawnAsTheySettle() {
         let desk = CleanDesk(helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty())
         desk.isMuted = true
+        CleanChatLevels.set(.briefing, for: "chat-stream")
+        defer { CleanChatLevels.set(nil, for: "chat-stream") }
         let open = CleanTranscript.shown(
-            reply, key: "s", chat: nil, surface: .regular, isAnswer: true, sealed: false, eligible: false, desk: desk)
-        #expect(open == .plain(reply))
+            reply, key: "s", chat: "chat-stream", surface: .regular, isAnswer: true, sealed: false, eligible: false,
+            desk: desk)
+        let settled = CleanTranscript.shown(
+            reply, key: "s", chat: "chat-stream", surface: .regular, isAnswer: true, sealed: true, eligible: false,
+            desk: desk)
+        #expect(open.text == settled.text)
+        #expect(open.bar == nil)
+        #expect(CleanText.words(open.text) < CleanText.words(reply))
+        let start = String(reply.prefix(60))
+        let early = CleanTranscript.shown(
+            start, key: "s", chat: "chat-stream", surface: .regular, isAnswer: true, sealed: false, eligible: false,
+            desk: desk)
+        #expect(early == .plain(start))
+    }
+
+    @Test func everyWordIsDrawnAsWritten() {
+        let desk = CleanDesk(helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty())
+        desk.isMuted = true
+        CleanChatLevels.set(.everyWord, for: "chat-every")
+        defer { CleanChatLevels.set(nil, for: "chat-every") }
+        for sealed in [false, true] {
+            let shown = CleanTranscript.shown(
+                reply, key: "e", chat: "chat-every", surface: .regular, isAnswer: true, sealed: sealed,
+                eligible: false, desk: desk)
+            #expect(shown == .plain(reply))
+        }
     }
 
     @Test func narrationGoesAtBriefingAndAReplyGetsItsBar() {
