@@ -76,7 +76,7 @@ extension TranscriptRow {
                     continue
                 }
                 let cleaned = clean.shown(stripped, key: key, isAnswer: answers.contains(key), sealed: sealed)
-                if let cleaned, cleaned.text.isEmpty, cleaned.decisions.isEmpty { continue }
+                if let cleaned, cleaned.text.isEmpty, cleaned.decisions.isEmpty, cleaned.bar == nil { continue }
                 let segments = MessageSegment.split(cleaned?.text ?? stripped, sealed: sealed)
                 for (index, segment) in segments.enumerated() {
                     switch segment {

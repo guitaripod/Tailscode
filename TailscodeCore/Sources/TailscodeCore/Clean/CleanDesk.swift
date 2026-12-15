@@ -151,7 +151,8 @@ public final class CleanDesk: @unchecked Sendable {
     }
 
     /// The reply at a stop. Answers from what is held or from the rules, never waiting; when
-    /// `eligible`, a model's version is asked for if one may write and none is held.
+    /// `eligible`, a model's version is asked for if one may write and none is held. `writing` is
+    /// whether a model's version is still owed: being written, or waiting its turn.
     public func result(
         key: String, text: String, level: CleanLevel, recipe: CleanRecipe, eligible: Bool
     ) -> (result: CleanResult, writing: Bool) {
@@ -166,7 +167,7 @@ public final class CleanDesk: @unchecked Sendable {
         }
         if let held {
             if eligible, !held.done, !held.asking { consider(id) }
-            return (held.model ?? held.rules, held.asking)
+            return (held.model ?? held.rules, owed(id, recipe: recipe))
         }
         let began = DispatchTime.now().uptimeNanoseconds
         let rules = Self.rules(text, level: level, recipe: recipe)
@@ -179,7 +180,13 @@ public final class CleanDesk: @unchecked Sendable {
             evict()
         }
         if eligible { consider(id) }
-        return (rules, lock.withLock { entries[id]?.asking ?? false })
+        return (rules, owed(id, recipe: recipe))
+    }
+
+    /// Whether a model's version of a reply is being written or will be once the one out lands.
+    private func owed(_ id: String, recipe: CleanRecipe) -> Bool {
+        guard let entry = lock.withLock({ entries[id] }), !entry.done else { return false }
+        return entry.asking || (entry.eligible && teller(for: recipe) != nil)
     }
 
     static func id(key: String, text: String, level: CleanLevel, recipe: CleanRecipe) -> String {

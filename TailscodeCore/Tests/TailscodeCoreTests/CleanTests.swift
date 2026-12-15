@@ -375,6 +375,38 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
         #expect(desk.cost.promptTokens == 900)
     }
 
+    @Test func aReplyAModelWillTidyIsHeldUntilItsVersionLands() async {
+        let gate = NSLock()
+        nonisolated(unsafe) var open = false
+        let device = FakeDevice { _ in
+            while !gate.withLock({ open }) { usleep(2_000) }
+            return CleanAnswer(
+                drop: [], text: "Yes, the iPad shares most of it with a fixed header and columns.", promptTokens: nil,
+                answerTokens: nil)
+        }
+        let desk = desk(device)
+        CleanChatLevels.set(.telegram, for: "chat-held")
+        defer { CleanChatLevels.set(nil, for: "chat-held") }
+        func shown(_ text: String, sealed: Bool) -> CleanShown {
+            CleanTranscript.shown(
+                text, key: "h", chat: "chat-held", surface: .regular, isAnswer: true, sealed: sealed, eligible: true,
+                desk: desk)
+        }
+        let streaming = shown(String(reply.prefix(200)), sealed: false)
+        #expect(streaming.text.isEmpty && streaming.bar?.held == true && streaming.bar?.writing == true)
+        let waiting = shown(reply, sealed: true)
+        #expect(waiting.text.isEmpty && waiting.bar?.held == true)
+        #expect(waiting.bar?.line.hasPrefix("Telegram · ") == true)
+        #expect(waiting.bar.map(CleanMark.fits) == false)
+        gate.withLock { open = true }
+        await settle(desk) { desk.cost.accepted == 1 }
+        let landed = shown(reply, sealed: true)
+        #expect(landed.bar?.held == false && landed.bar?.writer == "Apple Intelligence")
+        #expect(landed.text.hasPrefix("Yes, the iPad shares most of it"))
+        let short = shown("Done, pushed.", sealed: true)
+        #expect(short == .plain("Done, pushed."))
+    }
+
     @Test func aModelThatInventsKeepsTheRulesVersion() async {
         let device = FakeDevice { _ in CleanAnswer(drop: [], text: "Done in 3 days.", promptTokens: nil, answerTokens: nil) }
         let desk = desk(device)

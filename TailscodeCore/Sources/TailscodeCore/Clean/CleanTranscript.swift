@@ -21,14 +21,17 @@ public struct CleanBar: Sendable, Equatable, Hashable {
     /// How many status lines this bar folds above the newest one (`CleanUpdates`); 0 for the bar
     /// under a tidied reply.
     public let folded: Int
+    /// The reply is held back until a model's version of it is ready, so it is never read twice.
+    public var held = false
 
     /// "✦ Telegram · 619 → 48 words"; the mark only when a model wrote. "21 earlier updates" over
-    /// a run of status lines.
+    /// a run of status lines. "Telegram · 619 words" over a reply held back.
     public var line: String {
         if folded > 0 {
             return folded == 1
                 ? Localized.text("1 earlier update") : Localized.text("%lld earlier updates", folded)
         }
+        if held { return "\(name) · " + Localized.text("%d words", wordsBefore) }
         let counts = Localized.text("%ld → %ld words", wordsBefore, wordsAfter)
         let mark = writer == nil ? "" : "\u{2726} "
         return "\(mark)\(name) · \(counts)"
@@ -59,9 +62,11 @@ public struct CleanShown: Sendable, Equatable {
 }
 
 /// The one call each client's row builder makes for an agent's words: what to draw at the stop the
-/// chat is read at. Words still streaming in are drawn as the rules will leave them, so a reply
-/// never shrinks under its reader when it settles; nothing waits on a model, and nothing here costs
-/// more than the rules on one reply.
+/// chat is read at. A reply a model will tidy is held back behind its bar while it streams and
+/// until the model's version lands (at most `CleanDesk.longest`), so it is read once; otherwise
+/// words still streaming in are drawn as the rules will leave them, so a reply never shrinks under
+/// its reader when it settles. Nothing here waits, and nothing costs more than the rules on one
+/// reply.
 public enum CleanTranscript {
     /// A reply this short is read as it is; only its questions become buttons.
     public static let shortest = 40
@@ -87,10 +92,16 @@ public enum CleanTranscript {
             return .plain(edited.isEmpty ? "" : CleanText.markdown(edited))
         }
         let unfolded = CleanUnfold.isOpen(key)
-        guard sealed else { return streaming(text, key: key, level: level, recipe: recipe, unfolded: unfolded) }
+        guard sealed else {
+            if eligible, !unfolded, desk.teller(for: recipe) != nil {
+                return held(text, key: key, chat: chat, level: level, recipe: recipe)
+            }
+            return streaming(text, key: key, level: level, recipe: recipe, unfolded: unfolded)
+        }
         let short = CleanText.words(text) <= shortest
         let (result, writing) = desk.result(
             key: key, text: text, level: level, recipe: recipe, eligible: eligible && !short && !unfolded)
+        if writing, !short, !unfolded { return held(text, key: key, chat: chat, level: level, recipe: recipe) }
         let cut = result.wordsAfter < result.wordsBefore
         if short || (!cut && result.decisions.isEmpty) {
             guard !result.decisions.isEmpty, !unfolded else { return .plain(text) }
@@ -103,6 +114,19 @@ public enum CleanTranscript {
             wordsAfter: result.wordsAfter, writer: result.writer, place: result.place, unfolded: unfolded,
             writing: writing, suggestion: CleanUnfold.suggestion(for: chat, at: level), folded: 0)
         return CleanShown(text: unfolded ? text : result.text, bar: bar, decisions: result.decisions)
+    }
+
+    /// A reply drawn as its bar alone, counting the words it holds back, while a model's version of
+    /// it is owed.
+    private static func held(
+        _ text: String, key: String, chat: String?, level: CleanLevel, recipe: CleanRecipe
+    ) -> CleanShown {
+        let words = CleanText.words(text)
+        var bar = CleanBar(
+            key: key, chat: chat, level: level, name: recipe.name(of: level), wordsBefore: words,
+            wordsAfter: words, writer: nil, place: nil, unfolded: false, writing: true, suggestion: nil, folded: 0)
+        bar.held = true
+        return CleanShown(text: "", bar: bar, decisions: [])
     }
 
     /// A reply still being written, as the rules leave it: the same words its settled version
@@ -414,7 +438,7 @@ public enum CleanMark {
 
     /// A reply keeps its line instead of the mark when the line offers a fuller stop, since a glyph
     /// cannot carry the offer.
-    public static func fits(_ bar: CleanBar) -> Bool { bar.suggestion == nil && bar.folded == 0 }
+    public static func fits(_ bar: CleanBar) -> Bool { bar.suggestion == nil && bar.folded == 0 && !bar.held }
 
     /// Expand while the reply is tidied, compress once it is open whole.
     public static func symbol(_ bar: CleanBar) -> String {
