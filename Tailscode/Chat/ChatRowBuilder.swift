@@ -243,7 +243,7 @@ enum ChatRowBuilder {
                         : CleanTranscript.shown(
                             written, key: id, chat: clean.chat, surface: clean.surface,
                             isAnswer: answers.contains(id), sealed: sealed, eligible: eligible.contains(id))
-                    if let cleaned, cleaned.text.isEmpty, cleaned.decisions.isEmpty, cleaned.bar == nil { continue }
+                    if let cleaned, cleaned.text.isEmpty, cleaned.decisions.isEmpty { continue }
                     let text = cleaned?.text ?? written
                     flushActivity()
                     if message.role == .user {

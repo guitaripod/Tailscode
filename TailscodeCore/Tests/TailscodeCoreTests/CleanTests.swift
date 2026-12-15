@@ -401,15 +401,13 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
                 desk: desk)
         }
         let streaming = shown(String(reply.prefix(200)), sealed: false)
-        #expect(streaming.text.isEmpty && streaming.bar?.held == true && streaming.bar?.writing == true)
+        #expect(streaming == CleanShown(text: "", bar: nil, decisions: []))
         let waiting = shown(reply, sealed: true)
-        #expect(waiting.text.isEmpty && waiting.bar?.held == true)
-        #expect(waiting.bar?.line.hasPrefix("Telegram · ") == true)
-        #expect(waiting.bar.map(CleanMark.fits) == false)
+        #expect(waiting == CleanShown(text: "", bar: nil, decisions: []))
         gate.withLock { open = true }
         await settle(desk) { desk.cost.accepted == 1 }
         let landed = shown(reply, sealed: true)
-        #expect(landed.bar?.held == false && landed.bar?.writer == "Apple Intelligence")
+        #expect(landed.bar?.writer == "Apple Intelligence")
         #expect(landed.text.hasPrefix("Yes, the iPad shares most of it"))
         let short = shown("Done, pushed.", sealed: true)
         #expect(short == .plain("Done, pushed."))
