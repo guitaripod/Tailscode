@@ -85,6 +85,20 @@ struct ModelChooserAgentCatalogTests {
         #expect(Self.candidate("Beam 1.0 501B A23B", in: chooser) != nil)
     }
 
+    @Test("A snapshot stamp printed in a provider's name does not rename the model")
+    func snapshotStampNamesTheModel() throws {
+        let lone = Self.chooser([
+            Self.hosted("opencode-go/deepseek-v4.1-flash", "opencode-go/DeepSeek V4.1 Flash 1017")
+        ])
+        #expect(Self.candidate("DeepSeek V4.1 Flash", in: lone) != nil)
+        let together = Self.chooser(
+            Self.opencode() + [
+                Self.hosted("opencode-go/deepseek-v4.1-flash", "opencode-go/DeepSeek V4.1 Flash 1017"),
+                Self.hosted("ollama-cloud/deepseek-v4.1-flash", "ollama-cloud/DeepSeek V4.1 Flash"),
+            ])
+        #expect(Self.candidate("DeepSeek V4.1 Flash", in: together) != nil)
+    }
+
     @Test("One model behind four gates is one row, and a dated snapshot is one of its doors")
     func gatesFold() throws {
         let chooser = Self.chooser(Self.opencode())

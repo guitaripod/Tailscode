@@ -134,7 +134,19 @@ extension ModelChooser {
             let spelled = name.contains(" ") || name.contains(where: \.isUppercase)
             return (dated ? 0 : 1, -served, spelled ? 1 : 0, name.count)
         }
-        return names.max { score($0) < score($1) } ?? ""
+        return withoutSnapshotStamp(names.max { score($0) < score($1) } ?? "")
+    }
+
+    /// A provider can print the snapshot a release now points at at the end of its name
+    /// (`DeepSeek V4.1 Flash 1017`). The row names the model, and only a door's own id keeps the
+    /// stamp, so the name reads the same whichever doors a server has keys for.
+    private static func withoutSnapshotStamp(_ name: String) -> String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let space = trimmed.lastIndex(of: " ") else { return trimmed }
+        let stamp = trimmed[trimmed.index(after: space)...]
+        guard stamp.count >= 4, stamp.allSatisfy(\.isNumber) else { return trimmed }
+        let bare = trimmed[..<space].trimmingCharacters(in: .whitespacesAndNewlines)
+        return bare.isEmpty ? trimmed : bare
     }
 
     /// Where a model runs when it is on the chat's own machine but with another agent: the
