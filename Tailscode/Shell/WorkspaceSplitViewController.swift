@@ -259,8 +259,10 @@ final class WorkspaceSplitViewController: UISplitViewController {
             }
         } else if collapsed {
             gatherIntoOneStack()
+            phoneSidebar.returnToStack()
         } else {
             spreadIntoColumns()
+            phoneSidebar.yieldToColumns()
         }
         MidgarLog.info("workspace arranged \(collapsed ? "one stack" : "columns")", category: .ui)
         for case let list as SessionListViewController in listNav.viewControllers {
@@ -269,9 +271,11 @@ final class WorkspaceSplitViewController: UISplitViewController {
         for case let list as SessionListViewController in compactNav.viewControllers {
             list.showsAsColumn = false
         }
-        if !carrying { home.workspaceDidRearrange() }
+        if !carrying {
+            home.workspaceDidRearrange()
+            refreshMarks()
+        }
         phoneSidebar.widthChanged()
-        refreshMarks()
     }
 
     /// Whether the split is between asking to collapse or expand and having done it; Home is asked

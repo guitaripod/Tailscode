@@ -15,11 +15,6 @@ extension SessionListViewController {
         selectionStack.alignment = .fill
         selectionStack.spacing = Theme.Spacing.xs
         selectionStack.translatesAutoresizingMaskIntoConstraints = false
-        for action in [BulkChatAction.delete, .archive, .save, .markRead, .resume, .status] {
-            let button = bulkButton(action)
-            bulkButtons[action] = button
-            selectionStack.addArrangedSubview(button)
-        }
         selectionBar.contentView.addSubview(selectionStack)
         view.addSubview(selectionBar)
         NSLayoutConstraint.activate([
@@ -34,6 +29,15 @@ extension SessionListViewController {
             selectionStack.bottomAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -Theme.Spacing.s),
         ])
+    }
+
+    private func buildBulkButtonsIfNeeded() {
+        guard bulkButtons.isEmpty else { return }
+        for action in [BulkChatAction.delete, .archive, .save, .markRead, .resume, .status] {
+            let button = bulkButton(action)
+            bulkButtons[action] = button
+            selectionStack.addArrangedSubview(button)
+        }
     }
 
     private func bulkButton(_ action: BulkChatAction) -> UIButton {
@@ -80,6 +84,7 @@ extension SessionListViewController {
     }
 
     func updateSelectionBar() {
+        buildBulkButtonsIfNeeded()
         let marked = selection.resolve(in: visibleEntries)
         for (action, button) in bulkButtons {
             let count = targets(for: action, in: marked).count
@@ -262,8 +267,11 @@ extension SessionListViewController {
 
     func refreshVisibleRows() {
         var snapshot = dataSource.snapshot()
-        guard !snapshot.itemIdentifiers.isEmpty else { return }
-        snapshot.reconfigureItems(snapshot.itemIdentifiers)
+        let visible = collectionView.indexPathsForVisibleItems.sorted().compactMap { indexPath in
+            dataSource.itemIdentifier(for: indexPath)
+        }.filter { snapshot.indexOfItem($0) != nil }
+        guard !visible.isEmpty else { return }
+        snapshot.reconfigureItems(visible)
         dataSource.apply(snapshot, animatingDifferences: false)
     }
 }

@@ -80,6 +80,21 @@ final class PhoneSidebar: NSObject {
         listingChanged()
     }
 
+    /// Columns have their own sidebar, so the drawer leaves the window and its list stops laying out.
+    func yieldToColumns() {
+        sidebar.uninstall()
+    }
+
+    /// The window is one stack again; the drawer listens at once and warms its panel once the
+    /// rotation has settled, so the turn pays for neither.
+    func returnToStack() {
+        sidebar.install()
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(400)) { [weak self] in
+            guard let self, self.workspace?.isShowingColumns == false else { return }
+            self.sidebar.warm()
+        }
+    }
+
     private func readWhenStill() {
         pending = nil
         guard isStale, sidebar.isAvailable else { return }
