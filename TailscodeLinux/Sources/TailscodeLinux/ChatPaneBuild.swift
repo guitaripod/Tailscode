@@ -606,8 +606,9 @@ extension ChatPane {
         if cleanObserver == nil {
             cleanObserver = NotificationCenter.default.addObserver(
                 forName: CleanSetting.didChange, object: nil, queue: nil
-            ) { [weak self] _ in
-                Gtk.onMain { [weak self] in self?.cleanChanged() }
+            ) { [weak self] note in
+                let key = CleanChange.key(note)
+                Gtk.onMain { [weak self] in self?.cleanChanged(key: key) }
             }
         }
         if mediaListener == nil {

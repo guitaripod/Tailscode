@@ -25,7 +25,7 @@ extension TranscriptViewController {
             self, selector: #selector(shortcutsReloaded), name: MainWindowController.shortcutsDidReload,
             object: nil)
         NotificationCenter.default.addObserver(
-            self, selector: #selector(cleanChanged), name: CleanSetting.didChange, object: nil)
+            self, selector: #selector(cleanChanged(_:)), name: CleanSetting.didChange, object: nil)
 
         pendingStack.spacing = MacTheme.Spacing.s
         pendingStack.translatesAutoresizingMaskIntoConstraints = false
@@ -229,9 +229,17 @@ extension TranscriptViewController {
     }
 
     /// Clean moved for one reply or for all of them. A model's version can land several times a
-    /// second across chats, so the rebuild waits for the run loop and is made once.
-    @objc private func cleanChanged() {
-        guard isViewLoaded, !cleanRebuildPending else { return }
+    /// second across chats, so the rebuild waits for the run loop and is made once; a change named
+    /// for another chat or for the settings preview is not this transcript's to rebuild.
+    @objc private func cleanChanged(_ note: Notification) {
+        guard isViewLoaded else { return }
+        if let key = CleanChange.key(note),
+            let messages = lastState?.messages,
+            !CleanTranscript.affects(key, messages: messages)
+        {
+            return
+        }
+        guard !cleanRebuildPending else { return }
         cleanRebuildPending = true
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }

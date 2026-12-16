@@ -70,6 +70,11 @@ extension ChatViewController {
     }
 
     @objc func cleanDidChange(_ note: Notification) {
+        if let key = CleanChange.key(note),
+            !CleanTranscript.affects(key, messages: viewModel.state.messages)
+        {
+            return
+        }
         guard !cleanRebuildPending else { return }
         cleanRebuildPending = true
         DispatchQueue.main.async { [weak self] in

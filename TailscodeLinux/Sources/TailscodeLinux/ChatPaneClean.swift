@@ -1,21 +1,52 @@
 import CAdw
 import CGtkShim
+import CodingAgentKit
 import Foundation
 import TailscodeCore
 
 extension ChatPane {
-    /// Clean moved for one reply or for all of them. A model's version can land several times a
-    /// second across chats, so the rebuild waits for the main loop and is made once.
-    func cleanChanged() {
+    /// Clean moved: a reply opened or tidied, its questions picked, a model's version landing. A
+    /// reply's own change is rebuilt on the main loop the idle lands on, through the row memo, and
+    /// only in the pane whose chat names the changed reply; a settings preview touches no
+    /// transcript. A recipe or chat-stop change rebuilds every row through the pane's pump.
+    func cleanChanged(key: String?) {
+        guard !isParked, let state = lastState else { return }
+        guard let key else {
+            scheduleCleanReload()
+            return
+        }
+        let messages = MessageWindow.tail(of: state.messages, limit: rowTailMessages)
+        guard CleanTranscript.affects(key, messages: messages) else { return }
+        Trace.mark("clean toggle \(key)")
+        let rows = cleanRows(for: state, messages: messages)
+        applyClean(state: state, rows: rows)
+        Trace.mark("clean toggle end")
+    }
+
+    /// The rows of a conversation as the pane's own build makes them, with the tail it holds and
+    /// the model names its feed gives the seams, rebuilt through the row memo after a reply moved.
+    private func cleanRows(for state: ConversationState, messages: [ChatMessage]) -> [TranscriptRow] {
+        let profileID = entry?.profileID ?? ""
+        return rowBuilder.rows(
+            state: state, messages: messages,
+            turnOpen: PendingSendLedger.turnIsOpen(
+                running: state.status == .running, messages: state.messages,
+                echoBaseline: pending.echoBaseline),
+            modelName: { selection in
+                ModelCatalogStore.cached(profileID).first { $0.selection == selection }?.name
+            })
+    }
+
+    private func scheduleCleanReload() {
         guard !cleanRebuildPending else { return }
         cleanRebuildPending = true
         Gtk.onMain { [weak self] in
             guard let self else { return }
             self.cleanRebuildPending = false
-            guard let state = self.lastState else { return }
+            guard let state = self.lastState, !self.isParked else { return }
             if self.lease != nil {
                 self.feed.rebuild(state)
-            } else if !self.isParked {
+            } else {
                 self.apply(state: state, rows: self.paneRows(for: state))
             }
         }

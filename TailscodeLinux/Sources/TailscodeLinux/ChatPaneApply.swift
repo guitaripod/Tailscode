@@ -57,42 +57,7 @@ extension ChatPane {
             ultracodeInFlight = true
         }
         refreshUltracodeAura()
-        // Everything this device docks at the end — the echo, the cut-off card, the queue — is
-        // added on the way to the screen and then memoized in `lastFullRows`, and three callers
-        // hand that memo straight back in. Taking them off first is what makes this idempotent:
-        // without it a re-entrant apply appends a second copy and every consumer downstream, which
-        // assumes one row per key, tears.
-        let held = holdsPaintedRows(whenTold: rows, by: state)
-        var rows = Self.withoutDocked(held ? lastFullRows : rows)
-        dockRevert(&rows, state: state)
-        settleSends(with: state)
-        armResumeForWalledTurn(state)
-        dockPending(&rows)
-        // A turn the machine cut off is docked at the very end: it is an account of what already
-        // happened, and it belongs below everything that did.
-        if let cutOff = interruptedCard(state) {
-            if !rows.isEmpty {
-                rows.append(TranscriptRow(key: "interrupted:break", kind: .turnBreak))
-            }
-            rows.append(
-                TranscriptRow(
-                    key: "interrupted:\(Self.cardKey(cutOff.state))",
-                    kind: .interruptedTurn(cutOff)))
-        }
-        dockRetry(&rows, state: state)
-        dockBackground(&rows, state: state)
-        // What has been written and not sent sits at the very end, in the order it will go.
-        let waiting = queueDisplay
-        for (index, row) in waiting.rows.enumerated() {
-            rows.append(
-                TranscriptRow(
-                    key: row.key,
-                    kind: .queuedSend(
-                        row, position: index + 1, of: waiting.count, level: queuedLevelFace(row))))
-        }
-        if waiting.paused {
-            rows.append(TranscriptRow(key: "queue-paused", kind: .queuePaused(count: waiting.count)))
-        }
+        let rows = fullRows(from: rows, state: state)
         lastFullRows = rows
         noteDoubledRows(rows)
         let turnOpen = pending.turnIsOpen(running: state.status == .running)
@@ -104,33 +69,7 @@ extension ChatPane {
         if let sessionID, !rows.isEmpty { host?.rememberRows(rows, for: sessionID) }
         let appended = max(0, rows.count - lastFullCount)
         lastFullCount = rows.count
-        if let jump = pendingChapterJump,
-            let index = rows.firstIndex(where: { Self.isChapterRow($0, of: jump) })
-        {
-            windowLimit = max(windowLimit, rows.count - index + 8)
-            windowWidened = true
-        }
-        let limit = rowLimit
-        let windowed = rows.count > limit ? Array(rows.suffix(limit)) : rows
-        let hiddenCount = rows.count - windowed.count
-        gtk_widget_set_visible(earlierButton, hiddenCount > 0 ? 1 : 0)
-        if hiddenCount > 0 {
-            gtk_button_set_label(
-                ptr(earlierButton),
-                Localized.text("… %@ earlier rows — show more", "\(hiddenCount)"))
-        }
-        if rows.isEmpty {
-            cascade.release()
-            if state.hasLoadedTranscript || sessionID == freshlyCreatedID {
-                showStarters()
-            } else {
-                showPlaceholder(Localized.text("Loading…"))
-            }
-        } else {
-            applyRows(pacedByCascade(windowed, running: turnOpen), appended: appended)
-            settleStreamedTail(in: windowed)
-            paintCascade()
-        }
+        present(rows, appended: appended, turnOpen: turnOpen, state: state)
         if let jump = pendingChapterJump,
             let index = renderedRows.firstIndex(where: { Self.isChapterRow($0, of: jump) })
         {
@@ -159,6 +98,92 @@ extension ChatPane {
         handoff.observe(state, sendsInFlight: pending.hasInFlight)
         restateDrainPriority()
         call.stateChanged(state)
+    }
+
+    /// A reply opened or tidied, its questions picked: the state did not move, only its rows, so
+    /// the transcript row list is swapped in without re-reading the ledger, marking it seen,
+    /// refreshing the band or redrawing anything outside the pane.
+    func applyClean(state: ConversationState, rows: [TranscriptRow]) {
+        Trace.mark("applyClean rows=\(rows.count)")
+        defer { scheduleHoverRefresh() }
+        lastState = state
+        let full = fullRows(from: rows, state: state)
+        lastFullRows = full
+        let turnOpen = pending.turnIsOpen(running: state.status == .running)
+        context.turnOpen = turnOpen
+        if let sessionID, !full.isEmpty { host?.rememberRows(full, for: sessionID) }
+        let appended = max(0, full.count - lastFullCount)
+        lastFullCount = full.count
+        present(full, appended: appended, turnOpen: turnOpen, state: state)
+        syncJumpPill()
+    }
+
+    /// Everything this device docks at the end — the echo, the cut-off card, the queue — as the
+    /// applied rows carry it.
+    private func fullRows(from rows: [TranscriptRow], state: ConversationState) -> [TranscriptRow] {
+        let held = holdsPaintedRows(whenTold: rows, by: state)
+        var rows = Self.withoutDocked(held ? lastFullRows : rows)
+        dockRevert(&rows, state: state)
+        settleSends(with: state)
+        armResumeForWalledTurn(state)
+        dockPending(&rows)
+        if let cutOff = interruptedCard(state) {
+            if !rows.isEmpty {
+                rows.append(TranscriptRow(key: "interrupted:break", kind: .turnBreak))
+            }
+            rows.append(
+                TranscriptRow(
+                    key: "interrupted:\(Self.cardKey(cutOff.state))",
+                    kind: .interruptedTurn(cutOff)))
+        }
+        dockRetry(&rows, state: state)
+        dockBackground(&rows, state: state)
+        let waiting = queueDisplay
+        for (index, row) in waiting.rows.enumerated() {
+            rows.append(
+                TranscriptRow(
+                    key: row.key,
+                    kind: .queuedSend(
+                        row, position: index + 1, of: waiting.count, level: queuedLevelFace(row))))
+        }
+        if waiting.paused {
+            rows.append(TranscriptRow(key: "queue-paused", kind: .queuePaused(count: waiting.count)))
+        }
+        return rows
+    }
+
+    /// Presents a row list in the pane's transcript, drawing only what changed and keeping the
+    /// earlier-rows button and reveal in step.
+    private func present(
+        _ rows: [TranscriptRow], appended: Int, turnOpen: Bool, state: ConversationState
+    ) {
+        if let jump = pendingChapterJump,
+            let index = rows.firstIndex(where: { Self.isChapterRow($0, of: jump) })
+        {
+            windowLimit = max(windowLimit, rows.count - index + 8)
+            windowWidened = true
+        }
+        let limit = rowLimit
+        let windowed = rows.count > limit ? Array(rows.suffix(limit)) : rows
+        let hiddenCount = rows.count - windowed.count
+        gtk_widget_set_visible(earlierButton, hiddenCount > 0 ? 1 : 0)
+        if hiddenCount > 0 {
+            gtk_button_set_label(
+                ptr(earlierButton),
+                Localized.text("… %@ earlier rows — show more", "\(hiddenCount)"))
+        }
+        if rows.isEmpty {
+            cascade.release()
+            if state.hasLoadedTranscript || sessionID == freshlyCreatedID {
+                showStarters()
+            } else {
+                showPlaceholder(Localized.text("Loading…"))
+            }
+        } else {
+            applyRows(pacedByCascade(windowed, running: turnOpen), appended: appended)
+            settleStreamedTail(in: windowed)
+            paintCascade()
+        }
     }
 
     /// A standing revert, docked right where the set-aside messages used to be. It is an account of

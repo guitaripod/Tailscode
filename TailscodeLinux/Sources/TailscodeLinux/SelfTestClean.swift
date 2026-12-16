@@ -1,0 +1,119 @@
+import CAdw
+import CGtkShim
+import CodingAgentKit
+import Foundation
+import TailscodeCore
+
+extension SelfTest {
+    /// Clean's two screen-facing promises: opening a reply from history or collapsing it back is a
+    /// main-loop row change, not a pump-and-frame rebuild, and an opened reply stays open when the
+    /// state is read again; `CleanTranscript.affects` names the chat a change belongs to and never
+    /// lets a settings preview reach a transcript.
+    static func checkClean() throws -> Int {
+        var checks = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            guard condition else { throw SelfTestFailure("clean: \(label)") }
+            checks += 1
+        }
+        let chat = "selftest-clean-\(UUID().uuidString)"
+        let messageID = "selftest-clean-\(UUID().uuidString)"
+        let key = "\(messageID):a"
+        let marker = "violet lantern"
+        let reply =
+            "The sync now retries a dropped link with a capped backoff and keeps its cursor between launches. "
+            + String(repeating: "The worker reports progress only when the row actually changed. ", count: 8)
+            + "The \(marker) stays lit until the harbor wakes."
+        let messages = {
+            var list: [ChatMessage] = []
+            for index in 0..<70 {
+                list.append(
+                    ChatMessage(
+                        id: "\(messageID)-u\(index)", role: .user, agentType: .claudeCode,
+                        parts: [MessagePart(id: "p", kind: .text("Question \(index)."))],
+                        createdAt: Date(timeIntervalSince1970: 1_780_000_000 + Double(index * 2))))
+                list.append(
+                    ChatMessage(
+                        id: "\(messageID)-a\(index)", role: .assistant, agentType: .claudeCode,
+                        parts: [MessagePart(id: "a", kind: .text("Done."))],
+                        createdAt: Date(timeIntervalSince1970: 1_780_000_001 + Double(index * 2))))
+            }
+            list.append(
+                ChatMessage(
+                    id: messageID, role: .assistant, agentType: .claudeCode,
+                    parts: [MessagePart(id: "a", kind: .text(reply))],
+                    createdAt: Date(timeIntervalSince1970: 1_780_000_500)))
+            return list
+        }()
+        try expect(
+            !CleanTranscript.affects("preview", messages: messages),
+            "a settings preview is no transcript's change")
+        try expect(
+            CleanTranscript.affects(key, messages: messages),
+            "a reply key names its own conversation")
+        try expect(
+            !CleanTranscript.affects("another-message:a", messages: messages),
+            "and another conversation's reply key does not")
+
+        let previous = CleanChatLevels.level(for: chat)
+        CleanChatLevels.set(.telegram, for: chat)
+        defer {
+            if CleanUnfold.isOpen(key) {
+                CleanUnfold.toggle(key, chat: nil, level: .telegram)
+            }
+            CleanChatLevels.set(previous, for: chat)
+        }
+        guard gtk_init_check() != 0 else { return checks }
+        Gtk.installStyle()
+        tailscode_set_animations_enabled(0)
+        let host = MainWindow()
+        defer { Seatbelts.shared.onDecision = nil }
+        let pane = ChatPane(id: PaneID(), host: host)
+        let window = gtk_window_new()!
+        gtk_window_set_default_size(ptr(window), 1000, 900)
+        gtk_window_set_child(ptr(window), pane.root)
+        gtk_window_present(ptr(window))
+        _ = brainPump(0.3)
+        pane.detachStreamForScript()
+        pane.rowBuilder.setCleanChat(chat)
+        let state = ConversationState(
+            messages: messages, status: .idle, connection: .live, hasLoadedTranscript: true)
+        let rows = pane.rowBuilder.rows(state: state)
+        pane.apply(state: state, rows: rows)
+        try expect(brainPump(30, until: { pane.renderedRows.count >= rows.count }), "the long chat fills")
+        _ = brainPump(0.4)
+        let showsMarker: () -> Bool = {
+            pane.renderedRows.contains { row in
+                if case .agentProse(let text, _) = row.kind { return text.contains(marker) }
+                return false
+            }
+        }
+        try expect(!showsMarker(), "a tidied reply hides the sentence the stop cut")
+        func pumpUntil(_ seconds: Double, _ done: () -> Bool) -> Bool {
+            let end = Date().addingTimeInterval(seconds)
+            while Date() < end {
+                while g_main_context_iteration(nil, 0) != 0 {}
+                if done() { return true }
+                usleep(1000)
+            }
+            return done()
+        }
+        let openBegan = Date()
+        CleanUnfold.toggle(key, chat: chat, level: .telegram)
+        let opened = pumpUntil(1) { showsMarker() }
+        let openSeconds = Date().timeIntervalSince(openBegan)
+        try expect(opened, "opening the reply draws every word")
+        try expect(openSeconds < 0.12, "opening stays inside a few frames in an unoptimised build (\(Int(openSeconds * 1000)) ms)")
+        CleanUnfold.reload()
+        try expect(CleanUnfold.isOpen(key), "and the open state survives a reload")
+        let closeBegan = Date()
+        CleanUnfold.toggle(key, chat: chat, level: .telegram)
+        let closed = pumpUntil(1) { !showsMarker() }
+        let closeSeconds = Date().timeIntervalSince(closeBegan)
+        try expect(closed, "collapsing tidies the reply again")
+        try expect(closeSeconds < 0.12, "collapsing stays inside a few frames in an unoptimised build (\(Int(closeSeconds * 1000)) ms)")
+        CleanUnfold.reload()
+        try expect(!CleanUnfold.isOpen(key), "and the closed state survives a reload")
+        withExtendedLifetime(host) {}
+        return checks
+    }
+}

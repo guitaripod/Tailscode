@@ -47,7 +47,7 @@ extension CleanReading {
     private static let linkHookInstalled: Void = {
         tailscode_label_set_link_hook { uri in
             guard let uri, let address = URL(string: String(cString: uri)), CleanMark.owns(address) else { return 0 }
-            Gtk.onMain { CleanMark.press(address) }
+            CleanMark.press(address)
             return 1
         }
     }()

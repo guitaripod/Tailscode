@@ -745,6 +745,14 @@ public enum SelfTest {
         }
 
         do {
+            let checks = try checkClean()
+            report("clean: \(checks) claims hold — a reply opens and collapses inside a frame on a long chat, its open state survives a reload, and a preview is no transcript's change")
+        } catch {
+            report("clean: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkChatTrail()
             report("chat trail: \(checks) claims hold — a pane's chats are a trail the side buttons walk, a burst lands on the last, and a chat in another pane or gone is stepped over")
         } catch {
