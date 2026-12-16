@@ -399,7 +399,8 @@ extension SessionListViewController {
 
     /// Whether a hand is moving the list.
     var isUnderFinger: Bool {
-        collectionView.isTracking || collectionView.isDragging || collectionView.isDecelerating
+        guard let collectionView else { return false }
+        return collectionView.isTracking || collectionView.isDragging || collectionView.isDecelerating
     }
 
     /// What a draw reads on the main thread before the fleet is walked: the listing, the stores the
