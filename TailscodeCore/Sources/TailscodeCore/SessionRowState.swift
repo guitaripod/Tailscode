@@ -303,8 +303,10 @@ public struct SessionRowModel: Equatable, Sendable {
         {
             agent = backendShortName
         }
-        if server == nil, agent == nil, project == nil { server = serverName }
-        return SessionRowFacets(project: project, server: server, agent: agent, age: age)
+        let named: String? = server ?? agent
+        let leadProject = vocabulary.namesProject || named == nil ? project : nil
+        if server == nil, agent == nil, leadProject == nil { server = serverName }
+        return SessionRowFacets(project: leadProject, server: server, agent: agent, age: age)
     }
 
     /// Whether this row's origin is where its agent is said: a chat with an agent its server
@@ -428,6 +430,8 @@ public protocol HomeRow: Sendable, Equatable {
 
 extension HomeRow {
     public var modelRun: ChatListVocabulary.ModelRun? { .recorded(entry.session) }
+
+    public var project: String? { entry.session.directory.flatMap(SessionRowModel.projectName) }
 
     /// A pull request the chat opened is still open, which files it under IN REVIEW once it is
     /// neither waiting, working nor pinned.

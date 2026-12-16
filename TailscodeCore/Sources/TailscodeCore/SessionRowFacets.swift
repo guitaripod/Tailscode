@@ -52,6 +52,9 @@ public struct SessionRowFacets: Equatable, Sendable {
 /// property of the list a person is looking at, never of one line in it, of the rows that happen
 /// to be drawn, or of a fleet the filter left out.
 public struct ChatListVocabulary: Equatable, Sendable {
+    /// A project every row in the listing shares is left off wherever the machine or agent already
+    /// says where the row lives; one row alone keeps it so its own place is still told.
+    public let namesProject: Bool
     public let namesServer: Bool
     public let namesBackend: Bool
     /// A server in the listing has chats with an agent it hosts beside chats with another agent.
@@ -75,11 +78,14 @@ public struct ChatListVocabulary: Equatable, Sendable {
         }
     }
 
-    public static let full = ChatListVocabulary(namesServer: true, namesBackend: true, namesAgent: true)
+    public static let full = ChatListVocabulary(
+        namesProject: true, namesServer: true, namesBackend: true, namesAgent: true)
 
     public init(
-        namesServer: Bool, namesBackend: Bool, namesAgent: Bool = false, dominant: ModelRun? = nil
+        namesProject: Bool = true, namesServer: Bool, namesBackend: Bool, namesAgent: Bool = false,
+        dominant: ModelRun? = nil
     ) {
+        self.namesProject = namesProject
         self.namesServer = namesServer
         self.namesBackend = namesBackend
         self.namesAgent = namesAgent
@@ -94,18 +100,22 @@ public struct ChatListVocabulary: Equatable, Sendable {
     public init<Row: HomeRow>(rows: [Row]) {
         var backendsPerServer: [String: Set<AgentType>] = [:]
         var agentsPerServer: [String: Set<String>] = [:]
+        var projects: Set<String> = []
         var runs: [ModelRun: Int] = [:]
         var named = 0
         for row in rows {
             backendsPerServer[row.profileID, default: []].insert(row.backendType)
             agentsPerServer[row.profileID, default: []].insert(row.entry.session.agentID ?? "")
+            if let project = row.project { projects.insert(project) }
             if let run = row.modelRun {
                 runs[run, default: 0] += 1
                 named += 1
             }
         }
         let leader = runs.max { $0.value == $1.value ? $0.key.model > $1.key.model : $0.value < $1.value }
+        let sharedProject = rows.count > 1 && projects.count == 1
         self.init(
+            namesProject: !sharedProject,
             namesServer: backendsPerServer.count > 1,
             namesBackend: backendsPerServer.values.contains { $0.count > 1 },
             namesAgent: agentsPerServer.values.contains { $0.count > 1 },

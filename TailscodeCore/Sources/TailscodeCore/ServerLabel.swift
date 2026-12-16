@@ -47,7 +47,7 @@ public enum ServerLabel {
         switch backend {
         case .openCode: return "opencode"
         case .claudeCode: return "Claude"
-        case .omp: return "Oh My Pi"
+        case .omp: return "omp"
         }
     }
 
@@ -85,7 +85,7 @@ public enum ServerLabel {
         "kiro": "Kiro", "kiro-cli": "Kiro", "kiro cli": "Kiro",
         "auggie": "Auggie", "auggie-cli": "Auggie", "auggie cli": "Auggie",
         "mistral-vibe": "Mistral", "mistral vibe": "Mistral", "mistral": "Mistral",
-        "omp": "Oh My Pi", "oh my pi": "Oh My Pi",
+        "omp": "omp", "oh my pi": "omp",
         "opencode": "opencode",
     ]
 

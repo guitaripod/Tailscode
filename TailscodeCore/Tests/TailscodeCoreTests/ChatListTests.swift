@@ -455,7 +455,7 @@ struct ChatListCompactAgentTests {
         #expect(ServerLabel.compactHosted(id: "custom", name: "My Agent") == "My Agent")
         #expect(ServerLabel.compactAgent(.claudeCode) == "Claude")
         #expect(ServerLabel.compactAgent(.openCode) == "opencode")
-        #expect(ServerLabel.compactAgent(.omp) == "Oh My Pi")
+        #expect(ServerLabel.compactAgent(.omp) == "omp")
     }
 
     @Test("A DeepSeek Harness row does not repeat DeepSeek and keeps the full name spoken and searchable")
@@ -484,11 +484,59 @@ struct ChatListCompactAgentTests {
     @Test("A row whose agent and model share no brand keeps the model name whole")
     func otherBrandsStayWhole() {
         let chip = ModelChip(name: "Optimus Crime", family: nil, effort: "high")
-        #expect(SessionRowPlan.rowChip(chip, agent: "Oh My Pi") == chip)
+        #expect(SessionRowPlan.rowChip(chip, agent: "omp") == chip)
         #expect(
             SessionRowPlan.rowChip(
                 ModelChip(name: "Gemini 4 Neon", family: .gemini, effort: nil), agent: "Gemini").name
                 == "4 Neon")
         #expect(SessionRowPlan.rowChip(chip, agent: nil) == chip)
+    }
+}
+
+@Suite("A sidebar row's shared project")
+struct ChatListSharedProjectTests {
+    typealias F = ChatListFixtures
+
+    @Test("A project every row shares is left off when the machine or agent already says where")
+    func sharedProjectIsOmitted() {
+        let rows = [
+            F.row(F.entry("a", on: "macbook", project: "Tailscode")),
+            F.row(F.entry("b", on: "macbook", project: "Tailscode", agentID: "hermes")),
+            F.row(F.entry("c", on: "arch", project: "Tailscode")),
+        ]
+        let vocabulary = ChatListVocabulary(rows: rows)
+        #expect(!vocabulary.namesProject)
+        #expect(vocabulary.namesServer && vocabulary.namesAgent)
+        #expect(rows[0].facets(vocabulary).project == nil)
+        #expect(rows[0].facets(vocabulary).origin == "macbook")
+        #expect(rows[1].facets(vocabulary).origin == "macbook · Hermes")
+        #expect(rows[2].facets(vocabulary).origin == "arch")
+        #expect(rows[0].haystack.contains("tailscode"), "search still finds the project")
+    }
+
+    @Test("One row, or several projects, keeps the project on the row")
+    func projectKeptWhenItDistinguishes() {
+        let one = [F.row(F.entry("a", project: "Tailscode"))]
+        #expect(ChatListVocabulary(rows: one).namesProject)
+        #expect(one[0].facets(ChatListVocabulary(rows: one)).project == "Tailscode")
+
+        let mixed = [
+            F.row(F.entry("a", project: "Tailscode")),
+            F.row(F.entry("b", project: "Embr")),
+        ]
+        let vocabulary = ChatListVocabulary(rows: mixed)
+        #expect(vocabulary.namesProject)
+        #expect(mixed[0].facets(vocabulary).project == "Tailscode")
+    }
+
+    @Test("A single-machine single-agent listing keeps its project rather than falling back to the machine")
+    func projectStaysWhenAlone() {
+        let rows = [
+            F.row(F.entry("a", on: "studio", project: "Tailscode")),
+            F.row(F.entry("b", on: "studio", project: "Tailscode")),
+        ]
+        let vocabulary = ChatListVocabulary(rows: rows)
+        #expect(!vocabulary.namesProject && !vocabulary.namesServer && !vocabulary.namesAgent)
+        #expect(rows[0].facets(vocabulary).project == "Tailscode")
     }
 }
