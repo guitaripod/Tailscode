@@ -27,7 +27,8 @@ extension ChatPane {
     /// is never moved without saying so; one with nothing to carry keeps the words it always had.
     func continueElsewhere(_ pick: ModelPick, beforeMoving: @escaping @Sendable () -> Void = {}) {
         let plan = CarryPlan.continuing(
-            pick: pick, title: carrySourceTitle, messages: lastState?.messages ?? [])
+            pick: pick, title: carrySourceTitle, messages: lastState?.messages ?? [],
+            origin: carryOrigin)
         guard plan.brief != nil else {
             adoptWithLevel(pick)
             beforeMoving()
@@ -66,7 +67,7 @@ extension ChatPane {
     func branch(from answerID: String, pick: ModelPick) {
         let plan = CarryPlan.branching(
             pick: pick, title: carrySourceTitle, messages: lastState?.messages ?? [],
-            answerID: answerID)
+            answerID: answerID, origin: carryOrigin)
         adoptWithLevel(pick)
         host?.startChat(
             on: pick.profileID, into: self, carrying: plan.draft == nil ? nil : plan)

@@ -32,6 +32,7 @@ Built on the device, once, when the pick is made. No model call, no server route
 
 <carried-conversation from="Fix reconnect test" kept="6" of="14" pictures="3">
 Carried from the chat "Fix reconnect test". The conversation so far:
+Session ID: 141F8EED-E30F-40BF-81E0-C204B9533DD5 · Model: omp/xai-oauth/grok-4.7 · Effort: high · Agent: Oh My Pi · Machine: arch · Folder: /home/marcus/Dev/app
 Earlier: {compaction summary, or the brief this chat was carried with}
 User: …
 Assistant: …
@@ -40,6 +41,7 @@ Touched: Backoff.swift, ReconnectTests.swift
 ```
 
 - **Rides in the first message, after what was typed.** Titles, notifications and the Live Activity read the first line of a prompt, so the person's own words lead and the brief follows. It is durable in the transcript, identical on all three backends and visible on any device. A client splits it off with `CarryMark.split` and draws the carried line, then a bubble of what was typed. No `displayPrompt`, no synthetic part, no bridge change.
+- **It names where it came from.** The brief's second line carries the source chat's session id, model, effort, agent, machine and folder (only the fields the client knows) so the receiving model knows what it is continuing and can refer back to it; `ConversationBrief.Origin` builds it from the session and the client's own model, level and machine name.
 - **Budget** `min(0.4 × target window, 24k)` tokens, 12k when the catalog gives no window, estimated by `StatusFacts.estimateContextTokens`. Newest turns whole, oldest dropped whole; an earlier brief or compaction summary heads it, trimmed to half the budget. A newest turn that alone exceeds the budget is cut at it.
 - **Content** is what the person and the model wrote: prose only. Tool output, reasoning and pictures stay behind (a secret a tool printed does not travel; the pictures are counted). Tool calls collapse to a `Touched:` line.
 - The literal closing tag inside the text is written `<\/carried-conversation>`.

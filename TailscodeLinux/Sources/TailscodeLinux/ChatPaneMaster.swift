@@ -423,7 +423,8 @@ extension ChatPane {
     /// The brief of this conversation, for a hand-over.
     func masterCarry() -> ConversationBrief? {
         guard let entry, let messages = lastState?.messages, !messages.isEmpty else { return nil }
-        return ConversationBrief.make(title: entry.session.title, messages: messages, window: nil)
+        return ConversationBrief.make(
+            title: entry.session.title, messages: messages, window: nil, origin: carryOrigin)
     }
 
     func pickedMaster(_ row: MasterRow) {

@@ -373,6 +373,14 @@ final class ChatPane: @unchecked Sendable {
 
     var sessionID: String? { entry?.session.id }
     var auraActive: Bool { editor.auraActive }
+    /// Where a carry brief from this chat says it came from: the session, the model and effort
+    /// it is actually running, and the machine's name.
+    var carryOrigin: ConversationBrief.Origin {
+        guard let entry else { return .empty }
+        return ConversationBrief.Origin(
+            session: entry.session, selection: activeSelection, effort: resolvedEffort(),
+            machine: entry.profileName)
+    }
 
     /// Which prompt box this pane's composer is: the conversation, never the pane, so what was
     /// half-typed here is waiting in whichever pane opens that chat next.

@@ -131,6 +131,14 @@ final class ComposerView: NSView {
             picked: chosenModel, messages: lastState?.messages ?? [], session: entry?.session,
             catalog: models)
     }
+    /// Where a carry brief from this chat says it came from: the session, the model and effort
+    /// it is actually running, and the machine's name.
+    var carryOrigin: ConversationBrief.Origin {
+        guard let entry else { return .empty }
+        return ConversationBrief.Origin(
+            session: entry.session, selection: activeSelection, effort: displayedEffort(),
+            machine: entry.profileName)
+    }
     /// The model or effort in the composer changed by a pick rather than by the transcript.
     var onModelChanged: (() -> Void)?
     /// The effort a send from this composer would carry, surviving what the model actually offers.

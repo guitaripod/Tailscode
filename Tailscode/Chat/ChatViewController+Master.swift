@@ -252,7 +252,8 @@ extension ChatViewController {
     /// A new task for a master carrying this conversation as a brief. This chat stays as it is.
     func handOver(to row: MasterRow) {
         let brief = ConversationBrief.make(
-            title: viewModel.session.title, messages: viewModel.state.messages, window: nil)
+            title: viewModel.session.title, messages: viewModel.state.messages, window: nil,
+            origin: viewModel.carryOrigin)
         MasterRouter.newTask(row, carrying: brief, from: self)
     }
 }

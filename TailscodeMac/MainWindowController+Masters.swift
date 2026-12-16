@@ -119,7 +119,9 @@ extension MainWindowController {
     func chooseMaster(_ row: MasterRow, from pane: TranscriptViewController?) {
         var carry: ConversationBrief?
         if let pane, let entry = pane.currentEntry, let messages = pane.currentState?.messages, !messages.isEmpty {
-            carry = ConversationBrief.make(title: entry.session.title, messages: messages, window: nil)
+            carry = ConversationBrief.make(
+                title: entry.session.title, messages: messages, window: nil,
+                origin: ConversationBrief.Origin(session: entry.session, machine: entry.profileName))
         }
         presentMasterTask(row, carry: carry)
     }

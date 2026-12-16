@@ -255,7 +255,8 @@ extension ComposerView {
     private func branch(from answerID: String, pick: ModelPick) {
         guard let entry, let messages = lastState?.messages else { return }
         let plan = CarryPlan.branching(
-            pick: pick, title: entry.session.title, messages: messages, answerID: answerID)
+            pick: pick, title: entry.session.title, messages: messages, answerID: answerID,
+            origin: carryOrigin)
         MidgarLog.info(
             "branch from \(answerID) to \(pick.profileID), carrying \(plan.brief != nil)",
             category: .chat)
@@ -279,7 +280,8 @@ extension ComposerView {
             return
         }
         let plan = CarryPlan.continuing(
-            pick: pick, title: entry?.session.title ?? "", messages: lastState?.messages ?? [])
+            pick: pick, title: entry?.session.title ?? "", messages: lastState?.messages ?? [],
+            origin: carryOrigin)
         let words = plan.moveWords(for: pick)
         MacDialogs.confirm(
             on: window, title: words.title, body: words.body, confirmLabel: words.action,

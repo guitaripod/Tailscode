@@ -17,23 +17,26 @@ public struct CarryPlan: Sendable, Equatable {
 
     /// The whole conversation, for a pick made from the model chooser.
     public static func continuing(
-        pick: ModelPick, title: String, messages: [ChatMessage]
+        pick: ModelPick, title: String, messages: [ChatMessage],
+        origin: ConversationBrief.Origin = .empty
     ) -> CarryPlan {
         CarryPlan(
             brief: ConversationBrief.make(
-                title: title, messages: messages, window: window(for: pick)))
+                title: title, messages: messages, window: window(for: pick), origin: origin))
     }
 
     /// Everything before the question an answer was given to, and the question as the draft.
     public static func branching(
-        pick: ModelPick, title: String, messages: [ChatMessage], answerID: String
+        pick: ModelPick, title: String, messages: [ChatMessage], answerID: String,
+        origin: ConversationBrief.Origin = .empty
     ) -> CarryPlan {
         guard let question = ConversationBrief.question(before: answerID, in: messages),
             let draft = ConversationBrief.typed(question)
         else { return .nothing }
         return CarryPlan(
             brief: ConversationBrief.make(
-                title: title, messages: messages, before: question.id, window: window(for: pick)),
+                title: title, messages: messages, before: question.id, window: window(for: pick),
+                origin: origin),
             draft: draft)
     }
 

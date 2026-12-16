@@ -242,6 +242,15 @@ final class ChatViewModel {
         }
         return ModelEffort.surviving(lastAssistantEffort, options: options)
     }
+
+    /// What a carry brief from this chat says about where it came from: the session, the model
+    /// and effort it is actually running, and the server's name on this device.
+    var carryOrigin: ConversationBrief.Origin {
+        ConversationBrief.Origin(
+            session: session, selection: displayedModel, effort: displayedEffort,
+            machine: serverName)
+    }
+
     var supportsAttachments: Bool { backend.capabilities.supportsAttachments }
 
     /// What the model answering this chat can be handed. Resolved against the model actually in
@@ -452,4 +461,3 @@ struct SendWaitTicket {
     var attempts = 0
     var clock: Task<Void, Never>?
 }
-

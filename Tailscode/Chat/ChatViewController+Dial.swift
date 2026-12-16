@@ -249,7 +249,8 @@ extension ChatViewController {
             return
         }
         let plan = CarryPlan.continuing(
-            pick: pick, title: navDisplayTitle, messages: viewModel.state.messages)
+            pick: pick, title: navDisplayTitle, messages: viewModel.state.messages,
+            origin: viewModel.carryOrigin)
         let words = plan.moveWords(for: pick)
         let alert = UIAlertController(
             title: words.title, message: words.body, preferredStyle: .alert)
@@ -294,7 +295,7 @@ extension ChatViewController {
             guard let self else { return }
             let plan = CarryPlan.branching(
                 pick: pick, title: self.navDisplayTitle, messages: self.viewModel.state.messages,
-                answerID: answerID)
+                answerID: answerID, origin: self.viewModel.carryOrigin)
             self.moveToHome(pick, carrying: plan)
         }
     }

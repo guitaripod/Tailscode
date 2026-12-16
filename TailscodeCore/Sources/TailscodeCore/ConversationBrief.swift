@@ -9,18 +9,98 @@ import Foundation
 /// they were doing it by hand. Prose only: tool output, reasoning and pictures stay behind, so a
 /// secret a tool printed does not travel and a brief never grows with the work the agent did.
 public struct ConversationBrief: Sendable, Hashable {
+    /// Where a carried conversation came from, in the brief itself: the receiving model reads
+    /// which chat, model, effort, agent, machine and folder it is continuing.
+    public struct Origin: Sendable, Hashable {
+        public var sessionID: String?
+        public var model: String?
+        public var effort: String?
+        public var agent: String?
+        public var machine: String?
+        public var directory: String?
+
+        public init(
+            sessionID: String? = nil, model: String? = nil, effort: String? = nil,
+            agent: String? = nil, machine: String? = nil, directory: String? = nil
+        ) {
+            self.sessionID = sessionID
+            self.model = model
+            self.effort = effort
+            self.agent = agent
+            self.machine = machine
+            self.directory = directory
+        }
+
+        /// A source read from the chat it is leaving. `model` and `effort` are what the source
+        /// chat is actually running when its client knows, else the session's own record.
+        public init(
+            session: AgentSession, model: String? = nil, effort: String? = nil,
+            machine: String? = nil
+        ) {
+            self.init(
+                sessionID: session.id,
+                model: Self.pick(model, session.model),
+                effort: Self.pick(effort, session.reasoningEffort),
+                agent: Self.pick(session.agentName, session.agentID, session.agentType.displayName),
+                machine: machine,
+                directory: session.directory)
+        }
+
+        /// The same source read with the model its client says is actually answering, so a
+        /// `/model` typed into an agent or a pick not yet sent is named as it is.
+        public init(
+            session: AgentSession, selection: ModelSelection?, effort: String? = nil,
+            machine: String? = nil
+        ) {
+            let running = selection.map { selection -> String in
+                selection.providerID.isEmpty || selection.providerID == ActiveModel.unknownDoor
+                    ? selection.modelID : selection.rawValue
+            }
+            self.init(
+                session: session, model: running, effort: effort, machine: machine)
+        }
+
+        public static let empty = Origin()
+
+        /// One line after the heading, with only the fields known for this chat.
+        public var line: String? {
+            var parts: [String] = []
+            if let value = Self.pick(sessionID) { parts.append("Session ID: \(value)") }
+            if let value = Self.pick(model) { parts.append("Model: \(value)") }
+            if let value = Self.pick(effort) { parts.append("Effort: \(value)") }
+            if let value = Self.pick(agent) { parts.append("Agent: \(value)") }
+            if let value = Self.pick(machine) { parts.append("Machine: \(value)") }
+            if let value = Self.pick(directory) { parts.append("Folder: \(value)") }
+            return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        }
+
+        private static func pick(_ values: String?...) -> String? {
+            for value in values {
+                guard let value else { continue }
+                let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { return trimmed }
+            }
+            return nil
+        }
+    }
+
     public let source: String
     public let body: String
     public let kept: Int
     public let total: Int
     public let pictures: Int
+    public let origin: Origin
 
-    public init(source: String, body: String, kept: Int, total: Int, pictures: Int) {
+    public init(
+        source: String, body: String, kept: Int, total: Int, pictures: Int,
+        origin: Origin = .empty
+    ) {
         self.source = source
         self.body = body
         self.kept = kept
         self.total = total
         self.pictures = pictures
+        self.origin = origin
     }
 
     public var droppedAny: Bool { kept < total }
@@ -63,14 +143,15 @@ extension ConversationBrief {
     /// The brief of a conversation, or nil when there is nothing to carry. `cut` names the message
     /// the brief stops before: a retry carries everything up to the question and not the question.
     public static func make(
-        title: String, messages: [ChatMessage], before cut: String? = nil, window: Int?
+        title: String, messages: [ChatMessage], before cut: String? = nil, window: Int?,
+        origin: Origin = .empty
     ) -> ConversationBrief? {
         var reading = TurnReading()
         for message in messages {
             if message.id == cut { break }
             reading.take(message)
         }
-        return reading.brief(source: sourceName(title), budget: budget(window: window))
+        return reading.brief(source: sourceName(title), budget: budget(window: window), origin: origin)
     }
 
     /// The question an answer was given to: the nearest user message before it that a person wrote.
@@ -193,7 +274,7 @@ private struct TurnReading {
         return nil
     }
 
-    func brief(source: String, budget: Int) -> ConversationBrief? {
+    func brief(source: String, budget: Int, origin: ConversationBrief.Origin = .empty) -> ConversationBrief? {
         let eligible = Array(turns[min(eligibleFrom, turns.count)...])
         var remaining = budget
         let earlier = head.map { Self.clipped($0, tokens: Int(Double(budget) * ConversationBrief.headShare), keeping: .start) }
@@ -218,13 +299,14 @@ private struct TurnReading {
         var lines = [
             "Carried from the chat \u{201C}\(source)\u{201D}. The conversation so far:",
         ]
+        if let originLine = origin.line { lines.append(originLine) }
         if let earlier { lines.append("Earlier: " + earlier) }
         lines.append(contentsOf: kept.map(\.rendered))
         let touched = Self.unique(kept.flatMap(\.touched)).prefix(ConversationBrief.touchedLimit)
         if !touched.isEmpty { lines.append("Touched: " + touched.joined(separator: ", ")) }
         return ConversationBrief(
             source: source, body: lines.joined(separator: "\n"), kept: kept.count,
-            total: turns.count, pictures: kept.reduce(0) { $0 + $1.pictures })
+            total: turns.count, pictures: kept.reduce(0) { $0 + $1.pictures }, origin: origin)
     }
 
     private static func unique(_ names: [String]) -> [String] {

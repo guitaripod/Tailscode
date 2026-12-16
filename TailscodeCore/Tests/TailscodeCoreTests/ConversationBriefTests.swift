@@ -49,6 +49,33 @@ extension DeviceStores {
             #expect(brief.body.contains("User: question 3\nAssistant: answer 3"))
         }
 
+        @Test func theBriefNamesTheSessionModelAgentMachineAndFolderItCameFrom() throws {
+            let session = AgentSession(
+                id: "141F8EED-E30F-40BF-81E0-C204B9533DD5", agentType: .omp,
+                title: "Fix reconnect test", directory: "/home/marcus/Dev/app",
+                createdAt: Date(), updatedAt: Date(), model: "omp/xai-oauth/grok-4.7",
+                reasoningEffort: "high", agentID: "omp", agentName: "Oh My Pi")
+            let origin = ConversationBrief.Origin(
+                session: session, selection: nil, effort: "high", machine: "arch")
+            let brief = try #require(
+                ConversationBrief.make(
+                    title: "Fix reconnect test", messages: chat(turns: 1), window: nil,
+                    origin: origin))
+            #expect(brief.body.contains("Session ID: 141F8EED-E30F-40BF-81E0-C204B9533DD5"))
+            #expect(brief.body.contains("Model: omp/xai-oauth/grok-4.7"))
+            #expect(brief.body.contains("Effort: high"))
+            #expect(brief.body.contains("Agent: Oh My Pi"))
+            #expect(brief.body.contains("Machine: arch"))
+            #expect(brief.body.contains("Folder: /home/marcus/Dev/app"))
+        }
+
+        @Test func anOriginWithoutFieldsAddsNoLine() throws {
+            let brief = try #require(
+                ConversationBrief.make(title: "Chat", messages: chat(turns: 1), window: nil))
+            #expect(!brief.body.contains("Session ID:"))
+            #expect(!brief.body.contains("Model:"))
+        }
+
         @Test func nothingSettledMeansNothingToCarry() {
             #expect(ConversationBrief.make(title: "t", messages: [], window: nil) == nil)
             #expect(
@@ -224,10 +251,18 @@ extension DeviceStores {
                 profileID: "p-\(UUID().uuidString)", selection: ModelSelection(providerID: "x", modelID: "m"),
                 isElsewhere: true, serverName: "macbook", modelName: "Qwen Daily")
             let messages = chat(turns: 3)
-            let whole = CarryPlan.continuing(pick: pick, title: "Chat", messages: messages)
+            let origin = ConversationBrief.Origin(
+                sessionID: "S", model: "anthropic/claude-opus-5", effort: "high",
+                agent: "Claude Code", machine: "macbook", directory: "/repo")
+            let whole = CarryPlan.continuing(
+                pick: pick, title: "Chat", messages: messages, origin: origin)
             #expect(whole.brief?.kept == 3 && whole.draft == nil)
-            let retry = CarryPlan.branching(pick: pick, title: "Chat", messages: messages, answerID: "a2")
+            #expect(whole.brief?.body.contains("Session ID: S") == true)
+            #expect(whole.brief?.body.contains("Model: anthropic/claude-opus-5") == true)
+            let retry = CarryPlan.branching(
+                pick: pick, title: "Chat", messages: messages, answerID: "a2", origin: origin)
             #expect(retry.brief?.kept == 1)
+            #expect(retry.brief?.body.contains("Model: anthropic/claude-opus-5") == true)
             #expect(retry.draft == "question 2")
             let first = CarryPlan.branching(pick: pick, title: "Chat", messages: messages, answerID: "a1")
             #expect(first.brief == nil && first.draft == "question 1")
