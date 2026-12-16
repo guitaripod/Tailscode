@@ -224,6 +224,12 @@ extension MainWindowController {
             }
         }
 
+        if event.keyCode == 48, !control, !shift, !event.modifierFlags.contains(.option),
+            composer.acceptPrediction()
+        {
+            return true
+        }
+
         if composer.vimEnabled {
             let key = vimKey(for: event)
             if composer.vimMode == .insert, key.isEscape || (control && letter == "[") {

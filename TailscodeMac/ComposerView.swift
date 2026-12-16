@@ -63,6 +63,8 @@ final class ComposerView: NSView {
     var backend: (any CodingAgentBackend)?
     var lastState: ConversationState?
     private(set) var running = false
+    var predictionDesk = ComposerPredictionDesk()
+    var predictionTask: Task<Void, Never>?
     /// The pill row as it was last handed over, so a streamed state that repeats it is dropped
     /// before it reaches the views.
     var pillReading: PillReading?
@@ -183,6 +185,12 @@ final class ComposerView: NSView {
         setAccessibilityLabel(editor.placeholder)
         updateVimUI()
         followSteering()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(appDidBecomeActive),
+            name: NSApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(appResignedActive),
+            name: NSApplication.willResignActiveNotification, object: nil)
     }
 
     /// Redraws what the steering gate decides here when Pro or the week changes: the lock beside Send and the
@@ -252,6 +260,7 @@ final class ComposerView: NSView {
     func prepare(for entry: SessionEntry, backend: any CodingAgentBackend) {
         dictation.stopKeepingShown()
         stashDraft()
+        resetPrediction()
         self.entry = entry
         self.backend = backend
         lastState = nil
@@ -328,6 +337,95 @@ final class ComposerView: NSView {
             ultracodeInFlight = true
             refreshAura()
         }
+        refreshPrediction()
+    }
+
+    var predictionBoxEmpty: Bool {
+        !holdsWords && attachments.isEmpty && !dictation.isOpen && isEditingQueued?() != true
+    }
+
+    func refreshPrediction() {
+        guard !ComposerPrediction.isMuted else { return }
+        guard let entry else { return }
+        let sessionID = entry.session.id
+        predictionDesk.show(session: sessionID)
+        guard NSApp.isActive, window != nil, !isHidden else {
+            cancelPredictionTask()
+            predictionDesk.cancelAsk()
+            return
+        }
+        guard let state = lastState, let turn = ComposerPrediction.settledTurn(in: state) else {
+            cancelPredictionTask()
+            if predictionDesk.phase != .idle { predictionDesk.dismiss() }
+            editor.showSuggestion(predictionDesk.suggestion)
+            return
+        }
+        let waiting = !state.pendingPermissions.isEmpty || !state.pendingQuestions.isEmpty
+        if let token = predictionDesk.settled(
+            turn: turn.turn, boxEmpty: predictionBoxEmpty, hasDraft: false,
+            waitingOnPerson: waiting, hasAnswer: true
+        ) {
+            guard let backend = self.backend as? any ComposerPredictionBackend else {
+                editor.showSuggestion(predictionDesk.suggestion)
+                return
+            }
+            cancelPredictionTask()
+            let session = sessionID
+            predictionTask = Task { @MainActor [weak self] in
+                let raw = try? await backend.composerPrediction(sessionID: session)
+                guard !Task.isCancelled, let self, self.entry?.session.id == session else { return }
+                _ = self.predictionDesk.receive(raw, assistant: turn.assistant, token: token)
+                self.editor.showSuggestion(self.predictionDesk.suggestion)
+            }
+        }
+        editor.showSuggestion(predictionDesk.suggestion)
+    }
+
+    func predictionBoxChanged() {
+        predictionDesk.boxChanged(hasWords: !predictionBoxEmpty)
+        if predictionDesk.suggestion == nil { cancelPredictionTask() }
+        editor.showSuggestion(predictionDesk.suggestion)
+    }
+
+    func acceptPrediction() -> Bool {
+        guard let words = predictionDesk.accept() else { return false }
+        cancelPredictionTask()
+        editor.showSuggestion(nil)
+        fill(with: words)
+        vim.reset(to: currentText, cursor: currentText.count, mode: .insert)
+        updateVimUI()
+        takeFocus()
+        return true
+    }
+
+    func clearPredictionForSend() {
+        cancelPredictionTask()
+        predictionDesk.turnStarted()
+        editor.showSuggestion(nil)
+    }
+
+    func resetPrediction() {
+        cancelPredictionTask()
+        predictionDesk.reset()
+        editor.showSuggestion(nil)
+    }
+
+    func predictionResignedActive() {
+        cancelPredictionTask()
+        predictionDesk.cancelAsk()
+    }
+
+    private func cancelPredictionTask() {
+        predictionTask?.cancel()
+        predictionTask = nil
+    }
+
+    @objc func appDidBecomeActive() {
+        refreshPrediction()
+    }
+
+    @objc func appResignedActive() {
+        predictionResignedActive()
     }
 
     /// Emptying the box is how a message being rewritten is taken back, so a send with nothing in
@@ -345,6 +443,7 @@ final class ComposerView: NSView {
         let outgoing = attachments
         guard hasSomethingToSend(text: text, attachments: outgoing), SteerGate.steer({ [weak self] in self?.sendNow() })
         else { return }
+        clearPredictionForSend()
         if !pastes.isEmpty {
             pastes = []
             syncChips()
@@ -496,6 +595,7 @@ final class ComposerView: NSView {
     func stopWatching() {
         catalogWatch?.cancel()
         catalogWatch = nil
+        resetPrediction()
     }
 
     /// The pane's word on whether the call's control is drawn, and how.

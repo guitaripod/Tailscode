@@ -24,7 +24,7 @@ extension ComposerView: DictationComposerHost {
     func dictationSend() { sendTapped() }
 
     func dictationSetListening(_ listening: Bool) {
-        placeholder.text = listening ? DictationReading.listeningPlaceholder : shownPlaceholder
+        refreshPlaceholder()
         UIView.animate(withDuration: 0.2) { self.auraHost.alpha = listening ? 0 : 1 }
         refreshDoors()
         if !listening { paintInk(force: true) }

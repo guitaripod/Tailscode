@@ -182,6 +182,7 @@ extension ChatPane {
             self?.updateSlashCompletion()
             self?.refreshUltracodeAura()
             self?.recordDraft()
+            self?.predictionBoxChanged()
         }
         gtk_box_append(ptr(row), editor.widget)
 

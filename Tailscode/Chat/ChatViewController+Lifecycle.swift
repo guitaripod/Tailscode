@@ -109,6 +109,7 @@ extension ChatViewController {
         viewModel.resync()
         viewModel.serviceResume()
         viewModel.nudgeSendWaits()
+        refreshPrediction()
     }
 }
 

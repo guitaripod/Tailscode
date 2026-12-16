@@ -88,6 +88,7 @@ extension ComposerView {
     /// write and the store coalesces the file write itself, so nothing here is throttled.
     func editorContentChanged() {
         refreshSteering()
+        predictionBoxChanged()
         if let draftScope {
             let text = draftText
             DraftStore.record(text, for: draftScope)

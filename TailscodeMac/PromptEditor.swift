@@ -39,6 +39,7 @@ final class PromptEditor: NSView {
     private(set) var dictating = false
     private var writingDictation = false
     private var restingPlaceholder = ""
+    private var suggestion: String?
 
     private let textView = PastingTextView()
     private let scrollView = NSScrollView()
@@ -237,11 +238,31 @@ final class PromptEditor: NSView {
     }
 
     var placeholder: String {
-        get { dictating ? restingPlaceholder : placeholderLabel.stringValue }
+        get { restingPlaceholder }
         set {
             restingPlaceholder = newValue
-            placeholderLabel.stringValue = dictating ? DictationReading.listeningPlaceholder : newValue
             textView.setAccessibilityLabel(newValue)
+            refreshPlaceholder()
+        }
+    }
+
+    func showSuggestion(_ text: String?) {
+        guard suggestion != text else { return }
+        suggestion = text
+        refreshPlaceholder()
+    }
+
+    var hasSuggestion: Bool { suggestion != nil }
+
+    private func refreshPlaceholder() {
+        if let suggestion, textView.string.isEmpty, !dictating {
+            placeholderLabel.stringValue = suggestion
+            placeholderLabel.isHidden = false
+            textView.setAccessibilityLabel(suggestion)
+        } else {
+            placeholderLabel.stringValue = dictating ? DictationReading.listeningPlaceholder : restingPlaceholder
+            placeholderLabel.isHidden = !textView.string.isEmpty
+            textView.setAccessibilityLabel(restingPlaceholder)
         }
     }
 
@@ -259,9 +280,8 @@ final class PromptEditor: NSView {
     /// aura steps aside for the lit edge, and the words the take writes are not the person's typing.
     func setDictating(_ value: Bool) {
         guard value != dictating else { return }
-        if value { restingPlaceholder = placeholderLabel.stringValue }
         dictating = value
-        placeholderLabel.stringValue = value ? DictationReading.listeningPlaceholder : restingPlaceholder
+        refreshPlaceholder()
         aura.setParked(value)
     }
 
@@ -611,7 +631,7 @@ final class PromptEditor: NSView {
     }
 
     private func contentChanged() {
-        placeholderLabel.isHidden = !textView.string.isEmpty
+        refreshPlaceholder()
         scheduleMeasure()
         onChanged?()
     }

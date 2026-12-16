@@ -26,6 +26,7 @@ final class PromptEditor: @unchecked Sendable {
     private(set) var hushed = false
     private var landedToken = 0
     private var restingPlaceholder: String
+    private var suggestion: String?
     private var writingDictation = false
     private(set) var dictating = false
     private var modeFrame: UnsafeMutablePointer<GtkWidget>
@@ -192,7 +193,7 @@ final class PromptEditor: @unchecked Sendable {
     /// take writes from here on are its own and not the person's typing.
     func setDictating(_ value: Bool) {
         dictating = value
-        gtk_label_set_text(op(placeholder), value ? DictationReading.listeningPlaceholder : restingPlaceholder)
+        refreshPlaceholder()
         if !value { tailscode_text_tag_span(textView, Self.heardTag, 0, 0) }
         if !value { tailscode_text_tag_span(textView, Self.struckTag, 0, 0) }
         if !value { setHushed(false) }
@@ -515,6 +516,20 @@ final class PromptEditor: @unchecked Sendable {
     }
 
     private func refreshPlaceholder() {
-        gtk_widget_set_visible(placeholder, text.isEmpty && !hushed ? 1 : 0)
+        if let suggestion, text.isEmpty, !hushed, !dictating {
+            gtk_label_set_text(op(placeholder), suggestion)
+            gtk_widget_set_visible(placeholder, 1)
+        } else {
+            gtk_label_set_text(
+                op(placeholder),
+                dictating ? DictationReading.listeningPlaceholder : restingPlaceholder)
+            gtk_widget_set_visible(placeholder, text.isEmpty && !hushed ? 1 : 0)
+        }
+    }
+
+    func showSuggestion(_ text: String?) {
+        guard suggestion != text else { return }
+        suggestion = text
+        refreshPlaceholder()
     }
 }

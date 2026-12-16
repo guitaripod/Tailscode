@@ -310,6 +310,8 @@ final class ChatPane: @unchecked Sendable {
     var inFlightDesignBoards: Set<String> = []
     var conversation: AgentConversation?
     var lastState: ConversationState?
+    var predictionDesk = ComposerPredictionDesk()
+    var predictionTask: Task<Void, Never>?
     /// Everything the pane started that must stop when the pane stops being alive: lane
     /// observers and the like, for the life of the pane.
     let lifetime = PaneLifetime()
@@ -506,4 +508,3 @@ final class ObserverToken: @unchecked Sendable {
     let observer: NSObjectProtocol
     init(_ observer: NSObjectProtocol) { self.observer = observer }
 }
-

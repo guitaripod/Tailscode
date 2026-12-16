@@ -115,9 +115,17 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         get { placeholder.text ?? "" }
         set {
             restingPlaceholder = newValue
-            placeholder.text = dictation.isOpen ? DictationReading.listeningPlaceholder : shownPlaceholder
             textView.accessibilityLabel = newValue
+            refreshPlaceholder()
         }
+    }
+
+    private(set) var predictionText: String?
+
+    func showPrediction(_ text: String?) {
+        guard predictionText != text else { return }
+        predictionText = text
+        refreshPlaceholder()
     }
 
     private var textViewLeadingToAttach: NSLayoutConstraint?
@@ -201,6 +209,8 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         placeholder.font = Theme.Ramp.font(.answer)
         placeholder.textColor = Theme.Color.tertiaryLabel
         placeholder.translatesAutoresizingMaskIntoConstraints = false
+        placeholder.addGestureRecognizer(
+            UITapGestureRecognizer(target: self, action: #selector(acceptPredictionTap)))
 
         attachButton.setImage(
             UIImage(systemName: "plus", withConfiguration:
@@ -342,6 +352,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
             view.updateHeight()
         }
 
+        refreshPlaceholder()
         updateSendButton()
     }
 
@@ -398,8 +409,38 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     /// whole width above the controls there, and its far end is free.
     func refreshDoors() {
         let stacked = accessory != nil || statusShown
-        let open = stacked && (textView.text ?? "").isEmpty && !statusShown && !dictation.isOpen
+        let open =
+            stacked && (textView.text ?? "").isEmpty && !statusShown && !dictation.isOpen
+            && predictionText == nil
         doors.show(command: open && offersCommandDoor, file: open && offersFileDoor)
+    }
+
+    func refreshPlaceholder() {
+        if let prediction = predictionText, (textView.text ?? "").isEmpty, !dictation.isOpen {
+            placeholder.text = prediction
+            placeholder.textColor = Theme.Color.secondaryLabel
+            placeholder.isAccessibilityElement = true
+            placeholder.accessibilityLabel = String(localized: "Suggestion: \(prediction)")
+            placeholder.accessibilityHint = String(localized: "Double tap to use")
+            placeholder.accessibilityTraits = .button
+            placeholder.isUserInteractionEnabled = true
+            placeholder.isHidden = false
+        } else {
+            placeholder.text = dictation.isOpen ? DictationReading.listeningPlaceholder : shownPlaceholder
+            placeholder.textColor = Theme.Color.tertiaryLabel
+            placeholder.isAccessibilityElement = false
+            placeholder.accessibilityLabel = nil
+            placeholder.accessibilityHint = nil
+            placeholder.accessibilityTraits = []
+            placeholder.isUserInteractionEnabled = false
+            placeholder.isHidden = !(textView.text ?? "").isEmpty
+        }
+        refreshDoors()
+    }
+
+    @objc private func acceptPredictionTap() {
+        guard predictionText != nil else { return }
+        delegate?.composerDidAcceptPrediction()
     }
 
     private func openDoor(_ letter: String) {
@@ -494,7 +535,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     }
 
     @objc private func steeringChanged() {
-        if !dictation.isOpen { placeholder.text = shownPlaceholder }
+        refreshPlaceholder()
         textView.accessibilityHint = SteerGate.showsLock ? ProSteering.lockedHint : nil
         updateSendButton()
     }
@@ -616,7 +657,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         wordsMoved += 1
         if expectedLength != textView.textStorage.length { grownSinceMeasure = nil }
         expectedLength = nil
-        placeholder.isHidden = !textView.text.isEmpty
+        refreshPlaceholder()
         refreshDoors()
         paintInk()
         updateHeight(animated: true)
@@ -880,7 +921,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     private func collapseForSend() {
         textView.text = ""
         wordsMoved += 1
-        placeholder.isHidden = false
+        refreshPlaceholder()
         lifted = false
         heldCap = nil
         guard !UIAccessibility.isReduceMotionEnabled, window != nil else {

@@ -375,6 +375,7 @@ extension ChatPane {
     }
 
     func renderAttachments() {
+        predictionBoxChanged()
         Gtk.removeChildren(of: attachmentsBox)
         gtk_widget_set_visible(
             attachmentsBox, attachments.isEmpty && pastes.isEmpty && carry == nil ? 0 : 1)

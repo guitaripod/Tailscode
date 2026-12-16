@@ -22,6 +22,7 @@ enum SelfTest {
 
     static func run() async -> Never {
         NeuralGistDesk.shared.isMuted = true
+        ComposerPrediction.isMuted = true
         NeuralListStart.override = .everything
         Money.speaksDollarsOnly = true
         ModelNews.isMuted = true

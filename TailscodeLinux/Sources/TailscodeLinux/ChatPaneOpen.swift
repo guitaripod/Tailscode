@@ -72,6 +72,7 @@ extension ChatPane {
         if let previousEntry, let carry { carryStash[Self.preferenceKey(previousEntry)] = carry }
         dictation.chatChanged()
         stashDraft()
+        resetPrediction()
         self.entry = entry
         rowBuilder.setCleanChat(entry.session.id)
         brains.sessionKey = entry.session.id

@@ -198,6 +198,7 @@ extension ChatViewController {
         noteOpened(state)
         keepRead(state)
         callController.conversationChanged()
+        refreshPrediction()
     }
 
     enum FirstPaint {

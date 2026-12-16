@@ -140,6 +140,7 @@ MediaAccounts.install(KeychainSecretStore())
 
 if TranscriptBench.isRequested {
     NeuralGistDesk.shared.isMuted = true
+    ComposerPrediction.isMuted = true
     NeuralListStart.override = .everything
     Money.speaksDollarsOnly = true
     ModelNews.isMuted = true

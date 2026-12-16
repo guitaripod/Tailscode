@@ -73,6 +73,7 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
     /// the server has never heard of goes out as the words that were written: the server is the
     /// authority on its own grammar.
     func composerDidSend(_ typed: String) {
+        clearPredictionForSend()
         endMentions()
         hideCommandPalette()
         let text = PasteFold.wrap(typed, pastes: pendingPastes)
@@ -217,6 +218,7 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
 
     func composerTextDidChange(_ text: String) {
         DraftStore.record(PasteFold.draft(text, pastes: pendingPastes), for: draftScope)
+        predictionBoxChanged()
         updateComposerPalette(for: text)
         guard !isApplyingEnhancedPrompt else { return }
         enhancement.updateInput(text)

@@ -22,4 +22,5 @@ protocol ComposerViewDelegate: AnyObject {
     /// The last thing this person sent here, offered back from the empty box's own menu.
     func composerLastPrompt() -> String?
     func composerDidAskForLastPrompt()
+    func composerDidAcceptPrediction()
 }

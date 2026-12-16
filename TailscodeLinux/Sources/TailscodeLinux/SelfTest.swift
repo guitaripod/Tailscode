@@ -19,6 +19,7 @@ public enum SelfTest {
     /// when every server's newest chat is empty.
     public static func run() async -> Never {
         NeuralGistDesk.shared.isMuted = true
+        ComposerPrediction.isMuted = true
         NeuralListStart.override = .everything
         Money.speaksDollarsOnly = true
         ModelNews.isMuted = true

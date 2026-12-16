@@ -150,6 +150,7 @@ extension ChatPane {
     /// means this pane's composer does not have focus and the window should keep looking.
     func handleComposerKey(keyval: UInt32, state: UInt32) -> Bool? {
         guard composerHasFocus() else { return nil }
+        refreshPrediction()
         let control = state & Keymap.control != 0
         let shift = state & Keymap.shift != 0
 
@@ -166,6 +167,10 @@ extension ChatPane {
                 if control, Keymap.scalar(keyval) == "n" { completion.move(by: 1); return true }
                 if control, Keymap.scalar(keyval) == "p" { completion.move(by: -1); return true }
             }
+        }
+
+        if keyval == Keymap.tab, !control, !shift, acceptPrediction() {
+            return true
         }
 
         if Preferences.vimComposer {
@@ -422,6 +427,7 @@ extension ChatPane {
     /// Empties the prompt box and the vim document that shadows it, without touching any stored
     /// draft: called where the pane has already let go of the conversation the text belonged to.
     func clearComposer() {
+        resetPrediction()
         if !pastes.isEmpty {
             pastes = []
             renderAttachments()
@@ -477,6 +483,7 @@ extension ChatPane {
         // in it is a real action while one is open — and nothing at all otherwise.
         guard !text.isEmpty || !outgoing.isEmpty || editingQueued != nil, let conversation
         else { return }
+        clearPredictionForSend()
         if !pastes.isEmpty {
             pastes = []
             renderAttachments()

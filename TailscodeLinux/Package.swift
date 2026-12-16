@@ -236,7 +236,7 @@ enum Kit {
     /// without waiting for quiet. 0.90.0 lends some fast cores while the person is here and asks
     /// whether a lock and a screen held awake count. 0.94.0 keeps agents off the fast cores while
     /// a Steam game runs. 0.95.0 reads the effort level each answer ran at.
-    static let version = Version(0, 95, 0)
+    static let version = Version(0, 97, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

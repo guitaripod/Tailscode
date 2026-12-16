@@ -189,7 +189,8 @@ enum Kit {
     /// whether a lock and a screen held awake count. 0.94.0 keeps agents off the fast cores while
     /// a Steam game runs. 0.95.0 reads the effort level each answer ran at.
     /// 0.96.0 says when a machine's agents changed, on the socket the list already holds.
-    static let version = Version(0, 96, 0)
+    /// 0.97.0 speaks composer predictions: the bridge's ghosted next prompt and the rules that clean it.
+    static let version = Version(0, 97, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

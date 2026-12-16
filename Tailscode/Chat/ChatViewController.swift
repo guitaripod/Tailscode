@@ -13,6 +13,8 @@ final class ChatViewController: UIViewController {
     var transcriptBottom: NSLayoutConstraint!
     var dataSource: UICollectionViewDiffableDataSource<Section, String>!
     let composer = ChatSpares.takeComposer()
+    var predictionDesk = ComposerPredictionDesk()
+    var predictionTask: Task<Void, Never>?
     lazy var callController = ChatCallController(
         chatID: viewModel.session.id, profileID: viewModel.contextID, host: callHost)
     let dialPill = ChatSpares.takePill()
@@ -383,6 +385,9 @@ final class ChatViewController: UIViewController {
             NotificationCenter.default.addObserver(
                 self, selector: #selector(flushDraft), name: name, object: nil)
         }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(predictionResignedActive),
+            name: UIApplication.willResignActiveNotification, object: nil)
         collectionView.alpha = 0
         revealFallback = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(700))
@@ -638,6 +643,7 @@ final class ChatViewController: UIViewController {
         super.viewWillDisappear(animated)
         releaseSideBarToolbar(animated: animated)
         releaseReadingRoom(animated: animated)
+        clearPredictionForLeaving()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -671,6 +677,7 @@ final class ChatViewController: UIViewController {
             announceIdentity()
         }
         if !composer.isEditing { becomeFirstResponder() }
+        refreshPrediction()
         refreshSpend()
         refreshGit()
         startRangeClock()

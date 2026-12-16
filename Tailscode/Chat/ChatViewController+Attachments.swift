@@ -176,6 +176,7 @@ extension ChatViewController: PHPickerViewControllerDelegate {
     }
 
     func updateAttachmentStrip() {
+        predictionBoxChanged()
         let before = Set(stripKeys)
         attachmentStrip.arrangedSubviews.forEach { $0.removeFromSuperview() }
         var keys: [String] = []

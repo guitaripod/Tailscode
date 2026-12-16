@@ -98,6 +98,7 @@ extension ChatPane {
         handoff.observe(state, sendsInFlight: pending.hasInFlight)
         restateDrainPriority()
         call.stateChanged(state)
+        refreshPrediction()
     }
 
     /// A reply opened or tidied, its questions picked: the state did not move, only its rows, so

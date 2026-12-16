@@ -119,7 +119,7 @@ enum ParityManifest {
         case .sendFace: return .implemented("ComposerSendButton")
         case .draftVerbs: return .implemented("DraftVerbs.code")
         case .promptRecall: return .implemented("composerDidAskForLastPrompt")
-        case .composerPrediction: return .gap("no prompt box shows a guess at the next prompt: the bridge route that asks the filed prediction model and the ComposerPrediction lifecycle in Core are not built, and no composer draws, accepts or dismisses a ghost")
+        case .composerPrediction: return .implemented("composerDidAcceptPrediction")
         case .composerDoors: return .implemented("ComposerDoors")
         case .chatNudges: return .implemented("ChatNudgeRun.send")
         case .drafts: return .implemented("draftScope")
