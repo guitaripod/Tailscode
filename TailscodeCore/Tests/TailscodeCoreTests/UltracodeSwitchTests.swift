@@ -22,14 +22,16 @@ struct UltracodeSwitchTests {
         #expect(UltracodeSwitch.supports(.claudeCode) == false)
     }
 
-    @Test("a bridge that hosts opencode or Oh My Pi answers the word for their models and for no other")
+    @Test("a bridge that hosts opencode, Oh My Pi or DeepSeek Harness answers the word for their models and for no other")
     func hostedSupport() {
         #expect(UltracodeSwitch.supports(.claudeCode, hostedBy: "opencode"))
         #expect(UltracodeSwitch.supports(.claudeCode, hostedBy: "omp"))
+        #expect(UltracodeSwitch.supports(.claudeCode, hostedBy: "deepseek-harness"))
         #expect(UltracodeSwitch.supports(.claudeCode, hostedBy: "codex") == false)
         #expect(UltracodeSwitch.supports(.claudeCode, hostedBy: "anthropic") == false)
         #expect(UltracodeSwitch.supports(.claudeCode, hostedBy: nil) == false)
         #expect(UltracodeSwitch.supports(nil, hostedBy: "opencode"))
+        #expect(UltracodeSwitch.supports(nil, hostedBy: "deepseek-harness"))
         #expect(UltracodeSwitch.supports(.openCode, hostedBy: nil))
     }
 
@@ -46,7 +48,13 @@ struct UltracodeSwitchTests {
         ModelInfo(
             id: "gpt-5.5", name: "GPT-5.5", providerID: "codex", variants: ["low", "high"], agentName: "Codex"),
         ModelInfo(id: "gpt-5.5-mini", name: "GPT-5.5 mini", providerID: "codex", agentName: "Codex"),
+        ModelInfo(
+            id: #"["deepseek-official","deepseek-flash"]"#, name: "DeepSeek-V4.1-Flash",
+            providerID: "deepseek-harness", variants: ["off", "low", "high", "max"],
+            agentName: "DeepSeek Harness"),
     ]
+
+    private static let deepseekID = #"["deepseek-official","deepseek-flash"]"#
 
     private func ladder(_ providerID: String, _ modelID: String, host: String? = nil) -> [String] {
         ModelEffort.ladder(
@@ -59,6 +67,7 @@ struct UltracodeSwitchTests {
         #expect(ladder("opencode", "opencode-go/deepseek-v4.1-flash") == ["low", "high", "max", "default", "ultracode"])
         #expect(ladder("omp", "deepseek/deepseek-flash") == ["off", "auto", "low", "medium", "xhigh", "ultracode"])
         #expect(ladder("omp", "local/quiet") == ["ultracode"])
+        #expect(ladder("deepseek-harness", Self.deepseekID) == ["off", "low", "high", "max", "ultracode"])
         #expect(ladder("anthropic", "opus") == Self.claudeLevels)
     }
 
@@ -88,6 +97,7 @@ struct UltracodeSwitchTests {
         #expect(UltracodeSwitch.sending("ultracode", options: deepseek) == "max")
         #expect(UltracodeSwitch.sending("ultracode", options: ladder("omp", "deepseek/deepseek-flash")) == "xhigh")
         #expect(UltracodeSwitch.sending("ultracode", options: ladder("omp", "local/quiet")) == nil)
+        #expect(UltracodeSwitch.sending("ultracode", options: ladder("deepseek-harness", Self.deepseekID)) == "max")
         #expect(UltracodeSwitch.prompt("count the files", effort: "ultracode") == "count the files\n\nultracode")
     }
 
