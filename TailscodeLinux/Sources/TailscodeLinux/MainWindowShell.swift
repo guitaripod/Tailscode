@@ -90,6 +90,7 @@ extension MainWindow {
         stashDrafts()
         DraftStore.flush()
         SettingsFile.flush()
+        CleanCache.shared.flush()
         SessionListCache.flushEnqueuedSave()
         Seatbelts.shared.exitClean()
         Gtk.markQuitting()

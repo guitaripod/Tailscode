@@ -2,8 +2,8 @@ import Foundation
 
 /// A question a reply asks the person, with the answers it offers as buttons. Read from the agent's
 /// own words, never written by a model, so a button says only what the agent offered.
-public struct CleanDecision: Sendable, Equatable, Hashable {
-    public struct Option: Sendable, Equatable, Hashable {
+public struct CleanDecision: Sendable, Equatable, Hashable, Codable {
+    public struct Option: Sendable, Equatable, Hashable, Codable {
         /// What the button says: the option without its parentheses, whole; the button wraps it.
         public let label: String
         /// What the answer says: the option as the agent wrote it.

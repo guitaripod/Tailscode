@@ -168,6 +168,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         NotificationManager.syncBadge()
         UsageBackgroundRefresh.schedule()
         HapticEngine.shared.relinquish()
+        CleanCache.shared.flush()
     }
 
     /// Answers whether the route was actually taken: a scene that exists before its coordinator

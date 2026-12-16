@@ -61,10 +61,12 @@ public struct CleanShown: Sendable, Equatable {
 /// The one call each client's row builder makes for an agent's words: what to draw at the stop the
 /// chat is read at. A reply watched being written that a model will tidy is held back, drawing
 /// nothing, while it streams and until the model's version lands (at most `CleanDesk.longest`), so
-/// it is read once; a finished reply a chat was opened onto draws at once, with the model's version
-/// landing in place rather than the reply appearing late. Otherwise words still streaming in are
-/// drawn as the rules will leave them, so a reply never shrinks under its reader when it settles.
-/// Nothing here waits, and nothing costs more than the rules on one reply.
+/// it is read once, and its accepted version is saved by `CleanDesk` so later launches draw it at
+/// once. A finished reply a chat is opened onto draws at once from that saved version when one
+/// exists, and otherwise from the rules, never asking a model and never changing under its reader.
+/// Otherwise words still streaming in are drawn as the rules will leave them, so a reply never
+/// shrinks under its reader when it settles. Nothing here waits, and nothing costs more than the
+/// rules on one reply.
 public enum CleanTranscript {
     /// A reply this short is read as it is; only its questions become buttons.
     public static let shortest = 40
@@ -76,7 +78,7 @@ public enum CleanTranscript {
     ///   - isAnswer: the words end the message (no tool call after them), which is what a reply is;
     ///     words between tool calls are narration.
     ///   - sealed: the words will not grow (`MessageSegment.isSealed`).
-    ///   - eligible: one of the chat's newest answers, which a model may tidy.
+    ///   - eligible: one of the chat's newest answers, which a model may tidy when watched live.
     public static func shown(
         _ text: String, key: String, chat: String?, surface: CleanSurface, isAnswer: Bool, sealed: Bool,
         eligible: Bool, desk: CleanDesk = .shared
@@ -98,8 +100,9 @@ public enum CleanTranscript {
             return streaming(text, key: key, level: level, recipe: recipe, unfolded: unfolded)
         }
         let short = CleanText.words(text) <= shortest
+        let live = !short && !unfolded && desk.wasLive(key: key)
         let (result, writing) = desk.result(
-            key: key, text: text, level: level, recipe: recipe, eligible: eligible && !short && !unfolded)
+            key: key, text: text, level: level, recipe: recipe, eligible: eligible && live)
         if writing, !short, !unfolded, desk.wasLive(key: key) {
             return CleanShown(text: "", bar: nil, decisions: [])
         }
@@ -245,6 +248,19 @@ extension CleanTranscript {
             if keys.count >= newestForModel { break }
         }
         return Set(keys.suffix(newestForModel))
+    }
+
+    /// Whether a Clean change named by `CleanChange.key(_:)` touches this conversation, so a pane
+    /// reading another chat skips the rebuild and a settings preview never reaches a transcript.
+    public static func affects(_ key: String, messages: [ChatMessage]) -> Bool {
+        guard key != "preview" else { return false }
+        if key.hasPrefix("updates:") {
+            let id = String(key.dropFirst("updates:".count))
+            return messages.contains { $0.id == id }
+        }
+        return messages.contains { message in
+            message.role == .assistant && answerKeys(of: message).contains(key)
+        }
     }
 }
 

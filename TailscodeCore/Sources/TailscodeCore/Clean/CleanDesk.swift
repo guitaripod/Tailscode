@@ -47,7 +47,7 @@ public final class DeviceModelDuty: @unchecked Sendable {
 }
 
 /// A reply as a person reads it at one stop.
-public struct CleanResult: Sendable, Equatable {
+public struct CleanResult: Sendable, Equatable, Codable {
     public let text: String
     public let decisions: [CleanDecision]
     public let wordsBefore: Int
@@ -58,14 +58,15 @@ public struct CleanResult: Sendable, Equatable {
 }
 
 /// Tidies replies. The rules answer at once, on the thread that asks, and are kept; a model's
-/// version is asked for only for replies a client marks as worth it (the newest answers), one at a
-/// time, the newest first, and lands later with a change notice. The person's own model is asked
-/// only at an address on their own network and only while its server holds it in memory; the
-/// device's own only while the app is in front, cool and not saving power, resting twice as long
-/// as its last tidying took. Nothing is written to disk.
+/// version is asked for only for replies a client marks as worth it, one at a time, the newest
+/// first, and lands later with a change notice. The person's own model is asked only at an address
+/// on their own network and only while its server holds it in memory; the device's own only while
+/// the app is in front, cool and not saving power, resting twice as long as its last tidying took.
+/// An accepted model version is written to `CleanCache` beside the app's other durable state so a
+/// later launch draws it at once without asking again; rejected answers are never kept.
 public final class CleanDesk: @unchecked Sendable {
     public static let shared = CleanDesk()
-    public static let heldReplies = 160
+    public static let heldReplies = 600
     /// The longest a model may take for one reply before the rules' version stands.
     public static let longest: TimeInterval = 45
 
@@ -77,13 +78,25 @@ public final class CleanDesk: @unchecked Sendable {
     private struct Entry {
         var rules: CleanResult
         var model: CleanResult?
+        var modelKey: String? = nil
+        var doneKey: String? = nil
         var source: String
         var level: CleanLevel
         var recipe: CleanRecipe
         var wanted: Date
         var eligible: Bool
         var asking = false
-        var done = false
+    }
+
+    private struct Tidied: Sendable {
+        let result: CleanResult?
+        let modelKey: String
+    }
+
+    private struct ModelState {
+        let keys: Set<String>
+        let preferred: String?
+        let available: Bool
     }
 
     /// What tidying has cost, for a bench and a check.
@@ -106,9 +119,10 @@ public final class CleanDesk: @unchecked Sendable {
     private let helper: @Sendable () -> ImageGenHelper?
     private let isReady: @Sendable (ImageGenHelper) async -> Bool
     private let duty: DeviceModelDuty
+    private let cache: CleanCache
     private var entries: [String: Entry] = [:]
     private var liveKeys: [String: Date] = [:]
-    private static let liveWindow: TimeInterval = 10
+    private static let liveWindow: TimeInterval = 30 * 60
     private var busy = false
     private var device: (any CleanDeviceModel)?
     private var muted = false
@@ -120,13 +134,15 @@ public final class CleanDesk: @unchecked Sendable {
         clock: @escaping @Sendable () -> Date = { Date() },
         helper: @escaping @Sendable () -> ImageGenHelper? = { YourModelStore.current() },
         isReady: @escaping @Sendable (ImageGenHelper) async -> Bool = NeuralGistDesk.inMemory,
-        duty: DeviceModelDuty = .shared
+        duty: DeviceModelDuty = .shared,
+        cache: CleanCache = .shared
     ) {
         self.transport = transport
         self.clock = clock
         self.helper = helper
         self.isReady = isReady
         self.duty = duty
+        self.cache = cache
     }
 
     /// No model is asked: a check or a bench reads the rules alone.
@@ -140,7 +156,12 @@ public final class CleanDesk: @unchecked Sendable {
     public func resetCost() { lock.withLock { spent = Cost() } }
 
     public func useDevice(_ model: (any CleanDeviceModel)?) {
-        lock.withLock { device = model }
+        let changed = lock.withLock {
+            let before = device.map(Self.deviceKey)
+            device = model
+            return before != model.map(Self.deviceKey)
+        }
+        if changed { CleanState.bump() }
     }
 
     /// Who would tidy now with a model: the person's own when one is filed on their network, the
@@ -152,7 +173,7 @@ public final class CleanDesk: @unchecked Sendable {
         return nil
     }
 
-    /// The reply at a stop. Answers from what is held or from the rules, never waiting; when
+    /// The reply at a stop. Answers from what is held, the cache or the rules, never waiting; when
     /// `eligible`, a model's version is asked for if one may write and none is held. `writing` is
     /// whether a model's version is still owed: being written, or waiting its turn.
     public func result(
@@ -160,35 +181,53 @@ public final class CleanDesk: @unchecked Sendable {
     ) -> (result: CleanResult, writing: Bool) {
         let id = Self.id(key: key, text: text, level: level, recipe: recipe)
         let now = clock()
-        let held = lock.withLock { () -> Entry? in
+        let model = modelState(for: recipe)
+        var held = lock.withLock { () -> Entry? in
             guard var entry = entries[id] else { return nil }
             entry.wanted = now
             entry.eligible = entry.eligible || eligible
             entries[id] = entry
             return entry
         }
-        if let held {
-            if eligible, !held.done, !held.asking { consider(id) }
-            return (held.model ?? held.rules, owed(id, recipe: recipe))
+        if held == nil {
+            let cached = cache.lookup(id: id)
+            let began = DispatchTime.now().uptimeNanoseconds
+            let rules = Self.rules(text, level: level, recipe: recipe)
+            let took = DispatchTime.now().uptimeNanoseconds &- began
+            let valid = cached.flatMap { entry in
+                model.keys.contains(entry.modelKey) ? entry : nil
+            }
+            held = lock.withLock { () -> Entry in
+                if let existing = entries[id] {
+                    var entry = existing
+                    entry.wanted = now
+                    entry.eligible = entry.eligible || eligible
+                    entries[id] = entry
+                    return entry
+                }
+                spent.rules += 1
+                spent.rulesNanoseconds &+= took
+                let entry = Entry(
+                    rules: rules, model: valid?.model, modelKey: valid?.modelKey,
+                    doneKey: valid?.modelKey, source: text, level: level, recipe: recipe, wanted: now,
+                    eligible: eligible)
+                entries[id] = entry
+                evict()
+                return entry
+            }
         }
-        let began = DispatchTime.now().uptimeNanoseconds
-        let rules = Self.rules(text, level: level, recipe: recipe)
-        let took = DispatchTime.now().uptimeNanoseconds &- began
-        lock.withLock {
-            spent.rules += 1
-            spent.rulesNanoseconds &+= took
-            entries[id] = Entry(
-                rules: rules, model: nil, source: text, level: level, recipe: recipe, wanted: now, eligible: eligible)
-            evict()
+        guard let entry = held else { return (Self.rules(text, level: level, recipe: recipe), false) }
+        if let cleaned = validModel(entry, in: model) {
+            return (cleaned, false)
         }
-        if eligible { consider(id) }
-        return (rules, owed(id, recipe: recipe))
+        if eligible { consider() }
+        return (entry.rules, owed(id, model: model))
     }
 
     /// Remembers that a reply was drawn while it was still being written, so the model's version
     /// owed when it settles is held until it lands rather than the rules' version being read
     /// twice. A chat opened onto a finished reply was never streamed here, so it draws the rules'
-    /// version at once and the model's lands in place.
+    /// cached version at once and the model is never asked.
     public func noteLive(key: String) {
         let now = clock()
         lock.withLock {
@@ -198,7 +237,7 @@ public final class CleanDesk: @unchecked Sendable {
         }
     }
 
-    /// Whether `key` was written onto a screen here a moment ago.
+    /// Whether `key` was written onto a screen here this session.
     public func wasLive(key: String) -> Bool {
         let now = clock()
         return lock.withLock {
@@ -212,13 +251,50 @@ public final class CleanDesk: @unchecked Sendable {
     }
 
     /// Whether a model's version of a reply is being written or will be once the one out lands.
-    private func owed(_ id: String, recipe: CleanRecipe) -> Bool {
-        guard let entry = lock.withLock({ entries[id] }), !entry.done else { return false }
-        return entry.asking || (entry.eligible && teller(for: recipe) != nil)
+    private func owed(_ id: String, model: ModelState) -> Bool {
+        guard let entry = lock.withLock({ entries[id] }), entry.eligible else { return false }
+        guard let preferred = model.preferred, model.available else { return false }
+        return entry.asking || entry.doneKey != preferred
+    }
+
+    private func validModel(_ entry: Entry, in model: ModelState) -> CleanResult? {
+        guard entry.recipe.modelTidies, let key = entry.modelKey, model.keys.contains(key) else {
+            return nil
+        }
+        return entry.model
+    }
+
+    private static func yoursKey(_ helper: ImageGenHelper) -> String {
+        "yours|\(helper.address)|\(helper.model)"
+    }
+
+    private static func deviceKey(_ model: any CleanDeviceModel) -> String {
+        "device|\(model.name)|\(model.place)"
+    }
+
+    private func modelState(for recipe: CleanRecipe) -> ModelState {
+        guard !isMuted, recipe.modelTidies else { return ModelState(keys: [], preferred: nil, available: false) }
+        var keys: Set<String> = []
+        var preferred: String?
+        var available = false
+        if let helper = helper(), YourModelStore.isPrivate(helper) {
+            let key = Self.yoursKey(helper)
+            keys.insert(key)
+            preferred = key
+            available = true
+        }
+        if let device = lock.withLock({ device }) {
+            let key = Self.deviceKey(device)
+            keys.insert(key)
+            if preferred == nil { preferred = key }
+            if preferred == key { available = device.isAvailable }
+        }
+        return ModelState(keys: keys, preferred: preferred, available: available)
     }
 
     static func id(key: String, text: String, level: CleanLevel, recipe: CleanRecipe) -> String {
-        "\(key)|\(level.rawValue)|\(recipe.stamp)|\(text.utf8.count)"
+        let language = Localized.language ?? ""
+        return "\(key)|\(level.rawValue)|\(recipe.stamp)|\(language)|\(text.utf8.count)|\(CleanDigest.hex(of: text))"
     }
 
     /// The reply tidied by the rules alone.
@@ -261,6 +337,7 @@ public final class CleanDesk: @unchecked Sendable {
             liveKeys.removeAll()
             readiness = nil
         }
+        cache.clear()
         CleanState.bump()
     }
 
@@ -272,33 +349,46 @@ public final class CleanDesk: @unchecked Sendable {
     }
 
     /// Starts the newest reply still owed a model's version when nothing else is out.
-    private func consider(_ id: String) {
-        guard teller(for: CleanSetting.current) != nil else { return }
-        let next = lock.withLock { () -> (String, Entry)? in
+    private func consider() {
+        let model = modelState(for: CleanSetting.current)
+        guard let preferred = model.preferred, model.available else { return }
+        let next = lock.withLock { () -> (String, Entry, String)? in
             guard !busy else { return nil }
-            let owed = entries.filter { $0.value.eligible && !$0.value.done && !$0.value.asking }
-            guard let pick = owed.max(by: { $0.value.wanted < $1.value.wanted }) else { return nil }
+            let owed = entries.compactMap { key, entry -> (key: String, entry: Entry, wanted: Date)? in
+                guard entry.eligible, !entry.asking, entry.recipe.modelTidies,
+                    entry.doneKey != preferred,
+                    entry.model == nil || !model.keys.contains(entry.modelKey ?? "")
+                else { return nil }
+                return (key, entry, entry.wanted)
+            }
+            guard let pick = owed.max(by: { $0.wanted < $1.wanted }) else { return nil }
             busy = true
             entries[pick.key]?.asking = true
-            return (pick.key, pick.value)
+            return (pick.key, pick.entry, preferred)
         }
-        guard let (key, entry) = next else { return }
+        guard let (key, entry, target) = next else { return }
         Task.detached(priority: .utility) { [self] in
-            let landed = await tidy(entry)
+            let outcome = await tidy(entry)
             lock.withLock {
                 busy = false
                 entries[key]?.asking = false
-                entries[key]?.done = true
-                if let landed { entries[key]?.model = landed }
+                entries[key]?.doneKey = target
+                if let landed = outcome.result {
+                    entries[key]?.model = landed
+                    entries[key]?.modelKey = outcome.modelKey
+                }
+            }
+            if let landed = outcome.result {
+                cache.store(id: key, model: landed, modelKey: outcome.modelKey)
             }
             CleanState.bump(key)
-            consider(key)
+            consider()
         }
     }
 
     /// The model's version of one reply, checked; nil when no model may write, or what it wrote
     /// did not pass.
-    private func tidy(_ entry: Entry) async -> CleanResult? {
+    private func tidy(_ entry: Entry) async -> Tidied {
         let blocks = CleanText.blocks(entry.source)
         let before = CleanText.proseWords(blocks)
         var prose = blocks
@@ -307,15 +397,17 @@ public final class CleanDesk: @unchecked Sendable {
         let base = entry.level == .edited ? CleanRules.edited(prose, isNarration: false) : prose
         guard let ask = CleanAsk.make(blocks: base, level: entry.level, rules: entry.recipe.ruleLine),
             let teller = teller(for: entry.recipe)
-        else { return nil }
+        else { return Tidied(result: nil, modelKey: "") }
         let started = clock()
         let answer: CleanAnswer?
         let writer: String
         let place: String
+        let modelKey: String
         switch teller {
         case .yours(let helper):
             guard await ready(helper), let url = URL(string: helper.address + "/v1/chat/completions") else {
-                return await device(ask, entry: entry, base: base, prose: prose, decisions: decisions, before: before)
+                return await device(
+                    ask, entry: entry, base: base, prose: prose, decisions: decisions, before: before)
             }
             lock.withLock { spent.asks += 1 }
             answer = (try? await transport.post(url, body: ask.body(model: helper.model))).flatMap {
@@ -323,24 +415,31 @@ public final class CleanDesk: @unchecked Sendable {
             }
             writer = helper.label ?? helper.model
             place = YourModelWords.inSentence(YourModelWords.machine(of: helper))
+            modelKey = Self.yoursKey(helper)
         case .device:
             return await device(ask, entry: entry, base: base, prose: prose, decisions: decisions, before: before)
         }
-        return land(
+        let landed = land(
             answer, ask: ask, entry: entry, base: base, prose: prose, decisions: decisions, before: before,
             writer: writer, place: place, took: clock().timeIntervalSince(started))
+        return Tidied(result: landed, modelKey: modelKey)
     }
 
     private func device(
         _ ask: CleanAsk, entry: Entry, base: [CleanBlock], prose: [CleanBlock], decisions: [CleanDecision],
         before: Int
-    ) async -> CleanResult? {
-        guard let model = lock.withLock({ device }), model.isAvailable else { return nil }
+    ) async -> Tidied {
+        guard let model = lock.withLock({ device }), model.isAvailable else {
+            return Tidied(result: nil, modelKey: "")
+        }
+        let key = Self.deviceKey(model)
         if let until = duty.restsUntil {
             let wait = until.timeIntervalSince(clock())
             if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
         }
-        guard model.mayTell, !NeuralGistDesk.shared.isBusy, duty.begin() else { return nil }
+        guard model.mayTell, !NeuralGistDesk.shared.isBusy, duty.begin() else {
+            return Tidied(result: nil, modelKey: key)
+        }
         lock.withLock { spent.asks += 1 }
         let started = clock()
         let answer = await withTaskGroup(of: CleanAnswer?.self) { group in
@@ -356,9 +455,10 @@ public final class CleanDesk: @unchecked Sendable {
         let took = clock().timeIntervalSince(started)
         duty.end(
             restingUntil: clock().addingTimeInterval(NeuralGistDevicePolicy.rest(afterTaking: took, warm: model.isWarm)))
-        return land(
+        let landed = land(
             answer, ask: ask, entry: entry, base: base, prose: prose, decisions: decisions, before: before,
             writer: model.name, place: model.place, took: took)
+        return Tidied(result: landed, modelKey: key)
     }
 
     private func land(

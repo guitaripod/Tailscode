@@ -338,7 +338,7 @@ private let reply = """
 }
 
 private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
-    let name = "Apple Intelligence"
+    let name: String
     let place = "on this iPad"
     let isAvailable = true
     let mayTell = true
@@ -347,7 +347,10 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
     private let lock = NSLock()
     private var asked = 0
 
-    init(_ answer: @escaping @Sendable (CleanAsk) -> CleanAnswer?) { self.answer = answer }
+    init(_ answer: @escaping @Sendable (CleanAsk) -> CleanAnswer?, name: String = "Apple Intelligence") {
+        self.answer = answer
+        self.name = name
+    }
 
     var asks: Int { lock.withLock { asked } }
 
@@ -359,7 +362,7 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
 
 @Suite(.serialized) struct CleanDeskTests {
     private func desk(_ device: FakeDevice) -> CleanDesk {
-        let desk = CleanDesk(helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty())
+        let desk = CleanDesk(helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty(), cache: .disabled)
         desk.useDevice(device)
         return desk
     }
@@ -413,12 +416,9 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
         #expect(short == .plain("Done, pushed."))
     }
 
-    @Test func aFinishedReplyOpenedFromHistoryDrawsAtOnce() async {
-        let gate = NSLock()
-        nonisolated(unsafe) var open = false
+    @Test func aFinishedReplyOpenedFromHistoryDrawsRulesAtOnceAndNeverChanges() async {
         let device = FakeDevice { _ in
-            while !gate.withLock({ open }) { usleep(2_000) }
-            return CleanAnswer(
+            CleanAnswer(
                 drop: [], text: "Yes, the iPad shares most of it with a fixed header and columns.", promptTokens: nil,
                 answerTokens: nil)
         }
@@ -432,12 +432,86 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
         }
         let opened = shown()
         #expect(!opened.text.isEmpty)
-        #expect(opened.bar?.writing == true)
-        gate.withLock { open = true }
+        #expect(opened.bar?.writing == false)
+        #expect(opened.bar?.writer == nil)
+        try? await Task.sleep(for: .milliseconds(80))
+        let again = shown()
+        #expect(again == opened)
+        #expect(device.asks == 0)
+    }
+
+    @Test func aModelsAcceptedVersionIsCachedOnDiskAndDrawnAtOnceByTheNextLaunch() async throws {
+        let folder = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("tailscode-clean-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("clean.json")
+        let firstCache = CleanCache(url: file)
+        let firstDevice = FakeDevice { _ in
+            CleanAnswer(
+                drop: [], text: "Yes, the iPad shares most of it with a fixed header and columns.", promptTokens: nil,
+                answerTokens: nil)
+        }
+        let first = CleanDesk(
+            helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty(), cache: firstCache)
+        first.useDevice(firstDevice)
+        _ = first.result(key: "cached", text: reply, level: .telegram, recipe: .standard, eligible: true)
+        await settle(first) { first.cost.accepted == 1 }
+        firstCache.flush()
+        #expect(firstDevice.asks == 1)
+
+        let secondDevice = FakeDevice { _ in
+            CleanAnswer(drop: [], text: "A different model answer.", promptTokens: nil, answerTokens: nil)
+        }
+        let second = CleanDesk(
+            helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty(), cache: CleanCache(url: file))
+        second.useDevice(secondDevice)
+        CleanChatLevels.set(.telegram, for: "chat-cached")
+        defer { CleanChatLevels.set(nil, for: "chat-cached") }
+        let shown = CleanTranscript.shown(
+            reply, key: "cached", chat: "chat-cached", surface: .regular, isAnswer: true, sealed: true,
+            eligible: false, desk: second)
+        #expect(shown.bar?.writer == "Apple Intelligence")
+        #expect(shown.bar?.writing == false)
+        #expect(shown.text.hasPrefix("Yes, the iPad shares most of it"))
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(secondDevice.asks == 0)
+        second.isMuted = true
+        _ = second.result(key: "other", text: reply, level: .telegram, recipe: .standard, eligible: false)
+        #expect(second.cost.rules == 2)
+
+        let third = CleanDesk(
+            helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty(), cache: CleanCache(url: file))
+        third.useDevice(FakeDevice({ _ in nil }, name: "Another Model"))
+        let otherModel = third.result(
+            key: "cached", text: reply, level: .telegram, recipe: .standard, eligible: false)
+        #expect(otherModel.result.writer == nil)
+        #expect(otherModel.writing == false)
+    }
+
+    @Test func aChangedReplyOfTheSameLengthDoesNotReuseTheCachedVersion() async throws {
+        let folder = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("tailscode-clean-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("clean.json")
+        let cache = CleanCache(url: file)
+        let device = FakeDevice { _ in
+            CleanAnswer(drop: [], text: "Yes, the iPad shares most of it with a fixed header and columns.", promptTokens: nil, answerTokens: nil)
+        }
+        let desk = CleanDesk(helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty(), cache: cache)
+        desk.useDevice(device)
+        _ = desk.result(key: "same", text: reply, level: .telegram, recipe: .standard, eligible: true)
         await settle(desk) { desk.cost.accepted == 1 }
-        let landed = shown()
-        #expect(landed.bar?.writer == "Apple Intelligence")
-        #expect(landed.text.hasPrefix("Yes, the iPad shares most of it"))
+        cache.flush()
+        let changed = String(reply.dropLast()) + "!"
+        #expect(changed.utf8.count == reply.utf8.count)
+        let other = CleanDesk(
+            helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty(), cache: CleanCache(url: file))
+        other.useDevice(device)
+        let shown = other.result(key: "same", text: changed, level: .telegram, recipe: .standard, eligible: false)
+        #expect(shown.result.writer == nil)
+        #expect(shown.writing == false)
     }
 
     @Test func aModelThatInventsKeepsTheRulesVersion() async {
@@ -515,7 +589,7 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
 
 @Suite(.serialized) struct CleanTranscriptTests {
     @Test func streamingWordsAreDrawnAsTheySettle() {
-        let desk = CleanDesk(helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty())
+        let desk = CleanDesk(helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty(), cache: .disabled)
         desk.isMuted = true
         CleanChatLevels.set(.briefing, for: "chat-stream")
         defer { CleanChatLevels.set(nil, for: "chat-stream") }
@@ -536,7 +610,7 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
     }
 
     @Test func everyWordIsDrawnAsWritten() {
-        let desk = CleanDesk(helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty())
+        let desk = CleanDesk(helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty(), cache: .disabled)
         desk.isMuted = true
         CleanChatLevels.set(.everyWord, for: "chat-every")
         defer { CleanChatLevels.set(nil, for: "chat-every") }
@@ -549,7 +623,7 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
     }
 
     @Test func narrationGoesAtBriefingAndAReplyGetsItsBar() {
-        let desk = CleanDesk(helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty())
+        let desk = CleanDesk(helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty(), cache: .disabled)
         desk.isMuted = true
         CleanChatLevels.set(.briefing, for: "chat-test")
         defer { CleanChatLevels.set(nil, for: "chat-test") }
@@ -799,6 +873,16 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
         #expect(CleanMark.press(address))
         #expect(!CleanUnfold.isOpen(key))
         #expect(CleanMark.glyph(bar(key: key, chat: nil)) == "\u{2304}")
+    }
+
+    @Test func anOpenedReplyStaysOpenAcrossLaunches() {
+        let key = "mark-\(UUID().uuidString)"
+        CleanUnfold.toggle(key, chat: nil, level: .briefing)
+        CleanUnfold.reload()
+        #expect(CleanUnfold.isOpen(key))
+        CleanUnfold.toggle(key, chat: nil, level: .briefing)
+        CleanUnfold.reload()
+        #expect(!CleanUnfold.isOpen(key))
     }
 
     @Test func anotherAddressIsLeftToTheBrowser() {

@@ -261,6 +261,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         MacDeskSense.leave()
         stashDrafts()
+        CleanCache.shared.flush()
         main?.prepareToQuit()
     }
 

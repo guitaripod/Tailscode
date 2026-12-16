@@ -189,27 +189,75 @@ public enum CleanChatLevels {
     }
 }
 
-/// Which replies a person opened whole, in memory for this launch, and how often they did in each
-/// chat: three opened at one stop and the chat offers the stop one fuller.
+/// Which replies a person opened whole, across launches, and how often they did in each chat:
+/// three opened at one stop and the chat offers the stop one fuller. Kept with the Clean recipe, in
+/// one defaults value, so a reply opened whole stays open whole the next time its chat is read and
+/// a declined offer stays declined.
 public enum CleanUnfold {
     public static let suggestAfter = 3
+    public static let key = "tailscode.clean.unfold"
+    private static let heldKeys = 2000
+    private static let heldChats = 300
+
+    private struct State: Codable {
+        var open: [String: Double] = [:]
+        var counts: [String: [Double]] = [:]
+        var declined: [String: Double] = [:]
+    }
 
     private static let lock = NSLock()
-    nonisolated(unsafe) private static var open: Set<String> = []
-    nonisolated(unsafe) private static var counts: [String: (level: CleanLevel, count: Int)] = [:]
-    nonisolated(unsafe) private static var declined: Set<String> = []
+    nonisolated(unsafe) private static var held: State?
 
-    public static func isOpen(_ key: String) -> Bool { lock.withLock { open.contains(key) } }
+    private static func loadLocked() -> State {
+        if let held { return held }
+        let state =
+            UserDefaults.standard.data(forKey: key)
+            .flatMap { try? JSONDecoder().decode(State.self, from: $0) } ?? State()
+        held = state
+        return state
+    }
+
+    private static func saveLocked(_ state: State) {
+        held = state
+        if let data = try? JSONEncoder().encode(state) {
+            UserDefaults.standard.set(data, forKey: key)
+        }
+    }
+
+    public static func isOpen(_ key: String) -> Bool {
+        lock.withLock { loadLocked().open[key] != nil }
+    }
 
     public static func toggle(_ key: String, chat: String?, level: CleanLevel) {
         lock.withLock {
-            if open.remove(key) == nil {
-                open.insert(key)
+            var state = loadLocked()
+            let now = Date().timeIntervalSince1970
+            if state.open.removeValue(forKey: key) == nil {
+                state.open[key] = now
                 if let chat {
-                    let held = counts[chat]
-                    counts[chat] = (level, held.map { $0.level == level ? $0.count + 1 : 1 } ?? 1)
+                    let held = state.counts[chat]
+                    if held?.count == 2, Int(held?[0] ?? -1) == level.rawValue {
+                        state.counts[chat] = [Double(level.rawValue), (held?[1] ?? 0) + 1]
+                    } else {
+                        state.counts[chat] = [Double(level.rawValue), 1]
+                    }
+                }
+                if state.open.count > heldKeys {
+                    let drop = state.open.count - heldKeys
+                    for id in state.open.sorted(by: { $0.value < $1.value }).prefix(drop).map(\.key) {
+                        state.open[id] = nil
+                    }
+                }
+                if state.counts.count > heldChats {
+                    let drop = state.counts.count - heldChats
+                    for id in state.counts.sorted(by: { ($0.value.last ?? 0) < ($1.value.last ?? 0) })
+                        .prefix(drop).map(\.key)
+                    {
+                        state.counts[id] = nil
+                    }
                 }
             }
+            saveLocked(state)
         }
         CleanState.bump(key)
     }
@@ -218,8 +266,9 @@ public enum CleanUnfold {
     public static func suggestion(for chat: String?, at level: CleanLevel) -> CleanLevel? {
         guard let chat, level > .everyWord else { return nil }
         return lock.withLock {
-            guard !declined.contains(chat), let held = counts[chat], held.level == level,
-                held.count >= suggestAfter
+            let state = loadLocked()
+            guard state.declined[chat] == nil, let held = state.counts[chat], held.count >= 2,
+                Int(held[0]) == level.rawValue, held[1] >= Double(suggestAfter)
             else { return nil }
             return level.fuller()
         }
@@ -227,23 +276,36 @@ public enum CleanUnfold {
 
     public static func decline(_ chat: String) {
         lock.withLock {
-            declined.insert(chat)
-            counts[chat] = nil
+            var state = loadLocked()
+            state.declined[chat] = Date().timeIntervalSince1970
+            state.counts[chat] = nil
+            if state.declined.count > heldChats {
+                let drop = state.declined.count - heldChats
+                for id in state.declined.sorted(by: { $0.value < $1.value }).prefix(drop).map(\.key) {
+                    state.declined[id] = nil
+                }
+            }
+            saveLocked(state)
         }
         CleanState.bump()
     }
 
     public static func accept(_ chat: String, surface: CleanSurface) {
-        lock.withLock { counts[chat] = nil }
+        lock.withLock {
+            var state = loadLocked()
+            state.counts[chat] = nil
+            saveLocked(state)
+        }
         CleanChatLevels.nudge(chat, by: -1, surface: surface)
     }
 
     public static func reset() {
-        lock.withLock {
-            open.removeAll()
-            counts.removeAll()
-            declined.removeAll()
-        }
+        lock.withLock { saveLocked(State()) }
+    }
+
+    /// Reads the saved state again, for a check that proves it outlives the process's memo.
+    public static func reload() {
+        lock.withLock { held = nil }
     }
 }
 

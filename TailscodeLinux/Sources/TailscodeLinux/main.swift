@@ -12,6 +12,11 @@ tailscode_malloc_tune()
 _ = tailscode_crash_logger_install(AppLog.current.path, TailscodeVersion.current)
 Trace.stamp("main")
 SettingsFile.load()
+NotificationCenter.default.addObserver(
+    forName: CleanSetting.didChange, object: nil, queue: nil
+) { _ in
+    SettingsFile.capture()
+}
 Preferences.welcomeNewcomer()
 TailscodeClientFeatures.declare()
 AgentChatsGate.declare(for: ServerDirectory.atLaunch())
