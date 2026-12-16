@@ -81,6 +81,7 @@ extension HomeViewController {
         #if DEBUG
             if BoardBench.isDrivingScroll { return true }
         #endif
+        guard let collectionView else { return false }
         return collectionView.isTracking || collectionView.isDragging || collectionView.isDecelerating
     }
 
