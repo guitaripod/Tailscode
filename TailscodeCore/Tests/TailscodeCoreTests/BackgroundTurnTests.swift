@@ -42,6 +42,7 @@ struct BackgroundTurnTests {
         #expect(card?.title == "2 tasks are running in the background")
         #expect(card?.stalledWork == true)
         #expect(card?.stalled == "Looks stuck — nothing has moved for a while.")
+        #expect(card?.detail.hasSuffix("the agent is still waiting on it") == true)
         #expect(card?.spoken.contains("Looks stuck") == true)
         #expect(card?.drawnGlyph == BackgroundTurn.stalledGlyph)
         #expect(card?.drawnTone == BackgroundTurn.stalledTone)

@@ -69,13 +69,16 @@ public enum BackgroundTurnReading {
     }
 
     private static func detail(for work: BackgroundWork, now: Date) -> String {
-        let next = Localized.text(
-            "the agent picks this back up when it finishes and reports")
+        let next =
+            work.stalled
+            ? Localized.text("the agent is still waiting on it")
+            : Localized.text("the agent picks this back up when it finishes and reports")
         guard let since = work.since else {
-            return Localized.text("The agent picks this back up when it finishes and reports.")
+            return work.stalled
+                ? Localized.text("The agent is still waiting on it.")
+                : Localized.text("The agent picks this back up when it finishes and reports.")
         }
-        return Localized.text(
-            "Started %@ · %@", startedClock(since, asOf: now), next)
+        return Localized.text("Started %@ · %@", startedClock(since, asOf: now), next)
     }
 
     /// When the work began as a clock time on this device, which never needs redrawing as the

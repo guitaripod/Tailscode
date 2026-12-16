@@ -223,6 +223,14 @@ public enum SelfTest {
         }
 
         do {
+            let checks = try checkBackgroundTurnCard()
+            report("background card: \(checks) claims hold: label, start, next step and the stuck face")
+        } catch {
+            report("background card: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkRevertBanner()
             report("revert banner: \(checks) claims hold: words, the more line, restoring")
         } catch {

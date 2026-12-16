@@ -287,6 +287,54 @@ extension SelfTest {
         return 6
     }
 
+    /// Work the agent left running: the card leads with the server's label, says when it began and
+    /// what happens next, and when the server has found it stuck wears the attention face and
+    /// stops promising a finish it may never reach.
+    static func checkBackgroundTurnCard() throws -> Int {
+        guard BackgroundTurnReading.read(nil) == nil else {
+            throw SelfTestFailure("nothing carried reads as no card")
+        }
+        let now = Date(timeIntervalSince1970: 1_780_000_000)
+        let since = now.addingTimeInterval(-246)
+        let work = BackgroundWork(
+            tasks: 1, task: "Building and installing Crucible", since: since, stalled: false)
+        guard let card = BackgroundTurnReading.read(work, now: now) else {
+            throw SelfTestFailure("a carried job always reads into a card")
+        }
+        guard card.title == "Building and installing Crucible" else {
+            throw SelfTestFailure("the agent's own label leads the card: \(card.title)")
+        }
+        guard card.detail.contains("the agent picks this back up when it finishes and reports")
+        else { throw SelfTestFailure("a running job says the agent reports when it ends") }
+        guard card.drawnGlyph == BackgroundTurn.glyph, card.drawnTone == BackgroundTurn.tone else {
+            throw SelfTestFailure("running work wears the live background face")
+        }
+        let stuck = BackgroundWork(
+            tasks: 2, task: nil, since: since, stalled: true)
+        guard let stalled = BackgroundTurnReading.read(stuck, now: now) else {
+            throw SelfTestFailure("stuck work still reads into a card")
+        }
+        guard stalled.title == "2 tasks are running in the background",
+            stalled.drawnGlyph == BackgroundTurn.stalledGlyph,
+            stalled.drawnTone == BackgroundTurn.stalledTone
+        else { throw SelfTestFailure("stuck work counts its tasks and wears the attention face") }
+        guard stalled.detail.contains("still waiting on it"),
+            stalled.detail.contains("picks this back up") == false,
+            stalled.stalled == "Looks stuck — nothing has moved for a while."
+        else { throw SelfTestFailure("stuck work does not promise a finish that may not come") }
+
+        let row = TranscriptRow(key: "background:card", kind: .backgroundTurn(card))
+        guard row.searchText.contains("Building and installing Crucible") else {
+            throw SelfTestFailure("a background card is searchable")
+        }
+        if gtk_init_check() != 0 {
+            _ = row.makeWidget(context: TranscriptContext())
+            let stuckRow = TranscriptRow(key: "background:stuck", kind: .backgroundTurn(stalled))
+            _ = stuckRow.makeWidget(context: TranscriptContext())
+        }
+        return 6
+    }
+
     /// The revert banner's words, its "more files" line past the room it is given, and the
     /// restoring state this device wears on the button while its own press is on the wire, none
     /// of which the demo's own two-file undo ever exercises.

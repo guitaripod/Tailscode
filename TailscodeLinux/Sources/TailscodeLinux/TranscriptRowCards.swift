@@ -300,11 +300,12 @@ extension TranscriptRow {
         let box = Gtk.groupBox(GTK_ORIENTATION_VERTICAL, spacing: 6, spoken: card.spoken)
         Gtk.addClass(box, "card")
         Gtk.addClass(box, "card-background")
+        if card.stalledWork { Gtk.addClass(box, "card-background-stalled") }
 
         let heading = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-        gtk_box_append(
-            ptr(heading),
-            Gtk.label(card.drawnGlyph, css: card.drawnTone.glyphCSS, selectable: false))
+        let glyph = Gtk.label(card.drawnGlyph, css: card.drawnTone.glyphCSS, selectable: false)
+        gtk_widget_set_valign(glyph, GTK_ALIGN_START)
+        gtk_box_append(ptr(heading), glyph)
         let title = Gtk.label(card.title, css: "card-title", wrap: true, selectable: false)
         gtk_widget_set_hexpand(title, 1)
         gtk_widget_set_halign(title, GTK_ALIGN_START)
@@ -316,7 +317,7 @@ extension TranscriptRow {
         gtk_box_append(ptr(box), detail)
 
         if let stalled = card.stalled {
-            let line = Gtk.label(stalled, css: "retry-attempt", wrap: true, selectable: false)
+            let line = Gtk.label(stalled, css: "background-stalled", wrap: true, selectable: false)
             gtk_widget_set_halign(line, GTK_ALIGN_START)
             gtk_box_append(ptr(box), line)
         }

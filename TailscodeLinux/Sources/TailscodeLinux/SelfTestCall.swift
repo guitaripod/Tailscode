@@ -156,6 +156,7 @@ extension SelfTest {
                 if let problem = try runBlocking({ await checkTerminal() }) { throw SelfTestFailure(problem) }
                 report("terminal: a shell held by a server draws what is typed and what it answers")
             case "compact": report("compact chat: \(try checkCompactChat()) claims hold")
+            case "background": report("background card: \(try checkBackgroundTurnCard()) claims hold")
             case "viewer": report("media viewer: \(try checkMediaViewer()) claims hold")
             case "inline": report("inline video: \(try checkInlineVideo()) claims hold")
             case "plate": report("notification plate: \(try checkNotificationPlate()) claims hold")

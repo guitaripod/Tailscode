@@ -132,6 +132,9 @@ extension MatrixStylesheet {
         .card-interrupted { border-left: 2px solid \(warn); }
         .card-retry { border-left: 2px solid \(warn); }
         .card-revert { border-left: 2px solid \(warn); }
+        .card-background { border-left: 2px solid \(accent); }
+        .card-background-stalled { border-left: 2px solid \(warn); }
+        .background-stalled { \(t(.rowStamp)) color: \(warn); }
         .retry-attempt { \(t(.rowStamp)) color: \(textDim); }
         .note-quiet { color: \(textDim); \(t(.note)) }
         .note-attention { color: \(warn); \(t(.note)) }
