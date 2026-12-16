@@ -314,7 +314,8 @@ extension ModelChooser {
     /// a revision, and a dated release carries the date — none of which distinguish the model from
     /// itself reached elsewhere.
     static func bareID(_ raw: String) -> String {
-        var id = raw.split(separator: "/").last.map(String.init) ?? raw
+        let unlisted = ModelNeedles.tuple(raw)?.model ?? raw
+        var id = unlisted.split(separator: "/").last.map(String.init) ?? unlisted
         if let colon = id.firstIndex(of: ":") {
             let tag = String(id[id.index(after: colon)...]).lowercased()
             if tag == "latest" { id = String(id[..<colon]) }

@@ -168,6 +168,27 @@ struct ModelChooserAgentCatalogTests {
         #expect(long.rows.first?.detail == "DeepSeek +4")
     }
 
+    @Test("DeepSeek Harness's tuple ids fold under their clean name and its own provider")
+    func providerTupleRowsAreClean() throws {
+        let flash = Self.hosted(
+            #"["deepseek-official","deepseek-flash"]"#, "DeepSeek-V4.1-Flash",
+            agent: "deepseek-harness", named: "DeepSeek Harness")
+        let pro = Self.hosted(
+            #"["deepseek-official","deepseek-v4-pro"]"#, "DeepSeek-V4-Pro",
+            agent: "deepseek-harness", named: "DeepSeek Harness")
+        let chooser = Self.chooser([flash, pro])
+        let candidate = try #require(Self.candidate("DeepSeek-V4.1-Flash", in: chooser))
+        #expect(candidate.primary.gate?.id == "deepseek-official")
+        #expect(candidate.primary.gate?.title == "DeepSeek")
+        #expect(ModelGate.bareID(candidate.primary.model) == "deepseek-flash")
+        #expect(!chooser.candidates.contains { $0.name.contains("[") || $0.name.contains("\"") })
+        var searched = chooser
+        searched.search("flash")
+        let row = try #require(searched.rows.first { $0.title == "DeepSeek-V4.1-Flash" })
+        #expect(row.detail == "deepseek-flash")
+        #expect(!row.detail.contains("["))
+    }
+
     @Test("Agents are listed in the order of their chips, the longest catalog first")
     func agentsStandAsTheirChipsDo() {
         let small = (1...3).map { Self.hosted("ollama-cloud/tune-\($0)b", "Tune \($0)B", agent: "omp", named: "Oh My Pi") }

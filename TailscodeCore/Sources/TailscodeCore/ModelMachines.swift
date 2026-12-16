@@ -308,6 +308,9 @@ public enum ModelDoorKind: Sendable, Hashable {
             return classify(selection.providerID)
         }
         let id = selection.modelID
+        if let tuple = ModelNeedles.tuple(id), !tuple.provider.isEmpty {
+            return classify(tuple.provider)
+        }
         guard let slash = id.firstIndex(of: "/"), slash != id.startIndex else { return .agent }
         return classify(String(id[..<slash]))
     }

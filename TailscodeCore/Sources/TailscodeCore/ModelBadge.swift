@@ -128,7 +128,7 @@ public enum ModelBadge {
 
     /// The longest catalog name a pill wears whole; past it the cleaned id, which keeps the
     /// distinguishing tail, reads better than a truncated display name.
-    public static let catalogNameLimit = 18
+    public static let catalogNameLimit = 20
 
     /// Whether the model runs on the server's own machine rather than through a hosted door, read
     /// from the door when the caller has it and from the id's own `provider/` prefix when it does

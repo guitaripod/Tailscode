@@ -92,7 +92,23 @@ enum ModelNeedles {
 
     static func lastSegment(_ raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        return String(trimmed.split(separator: "/").last ?? Substring(trimmed))
+        if let tuple = tuple(trimmed) { return tuple.model }
+        let segment = String(trimmed.split(separator: "/").last ?? Substring(trimmed))
+        return tuple(segment)?.model ?? segment
+    }
+
+    /// The provider and model an agent files together as a JSON tuple, as DeepSeek Harness does
+    /// (`["deepseek-official","deepseek-flash"]`), or nil for any other id.
+    static func tuple(_ raw: String) -> (provider: String, model: String)? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.hasPrefix("["), trimmed.hasSuffix("]"),
+            let data = trimmed.data(using: .utf8),
+            let parts = try? JSONDecoder().decode([String].self, from: data),
+            let model = parts.last?.trimmingCharacters(in: .whitespacesAndNewlines), !model.isEmpty
+        else { return nil }
+        let provider =
+            parts.dropLast().last?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return (provider, model)
     }
 
     /// The words a name is matched by: the letter and digit runs ``ModelFamily/tokens(_:)``

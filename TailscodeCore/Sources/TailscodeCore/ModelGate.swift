@@ -21,9 +21,13 @@ public struct ModelGate: Sendable, Hashable {
     /// The gate an agent's model names, or nothing for a model that is not an agent's or whose
     /// id is the model alone.
     public static func of(_ model: ModelInfo) -> ModelGate? {
-        guard model.agentName != nil, !model.id.hasPrefix(customPrefix),
-            let slash = model.id.firstIndex(of: "/"), slash != model.id.startIndex
-        else { return nil }
+        guard model.agentName != nil, !model.id.hasPrefix(customPrefix) else { return nil }
+        if let tuple = ModelNeedles.tuple(model.id), !tuple.provider.isEmpty {
+            return ModelGate(id: tuple.provider)
+        }
+        guard let slash = model.id.firstIndex(of: "/"), slash != model.id.startIndex else {
+            return nil
+        }
         return ModelGate(id: String(model.id[..<slash]))
     }
 
@@ -44,6 +48,7 @@ public struct ModelGate: Sendable, Hashable {
         if model.agentName != nil, model.id.hasPrefix(customPrefix) {
             return String(model.id.dropFirst(customPrefix.count))
         }
+        if let tuple = ModelNeedles.tuple(model.id) { return tuple.model }
         guard let gate = of(model) else { return model.id }
         return String(model.id.dropFirst(gate.id.count + 1))
     }

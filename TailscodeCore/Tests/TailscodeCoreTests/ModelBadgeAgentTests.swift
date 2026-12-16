@@ -103,4 +103,28 @@ struct ModelBadgeAgentTests {
         #expect(ModelBadge.label(model: pick, effort: "default", catalog: catalog) == "Grok 4.6")
         #expect(ModelBadge.label(model: pick, effort: "high", catalog: catalog) == "Grok 4.6 · high")
     }
+
+    @Test("A model an agent files as a provider tuple wears its own name, never the tuple's JSON")
+    func providerTupleIsNamedCleanly() {
+        let id = #"["deepseek-official","deepseek-flash"]"#
+        let model = ModelInfo(
+            id: id, name: "DeepSeek-V4.1-Flash", providerID: "deepseek-harness",
+            variants: ["off", "low", "high", "max"], contextWindow: nil, agentName: "DeepSeek Harness")
+        let pick = ModelSelection(providerID: "deepseek-harness", modelID: id)
+        #expect(ModelBadge.word(for: pick, in: [model]) == "DeepSeek-V4.1-Flash")
+        #expect(ModelBadge.fullName(for: pick, in: [model]) == "DeepSeek Harness · DeepSeek-V4.1-Flash")
+        #expect(
+            ModelBadge.chip(model: id, effort: "high", providerID: "deepseek-harness", catalog: [model])
+                == ModelChip(name: "DeepSeek-V4.1-Flash", family: .deepseek, effort: "high"))
+        #expect(ModelBadge.shortName(id) == "deepseek-flash")
+        #expect(ModelBadge.shortName("deepseek-harness/\(id)") == "deepseek-flash")
+        #expect(ModelBadge.agentWord(agent: "DeepSeek Harness", unlisted: id, namingAgent: false) == "deepseek-flash")
+        #expect(
+            ModelBadge.agentWord(agent: "DeepSeek Harness", unlisted: id, namingAgent: true)
+                == "DeepSeek Harness · deepseek-flash")
+        #expect(ModelNeedles.tuple(id)?.provider == "deepseek-official")
+        #expect(ProviderIdentity.displayName("deepseek-official") == "DeepSeek")
+        #expect(
+            ModelDoorKind.of(pick, in: [model]) == .key)
+    }
 }

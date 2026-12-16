@@ -21,7 +21,7 @@ public enum ProviderIdentity {
         case "kimi-code": return "Kimi Code"
         case "openrouter": return "OpenRouter"
         case "bonsai": return "Bonsai"
-        case "deepseek": return "DeepSeek"
+        case "deepseek", "deepseek-official": return "DeepSeek"
         case "server": return "Server"
         default:
             if let brand = brands[providerID.lowercased()] { return brand }

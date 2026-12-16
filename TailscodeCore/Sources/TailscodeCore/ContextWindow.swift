@@ -368,7 +368,7 @@ public enum ContextWindow {
     /// tag behind it and a `[variant]` suffix all stripped, and case folded, so the four providers
     /// that serve one model answer to one name.
     static func normalized(_ id: String) -> String {
-        var name = id.lowercased()
+        var name = (ModelNeedles.tuple(id)?.model ?? id).lowercased()
         if let bracket = name.firstIndex(of: "[") { name = String(name[..<bracket]) }
         if let slash = name.lastIndex(of: "/") { name = String(name[name.index(after: slash)...]) }
         if let colon = name.lastIndex(of: ":") {
