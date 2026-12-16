@@ -82,14 +82,19 @@ final class MachineAgentsSection: NSView {
     func render() {
         let desk = MachineDesk.shared
         let report = desk.reports[profile.id]
-        let showsAgents = report != nil
-        for view in [agentsHeader, rowsColumn, moreRow, note] { view.isHidden = !showsAgents }
+        let showsAgents = report != nil || profile.backend == .claudeCode
+        for view in [agentsHeader, rowsColumn, note] { view.isHidden = !showsAgents }
+        moreRow.isHidden = report == nil
         rowsColumn.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if showsAgents {
             for row in MachineAgentReading.rows(report, machine: profile.name, builtIn: .claudeCode) {
                 let line = AgentLineView(row: row) { [weak self] press in self?.pressed(row, press) }
                 rowsColumn.addArrangedSubview(line)
                 line.widthAnchor.constraint(equalTo: rowsColumn.widthAnchor).isActive = true
+            }
+            if report == nil {
+                rowsColumn.addArrangedSubview(
+                    MacDialogs.detailLabel(Localized.text("Asking %@…", profile.name), wraps: false))
             }
         }
         let keeps = desk.keepsSchedules(profile.id)

@@ -10,7 +10,7 @@ extension ServerDetailViewController {
         if let hosting = backend as? any MachineAgentHosting {
             agentsReport = try? await hosting.machineAgents(refreshBrains: false)
             if agentsReport != nil {
-                registryCount = (try? await hosting.agentRegistry())?.count
+                loadRegistryCount(from: hosting)
             }
         } else {
             agentsReport = nil
@@ -31,7 +31,7 @@ extension ServerDetailViewController {
     }
 
     var agentItems: [Item] {
-        agentRows.map { .agent($0.id) } + [.moreAgents]
+        agentRows.map { .agent($0.id) } + (agentsReport == nil ? [.agentsLoading] : [.moreAgents])
     }
 
     func configureAgent(_ content: inout UIListContentConfiguration, cell: UICollectionViewListCell, id: String) {
@@ -75,7 +75,18 @@ extension ServerDetailViewController {
         content.secondaryTextProperties.color = Theme.Color.secondaryLabel
     }
 
-    private var hosting: (any MachineAgentHosting)? { backend as? any MachineAgentHosting }
+    private var hosting: (any MachineAgentHosting)? {
+        (machineBackend ?? backend) as? any MachineAgentHosting
+    }
+
+    func loadRegistryCount(from hosting: any MachineAgentHosting) {
+        Task { [weak self] in
+            let count = (try? await hosting.agentRegistry())?.count
+            guard let self else { return }
+            self.registryCount = count
+            self.reconfigure([.moreAgents])
+        }
+    }
 
     private func press(_ press: AgentPress, agent id: String) {
         guard press == .add, let hosting else { return openAgent(id) }
@@ -90,6 +101,9 @@ extension ServerDetailViewController {
     func reloadAgents() async {
         guard let hosting else { return }
         agentsReport = try? await hosting.machineAgents(refreshBrains: false)
+        if agentsReport != nil {
+            loadRegistryCount(from: hosting)
+        }
         applySnapshot()
         reconfigure(agentItems)
     }

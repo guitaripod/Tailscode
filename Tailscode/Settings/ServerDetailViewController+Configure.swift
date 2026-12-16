@@ -244,6 +244,12 @@ extension ServerDetailViewController {
             cell.accessories = [.disclosureIndicator()]
         case .agent(let id):
             configureAgent(&content, cell: cell, id: id)
+        case .agentsLoading:
+            content.text = Localized.text("Asking %@…", profile.name)
+            content.textProperties.color = Theme.Color.secondaryLabel
+            let spinner = UIActivityIndicatorView(style: .medium)
+            spinner.startAnimating()
+            cell.accessories = [.customView(configuration: .init(customView: spinner, placement: .trailing()))]
         case .moreAgents:
             content.text = MachineAgentReading.moreAgents
             content.textProperties.color = Theme.Color.accent

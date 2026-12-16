@@ -10,7 +10,7 @@ extension ServerDetailViewController {
         snapshot.appendSections(
             Section.allCases.filter {
                 ($0 != .permissions || showsPermissions) && ($0 != .cores || showsCores) && ($0 != .preview || (isShowingPreviewHost && !isDemo))
-                    && ($0 != .agents || agentsReport != nil) && ($0 != .schedules || schedulesHere != nil)
+                    && ($0 != .agents || profile.backend == .claudeCode) && ($0 != .schedules || schedulesHere != nil)
             })
         var info: [Item] = [
             .value(label: String(localized: "Backend"), value: profile.backend.displayName),
@@ -40,7 +40,7 @@ extension ServerDetailViewController {
         statusItems.append(.test)
         snapshot.appendItems(statusItems, toSection: .status)
 
-        if agentsReport != nil {
+        if profile.backend == .claudeCode {
             snapshot.appendItems(agentItems, toSection: .agents)
         }
         if schedulesHere != nil { snapshot.appendItems([.scheduled], toSection: .schedules) }
@@ -111,6 +111,8 @@ extension ServerDetailViewController {
             return
         }
         self.backend = backend
+        let machinePolicy = ConnectionPolicy(requestTimeout: .seconds(45), resourceTimeout: .seconds(60))
+        machineBackend = ConnectionController.shared.makeBackend(for: profile, policy: machinePolicy)
         modelChoice = await ChatModelResolver.choice(profileID: profile.id, backend: backend)
         do {
             let health = try await backend.health()
@@ -123,7 +125,8 @@ extension ServerDetailViewController {
             if !isDemo {
                 turnWaitAvailability = .from(await backend.turnWaitSupport(), agent: profile.backend)
             }
-            await loadMachine(from: backend)
+            await loadMachine(from: machineBackend ?? backend)
+            applySnapshot()
             if profile.backend == .claudeCode {
                 cores = try? await (backend as? any CoreYieldingBackend)?.machineCores()
             }

@@ -29,6 +29,7 @@ final class ServerDetailViewController: UIViewController {
         case edit
         case remove
         case agent(String)
+        case agentsLoading
         case moreAgents
         case scheduled
         case move
@@ -41,6 +42,7 @@ final class ServerDetailViewController: UIViewController {
     var serverVersion: String?
     var serverAccess: ServerAccess?
     var backend: (any CodingAgentBackend)?
+    var machineBackend: (any CodingAgentBackend)?
     var modelChoice = ModelChoice()
     var auth: ServerAuth?
     var permissions: MachinePermissions?
@@ -102,6 +104,9 @@ final class ServerDetailViewController: UIViewController {
             self, selector: #selector(previewHostsChanged), name: PreviewAccessStore.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(moveChanged), name: MachineDesk.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(machineChanged), name: UIApplication.willEnterForegroundNotification,
+            object: nil)
         Task { await refresh() }
         checkPreviewHost()
     }
@@ -165,6 +170,11 @@ final class ServerDetailViewController: UIViewController {
     @objc private func moveChanged() {
         applySnapshot()
         reconfigure([.move])
+    }
+
+    @objc private func machineChanged() {
+        guard viewIfLoaded?.window != nil, backend != nil else { return }
+        Task { await reloadAgents() }
     }
 
     private func capabilitiesChanged() {
