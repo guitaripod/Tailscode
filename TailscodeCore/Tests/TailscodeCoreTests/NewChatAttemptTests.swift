@@ -54,7 +54,7 @@ struct NewChatAttemptTests {
             server: arch, directory: nil, error: "", witness: .otherAgentHere(.openCode))
         #expect(failure.fix == .editServer(profileID: "P1"))
         #expect(failure.title.contains("opencode"))
-        #expect(failure.title.contains("Claude Code"))
+        #expect(failure.title.contains("tailscode-server"))
     }
 
     @Test("A device with no password for a server never reaches the network to find out")

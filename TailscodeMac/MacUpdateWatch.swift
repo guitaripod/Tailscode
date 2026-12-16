@@ -161,7 +161,7 @@ final class MacUpdateWatch {
                 UpdateDriver.Machine(
                     profileID: profile.id, title: profile.name,
                     subtitle:
-                        "\(ServerLabel.agent(profile.backend)) · \(ServerLabel.address(profile))",
+                        "\(ServerLabel.server(profile.backend)) · \(ServerLabel.address(profile))",
                     agent: profile.backend,
                     backend: { await MainActor.run { ServerDirectory.shared.backend(for: profile) } }
                 )

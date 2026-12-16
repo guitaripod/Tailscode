@@ -13,7 +13,7 @@ extension ServerDetailViewController {
                     && ($0 != .agents || profile.backend == .claudeCode) && ($0 != .schedules || schedulesHere != nil)
             })
         var info: [Item] = [
-            .value(label: String(localized: "Backend"), value: profile.backend.displayName),
+            .value(label: String(localized: "Server"), value: ServerLabel.server(profile.backend)),
             .value(label: String(localized: "Host"), value: profile.baseURL.host ?? "—"),
             .value(
                 label: String(localized: "Port"),

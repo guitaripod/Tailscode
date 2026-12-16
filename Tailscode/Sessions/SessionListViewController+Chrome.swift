@@ -128,7 +128,7 @@ extension SessionListViewController {
             let actions = servers.map { profile in
                 UIAction(
                     title: profile.name,
-                    subtitle: profile.backend.displayName,
+                    subtitle: ServerLabel.server(profile.backend),
                     image: Self.serverIcon(for: profile.backend)
                 ) { [weak self] _ in self?.startChat(on: profile) }
             }

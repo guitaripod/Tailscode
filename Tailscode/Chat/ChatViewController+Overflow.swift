@@ -258,7 +258,7 @@ extension ChatViewController {
         let entry = SessionEntry(
             profileID: viewModel.contextID,
             profileName: viewModel.serverName.isEmpty
-                ? viewModel.backend.agentType.displayName : viewModel.serverName,
+                ? ServerLabel.server(viewModel.backend.agentType) : viewModel.serverName,
             host: viewModel.serverName,
             backendType: viewModel.backend.agentType,
             session: viewModel.sessionSnapshot)

@@ -174,7 +174,7 @@ extension QuickAskWindow {
         servers.enumerated().map { index, server in
             let aimed = index == targetIndex
             return (
-                (aimed ? "✓ " : "") + server.name + " · " + ServerLabel.agent(server.backend),
+                (aimed ? "✓ " : "") + server.name + " · " + ServerLabel.server(server.backend),
                 server.baseURL.absoluteString,
                 { Gtk.onMain { QuickAskWindow.open?.retarget(to: index) } }
             )

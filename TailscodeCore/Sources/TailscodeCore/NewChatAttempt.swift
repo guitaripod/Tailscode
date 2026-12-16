@@ -367,9 +367,9 @@ public enum NewChatDiagnosis {
                 actionTitle: Localized.text("Server settings"))
 
         case .wrongPort(let found, let expectedAt):
-            let expected = ServerLabel.agent(server.backend)
+            let expected = ServerLabel.server(server.backend)
             let here =
-                found.map { ServerLabel.agent($0) } ?? Localized.text("something that is not an agent")
+                found.map { ServerLabel.server($0) } ?? Localized.text("something that is not an agent")
             return NewChatFailure(
                 symbol: "arrow.uturn.right.circle",
                 glyph: "→",
@@ -386,12 +386,12 @@ public enum NewChatDiagnosis {
                 symbol: "arrow.triangle.branch",
                 glyph: "≠",
                 title: Localized.text(
-                    "%@ is running %@ there, not %@", server.name, ServerLabel.agent(found),
-                    ServerLabel.agent(server.backend)),
+                    "%@ is running %@ there, not %@", server.name, ServerLabel.server(found),
+                    ServerLabel.server(server.backend)),
                 detail: Localized.text(
                     "%@ answers at %@, and %@ is not on that machine anywhere this app looked. Change the agent this server is for, or start %@ there.",
-                    ServerLabel.agent(found), server.address, ServerLabel.agent(server.backend),
-                    ServerLabel.agent(server.backend)),
+                    ServerLabel.server(found), server.address, ServerLabel.server(server.backend),
+                    ServerLabel.server(server.backend)),
                 fix: .editServer(profileID: server.profileID),
                 actionTitle: Localized.text("Server settings"))
 
@@ -402,7 +402,7 @@ public enum NewChatDiagnosis {
                 title: Localized.text("%@ is not an agent server", server.address),
                 detail: Localized.text(
                     "Something answers there, but it does not speak %@. Check the address — this is usually a port belonging to something else on that machine.",
-                    ServerLabel.agent(server.backend)),
+                    ServerLabel.server(server.backend)),
                 fix: .editServer(profileID: server.profileID),
                 actionTitle: Localized.text("Server settings"))
 

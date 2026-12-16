@@ -17,10 +17,10 @@ extension SelfTest {
         let now = Date()
         let build = VersionFact(text: "1.5.0", provenance: .serverBuild)
         let current = UpdateReading(
-            component: .server(profileID: "selftest"), title: "macbook", subtitle: "Claude Code",
+            component: .server(profileID: "selftest"), title: "macbook", subtitle: "tailscode-server",
             installed: build, verdict: .current(checkedAt: now, against: build), checkedAt: now)
         let behind = UpdateReading(
-            component: .server(profileID: "selftest"), title: "macbook", subtitle: "Claude Code",
+            component: .server(profileID: "selftest"), title: "macbook", subtitle: "tailscode-server",
             installed: build, verdict: .behind(UpdateOffer(version: "1.6.0", canInstallHere: true)),
             checkedAt: now)
         let here = UpdateReading(

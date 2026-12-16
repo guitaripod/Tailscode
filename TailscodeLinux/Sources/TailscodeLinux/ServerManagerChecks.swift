@@ -50,9 +50,9 @@ extension ServerManager {
                 let answering = mismatched
                     ? Localized.text(
                         "Answering as %@, but this profile is saved as %@ — remove it and add it again.",
-                        ServerLabel.agent(agent), ServerLabel.agent(profile.backend))
+                        ServerLabel.server(agent), ServerLabel.server(profile.backend))
                     : Localized.text(
-                        "Answering · %@ on %@", ServerLabel.agent(agent), address.displayHost)
+                        "Answering · %@ on %@", ServerLabel.server(agent), address.displayHost)
                 let access = mismatched ? nil : await Self.access(of: profile)
                 let text = access.map { answering + "\n" + $0 } ?? answering
                 Gtk.onMain { [weak self] in

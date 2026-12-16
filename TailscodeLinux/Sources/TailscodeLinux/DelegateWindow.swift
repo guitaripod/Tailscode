@@ -455,7 +455,7 @@ final class DelegateWindow: @unchecked Sendable {
         gtk_box_append(ptr(column), DelegateRunView.sectionLabel(DelegateSetup.title))
         let easy = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
         if let profile = profilesByHost[currentHost] {
-            let ask = Gtk.button(DelegateSetup.askTitle(agent: profile.backend.displayName), css: ["suggested-action", "pill"]) { [weak self] in
+            let ask = Gtk.button(DelegateSetup.askTitle(agent: profile.name), css: ["suggested-action", "pill"]) { [weak self] in
                 Gtk.onMain { [weak self] in self?.askAgent(profile) }
             }
             Tip.set(ask, DelegateSetup.askDetail)

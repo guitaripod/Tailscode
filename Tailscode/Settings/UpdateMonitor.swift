@@ -168,8 +168,8 @@ enum UpdateMonitor {
 
     private static func subtitle(for profile: ConnectionProfile) -> String? {
         guard let host = profile.baseURL.host, !host.isEmpty else {
-            return profile.backend.displayName
+            return ServerLabel.server(profile.backend)
         }
-        return "\(profile.backend.displayName) · \(host)"
+        return "\(ServerLabel.server(profile.backend)) · \(host)"
     }
 }

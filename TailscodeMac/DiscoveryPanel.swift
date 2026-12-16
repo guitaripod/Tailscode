@@ -766,7 +766,7 @@ final class DiscoveryPanel {
     }
 
     private static func detail(_ suggestion: TailnetScanner.Suggestion) -> String {
-        var parts = [ServerLabel.agent(suggestion.backend)]
+        var parts = [ServerLabel.server(suggestion.backend)]
         if let host = suggestion.baseURL.host, let port = suggestion.baseURL.port {
             parts.append("\(host):\(port)")
         }

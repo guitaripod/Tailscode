@@ -143,7 +143,7 @@ enum UpdateWatch {
         profiles.filter { !$0.id.hasPrefix(DemoWorld.profilePrefix) }.map { profile in
             UpdateDriver.Machine(
                 profileID: profile.id, title: profile.name,
-                subtitle: "\(ServerLabel.agent(profile.backend)) · \(ServerLabel.address(profile))",
+                subtitle: "\(ServerLabel.server(profile.backend)) · \(ServerLabel.address(profile))",
                 agent: profile.backend,
                 backend: { await ServerDirectory.shared.backend(for: profile) })
         }

@@ -156,7 +156,7 @@ final class DiscoveryViewController: UIViewController {
         let suggestionCell = UICollectionView.CellRegistration<SurfaceListCell, SuggestionItem> { cell, _, item in
             var content = cell.defaultContentConfiguration()
             content.text = item.suggestion.recommendedProfileName
-            var secondary = item.suggestion.backend.displayName
+            var secondary = ServerLabel.server(item.suggestion.backend)
             if let v = item.suggestion.version {
                 secondary += " \(v)"
             }
@@ -531,7 +531,7 @@ final class DiscoveryViewController: UIViewController {
         do {
             try ConnectionController.shared.save(profile, password: password)
             MidgarLog.info(
-                "connected via discovery to \(backend.displayName)", category: .connection)
+                "connected via discovery to \(ServerLabel.server(backend))", category: .connection)
             Theme.Haptics.success()
             dismiss(animated: true) { [onConnected] in onConnected?() }
         } catch {

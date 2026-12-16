@@ -255,7 +255,7 @@ struct ConnectLinkPlanTests {
     func words() throws {
         let parsed = try #require(ConnectLink.read(link(name: "Studio")).link)
         #expect(ConnectLinkReading.headline(parsed) == "Add Studio")
-        #expect(ConnectLinkReading.agentLine(parsed) == "Claude Code at studio.tail1234.ts.net:4098")
+        #expect(ConnectLinkReading.agentLine(parsed) == "tailscode-server at studio.tail1234.ts.net:4098")
         let nameless = try #require(ConnectLink.read(link(name: nil)).link)
         #expect(ConnectLinkReading.headline(nameless) == "Add studio.tail1234.ts.net")
         #expect(ConnectLinkReading.alreadyAdded("Studio").contains("already added"))

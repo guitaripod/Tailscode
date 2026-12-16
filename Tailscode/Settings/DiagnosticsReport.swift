@@ -53,7 +53,7 @@ enum DiagnosticsReport {
         let profiles = ConnectionController.shared.profiles
         if profiles.isEmpty { lines.append("none saved") }
         for profile in profiles {
-            var parts = ["\(profile.name) — \(profile.backend.displayName)"]
+            var parts = ["\(profile.name) — \(ServerLabel.server(profile.backend))"]
             parts.append(profile.baseURL.absoluteString)
             switch ServerHealthMonitor.entry(for: profile.id) {
             case .some(let entry):

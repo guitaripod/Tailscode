@@ -305,7 +305,7 @@ final class ServersWindow: NSObject {
         let icon = NSImageView()
         icon.image = NSImage(
             systemSymbolName: MacTheme.brandSymbol(profile.backend),
-            accessibilityDescription: ServerLabel.agent(profile.backend))?
+            accessibilityDescription: ServerLabel.server(profile.backend))?
             .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold))
         icon.contentTintColor = .secondaryLabelColor
         icon.setContentHuggingPriority(.required, for: .horizontal)
@@ -352,7 +352,7 @@ final class ServersWindow: NSObject {
         let icon = NSImageView()
         icon.image = NSImage(
             systemSymbolName: MacTheme.brandSymbol(profile.backend),
-            accessibilityDescription: ServerLabel.agent(profile.backend))?
+            accessibilityDescription: ServerLabel.server(profile.backend))?
             .withSymbolConfiguration(
                 NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold))
         icon.contentTintColor = MacTheme.Color.brand(profile.backend)
@@ -362,7 +362,7 @@ final class ServersWindow: NSObject {
         title.lineBreakMode = .byTruncatingTail
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let detail = MacDialogs.detailLabel(
-            "\(ServerLabel.agent(profile.backend)) · \(ServerLabel.address(profile))")
+            "\(ServerLabel.server(profile.backend)) · \(ServerLabel.address(profile))")
 
         let lines = FillingStack(views: [title, detail])
         lines.setContentHuggingPriority(.init(1), for: .horizontal)

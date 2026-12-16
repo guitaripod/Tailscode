@@ -188,7 +188,7 @@ extension HomeViewController {
     private func newChatActions(for servers: [ConnectionProfile]) -> [UIMenuElement] {
         servers.map { profile in
             UIAction(
-                title: profile.name, subtitle: profile.backend.displayName,
+                title: profile.name, subtitle: ServerLabel.server(profile.backend),
                 image: UIImage(systemName: profile.backend.symbolName)?
                     .withTintColor(profile.backend.brandColor, renderingMode: .alwaysOriginal)
             ) { [weak self] _ in self?.startChat(on: profile) }

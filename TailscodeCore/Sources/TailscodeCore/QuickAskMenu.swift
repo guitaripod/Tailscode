@@ -152,7 +152,7 @@ public enum QuickAskMenu {
                     QuickAskMenuItem(
                         kind: .session(entry), id: "session:" + entry.session.id, glyph: "↪",
                         symbol: "arrow.turn.down.right", title: title(of: entry),
-                        detail: entry.backendType.displayName + " · " + entry.profileName,
+                        detail: ServerLabel.agent(of: entry.session, on: entry.backendType) + " · " + entry.profileName,
                         badge: SessionRowModel.age(of: entry.session.updatedAt),
                         digit: digit(at: index))
                 })

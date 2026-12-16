@@ -317,7 +317,7 @@ final class DelegateBoardViewController: UIViewController {
             content.imageProperties.tintColor = Theme.Color.accent
             cell.accessories = [.disclosureIndicator()]
         case .setupAsk:
-            content.text = DelegateSetup.askTitle(agent: hostProfile?.backend.displayName ?? serverName)
+            content.text = DelegateSetup.askTitle(agent: hostProfile?.name ?? serverName)
             content.textProperties.color = Theme.Color.accent
             content.secondaryText = DelegateSetup.askDetail
             content.secondaryTextProperties.color = Theme.Color.secondaryLabel

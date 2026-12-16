@@ -220,7 +220,7 @@ extension SettingsViewController {
         case .connectionAlert:
             return String(localized: "unreachable tailscale offline servers", comment: "search keywords")
         case .profile(let profile):
-            return "\(profile.name) \(profile.backend.displayName) \(profile.baseURL.host ?? "") "
+            return "\(profile.name) \(ServerLabel.server(profile.backend)) \(profile.baseURL.host ?? "") "
                 + String(localized: "server connection", comment: "search keywords")
         case .addConnection:
             return String(localized: "add connection server new", comment: "search keywords")

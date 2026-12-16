@@ -183,7 +183,7 @@ extension ServerManager {
         let row = adw_preferences_group_new()!
         adw_preferences_group_set_title(ptr(row), profile.name)
         adw_preferences_group_set_description(
-            ptr(row), "\(ServerLabel.agent(profile.backend)) · \(ServerLabel.address(profile))")
+            ptr(row), "\(ServerLabel.server(profile.backend)) · \(ServerLabel.address(profile))")
         let add: (UnsafeMutablePointer<GtkWidget>) -> Void = { adw_preferences_group_add(ptr(row), $0) }
 
         let header = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)

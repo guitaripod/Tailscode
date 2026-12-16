@@ -64,7 +64,7 @@ extension ChatViewController {
     /// placeholder titles fall back to the agent's name.
     var navDisplayTitle: String {
         AgentSession.isPlaceholderTitle(viewModel.title)
-            ? viewModel.backend.agentType.displayName
+            ? ServerLabel.agent(of: viewModel.sessionSnapshot, on: viewModel.backend.agentType)
             : viewModel.title.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 

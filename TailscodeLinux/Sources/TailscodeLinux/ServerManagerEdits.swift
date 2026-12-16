@@ -199,7 +199,7 @@ extension ServerManager {
                         self.toast(
                             Localized.text(
                                 "Saved %@ — %@ answered.", profile.name,
-                                ServerLabel.agent(agent)))
+                                ServerLabel.server(agent)))
                         self.reload()
                     }
                 } catch {

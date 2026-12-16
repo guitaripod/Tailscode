@@ -81,7 +81,7 @@ extension HomeViewController {
             HandoffSheetViewController.Place(
                 destination: .ask(profileID: profile.id),
                 title: String(localized: "Ask on \(profile.name)"),
-                subtitle: profile.backend.displayName, symbol: profile.backend.symbolName)
+                subtitle: ServerLabel.server(profile.backend), symbol: profile.backend.symbolName)
         }
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .short

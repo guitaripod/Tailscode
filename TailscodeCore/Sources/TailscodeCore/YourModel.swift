@@ -558,7 +558,9 @@ public enum YourModelAgents {
         return profiles.compactMap { profile in
             guard let info = ModelCatalogStore.cached(profile.id).first(where: { $0.id.lowercased() == wanted })
             else { return nil }
-            return Offer(profileID: profile.id, server: profile.name, agent: profile.backend.displayName, model: info)
+            let agent = info.agentName.map { ServerLabel.hosted(id: info.providerID, name: $0) }
+                ?? ServerLabel.server(profile.backend)
+            return Offer(profileID: profile.id, server: profile.name, agent: agent, model: info)
         }
     }
 

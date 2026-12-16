@@ -361,7 +361,7 @@ extension SettingsViewController {
         case .profile(let profile):
             content = quiet(.subtitleCell())
             content.text = profile.name
-            var detail = "\(profile.backend.displayName) · \(profile.baseURL.host ?? "")"
+            var detail = "\(ServerLabel.server(profile.backend)) · \(profile.baseURL.host ?? "")"
             if profile.id == ConnectionController.shared.activeProfileID,
                 facts.profiles.count > 1
             {

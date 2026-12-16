@@ -46,7 +46,7 @@ public enum ConnectLinkReading {
 
     public static func agentLine(_ link: PairingLink) -> String {
         Localized.text(
-            "%@ at %@", link.agent.agentType.displayName, "\(link.bracketedHost):\(link.port)")
+            "%@ at %@", ServerLabel.server(link.agent.agentType), "\(link.bracketedHost):\(link.port)")
     }
 
     public static func notOnTailnet(_ link: PairingLink) -> String {

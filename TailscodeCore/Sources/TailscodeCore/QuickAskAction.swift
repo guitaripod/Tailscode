@@ -413,7 +413,7 @@ public enum QuickAskSessionReference {
         details.append(Localized.text("on %@", entry.profileName))
         let named = title.map { " “\($0)”" } ?? ""
         return Localized.text(
-            "the Tailscode %@ session%@ (%@)", entry.backendType.displayName, named,
+            "the Tailscode %@ session%@ (%@)", ServerLabel.agent(of: session, on: entry.backendType), named,
             details.joined(separator: ", "))
     }
 

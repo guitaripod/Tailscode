@@ -513,7 +513,7 @@ final class DelegateWindowController: NSWindowController {
         setupColumn.addArrangedSubview(MacDialogs.sectionHeader(DelegateSetup.title.uppercased()))
         var easy: [NSView] = []
         if let profile = ServerDirectory.shared.profiles.first(where: { $0.baseURL.host == selectedHost }) {
-            let ask = RowKit.ActionButton(title: DelegateSetup.askTitle(agent: profile.backend.displayName)) { [weak self] in
+            let ask = RowKit.ActionButton(title: DelegateSetup.askTitle(agent: profile.name)) { [weak self] in
                 self?.askAgent(profile)
             }
             ask.bezelColor = MacTheme.Color.accent
