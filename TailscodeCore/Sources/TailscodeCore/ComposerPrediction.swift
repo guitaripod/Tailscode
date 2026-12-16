@@ -54,6 +54,8 @@ public struct ComposerPredictionDesk: Sendable, Equatable {
     public private(set) var session: String = ""
     private var turn: String = ""
     private var spentTurn: String = ""
+    private var lastTurn: String = ""
+    private var lastText: String?
     private var nextToken: Int = 0
 
     public init() {}
@@ -86,6 +88,8 @@ public struct ComposerPredictionDesk: Sendable, Equatable {
         phase = .idle
         turn = ""
         spentTurn = ""
+        lastTurn = ""
+        lastText = nil
     }
 
     @discardableResult
@@ -108,6 +112,7 @@ public struct ComposerPredictionDesk: Sendable, Equatable {
         }
         nextToken += 1
         self.turn = turn
+        if lastTurn != turn { lastTurn = ""; lastText = nil }
         phase = .asking(token: nextToken)
         return nextToken
     }
@@ -117,9 +122,13 @@ public struct ComposerPredictionDesk: Sendable, Equatable {
         guard case .asking(let current) = phase, current == token else { return false }
         guard let text = ComposerPrediction.clean(raw, assistant: assistant) else {
             spentTurn = turn
+            lastTurn = ""
+            lastText = nil
             phase = .idle
             return false
         }
+        lastTurn = turn
+        lastText = text
         phase = .offered(text)
         return true
     }
@@ -134,6 +143,8 @@ public struct ComposerPredictionDesk: Sendable, Equatable {
 
     public mutating func dismiss() {
         if phase != .idle { spentTurn = turn }
+        lastTurn = ""
+        lastText = nil
         nextToken += 1
         phase = .idle
     }
@@ -145,12 +156,21 @@ public struct ComposerPredictionDesk: Sendable, Equatable {
     }
 
     public mutating func boxChanged(hasWords: Bool) {
-        if hasWords { dismiss() }
+        if hasWords {
+            guard phase != .idle else { return }
+            nextToken += 1
+            phase = .idle
+        } else if phase == .idle, lastTurn == turn, let lastText {
+            spentTurn = ""
+            phase = .offered(lastText)
+        }
     }
 
     public mutating func turnStarted() {
         spentTurn = turn
         turn = ""
+        lastTurn = ""
+        lastText = nil
         nextToken += 1
         phase = .idle
     }

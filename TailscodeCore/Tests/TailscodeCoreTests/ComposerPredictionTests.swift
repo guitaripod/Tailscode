@@ -66,12 +66,43 @@ import Foundation
         desk.boxChanged(hasWords: true)
         #expect(desk.suggestion == nil)
         desk.boxChanged(hasWords: false)
+        #expect(desk.suggestion == "Fix it.")
+        desk.boxChanged(hasWords: true)
         #expect(desk.suggestion == nil)
         desk.turnStarted()
         let next = desk.settled(turn: "t2", boxEmpty: true, hasDraft: false, waitingOnPerson: false, hasAnswer: true)
         #expect(next != nil)
         #expect(desk.receive("SKIP", token: next!) == false)
         #expect(desk.settled(turn: "t2", boxEmpty: true, hasDraft: false, waitingOnPerson: false, hasAnswer: true) == nil)
+    }
+
+    @Test func deletingAnAcceptedLineBringsTheGhostBack() {
+        var desk = ComposerPredictionDesk()
+        desk.show(session: "s1")
+        let token = desk.settled(turn: "t1", boxEmpty: true, hasDraft: false, waitingOnPerson: false, hasAnswer: true)!
+        _ = desk.receive("Fix the timeout.", assistant: "One failure remains.", token: token)
+        #expect(desk.suggestion == "Fix the timeout.")
+        #expect(desk.accept() == "Fix the timeout.")
+        #expect(desk.suggestion == nil)
+        desk.boxChanged(hasWords: true)
+        #expect(desk.suggestion == nil)
+        desk.boxChanged(hasWords: false)
+        #expect(desk.suggestion == "Fix the timeout.")
+        #expect(desk.accept() == "Fix the timeout.")
+        desk.boxChanged(hasWords: true)
+        desk.boxChanged(hasWords: false)
+        #expect(desk.suggestion == "Fix the timeout.")
+    }
+
+    @Test func aSilentModelIsNotAskedAgainForTheSameTurn() {
+        var desk = ComposerPredictionDesk()
+        desk.show(session: "s1")
+        let token = desk.settled(turn: "t1", boxEmpty: true, hasDraft: false, waitingOnPerson: false, hasAnswer: true)!
+        #expect(desk.receive("SKIP", token: token) == false)
+        desk.boxChanged(hasWords: true)
+        desk.boxChanged(hasWords: false)
+        #expect(desk.suggestion == nil)
+        #expect(desk.settled(turn: "t1", boxEmpty: true, hasDraft: false, waitingOnPerson: false, hasAnswer: true) == nil)
     }
 
     private func message(_ id: String, _ role: MessageRole, _ text: String) -> ChatMessage {
