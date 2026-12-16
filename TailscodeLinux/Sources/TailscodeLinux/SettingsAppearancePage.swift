@@ -6,6 +6,7 @@ import TailscodeCore
 enum SettingsAppearancePage {
     static func fill(_ page: UnsafeMutablePointer<GtkWidget>, _ context: SettingsContext) {
         installTheme(on: page, context: context)
+        installUsageMeters(on: page)
         installReading(on: page, context: context)
         chatListGroup(on: page, context: context)
         SettingsTypeSection.install(on: page, context: context)
@@ -41,6 +42,35 @@ enum SettingsAppearancePage {
                 grid.repaint()
             },
             to: faces)
+    }
+
+    private static func installUsageMeters(on page: UnsafeMutablePointer<GtkWidget>) {
+        let group = SettingsRows.group(
+            Localized.text("Usage meters"), on: page,
+            description: Localized.text(
+                "The colours the usage bars, rings and gauges wear. Hetero walks the spectrum from violet to magenta; every Tailscode theme walks its own colours from accent to danger. Muted colors turns the chroma down for a board read all day."))
+        let themes = UsageMeterTheme.all
+        SettingsRows.add(
+            SettingsRows.comboRow(
+                title: Localized.text("Meter theme"),
+                subtitle: Localized.text("Which Tailscode theme or spectrum the meters follow"),
+                options: themes.map(\.name),
+                selected: themes.firstIndex(of: QuotaBoardStore.current.meterTheme) ?? 0
+            ) { index in
+                guard themes.indices.contains(index) else { return }
+                QuotaBoardStore.update { $0.meterTheme = themes[index] }
+            },
+            to: group)
+        SettingsRows.add(
+            SettingsRows.switchRow(
+                title: Localized.text("Muted colors"),
+                subtitle: Localized.text(
+                    "The meters walk at a fraction of their colour, so a board read all day does not glare"),
+                value: QuotaBoardStore.current.calmColors
+            ) { on in
+                QuotaBoardStore.update { $0.calmColors = on }
+            },
+            to: group)
     }
 
     private static func shortTitle(_ appearance: Preferences.Appearance) -> String {

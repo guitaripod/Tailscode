@@ -180,8 +180,15 @@ struct GaugeBar: View {
     /// the one colour the system recolours anyway.
     private var spectral: Bool { renderingMode == .fullColor }
 
+    private var meterBoard: QuotaBoardPreferences {
+        QuotaBoardStore.mirrored(suiteName: UsageWidgetStore.suiteName)
+    }
+
     private var spectrum: UsageSpectrum {
-        UsageSpectrum(canvas: scheme == .dark ? "#1c1c1e" : "#ffffff")
+        let board = meterBoard
+        return UsageSpectrum(
+            canvas: scheme == .dark ? "#1c1c1e" : "#ffffff", calm: board.calmColors,
+            theme: board.meterTheme)
     }
 
     private var style: UsageBarStyle {

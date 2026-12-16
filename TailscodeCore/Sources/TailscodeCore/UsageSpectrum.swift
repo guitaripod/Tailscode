@@ -1,11 +1,58 @@
 import Foundation
 import Synchronization
 
+/// Which colours the usage meters walk as a window fills. ``hetero`` is the original spectrum
+/// round the hue wheel; every other theme follows one of Tailscode's own themes, walking that
+/// theme's signals from its accent through its identity colours to its warning and danger at the
+/// wall, read against the theme's dark or light face and corrected to the surface it sits on.
+public struct UsageMeterTheme: Sendable, Hashable, Codable {
+    public let id: String
+    public let name: String
+    public let blurb: String
+    /// The Tailscode theme this meter follows, or nil for the spectrum walk.
+    public let appThemeID: String?
+
+    public static let hetero = UsageMeterTheme(
+        id: "hetero", name: "Hetero",
+        blurb: Localized.text("The spectrum walk — violet at empty through to magenta at the wall"),
+        appThemeID: nil)
+
+    public static let all: [UsageMeterTheme] = [.hetero] + AppTheme.all.map { theme in
+        UsageMeterTheme(
+            id: theme.id, name: theme.name, blurb: theme.blurb, appThemeID: theme.id)
+    }
+
+    public static let fallback = UsageMeterTheme.hetero
+
+    public static func named(_ id: String?) -> UsageMeterTheme {
+        guard let id, let theme = all.first(where: { $0.id == id }) else { return fallback }
+        return theme
+    }
+
+    public init(id: String, name: String, blurb: String, appThemeID: String?) {
+        self.id = id
+        self.name = name
+        self.blurb = blurb
+        self.appThemeID = appThemeID
+    }
+
+    public init(from decoder: Decoder) throws {
+        let id = try decoder.singleValueContainer().decode(String.self)
+        self = Self.named(id)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(id)
+    }
+}
+
 /// The colour a usage bar wears at every point along it: one vivid walk round the whole hue wheel,
 /// violet where nothing is spent, through azure, cyan, spring green, lime, yellow, amber and
-/// orange, to red and a hot magenta at the wall. A bar is painted with the walk from its empty end up to
-/// its fill, so how far round the wheel the head has come is how much is gone, and every client
-/// draws the same colour at the same fraction.
+/// orange, to red and a hot magenta at the wall — or, for a theme-following ``UsageMeterTheme``,
+/// that theme's own walk from its accent to its danger. A bar is painted with the walk from its
+/// empty end up to its fill, so how far round the walk the head has come is how much is gone, and
+/// every client draws the same colour at the same fraction.
 ///
 /// The anchors are authored for a dark ground at full chroma, where every one already reads as a
 /// graphical mark (3:1). On a light ground each sample is moved in OKLab lightness only until it
@@ -55,26 +102,30 @@ public struct UsageSpectrum: Sendable, Equatable {
     public let canvas: String
     public let isDark: Bool
     public let calm: Bool
+    public let theme: UsageMeterTheme
     public let stops: [Stop]
 
-    /// The walk as it reads on `canvas`, muted when `calm` is set. Built once per canvas and per
-    /// register and remembered: there are a handful of grounds and every bar on a busy list asks.
-    public init(canvas: String, calm: Bool = false) {
-        self = Self.memo(canvas, calm: calm)
+    /// The walk as it reads on `canvas`, muted when `calm` is set. Built once per canvas, per
+    /// register and per theme and remembered: there are a handful of grounds and every bar on a
+    /// busy list asks.
+    public init(canvas: String, calm: Bool = false, theme: UsageMeterTheme = .hetero) {
+        self = Self.memo(canvas, calm: calm, theme: theme)
     }
 
     /// How much of a bar's halo this walk keeps, as a share of the state's own glow.
     public var haloScale: Double { calm ? Self.calmHalo : 1 }
 
-    private init(building canvas: String, calm: Bool) {
+    private init(building canvas: String, calm: Bool, theme: UsageMeterTheme) {
         self.canvas = canvas
         self.calm = calm
+        self.theme = theme
         let isDark = (Contrast.luminance(canvas) ?? 0) < 0.18
         self.isDark = isDark
         let floor = isDark ? Contrast.secondary : Self.lightFloor
+        let walk = Self.anchors(themeID: theme.appThemeID, dark: isDark)
         stops = (0...Self.resolution).map { index in
             let position = Double(index) / Double(Self.resolution)
-            let authored = Self.authored(at: position)
+            let authored = Self.authored(at: position, in: walk)
             let raw =
                 calm ? Contrast.muted(authored, chroma: Self.calmChroma) ?? authored : authored
             let hex = Contrast.adjusted(raw, on: canvas, ratio: floor) ?? raw
@@ -152,8 +203,26 @@ public struct UsageSpectrum: Sendable, Equatable {
         return [stop(at: low)] + inside + [stop(at: high)]
     }
 
+    private static func anchors(themeID: String?, dark: Bool)
+        -> [(position: Double, hex: String)]
+    {
+        guard let themeID else { return Self.anchors }
+        let palette = AppTheme.named(themeID).palette(dark: dark).corrected()
+        return [
+            (0.00, palette.accentDim),
+            (0.15, palette.accent),
+            (0.35, palette.info),
+            (0.50, palette.special),
+            (0.60, palette.warn),
+            (0.85, palette.danger),
+            (1.00, palette.danger),
+        ]
+    }
+
     /// The authored walk at `position`, mixed in OKLab between the two anchors around it.
-    private static func authored(at position: Double) -> String {
+    private static func authored(at position: Double, in anchors: [(position: Double, hex: String)])
+        -> String
+    {
         guard let upper = anchors.firstIndex(where: { $0.position >= position }), upper > 0 else {
             return anchors[0].hex
         }
@@ -165,10 +234,12 @@ public struct UsageSpectrum: Sendable, Equatable {
 
     private static let cache = Mutex<[String: UsageSpectrum]>([:])
 
-    private static func memo(_ canvas: String, calm: Bool) -> UsageSpectrum {
-        let key = "\(canvas.lowercased())|\(calm)"
+    private static func memo(_ canvas: String, calm: Bool, theme: UsageMeterTheme)
+        -> UsageSpectrum
+    {
+        let key = "\(canvas.lowercased())|\(calm)|\(theme.id)"
         if let known = cache.withLock({ $0[key] }) { return known }
-        let built = UsageSpectrum(building: canvas.lowercased(), calm: calm)
+        let built = UsageSpectrum(building: canvas.lowercased(), calm: calm, theme: theme)
         cache.withLock { $0[key] = built }
         return built
     }

@@ -171,6 +171,8 @@ final class PaceBarView: NSView {
         }
         NotificationCenter.default.addObserver(
             self, selector: #selector(restyle), name: MacTheme.Chrome.didRepaint, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(restyle), name: QuotaBoardStore.didChange, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(restyle),
             name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
@@ -276,7 +278,8 @@ final class PaceBarView: NSView {
             CATransaction.setDisableActions(true)
             let ground = surround()
             spectrum = UsageSpectrum(
-                canvas: MacBrainPalette.hex(ground, in: effectiveAppearance), calm: calm)
+                canvas: MacBrainPalette.hex(ground, in: effectiveAppearance), calm: calm,
+                theme: QuotaBoardStore.current.meterTheme)
             let style = style
             let head = reading.ink?.usingColorSpace(.sRGB) ?? NSColor(spectrum.color(at: filled))
             trackLayer.backgroundColor = trackInk().cgColor

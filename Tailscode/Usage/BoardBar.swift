@@ -112,12 +112,20 @@ final class BoardBar: UIView {
         ) { _ in
             change { $0.calmColors.toggle() }
         }
+        let themes = UsageMeterTheme.all.map { theme in
+            UIAction(
+                title: theme.name, state: theme == preferences.meterTheme ? .on : .off
+            ) { _ in
+                change { $0.meterTheme = theme }
+            }
+        }
         let item = UIBarButtonItem(
             image: UIImage(systemName: "line.3.horizontal.decrease"),
             menu: UIMenu(children: [
                 UIMenu(
                     title: String(localized: "Arrange"), options: .displayInline,
                     children: arrangements),
+                UIMenu(title: String(localized: "Meter theme"), children: themes),
                 UIMenu(options: .displayInline, children: [lead, calm]),
             ]))
         item.accessibilityLabel = String(localized: "Arrange the board")

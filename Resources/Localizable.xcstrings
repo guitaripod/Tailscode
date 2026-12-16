@@ -756581,6 +756581,713 @@
           }
         }
       }
+    },
+    "Meter theme": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meter theme"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zählerthema"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tema de medidores"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thème des compteurs"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tema dei contatori"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メーターのテーマ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "게이지 테마"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motyw mierników"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tema dos medidores"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量表主题"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量表佈景主題"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mätartema"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Målertema"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Målertema"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mittareiden teema"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þema mæla"
+          }
+        }
+      }
+    },
+    "Usage meters": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usage meters"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzungszähler"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medidores de uso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compteurs d'usage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contatori di utilizzo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用量メーター"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용량 게이지"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mierniki użycia"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medidores de uso"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量表"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量表"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Användningsmätare"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forbrugsmålere"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bruksmålere"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Käyttömittarit"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notkunarmælar"
+          }
+        }
+      }
+    },
+    "Which colours the meters wear": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which colours the meters wear"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche Farben die Zähler tragen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué colores llevan los medidores"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les couleurs que portent les compteurs"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quali colori indossano i contatori"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メーターが纏う色"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "게이지에 입힐 색상"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jakie kolory noszą mierniki"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quais cores os medidores usam"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量表使用哪些颜色"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量表使用哪些顏色"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilka färger mätarna bär"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvilke farver målerne bærer"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvilke farger målerne bærer"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitkä värit mittarit saavat"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvaða litir mælarnir bera"
+          }
+        }
+      }
+    },
+    "Which Tailscode theme or spectrum the meters follow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which Tailscode theme or spectrum the meters follow"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welchem Tailscode-Design oder Spektrum die Zähler folgen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué tema de Tailscode o espectro siguen los medidores"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le thème Tailscode ou le spectre que suivent les compteurs"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quale tema di Tailscode o spettro seguono i contatori"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メーターが従う Tailscode のテーマまたはスペクトル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "게이지가 따를 Tailscode 테마 또는 스펙트럼"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Któremu motywowi Tailscode lub widmu podążają mierniki"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qual tema do Tailscode ou espectro os medidores seguem"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量表跟随哪个 Tailscode 主题或光谱"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量表跟隨哪個 Tailscode 佈景主題或光譜"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilket Tailscode-tema eller spektrum mätarna följer"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvilket Tailscode-tema eller spektrum målerne følger"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvilket Tailscode-tema eller spektrum målerne følger"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitä Tailscode-teemaa tai spektriä mittarit seuraavat"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvaða Tailscode-þema eða litrof mælarnir fylgja"
+          }
+        }
+      }
+    },
+    "The spectrum walk — violet at empty through to magenta at the wall": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The spectrum walk — violet at empty through to magenta at the wall"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Spektrumverlauf — Violett bei leer bis Magenta an der Wand"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El recorrido del espectro — violeta al vacío hasta magenta en el tope"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le parcours du spectre — du violet à vide jusqu'au magenta à la limite"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il percorso dello spettro — dal viola a vuoto fino al magenta al limite"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スペクトルの軌跡 — 空で紫から上限でマゼンタまで"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스펙트럼 경로 — 비었을 때 보라색에서 한계에서 마젠타까지"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wędrówka widma — od fioletu przy pustym do magenty przy ścianie"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O percurso do espectro — do violeta no vazio ao magenta no limite"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光谱渐变 — 从空置时的紫色到触顶时的品红色"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光譜漸層 — 從空置時的紫色到觸頂時的洋紅色"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spektrumvandringen — violett vid tomt till magenta vid taket"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spektrumvandringen — violet ved tomt til magenta ved loftet"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spektrumvandringen — fiolett ved tomt til magenta ved taket"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spektrin nousu — tyhjän violetista ylärajan magentaani"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Litrofargagangurinn — fjólublátt við tómt til magenta við þakið"
+          }
+        }
+      }
+    },
+    "The colours the usage bars, rings and gauges wear. Hetero walks the spectrum from violet to magenta; every Tailscode theme walks its own colours from accent to danger. Muted colors turns the chroma down for a board read all day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The colours the usage bars, rings and gauges wear. Hetero walks the spectrum from violet to magenta; every Tailscode theme walks its own colours from accent to danger. Muted colors turns the chroma down for a board read all day."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Farben, die Nutzungsbalken, -ringe und -anzeigen tragen. Hetero durchläuft das Spektrum von Violett bis Magenta; jedes Tailscode-Theme durchläuft seine eigenen Farben von Akzent bis Gefahr. Gedämpfte Farben senkt die Chroma für ein Board, das den ganzen Tag gelesen wird."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los colores que llevan las barras, anillos y medidores de uso. Hetero recorre el espectro del violeta al magenta; cada tema de Tailscode recorre sus propios colores del acento al peligro. Colores atenuados baja la croma para un panel que se lee todo el día."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les couleurs que portent les barres, anneaux et jauges d'usage. Hetero parcourt le spectre du violet au magenta ; chaque thème Tailscode parcourt ses propres couleurs de l'accent au danger. Couleurs atténuées baisse la chroma pour un tableau lu toute la journée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I colori che indossano barre, anelli e indicatori di utilizzo. Hetero percorre lo spettro dal viola al magenta; ogni tema Tailscode percorre i propri colori dall'accento al pericolo. Colori attenuati abbassa la croma per una board letta tutto il giorno."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用量のバー、リング、ゲージが纏う色。Hetero はスペクトルを紫からマゼンタまでたどり、各 Tailscode テーマはアクセントから危険色まで自らの色をたどります。控えめな色は彩度を抑え、一日中見るボードのまぶしさを和らげます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용량 막대, 링, 게이지가 입는 색상입니다. Hetero는 보라색에서 마젠타색까지 스펙트럼을 따라가고, 각 Tailscode 테마는 강조색에서 위험색까지 고유한 색을 따라갑니다. 차분한 색상은 채도를 낮춰 종일 보는 보드가 눈부시지 않게 합니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolory, które noszą paski, pierścienie i wskaźniki użycia. Hetero podąża widmem od fioletu do magenty; każdy motyw Tailscode podąża własnymi kolorami od akcentu do zagrożenia. Stonowane kolory obniżają nasycenie, żeby tablica czytana cały dzień nie raziła."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As cores que as barras, anéis e medidores de uso usam. Hetero percorre o espectro do violeta ao magenta; cada tema do Tailscode percorre suas próprias cores do destaque ao perigo. Cores suavizadas reduz a croma para um painel lido o dia todo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量条、圆环和仪表所使用的颜色。Hetero 沿光谱从紫色渐变到品红色；每个 Tailscode 主题都沿自身颜色从强调色渐变到危险色。柔和配色会降低彩度，让整天查看的面板不再刺眼。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量條、圓環和儀表所使用的顏色。Hetero 沿光譜從紫色漸變到洋紅色；每個 Tailscode 佈景主題都沿自身顏色從強調色漸變到危險色。柔和配色會降低彩度，讓整天檢視的面板不再刺眼。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Färgerna som användningsstaplarna, ringarna och mätarna bär. Hetero vandrar genom spektrumet från violett till magenta; varje Tailscode-tema vandrar genom sina egna färger från accent till fara. Dämpade färger sänker kromin så att en tavla läst hela dagen inte bländar."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farverne, som forbrugsbjælkerne, ringene og målerne bærer. Hetero vandrer gennem spektret fra violet til magenta; hvert Tailscode-tema vandrer gennem sine egne farver fra accent til fare. Dæmpede farver sænker kromaen, så en tavle læst hele dagen ikke blænder."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fargene som bruksstolpene, ringene og målerne bærer. Hetero vandrer gjennom spekteret fra fiolett til magenta; hvert Tailscode-tema vandrer gjennom sine egne farger fra aksent til fare. Dempede farger senker kromaen så en tavle lest hele dagen ikke blender."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Värit, jotka käytön palkit, renkaat ja mittarit saavat. Hetero kulkee spektrin läpi violetista magentaani; jokainen Tailscode-teema kulkee omien väriensä läpi korostuksesta vaaraan. Hillityt värit laskee kromaattisuutta, ettei koko päivän luettu taulu häikäise."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Litirnir sem notkunarstikurnir, hringirnir og mælarnir bera. Hetero fer eftir litrofi frá fjólubláu til magenta; hvert Tailscode-þema fer eftir sínum eigin litum frá áherslu til hættu. Dempaðir litir lækkar litmettunina svo tafla sem lesin er allan daginn blindi ekki."
+          }
+        }
+      }
+    },
+    "The meters walk at a fraction of their colour, so a board read all day does not glare": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The meters walk at a fraction of their colour, so a board read all day does not glare"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zähler durchlaufen einen Bruchteil ihrer Farbe, damit ein den ganzen Tag gelesenes Board nicht blendet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los medidores recorren una fracción de su color, para que un panel leído todo el día no deslumbre"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les compteurs parcourent une fraction de leur couleur, pour qu'un tableau lu toute la journée n'éblouisse pas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I contatori percorrono una frazione del loro colore, così una board letta tutto il giorno non abbaglia"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メーターは色を抑えてたどるため、一日中見るボードでもまぶしくありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "게이지가 색의 일부만 사용해 종일 보는 보드도 눈부시지 않습니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mierniki podążają ułamkiem swojego koloru, żeby tablica czytana cały dzień nie raziła"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os medidores percorrem uma fração da sua cor, para que um painel lido o dia todo não ofusque"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量表只沿自身颜色的一小部分渐变，让整天查看的面板不刺眼"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量表只沿自身顏色的一小部分漸層，讓整天檢視的面板不刺眼"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mätarna vandrar genom en bråkdel av sin färg, så att en tavla läst hela dagen inte bländar"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Målerne vandrer gennem en brøkdel af deres farve, så en tavle læst hele dagen ikke blænder"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Målerne vandrer gjennom en brøkdel av fargen sin, så en tavle lest hele dagen ikke blender"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mittarit kulkevat vain murto-osan väristään, ettei koko päivän luettu taulu häikäise"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mælarnir fara yfir brot af litnum sínum svo tafla lesin allan daginn blindi ekki"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

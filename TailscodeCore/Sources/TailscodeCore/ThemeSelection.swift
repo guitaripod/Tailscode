@@ -106,6 +106,11 @@ public enum ThemeSelection {
         }
         shared.set(defaults.string(forKey: themeKey), forKey: themeKey)
         shared.set(defaults.string(forKey: appearanceKey), forKey: appearanceKey)
+        if let board = defaults.data(forKey: QuotaBoardStore.defaultsKey) {
+            shared.set(board, forKey: QuotaBoardStore.defaultsKey)
+        } else {
+            shared.removeObject(forKey: QuotaBoardStore.defaultsKey)
+        }
     }
 
     /// The theme another process picked, read from the mirror. `fallbackID` is not consulted: an

@@ -89,6 +89,8 @@ final class PaceBar: UIView {
         NotificationCenter.default.addObserver(
             self, selector: #selector(motionPreferenceChanged),
             name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(meterThemeChanged), name: QuotaBoardStore.didChange, object: nil)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -161,7 +163,9 @@ final class PaceBar: UIView {
 
     private func refreshColors() {
         let traits = traitCollection
-        spectrum = UsageSpectrum(canvas: outline.resolvedColor(with: traits).hexString, calm: calm)
+        spectrum = UsageSpectrum(
+            canvas: outline.resolvedColor(with: traits).hexString, calm: calm,
+            theme: QuotaBoardStore.current.meterTheme)
         let style = style
         let head = UIColor(spectrum.color(at: filled))
         CATransaction.begin()
@@ -215,6 +219,10 @@ final class PaceBar: UIView {
 
     @objc private func motionPreferenceChanged() {
         breathe(style.breathes)
+    }
+
+    @objc private func meterThemeChanged() {
+        refreshColors()
     }
 
     override func didMoveToWindow() {

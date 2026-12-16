@@ -19,7 +19,8 @@ enum PaceBar {
     ) -> UnsafeMutablePointer<GtkWidget> {
         let palette = MatrixTheme.palette
         let ground = background ?? palette.canvasRaised
-        let spectrum = UsageSpectrum(canvas: ground, calm: calm)
+        let spectrum = UsageSpectrum(
+            canvas: ground, calm: calm, theme: QuotaBoardStore.current.meterTheme)
         let style = UsageBarStyle(fill: row.fill, tone: row.tone, tailTone: row.tailTone)
         let filled = row.fill >= QuotaSurface.exhaustedFloor ? 1 : row.fill
         let head = spectrum.color(at: filled)

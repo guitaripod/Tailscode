@@ -41,16 +41,20 @@ public struct QuotaBoardPreferences: Codable, Sendable, Equatable {
     /// Whether the meters wear their colours muted, the same walk at a fraction of its chroma, so a
     /// board that is read all day does not glare.
     public var calmColors: Bool
+    /// Which colours the usage meters walk: the original spectrum or one of Tailscode's themes.
+    public var meterTheme: UsageMeterTheme
 
     public init(
         hidden: Set<String> = [], order: [String] = [], arrangement: Arrangement = .custom,
-        leadsWithTightest: Bool = true, calmColors: Bool = false
+        leadsWithTightest: Bool = true, calmColors: Bool = false,
+        meterTheme: UsageMeterTheme = .hetero
     ) {
         self.hidden = hidden
         self.order = order
         self.arrangement = arrangement
         self.leadsWithTightest = leadsWithTightest
         self.calmColors = calmColors
+        self.meterTheme = meterTheme
     }
 
     public static let `default` = QuotaBoardPreferences()
@@ -78,11 +82,11 @@ public struct QuotaBoardPreferences: Codable, Sendable, Equatable {
 
 extension QuotaBoardPreferences {
     private enum StoredKeys: String, CodingKey {
-        case hidden, order, arrangement, leadsWithTightest, calmColors
+        case hidden, order, arrangement, leadsWithTightest, calmColors, meterTheme
     }
 
-    /// A board saved before the colour switch existed has no key for it, and reads it as off
-    /// rather than throwing the whole board away.
+    /// A board saved before the colour switch or the meter theme existed has no key for it, and
+    /// reads it as off or as the spectrum rather than throwing the whole board away.
     public init(from decoder: Decoder) throws {
         let stored = try decoder.container(keyedBy: StoredKeys.self)
         self.init(
@@ -90,7 +94,9 @@ extension QuotaBoardPreferences {
             order: try stored.decode([String].self, forKey: .order),
             arrangement: try stored.decode(Arrangement.self, forKey: .arrangement),
             leadsWithTightest: try stored.decode(Bool.self, forKey: .leadsWithTightest),
-            calmColors: try stored.decodeIfPresent(Bool.self, forKey: .calmColors) ?? false)
+            calmColors: try stored.decodeIfPresent(Bool.self, forKey: .calmColors) ?? false,
+            meterTheme: UsageMeterTheme.named(
+                try stored.decodeIfPresent(String.self, forKey: .meterTheme)))
     }
 }
 
@@ -108,12 +114,28 @@ public enum QuotaBoardStore {
     }
 
     public static func save(_ preferences: QuotaBoardPreferences) {
-        if preferences == .default {
-            UserDefaults.standard.removeObject(forKey: defaultsKey)
-        } else if let data = try? JSONEncoder().encode(preferences) {
+        let data = preferences == .default ? nil : try? JSONEncoder().encode(preferences)
+        if let data {
             UserDefaults.standard.set(data, forKey: defaultsKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: defaultsKey)
+        }
+        if let suite = ThemeSelection.mirrorSuiteName, let shared = UserDefaults(suiteName: suite) {
+            if let data {
+                shared.set(data, forKey: defaultsKey)
+            } else {
+                shared.removeObject(forKey: defaultsKey)
+            }
         }
         StoreNotice.post(didChange)
+    }
+
+    /// The board another process picked, read from the mirror the app repeats its choice into.
+    public static func mirrored(suiteName: String) -> QuotaBoardPreferences {
+        guard let data = UserDefaults(suiteName: suiteName)?.data(forKey: defaultsKey),
+            let stored = try? JSONDecoder().decode(QuotaBoardPreferences.self, from: data)
+        else { return .default }
+        return stored
     }
 
     public static func update(_ change: (inout QuotaBoardPreferences) -> Void) {

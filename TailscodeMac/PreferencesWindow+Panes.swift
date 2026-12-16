@@ -278,6 +278,24 @@ extension PreferencesWindow {
                 action: #selector(activityStyleChanged)))
 
         gap(column)
+        column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("Usage meters")))
+        column.addArrangedSubview(
+            popUpRow(
+                title: Localized.text("Meter theme"),
+                subtitle: Localized.text(
+                    "The colours the usage bars, rings and gauges wear. Hetero walks the spectrum from violet to magenta; every Tailscode theme walks its own colours from accent to danger. Muted colors turns the chroma down for a board read all day."),
+                options: UsageMeterTheme.all.map(\.name),
+                selected: UsageMeterTheme.all.firstIndex(of: QuotaBoardStore.current.meterTheme) ?? 0,
+                action: #selector(usageMeterThemeChanged)))
+        column.addArrangedSubview(
+            switchRow(
+                title: Localized.text("Muted colors"),
+                subtitle: Localized.text(
+                    "The meters walk at a fraction of their colour, so a board read all day does not glare"),
+                value: QuotaBoardStore.current.calmColors,
+                action: #selector(usageMeterMutedChanged)))
+
+        gap(column)
         column.addArrangedSubview(chatListPane())
 
         gap(column)

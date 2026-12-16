@@ -369,6 +369,12 @@ final class MiniRingView: UIView {
             (view: MiniRingView, _: UITraitCollection) in
             view.refreshColors()
         }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(meterThemeChanged), name: QuotaBoardStore.didChange, object: nil)
+    }
+
+    @objc private func meterThemeChanged() {
+        refreshColors()
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -401,7 +407,8 @@ final class MiniRingView: UIView {
             return
         }
         let canvas = Theme.Color.groupedSurface.resolvedColor(with: traitCollection).hexString
-        let spectrum = UsageSpectrum(canvas: canvas)
+        let spectrum = UsageSpectrum(
+            canvas: canvas, theme: QuotaBoardStore.current.meterTheme)
         let level = min(max(fraction ?? 0, 0), 1)
         let style = UsageBarStyle(fill: level, tone: .quiet)
         let head = UIColor(spectrum.color(at: level))

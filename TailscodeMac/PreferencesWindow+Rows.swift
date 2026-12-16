@@ -32,6 +32,21 @@ extension PreferencesWindow {
         ActivityStyleSetting.set(ActivityStyle.allCases[sender.indexOfSelectedItem])
     }
 
+    @objc func usageMeterThemeChanged(_ sender: NSPopUpButton) {
+        let themes = UsageMeterTheme.all
+        let index = sender.indexOfSelectedItem
+        guard themes.indices.contains(index) else { return }
+        let picked = themes[index]
+        guard picked != QuotaBoardStore.current.meterTheme else { return }
+        QuotaBoardStore.update { $0.meterTheme = picked }
+    }
+
+    @objc func usageMeterMutedChanged(_ sender: NSButton) {
+        let on = sender.state == .on
+        guard on != QuotaBoardStore.current.calmColors else { return }
+        QuotaBoardStore.update { $0.calmColors = on }
+    }
+
     /// Automatic follows the first preferred language; the transcriber's own list fills in once it
     /// has been read, which is an asynchronous question the window does not wait on.
     func dictationLanguageRow() -> NSView {

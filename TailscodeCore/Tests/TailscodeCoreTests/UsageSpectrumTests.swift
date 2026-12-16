@@ -48,12 +48,89 @@ struct UsageSpectrumTests {
     @Test("Every sample separates from every ground: 3:1 on dark, the light floor on light")
     func everySampleReads() throws {
         for ground in Self.everyGround {
-            let spectrum = UsageSpectrum(canvas: ground)
-            let floor = spectrum.isDark ? Contrast.secondary : UsageSpectrum.lightFloor
-            for stop in spectrum.stops {
-                let ratio = try #require(Contrast.ratio(stop.hex, on: ground))
-                #expect(ratio >= floor, "\(stop.hex) at \(stop.position) on \(ground)")
+            for theme in UsageMeterTheme.all {
+                let spectrum = UsageSpectrum(canvas: ground, theme: theme)
+                let floor = spectrum.isDark ? Contrast.secondary : UsageSpectrum.lightFloor
+                for stop in spectrum.stops {
+                    let ratio = try #require(Contrast.ratio(stop.hex, on: ground))
+                    #expect(
+                        ratio >= floor,
+                        "\(theme.id) \(stop.hex) at \(stop.position) on \(ground)")
+                }
             }
+        }
+    }
+
+    @Test("The catalog keeps the spectrum as Hetero and follows every Tailscode theme")
+    func catalog() {
+        #expect(UsageMeterTheme.all.first == .hetero)
+        #expect(UsageMeterTheme.hetero.name == "Hetero")
+        #expect(UsageMeterTheme.hetero.appThemeID == nil)
+        #expect(UsageMeterTheme.fallback == .hetero)
+        #expect(UsageMeterTheme.named("gone") == .hetero)
+        #expect(UsageMeterTheme.named(nil) == .hetero)
+        let followed = UsageMeterTheme.all.filter { $0.appThemeID != nil }
+        #expect(followed.map(\.id) == AppTheme.all.map(\.id))
+        #expect(followed.map(\.name) == AppTheme.all.map(\.name))
+        #expect(Set(UsageMeterTheme.all.map(\.id)).count == UsageMeterTheme.all.count)
+        for theme in AppTheme.all {
+            #expect(UsageMeterTheme.named(theme.id).appThemeID == theme.id)
+        }
+    }
+
+    @Test("Every theme-following meter wears a different walk from Hetero and from each other")
+    func themesDiffer() {
+        for ground in ["#1c1c1e", "#ffffff"] {
+            let hetero = UsageSpectrum(canvas: ground)
+            var signatures: Set<String> = []
+            for theme in UsageMeterTheme.all.dropFirst() {
+                let spectrum = UsageSpectrum(canvas: ground, theme: theme)
+                #expect(spectrum.theme == theme)
+                let signature = spectrum.stops.map(\.hex).joined(separator: ",")
+                #expect(signature != hetero.stops.map(\.hex).joined(separator: ","))
+                #expect(signatures.insert(signature).inserted, "\(theme.id) repeats another walk")
+            }
+        }
+    }
+
+    @Test("A theme's tight and nearly-out floors land on its own warning and danger")
+    func themeFloorsFollowSignals() throws {
+        for ground in ["#1c1c1e", "#ffffff"] {
+            let dark = (Contrast.luminance(ground) ?? 0) < 0.18
+            for theme in UsageMeterTheme.all.dropFirst() {
+                let palette = AppTheme.named(theme.appThemeID).palette(dark: dark).corrected()
+                let spectrum = UsageSpectrum(canvas: ground, theme: theme)
+                let tight = spectrum.color(at: QuotaSurface.Pressure.tightFloor)
+                let nearlyOut = spectrum.color(at: QuotaSurface.Pressure.nearlyOutFloor)
+                let warn = try #require(PresenceRGB(hex: palette.warn))
+                let danger = try #require(PresenceRGB(hex: palette.danger))
+                #expect(tight.distance(to: warn) < 0.16, "\(theme.id) tight on \(ground)")
+                #expect(nearlyOut.distance(to: danger) < 0.16, "\(theme.id) nearly out on \(ground)")
+            }
+        }
+    }
+
+    @Test("A theme follows its theme's dark or light face by the ground it sits on")
+    func themeFollowsFace() {
+        for theme in UsageMeterTheme.all.dropFirst() {
+            let firstDark = UsageSpectrum(canvas: "#1c1c1e", theme: theme)
+            let secondDark = UsageSpectrum(canvas: "#1c1c1e", theme: theme)
+            #expect(firstDark == secondDark)
+            #expect(firstDark.stops.map(\.hex) == secondDark.stops.map(\.hex))
+            let light = UsageSpectrum(canvas: "#ffffff", theme: theme)
+            #expect(firstDark.stops != light.stops)
+        }
+    }
+
+    @Test("Muted colors mute a theme walk as it mutes Hetero")
+    func calmThemeWalk() throws {
+        for theme in UsageMeterTheme.all {
+            let calm = UsageSpectrum(canvas: "#1c1c1e", calm: true, theme: theme)
+            let loud = UsageSpectrum(canvas: "#1c1c1e", theme: theme)
+            #expect(calm.calm && !loud.calm && calm.theme == theme)
+            let calmChroma = calm.stops.map { Lab($0.rgb).chroma }.reduce(0, +)
+            let loudChroma = loud.stops.map { Lab($0.rgb).chroma }.reduce(0, +)
+            #expect(calmChroma < loudChroma, "\(theme.id) calm did not mute")
         }
     }
 

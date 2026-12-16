@@ -62,6 +62,7 @@ extension SettingsViewController {
         case .appearance:
             return [
                 (.theme, [.appearance]),
+                (.usageMeters, [.usageMeterTheme, .toggle(.usageMeterMuted)]),
                 (.density, [.chatDensity]),
                 (.chatList, [.chatList]),
             ]
@@ -296,6 +297,12 @@ extension SettingsViewController {
                 localized:
                     "theme appearance dark light mode colour color palette rose pine tokyo night everforest gruvbox nord solarized phosphor",
                 comment: "search keywords")
+        case .usageMeterTheme:
+            return QuotaBoardStore.current.meterTheme.name + " "
+                + String(
+                    localized:
+                        "usage meter meters gauges bars rings theme colour color hetero muted calm",
+                    comment: "search keywords")
         case .noticeFinish:
             return "\(NoticeRulesWords.finishTitle) "
                 + String(

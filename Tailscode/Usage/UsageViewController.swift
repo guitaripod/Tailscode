@@ -3,6 +3,7 @@ import CodingAgentKitApple
 import MidgarCore
 import TailscodeCore
 import UIKit
+import WidgetKit
 
 private struct QuotaUnavailableError: LocalizedError, Sendable {
     var errorDescription: String? {
@@ -463,6 +464,7 @@ final class UsageViewController: UIViewController {
         let applyChange: ((inout QuotaBoardPreferences) -> Void) -> Void = {
             [weak self] change in
             QuotaBoardStore.update(change)
+            WidgetCenter.shared.reloadTimelines(ofKind: UsageWidgetStore.kind)
             self?.render()
         }
         boardBar.render(
@@ -635,4 +637,3 @@ final class UsageViewController: UIViewController {
         errorLabel.isHidden = false
     }
 }
-

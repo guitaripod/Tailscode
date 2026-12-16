@@ -140,7 +140,7 @@ extension SettingsViewController {
         switch section {
         case .servers, .discovery, .permission, .finished, .needsYou, .desk, .muted, .usageAlerts,
             .liveActivities, .push, .testNotice, .composer, .dictation, .agentSteps, .answers, .resume, .terminal, .density,
-            .keys, .report, .legal:
+            .keys, .report, .legal, .usageMeters:
             return true
         case .midgar, .alerts, .network, .experience, .accounts, .pro, .support, .addServer, .demo,
             .testServers, .tailnetStatus, .theme, .chatList, .logs, .version, .feedback, .results, .summary:
@@ -247,6 +247,11 @@ extension SettingsViewController {
             return String(
                 localized:
                     "A plain-text report of this build, the tailnet, notifications, servers and usage, to send with a question to support."
+            )
+        case .usageMeters:
+            return String(
+                localized:
+                    "The colours the usage bars, rings and gauges wear. Hetero walks the spectrum from violet to magenta; every Tailscode theme walks its own colours from accent to danger. Muted colors turns the chroma down for a board read all day."
             )
         case .legal:
             return "\(Self.copyright)\n" + String(localized: "Coding agents over Tailscale.")
@@ -504,6 +509,12 @@ extension SettingsViewController {
             content = quiet(.valueCell())
             content.text = String(localized: "Theme")
             content.secondaryText = Self.themeSummary
+            cell.accessories = [.disclosureIndicator()]
+        case .usageMeterTheme:
+            content = quiet(.valueCell())
+            content.text = String(localized: "Meter theme")
+            content.secondaryText = QuotaBoardStore.current.meterTheme.name
+            content.image = tile(SettingsTile("chart.bar.fill", .orange))
             cell.accessories = [.disclosureIndicator()]
         case .noticeFinish:
             content = quiet(.valueCell())

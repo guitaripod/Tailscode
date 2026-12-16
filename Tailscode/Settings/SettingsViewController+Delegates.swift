@@ -185,6 +185,10 @@ extension SettingsViewController: UICollectionViewDelegate {
             Theme.Haptics.tap()
             let picker = ThemePickerViewController()
             navigationController?.pushViewController(picker, animated: true)
+        case .usageMeterTheme:
+            Theme.Haptics.tap()
+            let picker = UsageMeterPickerViewController()
+            navigationController?.pushViewController(picker, animated: true)
         case .noticeFinish:
             chooseNoticeFinish()
         case .noticeMinimum:

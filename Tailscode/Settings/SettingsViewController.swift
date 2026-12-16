@@ -171,6 +171,13 @@ final class SettingsViewController: UIViewController {
             self, selector: #selector(rulesChanged), name: NoticeRulesKeys.didChange, object: nil)
         center.addObserver(
             self, selector: #selector(cleanChanged), name: CleanSetting.didChange, object: nil)
+        center.addObserver(
+            self, selector: #selector(usageMetersChanged), name: QuotaBoardStore.didChange,
+            object: nil)
+    }
+
+    @objc private func usageMetersChanged() {
+        reconfigure([.usageMeterTheme, .toggle(.usageMeterMuted)])
     }
 
     @objc private func cleanChanged() { reconfigure([.clean]) }

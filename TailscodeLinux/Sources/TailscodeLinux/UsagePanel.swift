@@ -281,6 +281,23 @@ final class UsagePanel: @unchecked Sendable {
         Tip.set(arrangement, Localized.text("How the cards are arranged"))
         gtk_box_append(ptr(board), arrangement)
 
+        let meter = Gtk.menuButton(
+            preferences.meterTheme.name, css: ["usage-arrangement"],
+            rows: { [weak self] in
+                UsageMeterTheme.all.map { theme in
+                    (
+                        title: theme.name, detail: nil,
+                        action: { [weak self] in
+                            Gtk.onMain { [weak self] in
+                                self?.change { $0.meterTheme = theme }
+                            }
+                        }
+                    )
+                }
+            })
+        Tip.set(meter, Localized.text("Which colours the meters wear"))
+        gtk_box_append(ptr(board), meter)
+
         let lead = gtk_check_button_new_with_label(Localized.text("Lead with the tightest"))!
         Gtk.addClass(lead, "usage-lead")
         gtk_check_button_set_active(ptr(lead), preferences.leadsWithTightest ? 1 : 0)

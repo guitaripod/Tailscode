@@ -133,4 +133,22 @@ struct QuotaBoardTests {
         #expect(try JSONDecoder().decode(QuotaBoardPreferences.self, from: data) == preferences)
         #expect(QuotaBoardPreferences.default.calmColors == false)
     }
+
+    @Test("The meter theme defaults to Hetero, survives old boards and round-trips")
+    func meterThemeRoundTrip() throws {
+        #expect(QuotaBoardPreferences.default.meterTheme == .hetero)
+        let old = #"{"hidden":[],"order":[],"arrangement":"custom","leadsWithTightest":true}"#
+        let decoded = try JSONDecoder().decode(QuotaBoardPreferences.self, from: Data(old.utf8))
+        #expect(decoded.meterTheme == .hetero)
+        let unknown =
+            #"{"hidden":[],"order":[],"arrangement":"custom","leadsWithTightest":true,"meterTheme":"nonsense"}"#
+        #expect(
+            try JSONDecoder().decode(QuotaBoardPreferences.self, from: Data(unknown.utf8))
+                .meterTheme == .hetero)
+        for theme in UsageMeterTheme.all {
+            let preferences = QuotaBoardPreferences(calmColors: true, meterTheme: theme)
+            let data = try JSONEncoder().encode(preferences)
+            #expect(try JSONDecoder().decode(QuotaBoardPreferences.self, from: data) == preferences)
+        }
+    }
 }

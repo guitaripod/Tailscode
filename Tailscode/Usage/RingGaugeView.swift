@@ -67,6 +67,12 @@ final class RingGaugeView: UIView {
             (view: RingGaugeView, _: UITraitCollection) in
             view.refreshColors()
         }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(meterThemeChanged), name: QuotaBoardStore.didChange, object: nil)
+    }
+
+    @objc private func meterThemeChanged() {
+        refreshColors()
     }
 
     override var intrinsicContentSize: CGSize { CGSize(width: 104, height: 104) }
@@ -120,7 +126,8 @@ final class RingGaugeView: UIView {
 
     private func refreshColors() {
         let canvas = Theme.Color.groupedSurface.resolvedColor(with: traitCollection).hexString
-        let spectrum = UsageSpectrum(canvas: canvas, calm: calm)
+        let spectrum = UsageSpectrum(
+            canvas: canvas, calm: calm, theme: QuotaBoardStore.current.meterTheme)
         let style = UsageBarStyle(fill: fraction, tone: .quiet)
         let head = UIColor(spectrum.color(at: fraction))
         CATransaction.begin()

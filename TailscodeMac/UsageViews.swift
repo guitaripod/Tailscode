@@ -312,6 +312,7 @@ final class UsagePanelViewController: NSViewController {
         checkboxWithTitle: Localized.text("Lead with the tightest"), target: nil, action: nil)
     private let calmSwitch = NSButton(
         checkboxWithTitle: Localized.text("Muted colors"), target: nil, action: nil)
+    private let meterPicker = NSPopUpButton(frame: .zero, pullsDown: false)
 
     static let openingSize = NSSize(width: 960, height: 680)
 
@@ -355,6 +356,11 @@ final class UsagePanelViewController: NSViewController {
         calmSwitch.controlSize = .small
         calmSwitch.target = self
         calmSwitch.action = #selector(calmToggled)
+        meterPicker.addItems(withTitles: UsageMeterTheme.all.map(\.name))
+        meterPicker.controlSize = .small
+        meterPicker.target = self
+        meterPicker.action = #selector(meterThemePicked)
+        meterPicker.toolTip = Localized.text("Which colours the meters wear")
 
         column.spacing = MacTheme.Spacing.m
         column.edgeInsets = NSEdgeInsets(
@@ -454,6 +460,15 @@ final class UsagePanelViewController: NSViewController {
         QuotaBoardStore.update { $0.calmColors = on }
     }
 
+    @objc private func meterThemePicked() {
+        let themes = UsageMeterTheme.all
+        let index = meterPicker.indexOfSelectedItem
+        guard themes.indices.contains(index) else { return }
+        let picked = themes[index]
+        guard picked != QuotaBoardStore.current.meterTheme else { return }
+        QuotaBoardStore.update { $0.meterTheme = picked }
+    }
+
     private func renderCards() {
         let preferences = QuotaBoardStore.current
         let holdings = QuotaRollup.account(from: reports())
@@ -538,7 +553,10 @@ final class UsagePanelViewController: NSViewController {
                 ?? 0)
         leadSwitch.state = preferences.leadsWithTightest ? .on : .off
         calmSwitch.state = preferences.calmColors ? .on : .off
+        meterPicker.selectItem(
+            at: UsageMeterTheme.all.firstIndex(of: preferences.meterTheme) ?? 0)
         boardBar.addArrangedSubview(arrangementPicker)
+        boardBar.addArrangedSubview(meterPicker)
         boardBar.addArrangedSubview(leadSwitch)
         boardBar.addArrangedSubview(calmSwitch)
     }
