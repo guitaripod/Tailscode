@@ -10,6 +10,10 @@ final class TextBubbleCell: UICollectionViewCell {
     let textView = MeasuredTextView()
     /// Where a hold on the Clean mark opens its menu from: an empty button over the glyph.
     let markAnchor = UIButton(type: .custom)
+    private weak var markHoldGesture: UILongPressGestureRecognizer?
+    private weak var markTapGesture: UITapGestureRecognizer?
+    private var markHoldTouchesMark = false
+    private var markTapTouchesMark = false
     var measuresItself = false
     var leadingPin: NSLayoutConstraint!
     var trailingPin: NSLayoutConstraint!
@@ -405,14 +409,33 @@ extension TextBubbleCell: UIGestureRecognizerDelegate {
         hold.minimumPressDuration = 0.35
         hold.delegate = self
         textView.addGestureRecognizer(hold)
+        markHoldGesture = hold
         let tap = UITapGestureRecognizer(target: self, action: #selector(markTapped(_:)))
         tap.delegate = self
         tap.require(toFail: hold)
         textView.addGestureRecognizer(tap)
+        markTapGesture = tap
+    }
+
+    private func isMarkGesture(_ gesture: UIGestureRecognizer) -> Bool {
+        gesture === markHoldGesture || gesture === markTapGesture
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch
+    ) -> Bool {
+        guard isMarkGesture(gestureRecognizer) else { return true }
+        let onMark = mark(at: touch.location(in: textView)) != nil
+        if gestureRecognizer === markHoldGesture {
+            markHoldTouchesMark = onMark
+        } else if gestureRecognizer === markTapGesture {
+            markTapTouchesMark = onMark
+        }
+        return onMark
     }
 
     override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
-        guard gesture.view === textView, gesture.delegate === self else {
+        guard isMarkGesture(gesture) else {
             return super.gestureRecognizerShouldBegin(gesture)
         }
         return mark(at: gesture.location(in: textView)) != nil
@@ -420,7 +443,16 @@ extension TextBubbleCell: UIGestureRecognizerDelegate {
 
     /// Opens the mark's menu over the glyph, as Liquid Glass like every menu the system draws.
     @objc private func markHeld(_ hold: UILongPressGestureRecognizer) {
-        guard hold.state == .began, let (mark, rect) = markFrame(at: hold.location(in: textView)) else { return }
+        switch hold.state {
+        case .began:
+            break
+        case .ended, .cancelled, .failed:
+            markHoldTouchesMark = false
+            return
+        default:
+            return
+        }
+        guard let (mark, rect) = markFrame(at: hold.location(in: textView)) else { return }
         UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.8)
         markAnchor.removeFromSuperview()
         markAnchor.frame = rect
@@ -434,11 +466,18 @@ extension TextBubbleCell: UIGestureRecognizerDelegate {
         _ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
     ) -> Bool { false }
 
+    /// Only a mark gesture that a finger landed on the glyph for holds the other gestures on the
+    /// bubble back, so a press anywhere else on the words reaches the transcript's own menu.
     func gestureRecognizer(
         _ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
-    ) -> Bool { true }
+    ) -> Bool {
+        if gesture === markHoldGesture { return markHoldTouchesMark }
+        if gesture === markTapGesture { return markTapTouchesMark }
+        return false
+    }
 
     @objc private func markTapped(_ tap: UITapGestureRecognizer) {
+        markTapTouchesMark = false
         guard let mark = mark(at: tap.location(in: textView)) else { return }
         UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.55)
         linkDelegate?.textBubbleCell(self, pressedCleanMark: mark.address, steps: 0)

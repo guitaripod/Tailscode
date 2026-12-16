@@ -413,6 +413,33 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
         #expect(short == .plain("Done, pushed."))
     }
 
+    @Test func aFinishedReplyOpenedFromHistoryDrawsAtOnce() async {
+        let gate = NSLock()
+        nonisolated(unsafe) var open = false
+        let device = FakeDevice { _ in
+            while !gate.withLock({ open }) { usleep(2_000) }
+            return CleanAnswer(
+                drop: [], text: "Yes, the iPad shares most of it with a fixed header and columns.", promptTokens: nil,
+                answerTokens: nil)
+        }
+        let desk = desk(device)
+        CleanChatLevels.set(.telegram, for: "chat-opened")
+        defer { CleanChatLevels.set(nil, for: "chat-opened") }
+        func shown() -> CleanShown {
+            CleanTranscript.shown(
+                reply, key: "o", chat: "chat-opened", surface: .regular, isAnswer: true, sealed: true, eligible: true,
+                desk: desk)
+        }
+        let opened = shown()
+        #expect(!opened.text.isEmpty)
+        #expect(opened.bar?.writing == true)
+        gate.withLock { open = true }
+        await settle(desk) { desk.cost.accepted == 1 }
+        let landed = shown()
+        #expect(landed.bar?.writer == "Apple Intelligence")
+        #expect(landed.text.hasPrefix("Yes, the iPad shares most of it"))
+    }
+
     @Test func aModelThatInventsKeepsTheRulesVersion() async {
         let device = FakeDevice { _ in CleanAnswer(drop: [], text: "Done in 3 days.", promptTokens: nil, answerTokens: nil) }
         let desk = desk(device)

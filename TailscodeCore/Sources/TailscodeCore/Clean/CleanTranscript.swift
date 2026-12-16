@@ -59,11 +59,12 @@ public struct CleanShown: Sendable, Equatable {
 }
 
 /// The one call each client's row builder makes for an agent's words: what to draw at the stop the
-/// chat is read at. A reply a model will tidy is held back, drawing nothing, while it streams and
-/// until the model's version lands (at most `CleanDesk.longest`), so it is read once; otherwise
-/// words still streaming in are drawn as the rules will leave them, so a reply never shrinks under
-/// its reader when it settles. Nothing here waits, and nothing costs more than the rules on one
-/// reply.
+/// chat is read at. A reply watched being written that a model will tidy is held back, drawing
+/// nothing, while it streams and until the model's version lands (at most `CleanDesk.longest`), so
+/// it is read once; a finished reply a chat was opened onto draws at once, with the model's version
+/// landing in place rather than the reply appearing late. Otherwise words still streaming in are
+/// drawn as the rules will leave them, so a reply never shrinks under its reader when it settles.
+/// Nothing here waits, and nothing costs more than the rules on one reply.
 public enum CleanTranscript {
     /// A reply this short is read as it is; only its questions become buttons.
     public static let shortest = 40
@@ -91,6 +92,7 @@ public enum CleanTranscript {
         let unfolded = CleanUnfold.isOpen(key)
         guard sealed else {
             if eligible, !unfolded, desk.teller(for: recipe) != nil {
+                desk.noteLive(key: key)
                 return CleanShown(text: "", bar: nil, decisions: [])
             }
             return streaming(text, key: key, level: level, recipe: recipe, unfolded: unfolded)
@@ -98,7 +100,9 @@ public enum CleanTranscript {
         let short = CleanText.words(text) <= shortest
         let (result, writing) = desk.result(
             key: key, text: text, level: level, recipe: recipe, eligible: eligible && !short && !unfolded)
-        if writing, !short, !unfolded { return CleanShown(text: "", bar: nil, decisions: []) }
+        if writing, !short, !unfolded, desk.wasLive(key: key) {
+            return CleanShown(text: "", bar: nil, decisions: [])
+        }
         let cut = result.wordsAfter < result.wordsBefore
         if short || (!cut && result.decisions.isEmpty) {
             guard !result.decisions.isEmpty, !unfolded else { return .plain(text) }

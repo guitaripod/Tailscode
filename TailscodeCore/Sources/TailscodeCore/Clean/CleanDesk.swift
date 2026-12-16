@@ -107,6 +107,8 @@ public final class CleanDesk: @unchecked Sendable {
     private let isReady: @Sendable (ImageGenHelper) async -> Bool
     private let duty: DeviceModelDuty
     private var entries: [String: Entry] = [:]
+    private var liveKeys: [String: Date] = [:]
+    private static let liveWindow: TimeInterval = 10
     private var busy = false
     private var device: (any CleanDeviceModel)?
     private var muted = false
@@ -183,6 +185,32 @@ public final class CleanDesk: @unchecked Sendable {
         return (rules, owed(id, recipe: recipe))
     }
 
+    /// Remembers that a reply was drawn while it was still being written, so the model's version
+    /// owed when it settles is held until it lands rather than the rules' version being read
+    /// twice. A chat opened onto a finished reply was never streamed here, so it draws the rules'
+    /// version at once and the model's lands in place.
+    public func noteLive(key: String) {
+        let now = clock()
+        lock.withLock {
+            liveKeys[key] = now
+            guard liveKeys.count > Self.heldReplies else { return }
+            liveKeys = liveKeys.filter { now.timeIntervalSince($0.value) < Self.liveWindow }
+        }
+    }
+
+    /// Whether `key` was written onto a screen here a moment ago.
+    public func wasLive(key: String) -> Bool {
+        let now = clock()
+        return lock.withLock {
+            guard let at = liveKeys[key] else { return false }
+            guard now.timeIntervalSince(at) < Self.liveWindow else {
+                liveKeys[key] = nil
+                return false
+            }
+            return true
+        }
+    }
+
     /// Whether a model's version of a reply is being written or will be once the one out lands.
     private func owed(_ id: String, recipe: CleanRecipe) -> Bool {
         guard let entry = lock.withLock({ entries[id] }), !entry.done else { return false }
@@ -230,6 +258,7 @@ public final class CleanDesk: @unchecked Sendable {
     public func forgetAll() {
         lock.withLock {
             entries.removeAll()
+            liveKeys.removeAll()
             readiness = nil
         }
         CleanState.bump()
