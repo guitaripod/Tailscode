@@ -273,10 +273,16 @@ enum ChatRowBuilder {
                                     text, id: id, messageID: message.id, role: message.role,
                                     sealed: sealed)
                             }
+                            let start = rows.count
                             rows.append(
                                 contentsOf: memo?.rows(
                                     for: id, text: text, role: message.role, sealed: sealed,
                                     split: split) ?? split())
+                            if cleaned?.write == true {
+                                for index in start..<rows.count where rows[index].streamedText != nil {
+                                    rows[index].writesCleaned = true
+                                }
+                            }
                         }
                         if let bar = cleaned?.bar, !Self.markLastWords(&rows, with: bar, of: id) {
                             rows.append(

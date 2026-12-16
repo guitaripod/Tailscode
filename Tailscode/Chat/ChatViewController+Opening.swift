@@ -53,6 +53,7 @@ extension ChatViewController {
     /// layout makes the cells that are looked at and nothing else; once the window is whole this is
     /// the transcript itself.
     func idsToShow(from ids: [String]) -> [String] {
+        let ids = limitedByCleanWrite(ids)
         if opening == nil, appliedIDs.isEmpty, ids.count > TranscriptOpening.firstStage {
             opening = TranscriptOpening(total: ids.count)
             openingStage = nil
@@ -62,6 +63,13 @@ extension ChatViewController {
         }
         guard let opening else { return ids }
         return Array(ids.suffix(opening.shown))
+    }
+
+    /// Drops everything after the row a tidied reply is still being written into, so the rest of
+    /// that reply waits its turn instead of pasting in above the hand.
+    func limitedByCleanWrite(_ ids: [String]) -> [String] {
+        guard let through = cleanWriteThrough, let end = ids.firstIndex(of: through) else { return ids }
+        return Array(ids.prefix(end + 1))
     }
 
     func scheduleOpeningStage() {

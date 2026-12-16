@@ -264,13 +264,13 @@ final class CascadePainter {
     /// Points the wave at the row the stream is writing into, with that row's fully rendered text.
     /// Passing nil lets go of it: a finished paragraph with a glowing tail is a lie about what is
     /// live.
-    func focus(_ id: String?, length: Int, sealed: Bool, ultracode: Bool) {
+    func focus(_ id: String?, length: Int, sealed: Bool, ultracode: Bool, write: Bool = false) {
         self.ultracode = ultracode
         guard Self.motionAllowed, let id else {
             release()
             return
         }
-        live.focus(id, length: length, sealed: sealed, at: CACurrentMediaTime())
+        live.focus(id, length: length, sealed: sealed, at: CACurrentMediaTime(), write: write)
         guard live.isActive else {
             stop()
             unwatch()
@@ -464,16 +464,19 @@ extension TranscriptRow {
     /// swallow.
     @MainActor
     func held(to safe: String) -> TranscriptRow {
+        var row: TranscriptRow
         switch kind {
         case .agentProse:
-            return TranscriptRow(
+            row = TranscriptRow(
                 key: key,
                 kind: .agentProse(text: safe, rendered: MacMarkdown.render(safe, cache: false)))
         case .codeBlock(let language, _):
-            return TranscriptRow(key: key, kind: .codeBlock(language: language, body: safe))
+            row = TranscriptRow(key: key, kind: .codeBlock(language: language, body: safe))
         default:
             return self
         }
+        row.writesCleaned = writesCleaned
+        return row
     }
 
     /// What the reveal counts: the characters a reader will actually see, markers already eaten.

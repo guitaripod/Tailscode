@@ -235,7 +235,10 @@ final class CascadeDriver {
     ///
     /// The wave may decline the row — Core refuses one it has already written to that length — so
     /// the caller reads `key` back afterwards rather than assuming it took.
-    func focus(_ id: String?, length: Int, sealed: Bool, ultracode: Bool, source: String? = nil) {
+    func focus(
+        _ id: String?, length: Int, sealed: Bool, ultracode: Bool, source: String? = nil,
+        write: Bool = false
+    ) {
         self.ultracode = ultracode
         guard Self.motionAllowed, let id else {
             release()
@@ -245,7 +248,7 @@ final class CascadeDriver {
             renderer = StreamRendererSetting.choice
             arrival = AuroraArrival()
         }
-        live.focus(id, length: length, sealed: sealed, at: CACurrentMediaTime())
+        live.focus(id, length: length, sealed: sealed, at: CACurrentMediaTime(), write: write)
         noteSource(source)
         guard live.isActive else {
             stop()
@@ -458,15 +461,19 @@ extension ChatRow {
     /// inside a half-open markdown token, so the renderer cannot flash a marker it is about to
     /// swallow.
     func held(to safe: String) -> ChatRow {
+        var row: ChatRow
         switch content {
         case .text:
-            return ChatRow(id: id, messageID: messageID, role: role, content: .text(safe))
+            row = ChatRow(id: id, messageID: messageID, role: role, content: .text(safe))
         case .code(let block):
-            return ChatRow(
+            row = ChatRow(
                 id: id, messageID: messageID, role: role,
                 content: .code(CodeBlock(language: block.language, source: safe)))
         default:
             return self
         }
+        row.writesCleaned = writesCleaned
+        row.clean = clean
+        return row
     }
 }

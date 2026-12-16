@@ -77,6 +77,7 @@ extension TranscriptRow {
                 }
                 let cleaned = clean.shown(stripped, key: key, isAnswer: answers.contains(key), sealed: sealed)
                 if let cleaned, cleaned.text.isEmpty, cleaned.decisions.isEmpty { continue }
+                let start = rows.count
                 let segments = MessageSegment.split(cleaned?.text ?? stripped, sealed: sealed)
                 for (index, segment) in segments.enumerated() {
                     switch segment {
@@ -100,6 +101,11 @@ extension TranscriptRow {
                                 key: "\(key):s\(index)",
                                 kind: growing
                                     ? .tableDraft(TableDraft(table)) : .table(table)))
+                    }
+                }
+                if cleaned?.write == true {
+                    for index in start..<rows.count where rows[index].streamedText != nil {
+                        rows[index].writesCleaned = true
                     }
                 }
                 if let cleaned { clean.append(cleaned, key: key, to: &rows) }

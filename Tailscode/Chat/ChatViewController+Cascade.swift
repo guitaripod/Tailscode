@@ -31,12 +31,36 @@ extension ChatViewController {
             applyTranscript(snapshot, animatingDifferences: false)
         }
         if paint == .painted { followWriting(revealMoved: revealMoved) }
+        if advanceCleanWriteIfSettled(painted: paint != .refused) { return }
         guard let settled = settleDrainedCascade(), dataSource.indexPath(for: settled) != nil
         else { return }
         var snapshot = dataSource.snapshot()
         snapshot.reconfigureItems([settled])
         applyTranscript(snapshot, animatingDifferences: false)
         settledCascadeRows.remove(settled)
+    }
+
+    /// A tidied row the hand has finished. The next row of that reply, held back until now, is
+    /// shown and written; the one just finished is handed over whole.
+    func advanceCleanWriteIfSettled(painted: Bool) -> Bool {
+        guard painted, !advancingCleanWrite, let key = cascade.key, cascade.isSettled, !cascade.owes,
+            rowsByID[key]?.writesCleaned == true, cleanWriteDone.insert(key).inserted
+        else { return false }
+        cascade.release()
+        wholeCascadeRow = nil
+        settledCascadeRows.insert(key)
+        if dataSource.indexPath(for: key) != nil {
+            var snapshot = dataSource.snapshot()
+            snapshot.reconfigureItems([key])
+            applyTranscript(snapshot, animatingDifferences: false)
+        }
+        advancingCleanWrite = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.advancingCleanWrite = false
+            self.render(self.viewModel.state)
+        }
+        return true
     }
 
     /// The words of the row being written changed and nothing else did: the cell on screen is given
@@ -101,10 +125,19 @@ extension ChatViewController {
     /// fullest, so the last half-second of every answer arrived in a single frame. Reading the last
     /// row unconditionally is what makes the drain possible; refusing to take up a row the wave was
     /// not already on once the turn is over is what keeps a chat opened on finished history from
-    /// starting a display link it has nothing to write.
+    /// starting a display link it has nothing to write. A tidied reply that was held and has just
+    /// landed is the exception: it is written from the start even though the turn is over.
     func paceCascade(_ rows: [ChatRow]) {
+        if let abandonedCascadeRow, rows.contains(where: { $0.id == abandonedCascadeRow && $0.writesCleaned }) {
+            cleanWriteDone.insert(abandonedCascadeRow)
+        }
+        let window = CascadeDriver.motionAllowed
+            ? CleanWrite.window(rows.map(\.writesCleaned)) { cleanWriteDone.contains(rows[$0].id) }
+            : nil
+        let writingRow = window.flatMap { rows[$0.live].streamedText == nil ? nil : rows[$0.live] }
+        cleanWriteThrough = writingRow?.id
         let last = rows.last.flatMap { $0.streamedText == nil ? nil : $0 }
-        let live = (turnIsOver && cascade.key != last?.id) ? nil : last
+        let live = writingRow ?? ((turnIsOver && cascade.key != last?.id) ? nil : last)
         let released = cascade.key
         if let abandonedCascadeRow, abandonedCascadeRow != live?.id { self.abandonedCascadeRow = nil }
         guard let live, let source = live.streamedText, live.id != abandonedCascadeRow else {
@@ -119,14 +152,19 @@ extension ChatViewController {
             }
             return
         }
-        let sealed = turnIsOver
+        let writing = live.writesCleaned
+        let sealed = writing || turnIsOver
         let safe = cascade.renderable(
             row: live.id, source, sealed: sealed, markdown: live.streamsMarkdown)
         let row = safe == source ? live : live.held(to: safe)
         cascade.focus(
             row.id, length: renderedLength(of: row), sealed: sealed, ultracode: cascadeUltracode,
-            source: row.streamedText)
+            source: row.streamedText, write: writing)
         guard cascade.key == row.id else {
+            if writing {
+                cleanWriteDone.insert(row.id)
+                cleanWriteThrough = nil
+            }
             if rowsByID[live.id] != live {
                 rowsByID[live.id] = live
                 settledCascadeRows.insert(live.id)
@@ -240,20 +278,35 @@ extension ChatViewController {
     /// whole and then rewound would be a worse lie than the stall.
     func giveUpCascade() {
         guard let key = cascade.key else { return }
+        let tidied = rowsByID[key]?.writesCleaned == true
         if reopenGatedCascade(key) { return }
         cascade.release()
         abandonedCascadeRow = key
         settledCascadeRows.insert(key)
         if let whole = wholeCascadeRow, whole.id == key { rowsByID[key] = whole }
         wholeCascadeRow = nil
+        if tidied {
+            cleanWriteDone.insert(key)
+            cleanWriteThrough = nil
+        }
         var snapshot = dataSource.snapshot()
         guard snapshot.itemIdentifiers.contains(key) else {
             scheduleCascadeRepair(key)
+            if tidied { renderCleanWriteTail() }
             return
         }
         snapshot.reconfigureItems([key])
         applyTranscript(snapshot, animatingDifferences: false)
         settledCascadeRows.remove(key)
+        if tidied { renderCleanWriteTail() }
+    }
+
+    /// The hand gave up a tidied row. The rest of that reply was waiting on it and is shown now.
+    func renderCleanWriteTail() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.render(self.viewModel.state)
+        }
     }
 
     /// A row the wave let go of that the data source could not be told about, tried again on a

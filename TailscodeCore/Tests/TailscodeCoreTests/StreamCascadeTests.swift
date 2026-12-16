@@ -242,6 +242,28 @@ struct StreamCascadeTests {
         #expect(finished.revealed == 4)
     }
 
+    @Test("a tidied reply is written from the start, not pasted")
+    func writesATidiedLump() {
+        var live = LiveCascade()
+        let text = String(repeating: "word ", count: 500)
+        live.focus("row", rendered: text, sealed: true, at: 0, write: true)
+        #expect(live.revealed == 0)
+        #expect(live.total == text.count)
+        var time = 0.0
+        var last = 0
+        for _ in 0..<40 {
+            time += 1.0 / 120
+            live.focus("row", rendered: text, sealed: true, at: time, write: true)
+            live.advance(to: time)
+            #expect(live.revealed >= last)
+            #expect(live.revealed < text.count)
+            last = live.revealed
+        }
+        #expect(last > 0)
+        live.focus("row", rendered: text, sealed: true, at: time, write: true)
+        #expect(live.revealed == last)
+    }
+
     @Test("the live row grows toward its source and lands on it")
     func liveRowLands() {
         var live = LiveCascade()

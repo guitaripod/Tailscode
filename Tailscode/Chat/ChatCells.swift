@@ -18,6 +18,8 @@ struct ChatRow: Hashable {
     /// The Clean mark a reply's last words end on: a glyph after the final word that opens the
     /// reply whole, in place of a line of its own under it.
     var clean: CleanBar? = nil
+    /// Words held until they were tidied. The cascade writes them; they are not pasted.
+    var writesCleaned = false
 
     enum Content: Hashable {
         case text(String)

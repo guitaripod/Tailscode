@@ -411,6 +411,7 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
         await settle(desk) { desk.cost.accepted == 1 }
         let landed = shown(reply, sealed: true)
         #expect(landed.bar?.writer == "Apple Intelligence")
+        #expect(landed.write)
         #expect(landed.text.hasPrefix("Yes, the iPad shares most of it"))
         let short = shown("Done, pushed.", sealed: true)
         #expect(short == .plain("Done, pushed."))
@@ -432,6 +433,7 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
         }
         let opened = shown()
         #expect(!opened.text.isEmpty)
+        #expect(!opened.write)
         #expect(opened.bar?.writing == false)
         #expect(opened.bar?.writer == nil)
         try? await Task.sleep(for: .milliseconds(80))
@@ -637,6 +639,14 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
         #expect(shown.bar?.level == .briefing && shown.bar?.writer == nil)
         #expect(shown.decisions.count == 3)
         #expect(shown.bar?.line.hasPrefix("Briefing · ") == true)
+    }
+
+    @Test func aTidiedReplyIsWrittenARowAtATime() {
+        let writes = [false, true, true, false]
+        #expect(CleanWrite.window(writes) { _ in false } == CleanWrite.Window(live: 1, end: 2))
+        #expect(CleanWrite.window(writes) { $0 == 1 } == CleanWrite.Window(live: 2, end: 3))
+        #expect(CleanWrite.window(writes) { writes[$0] } == nil)
+        #expect(CleanWrite.window([false, false]) { _ in false } == nil)
     }
 }
 

@@ -57,10 +57,11 @@ extension TranscriptRow {
     /// uncached: a growing prefix is a new string sixty times a second and none of them will ever
     /// be asked for again.
     func truncated(to visible: String) -> TranscriptRow {
+        var row: TranscriptRow
         switch kind {
         case .agentProse:
             let palette = MatrixTheme.palette
-            return TranscriptRow(
+            row = TranscriptRow(
                 key: key,
                 kind: .agentProse(
                     text: visible,
@@ -68,10 +69,12 @@ extension TranscriptRow {
                         visible, dim: palette.textDim, code: palette.info,
                         accent: palette.accent, cache: false)))
         case .codeBlock(let language, _):
-            return TranscriptRow(key: key, kind: .codeBlock(language: language, body: visible))
+            row = TranscriptRow(key: key, kind: .codeBlock(language: language, body: visible))
         default:
             return self
         }
+        row.writesCleaned = writesCleaned
+        return row
     }
 
     /// What in-conversation search reads for this row: the words a person saw, not widget state.

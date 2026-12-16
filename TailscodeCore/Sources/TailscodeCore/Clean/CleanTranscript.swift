@@ -54,19 +54,32 @@ public struct CleanShown: Sendable, Equatable {
     public let text: String
     public let bar: CleanBar?
     public let decisions: [CleanDecision]
+    /// The words were held until they were tidied. A client writes them with the stream cascade
+    /// rather than pasting the lump. False for history, a saved version, and words still arriving.
+    public let write: Bool
 
-    public static func plain(_ text: String) -> CleanShown { CleanShown(text: text, bar: nil, decisions: []) }
+    public init(text: String, bar: CleanBar?, decisions: [CleanDecision], write: Bool = false) {
+        self.text = text
+        self.bar = bar
+        self.decisions = decisions
+        self.write = write
+    }
+
+    public static func plain(_ text: String) -> CleanShown {
+        CleanShown(text: text, bar: nil, decisions: [], write: false)
+    }
 }
 
 /// The one call each client's row builder makes for an agent's words: what to draw at the stop the
 /// chat is read at. A reply watched being written that a model will tidy is held back, drawing
-/// nothing, while it streams and until the model's version lands (at most `CleanDesk.longest`), so
-/// it is read once, and its accepted version is saved by `CleanDesk` so later launches draw it at
-/// once. A finished reply a chat is opened onto draws at once from that saved version when one
-/// exists, and otherwise from the rules, never asking a model and never changing under its reader.
-/// Otherwise words still streaming in are drawn as the rules will leave them, so a reply never
-/// shrinks under its reader when it settles. Nothing here waits, and nothing costs more than the
-/// rules on one reply.
+/// nothing, while it streams and until the model's version lands (at most `CleanDesk.longest`).
+/// The landed version is written by the stream cascade (`write`, `CleanWrite`) rather than pasted,
+/// so it is read once, as writing. Its accepted version is saved by `CleanDesk` so later launches
+/// draw it at once. A finished reply a chat is opened onto draws at once from that saved version
+/// when one exists, and otherwise from the rules, never asking a model and never changing under
+/// its reader. Otherwise words still streaming in are drawn as the rules will leave them, so a
+/// reply never shrinks under its reader when it settles. Nothing here waits, and nothing costs
+/// more than the rules on one reply.
 public enum CleanTranscript {
     /// A reply this short is read as it is; only its questions become buttons.
     public static let shortest = 40
@@ -107,9 +120,12 @@ public enum CleanTranscript {
             return CleanShown(text: "", bar: nil, decisions: [])
         }
         let cut = result.wordsAfter < result.wordsBefore
+        let write = live
         if short || (!cut && result.decisions.isEmpty) {
-            guard !result.decisions.isEmpty, !unfolded else { return .plain(text) }
-            return CleanShown(text: result.text, bar: nil, decisions: result.decisions)
+            guard !result.decisions.isEmpty, !unfolded else {
+                return write ? CleanShown(text: text, bar: nil, decisions: [], write: true) : .plain(text)
+            }
+            return CleanShown(text: result.text, bar: nil, decisions: result.decisions, write: write)
         }
         CleanReceipt.count(key, saved: unfolded ? 0 : result.wordsBefore - result.wordsAfter)
         if result.wordsBefore >= previewWords { CleanPreviewSource.offer(text) }
@@ -117,7 +133,8 @@ public enum CleanTranscript {
             key: key, chat: chat, level: level, name: recipe.name(of: level), wordsBefore: result.wordsBefore,
             wordsAfter: result.wordsAfter, writer: result.writer, place: result.place, unfolded: unfolded,
             writing: writing, suggestion: CleanUnfold.suggestion(for: chat, at: level), folded: 0)
-        return CleanShown(text: unfolded ? text : result.text, bar: bar, decisions: result.decisions)
+        return CleanShown(
+            text: unfolded ? text : result.text, bar: bar, decisions: result.decisions, write: write && !unfolded)
     }
 
     /// A reply still being written, as the rules leave it: the same words its settled version

@@ -102,6 +102,9 @@ public struct StreamCadence: Sendable {
     private var arrived = 0
     private var carry: Double = 0
     private var clock: Double?
+    /// A finished lump being written on purpose. The flush rule would paste it; it was held until
+    /// it was tidied, and it is owed as writing.
+    private var suppressPaste = false
     private let tuning: CadenceTuning
 
     public init(tuning: CadenceTuning = .standard) {
@@ -143,6 +146,21 @@ public struct StreamCadence: Sendable {
         rate = 0
         arrivalRate = 0
         arrived = 0
+        suppressPaste = false
+    }
+
+    /// Starts a finished lump from nothing, to be written at the sealed hand. A backlog this long
+    /// is otherwise a paste. This one was held until it was tidied, and the reader is still owed
+    /// the writing.
+    public mutating func beginSealedWrite(_ count: Int) {
+        available = count
+        revealed = 0
+        carry = 0
+        rate = 0
+        arrivalRate = 0
+        arrived = 0
+        sealed = true
+        suppressPaste = true
     }
 
     /// The fastest the hand may write right now: the tuned maximum, or the model's own pace with
@@ -161,7 +179,7 @@ public struct StreamCadence: Sendable {
         let elapsed = min(max(time - previous, 0), 0.1)
         guard elapsed > 0 else { return false }
         let ceiling = self.ceiling
-        if backlog > tuning.flush, Double(backlog) > ceiling * tuning.flushTime {
+        if !suppressPaste, backlog > tuning.flush, Double(backlog) > ceiling * tuning.flushTime {
             revealed = available
             carry = 0
             rate = 0
@@ -806,16 +824,24 @@ public struct LiveCascade: Sendable {
     /// keystroke that happens before the new turn has said a word. A row that genuinely grew while
     /// the wave was off it is taken up and resumes where the reader was left, because what is new
     /// about it is the tail and only the tail.
-    public mutating func focus(_ id: String?, length: Int, sealed: Bool, at time: Double) {
-        focus(id, rendered: nil, length: length, sealed: sealed, at: time)
+    ///
+    /// `write` is a lump that landed whole under our eyes: a reply held until it was tidied. It is
+    /// longer than `adoptLimit` and already sealed, which is what history looks like, and it is
+    /// written from the start anyway. The paste rule does not apply. The reader waited for this text.
+    public mutating func focus(
+        _ id: String?, length: Int, sealed: Bool, at time: Double, write: Bool = false
+    ) {
+        focus(id, rendered: nil, length: length, sealed: sealed, at: time, write: write)
     }
 
-    public mutating func focus(_ id: String?, rendered: String, sealed: Bool, at time: Double) {
-        focus(id, rendered: rendered, length: rendered.count, sealed: sealed, at: time)
+    public mutating func focus(
+        _ id: String?, rendered: String, sealed: Bool, at time: Double, write: Bool = false
+    ) {
+        focus(id, rendered: rendered, length: rendered.count, sealed: sealed, at: time, write: write)
     }
 
     private mutating func focus(
-        _ id: String?, rendered _: String?, length: Int, sealed: Bool, at time: Double
+        _ id: String?, rendered _: String?, length: Int, sealed: Bool, at time: Double, write: Bool
     ) {
         guard let id else {
             letGo()
@@ -831,7 +857,9 @@ public struct LiveCascade: Sendable {
             self.id = id
             total = length
             cadence = StreamCadence(tuning: tuning)
-            if total > Self.adoptLimit || sealed {
+            if write {
+                cadence.beginSealedWrite(total)
+            } else if total > Self.adoptLimit || sealed {
                 cadence.adopt(total)
             } else {
                 if shown > 0 { cadence.adopt(shown) }
@@ -848,7 +876,7 @@ public struct LiveCascade: Sendable {
         }
         let grew = length != total
         total = length
-        cadence.observe(available: total, sealed: sealed)
+        cadence.observe(available: total, sealed: sealed || write)
         revealed = min(revealed, total)
         landed = min(landed, total)
         if grew {

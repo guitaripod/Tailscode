@@ -200,7 +200,7 @@ final class CascadePainter: @unchecked Sendable {
     /// start of the turn.
     func focus(
         _ id: String?, markup: String, sealed: Bool, ultracode: Bool,
-        clock: UnsafeMutablePointer<GtkWidget>?
+        clock: UnsafeMutablePointer<GtkWidget>?, write: Bool = false
     ) {
         self.ultracode = ultracode
         let bytes = Array(markup.utf8CString)
@@ -210,7 +210,7 @@ final class CascadePainter: @unchecked Sendable {
             release()
             return
         }
-        live.focus(id, length: rendered.unicodeScalars.count, sealed: sealed, at: Self.now)
+        live.focus(id, length: rendered.unicodeScalars.count, sealed: sealed, at: Self.now, write: write)
         guard live.isActive else {
             release()
             return

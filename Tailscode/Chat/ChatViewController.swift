@@ -138,6 +138,13 @@ final class ChatViewController: UIViewController {
     /// A Clean change is waiting to rebuild the rows on the next turn of the main loop, so a burst
     /// of them (a landing, a pick, a pinch) builds once.
     var cleanRebuildPending = false
+    /// The last row a tidied reply may show while the cascade is still writing it. Nil shows the
+    /// transcript whole.
+    var cleanWriteThrough: String?
+    /// Tidied rows the cascade has already written, so the next one is taken up rather than this
+    /// one again.
+    var cleanWriteDone: Set<String> = []
+    var advancingCleanWrite = false
     var answeredQuestionIDs: Set<String> = []
     var lastNotifiedQuestionID: String?
     var lastBannerQuestionID: String?

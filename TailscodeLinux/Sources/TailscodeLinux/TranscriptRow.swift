@@ -542,6 +542,8 @@ struct TranscriptRow: Hashable {
 
     let key: String
     let kind: Kind
+    /// Words held until they were tidied. The cascade writes them; they are not pasted.
+    var writesCleaned = false
 
     /// Whether this row is part of what the person sent — the words, or a picture clipped to
     /// them — which is the block that rises to the top when a prompt goes.

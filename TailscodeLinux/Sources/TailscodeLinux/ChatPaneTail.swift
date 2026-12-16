@@ -180,6 +180,10 @@ extension ChatPane {
         } else {
             scheduleTailRepair(on: key)
         }
+        if cleanWriteRows.contains(where: { $0.key == key && $0.writesCleaned }) {
+            cleanWriteDone.insert(key)
+            showNextCleanWrite()
+        }
     }
 
     /// The wave letting go of a row is not the same as the row being rebuilt. A turn that simply

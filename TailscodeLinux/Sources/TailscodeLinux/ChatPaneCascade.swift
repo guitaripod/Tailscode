@@ -20,36 +20,75 @@ extension ChatPane {
     /// take the row (reduced motion, markup the parser refuses) the cut goes with it: a prefix
     /// nothing is going to reveal is just an answer with its last words missing.
     func pacedByCascade(_ rows: [TranscriptRow], running: Bool) -> [TranscriptRow] {
-        let liveIndex = running && revealsHere ? rows.lastIndex(where: { !$0.isLinkRail }) : nil
-        let live = liveIndex.flatMap { rows[$0].streamedText == nil ? nil : rows[$0] }
+        cleanWriteRows = rows
+        cleanWriteRunning = running
+        if let abandoned, rows.contains(where: { $0.key == abandoned && $0.writesCleaned }) {
+            cleanWriteDone.insert(abandoned)
+        }
+        let window = revealsHere
+            ? CleanWrite.window(rows.map(\.writesCleaned)) { cleanWriteDone.contains(rows[$0].key) }
+            : nil
+        let writingIndex = window.flatMap { rows[$0.live].streamedText == nil ? nil : $0.live }
+        let visible = writingIndex.map { Array(rows.prefix($0 + 1)) } ?? rows
+        let liveIndex = writingIndex ?? (running && revealsHere ? visible.lastIndex(where: { !$0.isLinkRail }) : nil)
+        let live = liveIndex.flatMap { visible[$0].streamedText == nil ? nil : visible[$0] }
         let released = cascade.key
         if let abandoned, abandoned != live?.key { self.abandoned = nil }
         guard let live, let liveIndex, let source = live.streamedText, live.key != abandoned else {
             if drainStrandedCascade(in: rows) { return rows }
             cascade.release()
             if let released { handOver(released, in: rows) }
-            return rows
+            return visible
         }
+        let writing = live.writesCleaned
         let safe = cascade.renderable(
-            row: live.key, source, sealed: !running, markdown: live.streamsMarkdown)
+            row: live.key, source, sealed: writing || !running, markdown: live.streamsMarkdown)
         let row = safe == source ? live : live.truncated(to: safe)
-        var paced = rows
+        var paced = visible
         if safe != source { paced[liveIndex] = row }
         guard let markup = Self.cascadeMarkup(for: row) else {
             cascade.release()
             if let released { handOver(released, in: rows) }
-            return rows
+            return writing ? rows : visible
         }
         cascade.focus(
-            row.key, markup: markup, sealed: !running,
-            ultracode: auraActive || ultracodeInFlight, clock: transcriptBox)
+            row.key, markup: markup, sealed: writing || !running,
+            ultracode: auraActive || ultracodeInFlight, clock: transcriptBox, write: writing)
         guard cascade.key == row.key else {
+            if writing { cleanWriteDone.insert(row.key) }
             if let released { handOver(released, in: rows) }
             return rows
         }
         lastStreamedKey = row.key
         if let released, released != cascade.key { handOver(released, in: paced) }
         return paced
+    }
+
+    /// A tidied row the hand has finished. Its label is handed over whole and the next row of that
+    /// reply, held back until now, is shown and written.
+    func advanceCleanWriteIfSettled(painted: Bool) {
+        guard painted, !advancingCleanWrite, let key = cascade.key, cascade.isSettled, !cascade.owes,
+            cleanWriteRows.contains(where: { $0.key == key && $0.writesCleaned }),
+            cleanWriteDone.insert(key).inserted
+        else { return }
+        _ = settleCascade(on: key, in: cleanWriteRows)
+        cascade.release()
+        showNextCleanWrite()
+    }
+
+    /// Shows the next row of a tidied reply the hand just finished, and starts writing it.
+    func showNextCleanWrite() {
+        guard !advancingCleanWrite, !cleanWriteRows.isEmpty else { return }
+        advancingCleanWrite = true
+        defer { advancingCleanWrite = false }
+        applyRows(pacedByCascade(cleanWriteRows, running: cleanWriteRunning))
+        settleStreamedTail(in: cleanWriteRows)
+        paintCascade()
+    }
+
+    /// One frame of the wave, and the moment a tidied row finishes so the next one can be written.
+    func paintCascadeFrame() {
+        advanceCleanWriteIfSettled(painted: paintCascade())
     }
 
     /// Finishes writing a row the stream has already moved on from.

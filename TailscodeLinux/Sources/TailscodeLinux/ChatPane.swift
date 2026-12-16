@@ -29,6 +29,12 @@ final class ChatPane: @unchecked Sendable {
     var lastStreamedKey: String?
     /// A row the wave gave up on, which it may not take back while the stream is still in it.
     var abandoned: String?
+    /// Tidied rows the cascade has already written.
+    var cleanWriteDone: Set<String> = []
+    /// The window the last pace saw, so a finished row can reveal the next without a new state.
+    var cleanWriteRows: [TranscriptRow] = []
+    var cleanWriteRunning = false
+    var advancingCleanWrite = false
     /// Whether a settle that could not be made is being tried again, and how many times it has
     /// been. The wave lets go on the same main loop the settle rides on, so a settle that failed
     /// has no clock left of its own — this is that clock.
@@ -406,7 +412,7 @@ final class ChatPane: @unchecked Sendable {
         buildRoot()
         wireContext()
         cascade.holder = UnsafeMutableRawPointer(transcriptBox)
-        cascade.onFrame = { [weak self] in self?.paintCascade() }
+        cascade.onFrame = { [weak self] in self?.paintCascadeFrame() }
         cascade.onStalled = { [weak self] in self?.giveUpCascade() }
     }
 

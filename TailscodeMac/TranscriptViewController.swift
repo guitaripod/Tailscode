@@ -216,6 +216,12 @@ final class TranscriptViewController: NSViewController {
     /// A row the wave gave up on. It is not taken back: restarting a reveal that already snapped to
     /// whole would rewind the answer under the reader.
     var abandoned: String?
+    /// Tidied rows the cascade has already written.
+    var cleanWriteDone: Set<String> = []
+    /// The window the last pace saw, so a finished row can reveal the next without a new state.
+    var cleanWriteRows: [TranscriptRow] = []
+    var cleanWriteRunning = false
+    var advancingCleanWrite = false
     /// The clock that keeps trying a settle nothing else would ever try again. The wave lets go of
     /// its display link and its watchdog in the same breath, and a turn that ended sends no more
     /// states, so a settle that failed at that moment has no other road back.

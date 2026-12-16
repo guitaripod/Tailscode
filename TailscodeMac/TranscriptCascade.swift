@@ -17,31 +17,69 @@ extension TranscriptViewController {
     /// already being written when the focus leaves is finished, not cut.
     func pacedByCascade(_ rows: [TranscriptRow], running: Bool) -> [TranscriptRow] {
         cascade.host = view
-        let liveIndex = running && revealsAnswers ? rows.lastIndex(where: { !$0.isLinkRail }) : nil
-        let live = liveIndex.flatMap { rows[$0].streamedText == nil ? nil : rows[$0] }
+        cleanWriteRows = rows
+        cleanWriteRunning = running
+        if let abandoned, rows.contains(where: { $0.key == abandoned && $0.writesCleaned }) {
+            cleanWriteDone.insert(abandoned)
+        }
+        let window = revealsAnswers
+            ? CleanWrite.window(rows.map(\.writesCleaned)) { cleanWriteDone.contains(rows[$0].key) }
+            : nil
+        let writingIndex = window.flatMap { rows[$0.live].streamedText == nil ? nil : $0.live }
+        let visible = writingIndex.map { Array(rows.prefix($0 + 1)) } ?? rows
+        let liveIndex = writingIndex ?? (running && revealsAnswers ? visible.lastIndex(where: { !$0.isLinkRail }) : nil)
+        let live = liveIndex.flatMap { visible[$0].streamedText == nil ? nil : visible[$0] }
         let released = cascade.key
         if let abandoned, abandoned != live?.key { self.abandoned = nil }
         guard let live, let liveIndex, let source = live.streamedText, live.key != abandoned else {
             if drainStrandedCascade(in: rows) { return rows }
             cascade.release()
             if let released { handOver(released, in: rows) }
-            return rows
+            return visible
         }
+        let writing = live.writesCleaned
         let safe = cascade.renderable(
-            row: live.key, source, sealed: !running, markdown: live.streamsMarkdown)
-        var paced = rows
+            row: live.key, source, sealed: writing || !running, markdown: live.streamsMarkdown)
+        var paced = visible
         let row = safe == source ? live : live.held(to: safe)
         paced[liveIndex] = row
         cascade.focus(
-            row.key, length: Self.renderedLength(of: row), sealed: !running,
-            ultracode: composer.auraActive)
+            row.key, length: Self.renderedLength(of: row), sealed: writing || !running,
+            ultracode: composer.auraActive, write: writing)
         guard cascade.key == row.key else {
+            if writing {
+                cleanWriteDone.insert(row.key)
+                return rows
+            }
             if let released { handOver(released, in: rows) }
             return rows
         }
         lastStreamedKey = row.key
         if let released, released != cascade.key { handOver(released, in: paced) }
         return paced
+    }
+
+    /// A tidied row the hand has finished. Its label is handed over whole and the next row of that
+    /// reply, held back until now, is shown and written.
+    func advanceCleanWriteIfSettled(painted: Bool) {
+        guard painted, !advancingCleanWrite, let key = cascade.key, cascade.isSettled, !cascade.owes,
+            cleanWriteRows.contains(where: { $0.key == key && $0.writesCleaned }),
+            cleanWriteDone.insert(key).inserted
+        else { return }
+        _ = settleCascade(on: key, in: cleanWriteRows)
+        cascade.release()
+        showNextCleanWrite()
+    }
+
+    /// Shows the next row of a tidied reply the hand just finished, and starts writing it.
+    func showNextCleanWrite() {
+        guard !advancingCleanWrite, !cleanWriteRows.isEmpty else { return }
+        advancingCleanWrite = true
+        defer { advancingCleanWrite = false }
+        let paced = pacedByCascade(cleanWriteRows, running: cleanWriteRunning)
+        applyRows(paced)
+        settleStreamedTail(in: cleanWriteRows)
+        paintCascade()
     }
 
     /// What the reveal counts, measured in the units `CascadeTail` indexes the label's storage by:
@@ -213,13 +251,18 @@ extension TranscriptViewController {
         } else {
             scheduleTailRepair(on: key)
         }
+        if cleanWriteRows.contains(where: { $0.key == key && $0.writesCleaned }) {
+            cleanWriteDone.insert(key)
+            showNextCleanWrite()
+        }
     }
 
     /// A frame of the wave from the painter's own clock, counted for the bench.
     func paintCascadeFrame() {
         let started = CACurrentMediaTime()
-        paintCascade()
+        let painted = paintCascade()
         noteCascadeFrame(CACurrentMediaTime() - started)
+        advanceCleanWriteIfSettled(painted: painted)
     }
 
     /// One frame of the wave, painted into the live row's own label instead of through the row
