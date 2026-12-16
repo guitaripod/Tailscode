@@ -212,6 +212,7 @@ enum NotificationManager {
     static func withdrawDelivered(sessionIDs: Set<String>) async -> Int {
         guard !sessionIDs.isEmpty else { return 0 }
         ActivityInbox.settleRead(sessionIDs: sessionIDs)
+        AppActivityController.shared.readElsewhere(sessionIDs)
         let center = UNUserNotificationCenter.current()
         let delivered = await center.deliveredNotifications()
         let identifiers = delivered.filter {

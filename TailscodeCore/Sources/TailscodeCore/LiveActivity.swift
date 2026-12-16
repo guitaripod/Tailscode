@@ -324,10 +324,11 @@ public struct LiveActivityReading: Sendable, Equatable {
 ///
 /// An ending is news until it has been read, so the card stays exactly where the turn left it —
 /// in the Dynamic Island and on the Lock Screen — rather than vanishing the moment the work stops.
-/// Opening the conversation reads it; the conversation's next turn takes the same card back; and a
-/// card nobody came for leaves the Dynamic Island after `island` and the Lock Screen after
-/// `lockScreen`, which is the platform's own ceiling for a card that has ended. tailscode-server keeps
-/// the same two clocks for the pushes it sends while the phone is asleep.
+/// Opening the conversation, here or on another device that shares its read mark, reads it; the
+/// conversation's next turn takes the same card back; and a card nobody came for leaves the
+/// Dynamic Island after `island` and the Lock Screen after `lockScreen`, which is the platform's
+/// own ceiling for a card that has ended. tailscode-server keeps the same two clocks for the
+/// pushes it sends while the phone is asleep.
 public enum LiveActivityLinger {
     public static let island: TimeInterval = 60 * 60
     public static let lockScreen: TimeInterval = 4 * 60 * 60
@@ -338,5 +339,18 @@ public enum LiveActivityLinger {
 
     public static func lockScreenEnds(settledAt: Date) -> Date {
         settledAt.addingTimeInterval(lockScreen)
+    }
+}
+
+/// Whether a settled card has been read somewhere else.
+///
+/// A read mark is stamped in whole seconds on the server's clock, so a look taken as the turn
+/// ended can land a fraction of a second before the recorded ending. A mark from clearly before
+/// the ending belongs to an earlier look and cannot take the ending down.
+public enum LiveActivityRead {
+    public static let margin: TimeInterval = 1
+
+    public static func isRead(endedAt: Date, markedAt: Date) -> Bool {
+        markedAt >= endedAt.addingTimeInterval(-margin)
     }
 }

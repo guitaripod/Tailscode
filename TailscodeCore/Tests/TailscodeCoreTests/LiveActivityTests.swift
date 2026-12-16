@@ -286,4 +286,18 @@ struct LiveActivityTests {
                 == settled.addingTimeInterval(4 * 3600))
         #expect(LiveActivityLinger.island < LiveActivityLinger.lockScreen)
     }
+
+    @Test("A settled card is read by a mark at or after its ending, never by an earlier look")
+    func readMark() {
+        let settled = Self.finishedAt
+        #expect(LiveActivityRead.isRead(endedAt: settled, markedAt: settled))
+        #expect(
+            LiveActivityRead.isRead(
+                endedAt: settled.addingTimeInterval(0.8),
+                markedAt: settled.addingTimeInterval(-0.1)))
+        #expect(LiveActivityRead.isRead(endedAt: settled, markedAt: settled.addingTimeInterval(30)))
+        #expect(
+            !LiveActivityRead.isRead(
+                endedAt: settled, markedAt: settled.addingTimeInterval(-2)))
+    }
 }

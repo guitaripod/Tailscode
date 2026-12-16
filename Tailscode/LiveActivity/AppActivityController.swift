@@ -42,9 +42,9 @@ final class AppActivityController {
 
     static let shared = AppActivityController()
 
-    private typealias Entry = AppActivityEntry
+    typealias Entry = AppActivityEntry
 
-    private var entries: [String: Entry] = [:]
+    var entries: [String: Entry] = [:]
     /// Serialization state for the ActivityKit calls, written by `AppActivityController+Card` as
     /// well as here: a `private` member is file-private, and the serializer lives in the card
     /// extension so this file stays under the size the release preflight allows.
@@ -420,6 +420,15 @@ final class AppActivityController {
         let endedAt =
             shown.endedAt
             ?? max(shown.startedAt, min(reading.endedAt ?? now, now))
+        if let mark = SessionSeenStore.values()[sessionID],
+            LiveActivityRead.isRead(
+                endedAt: endedAt, markedAt: Date(timeIntervalSince1970: mark))
+        {
+            MidgarLog.info("Live Activity read elsewhere as it settled for \(sessionID)", category: .chat)
+            declineEnded(sessionID)
+            dismiss(sessionID, entry)
+            return
+        }
         let toolCount = max(shown.toolCount, reading.toolCount)
         let face = reading.detail.face(tool: nil)
         let state = State(
@@ -651,6 +660,7 @@ final class AppActivityController {
         }
         adoptedStanding = true
         LiveActivityTellings.keepOnly(Set(entries.keys))
+        readSettled()
         retireExpired()
     }
 
@@ -669,6 +679,7 @@ final class AppActivityController {
             entries[sessionID] = entry
         }
         await sweepStrays()
+        readSettled()
         retireExpired()
     }
 
@@ -802,7 +813,7 @@ final class AppActivityController {
 
     /// What the card shows. While one of this process's own writes is on its way, that write is
     /// the truth; otherwise the card is, because a push may have changed it since.
-    private func current(_ sessionID: String, _ entry: Entry) -> State {
+    func current(_ sessionID: String, _ entry: Entry) -> State {
         pendingWork[sessionID] == nil ? entry.card : entry.state
     }
 
