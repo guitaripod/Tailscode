@@ -24,6 +24,8 @@ final class UsageMeterPickerViewController: UIViewController {
         apply()
         NotificationCenter.default.addObserver(
             self, selector: #selector(refreshRows), name: QuotaBoardStore.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(refreshRows), name: ThemeSelection.didChange, object: nil)
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
             (controller: UsageMeterPickerViewController, _: UITraitCollection) in
             controller.refreshRows()
@@ -49,9 +51,11 @@ final class UsageMeterPickerViewController: UIViewController {
 
     private func buildDataSource() {
         let cell = UICollectionView.CellRegistration<UsageMeterSwatchCell, String> {
-            cell, _, id in
+            [weak self] cell, _, id in
             let theme = UsageMeterTheme.named(id)
-            cell.show(theme, chosen: QuotaBoardStore.current.meterTheme == theme)
+            cell.show(
+                theme, palette: self?.previewPalette(for: id),
+                chosen: QuotaBoardStore.current.meterTheme == theme)
         }
         dataSource = UICollectionViewDiffableDataSource<Int, String>(collectionView: collectionView) {
             collection, indexPath, id in
@@ -85,6 +89,13 @@ final class UsageMeterPickerViewController: UIViewController {
         snapshot.reconfigureItems(present)
         dataSource.apply(snapshot, animatingDifferences: false)
     }
+
+    private func previewPalette(for id: String) -> Palette? {
+        guard let appThemeID = UsageMeterTheme.named(id).appThemeID else { return nil }
+        let dark =
+            ThemeSelection.appearance.pinnedDark ?? (traitCollection.userInterfaceStyle == .dark)
+        return ThemeSelection.palette(themeID: appThemeID, dark: dark)
+    }
 }
 
 extension UsageMeterPickerViewController: UICollectionViewDelegate {
@@ -100,13 +111,16 @@ extension UsageMeterPickerViewController: UICollectionViewDelegate {
     }
 }
 
-/// One meter theme as the walk it paints: the name, what it follows, and a full-width gradient of
-/// the same stops a bar would draw, measured against the grouped surface it sits on.
+/// One meter theme as a card in the palette it follows: the name, what it follows, and a
+/// full-width gradient of the same stops a bar would draw, measured against its own surface.
 @MainActor
 final class UsageMeterSwatchCell: UICollectionViewListCell {
+    private let card = UIView()
+    private let sky = SkyCardView()
     private let nameLabel = UILabel()
     private let blurbLabel = UILabel()
     private let walk = UsageMeterWalkView()
+    private let check = UIImageView(image: UIImage(systemName: "checkmark.circle.fill"))
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -116,36 +130,82 @@ final class UsageMeterSwatchCell: UICollectionViewListCell {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     private func build() {
+        card.translatesAutoresizingMaskIntoConstraints = false
+        card.layer.cornerRadius = Theme.Radius.card
+        card.layer.cornerCurve = .continuous
+        card.layer.borderWidth = 1
+        card.clipsToBounds = true
+        contentView.addSubview(card)
+        sky.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(sky)
+
         nameLabel.font = Theme.Ramp.font(.cardTitle)
-        nameLabel.textColor = Theme.Color.label
         nameLabel.numberOfLines = 1
         blurbLabel.font = Theme.Ramp.font(.panelDetail)
-        blurbLabel.textColor = Theme.Color.secondaryLabel
         blurbLabel.numberOfLines = 2
-        let stack = UIStackView(arrangedSubviews: [nameLabel, blurbLabel, walk])
+        check.contentMode = .scaleAspectFit
+        check.setContentHuggingPriority(.required, for: .horizontal)
+
+        let heading = UIStackView(arrangedSubviews: [nameLabel, check])
+        heading.axis = .horizontal
+        heading.spacing = Theme.Spacing.s
+        heading.alignment = .firstBaseline
+
+        let stack = UIStackView(arrangedSubviews: [heading, blurbLabel, walk])
         stack.axis = .vertical
         stack.spacing = Theme.Spacing.xs
         stack.translatesAutoresizingMaskIntoConstraints = false
-        contentView.addSubview(stack)
+        card.addSubview(stack)
         let inset = Theme.Spacing.m
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: inset),
-            stack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -inset),
-            stack.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: inset),
-            stack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -inset),
+            card.topAnchor.constraint(equalTo: contentView.topAnchor, constant: Theme.Spacing.s),
+            card.bottomAnchor.constraint(
+                equalTo: contentView.bottomAnchor, constant: -Theme.Spacing.s),
+            card.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            card.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            sky.topAnchor.constraint(equalTo: card.topAnchor),
+            sky.bottomAnchor.constraint(equalTo: card.bottomAnchor),
+            sky.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            sky.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: card.topAnchor, constant: inset),
+            stack.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -inset),
+            stack.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: inset),
+            stack.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -inset),
             walk.heightAnchor.constraint(equalToConstant: 8),
         ])
-        var background = UIBackgroundConfiguration.listGroupedCell()
-        background.backgroundColor = Theme.Color.groupedSurface
+        var background = UIBackgroundConfiguration.clear()
+        background.backgroundColor = .clear
         backgroundConfiguration = background
     }
 
-    func show(_ theme: UsageMeterTheme, chosen: Bool) {
-        let canvas = Theme.Color.groupedSurface.resolvedColor(with: traitCollection).hexString
+    func show(_ theme: UsageMeterTheme, palette: Palette?, chosen: Bool) {
         nameLabel.text = theme.name
         blurbLabel.text = theme.blurb
-        walk.show(theme, canvas: canvas)
-        accessories = chosen ? [.checkmark(options: .init(tintColor: Theme.Color.accent))] : []
+        if let palette {
+            card.backgroundColor = UIColor(hex: palette.canvas)
+            sky.scenery = palette.scenery
+            card.layer.borderColor =
+                (chosen ? UIColor(hex: palette.accent) : UIColor(hex: palette.rule))?.cgColor
+            card.layer.borderWidth = chosen ? 2 : 1
+            nameLabel.textColor = UIColor(hex: palette.text)
+            blurbLabel.textColor = UIColor(hex: palette.textDim)
+            check.tintColor = UIColor(hex: palette.accent)
+            check.isHidden = !chosen
+            walk.show(theme, canvas: palette.canvasRaised)
+        } else {
+            let surface = Theme.Color.groupedSurface.resolvedColor(with: traitCollection)
+            let accent = Theme.Color.accent.resolvedColor(with: traitCollection)
+            let border = chosen ? accent : Theme.Color.separator.resolvedColor(with: traitCollection)
+            card.backgroundColor = surface
+            sky.scenery = nil
+            card.layer.borderColor = border.cgColor
+            card.layer.borderWidth = chosen ? 2 : 1
+            nameLabel.textColor = Theme.Color.label.resolvedColor(with: traitCollection)
+            blurbLabel.textColor = Theme.Color.secondaryLabel.resolvedColor(with: traitCollection)
+            check.tintColor = accent
+            check.isHidden = !chosen
+            walk.show(theme, canvas: surface.hexString)
+        }
         accessibilityLabel = "\(theme.name). \(theme.blurb)"
         accessibilityTraits = chosen ? [.button, .selected] : .button
         isAccessibilityElement = true
