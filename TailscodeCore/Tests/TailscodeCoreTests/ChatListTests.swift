@@ -201,7 +201,7 @@ struct ChatListTests {
         let vocabulary = ChatListVocabulary(rows: mixedServer)
         #expect(vocabulary.namesBackend)
         #expect(!vocabulary.namesServer)
-        #expect(mixedServer[0].facets(vocabulary).origin == "Claude Code")
+        #expect(mixedServer[0].facets(vocabulary).origin == "Claude")
     }
 
     @Test("Two agents one server hosts are told apart by a row's origin, not by its model")
@@ -437,5 +437,58 @@ struct ChatListTests {
         #expect(set.resolve(space, context: .normal, pending: [], awaitingApproval: false) == .run(.toggleMarked))
         #expect(set.resolve(all, context: .normal, pending: [], awaitingApproval: false) == .run(.toggleMarkAll))
         #expect(set.resolve(x, context: .normal, pending: [], awaitingApproval: false) == .run(.deleteSelected))
+    }
+}
+
+@Suite("A chat row's compact agent names")
+struct ChatListCompactAgentTests {
+    typealias F = ChatListFixtures
+
+    @Test("Every hosted source has a short row name while the full one stays elsewhere")
+    func compactNames() {
+        #expect(ServerLabel.compactHosted(id: "deepseek-harness", name: "DeepSeek Harness") == "DeepSeek")
+        #expect(ServerLabel.compactHosted(id: "gemini", name: "Gemini CLI") == "Gemini")
+        #expect(ServerLabel.compactHosted(id: "github-copilot-cli", name: "GitHub Copilot") == "Copilot")
+        #expect(ServerLabel.compactHosted(id: "qwen-code", name: "Qwen Code") == "Qwen")
+        #expect(ServerLabel.compactHosted(id: "kimi", name: "Kimi CLI") == "Kimi")
+        #expect(ServerLabel.compactHosted(id: "hermes", name: "Hermes") == "Hermes")
+        #expect(ServerLabel.compactHosted(id: "custom", name: "My Agent") == "My Agent")
+        #expect(ServerLabel.compactAgent(.claudeCode) == "Claude")
+        #expect(ServerLabel.compactAgent(.openCode) == "opencode")
+        #expect(ServerLabel.compactAgent(.omp) == "Oh My Pi")
+    }
+
+    @Test("A DeepSeek Harness row does not repeat DeepSeek and keeps the full name spoken and searchable")
+    func deepseekRow() {
+        let id = #"["deepseek-official","deepseek-flash"]"#
+        let entry = SessionEntry(
+            profileID: "macbook", profileName: "macbook", host: "macbook", backendType: .claudeCode,
+            session: AgentSession(
+                id: "s", agentType: .claudeCode, title: "Chat", directory: "/tmp/Tailscode",
+                createdAt: F.now, updatedAt: F.now, model: id,
+                reasoningEffort: "high", agentID: "deepseek-harness", agentName: "DeepSeek Harness"))
+        let row = F.row(entry)
+        let plan = SessionRowPlan.eligible(
+            row, preset: .standard, vocabulary: .full, section: .recent, news: nil,
+            chip: ModelChip(name: "DeepSeek-V4.1-Flash", family: .deepseek, effort: "high"))
+        #expect(row.facets(.full).agent == "DeepSeek")
+        #expect(plan.chip?.name == "V4.1-Flash")
+        #expect(plan.chipSpoken == "DeepSeek-V4.1-Flash")
+        let said = SessionRowSpoken(row: row, plan: plan, master: nil).sentence(now: F.now)
+        #expect(said.contains("DeepSeek Harness"))
+        #expect(said.contains("DeepSeek-V4.1-Flash"))
+        #expect(row.haystack.contains("deepseek harness"))
+        #expect(row.haystack.contains("deepseek"))
+    }
+
+    @Test("A row whose agent and model share no brand keeps the model name whole")
+    func otherBrandsStayWhole() {
+        let chip = ModelChip(name: "Optimus Crime", family: nil, effort: "high")
+        #expect(SessionRowPlan.rowChip(chip, agent: "Oh My Pi") == chip)
+        #expect(
+            SessionRowPlan.rowChip(
+                ModelChip(name: "Gemini 4 Neon", family: .gemini, effort: nil), agent: "Gemini").name
+                == "4 Neon")
+        #expect(SessionRowPlan.rowChip(chip, agent: nil) == chip)
     }
 }

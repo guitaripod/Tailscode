@@ -38,7 +38,7 @@ struct SessionRowPlanTests {
         let standard = plan(.standard)
         #expect(standard.marks == [.pinned, .saved])
         #expect(standard.chip == chip)
-        #expect(standard.agent == "Claude Code")
+        #expect(standard.agent == "Claude")
         #expect(standard.server == "studio")
         #expect(standard.news?.voice == .said)
 
@@ -88,7 +88,7 @@ struct SessionRowPlanTests {
 
         let wide = plan.fitted(contentWidth: 200, largeType: false, measure: measure(plan))
         #expect(wide.meta == ladder[0])
-        let room = Double("pulse · studio · Claude Code".count + 5)
+        let room = Double("pulse · studio · Claude".count + 5)
         let narrower = plan.fitted(contentWidth: room, largeType: false, measure: measure(plan))
         #expect(narrower.meta == ladder[2])
         let cut = plan.fitted(contentWidth: 12, largeType: false, measure: measure(plan))
@@ -121,7 +121,7 @@ struct SessionRowPlanTests {
         let fitted = plan.fitted(contentWidth: 120, largeType: true, measure: measure(plan))
         #expect(fitted.ageInline)
         #expect(fitted.meta.chip == nil)
-        #expect(fitted.meta.project == "pulse" && fitted.meta.agent == "Claude Code")
+        #expect(fitted.meta.project == "pulse" && fitted.meta.agent == "Claude")
         #expect(fitted.newsLines == 4)
         #expect(fitted.title == plan.titleLadder[0])
     }

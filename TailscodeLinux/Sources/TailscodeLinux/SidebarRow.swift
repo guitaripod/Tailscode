@@ -404,7 +404,8 @@ enum SidebarRow {
             chip: ModelBadge.chip(for: model.entry))
         let plan = SessionRowPlan(
             preset: full.preset, marks: full.marks, master: full.master, news: nil, project: full.project,
-            server: full.server, agent: full.agent, chip: full.chip, age: "")
+            server: full.server, agent: full.agent, chip: full.chip, chipSpoken: full.chipSpoken,
+            age: "")
         let count = model.entry.session.activeAgents ?? 0
         return Face(
             state: model.state, column: model.columnMark, title: model.title, emphasis: model.emphasis,

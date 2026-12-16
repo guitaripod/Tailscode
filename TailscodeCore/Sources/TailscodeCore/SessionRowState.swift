@@ -189,6 +189,7 @@ public struct SessionRowModel: Equatable, Sendable {
     /// either one when it distinguishes nothing.
     public let serverName: String
     public let backendName: String
+    public let backendShortName: String
     /// How long ago it last moved, in the compact form the age column draws; a calendar's row says
     /// the clock time that put it on its day instead (``stamped(_:)``).
     public private(set) var age: String
@@ -230,11 +231,12 @@ public struct SessionRowModel: Equatable, Sendable {
         self.project = entry.session.directory.flatMap(Self.projectName)
         self.serverName = entry.profileName
         self.backendName = ServerLabel.agent(of: entry.session, on: entry.backendType)
+        self.backendShortName = ServerLabel.compactAgent(of: entry.session, on: entry.backendType)
         self.age = Self.age(
             of: entry.session.updatedAt,
             asOf: unreachable ? (observedAt ?? now) : now)
         self.detail = [
-            project, ServerLabel.display(name: entry.profileName, agent: backendName), age,
+            project, ServerLabel.display(name: entry.profileName, agent: backendShortName), age,
         ].compactMap { $0 }.joined(separator: " · ")
         self.state = Self.resolvedState(entry: entry, unreachable: unreachable, presence: presence)
         self.lastWords = entry.session.lastWords.flatMap { $0.isEmpty ? nil : $0 }
@@ -263,7 +265,7 @@ public struct SessionRowModel: Equatable, Sendable {
         var copy = self
         copy.age = stamp
         copy.detail = [
-            project, ServerLabel.display(name: entry.profileName, agent: backendName), stamp,
+            project, ServerLabel.display(name: entry.profileName, agent: backendShortName), stamp,
         ].compactMap { $0 }.joined(separator: " · ")
         return copy
     }
@@ -274,8 +276,9 @@ public struct SessionRowModel: Equatable, Sendable {
     /// Folded when a filter asks and never when the row is made: a walk runs on every streamed
     /// step and words are typed far less often.
     public var haystack: String {
-        ChatListMatcher.haystack(
-            title: title, project: project, server: serverName, agent: backendName, snippet: snippet)
+        let names = backendName == backendShortName ? backendName : "\(backendName) \(backendShortName)"
+        return ChatListMatcher.haystack(
+            title: title, project: project, server: serverName, agent: names, snippet: snippet)
     }
 
     /// The line under a row carrying work: the task in the agent's own words, and how long the
@@ -296,9 +299,9 @@ public struct SessionRowModel: Equatable, Sendable {
         var server: String? = vocabulary.namesServer ? serverName : nil
         var agent: String?
         if vocabulary.namesBackend || namesItsAgent(vocabulary),
-            !serverName.localizedCaseInsensitiveContains(backendName)
+            !serverName.localizedCaseInsensitiveContains(backendShortName)
         {
-            agent = backendName
+            agent = backendShortName
         }
         if server == nil, agent == nil, project == nil { server = serverName }
         return SessionRowFacets(project: project, server: server, agent: agent, age: age)

@@ -54,6 +54,8 @@ public struct SessionRowPlan: Hashable, Sendable {
     public let agent: String?
     /// The model, nil when the listing's vocabulary already says it or the preset leaves it out.
     public let chip: ModelChip?
+    /// The model's full name before the row drops a brand its agent already wears.
+    public let chipSpoken: String?
     public let age: String
 
     /// The narrowest a title is let get before the marks after it give way.
@@ -72,8 +74,8 @@ public struct SessionRowPlan: Hashable, Sendable {
 
     public init(
         preset: ChatRowPreset, marks: [ChatRowInk.TitleMark], master: Bool, news: ChatRowNews?,
-        project: String?, server: String?, agent: String?, chip: ModelChip?, age: String,
-        pullRequest: PullRequestFace? = nil
+        project: String?, server: String?, agent: String?, chip: ModelChip?,
+        chipSpoken: String? = nil, age: String, pullRequest: PullRequestFace? = nil
     ) {
         self.preset = preset
         self.marks = marks
@@ -84,6 +86,7 @@ public struct SessionRowPlan: Hashable, Sendable {
         self.server = server
         self.agent = agent
         self.chip = chip
+        self.chipSpoken = chipSpoken ?? chip?.name
         self.age = age
     }
 
@@ -96,12 +99,32 @@ public struct SessionRowPlan: Hashable, Sendable {
         let facets = row.facets(vocabulary)
         let compact = preset == .compact
         let server = compact && facets.project == nil && facets.server == nil ? row.serverName : facets.server
+        let fullChip = compact || !vocabulary.namesModel(of: row) ? nil : chip
+        let agent = compact ? nil : facets.agent
         return SessionRowPlan(
             preset: preset, marks: row.titleMarks(under: section),
             master: !compact && row.entry.session.expertID?.isEmpty == false, news: news,
-            project: facets.project, server: server, agent: compact ? nil : facets.agent,
-            chip: compact || !vocabulary.namesModel(of: row) ? nil : chip, age: facets.age,
-            pullRequest: PullRequestFace(row.entry.session))
+            project: facets.project, server: server, agent: agent,
+            chip: fullChip.map { rowChip($0, agent: agent) }, chipSpoken: fullChip?.name,
+            age: facets.age, pullRequest: PullRequestFace(row.entry.session))
+    }
+
+    /// A row never prints the brand twice across its two weights: an agent called DeepSeek beside
+    /// its own DeepSeek-V4.1-Flash leaves the model as V4.1-Flash. The full name is kept for the
+    /// row's spoken sentence.
+    static func rowChip(_ chip: ModelChip, agent: String?) -> ModelChip {
+        guard let agent, !agent.isEmpty,
+            let brand = agent.split(separator: " ").first.map(String.init), brand.count >= 3,
+            chip.name.count > brand.count + 1,
+            String(chip.name.prefix(brand.count)).caseInsensitiveCompare(brand) == .orderedSame
+        else { return chip }
+        let rest = chip.name.dropFirst(brand.count)
+        guard let separator = rest.first, separator == "-" || separator == " " || separator == "·" || separator == ":" else {
+            return chip
+        }
+        let trimmed = rest.dropFirst().trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return chip }
+        return ModelChip(name: trimmed, family: chip.family, effort: chip.effort)
     }
 
     /// The title line at one length: the marks still worn after the title.

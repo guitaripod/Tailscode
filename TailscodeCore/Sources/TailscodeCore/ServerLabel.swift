@@ -40,6 +40,55 @@ public enum ServerLabel {
         return name ?? id
     }
 
+    /// The short name a dense surface such as a chat row wears for an agent, keeping the brand
+    /// and dropping the product suffix ("Gemini", "Copilot", "DeepSeek"). The full name stays for
+    /// agent screens, the model chooser, search and what a screen reader hears.
+    public static func compactAgent(_ backend: AgentType) -> String {
+        switch backend {
+        case .openCode: return "opencode"
+        case .claudeCode: return "Claude"
+        case .omp: return "Oh My Pi"
+        }
+    }
+
+    public static func compactHosted(id: String, name: String?) -> String {
+        if let known = AgentType.allCases.first(where: { $0.hostedID == id }) {
+            return compactAgent(known)
+        }
+        if let short = compactHostedNames[id.lowercased()] { return short }
+        if let name {
+            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let short = compactHostedNames[trimmed.lowercased()] { return short }
+            if !trimmed.isEmpty { return trimmed }
+        }
+        return id
+    }
+
+    public static func compactAgent(of session: AgentSession, on backend: AgentType) -> String {
+        guard let hosted = session.agentID, !hosted.isEmpty else { return compactAgent(backend) }
+        return compactHosted(id: hosted, name: session.agentName)
+    }
+
+    private static let compactHostedNames: [String: String] = [
+        "claude-code": "Claude", "claude code": "Claude", "claude": "Claude",
+        "hermes": "Hermes",
+        "gemini": "Gemini", "gemini cli": "Gemini",
+        "codex-acp": "Codex", "codex": "Codex",
+        "deepseek-harness": "DeepSeek", "deepseek harness": "DeepSeek",
+        "antigravity-acp": "Antigravity", "antigravity": "Antigravity",
+        "goose": "goose",
+        "kimi": "Kimi", "kimi-cli": "Kimi", "kimi cli": "Kimi",
+        "qwen-code": "Qwen", "qwen code": "Qwen", "qwen": "Qwen",
+        "github-copilot-cli": "Copilot", "github-copilot": "Copilot",
+        "github copilot": "Copilot", "copilot": "Copilot",
+        "cursor": "Cursor",
+        "kiro": "Kiro", "kiro-cli": "Kiro", "kiro cli": "Kiro",
+        "auggie": "Auggie", "auggie-cli": "Auggie", "auggie cli": "Auggie",
+        "mistral-vibe": "Mistral", "mistral vibe": "Mistral", "mistral": "Mistral",
+        "omp": "Oh My Pi", "oh my pi": "Oh My Pi",
+        "opencode": "opencode",
+    ]
+
     /// Asked for every row a list draws, of a handful of servers, so each answer is kept: the
     /// case-insensitive search behind it was a tenth of Home's refresh on an iPhone XS.
     public static func display(name: String, backend: AgentType) -> String {
