@@ -136,6 +136,8 @@ extension TranscriptRow {
             return line.text
         case .providerRetry(let card):
             return "\(card.title) \(card.reason)"
+        case .backgroundTurn(let card):
+            return "\(card.title) \(card.detail) \(card.stalled ?? "")"
         case .revertBanner(let banner, _):
             return "\(banner.title) \(banner.detail)"
         case .interruption:
@@ -230,6 +232,8 @@ extension TranscriptRow {
             return Self.note(line)
         case .providerRetry(let card):
             return Self.providerRetry(card)
+        case .backgroundTurn(let card):
+            return Self.backgroundTurn(card)
         case .revertBanner(let banner, let restoring):
             return Self.revertBanner(banner, restoring: restoring, context: context)
         case .brain(let row):

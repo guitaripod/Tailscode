@@ -14,7 +14,7 @@ extension TranscriptRow {
         case .agentProse, .cleanAsking:
             return .prose
         case .codeBlock, .table, .tableDraft, .workflow, .designBoard, .taskBoard, .answerless,
-            .failed, .interruptedTurn, .providerRetry, .revertBanner, .queuePaused:
+            .failed, .interruptedTurn, .providerRetry, .backgroundTurn, .revertBanner, .queuePaused:
             return .code
         case .reasoning, .tool, .run, .subagent, .subagentGroup, .note, .responseStats, .brain, .cleanBar:
             return .furniture

@@ -293,6 +293,36 @@ extension TranscriptRow {
         return box
     }
 
+    /// Work the agent left running when its turn closed. It asks nothing of the person: it says
+    /// what is running, when it began and that the agent speaks again when it ends, so the tail of
+    /// the chat never depends on what the model happened to write in its last sentence.
+    static func backgroundTurn(_ card: BackgroundTurn) -> UnsafeMutablePointer<GtkWidget> {
+        let box = Gtk.groupBox(GTK_ORIENTATION_VERTICAL, spacing: 6, spoken: card.spoken)
+        Gtk.addClass(box, "card")
+        Gtk.addClass(box, "card-background")
+
+        let heading = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+        gtk_box_append(
+            ptr(heading),
+            Gtk.label(card.drawnGlyph, css: card.drawnTone.glyphCSS, selectable: false))
+        let title = Gtk.label(card.title, css: "card-title", wrap: true, selectable: false)
+        gtk_widget_set_hexpand(title, 1)
+        gtk_widget_set_halign(title, GTK_ALIGN_START)
+        gtk_box_append(ptr(heading), title)
+        gtk_box_append(ptr(box), heading)
+
+        let detail = Gtk.label(card.detail, css: "tool-detail", wrap: true, selectable: false)
+        gtk_widget_set_halign(detail, GTK_ALIGN_START)
+        gtk_box_append(ptr(box), detail)
+
+        if let stalled = card.stalled {
+            let line = Gtk.label(stalled, css: "retry-attempt", wrap: true, selectable: false)
+            gtk_widget_set_halign(line, GTK_ALIGN_START)
+            gtk_box_append(ptr(box), line)
+        }
+        return box
+    }
+
     /// Opens a URL the way every other outside link on this desk does: a hand-off to the desktop
     /// rather than a browser this app would then have to own.
     static func open(_ url: URL) {

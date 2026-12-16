@@ -80,6 +80,7 @@ extension ChatPane {
                     kind: .interruptedTurn(cutOff)))
         }
         dockRetry(&rows, state: state)
+        dockBackground(&rows, state: state)
         // What has been written and not sent sits at the very end, in the order it will go.
         let waiting = queueDisplay
         for (index, row) in waiting.rows.enumerated() {
@@ -178,6 +179,21 @@ extension ChatPane {
             TranscriptRow(
                 key: "revert:\(revert.messageID)" + (revertRestoring ? ":restoring" : ""),
                 kind: .revertBanner(banner, restoring: revertRestoring)))
+    }
+
+    /// Work the agent left running when its turn closed, docked at the end of the transcript as
+    /// long as the server carries it. Nothing here depends on the model having narrated the job:
+    /// the words come from the carried work itself.
+    func dockBackground(_ rows: inout [TranscriptRow], state: ConversationState) {
+        guard state.status != .running,
+            let card = BackgroundTurnReading.read(state.backgroundWork)
+        else { return }
+        if !rows.isEmpty {
+            rows.append(TranscriptRow(key: "background:break", kind: .turnBreak))
+        }
+        let key =
+            "background:\(card.tasks):\(card.stalledWork ? "s" : "r"):\(card.title):\(card.detail)"
+        rows.append(TranscriptRow(key: key, kind: .backgroundTurn(card)))
     }
 
     /// The turn waiting on its provider, docked in the cut-off card's family. The two never stand

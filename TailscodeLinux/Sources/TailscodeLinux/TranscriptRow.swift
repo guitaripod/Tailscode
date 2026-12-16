@@ -507,6 +507,9 @@ struct TranscriptRow: Hashable {
         /// The turn waiting on its provider between attempts. Docked at the end of the transcript
         /// in the same family as ``interruptedTurn``, and gone the moment an attempt answers.
         case providerRetry(ProviderRetryCard)
+        /// Work the agent left running when its turn ended, docked at the end of the transcript so
+        /// the tail of the chat says what is still going and what happens next.
+        case backgroundTurn(BackgroundTurn)
         /// A revert standing on the conversation, where the messages it set aside used to be.
         /// `restoring` is this device's own press, worn by the button until the server answers.
         case revertBanner(RevertBanner, restoring: Bool)
