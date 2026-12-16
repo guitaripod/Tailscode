@@ -133,6 +133,7 @@ enum ParityManifest {
         case .sendFace: return .partial("sendButton.title = running", missing: "the button says Send or Queue beside a Stop of its own, but while a waiting message is open for rewriting it does not say that a press saves the rewrite or takes the message back")
         case .draftVerbs: return .notApplicable("a desk has the backtick and the quote mark under a finger; the verbs exist because a touch keyboard keeps them three keys deep")
         case .promptRecall: return .gap("the up arrow in an empty box takes back only a message that is still waiting; the last prompt sent is not offered back")
+        case .composerPrediction: return .gap("no prompt box shows a guess at the next prompt: the bridge route that asks the filed prediction model and the ComposerPrediction lifecycle in Core are not built, and no composer draws, accepts or dismisses a ghost")
         case .composerDoors: return .notApplicable("the slash and the @ are one keystroke on a desk's keyboard; the keys exist because a touch keyboard hides both")
         case .chatNudges: return .implemented("ChatNudgeRun.send")
         case .drafts: return .implemented("DraftStore")

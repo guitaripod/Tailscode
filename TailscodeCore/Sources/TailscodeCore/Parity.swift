@@ -126,6 +126,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case sendFace
     case draftVerbs
     case promptRecall
+    case composerPrediction
     case composerDoors
     case chatNudges
     case drafts
