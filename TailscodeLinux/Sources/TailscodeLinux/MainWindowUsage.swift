@@ -55,21 +55,25 @@ extension MainWindow {
         let snapshot = await Self.collectQuotas(profiles: profiles)
         let answeredAt = Date()
         Gtk.onMain { [weak self] in
-            guard let self else { return }
-            if snapshot.isEmpty {
-                if self.lastQuotas.isEmpty { self.quotasAnsweredAt = answeredAt }
-            } else {
-                self.lastQuotas = QuotaKeeping.carry(
-                    snapshot, held: self.heldQuotas, now: answeredAt)
-                self.heldQuotas = QuotaKeeping.remember(
-                    snapshot, into: self.heldQuotas, now: answeredAt)
-                self.quotasAnsweredAt = answeredAt
-                ClockWatch.shared.setHoldings(from: self.lastQuotas)
-                Self.recordRange(snapshot)
-            }
-            self.renderUsage(self.lastQuotas)
+            self?.applyUsageSnapshot(snapshot, at: answeredAt)
         }
         return true
+    }
+
+    /// Adopts what an account read returned and redraws the strip, on the GTK main thread. The
+    /// poll and the Usage panel's own refresh both land here, so a key saved or a reading taken in
+    /// the panel reaches the footer at once instead of waiting for the next slow poll.
+    func applyUsageSnapshot(_ snapshot: [(String, UsageQuota)], at answeredAt: Date) {
+        if snapshot.isEmpty {
+            if lastQuotas.isEmpty { quotasAnsweredAt = answeredAt }
+        } else {
+            lastQuotas = QuotaKeeping.carry(snapshot, held: heldQuotas, now: answeredAt)
+            heldQuotas = QuotaKeeping.remember(snapshot, into: heldQuotas, now: answeredAt)
+            quotasAnsweredAt = answeredAt
+            ClockWatch.shared.setHoldings(from: lastQuotas)
+            Self.recordRange(snapshot)
+        }
+        renderUsage(lastQuotas)
     }
 
     /// Hands a fresh report to the range's history and raises the one notice it may owe. The account
@@ -109,10 +113,15 @@ extension MainWindow {
     func presentUsage() {
         let initial = lastQuotas
         Task {
-            await UsagePanel.present(parent: sidebarPane, initial: initial) {
+            await UsagePanel.present(parent: sidebarPane, initial: initial) { [weak self] in
                 let fresh = await Self.collectQuotas(
                     profiles: await ServerDirectory.shared.profiles())
-                if !fresh.isEmpty { Gtk.onMain { Self.recordRange(fresh) } }
+                if !fresh.isEmpty {
+                    let answeredAt = Date()
+                    Gtk.onMain { [weak self] in
+                        self?.applyUsageSnapshot(fresh, at: answeredAt)
+                    }
+                }
                 return fresh
             }
         }

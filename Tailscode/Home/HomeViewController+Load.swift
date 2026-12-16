@@ -295,6 +295,15 @@ extension HomeViewController {
         applySnapshot()
     }
 
+    /// A usage key was set or cleared: a balance the person just added must not wait out the
+    /// enrichment throttle to appear on the strip.
+    func reloadQuotas() {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.loadQuotas()
+        }
+    }
+
     /// A bridge answers for every provider its host machine is signed into,
     /// but not every bridge host has live quota data — take the first Claude
     /// profile whose bridge does.

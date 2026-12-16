@@ -218,12 +218,16 @@ final class UsageViewController: UIViewController {
 
     private func openDeepSeekEditor() {
         Theme.Haptics.tap()
-        navigationController?.pushViewController(DeepSeekKeyViewController(), animated: true)
+        let editor = DeepSeekKeyViewController()
+        editor.onChange = { [weak self] in self?.startLoad() }
+        navigationController?.pushViewController(editor, animated: true)
     }
 
     private func openOllamaEditor() {
         Theme.Haptics.tap()
-        navigationController?.pushViewController(OllamaKeyViewController(), animated: true)
+        let editor = OllamaKeyViewController()
+        editor.onChange = { [weak self] in self?.startLoad() }
+        navigationController?.pushViewController(editor, animated: true)
     }
 
     private func refreshUpdatedLabel() {

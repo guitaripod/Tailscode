@@ -95,7 +95,9 @@ enum DeepSeekBalance {
         if let last = lastFetch, Date().timeIntervalSince(last) < throttle { return lastReading }
         lastFetch = Date()
         guard let reading = await fetch(key: key) else { return lastReading }
+        let changed = reading != lastReading
         lastReading = reading
+        if changed { NotificationCenter.default.post(name: didChange, object: nil) }
         return reading
     }
 
@@ -105,8 +107,9 @@ enum DeepSeekBalance {
     /// provider.
     @MainActor
     static func folded(into reports: [(String, UsageQuota)]) -> [(String, UsageQuota)] {
-        guard let lastReading else { return reports }
-        return reports + [("", snapshot(for: lastReading))]
+        let others = reports.filter { ProviderBrand.slug($0.1.providerName) != "deepseek" }
+        guard let lastReading else { return others }
+        return others + [("", snapshot(for: lastReading))]
     }
 
     /// A balance is not a quota: it carries no cap and no reset, so its single gauge is the money

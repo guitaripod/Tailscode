@@ -568,7 +568,7 @@ final class UsagePanelViewController: NSViewController {
     }
 
     private func reports() -> [(String, UsageQuota)] {
-        var reports = quotas
+        var reports = quotas.filter { ProviderBrand.slug($0.1.providerName) != "deepseek" }
         if let balance {
             reports = reports + [("", DeepSeekBalance.snapshot(for: balance))]
         }

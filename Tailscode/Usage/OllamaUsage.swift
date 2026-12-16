@@ -30,6 +30,7 @@ enum OllamaCredentials {
         OllamaCloud.forgetLastFetch()
         UserDefaults(suiteName: UsageWidgetStore.suiteName)?.removeObject(forKey: "ollamaCloud.lastFetch")
         MidgarLog.info("ollama-cloud: api key saved", category: .session)
+        NotificationCenter.default.post(name: OllamaUsage.didChange, object: nil)
     }
 
     static func clearToken() {
@@ -37,6 +38,7 @@ enum OllamaCredentials {
         OllamaCloud.forgetLastFetch()
         UserDefaults(suiteName: UsageWidgetStore.suiteName)?.removeObject(forKey: "ollamaCloud.lastFetch")
         MidgarLog.info("ollama-cloud: api key cleared", category: .session)
+        NotificationCenter.default.post(name: OllamaUsage.didChange, object: nil)
     }
 }
 
@@ -44,6 +46,8 @@ enum OllamaCredentials {
 /// shared usage store, the way the DeepSeek balance arrives — this device's own credential,
 /// fetched straight from ollama.com, folded in beside the plans.
 enum OllamaUsage {
+    static let didChange = Notification.Name("tailscode.ollama.didChange")
+
     static func refresh() async -> OllamaCloud.Reading? {
         guard OllamaCredentials.hasToken else {
             UsageWidgetStore.removeProvider(named: OllamaCloud.providerName)

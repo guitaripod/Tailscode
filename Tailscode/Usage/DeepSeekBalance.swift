@@ -29,12 +29,14 @@ enum DeepSeekCredentials {
         try keychain().setValue(value, for: apiKey)
         UserDefaults(suiteName: UsageWidgetStore.suiteName)?.removeObject(forKey: "deepseek.lastFetch")
         MidgarLog.info("deepseek: api key saved", category: .session)
+        NotificationCenter.default.post(name: DeepSeekBalance.didChange, object: nil)
     }
 
     static func clearToken() {
         try? keychain().removeValue(for: apiKey)
         UserDefaults(suiteName: UsageWidgetStore.suiteName)?.removeObject(forKey: "deepseek.lastFetch")
         MidgarLog.info("deepseek: api key cleared", category: .session)
+        NotificationCenter.default.post(name: DeepSeekBalance.didChange, object: nil)
     }
 }
 
@@ -44,6 +46,7 @@ enum DeepSeekCredentials {
 /// `limitUSD` is how the renderers recognise a balance row and skip the bar.
 enum DeepSeekBalance {
     static let providerName = "DeepSeek"
+    static let didChange = Notification.Name("tailscode.deepseek.didChange")
     private static let endpoint = URL(string: "https://api.deepseek.com/user/balance")!
 
     struct Balance: Codable, Sendable {

@@ -56,6 +56,12 @@ extension HomeViewController {
         NotificationCenter.default.addObserver(
             self, selector: #selector(boardDidChange),
             name: QuotaBoardStore.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(usageKeysChanged),
+            name: DeepSeekBalance.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(usageKeysChanged),
+            name: OllamaUsage.didChange, object: nil)
         for name in [ModelCatalogStore.didChange, ModelNaming.didChange] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
                 [weak self] _ in
@@ -126,6 +132,10 @@ extension HomeViewController {
     @objc private func boardDidChange() {
         forgetStoreReadings()
         applySnapshot()
+    }
+
+    @objc private func usageKeysChanged() {
+        reloadQuotas()
     }
 
     /// Settings edited the servers. Rebuilding the backends here — rather than
