@@ -237,6 +237,16 @@ private let reply = """
         #expect(result.text.hasPrefix("Yes, and the iPad can share most of it."))
         #expect(result.text.hasSuffix("```"))
     }
+
+    @Test func aFallbackBlockThatOverspendsTheStopEndsAtASentenceBoundary() {
+        let long = String(repeating: "the pass clusters tracks by album title within their containing folder, ", count: 12)
+        let text =
+            "The fix is shipped. The pass clusters tracks by album title within their containing folder, and \(long)the merge follows."
+        let rules = CleanDesk.rules(text, level: .briefing, recipe: .standard)
+        #expect(rules.wordsAfter < rules.wordsBefore)
+        #expect(!rules.text.contains("…"))
+        #expect(rules.text.hasPrefix("The fix is shipped."))
+    }
 }
 
 @Suite struct CleanCheckTests {
@@ -358,6 +368,11 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
         lock.withLock { asked += 1 }
         return answer(ask)
     }
+}
+
+/// A clock a test moves by hand, so a retry's rest passes without waiting for it.
+private final class MovingClock: @unchecked Sendable {
+    var now = Date()
 }
 
 @Suite(.serialized) struct CleanDeskTests {
@@ -524,6 +539,49 @@ private final class FakeDevice: CleanDeviceModel, @unchecked Sendable {
         let again = desk.result(key: "b", text: reply, level: .grunt, recipe: .standard, eligible: true)
         #expect(again.result.writer == nil)
         #expect(device.asks == 1)
+    }
+
+    @Test func anAskThatCouldNotStartIsAskedAgainOnALaterShowAndTheRulesStandUntilItLands() async {
+        let counter = NSLock()
+        nonisolated(unsafe) var attempts = 0
+        let device = FakeDevice { _ in
+            let first = counter.withLock { attempts += 1; return attempts == 1 }
+            guard first else {
+                return CleanAnswer(
+                    drop: [], text: "Yes, the iPad shares most of it with a fixed header and columns.",
+                    promptTokens: nil, answerTokens: nil)
+            }
+            return nil
+        }
+        let clock = MovingClock()
+        let desk = CleanDesk(
+            clock: { clock.now }, helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty(), cache: .disabled)
+        desk.useDevice(device)
+        _ = desk.result(key: "retry", text: reply, level: .telegram, recipe: .standard, eligible: true)
+        await settle(desk) { desk.cost.rejected["no answer"] == 1 }
+        let held = desk.result(key: "retry", text: reply, level: .telegram, recipe: .standard, eligible: true)
+        #expect(held.writing == false)
+        #expect(held.result.writer == nil)
+        #expect(device.asks == 1)
+        clock.now = clock.now.addingTimeInterval(NeuralGistPolicy.readinessHolds + 10)
+        _ = desk.result(key: "retry", text: reply, level: .telegram, recipe: .standard, eligible: true)
+        await settle(desk) { device.asks == 2 }
+        let landed = desk.result(key: "retry", text: reply, level: .telegram, recipe: .standard, eligible: true)
+        #expect(landed.result.writer == "Apple Intelligence")
+    }
+
+    @Test func anAskThatCouldNotStartIsNotTakenUpForever() async {
+        let device = FakeDevice { _ in nil }
+        let clock = MovingClock()
+        let desk = CleanDesk(
+            clock: { clock.now }, helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty(), cache: .disabled)
+        desk.useDevice(device)
+        for round in 1...5 {
+            _ = desk.result(key: "cap", text: reply, level: .telegram, recipe: .standard, eligible: true)
+            await settle(desk) { (desk.cost.rejected["no answer"] ?? 0) >= min(round, CleanDesk.maxTries) }
+            clock.now = clock.now.addingTimeInterval(NeuralGistPolicy.readinessHolds + 10)
+        }
+        #expect(device.asks == CleanDesk.maxTries)
     }
 
     @Test func aReplyNotMarkedEligibleNeverWakesTheModel() async {

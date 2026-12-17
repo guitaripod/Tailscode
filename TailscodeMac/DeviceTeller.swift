@@ -1,5 +1,6 @@
 import AppKit
 import CodingAgentKit
+import MidgarCore
 import TailscodeCore
 import TailscodeOnDevice
 
@@ -11,6 +12,7 @@ import TailscodeOnDevice
 enum DeviceTeller {
     static func install() {
         ReplyStyleSource.set { chat in CleanBrief.current(chat: chat, surface: .regular) ?? "" }
+        CleanDesk.shared.onOutcome = { MidgarLog.info($0, category: .chat) }
         let model = AppleGistModel(name: NeuralGistDeviceWords.appleIntelligence, place: NeuralGistDeviceWords.thisMac)
         model.setInFront(NSApp.occlusionState.contains(.visible))
         NeuralGistDesk.shared.useDevice(model)

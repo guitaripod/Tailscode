@@ -97,8 +97,9 @@ public enum CleanRules {
     ///
     /// Briefing keeps the lead's first two sentences, every heading with something under it, each
     /// top-level item's label and first sentence (nested items go), and a later paragraph's first
-    /// sentence, until the stop's words are spent. Telegram keeps the lead alone, Grunt its first
-    /// sentence clipped to a line.
+    /// sentence, until the stop's words are spent. A block that no longer fits is kept at whole
+    /// sentences, never clipped mid-clause: a fallback that ends mid-sentence reads as a truncated
+    /// answer. Telegram keeps the lead alone, Grunt its first sentence clipped to a line.
     public static func shortened(_ blocks: [CleanBlock], level: CleanLevel) -> [CleanBlock] {
         let prose = edited(blocks, isNarration: false).filter { !$0.isVerbatim && $0.kind != .rule }
         guard let ceiling = level.wordCeiling, let leadIndex = prose.firstIndex(where: { !$0.isHeading }) else {
@@ -143,7 +144,9 @@ public enum CleanRules {
                 if words + count > ceiling {
                     let room = ceiling - words
                     guard room >= 6 else { break }
-                    body = CleanText.clip(body, words: room)
+                    let kept = Self.sentencesFitting(body, room: room)
+                    guard !kept.isEmpty else { continue }
+                    body = kept.joined(separator: " ")
                 }
                 words += CleanText.words(body)
                 var shortened = block
@@ -158,6 +161,20 @@ public enum CleanRules {
     /// A list item's label and its first sentence, or a paragraph's first sentence.
     static func firstSentence(of body: String) -> String {
         CleanText.sentences(body).first ?? body
+    }
+
+    /// The whole sentences of `body` that fit `room` words, from its first: the first alone and it
+    /// still does not fit keeps nothing, and the caller skips the block rather than clip it.
+    static func sentencesFitting(_ body: String, room: Int) -> [String] {
+        var kept: [String] = []
+        var words = 0
+        for sentence in CleanText.sentences(body) {
+            let count = CleanText.words(sentence)
+            if words + count > room { break }
+            kept.append(sentence)
+            words += count
+        }
+        return kept
     }
 
     /// A sentence without a bold label before it, for a line that stands alone.
