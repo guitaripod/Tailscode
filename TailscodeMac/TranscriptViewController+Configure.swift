@@ -109,7 +109,9 @@ extension TranscriptViewController {
         composer.onDelegateRequested = { [weak self] goal in
             self?.handOff(goal: goal)
         }
-        composer.onStop = { [weak self] in self?.stopTurn() }
+        composer.onStop = { [weak self] in
+            self?.stopTurn(keepingPeers: NSEvent.modifierFlags.contains(.option))
+        }
         composer.onLane = { [weak self] lane in
             guard let self,
                 let host = self.view.window?.windowController as? MainWindowController

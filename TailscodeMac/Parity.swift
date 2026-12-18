@@ -136,10 +136,7 @@ enum ParityManifest {
         case .composerPrediction: return .implemented("acceptPrediction")
         case .composerDoors: return .notApplicable("the slash and the @ are one keystroke on a desk's keyboard; the keys exist because a touch keyboard hides both")
         case .peerMentions: return .implemented("PeerMentionPopover")
-        case .peerRuns:
-            return .partial(
-                "PeerCardView",
-                missing: "⌥Stop cannot stop the lead alone: the bridge's abort ends the runs its turn started, so the Mac offers only the Stop that names them")
+        case .peerRuns: return .implemented("PeerCardView")
         case .chatNudges: return .implemented("ChatNudgeRun.send")
         case .drafts: return .implemented("DraftStore")
         case .sendQueue: return .implemented("editQueued")

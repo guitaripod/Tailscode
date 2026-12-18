@@ -64,11 +64,23 @@ extension TranscriptViewController {
     }
 
     /// Stop always does something: a send still on its way is taken back here, and the server is
-    /// asked to stop in case the prompt already landed.
-    func stopTurn() {
+    /// asked to stop in case the prompt already landed. With `keepingPeers` (⌥Stop) the lead's turn
+    /// ends alone and the runs it started go on.
+    func stopTurn(keepingPeers: Bool = false) {
         stopSendsInFlight()
         guard let conversation else { return }
         let live = Set(agents.compactMap(\.peer).filter { !$0.state.isSettled }.map(\.run))
+        if keepingPeers, !live.isEmpty, let hosting = backend as? any PeerHostingBackend, let sessionID = entry?.session.id {
+            Task { [weak self] in
+                do {
+                    try await hosting.abortKeepingPeers(sessionID: sessionID)
+                    self?.onToast?(PeerReading.peersKeepGoing)
+                } catch {
+                    self?.onToast?(error.localizedDescription)
+                }
+            }
+            return
+        }
         Task { [weak self] in
             try? await conversation.cancelCurrentTurn()
             if !live.isEmpty { await self?.sayWhichPeersStopped(live) }

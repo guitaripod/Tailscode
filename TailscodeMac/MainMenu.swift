@@ -179,6 +179,9 @@ final class MainMenu: NSObject {
         let menu = NSMenu(title: Localized.text("Chat"))
         menu.addItem(item(Localized.text("Send"), #selector(send), "\r"))
         menu.addItem(item(Localized.text("Stop Turn"), #selector(stop), "."))
+        let leadOnly = item(Localized.text("Stop Lead Only"), #selector(stopLeadOnly), ".", [.command, .option])
+        leadOnly.isAlternate = true
+        menu.addItem(leadOnly)
         menu.addItem(item(ScheduleWords.askLaterMenu, #selector(askLater), "\r", [.option]))
         menu.addItem(.separator())
         conversationChordItems = [
@@ -617,6 +620,7 @@ final class MainMenu: NSObject {
     @objc private func find() { run(.findInConversation) }
     @objc private func send() { run(.send) }
     @objc private func stop() { hub.transcript.stopTurn() }
+    @objc private func stopLeadOnly() { hub.transcript.stopTurn(keepingPeers: true) }
     @objc private func previousPrompt() { run(.previousPrompt) }
     @objc private func nextPrompt() { run(.nextPrompt) }
     @objc private func showChapters() { run(.showChapters) }
@@ -806,7 +810,7 @@ extension MainMenu: NSMenuItemValidation {
         }
         let marked = hub.sidebar.markedCount
         let chatVerbs: Set<Selector> = [
-            #selector(send), #selector(stop), #selector(toggleSaved), #selector(toggleArchived),
+            #selector(send), #selector(stop), #selector(stopLeadOnly), #selector(toggleSaved), #selector(toggleArchived),
             #selector(toggleUnread), #selector(rename), #selector(fork),
             #selector(copySessionID), #selector(copyProjectPath), #selector(deleteChat),
             #selector(find),
