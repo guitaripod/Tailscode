@@ -195,9 +195,8 @@ final class MainWindow: @unchecked Sendable {
     /// lead in the list wears (``PeerNesting``).
     var sidebarPeers: [String: [SessionRowModel]] = [:]
     var sidebarPeerOrphans: [String: String] = [:]
-    /// The leads whose fold the person opened or closed by hand, which outrank its working rule.
-    var openedPeerFolds: Set<String> = []
-    var closedPeerFolds: Set<String> = []
+    /// Which leads show their peers' chats under them.
+    var peerFolds = PeerFolds()
     /// The nested peer rows the last full pass built, kept apart from ``sidebarRows`` so those
     /// stay one for one with ``visible``.
     var sidebarPeerRows: [SidebarRowWidget] = []

@@ -5,21 +5,9 @@ import Foundation
 import TailscodeCore
 
 extension MainWindow {
-    /// Whether a lead's fold shows its peer chats right now: open whenever the person opened it,
-    /// closed whenever they closed it, and otherwise open while any of them works or waits.
+    /// Whether a lead's fold shows its peer chats right now (`PeerFolds`).
     func peerFoldOpen(_ lead: String) -> Bool {
-        if openedPeerFolds.contains(lead) { return true }
-        if closedPeerFolds.contains(lead) { return false }
-        return (sidebarPeers[lead] ?? []).contains { Self.peerWorking($0.state) }
-    }
-
-    /// A peer chat counts as working while its turn runs, carries work between turns or waits on
-    /// the person; a failed, offline or idle one does not hold its lead's fold open.
-    static func peerWorking(_ state: SessionRowState) -> Bool {
-        switch state {
-        case .live, .awaitingApproval, .background: return true
-        default: return false
-        }
+        peerFolds.isOpen(lead, peers: sidebarPeers[lead] ?? [])
     }
 
     /// The fold's line: "▾ 4 peers" while open, "▸ 4 peers" while closed.
@@ -64,13 +52,7 @@ extension MainWindow {
 
     /// The person opens or closes a fold by hand, which holds until they press it again.
     func togglePeerFold(_ lead: String) {
-        if peerFoldOpen(lead) {
-            openedPeerFolds.remove(lead)
-            closedPeerFolds.insert(lead)
-        } else {
-            closedPeerFolds.remove(lead)
-            openedPeerFolds.insert(lead)
-        }
+        peerFolds.toggle(lead, peers: sidebarPeers[lead] ?? [])
         lastSidebar = nil
         renderSidebar()
     }
