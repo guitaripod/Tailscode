@@ -161,7 +161,13 @@ final class PhoneSidebar: NSObject {
             let places = sections.firstIndex { $0.id != Identifier.lead }.map { $0 + 1 } ?? sections.endIndex
             sections.insert(MidgarSidebarSection(id: Identifier.cards, items: [MidgarSidebarItem(id: Identifier.offer, kind: .premium(stage))]), at: places)
         }
-        return MidgarSidebarContent(header: header(facts), sections: sections, footer: footer(facts.version))
+        return MidgarSidebarContent(header: header(facts), sections: sections, footer: footer(facts.version), floor: floor(facts))
+    }
+
+    /// Pro's aurora and stars rising behind the foot for a copy that owns Pro, which the stage at the top no longer sells.
+    private static func floor(_ facts: Facts) -> MidgarHeroLook? {
+        guard ProAccess.shared.isPro, !posesStage, let inks = facts.inks else { return nil }
+        return ProStage.look(inks, for: .symbol(ProStage.proSymbol))
     }
 
     /// The ids the drawer lists from the outline, in order: what a test holds to the iPad sidebar's `listedIDs`.
