@@ -204,8 +204,10 @@ struct ChatListWalk: Sendable {
     /// a row's state needs its presence and when its machine was last heard.
     private static func unarchived(_ input: Input) -> [SessionEntry] {
         guard !input.archived.isEmpty else { return input.entries }
+        let peers = PeerArchive(keys: input.archived)
         return input.entries.filter {
-            !input.archived.contains(ArchivedChatStore.key($0.profileID, $0.session.id))
+            !(input.archived.contains(ArchivedChatStore.key($0.profileID, $0.session.id))
+                || peers.followsLead($0.session))
                 || isLive($0, in: input)
         }
     }

@@ -80,3 +80,23 @@ public struct PeerFolds: Equatable, Sendable {
         }
     }
 }
+
+/// A lead's peer chats are filed with it (docs/model-swarm.md §7.3): archived while the lead is,
+/// and back the moment it is unarchived, on every device the archive reaches.
+public struct PeerArchive: Sendable {
+    private let leads: Set<String>
+
+    public init(_ archived: Set<ArchivedChatStore.ChatKey>) {
+        leads = Set(archived.map(\.sessionID))
+    }
+
+    public init(keys archived: Set<String>) {
+        leads = Set(archived.compactMap { $0.split(separator: "/", maxSplits: 1).last.map(String.init) })
+    }
+
+    /// Whether a chat is archived because the lead that asked for it is.
+    public func followsLead(_ session: AgentSession) -> Bool {
+        guard let lead = session.askedBy?.sessionID else { return false }
+        return leads.contains(lead)
+    }
+}

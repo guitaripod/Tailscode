@@ -62,4 +62,13 @@ struct PeerNestingTests {
         let rows = [F.row(F.entry("lead")), peer("astra", of: "lead"), peer("qwen", of: "gone")]
         #expect(PeerNesting.leadsOnly(rows).map(\.entry.session.id) == ["lead", "qwen"])
     }
+
+    @Test("A peer chat is archived while its lead is, and back when the lead is")
+    func peersFollowTheLeadIntoTheArchive() {
+        let astra = peer("astra", of: "lead").entry.session
+        #expect(PeerArchive(keys: ["studio/lead"]).followsLead(astra))
+        #expect(PeerArchive([ArchivedChatStore.ChatKey(profileID: "studio", sessionID: "lead")]).followsLead(astra))
+        #expect(!PeerArchive(keys: ["studio/other"]).followsLead(astra))
+        #expect(!PeerArchive(keys: ["studio/lead"]).followsLead(F.entry("lead").session))
+    }
 }

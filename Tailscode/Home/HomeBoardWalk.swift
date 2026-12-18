@@ -107,10 +107,12 @@ struct HomeBoardWalk: Sendable {
 
     private static func walkFleet(_ input: Input, key fleet: Key) -> Base {
         let pins = PinLookup(input.pins)
+        let peers = PeerArchive(input.archived)
         let seeds = input.entries
             .filter {
                 !input.archived.contains(
                     ArchivedChatStore.ChatKey(profileID: $0.profileID, sessionID: $0.session.id))
+                    && !peers.followsLead($0.session)
             }
             .map { entry in
                 HomeRowSeed(

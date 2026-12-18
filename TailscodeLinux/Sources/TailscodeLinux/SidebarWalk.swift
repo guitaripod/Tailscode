@@ -163,9 +163,11 @@ struct SidebarWalk: Sendable {
         var archived: [SessionEntry] = []
         var listed: [SessionRowModel] = []
         listed.reserveCapacity(rows.count)
+        let peers = PeerArchive(input.archived)
         for row in rows {
             let filed = input.archived.contains(
                 ArchivedChatStore.ChatKey(profileID: row.entry.profileID, sessionID: row.entry.session.id))
+                || peers.followsLead(row.entry.session)
             if filed { archived.append(row.entry) }
             if input.showingArchive ? filed : (!filed || row.isUnfinished) { listed.append(row) }
         }

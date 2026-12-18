@@ -101,9 +101,11 @@ struct SidebarWalk: Sendable {
                 ActivityObservation(
                     profileID: $0.entry.profileID, session: $0.entry.session, title: $0.title)
             } : nil
+        let peers = PeerArchive(input.archived)
         let isArchived: (SessionRowModel) -> Bool = {
             input.archived.contains(
                 ArchivedChatStore.ChatKey(profileID: $0.entry.profileID, sessionID: $0.entry.session.id))
+                || peers.followsLead($0.entry.session)
         }
         let archivedTotal = models.filter { input.scope.admits($0.entry) && isArchived($0) }.count
         let listed =
