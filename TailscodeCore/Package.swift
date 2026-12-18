@@ -190,7 +190,8 @@ enum Kit {
     /// a Steam game runs. 0.95.0 reads the effort level each answer ran at.
     /// 0.96.0 says when a machine's agents changed, on the socket the list already holds.
     /// 0.97.0 speaks composer predictions: the bridge's ghosted next prompt and the rules that clean it.
-    static let version = Version(0, 97, 2)
+    /// 0.98.0 speaks model peers: the roster a send carries, a run on its lead's card, and its stop.
+    static let version = Version(0, 98, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""
