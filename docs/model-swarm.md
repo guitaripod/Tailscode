@@ -411,6 +411,8 @@ Shipped: CodingAgentKit 0.98.0 to 0.100.0, tailscode-server 1.72.0 to 1.74.0, an
 - Testing spent opencode Zen's free allowance. "Free usage limit reached" read as an empty balance, which a free model never wears, so nothing was marked; it is now its own `free` refusal that only free rows wear ("Free models on OpenCode Zen are used up"), cleared by a free model's answer, beside a balance mark on the same provider, and lapsing after an hour. Live: all six Zen free rows marked within 3 s, and `@flint` put the ready local Flint above the spent one.
 - A lead's own failed turn still shows the agent's words ("Internal error: Free usage limit reached. …"); only peer runs and catalog rows are worded.
 
+**Beta (2026-12-18):** peers wear the BETA mark on the line above the box that names who leads, on iOS, Mac and Linux (`BetaFeature.peers`). It comes off once a DeepSeek Harness peer has finished a run, the lead's own failure is worded, and the Peers sheet ships.
+
 **Not built yet:**
 
 - the Live Activity `peers` key and the "Opus · 3 peers" small card
