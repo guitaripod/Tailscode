@@ -10,7 +10,7 @@ public enum CleanBrief {
     public static func text(for level: CleanLevel, recipe: CleanRecipe) -> String? {
         guard recipe.tellsAgent, level > .everyWord else { return nil }
         let questions =
-            "Put any question you need answered last, each on its own line ending in a question mark, offering choices as \"A, or B?\"."
+            "Ask only when you cannot go on without the reader's decision; otherwise decide and say what you chose. A question goes last, alone on its line, short, its choices short phrases: \"Cap at 12, or 8?\"."
         let shape: String
         switch level {
         case .everyWord:

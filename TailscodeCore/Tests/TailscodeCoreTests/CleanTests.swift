@@ -129,6 +129,51 @@ private let reply = """
         #expect(CleanDecisions.decision("Does it fail on start, or does it hang?", topic: nil)?.options.map(\.answer) == ["it fails on start", "it hangs"])
     }
 
+    @Test("a condition set before the question is never an answer, and a choice that will not read apart is answered in words")
+    func aConditionIsNoAnswer() {
+        let lapse = CleanDecisions.decision("If Premium lapses, do kept pictures stay open forever, or lock past 12?", topic: nil)
+        #expect(lapse?.options.isEmpty == true)
+        let retry = CleanDecisions.decision("If the build fails, retry, or give up?", topic: nil)
+        #expect(retry?.options.map(\.label) == ["Retry", "Give up"])
+        let ship = CleanDecisions.decision("Once it's green, should I ship it or wait?", topic: nil)
+        #expect(ship?.options.map(\.answer) == ["ship it", "wait"])
+    }
+
+    @Test("numbers offered beside a number start the first answer at its own")
+    func numbersAnswerAsNumbers() {
+        #expect(CleanDecisions.decision("Free cap of 12 keeps, or 8?", topic: nil)?.options.map(\.label) == ["12 keeps", "8"])
+        #expect(CleanDecisions.decision("Cap at 12, or 8?", topic: nil)?.options.map(\.label) == ["12", "8"])
+    }
+
+    @Test("short alternatives stay buttons; a sentence-long one is answered in words")
+    func shortAlternativesOnly() {
+        let start = CleanDecisions.decision("Start phase 1 now, or after the 7.0 iPhone review clears?", topic: nil)
+        #expect(start?.options.map(\.label) == ["Start phase 1 now", "After the 7.0 iPhone review clears"])
+        #expect(CleanDecisions.decision("A, B, or C?", topic: nil)?.options.map(\.label) == ["A", "B", "C"])
+        let long = CleanDecisions.decision(
+            "Rewrite the whole sync layer on top of the new engine with tests for every platform, or patch it?",
+            topic: nil)
+        #expect(long?.options.isEmpty == true)
+        #expect(CleanDecisions.decision("Ship it today?", topic: nil)?.isYesNo == true)
+    }
+
+    @Test("every question the screenshot card misread reads as its own alternatives or words")
+    func theCardsThreeQuestions() {
+        let reply = """
+            Built it.
+
+            Free cap of 12 keeps, or 8?
+            If Premium lapses, do kept pictures stay open forever, or lock past 12?
+            Start phase 1 now, or after the 7.0 iPhone review clears?
+            """
+        let (decisions, _) = CleanDecisions.read(CleanText.blocks(reply))
+        #expect(decisions.count == 3)
+        for decision in decisions {
+            #expect(decision.options.allSatisfy { !$0.label.hasPrefix("If ") && !$0.label.hasPrefix("Do ") })
+            #expect(decision.options.allSatisfy { CleanText.words($0.label) <= CleanDecisions.longestLabel })
+        }
+    }
+
     @Test func anOpenQuestionHasNoButtonsAndAnOfferIsYesOrNo() {
         #expect(CleanDecisions.decision("Which port should it listen on?", topic: nil)?.options.isEmpty == true)
         #expect(CleanDecisions.decision("Want me to push it?", topic: nil)?.isYesNo == true)
@@ -342,6 +387,8 @@ private let reply = """
         recipe.rules = "Lead with numbers."
         let brief = CleanBrief.text(for: .telegram, recipe: recipe)
         #expect(brief?.contains("at most two sentences") == true && brief?.contains("Lead with numbers.") == true)
+        #expect(brief?.contains("Ask only when you cannot go on") == true)
+        #expect(brief?.contains("Put any question you need answered last") == false)
         recipe.tellsAgent = false
         #expect(CleanBrief.text(for: .grunt, recipe: recipe) == nil)
     }
