@@ -393,6 +393,15 @@ Shipped: CodingAgentKit 0.98.0, tailscode-server 1.72.0, and the clients on mast
 - Pictures: the demo swarm on the iOS simulator, the Mac selftest and the Linux harness; Linux selftests `party` (110 claims) and `model seam and carry` (15 claims) hold.
 - Not run on the devices: the iPhone XS showed a system Apple Account sign-in request, the iPad Pro was locked and the iPhone Air was in use.
 
+**Refusals and the selector (CodingAgentKit 0.99.0, tailscode-server 1.73.0):**
+
+- A provider saying no is read into a `ModelRefusal` (balance, limit, key, signIn, model) with its reset. Live against a dev bridge on the mac: an exhausted OpenCode Go plan failed in 2.3 s as "OpenCode Go has no balance or plan left for this model. It takes requests again in 14 days."; Kimi Code and xAI as not signed in; DeepSeek with no key; an unknown model was refused at start (422, 0.0 s) instead of running opencode's default; free models still ran (3.3 s).
+- `/agents/models` marks every model of a refused provider, so the `@` list ranks it below ready models, words the reason on its second line and warns above the box ("✕ X may fail: …", ◌ for a rate limit) without blocking the send; only a model no server offers blocks it. A successful turn clears the mark; a free model neither wears nor clears a balance one.
+- One row per model, on its best server: with the mac's OpenCode Go exhausted, `@glm` and `@kimi` lead with the same models on arch.
+- Recents break ties and `@` alone offers them when the party is empty; the list is built off the main thread and kept across mentions; other servers' catalogs refresh at most once a minute when an `@` opens.
+- Speed, release build on the real 620-model fleet: build 11.6 ms to 9.4 ms, a keystroke 0.75 ms to 0.023 ms mean and 0.86 ms to 0.22 ms worst.
+- Selftests: Mac `peers` 17 and `party` 75 claims; Linux `party` 110, `quickask` 48 and `carry` 15.
+
 **Not built yet:**
 
 - the Live Activity `peers` key and the "Opus · 3 peers" small card
