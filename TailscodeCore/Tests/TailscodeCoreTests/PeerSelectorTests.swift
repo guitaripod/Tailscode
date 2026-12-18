@@ -151,6 +151,14 @@ private func fleet(refused: Bool = true) -> [PeerServerCatalog] {
         #expect(PeerReading.line(run, now: heard) == "OpenCode Go has no balance or plan left for this model.")
     }
 
+    @Test func aSpentFreeAllowanceIsWordedForTheFreeRow() {
+        let spent = ModelRefusal(
+            kind: .free, provider: "opencode", providerName: "OpenCode Zen", at: heard,
+            words: "OpenCode Zen's free models have reached their usage limit.")
+        #expect(PeerReading.refusal(spent, machine: "macbook", now: heard) == "Free models on OpenCode Zen are used up")
+        #expect(spent.blocks)
+    }
+
     /// The whole `@` list over a fleet the size of the real one: building it when a mention opens,
     /// and answering every letter typed after it. Release numbers are in the commit; this holds the
     /// debug build to a bound a phone in release clears many times over.

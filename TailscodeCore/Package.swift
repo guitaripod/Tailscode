@@ -191,8 +191,9 @@ enum Kit {
     /// 0.96.0 says when a machine's agents changed, on the socket the list already holds.
     /// 0.97.0 speaks composer predictions: the bridge's ghosted next prompt and the rules that clean it.
     /// 0.98.0 speaks model peers: the roster a send carries, a run on its lead's card, and its stop.
-    /// 0.99.0 reads why a model's provider refused, on a catalog row and on a failed peer run.
-    static let version = Version(0, 99, 0)
+    /// 0.100.0 reads why a model's provider refused, on a catalog row and on a failed peer run,
+    /// a spent free allowance included.
+    static let version = Version(0, 100, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""
