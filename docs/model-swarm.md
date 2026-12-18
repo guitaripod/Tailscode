@@ -380,3 +380,26 @@ The work goes in this order, and each step ends with its gate passing.
    - an approval from a peer is answered from the card
    - Stop's toast names every run it stopped
 4. **Ship order.** The server is tagged first and both machines update. Then the Linux install, then iOS and Mac commits for the nightly TestFlight. A client never offers a model chip on a server without the `peers` feature, so the order cannot strand anyone.
+
+## 13. Where it stands (2026-12-18)
+
+Shipped: CodingAgentKit 0.98.0, tailscode-server 1.72.0, and the clients on master for the nightly TestFlight and the Linux install.
+
+**Gates, over the wire against two dev bridges (mac lead, arch and mac peers):**
+
+- First step on the lead's card: 0.00 to 0.06 s after the peer said it (a peer's live turn is read into its steps, so a step no longer waits for the turn to settle).
+- An approval: an opencode peer's `uname -n` ask showed on the card as waiting for the person, was answered once there, and the peer settled with its answer. Asks are held only for agents that pass permissions on (opencode and the other ACP agents); Claude Code in `-p` refuses without asking.
+- Stop: Stop ended the lead and both runs; `abort?peers=keep` left both working, and each card's ■ then stopped its own.
+- Pictures: the demo swarm on the iOS simulator, the Mac selftest and the Linux harness; Linux selftests `party` (110 claims) and `model seam and carry` (15 claims) hold.
+- Not run on the devices: the iPhone XS showed a system Apple Account sign-in request, the iPad Pro was locked and the iPhone Air was in use.
+
+**Not built yet:**
+
+- the Live Activity `peers` key and the "Opus · 3 peers" small card
+- the chat menu's Peers… sheet (roster, runs, grants)
+- runs under the lead on the Agents board
+- the Mac queue's edit keeps a queued message's words but drops its roster
+- `@` in the Mac Quick Ask
+- Linux: bulk delete does not ask about peer chats, keyboard navigation skips nested rows, and `peer_wait`, `peer_read` and `peer_apply` still draw as tool rows instead of lines inside the card
+- iPhone: the Asked-by line sits above the box, since the header floats there
+- the iOS Archived screen lists the lead alone; its peer chats come back with it
