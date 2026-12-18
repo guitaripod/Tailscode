@@ -372,6 +372,8 @@ final class ChatPane: @unchecked Sendable {
     var peerCatalogTask: Task<Void, Never>?
     /// The `@letters` the open list answers, as character offsets into the box.
     var peerMention: Range<Int>?
+    /// The project's files for the `@` list, made the first time an `@` is typed in this chat.
+    var fileMentions: FileMentionFinder?
     var completionMatches: [AgentCommand] { completion.matches }
     var chosenModel: ModelSelection?
     var chosenEffort: String?

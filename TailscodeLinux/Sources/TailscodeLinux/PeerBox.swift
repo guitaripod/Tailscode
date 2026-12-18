@@ -107,6 +107,16 @@ final class PeerBox: @unchecked Sendable {
         onChange?()
     }
 
+    /// Words picked from the list, a file's `@path`, written over `range` (the `@letters` they
+    /// answer) with the caret left after them.
+    func write(_ words: String, replacing range: Range<Int>) {
+        let buffer = gtk_text_view_get_buffer(ptr(editor.textView))
+        delete(range, in: buffer)
+        gtk_text_buffer_insert_at_cursor(buffer, words, -1)
+        settleVim()
+        onChange?()
+    }
+
     func update(_ mark: Character, _ change: (inout PeerChip) -> Void) {
         guard var chip = chips[mark] else { return }
         change(&chip)
