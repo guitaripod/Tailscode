@@ -240,6 +240,7 @@ private let neon = chip("Neon", "opencode/neon", role: .check)
             candidate(nil, "Flint", "Flint", chip("Flint", "opencode/opencode/flint-v1.1-free")),
             candidate(nil, "Opus", "Opus", chip("Opus", "opus", on: arch)),
             candidate(nil, "Opus", "Opus", chip("Opus", "opus", on: studio), takes: false),
+            candidate(nil, "Gemini 4", "Gemini", chip("Gemini", "omp/google/gemini-4", on: studio), takes: false),
         ]
         for index in 0..<50 {
             list.append(candidate(nil, "Mistral Large \(index)", "Mistral", chip("Mistral", "omp/mistral/large-\(index)", on: studio)))
@@ -257,7 +258,7 @@ private let neon = chip("Neon", "opencode/neon", role: .check)
         let astraRows = PeerMention.answer("ast", in: Self.fleet).models
         #expect(astraRows.map(\.candidate.title) == ["Astra"])
         #expect(astraRows[0].highlight == [0, 1, 2])
-        #expect(PeerMention.answer("op", in: Self.fleet).models.map(\.candidate.chip.server.name) == ["mac", "arch", "studio"])
+        #expect(PeerMention.answer("op", in: Self.fleet).models.map(\.candidate.chip.server.name) == ["mac"])
         #expect(PeerMention.answer("qw", in: Self.fleet).models.map(\.candidate.title) == ["Qwen 3.6 Coder"])
         #expect(PeerMention.answer("coder", in: Self.fleet).models.map(\.candidate.title) == ["Qwen 3.6 Coder"])
         #expect(PeerMention.answer("fl", in: Self.fleet).models.map(\.candidate.title) == ["Pi Flash", "Flint"])
@@ -277,8 +278,15 @@ private let neon = chip("Neon", "opencode/neon", role: .check)
     }
 
     @Test func aServerThatCannotTakeCallsStaysInTheListToBeDimmed() {
+        let rows = PeerMention.answer("gem", in: Self.fleet).models
+        #expect(rows.map(\.candidate.takesCalls) == [false])
+        #expect(rows[0].candidate.tone == .dimmed)
+        #expect(rows[0].candidate.note() == PeerReading.cannotTakeCalls(machine: "studio"))
+    }
+
+    @Test func oneModelOnSeveralServersIsOneRowOnTheBestOfThem() {
         let rows = PeerMention.answer("opus", in: Self.fleet).models
-        #expect(rows.map(\.candidate.takesCalls) == [true, true, false])
+        #expect(rows.map(\.candidate.chip.server.name) == ["mac"])
     }
 
     @MainActor @Test func mainActorOnASixThousandFileTreeFindsNoModelInUnderTwentyMilliseconds() {

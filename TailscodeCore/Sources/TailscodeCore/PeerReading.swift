@@ -75,6 +75,9 @@ public enum PeerReading {
         case .done:
             return run.headline
         case .failed:
+            if let refusal = run.refusal, refusal.kind != .other {
+                return Self.refusal(refusal, machine: run.machine, now: now)
+            }
             return run.failure ?? Localized.text("%@ stopped with an error", run.name)
         case .stopped:
             return run.failure ?? Localized.text("Stopped")
@@ -201,6 +204,23 @@ public enum PeerReading {
     }
 
     /// A model row on a server whose bridge cannot take calls.
+    /// Why a provider would not run a model, in the reader's words: "OpenCode Go has no balance
+    /// left · resets in 14d 3h". A kind this client does not know reads as the server's sentence.
+    public static func refusal(_ refusal: ModelRefusal, machine: String, now: Date = Date()) -> String {
+        let provider = refusal.providerName ?? refusal.provider ?? Localized.text("The provider")
+        let sentence: String
+        switch refusal.kind {
+        case .balance: sentence = Localized.text("%@ has no balance left", provider)
+        case .limit: sentence = Localized.text("%@ is limiting requests", provider)
+        case .key: sentence = Localized.text("%1$@ has no key on %2$@", provider, machine)
+        case .signIn: sentence = Localized.text("Not signed in to %1$@ on %2$@", provider, machine)
+        case .model: sentence = Localized.text("%@ doesn't offer this model", machine)
+        case .other: return refusal.words
+        }
+        guard let resetsAt = refusal.resetsAt, resetsAt > now else { return sentence }
+        return sentence + " · " + Localized.text("resets in %@", QuotaSurface.countdown(to: resetsAt, now: now))
+    }
+
     public static func cannotTakeCalls(machine: String) -> String {
         Localized.text("%@'s server needs 1.72 to take calls", machine)
     }

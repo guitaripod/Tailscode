@@ -20,16 +20,47 @@ public struct PeerLineFacts: Sendable, Hashable {
     public var away: Set<String>
     /// Chips, by index, whose agent is not ready on their server.
     public var unready: [Int: Unready]
+    /// Chips, by index, whose provider refused their model lately on their server.
+    public var refused: [Int: ModelRefusal]
 
     public init(
         lead: String, uncommitted: Int = 0, noCheckout: Set<String> = [], away: Set<String> = [],
-        unready: [Int: Unready] = [:]
+        unready: [Int: Unready] = [:], refused: [Int: ModelRefusal] = [:]
     ) {
         self.lead = lead
         self.uncommitted = uncommitted
         self.noCheckout = noCheckout
         self.away = away
         self.unready = unready
+        self.refused = refused
+    }
+
+    /// The facts every client reads the same way from the catalogs it holds: a chip's server that
+    /// does not answer is away, a model its server's catalog no longer lists is missing, and a
+    /// model whose provider refused it lately, while that stands, is refused.
+    public init(
+        lead: String, uncommitted: Int = 0, noCheckout: Set<String> = [], chips: [PeerChip],
+        catalogs: [PeerServerCatalog], now: Date = Date()
+    ) {
+        var away: Set<String> = []
+        var unready: [Int: Unready] = [:]
+        var refused: [Int: ModelRefusal] = [:]
+        for (index, chip) in chips.enumerated() {
+            guard let catalog = catalogs.first(where: { $0.server.id == chip.server.id }) else {
+                if chip.server.address != nil { unready[index] = .missing }
+                continue
+            }
+            if chip.server.address != nil, !catalog.reachable { away.insert(chip.server.id) }
+            guard !catalog.models.isEmpty else { continue }
+            guard let row = catalog.row(for: chip) else {
+                unready[index] = .missing
+                continue
+            }
+            if let refusal = row.refusal, refusal.stands(at: now) { refused[index] = refusal }
+        }
+        self.init(
+            lead: lead, uncommitted: uncommitted, noCheckout: noCheckout, away: away, unready: unready,
+            refused: refused)
     }
 }
 
@@ -41,6 +72,7 @@ public struct PeerLine: Sendable, Hashable {
         case carries
         case noCheckout
         case away
+        case refused
         case unready
 
         public static func < (lhs: Kind, rhs: Kind) -> Bool { lhs.rawValue < rhs.rawValue }
@@ -99,6 +131,14 @@ public struct PeerLine: Sendable, Hashable {
                 ? Localized.text("%@ doesn't answer: %@ waits up to 10 minutes for it")
                 : Localized.text("%@ doesn't answer: %@ wait up to 10 minutes for it")
             found.append(line(.away, "◌", format, [[Piece(text: machine, strong: false)], names(these)]))
+        }
+        for (index, refusal) in facts.refused.sorted(by: { $0.key < $1.key })
+        where chips.indices.contains(index) && facts.unready[index] == nil {
+            let chip = chips[index]
+            let why = PeerReading.refusal(refusal, machine: chip.server.name)
+            found.append(
+                line(.refused, refusal.blocks ? "✕" : "◌", Localized.text("%1$@ may fail: %2$@"),
+                    [[Piece(text: chip.shownName, strong: true)], [Piece(text: why, strong: false)]]))
         }
         for (index, reason) in facts.unready.sorted(by: { $0.key < $1.key }) where chips.indices.contains(index) {
             let chip = chips[index]
