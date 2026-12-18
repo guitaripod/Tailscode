@@ -27,7 +27,7 @@ extension DemoWorld {
                 model: "claude-sonnet-5", reasoningEffort: "medium",
                 lastWords: "Parsing the tile table twice was most of it: the loader is 3.1× faster now.",
                 askedBy: PeerAskedBy(
-                    machine: "mac", sessionID: swarmSessionID, title: swarmTitle, model: swarmLead, run: "astra#1")),
+                    machine: "studio", sessionID: swarmSessionID, title: swarmTitle, model: swarmLead, run: "astra#1")),
         ]
     }
 
@@ -47,8 +47,8 @@ extension DemoWorld {
 
     private static var swarmPeerTask: String {
         """
-        <peer-task lead="\(swarmLead)" chat="\(swarmTitle)" machine="mac" role="work" run="astra#1">
-        You are working for another model, \(swarmLead), which leads the chat "\(swarmTitle)" on mac and hands you this task.
+        <peer-task lead="\(swarmLead)" chat="\(swarmTitle)" machine="studio" role="work" run="astra#1">
+        You are working for another model, \(swarmLead), which leads the chat "\(swarmTitle)" on studio and hands you this task.
         </peer-task>
 
         Profile `LevelLoader.load` on the big fixture and make it faster without changing what it returns.
@@ -60,15 +60,15 @@ extension DemoWorld {
             step(user("c7u1", .claudeCode, """
                 Have @astra profile the level loader while @qwen tries a tile cache, and @neon checks both. Then see what @pi-flash, @flint, @deepseek and @haiku make of the save format.
 
-                <peers lead="\(swarmLead)" machine="mac">
-                @astra: GPT-6.3 Astra via Codex on arch, role work
-                @qwen-1: Qwen 3.6 Coder via Oh My Pi on arch, local, costs nothing, role work
-                @qwen-2: Qwen 3.6 Coder via Oh My Pi on arch, local, costs nothing, role work
-                @neon: Neon via opencode on mac, role check
-                @pi-flash: Pi Flash via Oh My Pi on studio, local, costs nothing, role ask
-                @flint: Flint via opencode on mac, role ask
-                @deepseek: DeepSeek V4 via Oh My Pi on arch, role ask
-                @haiku: Haiku 4.5 on mac, role ask
+                <peers lead="\(swarmLead)" machine="studio">
+                @astra: GPT-6.3 Astra via Codex on homelab, role work
+                @qwen-1: Qwen 3.6 Coder via Oh My Pi on homelab, local, costs nothing, role work
+                @qwen-2: Qwen 3.6 Coder via Oh My Pi on homelab, local, costs nothing, role work
+                @neon: Neon via opencode on studio, role check
+                @pi-flash: Pi Flash via Oh My Pi on arch, local, costs nothing, role ask
+                @flint: Flint via opencode on studio, role ask
+                @deepseek: DeepSeek V4 via Oh My Pi on homelab, role ask
+                @haiku: Haiku 4.5 on studio, role ask
                 You lead. Hand each peer a self-contained task with the tailscode peer tools.
                 </peers>
                 """, at: ago(1_200))),
@@ -82,7 +82,7 @@ extension DemoWorld {
                         .object(["peer": .string("qwen-1"), "task": .string("Add a tile cache keyed by content hash.")]),
                         .object(["peer": .string("qwen-2"), "task": .string("Try a memory-mapped tile table.")]),
                     ])]),
-                    output: "astra#1 started on arch (work).\nqwen-1#1 started on arch (work).\nqwen-2#1 started on arch (work).\nneon#1 checks every change.",
+                    output: "astra#1 started on homelab (work).\nqwen-1#1 started on homelab (work).\nqwen-2#1 started on homelab (work).\nneon#1 checks every change.",
                     title: "Start 3 peers"))),
                 MessagePart(id: "w1", kind: .tool(ToolCall(
                     id: "c7wait1", name: "mcp__tailscode__peer_wait", status: .completed,
@@ -119,42 +119,42 @@ extension DemoWorld {
         let runs: [PeerRun] = [
             PeerRun(
                 run: "astra#1", handle: "astra", name: "Astra", role: .work, model: "codex/gpt-6.3-astra", level: "high",
-                machine: "arch", server: "arch", sessionID: "demo-swarm-astra", state: .done,
+                machine: "homelab", server: "demo-opencode", sessionID: "demo-swarm-astra", state: .done,
                 headline: "Parsing the tile table twice was most of it: the loader is 3.1× faster now.", files: files,
                 applied: PeerApplied(applied: files.files.map(\.path)),
                 checks: [PeerCheck(handle: "neon", run: "neon#1", verdict: .pass)], spendUSD: 0.41,
                 startedAt: lead, settledAt: ago(700)),
             PeerRun(
                 run: "qwen-1#1", handle: "qwen-1", name: "Qwen 1", role: .work, model: "omp/llama-swap/qwen3.6-coder",
-                machine: "arch", server: "arch", local: true, state: .working, step: "Running LevelLoaderTests",
+                machine: "homelab", server: "demo-opencode", local: true, state: .working, step: "Running LevelLoaderTests",
                 startedAt: lead),
             PeerRun(
                 run: "qwen-2#1", handle: "qwen-2", name: "Qwen 2", role: .work, model: "omp/llama-swap/qwen3.6-coder",
-                machine: "arch", server: "arch", local: true, state: .waitsForPerson,
+                machine: "homelab", server: "demo-opencode", local: true, state: .waitsForPerson,
                 asks: [PeerAsk(id: "c7ask", title: "rm -rf .build/tile-cache && swift test --filter TileTable", tool: "Bash")],
                 startedAt: lead),
             PeerRun(
-                run: "neon#1", handle: "neon", name: "Neon", role: .check, model: "opencode/opencode/neon", machine: "mac",
-                server: "mac", state: .checking, step: "Reading the tile cache change", checking: "qwen-1#1",
+                run: "neon#1", handle: "neon", name: "Neon", role: .check, model: "opencode/opencode/neon", machine: "studio",
+                server: "demo-claude", state: .checking, step: "Reading the tile cache change", checking: "qwen-1#1",
                 spendUSD: 0.02, startedAt: ago(690)),
             PeerRun(
                 run: "pi-flash#1", handle: "pi-flash", name: "Pi Flash", role: .ask, model: "omp/llama-swap/optimus-crime",
-                machine: "studio", server: "studio", local: true, state: .waitingForMachine, startedAt: later,
+                machine: "arch", server: "arch", local: true, state: .waitingForMachine, startedAt: later,
                 awaySince: ago(130)),
             PeerRun(
                 run: "flint#1", handle: "flint", name: "Flint", role: .ask, model: "opencode/opencode/flint-v1.1-free",
-                machine: "mac", server: "mac", state: .failed,
+                machine: "studio", server: "demo-claude", state: .failed,
                 failure: "402 Insufficient Balance: top up the provider to go on.", startedAt: later, settledAt: ago(280)),
             PeerRun(
                 run: "deepseek#1", handle: "deepseek", name: "DeepSeek", role: .ask, model: "omp/deepseek/v4",
-                machine: "arch", server: "arch", state: .stopped, spendUSD: 0.01, startedAt: later,
+                machine: "homelab", server: "demo-opencode", state: .stopped, spendUSD: 0.01, startedAt: later,
                 settledAt: ago(240)),
             PeerRun(
-                run: "haiku#1", handle: "haiku", name: "Haiku", role: .ask, model: "claude-haiku-4-5", machine: "mac",
-                server: "mac", state: .starting, startedAt: ago(5)),
+                run: "haiku#1", handle: "haiku", name: "Haiku", role: .ask, model: "claude-haiku-4-5", machine: "studio",
+                server: "demo-claude", state: .starting, startedAt: ago(5)),
             PeerRun(
-                run: "neon#2", handle: "neon", name: "Neon", role: .check, model: "opencode/opencode/neon", machine: "mac",
-                server: "mac", state: .waitingForChange, startedAt: later),
+                run: "neon#2", handle: "neon", name: "Neon", role: .check, model: "opencode/opencode/neon", machine: "studio",
+                server: "demo-claude", state: .waitingForChange, startedAt: later),
         ]
         return runs.map { run in
             SubagentSummary(
