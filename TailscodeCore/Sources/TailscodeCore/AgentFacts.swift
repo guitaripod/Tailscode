@@ -10,18 +10,38 @@ public struct AgentAsk: Sendable, Equatable {
         case question(QuestionRequest)
     }
 
+    /// What the waiting tool would do, by its family: what a decision made on words heard rather than read is sorted by
+    /// (`CommandRisk`).
+    public enum Action: Sendable, Equatable {
+        case question
+        case run
+        case edit
+        case read
+        case use
+    }
+
     public let kind: Kind
     public let lead: String
     public let object: String?
     public let options: [String]
     public let since: Date?
+    public let action: Action
 
-    public init(kind: Kind, lead: String, object: String?, options: [String], since: Date?) {
+    public init(
+        kind: Kind, lead: String, object: String?, options: [String], since: Date?, action: Action? = nil
+    ) {
         self.kind = kind
         self.lead = lead
         self.object = object
         self.options = options
         self.since = since
+        if let action {
+            self.action = action
+        } else if case .question = kind {
+            self.action = .question
+        } else {
+            self.action = .use
+        }
     }
 
     public var id: String {
@@ -49,7 +69,22 @@ public struct AgentAsk: Sendable, Equatable {
         guard let permission = state.pendingPermissions.first else { return nil }
         return AgentAsk(
             kind: .approval(permission), lead: said.lead, object: said.object, options: [],
-            since: since)
+            since: since, action: action(in: state))
+    }
+
+    /// The family of the tool a permission waits on, from its name alone. A server's tool (`mcp__…`) is always used,
+    /// whatever its name says it does.
+    static func action(in state: ConversationState) -> Action {
+        let calls = LiveActivityReading.turnCalls(in: state)
+        guard let call = calls.first(where: { $0.status == .pending || $0.status == .running }) ?? calls.first,
+            !call.name.lowercased().hasPrefix("mcp__")
+        else { return .use }
+        switch call.summaryKind {
+        case .shell: return .run
+        case .fileEdit, .fileWrite: return .edit
+        case .fileRead, .fileSearch, .webSearch, .webFetch: return .read
+        default: return .use
+        }
     }
 }
 

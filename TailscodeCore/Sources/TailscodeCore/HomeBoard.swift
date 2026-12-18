@@ -407,17 +407,22 @@ public struct ApprovalAsk: Equatable, Sendable {
             let call = calls.first(where: { $0.status == .pending || $0.status == .running })
                 ?? calls.first
         else { return nil }
-        let summary = call.summary
-        switch summary.kind {
-        case .shell:
-            guard let command = summary.command ?? summary.title, !command.isEmpty else { return nil }
-            return ApprovalAsk(lead: Localized.text("Wants to run"), object: whole ? command : firstLine(command))
-        case .fileEdit, .fileWrite:
-            guard let path = summary.title ?? summary.filePath, !path.isEmpty else { return nil }
-            return ApprovalAsk(lead: Localized.text("Wants to edit"), object: path)
-        default:
-            return ApprovalAsk(lead: Localized.text("Wants to use"), object: call.name)
+        if !call.name.lowercased().hasPrefix("mcp__") {
+            let summary = call.summary
+            switch summary.kind {
+            case .shell:
+                if let command = summary.command ?? summary.title, !command.isEmpty {
+                    return ApprovalAsk(lead: Localized.text("Wants to run"), object: whole ? command : firstLine(command))
+                }
+            case .fileEdit, .fileWrite:
+                if let path = summary.title ?? summary.filePath, !path.isEmpty {
+                    return ApprovalAsk(lead: Localized.text("Wants to edit"), object: path)
+                }
+            default:
+                break
+            }
         }
+        return ApprovalAsk(lead: Localized.text("Wants to use"), object: call.name)
     }
 
     private static func firstLine(_ text: String) -> String {

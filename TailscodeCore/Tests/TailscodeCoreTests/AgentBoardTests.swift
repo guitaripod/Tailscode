@@ -551,6 +551,28 @@ private final class TickingClock: @unchecked Sendable {
         #expect(ApprovalAsk.reading(in: state)?.object == "ls")
     }
 
+    @Test(arguments: [
+        ("Bash", ["command": "swift test"], AgentAsk.Action.run),
+        ("Edit", ["file_path": "/repo/a.swift"], .edit),
+        ("Write", ["file_path": "/repo/b.swift"], .edit),
+        ("Read", ["file_path": "/repo/c.swift"], .read),
+        ("WebFetch", ["url": "https://example.com"], .read),
+        ("mcp__github__create_issue", ["title": "x"], .use),
+    ])
+    func anApprovalKnowsWhatItWouldDo(tool: String, input: [String: String], action: AgentAsk.Action) {
+        let pending = call(tool, input.mapValues { .string($0) }, status: .pending, id: "t1")
+        let message = ChatMessage(
+            id: "a1", role: .assistant, agentType: .claudeCode,
+            parts: [MessagePart(id: "p1", kind: .tool(pending))], createdAt: Date(), isStreaming: true)
+        let state = ConversationState(
+            messages: [said("go", ago: 5), message], status: .running,
+            pendingPermissions: [PermissionRequest(id: "perm", sessionID: "s1", title: tool, toolName: tool)],
+            hasLoadedTranscript: true)
+        let ask = AgentAsk.reading(in: state)
+        #expect(ask != nil)
+        #expect(ask?.action == action)
+    }
+
     @Test func anEndingIntoBackgroundWorkIsFiledOnlyOnceTheWorkStops() async throws {
         var script = runningScript()
         script.append(MockScriptStep(.backgroundWork(BackgroundWork(tasks: 1, task: "swift test")), delay: .milliseconds(300)))
