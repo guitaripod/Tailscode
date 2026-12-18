@@ -45,11 +45,13 @@ extension ChatPane {
         }
         let seating = PeerSeat.seat(peerRuns, calls: calls)
         refreshPeerPlaceholder()
+        refreshAskedByLine()
         context.peerLead = peerLeadWord
         var summaries: [String: SubagentSummary] = [:]
         for agent in agents { if let run = agent.peer { summaries[run.run] = agent } }
         let summariesChanged = summaries != context.peerAgents
         context.peerAgents = summaries
+        if summariesChanged { refreshPeerHeader() }
         let old = context.peerSeating
         guard seating != old || summariesChanged else { return }
         context.peerSeating = seating
@@ -90,9 +92,61 @@ extension ChatPane {
         }
     }
 
-    /// The chat header's count of peers, and the peers' share of what the chat spent.
+    /// The chat header's count of peers: "Opus · 3 peers working", or "2 peers wait for you".
     var peerHeaderWords: String? {
         PeerReading.header(lead: peerLeadWord, runs: peerRuns)
+    }
+
+    /// The title the window's header wears for this chat: its name, then the count of its peers
+    /// while any is going.
+    var headerTitle: String? {
+        guard let entry else { return nil }
+        let title = Self.title(of: entry)
+        return peerHeaderWords.map { title + " · " + $0 } ?? title
+    }
+
+    /// The header and the pane's strip count this chat's peers.
+    func refreshPeerHeader() {
+        host?.peerHeaderChanged(self)
+        refreshIdentity()
+    }
+
+    /// The Asked-by line sits hidden under the pane's strip until the pane holds a peer chat.
+    func buildAskedByLine() {
+        Gtk.addClass(askedByButton, "flat")
+        Gtk.addClass(askedByButton, "peer-asked-by")
+        gtk_label_set_ellipsize(op(askedByLabel), PANGO_ELLIPSIZE_END)
+        gtk_widget_set_halign(askedByLabel, GTK_ALIGN_START)
+        gtk_button_set_child(ptr(askedByButton), askedByLabel)
+        gtk_widget_set_halign(askedByButton, GTK_ALIGN_START)
+        Gtk.margins(askedByButton, top: 2, bottom: 2, leading: 8)
+        gtk_widget_set_visible(askedByButton, 0)
+        Gtk.connect(UnsafeMutableRawPointer(askedByButton), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in self?.openPeerLead() }
+        }
+        gtk_box_append(ptr(root), askedByButton)
+    }
+
+    /// Shows who asked for this chat, when a lead did, and whether pressing it can open the lead:
+    /// only a window that lists the lead's chat can.
+    func refreshAskedByLine() {
+        guard let asked = entry?.session.askedBy else {
+            gtk_widget_set_visible(askedByButton, 0)
+            return
+        }
+        let reachable = host?.entries.contains { $0.session.id == asked.sessionID } == true
+        let words = "⤷ " + PeerReading.askedBy(asked) + (reachable ? " ›" : "")
+        gtk_label_set_text(op(askedByLabel), words)
+        gtk_widget_set_sensitive(askedByButton, reachable ? 1 : 0)
+        tailscode_set_accessible_label(askedByButton, words)
+        Tip.set(askedByButton, reachable ? Localized.text("Open %@'s chat", asked.model) : PeerReading.forLead(asked))
+        gtk_widget_set_visible(askedByButton, 1)
+    }
+
+    /// The chat this peer chat works for, opened where the window opens any chat by its id.
+    func openPeerLead() {
+        guard let asked = entry?.session.askedBy else { return }
+        host?.openSession(withID: asked.sessionID)
     }
 
     /// The backend a run lives on: the server its chip named, or this chat's own.

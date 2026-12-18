@@ -191,6 +191,16 @@ final class MainWindow: @unchecked Sendable {
     var sidebarMissedReasons: [String: MissedActivity.Reason] = [:]
     var sidebarAsks: [String: ApprovalAsk] = [:]
     var sidebarReveal: String?
+    /// The peer chats the last pass nested under their leads, and the line each peer chat with no
+    /// lead in the list wears (``PeerNesting``).
+    var sidebarPeers: [String: [SessionRowModel]] = [:]
+    var sidebarPeerOrphans: [String: String] = [:]
+    /// The leads whose fold the person opened or closed by hand, which outrank its working rule.
+    var openedPeerFolds: Set<String> = []
+    var closedPeerFolds: Set<String> = []
+    /// The nested peer rows the last full pass built, kept apart from ``sidebarRows`` so those
+    /// stay one for one with ``visible``.
+    var sidebarPeerRows: [SidebarRowWidget] = []
     var visible: [ChatListItem] = []
     var unreachable: [String] = []
     /// Which side the silent machines point at, read once per listing that finds any.

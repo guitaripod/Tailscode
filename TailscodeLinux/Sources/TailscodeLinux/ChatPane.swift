@@ -20,6 +20,10 @@ final class ChatPane: @unchecked Sendable {
     var outer: UnsafeMutablePointer<GtkWidget>?
     var frame: UnsafeMutablePointer<GtkWidget> { outer ?? root }
     let identityLabel = Gtk.label("", css: "pane-identity", selectable: false)
+    /// The line under a peer chat's title, "Asked by Opus in “Mushroom game”", which opens the
+    /// lead's chat when this window holds the lead's server.
+    let askedByButton = gtk_button_new()!
+    let askedByLabel = Gtk.label("", css: "row-detail", selectable: false)
     /// What the strip says without the activity glyph: the name a divider gives this pane when it
     /// introduces itself to a screen reader.
     var identityName = ""
@@ -368,6 +372,8 @@ final class ChatPane: @unchecked Sendable {
     var peerCatalogTask: Task<Void, Never>?
     /// The `@letters` the open list answers, as character offsets into the box.
     var peerMention: Range<Int>?
+    /// The project's files for the `@` list, made the first time an `@` is typed in this chat.
+    var fileMentions: FileMentionFinder?
     var completionMatches: [AgentCommand] { completion.matches }
     var chosenModel: ModelSelection?
     var chosenEffort: String?

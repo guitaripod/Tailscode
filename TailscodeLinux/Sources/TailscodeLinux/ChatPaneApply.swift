@@ -414,13 +414,16 @@ extension ChatPane {
         }
         brains.update(context: brainContext(activity: facts.activity, fill: facts.context))
         let bandNotice = quotaNotice(state: state, quotas: quotas) ?? notice
+        let peersSpend = PeerReading.peersSpend(peerRuns)
         let signature =
             facts.segments.map { "\($0.id):\($0.text):\($0.css)" }.joined(separator: "|")
+            + "|\(peersSpend ?? "")"
             + "|\(bandNotice ?? "")|\(running)|\(facts.activity.map { String(describing: $0) } ?? "")"
         if signature != lastStatusSignature {
             lastStatusSignature = signature
-            StatusBand.render(into: statusBand, state: bandState, facts: facts, notice: bandNotice)
-            {
+            StatusBand.render(
+                into: statusBand, state: bandState, facts: facts, notice: bandNotice, peersSpend: peersSpend
+            ) {
                 [weak self] action in
                 Gtk.onMain { [weak self] in self?.perform(bandAction: action) }
             }

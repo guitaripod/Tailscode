@@ -88,7 +88,11 @@ extension MainWindow {
     /// answered. Every pane showing the session empties with an explanation; the focused one
     /// moves on to the next chat.
     func presentDelete(entry: SessionEntry, backend: any CodingAgentBackend) {
-        let sessionID = entry.session.id
+        let peers = peerChats(of: entry)
+        guard peers.isEmpty else {
+            presentLeadDelete(entry: entry, backend: backend, peers: peers)
+            return
+        }
         Dialogs.confirm(
             title: Localized.text("Delete this conversation?"),
             body: Localized.text(
@@ -96,45 +100,114 @@ extension MainWindow {
                 entry.profileName),
             confirmLabel: Localized.text("Delete"), parent: window
         ) { [weak self] in
+            Gtk.onMain { [weak self] in self?.deleteOptimistically(entry, backend: backend) }
+        }
+    }
+
+    /// The chats this one's peers worked in, as the list holds them.
+    func peerChats(of lead: SessionEntry) -> [SessionEntry] {
+        entries.filter { $0.session.askedBy?.sessionID == lead.session.id }
+    }
+
+    /// Deleting a lead asks once what becomes of its peers' chats: all of them go with it, or they
+    /// stay as chats of their own.
+    private func presentLeadDelete(entry: SessionEntry, backend: any CodingAgentBackend, peers: [SessionEntry]) {
+        let words = PeerReading.deleteQuestion(title: MainWindow.listTitle(of: entry), peerChats: peers.count)
+        Dialogs.confirm(
+            title: words.question,
+            body: Localized.text(
+                "It is removed from %@ for every device. A saved copy on this machine survives.",
+                entry.profileName),
+            confirmLabel: words.all, parent: window,
+            alternative: (
+                label: words.keep,
+                action: { [weak self] in
+                    Gtk.onMain { [weak self] in self?.deleteOptimistically(entry, backend: backend) }
+                })
+        ) { [weak self] in
             Gtk.onMain { [weak self] in
                 guard let self else { return }
-                self.pendingDeletes.insert(SessionPinStore.key(entry.profileID, sessionID))
-                self.entries.removeAll {
-                    $0.profileID == entry.profileID && $0.session.id == sessionID
-                }
-                self.noteListingMoved()
-                self.forgetInTrails(sessionIDs: [sessionID])
-                if self.freshlyCreated?.session.id == sessionID { self.freshlyCreated = nil }
-                let active = self.activePane
-                self.splitHost.eachPane { pane in
-                    guard pane.sessionID == sessionID else { return }
-                    if pane === active, let next = self.entries.first {
-                        pane.open(next)
-                    } else {
-                        pane.reset(placeholder: Localized.text("That conversation was deleted."))
-                    }
-                }
-                self.renderSidebar()
+                for peer in peers { self.deletePeerChat(peer, besides: entry, backend: backend) }
+                self.deleteOptimistically(entry, backend: backend)
             }
-            Task { [weak self] in
-                let failure: String?
-                do {
-                    try await backend.deleteSession(sessionID)
-                    failure = nil
-                } catch {
-                    failure = "\(error)"
-                }
-                if failure == nil { await self?.refresh() }
-                Gtk.onMain { [weak self] in
-                    guard let self else { return }
-                    self.pendingDeletes.remove(SessionPinStore.key(entry.profileID, sessionID))
-                    if let failure {
-                        self.activePane.setNotice(Localized.text("Could not delete: %@", failure))
-                        self.renderSidebar()
-                    }
-                }
-                if failure != nil { await self?.refresh() }
+        }
+    }
+
+    /// A peer chat goes with its lead through the server it lives on: the lead's own when they
+    /// share one, else the one this window holds for it.
+    private func deletePeerChat(_ peer: SessionEntry, besides lead: SessionEntry, backend: any CodingAgentBackend) {
+        if peer.profileID == lead.profileID {
+            deleteOptimistically(peer, backend: backend)
+            return
+        }
+        Task { [weak self] in
+            guard let home = await ServerDirectory.shared.backend(forProfileID: peer.profileID) else { return }
+            Gtk.onMain { [weak self] in self?.deleteOptimistically(peer, backend: home) }
+        }
+    }
+
+    /// The harness's `delete=<session id>`: asks to delete that chat as its row menu would, and
+    /// says how many peer chats the question names.
+    func driveDelete(_ sessionID: String) {
+        guard let entry = entries.first(where: { $0.session.id == sessionID }) else { return }
+        FileHandle.standardOutput.write(Data("DELETE peers=\(peerChats(of: entry).count)\n".utf8))
+        if activePane.entry?.session.id == sessionID, let backend = activePane.backend {
+            presentDelete(entry: entry, backend: backend)
+            return
+        }
+        Task { [weak self] in
+            guard let backend = await ServerDirectory.shared.backend(forProfileID: entry.profileID) else { return }
+            Gtk.onMain { [weak self] in self?.presentDelete(entry: entry, backend: backend) }
+        }
+    }
+
+    static func listTitle(of entry: SessionEntry) -> String {
+        entry.session.hasPlaceholderTitle ? Localized.text("New conversation") : entry.session.title
+    }
+
+    /// Optimistic: the row disappears and the next chat opens before the server has answered.
+    /// Every pane showing the session empties with an explanation; the focused one moves on to the
+    /// next chat.
+    func deleteOptimistically(_ entry: SessionEntry, backend: any CodingAgentBackend) {
+        let sessionID = entry.session.id
+        Gtk.onMain { [weak self] in
+            guard let self else { return }
+            self.pendingDeletes.insert(SessionPinStore.key(entry.profileID, sessionID))
+            self.entries.removeAll {
+                $0.profileID == entry.profileID && $0.session.id == sessionID
             }
+            self.noteListingMoved()
+            self.forgetInTrails(sessionIDs: [sessionID])
+            if self.freshlyCreated?.session.id == sessionID { self.freshlyCreated = nil }
+            let active = self.activePane
+            self.splitHost.eachPane { pane in
+                guard pane.sessionID == sessionID else { return }
+                if pane === active, let next = self.entries.first {
+                    pane.open(next)
+                } else {
+                    pane.reset(placeholder: Localized.text("That conversation was deleted."))
+                }
+            }
+            self.renderSidebar()
+        }
+        Task { [weak self] in
+            let failure: String?
+            do {
+                try await backend.deleteSession(sessionID)
+                failure = nil
+            } catch {
+                failure = "\(error)"
+            }
+            if failure == nil { await self?.refresh() }
+            Gtk.onMain { [weak self] in
+                guard let self else { return }
+                self.pendingDeletes.remove(SessionPinStore.key(entry.profileID, sessionID))
+                if let failure {
+                    self.activePane.setNotice(Localized.text("Could not delete: %@", failure))
+                    self.renderSidebar()
+                }
+            }
+            if failure != nil { await self?.refresh() }
         }
     }
 

@@ -620,15 +620,19 @@ extension MainWindow {
         gtk_label_set_text(op(titleLabel), title)
     }
 
+    /// A pane's peers moved: the header follows when it is the focused pane, so its count of
+    /// peers working or waiting is never stale.
+    func peerHeaderChanged(_ pane: ChatPane) {
+        guard pane === activePane, pane.previewHeaderTitle == nil, let title = pane.headerTitle else { return }
+        gtk_label_set_text(op(titleLabel), title)
+    }
+
     func refreshChromeForActivePane() {
         let pane = activePane
         if let title = pane.previewHeaderTitle {
             gtk_label_set_text(op(titleLabel), title)
         } else if let entry = pane.entry {
-            gtk_label_set_text(
-                op(titleLabel),
-                entry.session.hasPlaceholderTitle
-                    ? Localized.text("New conversation") : entry.session.title)
+            gtk_label_set_text(op(titleLabel), pane.headerTitle ?? "")
             Preferences.setLastSession(entry.session.id)
         } else {
             gtk_label_set_text(op(titleLabel), "")

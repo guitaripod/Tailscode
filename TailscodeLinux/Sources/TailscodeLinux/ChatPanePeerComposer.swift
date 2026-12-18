@@ -16,6 +16,7 @@ extension ChatPane {
         peerBox.onOpen = { [weak self] mark in self?.openPeerChipMenu(mark) }
         peerBox.onChange = { [weak self] in self?.peerChipsChanged() }
         peerList.onPick = { [weak self] row in self?.choosePeer(row) }
+        peerList.onPickFile = { [weak self] entry in self?.chooseFile(entry) }
         Gtk.addClass(peerLineBox, "peer-lines")
         Gtk.margins(peerLineBox, top: 2, bottom: 0, leading: 12, trailing: 12)
         gtk_widget_set_visible(peerLineBox, 0)
@@ -52,14 +53,56 @@ extension ChatPane {
         guard typing, !completionShown, !editor.dictating,
             let found = Self.mentionQuery(text: composerText(), caret: composerCursor())
         else {
-            peerMention = nil
-            peerList.dismiss()
+            endMention()
             return
         }
         let fresh = peerMention?.lowerBound != found.range.lowerBound
         peerMention = found.range
         if fresh || peerCandidates.isEmpty, peerCatalogTask == nil { refreshPeerCatalogs() }
-        peerList.show(PeerMention.answer(found.query, in: peerCandidates, leadTakesCalls: peerLeadTakesCalls))
+        let models = PeerMention.answer(found.query, in: peerCandidates, leadTakesCalls: peerLeadTakesCalls)
+        guard let finder = fileFinder() else {
+            peerList.show(models)
+            return
+        }
+        finder.watching = true
+        let files = finder.shelf.answer(found.query)
+        if let wanted = files.wanted { finder.want(wanted) }
+        let looking = files.isEmpty && (files.wanted != nil || (finder.isLooking && finder.shelf.listedFolders == 0))
+        peerList.show(
+            models, files: files, note: looking ? MentionWords.looking : nil, walking: found.query.contains("/"))
+    }
+
+    /// The `@` list goes away, and the file walk with it.
+    func endMention() {
+        peerMention = nil
+        fileMentions?.watching = false
+        peerList.dismiss()
+    }
+
+    /// The project's files, for a chat that has a project on a server that can list a folder. A
+    /// finder made for another chat or folder is let go.
+    private func fileFinder() -> FileMentionFinder? {
+        guard let root = entry?.session.directory, !root.isEmpty,
+            let browsing = backend as? any FileBrowsingBackend
+        else { return nil }
+        if let fileMentions, fileMentions.root == root { return fileMentions }
+        let finder = FileMentionFinder(root: root, backend: browsing)
+        finder.onChange = { [weak self] in
+            guard let self, self.peerMention != nil else { return }
+            self.updatePeerMention()
+        }
+        fileMentions = finder
+        return finder
+    }
+
+    /// A file picked from the list: its `@path` written over the letters. A folder leaves the
+    /// caret after its slash and the list open on what is inside it.
+    func chooseFile(_ entry: MentionEntry) {
+        guard let range = peerMention else { return }
+        peerMention = nil
+        peerBox.write(MentionToken.completion(for: entry), replacing: range)
+        focusComposer()
+        if entry.isDirectory { updatePeerMention() } else { endMention() }
     }
 
     /// The keys the chips and the `@` list take before anything else in the box. Nil lets the key
@@ -78,11 +121,14 @@ extension ChatPane {
             case Keymap.up: peerList.move(by: -1); return true
             case Keymap.shiftTab: peerList.move(by: -1); return true
             case Keymap.tab, Keymap.enter, Keymap.keypadEnter:
-                if let row = peerList.selected { choosePeer(row) }
+                switch peerList.selectedPick {
+                case .peer(let row): choosePeer(row)
+                case .file(let entry): chooseFile(entry)
+                case nil: break
+                }
                 return true
             case Keymap.escape:
-                peerMention = nil
-                peerList.dismiss()
+                endMention()
                 return true
             default:
                 if control, Keymap.scalar(keyval) == "n" { peerList.move(by: 1); return true }
@@ -141,8 +187,7 @@ extension ChatPane {
                     ? PeerReading.cannotTakeCalls(machine: candidate.chip.server.name) : PeerReading.cannotLead)
             return
         }
-        peerMention = nil
-        peerList.dismiss()
+        endMention()
         peerBox.insert(candidate.chip, replacing: range)
         focusComposer()
     }

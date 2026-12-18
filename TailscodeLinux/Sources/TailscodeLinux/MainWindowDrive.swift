@@ -32,7 +32,9 @@ extension MainWindow {
                 self.openItem(self.visible[index])
             }
         case "openid":
-            if let match = self.visibleEntries.first(where: { $0.session.id == argument }) {
+            if let match = self.visibleEntries.first(where: { $0.session.id == argument })
+                ?? self.entries.first(where: { $0.session.id == argument && $0.session.askedBy != nil })
+            {
                 self.open(match)
             } else {
                 let ids = self.visibleEntries.prefix(6).map { $0.session.id }
@@ -41,6 +43,8 @@ extension MainWindow {
                         "OPENID missing \(argument) of \(self.visible.count): \(ids.joined(separator: ","))\n"
                             .utf8))
             }
+        case "delete":
+            self.driveDelete(argument)
         case "back", "forward", "trail", "trailburst", "trailbench":
             self.driveTrail(verb, argument)
         case "openlink":

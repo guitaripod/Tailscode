@@ -477,7 +477,7 @@ extension ChatPane {
             setIdentity(Localized.text("No conversation"), activity: nil)
             return
         }
-        setIdentity(Self.title(of: entry), activity: identityActivity)
+        setIdentity(headerTitle ?? Self.title(of: entry), activity: identityActivity)
     }
 
     /// A pane keeps the entry it was opened with, so a conversation the server named after it

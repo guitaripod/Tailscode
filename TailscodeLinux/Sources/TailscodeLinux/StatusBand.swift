@@ -105,6 +105,20 @@ enum StatusBand {
         }
     }
 
+    /// The lead's spend line gains the peers' share, "~$0.12 + peers ~$0.41", or says the share
+    /// alone when the lead has spent nothing it can price.
+    static func adding(_ peers: String?, to segments: [StatusFacts.Segment]) -> [StatusFacts.Segment] {
+        guard let peers else { return segments }
+        guard let index = segments.firstIndex(where: { $0.id == "cost" }) else {
+            return segments + [StatusFacts.Segment(id: "cost", text: peers, css: "seg-dim", kind: .act(.spend))]
+        }
+        let cost = segments[index]
+        var joined = segments
+        joined[index] = StatusFacts.Segment(
+            id: cost.id, text: cost.text + " " + peers, css: cost.css, kind: cost.kind, icon: cost.icon)
+        return joined
+    }
+
     private static func wearsGlyphSlot(_ segment: StatusFacts.Segment) -> Bool {
         segment.icon != nil || segment.id == "agents"
     }
@@ -120,10 +134,10 @@ enum StatusBand {
 
     static func render(
         into box: UnsafeMutablePointer<GtkWidget>, state: State, facts: StatusFacts,
-        notice: String?, perform: @escaping @Sendable (StatusFacts.Action) -> Void
+        notice: String?, peersSpend: String? = nil, perform: @escaping @Sendable (StatusFacts.Action) -> Void
     ) {
         state.facts = facts
-        let segments = facts.segments
+        let segments = adding(peersSpend, to: facts.segments)
         let wanted = Set(segments.map(\.id))
 
         for (id, bits) in state.widgets where !wanted.contains(id) {
