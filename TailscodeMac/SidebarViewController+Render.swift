@@ -316,7 +316,7 @@ extension SidebarViewController {
             MacNotifier.withdrawRead()
         }
         SidebarBench.stage("observe")
-        let nesting = SidebarPeerNesting.nest(walk.sections)
+        let nesting = PeerNesting.nest(walk.sections)
         let sections = nesting.sections
         let archivedTotal = walk.archivedTotal
         visible = (searchRunning || searchBoard != nil) ? [] : sections.flatMap(\.1)

@@ -1,18 +1,17 @@
 import CodingAgentKit
-import TailscodeCore
 
 /// Peer chats under their lead (docs/model-swarm.md §8): a chat a peer worked in leaves the list's
 /// sections and waits behind its lead's fold, so recents hold only the person's own chats. A peer
 /// chat whose lead is not in the list (its server is not here) stays where it was and says which
 /// chat on which machine it works for.
-struct SidebarPeerNesting {
-    var sections: [(ChatListSection, [ChatListItem])]
+public struct PeerNesting: Sendable {
+    public var sections: [(ChatListSection, [ChatListItem])]
     /// The peer chats under each lead, by the lead's session id, newest first as the list had them.
-    var peers: [String: [SessionRowModel]]
+    public var peers: [String: [SessionRowModel]]
     /// The line each peer chat with no lead here wears, by its session id.
-    var orphanLines: [String: String]
+    public var orphanLines: [String: String]
 
-    static func nest(_ sections: [(ChatListSection, [ChatListItem])]) -> SidebarPeerNesting {
+    public static func nest(_ sections: [(ChatListSection, [ChatListItem])]) -> PeerNesting {
         let chats = sections.flatMap(\.1).flatMap { item -> [SessionRowModel] in
             switch item {
             case .chat(let row): return [row]
@@ -30,7 +29,7 @@ struct SidebarPeerNesting {
                 orphanLines[chat.entry.session.id] = PeerReading.forLead(asked)
             }
         }
-        guard !peers.isEmpty else { return SidebarPeerNesting(sections: sections, peers: [:], orphanLines: orphanLines) }
+        guard !peers.isEmpty else { return PeerNesting(sections: sections, peers: [:], orphanLines: orphanLines) }
         let nested = Set(peers.values.flatMap { $0.map(\.entry.session.id) })
         let kept = sections.compactMap { section, items -> (ChatListSection, [ChatListItem])? in
             let left = items.filter { item in
@@ -39,6 +38,6 @@ struct SidebarPeerNesting {
             }
             return left.isEmpty ? nil : (section, left)
         }
-        return SidebarPeerNesting(sections: kept, peers: peers, orphanLines: orphanLines)
+        return PeerNesting(sections: kept, peers: peers, orphanLines: orphanLines)
     }
 }
