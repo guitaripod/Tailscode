@@ -193,6 +193,14 @@ extension ChatViewController {
     /// - Parameter messagesMoved: whether the transcript itself changed. When it did not — a
     ///   redraw of what this device is holding — the two readings that walk every message in the
     ///   conversation would return exactly what they returned last time, at the same cost.
+    /// The status line of a lead whose own turn is over while its peers go on: "Opus · 3 peers
+    /// working", or "2 peers wait for you" in the warning tone.
+    private var peerHeader: (words: String, waits: Bool)? {
+        let runs = viewModel.trackedSubagents.compactMap(\.peer)
+        guard let words = PeerReading.header(lead: leadWord, runs: runs) else { return nil }
+        return (words, runs.contains { $0.state == .waitsForPerson })
+    }
+
     func updateNavStatus(
         for state: ConversationState, messagesMoved: Bool = true, facts given: StatusFacts? = nil
     ) {
@@ -233,6 +241,10 @@ extension ChatViewController {
         }
         if let phase = text, facts.queued > 0 {
             text = phase + " · " + ActivityKind.queued(facts.queued).bandWord
+        }
+        if text == nil, let peers = peerHeader {
+            text = peers.words
+            if peers.waits { color = Theme.Color.warning }
         }
         guard let text else {
             navBadge.activity = nil

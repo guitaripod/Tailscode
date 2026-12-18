@@ -233,6 +233,7 @@ final class ChatViewController: UIViewController {
     var heldPeerCandidates: [PeerCandidate]?
     var sendingPeerChips: [PeerChip] = []
     let peerLinesView = PeerLinesView()
+    let askedByButton = UIButton(configuration: .plain())
     let navTitleStack = UIStackView()
     let floatingTitle = UIView()
     let horizonSuns = HorizonSunsView()
@@ -334,6 +335,7 @@ final class ChatViewController: UIViewController {
         navigationItem.backButtonDisplayMode = .minimal
         view.backgroundColor = Theme.Color.background
         configureLayout()
+        refreshAskedBy()
         configureTerminalReveal()
         viewModel.onActivityLimitChange = { [weak self] in self?.updateNotices() }
         NotificationCenter.default.addObserver(

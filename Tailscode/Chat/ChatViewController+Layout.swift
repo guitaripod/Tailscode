@@ -153,6 +153,7 @@ extension ChatViewController {
         composerAccessories.addArrangedSubview(noticeStack)
         composerAccessories.addArrangedSubview(attachmentStrip)
         composerAccessories.addArrangedSubview(factsRow)
+        composerAccessories.addArrangedSubview(askedByButton)
         composerAccessories.addArrangedSubview(peerLinesView)
         noticeStack.widthAnchor.constraint(equalTo: composerAccessories.widthAnchor).isActive = true
         factsRow.widthAnchor.constraint(equalTo: composerAccessories.widthAnchor).isActive = true

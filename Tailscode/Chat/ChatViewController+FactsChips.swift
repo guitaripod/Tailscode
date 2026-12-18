@@ -168,13 +168,15 @@ extension ChatViewController {
             return
         }
         spendChip.isHidden = false
-        guard shownSpendBadge != spend.badge else { return }
-        shownSpendBadge = spend.badge
-        spendChip.text = spend.badge
+        let peers = PeerReading.peersSpend(viewModel.trackedSubagents.compactMap(\.peer))
+        let badge = [spend.badge, peers].compactMap { $0 }.joined(separator: " ")
+        guard shownSpendBadge != badge else { return }
+        shownSpendBadge = badge
+        spendChip.text = badge
         spendChip.accessibilityLabel =
             spend.estimated
-            ? String(localized: "Spent \(spend.badge), an estimate")
-            : String(localized: "Spent \(spend.badge)")
+            ? String(localized: "Spent \(badge), an estimate")
+            : String(localized: "Spent \(badge)")
     }
 
     private func presentSpend() {

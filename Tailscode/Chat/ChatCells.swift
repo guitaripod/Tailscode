@@ -20,6 +20,8 @@ struct ChatRow: Hashable {
     var clean: CleanBar? = nil
     /// Words held until they were tidied. The cascade writes them; they are not pasted.
     var writesCleaned = false
+    /// The first message of a peer's chat: the lead's task, never the person's own words.
+    var fromLead = false
 
     enum Content: Hashable {
         case text(String)

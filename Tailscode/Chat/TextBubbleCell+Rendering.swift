@@ -478,3 +478,15 @@ final class CleanMarkAttachment: NSTextAttachment {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 }
+
+extension TextBubbleCell {
+    /// A lead's task at the top of a peer's chat is drawn in the answer's grey, never as the
+    /// person's own blue prompt (docs/model-swarm.md §5.3).
+    func wearLeadTask() {
+        bubble.backgroundColor = Theme.Color.assistantBubble
+        guard let words = textView.attributedText?.mutableCopy() as? NSMutableAttributedString else { return }
+        words.addAttribute(.foregroundColor, value: Theme.Color.label, range: NSRange(location: 0, length: words.length))
+        textView.attributedText = words
+        textView.linkTextAttributes = [.foregroundColor: Theme.Color.accent]
+    }
+}

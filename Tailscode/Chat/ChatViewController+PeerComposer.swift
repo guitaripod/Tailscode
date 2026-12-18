@@ -94,6 +94,38 @@ extension ChatViewController {
     }
 
     /// Draws the lines above the field for the chips the box holds now.
+    /// A peer's chat says, above its box, which lead asked for the work and opens that lead's chat.
+    func refreshAskedBy() {
+        let asked = viewModel.session.askedBy
+        composer.askedBy = asked
+        askedByButton.isHidden = asked == nil
+        guard let asked else { return }
+        var config = UIButton.Configuration.plain()
+        config.contentInsets = NSDirectionalEdgeInsets(top: 2, leading: 4, bottom: 2, trailing: 4)
+        config.image = UIImage(
+            systemName: "arrow.turn.down.right",
+            withConfiguration: UIImage.SymbolConfiguration(textStyle: .footnote, scale: .small))
+        config.imagePadding = 6
+        config.baseForegroundColor = Theme.Color.secondaryLabel
+        var title = AttributedString(PeerReading.askedBy(asked) + " ›")
+        title.font = UIFont.preferredFont(forTextStyle: .footnote)
+        config.attributedTitle = title
+        config.titleLineBreakMode = .byTruncatingTail
+        askedByButton.configuration = config
+        askedByButton.contentHorizontalAlignment = .leading
+        askedByButton.accessibilityLabel = PeerReading.askedBy(asked)
+        askedByButton.accessibilityHint = String(localized: "Opens the chat that asked")
+        if askedByButton.actions(forTarget: self, forControlEvent: .touchUpInside) == nil {
+            askedByButton.addTarget(self, action: #selector(openAskingLead), for: .touchUpInside)
+        }
+    }
+
+    @objc private func openAskingLead() {
+        guard let asked = viewModel.session.askedBy, let url = SceneRouting.sessionURL(asked.sessionID) else { return }
+        Theme.Haptics.tap()
+        PendingRoute.deliver(url)
+    }
+
     func refreshPeerLines() {
         let lines = composer.holdsChips ? PeerLine.lines(composer.chips, facts: peerFacts) : []
         peerLinesView.show(lines)

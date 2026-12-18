@@ -613,6 +613,11 @@ enum ChatRowBuilder {
     /// message that never held a paste keeps the identity it always had.
     static func promptRows(_ written: String, id: String, messageID: String) -> [ChatRow] {
         let text = PeerMark.words(written)
+        if PeerMark.mayHold(written), PeerMark.split(written).task != nil {
+            var row = ChatRow(id: id, messageID: messageID, role: .user, content: .text(text))
+            row.fromLead = true
+            return [row]
+        }
         guard PasteFold.mayHold(text) else {
             return [ChatRow(id: id, messageID: messageID, role: .user, content: .text(text))]
         }

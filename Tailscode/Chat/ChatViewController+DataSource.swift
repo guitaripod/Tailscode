@@ -233,7 +233,10 @@ extension ChatViewController {
                 collectionView, indexPath, fold?.shown ?? text, row.role, reasoning: false,
                 cascade: self.cascade.tail(for: id, traits: self.traitCollection),
                 foldLine: fold?.line, clean: row.clean)
-            if let bubble = cell as? TextBubbleCell { self.offerCleanToggle(row.clean, on: bubble) }
+            if let bubble = cell as? TextBubbleCell {
+                self.offerCleanToggle(row.clean, on: bubble)
+                if row.fromLead { bubble.wearLeadTask() }
+            }
             return cell
         case .code(let block):
             let cell = collectionView.dequeueReusableCell(

@@ -1,3 +1,4 @@
+import CodingAgentKit
 import TailscodeCore
 import UIKit
 
@@ -158,8 +159,18 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         }
     }
 
+    /// The lead that asked this chat's peer for its work: the empty box then says the lead sees
+    /// what the person writes here.
+    var askedBy: PeerAskedBy? {
+        didSet {
+            guard askedBy != oldValue, !isBusy else { return }
+            placeholderText = idlePlaceholder
+        }
+    }
+
     private var idlePlaceholder: String {
-        leadName.map(PeerReading.message(lead:)) ?? String(localized: "Message your agent…")
+        if let askedBy { return PeerReading.seenBy(askedBy) }
+        return leadName.map(PeerReading.message(lead:)) ?? String(localized: "Message your agent…")
     }
 
     var ultracodeEffort: String? {
