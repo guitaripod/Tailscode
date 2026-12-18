@@ -26,6 +26,11 @@ extension SessionListViewController: UICollectionViewDelegate {
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         if !showsAsColumn || isSelecting { collectionView.deselectItem(at: indexPath, animated: true) }
+        if let key = dataSource.itemIdentifier(for: indexPath), let fold = drawnPeerFolds[key] {
+            collectionView.deselectItem(at: indexPath, animated: true)
+            togglePeerFold(fold)
+            return
+        }
         guard let entry = entry(at: indexPath) else { return }
         keyCursor = visibleEntries.firstIndex(of: entry)
         guard !isSelecting else {
@@ -249,5 +254,14 @@ extension SessionListViewController: UICollectionViewDragDelegate {
         let item = UIDragItem(itemProvider: provider)
         item.localObject = entry
         return [item]
+    }
+}
+
+extension SessionListViewController {
+    /// Opens or closes the chats a lead's peers worked in, which stay however the person set them.
+    func togglePeerFold(_ fold: ChatListWalk.PeerFoldRow) {
+        Theme.Haptics.tap()
+        peerFolds.toggle(fold.lead, peers: nestedPeers[fold.lead] ?? [])
+        applySnapshot()
     }
 }

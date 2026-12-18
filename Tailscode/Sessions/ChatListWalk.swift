@@ -35,6 +35,19 @@ struct ChatListWalk: Sendable {
         let now: Date
         /// The calendar the rows are filed by, nil for the list filed by when.
         let calendar: ChatCalendarFocus?
+        /// Which leads show their peers' chats under them.
+        var folds = PeerFolds()
+    }
+
+    /// The row under a lead that opens and closes its peers' chats.
+    struct PeerFoldRow: Equatable, Sendable {
+        static let prefix = "peer-fold\u{1F}"
+
+        let lead: String
+        let count: Int
+        let open: Bool
+
+        static func key(lead: String) -> String { prefix + lead }
     }
 
     var cache: SessionRowModelCache
@@ -61,6 +74,12 @@ struct ChatListWalk: Sendable {
     let counts: ChatListFacetCounts
     /// The rows the list may show before any scope or filter, which the places are counted from.
     let listed: [SessionRowModel]
+    /// The fold rows drawn under leads, by their key.
+    var peerFolds: [String: PeerFoldRow] = [:]
+    /// The peer chats under each lead, by the lead's session id, for a fold the person toggles.
+    var nestedPeers: [String: [SessionRowModel]] = [:]
+    /// The line a peer chat with no lead in the list wears, by its session id.
+    var peerLines: [String: String] = [:]
 
     /// The walk, on whatever thread asks. A draw the listing asked for calls ``away(_:)``.
     static func make(_ input: Input) -> ChatListWalk {
@@ -81,11 +100,14 @@ struct ChatListWalk: Sendable {
         let rebuilt = cache.takeRebuilt()
         let narrowed = ChatListNarrowing.apply(rows, scope: input.scope, filter: input.filter, held: input.held)
         guard let focus = input.calendar else {
-            return laid(
-                groupIntoListSections(narrowed.rows, now: input.now, grouping: input.grouping), cache: cache,
+            let nesting = nest(groupIntoListSections(narrowed.rows, now: input.now, grouping: input.grouping))
+            var walk = laid(
+                nesting.sections, cache: cache,
                 rebuilt: rebuilt, boards: input.boards, digest: digest(input, pins: pins), readAll: readAll(input),
                 candidates: narrowed.candidates, outsideNeedsYou: narrowed.outsideNeedsYou,
-                counts: narrowed.counts, listed: rows)
+                counts: narrowed.counts, listed: rows, peers: nesting.peers, folds: input.folds)
+            walk.peerLines = nesting.orphanLines
+            return walk
         }
         return laid(
             ChatCalendarFiling.sections(
@@ -103,8 +125,9 @@ struct ChatListWalk: Sendable {
         rebuilt: Set<String>? = nil, boards previous: [String: SessionSection], digest: ChatListDigest,
         readAll: Bool, candidates: Int? = nil, outsideNeedsYou: Int = 0, tally: ChatCalendarTally? = nil,
         calendarRows: [SessionRowModel] = [], counts: ChatListFacetCounts = ChatListFacetCounts(),
-        listed: [SessionRowModel] = []
+        listed: [SessionRowModel] = [], peers: [String: [SessionRowModel]] = [:], folds: PeerFolds = PeerFolds()
     ) -> ChatListWalk {
+        var peerFolds: [String: PeerFoldRow] = [:]
         var rowModels: [String: SessionRowModel] = [:]
         var keys: [[String]] = []
         var boards: [String: SessionSection] = [:]
@@ -121,6 +144,18 @@ struct ChatListWalk: Sendable {
                 if rowModels[key] == nil { rowModels[key] = row }
                 if let board = section.board { boards[key] = board }
                 visible.append(row.entry)
+                let lead = row.entry.session.id
+                guard let under = peers[lead] else { continue }
+                let fold = PeerFoldRow(lead: lead, count: under.count, open: folds.isOpen(lead, peers: under))
+                let foldKey = PeerFoldRow.key(lead: key)
+                peerFolds[foldKey] = fold
+                sectionKeys.append(foldKey)
+                for peer in under where fold.open {
+                    let peerKey = ChatSelection.key(peer.entry)
+                    sectionKeys.append(peerKey)
+                    if rowModels[peerKey] == nil { rowModels[peerKey] = peer }
+                    visible.append(peer.entry)
+                }
             }
             keys.append(sectionKeys)
         }
@@ -132,7 +167,21 @@ struct ChatListWalk: Sendable {
             visible: visible, vocabulary: ChatListVocabulary(rows: sections.flatMap(\.1)),
             headings: headings, boards: boards, boardsMoved: boardsMoved, readAll: readAll, digest: digest,
             candidates: candidates ?? visible.count, outsideNeedsYou: outsideNeedsYou, tally: tally,
-            calendarRows: calendarRows, counts: counts, listed: listed)
+            calendarRows: calendarRows, counts: counts, listed: listed, peerFolds: peerFolds, nestedPeers: peers)
+    }
+
+    /// Peer chats out of the sections and under their lead (docs/model-swarm.md §8.1).
+    private static func nest(
+        _ sections: [(ChatListSection, [SessionRowModel])]
+    ) -> (sections: [(ChatListSection, [SessionRowModel])], peers: [String: [SessionRowModel]], orphanLines: [String: String]) {
+        let nesting = PeerNesting.nest(sections.map { ($0.0, $0.1.map(ChatListItem.chat)) })
+        let kept = nesting.sections.map { section, items in
+            (section, items.compactMap { item -> SessionRowModel? in
+                if case .chat(let row) = item { return row }
+                return nil
+            })
+        }
+        return (kept, nesting.peers, nesting.orphanLines)
     }
 
     /// The walk on the cooperative pool, never on the main actor.

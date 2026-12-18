@@ -90,8 +90,8 @@ extension SidebarViewController {
             render()
         case .archived:
             setArchiveShown(true)
-        case .peerFold(let lead, _, let open):
-            if open { openPeerFolds.remove(lead) } else { openPeerFolds.insert(lead) }
+        case .peerFold(let lead, _, _):
+            peerFolds.toggle(lead, peers: nestedPeers[lead] ?? [])
             render()
         case .backLink:
             setArchiveShown(false)

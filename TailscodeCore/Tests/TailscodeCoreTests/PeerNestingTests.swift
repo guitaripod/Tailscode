@@ -43,4 +43,23 @@ struct PeerNestingTests {
         #expect(nesting.peers.isEmpty)
         #expect(nesting.orphanLines["astra"] == "for Mushroom game on studio")
     }
+
+    @Test("A fold opens by itself while a peer works, and the person's toggle wins after")
+    func foldsOpenWhileWorking() {
+        let working = F.row(F.entry("astra", active: true))
+        let idle = F.row(F.entry("qwen"))
+        var folds = PeerFolds()
+        #expect(folds.isOpen("lead", peers: [working, idle]))
+        #expect(!folds.isOpen("lead", peers: [idle]))
+        folds.toggle("lead", peers: [working])
+        #expect(!folds.isOpen("lead", peers: [working]))
+        folds.toggle("lead", peers: [working])
+        #expect(folds.isOpen("lead", peers: [idle]))
+    }
+
+    @Test("Home's bands keep a lead and leave its peers' chats under it")
+    func homeKeepsLeadsOnly() {
+        let rows = [F.row(F.entry("lead")), peer("astra", of: "lead"), peer("qwen", of: "gone")]
+        #expect(PeerNesting.leadsOnly(rows).map(\.entry.session.id) == ["lead", "qwen"])
+    }
 }

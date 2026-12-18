@@ -40,4 +40,43 @@ public struct PeerNesting: Sendable {
         }
         return PeerNesting(sections: kept, peers: peers, orphanLines: orphanLines)
     }
+
+    /// The rows with every peer chat whose lead is among them left out: Home's bands show the lead,
+    /// never its peers' chats as rows of their own.
+    public static func leadsOnly<Row: HomeRow>(_ rows: [Row]) -> [Row] {
+        let leads = Set(rows.filter { $0.entry.session.askedBy == nil }.map(\.entry.session.id))
+        return rows.filter { row in
+            guard let lead = row.entry.session.askedBy?.sessionID else { return true }
+            return !leads.contains(lead)
+        }
+    }
+}
+
+/// Which leads show their peer chats: a fold stands open by itself while any of its peers works or
+/// waits for the person, and stays however the person last set it once they have touched it.
+public struct PeerFolds: Equatable, Sendable {
+    private var opened: Set<String> = []
+    private var closed: Set<String> = []
+
+    public init() {}
+
+    public func isOpen(_ lead: String, peers: [SessionRowModel]) -> Bool {
+        if closed.contains(lead) { return false }
+        if opened.contains(lead) { return true }
+        return peers.contains { Self.busy($0.state) }
+    }
+
+    public mutating func toggle(_ lead: String, peers: [SessionRowModel]) {
+        let open = isOpen(lead, peers: peers)
+        opened.remove(lead)
+        closed.remove(lead)
+        if open { closed.insert(lead) } else { opened.insert(lead) }
+    }
+
+    private static func busy(_ state: SessionRowState) -> Bool {
+        switch state {
+        case .awaitingApproval, .live, .background, .stalled: return true
+        case .idle, .offline, .failed: return false
+        }
+    }
 }

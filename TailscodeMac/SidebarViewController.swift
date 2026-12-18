@@ -137,8 +137,10 @@ final class SidebarViewController: NSViewController {
     /// row away.
     var freshlyCreated: SessionEntry?
     var sidebarLimit = 60
-    /// The leads whose peers' chats are shown under them, by the lead's session id.
-    var openPeerFolds: Set<String> = []
+    /// Which leads show their peers' chats under them.
+    var peerFolds = PeerFolds()
+    /// The peer chats under each lead as the last draw nested them, for a fold the person toggles.
+    var nestedPeers: [String: [SessionRowModel]] = [:]
     var filter = ""
     var projectScope: ProjectScope?
     /// What the funnel narrows the list by: the states and whether only unread. The typed words

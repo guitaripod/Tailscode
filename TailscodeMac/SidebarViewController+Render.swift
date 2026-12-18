@@ -317,6 +317,7 @@ extension SidebarViewController {
         }
         SidebarBench.stage("observe")
         let nesting = PeerNesting.nest(walk.sections)
+        nestedPeers = nesting.peers
         let sections = nesting.sections
         let archivedTotal = walk.archivedTotal
         visible = (searchRunning || searchBoard != nil) ? [] : sections.flatMap(\.1)
@@ -388,7 +389,7 @@ extension SidebarViewController {
                                     preset: preset, peerLine: nesting.orphanLines[model.entry.session.id])))
                         let lead = model.entry.session.id
                         if let peers = nesting.peers[lead] {
-                            let open = openPeerFolds.contains(lead)
+                            let open = peerFolds.isOpen(lead, peers: peers)
                             next.append(.peerFold(lead, peers.count, open))
                             for peer in peers where open {
                                 next.append(

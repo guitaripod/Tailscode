@@ -143,9 +143,17 @@ extension SessionListViewController {
             self.configure(cell, with: row)
         }
 
+        let fold = UICollectionView.CellRegistration<UICollectionViewListCell, String> {
+            [weak self] cell, _, key in
+            guard let self, let row = self.drawnPeerFolds[key] else { return }
+            self.configure(cell, fold: row)
+        }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) {
             collectionView, indexPath, key in
-            collectionView.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: key)
+            if key.hasPrefix(ChatListWalk.PeerFoldRow.prefix) {
+                return collectionView.dequeueConfiguredReusableCell(using: fold, for: indexPath, item: key)
+            }
+            return collectionView.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: key)
         }
         let header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(
             elementKind: UICollectionView.elementKindSectionHeader
@@ -218,14 +226,16 @@ extension SessionListViewController {
         let entry = row.entry
         cell.paintsGroupedSurface = !showsAsColumn
         cell.wantsAttention = row.state.needsYou && !showsAsColumn
-        cell.contentConfiguration = ChatRowConfiguration(
-            facts: ChatRowFacts(
-                row: row, vocabulary: vocabulary,
-                ask: showsFixture
-                    ? ChatListFixture.asks[entry.session.id]
-                    : SessionActivity.shared.approvalAsk(for: entry.session.id),
-                missed: missedReasons[entry.session.id],
-                section: rowBoards[ChatSelection.key(entry)]))
+        var facts = ChatRowFacts(
+            row: row, vocabulary: vocabulary,
+            ask: showsFixture
+                ? ChatListFixture.asks[entry.session.id]
+                : SessionActivity.shared.approvalAsk(for: entry.session.id),
+            missed: missedReasons[entry.session.id],
+            section: rowBoards[ChatSelection.key(entry)])
+        facts.peerLine = peerLines[entry.session.id]
+        cell.contentConfiguration = ChatRowConfiguration(facts: facts)
+        cell.indentationLevel = nestedUnderLead(entry) ? 1 : 0
 
         let marked = isSelecting && selection.contains(entry)
         let column = showsAsColumn
@@ -243,6 +253,39 @@ extension SessionListViewController {
         cell.accessories = accessories
         cell.accessibilityValue = marked ? String(localized: "Selected") : nil
         cell.answersPointer(cornerRadius: showsAsColumn ? 0 : Theme.Radius.control)
+    }
+
+    /// Whether a row is a peer chat drawn under its lead's fold.
+    private func nestedUnderLead(_ entry: SessionEntry) -> Bool {
+        guard let lead = entry.session.askedBy?.sessionID else { return false }
+        return nestedPeers[lead]?.contains { $0.entry.session.id == entry.session.id } == true
+    }
+
+    /// The row under a lead that shows or hides the chats its peers worked in.
+    func configure(_ cell: UICollectionViewListCell, fold: ChatListWalk.PeerFoldRow) {
+        var content = UIListContentConfiguration.cell()
+        content.text = PeerReading.peers(fold.count)
+        content.textProperties.font = Theme.Ramp.font(.rowMeta)
+        content.textProperties.color = Theme.Color.secondaryLabel
+        content.image = UIImage(systemName: "person.2")
+        content.imageProperties.tintColor = Theme.Color.secondaryLabel
+        content.imageProperties.preferredSymbolConfiguration = UIImage.SymbolConfiguration(
+            font: Theme.Ramp.font(.rowMeta), scale: .small)
+        content.directionalLayoutMargins.top = 6
+        content.directionalLayoutMargins.bottom = 6
+        cell.contentConfiguration = content
+        cell.indentationLevel = 1
+        let chevron = UIImageView(
+            image: UIImage(
+                systemName: fold.open ? "chevron.down" : "chevron.right",
+                withConfiguration: UIImage.SymbolConfiguration(font: Theme.Ramp.font(.rowMeta), scale: .small)))
+        chevron.tintColor = Theme.Color.tertiaryLabel
+        cell.accessories = [.customView(configuration: .init(customView: chevron, placement: .trailing()))]
+        var background = UIBackgroundConfiguration.listCell()
+        background.backgroundColor = showsAsColumn ? .clear : Theme.Color.groupedSurface
+        cell.backgroundConfiguration = background
+        cell.accessibilityTraits = .button
+        cell.accessibilityValue = fold.open ? String(localized: "Expanded") : String(localized: "Collapsed")
     }
 
     private static func markAccessory(marked: Bool) -> UICellAccessory {

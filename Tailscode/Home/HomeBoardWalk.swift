@@ -89,9 +89,10 @@ struct HomeBoardWalk: Sendable {
         let seeds = base.seeds
         let saved = savedPicks(seeds: seeds, input: input)
         let savedKeys = Set(saved.map { key($0.chat.profileID, $0.chat.sessionID) })
+        let leads = PeerNesting.leadsOnly(seeds)
         let bands = HomeBoard.bands(
             rows: savedKeys.isEmpty
-                ? seeds : seeds.filter { !savedKeys.contains(key($0.entry.profileID, $0.entry.session.id)) },
+                ? leads : leads.filter { !savedKeys.contains(key($0.entry.profileID, $0.entry.session.id)) },
             limits: input.limits)
         let status = input.status.map {
             HomeStatus.reading(

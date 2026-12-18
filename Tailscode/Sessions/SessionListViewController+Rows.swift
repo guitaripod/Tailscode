@@ -424,7 +424,7 @@ extension SessionListViewController {
             unreachable: Set(viewModel.unreachable), pins: readings.pins, unread: readings.unread,
             presence: presence, observedAt: viewModel.observedAt, cache: rowCache, boards: rowBoards,
             servers: viewModel.servers, notices: ActivityInbox.all().count,
-            offersReadAll: showsAsColumn && scope == nil, now: Date(), calendar: calendarFocus)
+            offersReadAll: showsAsColumn && scope == nil, now: Date(), calendar: calendarFocus, folds: peerFolds)
     }
 
     #if DEBUG
@@ -450,6 +450,11 @@ extension SessionListViewController {
     private func presentWalk(_ walk: ChatListWalk, readAll: Bool, mark: (String) -> Void) {
         rowCache = walk.cache
         rowModels = walk.rowModels
+        let foldsMoved = Set(walk.peerFolds.keys.filter { walk.peerFolds[$0] != drawnPeerFolds[$0] })
+        drawnPeerFolds = walk.peerFolds
+        nestedPeers = walk.nestedPeers
+        let peerLinesMoved = walk.peerLines != peerLines
+        peerLines = walk.peerLines
         takeCalendar(walk)
         let preset = ChatListSettingsStore.current.preset
         let vocabularyMoved = walk.vocabulary != vocabulary || preset != drawnPreset
@@ -474,7 +479,7 @@ extension SessionListViewController {
 
         if sections == appliedSections, walk.keys == appliedKeys {
             var stale: Set<String>
-            if vocabularyMoved || walk.rebuilt == nil {
+            if vocabularyMoved || walk.rebuilt == nil || peerLinesMoved {
                 stale = Set(walk.keys.joined())
             } else {
                 stale = (walk.rebuilt ?? []).union(walk.boardsMoved).filter { rowModels[$0] != nil }
@@ -494,7 +499,7 @@ extension SessionListViewController {
             rowBoards = walk.boards
             missedReasons = missed
             drawnAsks = asks
-            redrawRowsInPlace(stale)
+            redrawRowsInPlace(stale.union(foldsMoved))
             mark("redraw \(stale.count)")
         } else {
             var snapshot = NSDiffableDataSourceSnapshot<ChatListSection, String>()
@@ -547,6 +552,12 @@ extension SessionListViewController {
     /// it has not made is drawn from the models when it is.
     func redrawRowsInPlace(_ keys: Set<String>) {
         for key in keys {
+            if let fold = drawnPeerFolds[key], let path = dataSource.indexPath(for: key),
+                let cell = collectionView.cellForItem(at: path) as? UICollectionViewListCell
+            {
+                configure(cell, fold: fold)
+                continue
+            }
             guard let row = rowModels[key], let path = dataSource.indexPath(for: key) else { continue }
             guard let cell = collectionView.cellForItem(at: path) as? ChatRowCell else {
                 redrawWhenShown.insert(key)

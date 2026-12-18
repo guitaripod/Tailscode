@@ -97,6 +97,11 @@ final class SessionListViewController: UIViewController {
     /// What each waiting turn was asking when its row was drawn, the one thing a row shows that
     /// can change while its model stays the same.
     var drawnAsks: [String: ApprovalAsk] = [:]
+    /// Which leads show their peers' chats under them, and what the last draw put under each.
+    var peerFolds = PeerFolds()
+    var drawnPeerFolds: [String: ChatListWalk.PeerFoldRow] = [:]
+    var nestedPeers: [String: [SessionRowModel]] = [:]
+    var peerLines: [String: String] = [:]
     /// What this device was watching when the list was last drawn, so an activity tick that
     /// changed nothing the rows show draws nothing.
     var renderedActivity: ActivityReading?

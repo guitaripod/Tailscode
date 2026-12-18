@@ -20,6 +20,8 @@ struct ChatRowFacts: Equatable {
     var plan: SessionRowPlan
     /// The master a task row is run by, when this device knows it: the mark is drawn only then.
     var master: MasterRow?
+    /// Whom a peer chat works for, on a list that lacks its lead: "for Mushroom game on macbook".
+    var peerLine: String?
     private var said: SessionRowSpoken
 
     var news: ChatRowNews? { plan.news }
@@ -87,6 +89,7 @@ struct ChatRowFacts: Equatable {
         hasher.combine(emphasis)
         hasher.combine(plan)
         hasher.combine(master)
+        hasher.combine(peerLine)
         return hasher.finalize()
     }
 
@@ -99,7 +102,7 @@ struct ChatRowFacts: Equatable {
         return LayoutKey(
             large: large, title: room(title), emphasis: emphasis, news: news, preset: plan.preset,
             words: large ? [plan.project, plan.server, plan.agent, plan.age].map { $0 ?? "" } : [],
-            marks: large ? plan.marks : [], master: large && master != nil)
+            marks: large ? plan.marks : [], master: large && master != nil, peerLine: news == nil && peerLine != nil)
     }
 
     struct LayoutKey: Hashable {
@@ -111,6 +114,7 @@ struct ChatRowFacts: Equatable {
         let words: [String]
         let marks: [ChatRowInk.TitleMark]
         let master: Bool
+        let peerLine: Bool
     }
 
     private static func code(_ mark: ChatRowInk.ColumnMark) -> Int {
@@ -424,12 +428,20 @@ final class ChatRowContentView: UIView, UIContentView {
             titleLabel.text = facts.title
         }
 
-        if before?.news != facts.news || before?.icon != facts.icon || before == nil {
+        if before?.news != facts.news || before?.icon != facts.icon || before?.peerLine != facts.peerLine
+            || before == nil
+        {
             if let news = facts.news {
                 newsLabel.isHidden = false
                 let preset = facts.plan.preset
                 newsLabel.numberOfLines = ChatRowInk.newsLines(news.voice, preset: preset, largeType: large)
                 newsLabel.attributedText = Self.newsText(news, live: facts.icon.tone.color)
+            } else if let line = facts.peerLine {
+                newsLabel.isHidden = false
+                newsLabel.numberOfLines = 1
+                newsLabel.attributedText = NSAttributedString(
+                    string: line,
+                    attributes: [.font: Theme.Ramp.font(.rowMeta), .foregroundColor: Theme.Color.secondaryLabel])
             } else {
                 newsLabel.isHidden = true
                 newsLabel.attributedText = nil
