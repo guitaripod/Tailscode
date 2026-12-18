@@ -83,6 +83,9 @@ extension MatrixStylesheet {
         .peer-chip-line { color: \(textDim); \(t(.panelDetail)) }
         .peer-chip-line-strong { color: \(text); font-weight: 600; }
         .peer-row-dim { opacity: 0.45; }
+        .peer-row-refused { color: \(danger); }
+        .peer-row-limited { color: \(warn); }
+        .peer-chip-line-refused { color: \(danger); }
         .peer-party-ball { font-size: 1.6rem; }
         .peer-party-name { color: \(text); \(t(.panelDetail)) }
         .peer-party-where { color: \(textDim); font-size: 0.72rem; }

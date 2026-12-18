@@ -50,6 +50,7 @@ extension ChatViewController {
         if let token = MentionToken.at(caret: composer.caretOffset, in: text) {
             let finder = mentionFinder
             if finder != nil || !peerCandidates.isEmpty {
+                if mentionToken == nil { peerMentionOpened() }
                 mentionToken = token
                 finder?.watching = true
                 presentMentions(token, from: finder)
@@ -61,7 +62,6 @@ extension ChatViewController {
     }
 
     func endMentions() {
-        heldPeerCandidates = nil
         guard mentionToken != nil else { return }
         mentionToken = nil
         mentions?.watching = false

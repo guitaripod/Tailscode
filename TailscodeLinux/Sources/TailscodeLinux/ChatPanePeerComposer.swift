@@ -58,6 +58,7 @@ extension ChatPane {
         }
         let fresh = peerMention?.lowerBound != found.range.lowerBound
         peerMention = found.range
+        if fresh { askOtherCatalogs() }
         if fresh || peerCandidates.isEmpty, peerCatalogTask == nil { refreshPeerCatalogs() }
         let models = PeerMention.answer(found.query, in: peerCandidates, leadTakesCalls: peerLeadTakesCalls)
         guard let finder = fileFinder() else {
@@ -70,6 +71,22 @@ extension ChatPane {
         let looking = files.isEmpty && (files.wanted != nil || (finder.isLooking && finder.shelf.listedFolders == 0))
         peerList.show(
             models, files: files, note: looking ? MentionWords.looking : nil, walking: found.query.contains("/"))
+    }
+
+    /// Asks the other servers for their catalogs when they were not asked in the last minute, and
+    /// builds the list again when any came back different, so a refusal heard since shows.
+    private func askOtherCatalogs() {
+        let own = entry?.profileID
+        let others = (host?.fleetProfiles() ?? []).map(\.id).filter { $0 != own }
+        guard !others.isEmpty else { return }
+        Task { [weak self] in
+            var servers: [(profileID: String, backend: any CodingAgentBackend)] = []
+            for id in others {
+                if let backend = await ServerDirectory.shared.backend(forProfileID: id) { servers.append((id, backend)) }
+            }
+            guard await PeerCatalogRefresh.shared.refresh(servers) else { return }
+            Gtk.onMain { [weak self] in self?.refreshPeerCatalogs() }
+        }
     }
 
     /// The `@` list goes away, and the file walk with it.
@@ -180,7 +197,7 @@ extension ChatPane {
     }
 
     private func choosePeer(_ candidate: PeerCandidate, replacing range: Range<Int>?) {
-        guard candidate.takesCalls, peerLeadTakesCalls else {
+        guard candidate.pickable, peerLeadTakesCalls else {
             peerList.shake()
             host?.flash(
                 peerLeadTakesCalls
@@ -273,7 +290,7 @@ extension ChatPane {
     func peerLineFacts() -> PeerLineFacts {
         PeerLineFacts(
             lead: peerLeadWord, uncommitted: git?.changedCount ?? 0,
-            away: Set(peerCatalogs.filter { !$0.catalog.reachable }.map(\.catalog.server.id)))
+            chips: peerBox.ordered(in: composerText()).map(\.chip), catalogs: peerCatalogs.map(\.catalog))
     }
 
     /// At most three lines above the field while the box holds a chip, each a consequence that is
@@ -291,6 +308,7 @@ extension ChatPane {
                 return piece.strong ? "<b>\(text)</b>" : text
             }.joined()
             let label = Gtk.markupLabel(markup, css: "peer-chip-line", wrap: false)
+            if line.kind == .refused || line.kind == .unready { Gtk.addClass(label, "peer-chip-line-refused") }
             gtk_widget_set_halign(label, GTK_ALIGN_START)
             gtk_box_append(ptr(peerLineBox), label)
         }

@@ -49,7 +49,7 @@ final class PeerPopover: @unchecked Sendable {
         guard isShown else { return "hidden" }
         if answer.leadCannotLead { return "cannot-lead" }
         let models = choices.enumerated().map { index, row in
-            (index == cursor ? ">" : "") + row.candidate.title + (row.candidate.takesCalls ? "" : "(dim)")
+            (index == cursor ? ">" : "") + row.candidate.title + Self.mark(row.candidate.tone)
         }
         let paths = fileRows.enumerated().map { index, row in
             (choices.count + index == cursor ? ">" : "") + "file:" + row.entry.path
@@ -221,6 +221,16 @@ final class PeerPopover: @unchecked Sendable {
         return wrap(tile, row: row, index: index, css: "peer-party-tile")
     }
 
+    /// The harness's mark for a row's tone: dimmed, refused or limited.
+    private static func mark(_ tone: PeerCandidate.Tone) -> String {
+        switch tone {
+        case .plain: return ""
+        case .dimmed: return "(dim)"
+        case .refused: return "(refused)"
+        case .warning: return "(limited)"
+        }
+    }
+
     private func modelRow(_ row: PeerMentionRow, index: Int) -> UnsafeMutablePointer<GtkWidget> {
         let candidate = row.candidate
         let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
@@ -230,9 +240,12 @@ final class PeerPopover: @unchecked Sendable {
         let title = Gtk.markupLabel(Self.highlighted(candidate.title, row.highlight), css: "row-title")
         gtk_widget_set_halign(title, GTK_ALIGN_START)
         gtk_box_append(ptr(text), title)
-        let detail = candidate.takesCalls
-            ? candidate.detail : PeerReading.cannotTakeCalls(machine: candidate.chip.server.name)
-        let second = Gtk.label(detail, css: "row-detail", selectable: false)
+        let second = Gtk.label(candidate.note(), css: "row-detail", selectable: false)
+        switch candidate.tone {
+        case .refused: Gtk.addClass(second, "peer-row-refused")
+        case .warning: Gtk.addClass(second, "peer-row-limited")
+        case .plain, .dimmed: break
+        }
         gtk_label_set_max_width_chars(op(second), 56)
         gtk_label_set_ellipsize(op(second), PANGO_ELLIPSIZE_END)
         gtk_box_append(ptr(text), second)
@@ -253,7 +266,7 @@ final class PeerPopover: @unchecked Sendable {
         Gtk.addClass(item, css)
         gtk_widget_set_focus_on_click(item, 0)
         if index == cursor { Gtk.addClass(item, "completion-selected") }
-        if !row.candidate.takesCalls { Gtk.addClass(item, "peer-row-dim") }
+        if !row.candidate.pickable { Gtk.addClass(item, "peer-row-dim") }
         gtk_button_set_child(ptr(item), content)
         Gtk.connect(UnsafeMutableRawPointer(item), "clicked") { [weak self] in
             Gtk.onMain { [weak self] in

@@ -117,6 +117,7 @@ extension ChatViewController {
     func loadModels() async {
         availableModels = await viewModel.availableModels()
         updateNavControls()
+        if viewModel.backend.capabilities.supportsPeers { warmPeerCandidates() }
     }
 
     /// A warm catalog is answered from the cache and refreshed behind it, so the models this chat
@@ -162,6 +163,7 @@ extension ChatViewController {
     }
 
     @objc func catalogDidChange(_ note: Notification) {
+        if heldPeerCandidates != nil { warmPeerCandidates() }
         guard note.userInfo?["profileID"] as? String == viewModel.contextID,
             viewModel.supportsModelSelection || viewModel.supportsReasoningEffort
         else { return }

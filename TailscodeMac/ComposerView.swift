@@ -42,6 +42,10 @@ final class ComposerView: NSView {
     var mentionRange: NSRange?
     /// The chips a send carried, held for the pane to take with the words.
     var outgoingPeers: [PeerChip] = []
+    /// The `@` list's models, made off the main thread so a keystroke only reads them.
+    var heldPeerCandidates: [PeerCandidate]?
+    /// Where the `@` being typed starts, so its opening is noticed once.
+    var peerMentionStart: Int?
     /// How many files the lead's tree has changed and not committed, for the carry line.
     var peerUncommitted: (() -> Int)?
     private(set) lazy var dictation = MacDictationController(host: self)

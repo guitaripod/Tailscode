@@ -24,6 +24,8 @@ struct SlashCommand {
     var tint: UIColor?
     /// Shown but not taken: a model on a server that cannot run it for this chat.
     var dimmed = false
+    /// The second line's colour when it warns: a model whose provider refused it lately.
+    var subtitleTint: UIColor?
     let run: () -> Void
 }
 
@@ -325,8 +327,10 @@ final class SlashRowView: UIControl {
         let runsOnServer: Bool
         let tint: UIColor?
         let dimmed: Bool
+        let subtitleTint: UIColor?
 
         init(_ command: SlashCommand) {
+            subtitleTint = command.subtitleTint
             title = command.title
             subtitle = command.subtitle
             symbol = command.symbol
@@ -355,6 +359,7 @@ final class SlashRowView: UIControl {
         titleLabel.attributedText = Self.attributedTitle(command)
         let subtitle = Self.subtitleText(command)
         subtitleLabel.text = subtitle
+        subtitleLabel.textColor = command.subtitleTint ?? Theme.Color.onGlassSecondary
         subtitleLabel.isHidden = subtitle.isEmpty
         accessibilityLabel = command.title
         accessibilityHint = subtitle.isEmpty ? nil : subtitle

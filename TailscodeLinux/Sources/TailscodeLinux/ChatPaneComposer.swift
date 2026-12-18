@@ -496,6 +496,10 @@ extension ChatPane {
         // in it is a real action while one is open — and nothing at all otherwise.
         guard !text.isEmpty || !outgoing.isEmpty || editingQueued != nil, let conversation
         else { return }
+        if !chips.isEmpty {
+            PeerRecents.record(chips)
+            refreshPeerCatalogs()
+        }
         clearPredictionForSend()
         if !pastes.isEmpty {
             pastes = []

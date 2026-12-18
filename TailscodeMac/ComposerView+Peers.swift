@@ -38,6 +38,45 @@ extension ComposerView {
         PeerCandidates.list(party: ModelParty.slots(), servers: catalogs, lead: activeSelection)
     }
 
+    /// The list a keystroke reads: the one made last, or made here when none was yet.
+    var currentPeerCandidates: [PeerCandidate] {
+        if let heldPeerCandidates { return heldPeerCandidates }
+        let found = peerCandidates(peerCatalogs())
+        heldPeerCandidates = found
+        return found
+    }
+
+    /// Makes the list again away from the main thread and redraws an `@` still open.
+    func warmPeerCandidates() {
+        let catalogs = peerCatalogs()
+        let lead = activeSelection
+        Task { [weak self] in
+            let found = await Task.detached(priority: .userInitiated) {
+                PeerCandidates.list(party: ModelParty.slots(), servers: catalogs, lead: lead)
+            }.value
+            guard let self else { return }
+            let changed = self.heldPeerCandidates != found
+            self.heldPeerCandidates = found
+            if changed, self.mentionRange != nil { self.updateMention() }
+        }
+    }
+
+    /// An `@` just opened: the list is made again, and servers not asked in the last minute are
+    /// asked for their catalogs, so a refusal heard since shows before a pick.
+    private func peerMentionOpened() {
+        warmPeerCandidates()
+        let own = entry?.profileID
+        let others = ServerDirectory.shared.profiles.compactMap { profile -> (profileID: String, backend: any CodingAgentBackend)? in
+            guard profile.id != own, let backend = ServerDirectory.shared.backend(forProfileID: profile.id) else { return nil }
+            return (profile.id, backend)
+        }
+        guard !others.isEmpty else { return }
+        Task { [weak self] in
+            guard await PeerCatalogRefresh.shared.refresh(others) else { return }
+            self?.warmPeerCandidates()
+        }
+    }
+
     /// The `@` list follows the word at the caret: `@` alone is the party, letters the models.
     func updateMention() {
         let typing = !vimEnabled || vim.mode == .insert
@@ -45,8 +84,11 @@ extension ComposerView {
             dismissMention()
             return
         }
-        let answer = PeerMention.answer(
-            token.query, in: peerCandidates(peerCatalogs()), leadTakesCalls: leadTakesCalls)
+        if peerMentionStart != token.range.location {
+            peerMentionStart = token.range.location
+            peerMentionOpened()
+        }
+        let answer = PeerMention.answer(token.query, in: currentPeerCandidates, leadTakesCalls: leadTakesCalls)
         mention.onPick = { [weak self] candidate in self?.takeMention(candidate) }
         mention.show(answer)
         mentionRange = mention.isShowing ? token.range : nil
@@ -62,6 +104,7 @@ extension ComposerView {
 
     func dismissMention() {
         mentionRange = nil
+        peerMentionStart = nil
         mention.hide()
     }
 
@@ -120,19 +163,7 @@ extension ComposerView {
 
     /// What the lines above the box need to know about the chips' servers.
     func peerFacts(_ chips: [PeerChip], catalogs: [PeerServerCatalog]) -> PeerLineFacts {
-        var away: Set<String> = []
-        var unready: [Int: PeerLineFacts.Unready] = [:]
-        for catalog in catalogs where catalog.server.address != nil && !catalog.reachable {
-            away.insert(catalog.server.id)
-        }
-        for (index, chip) in chips.enumerated() {
-            guard let catalog = catalogs.first(where: { $0.server.id == chip.server.id }), catalog.reachable,
-                !catalog.models.isEmpty
-            else { continue }
-            let listed = catalog.models.contains { PeerCandidates.wire($0.selection, in: catalog.models) == chip.model }
-            if !listed { unready[index] = .missing }
-        }
-        return PeerLineFacts(lead: peerLeadWord, uncommitted: peerUncommitted?() ?? 0, away: away, unready: unready)
+        PeerLineFacts(lead: peerLeadWord, uncommitted: peerUncommitted?() ?? 0, chips: chips, catalogs: catalogs)
     }
 
     /// The lines above the box and the placeholder after the chips, drawn again on every change.
@@ -161,6 +192,8 @@ extension ComposerView {
         let facts = peerFacts(chips, catalogs: peerCatalogs())
         guard PeerLine.blocksSend(facts) else {
             outgoingPeers = PeerLine.sent(chips, facts: facts)
+            PeerRecents.record(chips)
+            warmPeerCandidates()
             return true
         }
         NSSound.beep()

@@ -4,13 +4,47 @@ import TailscodeCore
 import UIKit
 
 extension ChatViewController {
-    /// Every model the `@` list offers here, read once while a name is being typed.
+    /// Every model the `@` list offers here. Built off the main thread when the chat's catalog
+    /// lands and again whenever an `@` opens, so a keystroke only ever reads a list already made;
+    /// built here only when nothing was made yet.
     var peerCandidates: [PeerCandidate] {
         if let heldPeerCandidates { return heldPeerCandidates }
         let found = PeerCandidates.list(
             party: ModelParty.slots(), servers: peerServers(), lead: viewModel.displayedModel)
         heldPeerCandidates = found
         return found
+    }
+
+    /// Builds the list again away from the main thread from what this device holds now, and puts
+    /// it in front of an `@` still open.
+    func warmPeerCandidates() {
+        let servers = peerServers()
+        let lead = viewModel.displayedModel
+        Task { [weak self] in
+            let found = await Task.detached(priority: .userInitiated) {
+                PeerCandidates.list(party: ModelParty.slots(), servers: servers, lead: lead)
+            }.value
+            guard let self else { return }
+            let changed = self.heldPeerCandidates != found
+            self.heldPeerCandidates = found
+            if changed, self.mentionToken != nil { self.updateComposerPalette(for: self.composer.rawText) }
+        }
+    }
+
+    /// An `@` just opened: the list is made again at once, and the other servers are asked for
+    /// their catalogs when they were not asked in the last minute, so what refused or came back
+    /// since shows before a pick.
+    func peerMentionOpened() {
+        warmPeerCandidates()
+        let others = ConnectionController.shared.profiles.compactMap { profile -> (profileID: String, backend: any CodingAgentBackend)? in
+            guard profile.id != viewModel.contextID, let backend = peerServerBackend(profile.id) else { return nil }
+            return (profile.id, backend)
+        }
+        guard !others.isEmpty else { return }
+        Task { [weak self] in
+            guard await PeerCatalogRefresh.shared.refresh(others) else { return }
+            self?.warmPeerCandidates()
+        }
     }
 
     /// This chat's server and every other one this device holds, each with its last catalog.
@@ -49,17 +83,26 @@ extension ChatViewController {
     private func peerCommand(_ row: PeerMentionRow) -> SlashCommand {
         let candidate = row.candidate
         let chip = candidate.chip
-        let reachable = candidate.takesCalls || chip.server.address == nil
-        let detail = reachable ? candidate.detail : PeerReading.cannotTakeCalls(machine: chip.server.name)
+        let pickable = candidate.pickable
         return SlashCommand(
             id: "peer:\(chip.server.id):\(chip.model):\(candidate.slot ?? 0)", keywords: [],
             title: candidate.slot.map { "\($0)  \(candidate.title)" } ?? candidate.title,
-            subtitle: detail, symbol: "circle.fill",
+            subtitle: candidate.note(), symbol: "circle.fill",
             highlight: row.highlight.map { $0 + (candidate.slot == nil ? 0 : "\(candidate.slot ?? 0)  ".count) },
-            tint: Theme.Color.modelIdentity(PeerReading.chip(chip)), dimmed: !reachable
+            tint: Theme.Color.modelIdentity(PeerReading.chip(chip)), dimmed: !pickable,
+            subtitleTint: Self.noteTint(candidate.tone)
         ) { [weak self] in
-            guard reachable else { return }
+            guard pickable else { return }
             self?.acceptPeer(candidate)
+        }
+    }
+
+    /// The second line's colour for a row that warns.
+    private static func noteTint(_ tone: PeerCandidate.Tone) -> UIColor? {
+        switch tone {
+        case .refused: return Theme.Color.danger
+        case .warning: return Theme.Color.warning
+        case .plain, .dimmed: return nil
         }
     }
 
@@ -75,22 +118,9 @@ extension ChatViewController {
 
     /// What the box knows about where its chips run, for the lines above it and for Send.
     var peerFacts: PeerLineFacts {
-        let chips = composer.chips
-        let servers = peerServers()
-        var away: Set<String> = []
-        var unready: [Int: PeerLineFacts.Unready] = [:]
-        for (index, chip) in chips.enumerated() where chip.server.address != nil {
-            guard let catalog = servers.first(where: { $0.server.id == chip.server.id }) else {
-                unready[index] = .missing
-                continue
-            }
-            if !catalog.reachable { away.insert(chip.server.id) }
-            if !catalog.models.isEmpty, !catalog.models.contains(where: { PeerCandidates.wire($0.selection, in: catalog.models) == chip.model }) {
-                unready[index] = .missing
-            }
-        }
-        return PeerLineFacts(
-            lead: leadWord, uncommitted: git?.snapshot.changedTotal ?? 0, away: away, unready: unready)
+        PeerLineFacts(
+            lead: leadWord, uncommitted: git?.snapshot.changedTotal ?? 0, chips: composer.chips,
+            catalogs: peerServers())
     }
 
     /// Draws the lines above the field for the chips the box holds now.
@@ -140,7 +170,6 @@ extension ChatViewController {
     }
 
     func composerChipsDidChange() {
-        heldPeerCandidates = nil
         refreshPeerLines()
         recordComposerDraft()
     }
@@ -163,6 +192,8 @@ extension ChatViewController {
     /// Sends the words with the roster their chips make, each other server's grant fetched first.
     func sendWithPeers(_ text: String, chips: [PeerChip]) {
         let roster = PeerLine.sent(chips, facts: peerFacts)
+        PeerRecents.record(chips)
+        warmPeerCandidates()
         let session = viewModel.session.id
         let machine = viewModel.serverName.isEmpty ? nil : viewModel.serverName
         let remote = Set(roster.compactMap { $0.server.address == nil ? nil : $0.server.id })
@@ -306,7 +337,7 @@ final class PeerLinesView: UIStackView {
     private static func text(_ line: PeerLine) -> NSAttributedString {
         let plain = UIFont.preferredFont(forTextStyle: .callout)
         let strong = UIFontMetrics(forTextStyle: .callout).scaledFont(for: .systemFont(ofSize: 16, weight: .semibold))
-        let tone = line.kind == .unready ? Theme.Color.danger : Theme.Color.tertiaryLabel
+        let tone = line.kind == .unready || line.kind == .refused ? Theme.Color.danger : Theme.Color.tertiaryLabel
         let text = NSMutableAttributedString(
             string: line.symbol + " ", attributes: [.font: plain, .foregroundColor: tone])
         for piece in line.pieces {

@@ -44,7 +44,7 @@ final class PeerMentionPopover: NSView {
 
     /// The highlighted row, nil when it cannot be taken.
     var selected: PeerCandidate? {
-        guard choices.indices.contains(cursor), choices[cursor].candidate.takesCalls else { return nil }
+        guard choices.indices.contains(cursor), choices[cursor].candidate.pickable else { return nil }
         return choices[cursor].candidate
     }
 
@@ -53,7 +53,7 @@ final class PeerMentionPopover: NSView {
         let previous = choices.indices.contains(cursor) ? choices[cursor].candidate : nil
         self.answer = answer
         let fresh = choices
-        cursor = previous.flatMap { kept in fresh.firstIndex { $0.candidate == kept } } ?? fresh.firstIndex { $0.candidate.takesCalls } ?? 0
+        cursor = previous.flatMap { kept in fresh.firstIndex { $0.candidate == kept } } ?? fresh.firstIndex { $0.candidate.pickable } ?? 0
         guard !answer.party.isEmpty || !answer.models.isEmpty || answer.leadCannotLead else {
             hide()
             return
@@ -97,18 +97,20 @@ final class PeerMentionPopover: NSView {
         }
         column.addArrangedSubview(section(Localized.text("Models")))
         if answer.leadCannotLead {
-            let row = modelRow(title: NSAttributedString(string: PeerReading.cannotLead), detail: nil, hue: nil, selected: false)
+            let row = modelRow(
+                title: NSAttributedString(string: PeerReading.cannotLead), detail: nil, hue: nil, selected: false, tone: .dimmed)
             row.alphaValue = 0.35
             column.addArrangedSubview(row)
             return
         }
         for (index, row) in answer.models.enumerated() {
             let candidate = row.candidate
-            let detail = candidate.takesCalls ? candidate.detail : PeerReading.cannotTakeCalls(machine: candidate.chip.server.name)
+            let detail = candidate.note()
             let view = modelRow(
                 title: highlighted(candidate.title, row.highlight), detail: detail,
-                hue: PeerInk.hue(model: candidate.chip.model, name: candidate.chip.name), selected: index == cursor)
-            if !candidate.takesCalls { view.alphaValue = 0.35 }
+                hue: PeerInk.hue(model: candidate.chip.model, name: candidate.chip.name), selected: index == cursor,
+                tone: candidate.tone)
+            if !candidate.pickable { view.alphaValue = 0.35 }
             let press = PressSurface(content: view)
             press.onPress = { [weak self] in self?.pick(candidate) }
             press.setAccessibilityLabel(candidate.title + ", " + detail)
@@ -117,11 +119,20 @@ final class PeerMentionPopover: NSView {
     }
 
     private func pick(_ candidate: PeerCandidate) {
-        guard candidate.takesCalls else {
+        guard candidate.pickable else {
             NSSound.beep()
             return
         }
         onPick?(candidate)
+    }
+
+    /// The second line's colour: the danger tone for a refused model, the warning one for a limit.
+    private static func noteColor(_ tone: PeerCandidate.Tone) -> NSColor {
+        switch tone {
+        case .refused: return MacTheme.Color.danger
+        case .warning: return MacTheme.Color.warning
+        case .plain, .dimmed: return MacTheme.Color.onGlassSecondary
+        }
     }
 
     private func section(_ title: String) -> NSView {
@@ -141,7 +152,7 @@ final class PeerMentionPopover: NSView {
         for (index, slot) in answer.party.enumerated() {
             let candidate = slot.candidate
             let ball = PeerInk.ball(diameter: 22)
-            ball.show(hue: PeerInk.hue(model: candidate.chip.model, name: candidate.chip.name), away: !candidate.takesCalls)
+            ball.show(hue: PeerInk.hue(model: candidate.chip.model, name: candidate.chip.name), away: !candidate.ready)
             let name = RowKit.label(candidate.title, font: NSFont.systemFont(ofSize: 11, weight: .medium), color: MacTheme.Color.onGlass)
             name.lineBreakMode = .byTruncatingTail
             let chord = RowKit.label(
@@ -157,17 +168,19 @@ final class PeerMentionPopover: NSView {
             if index == cursor {
                 stack.layer?.backgroundColor = MacTheme.Color.accent.withAlphaComponent(0.22).cgColor
             }
-            if !candidate.takesCalls { stack.alphaValue = 0.35 }
+            if !candidate.pickable { stack.alphaValue = 0.35 }
             let press = PressSurface(content: stack)
             press.onPress = { [weak self] in self?.pick(candidate) }
-            press.toolTip = candidate.takesCalls ? candidate.detail : PeerReading.cannotTakeCalls(machine: candidate.chip.server.name)
+            press.toolTip = candidate.note()
             press.setAccessibilityLabel(candidate.title)
             row.addArrangedSubview(press)
         }
         return row
     }
 
-    private func modelRow(title: NSAttributedString, detail: String?, hue: NSColor?, selected: Bool) -> NSView {
+    private func modelRow(
+        title: NSAttributedString, detail: String?, hue: NSColor?, selected: Bool, tone: PeerCandidate.Tone
+    ) -> NSView {
         let name = NSTextField(labelWithAttributedString: title)
         name.lineBreakMode = .byTruncatingTail
         let lines = NSStackView(views: [name])
@@ -175,7 +188,7 @@ final class PeerMentionPopover: NSView {
         lines.alignment = .leading
         lines.spacing = 1
         if let detail {
-            let second = RowKit.label(detail, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.onGlassSecondary)
+            let second = RowKit.label(detail, font: MacTheme.Ramp.font(.panelFootnote), color: Self.noteColor(tone))
             second.lineBreakMode = .byTruncatingTail
             lines.addArrangedSubview(second)
         }
