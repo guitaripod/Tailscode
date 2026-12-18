@@ -3,7 +3,7 @@ import CodingAgentKit
 import TailscodeCore
 
 /// A model mentioned with `@`, standing in the prompt box as one character: the caret steps over
-/// it whole, Backspace takes it in two presses, and what it draws is the chip — the model's ball,
+/// it whole, Backspace takes it in two presses, and what it draws is the chip: the model's ball,
 /// its name, the copies and the machine when it is not the lead's (docs/model-swarm.md §3.2).
 @MainActor
 final class PeerChipAttachment: NSTextAttachment {
