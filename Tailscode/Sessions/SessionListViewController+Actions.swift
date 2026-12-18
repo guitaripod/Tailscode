@@ -70,6 +70,8 @@ extension SessionListViewController {
     }
 
     func confirmDelete(_ entry: SessionEntry, done: @escaping (Bool) -> Void) {
+        let peers = viewModel.peerChats(of: entry)
+        guard peers.isEmpty else { return askLeadDelete(entry, peers: peers, in: viewModel, done: done) }
         let alert = UIAlertController(
             title: String(localized: "Delete conversation?"),
             message: String(

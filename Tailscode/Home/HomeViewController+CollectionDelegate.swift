@@ -267,6 +267,8 @@ extension HomeViewController: UICollectionViewDelegate {
     }
 
     private func confirmDelete(_ entry: SessionEntry) {
+        let peers = viewModel.peerChats(of: entry)
+        guard peers.isEmpty else { return askLeadDelete(entry, peers: peers, in: viewModel) }
         let alert = UIAlertController(
             title: String(localized: "Delete conversation?"),
             message: String(
