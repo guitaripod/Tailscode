@@ -707,6 +707,107 @@
           }
         }
       }
+    },
+    "NSMotionUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Car mode reads whether the car is moving or parked, so it shows the last answer only once you have stopped. Only motion is read, never your location."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Autofahrmodus liest, ob das Auto fährt oder parkt, und zeigt die letzte Antwort erst, wenn du angehalten hast. Es werden nur Bewegungsdaten gelesen, nie dein Standort."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modo coche lee si el coche se mueve o está aparcado, así que muestra la última respuesta solo cuando te hayas detenido. Solo se leen datos de movimiento, nunca tu ubicación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le mode voiture détecte si la voiture roule ou est garée, et n'affiche la dernière réponse qu'une fois arrêté. Seul le mouvement est lu, jamais votre position."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La modalità auto legge se l'auto è in movimento o parcheggiata, quindi mostra l'ultima risposta solo quando ti sei fermato. Viene letto solo il movimento, mai la tua posizione."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カーモードは、車が動いているか駐車中かを読み取り、停車してから最後の回答を表示します。読み取るのは動きだけで、位置情報は決して読み取りません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "카 모드는 차가 움직이는지 주차 중인지 확인해서, 멈춘 뒤에만 마지막 답변을 보여 줘요. 움직임만 읽고 위치는 절대 읽지 않아요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryb samochodowy sprawdza, czy samochód jedzie, czy stoi, i pokazuje ostatnią odpowiedź dopiero, gdy się zatrzymasz. Odczytywany jest tylko ruch, nigdy twoja lokalizacja."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O modo carro lê se o carro está em movimento ou estacionado, e mostra a última resposta só depois que você parar. Só o movimento é lido, nunca sua localização."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "车载模式会读取车辆是在行驶还是已停车，只在你停下后才显示最后的回答。只读取运动状态，从不读取你的位置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "車用模式會讀取車輛是在行駛還是已停車，只在你停下後才顯示最後的回答。只讀取移動狀態，從不讀取你的位置。"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilfunktion læser, om bilen kører eller holder stille, så den først viser det sidste svar, når du er stoppet. Der læses kun bevægelse, aldrig din placering."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autotila lukee, ajaako auto vai onko se pysäköity, ja näyttää viimeisen vastauksen vasta pysähdyttyäsi. Luetaan vain liike, ei koskaan sijaintiasi."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bílstilling les hvort bíllinn er á ferð eða lagt, svo hún sýnir síðasta svarið fyrst þegar þú hefur stöðvað. Aðeins hreyfing er lesin, aldrei staðsetning þín."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilmodus leser om bilen kjører eller står parkert, så den viser siste svar først når du har stoppet. Bare bevegelse leses, aldri posisjonen din."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Billäge läser om bilen rör sig eller står still, så den visar det senaste svaret först när du har stannat. Endast rörelse läses, aldrig din plats."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
