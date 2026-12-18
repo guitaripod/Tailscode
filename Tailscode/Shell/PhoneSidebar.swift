@@ -1,10 +1,11 @@
 import CodingAgentKit
+import MidgarStage
 import MidgarUI
 import TailscodeCore
 import UIKit
 
 /// The iPhone's sidebar over Home: the chat last touched, every place the iPad's sidebar lists from the same outline,
-/// and, while this copy has no Pro, Pro or its free week. A swipe from the leading edge or Home's bar button opens it;
+/// and, while this copy has no Pro, Pro or its free week on the Pro sheet's own stage under the first of them. A swipe from the leading edge or Home's bar button opens it;
 /// a window wide enough for the workspace's own columns has those instead.
 @MainActor
 final class PhoneSidebar: NSObject {
@@ -25,6 +26,10 @@ final class PhoneSidebar: NSObject {
         var latestIsLive = false
         var isRendering = false
         var isPainting = false
+        /// The theme's colours the Pro stage is lit and painted in, or nil where nothing has been drawn yet.
+        var inks: ProStage.Inks?
+        /// The machines the Pro stage's cards are drawn with.
+        var machines: [ProStage.Machine] = []
     }
 
     /// The engine, for the calls the workspace and Home make as the window changes: the bar button and leaving.
@@ -32,6 +37,8 @@ final class PhoneSidebar: NSObject {
     private weak var workspace: WorkspaceSplitViewController?
     private var listed: MidgarSidebarContent?
     private var outline: [String: SidebarOutline.Item] = [:]
+    /// The colours and machines the Pro stage's cards were last listed with, which its pictures are painted from.
+    private var stageDrawing: (inks: ProStage.Inks, machines: [ProStage.Machine])?
     private var isStale = true
     private var pending: Task<Void, Never>?
     /// How long the listing holds still before the drawer reads it again: a finished turn moves it three or four times
@@ -109,6 +116,7 @@ final class PhoneSidebar: NSObject {
         let items = SidebarOutline.sections(SidebarReading(digest: facts.digest, place: .home)).flatMap(\.1)
         outline = Dictionary(items.map { (SidebarOutline.id($0), $0) }) { first, _ in first }
         let content = Self.content(facts)
+        stageDrawing = facts.inks.map { ($0, facts.machines) }
         listed = content
         isStale = false
         return content
@@ -131,7 +139,8 @@ final class PhoneSidebar: NSObject {
             machine: machine?.name, address: machine?.baseURL.host,
             version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
             latestIsLive: latest.map(home.isLive) ?? false, isRendering: ForgeRunner.shared.isRendering,
-            isPainting: ImageStudio.shared.isPainting)
+            isPainting: ImageStudio.shared.isPainting, inks: ProStage.Inks(home.traitCollection),
+            machines: ProStage.Machine.saved(in: home.traitCollection))
     }
 
     static func content(_ facts: Facts) -> MidgarSidebarContent {
@@ -148,8 +157,9 @@ final class PhoneSidebar: NSObject {
                 id: SidebarOutline.id(.header(section)), title: title.isEmpty ? nil : title,
                 items: items.compactMap { row($0, facts) }))
         }
-        if let offer = offer() {
-            sections.append(MidgarSidebarSection(id: Identifier.cards, items: [MidgarSidebarItem(id: Identifier.offer, kind: .offer(offer))]))
+        if let stage = stage(facts) {
+            let places = sections.firstIndex { $0.id != Identifier.lead }.map { $0 + 1 } ?? sections.endIndex
+            sections.insert(MidgarSidebarSection(id: Identifier.cards, items: [MidgarSidebarItem(id: Identifier.offer, kind: .premium(stage))]), at: places)
         }
         return MidgarSidebarContent(header: header(facts), sections: sections, footer: footer(facts.version))
     }
@@ -213,14 +223,43 @@ final class PhoneSidebar: NSObject {
             shape: .square, placeholderSymbol: entry.backendType.symbolName, tint: MidgarColor(entry.backendType.brandColor), isLive: isLive)
     }
 
-    /// Pro's free week while it can be started, Pro itself after it, and nothing for a copy that has Pro or sells none.
-    private static func offer() -> MidgarSidebarOffer? {
+    /// Pro's free week while it can be started, Pro itself after it, and nothing for a copy that has Pro or sells none,
+    /// on the Pro sheet's stage: the aurora in the theme's colours hanging its tour of what Pro adds, each card drawn
+    /// with this copy's machines and naming its perk as it comes to the front.
+    private static func stage(_ facts: Facts) -> MidgarSidebarPremium? {
         let access = ProAccess.shared
-        guard access.sellsPro, !access.hasProAccess else { return nil }
-        if access.canStartProWeek {
-            return MidgarSidebarOffer(symbol: "sparkles", title: ProWeek.offerTitle, body: ProWeek.offerBody, action: ProWeek.startTitle)
+        guard (access.sellsPro && !access.hasProAccess) || posesStage, let inks = facts.inks else { return nil }
+        let perks = ProOffer.perks(liveActivities: true)
+        let subject = ProStage.tour(of: perks.map(\.symbol), leading: nil, machines: facts.machines)
+        guard case .tour(let tour) = subject else { return nil }
+        let signature = stageSignature(inks, tour.machines)
+        let cards = tour.stops.map { benefit in
+            MidgarSidebarPremium.Card(
+                MidgarSidebarArt(benefit.cardID(drawnFrom: signature)),
+                caption: perks.first { ProStage.Benefit(perkSymbol: $0.symbol) == benefit }?.text)
         }
-        return MidgarSidebarOffer(symbol: "sparkles", title: ProOffer.headline, body: ProInvitation.body(.pro), action: String(localized: "Unlock Pro"))
+        let week = access.canStartProWeek
+        return MidgarSidebarPremium(
+            name: ProOffer.title, symbol: ProStage.proSymbol, title: week ? ProWeek.offerTitle : ProOffer.headline,
+            body: week ? ProWeek.offerBody : ProInvitation.body(.pro), action: week ? ProWeek.startTitle : String(localized: "Unlock Pro"),
+            look: ProStage.look(inks, for: subject), cards: cards)
+    }
+
+    /// Whether a Debug launch asks for the Pro stage whatever this copy holds (`TAILSCODE_SIDEBAR_PRO=1`), so the demo
+    /// world, which has Pro, can show it for a check or a screenshot.
+    private static var posesStage: Bool {
+        #if DEBUG
+            ProcessInfo.processInfo.environment["TAILSCODE_SIDEBAR_PRO"] == "1"
+        #else
+            false
+        #endif
+    }
+
+    /// Everything a stage card is drawn from, so the sidebar asks for it again when the theme or a machine changes.
+    private static func stageSignature(_ inks: ProStage.Inks, _ machines: [ProStage.Machine]) -> String {
+        let theme = [inks.accent, inks.info, inks.special, inks.surface, inks.label].map(ProStage.hex)
+        let saved = machines.map { [$0.id, $0.name, $0.symbol, ProStage.hex($0.tint)].joined(separator: ":") }
+        return (theme + saved).joined(separator: ",")
     }
 
     /// The machine new chats go to, over the plan, or over its address while this copy has no plan to name.
@@ -268,6 +307,15 @@ extension PhoneSidebar: MidgarSidebarDelegate {
 
     func sidebarYieldsToSystem(_ sidebar: MidgarSidebar) -> Bool {
         workspace?.isShowingColumns ?? true
+    }
+
+    /// A card of the Pro stage's tour, painted off the main thread as the Pro sheet paints it.
+    func sidebar(_ sidebar: MidgarSidebar, imageFor art: MidgarSidebarArt) async -> UIImage? {
+        guard let benefit = ProStage.Benefit(cardID: art.key), let drawing = stageDrawing else { return nil }
+        let image = await Task.detached(priority: .userInitiated) {
+            ProTourCards.card(for: benefit, machines: drawing.machines, inks: drawing.inks)
+        }.value
+        return image.map { UIImage(cgImage: $0) }
     }
 
     private func go(to id: String) {
