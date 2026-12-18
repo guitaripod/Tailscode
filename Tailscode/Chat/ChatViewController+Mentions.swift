@@ -47,6 +47,7 @@ extension ChatViewController {
     /// file's name being typed after an `@`, or else whatever the slash at the front of the draft
     /// asks for.
     func updateComposerPalette(for text: String) {
+        paletteText = text
         if let token = MentionToken.at(caret: composer.caretOffset, in: text) {
             let finder = mentionFinder
             if finder != nil || !peerCandidates.isEmpty {
@@ -69,6 +70,24 @@ extension ChatViewController {
 
     /// The caret walked into or out of a name without a letter being typed.
     func caretMoved() {
+        guard paletteText == nil || composer.rawText == paletteText else {
+            answerCaretAfterTheEdit()
+            return
+        }
+        answerCaret()
+    }
+
+    /// A keystroke moves the caret before it reports its words, so words the list has not seen
+    /// yet wait one turn for that report instead of answering twice. Words changed in code report
+    /// nothing, and those the caret answers itself.
+    private func answerCaretAfterTheEdit() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, composer.rawText != paletteText else { return }
+            answerCaret()
+        }
+    }
+
+    private func answerCaret() {
         let text = composer.rawText
         guard mentionToken != nil || text.contains("@") else { return }
         let token = mentions == nil && !canFindFiles && peerCandidates.isEmpty

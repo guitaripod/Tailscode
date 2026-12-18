@@ -31,6 +31,9 @@ final class ChatViewController: UIViewController {
     var mentions: MentionFinder?
     /// The file name the caret is in, while the list is finding it.
     var mentionToken: MentionToken?
+    /// The words the floating list last answered, so a caret move inside a keystroke leaves the
+    /// list to the text change that follows it.
+    var paletteText: String?
     let banner = ChatSpares.takeBanner()
     /// The suggestions an empty conversation offers, made and laid in when a conversation first
     /// turns out to be empty: one opened onto its words never builds them.
