@@ -43,6 +43,8 @@ extension MainWindow {
                         "OPENID missing \(argument) of \(self.visible.count): \(ids.joined(separator: ","))\n"
                             .utf8))
             }
+        case "delete":
+            self.driveDelete(argument)
         case "back", "forward", "trail", "trailburst", "trailbench":
             self.driveTrail(verb, argument)
         case "openlink":
