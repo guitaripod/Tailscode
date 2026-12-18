@@ -58,6 +58,7 @@ extension TranscriptViewController {
         lastStreamedKey = nil
         stopTailRepair()
         abandoned = nil
+        cleanWriteDone.reopen()
         releaseFreshCanvas(animated: false)
         followsBottom = true
         pendingSignature = "\u{0}"
@@ -314,6 +315,7 @@ extension TranscriptViewController {
         lastStreamedKey = nil
         stopTailRepair()
         abandoned = nil
+        cleanWriteDone.reopen()
         releaseFreshCanvas(animated: false)
         tearDownAllRows()
         placeholderShown = true
@@ -423,6 +425,7 @@ extension TranscriptViewController {
         lastStreamedKey = nil
         stopTailRepair()
         abandoned = nil
+        cleanWriteDone.reopen()
         releaseFreshCanvas(animated: false)
         for flight in sendFlights.values { flight.task.cancel() }
         sendFlights = [:]

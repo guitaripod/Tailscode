@@ -45,7 +45,7 @@ extension ChatViewController {
     /// shown and written; the one just finished is handed over whole.
     func advanceCleanWriteIfSettled(painted: Bool) -> Bool {
         guard painted, !advancingCleanWrite, let key = cascade.key, cascade.isSettled, !cascade.owes,
-            rowsByID[key]?.writesCleaned == true, cleanWriteDone.insert(key).inserted
+            rowsByID[key]?.writesCleaned == true, cleanWriteDone.insert(key)
         else { return false }
         cascade.release()
         wholeCascadeRow = nil
@@ -132,9 +132,8 @@ extension ChatViewController {
         if let abandonedCascadeRow, rows.contains(where: { $0.id == abandonedCascadeRow && $0.writesCleaned }) {
             cleanWriteDone.insert(abandonedCascadeRow)
         }
-        let window = CascadeDriver.motionAllowed
-            ? CleanWrite.window(rows.map(\.writesCleaned)) { cleanWriteDone.contains(rows[$0].id) }
-            : nil
+        let tidied = cleanWriteDone.window(ids: rows.map(\.id), writes: rows.map(\.writesCleaned))
+        let window = CascadeDriver.motionAllowed ? tidied : nil
         let writingRow = window.flatMap { rows[$0.live].streamedText == nil ? nil : rows[$0.live] }
         cleanWriteThrough = writingRow?.id
         let last = rows.last.flatMap { $0.streamedText == nil ? nil : $0 }

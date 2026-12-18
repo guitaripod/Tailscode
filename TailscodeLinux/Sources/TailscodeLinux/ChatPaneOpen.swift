@@ -127,6 +127,7 @@ extension ChatPane {
         repairingTail = false
         repairKey = nil
         abandoned = nil
+        cleanWriteDone.reopen()
         followsBottom = true
         gtk_widget_set_visible(earlierButton, 0)
         if gtk_widget_get_visible(findBar) != 0 { setFindShown(false) }
@@ -392,6 +393,7 @@ extension ChatPane {
         repairingTail = false
         repairKey = nil
         abandoned = nil
+        cleanWriteDone.reopen()
         pendingSignature = "\u{0}"
         compactingElapsed = nil
         compactingStartedAt = nil

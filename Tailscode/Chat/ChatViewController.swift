@@ -146,7 +146,7 @@ final class ChatViewController: UIViewController {
     var cleanWriteThrough: String?
     /// Tidied rows the cascade has already written, so the next one is taken up rather than this
     /// one again.
-    var cleanWriteDone: Set<String> = []
+    var cleanWriteDone = CleanWriteLedger()
     var advancingCleanWrite = false
     var answeredQuestionIDs: Set<String> = []
     var lastNotifiedQuestionID: String?

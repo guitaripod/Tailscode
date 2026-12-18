@@ -34,7 +34,7 @@ final class ChatPane: @unchecked Sendable {
     /// A row the wave gave up on, which it may not take back while the stream is still in it.
     var abandoned: String?
     /// Tidied rows the cascade has already written.
-    var cleanWriteDone: Set<String> = []
+    var cleanWriteDone = CleanWriteLedger()
     /// The window the last pace saw, so a finished row can reveal the next without a new state.
     var cleanWriteRows: [TranscriptRow] = []
     var cleanWriteRunning = false

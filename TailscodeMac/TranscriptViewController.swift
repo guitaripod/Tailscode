@@ -224,7 +224,7 @@ final class TranscriptViewController: NSViewController {
     /// whole would rewind the answer under the reader.
     var abandoned: String?
     /// Tidied rows the cascade has already written.
-    var cleanWriteDone: Set<String> = []
+    var cleanWriteDone = CleanWriteLedger()
     /// The window the last pace saw, so a finished row can reveal the next without a new state.
     var cleanWriteRows: [TranscriptRow] = []
     var cleanWriteRunning = false

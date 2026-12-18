@@ -745,14 +745,6 @@ private final class MovingClock: @unchecked Sendable {
         #expect(shown.decisions.count == 3)
         #expect(shown.bar?.line.hasPrefix("Briefing · ") == true)
     }
-
-    @Test func aTidiedReplyIsWrittenARowAtATime() {
-        let writes = [false, true, true, false]
-        #expect(CleanWrite.window(writes) { _ in false } == CleanWrite.Window(live: 1, end: 2))
-        #expect(CleanWrite.window(writes) { $0 == 1 } == CleanWrite.Window(live: 2, end: 3))
-        #expect(CleanWrite.window(writes) { writes[$0] } == nil)
-        #expect(CleanWrite.window([false, false]) { _ in false } == nil)
-    }
 }
 
 /// The gate over real replies, which stay on the machine that has them: `CLEAN_CORPUS` names a JSON

@@ -22,9 +22,8 @@ extension TranscriptViewController {
         if let abandoned, rows.contains(where: { $0.key == abandoned && $0.writesCleaned }) {
             cleanWriteDone.insert(abandoned)
         }
-        let window = revealsAnswers
-            ? CleanWrite.window(rows.map(\.writesCleaned)) { cleanWriteDone.contains(rows[$0].key) }
-            : nil
+        let tidied = cleanWriteDone.window(ids: rows.map(\.key), writes: rows.map(\.writesCleaned))
+        let window = revealsAnswers ? tidied : nil
         let writingIndex = window.flatMap { rows[$0.live].streamedText == nil ? nil : $0.live }
         let visible = writingIndex.map { Array(rows.prefix($0 + 1)) } ?? rows
         let liveIndex = writingIndex ?? (running && revealsAnswers ? visible.lastIndex(where: { !$0.isLinkRail }) : nil)
@@ -64,7 +63,7 @@ extension TranscriptViewController {
     func advanceCleanWriteIfSettled(painted: Bool) {
         guard painted, !advancingCleanWrite, let key = cascade.key, cascade.isSettled, !cascade.owes,
             cleanWriteRows.contains(where: { $0.key == key && $0.writesCleaned }),
-            cleanWriteDone.insert(key).inserted
+            cleanWriteDone.insert(key)
         else { return }
         _ = settleCascade(on: key, in: cleanWriteRows)
         cascade.release()
