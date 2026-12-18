@@ -33,11 +33,10 @@ enum ChatRowBuilder {
     ) -> [ChatRow] {
         defer { memo?.sweep() }
         let messages = MediaMentions.expanded(messages, turnOpen: turnOpen)
-        let eligible = clean.isOn ? CleanTranscript.eligible(messages) : []
-        let openQuestions = clean.isOn && !turnOpen ? CleanTranscript.newestAnswer(messages) : nil
-        let updates =
-            clean.isOn
-            ? CleanUpdates.read(messages, chat: clean.chat, surface: clean.surface, turnOpen: turnOpen) : .none
+        let reading =
+            clean.isOn ? CleanReading.of(messages, chat: clean.chat, surface: clean.surface, turnOpen: turnOpen) : .off
+        let eligible = reading.eligible
+        let updates = reading.updates
         var rows: [ChatRow] = []
         var lastDate: Date?
         var seenMessageIDs = Set<String>()
@@ -114,7 +113,7 @@ enum ChatRowBuilder {
                 stats: statsEnabled, brainStamp: brain?.row.stamp,
                 brainShowsRows: brain?.row.showsRows ?? false,
                 brainAnchor: brain.map { $0.anchorMessageID == message.id } ?? false,
-                clean: clean.isOn ? CleanState.generation(of: message) &* 2 &+ (answers.contains(openQuestions ?? "") ? 1 : 0) : 0)
+                clean: reading.stamp(of: message))
             let settled = !message.isStreaming && message.id != writing
             if settled, let cached = memo?.rows(
                 forMessage: message, context: context,
@@ -302,14 +301,11 @@ enum ChatRowBuilder {
                                     id: "\(id):clean", messageID: message.id, role: message.role,
                                     content: .cleanBar(bar)))
                         }
-                        if let decisions = cleaned?.decisions, !decisions.isEmpty {
+                        if let cleaned, let asking = reading.asking(cleaned, key: id) {
                             rows.append(
                                 ChatRow(
                                     id: "\(id):asking", messageID: message.id, role: message.role,
-                                    content: .cleanAsking(
-                                        CleanAsking(
-                                            key: id, chat: clean.chat, decisions: decisions,
-                                            active: id == openQuestions))))
+                                    content: .cleanAsking(asking)))
                         }
                     }
                 case .file(let file):

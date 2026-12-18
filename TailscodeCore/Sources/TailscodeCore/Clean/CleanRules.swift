@@ -2,8 +2,8 @@ import Foundation
 
 /// Tidying without a model: free, instant, and the same on every device. Edited takes out the
 /// sentences that only fill (an opener, a plan of what comes next, a recap, a closing offer); the
-/// shorter stops keep the reply's lead and its labels. Agents are told to lead with the outcome,
-/// so the first sentence is most often the verdict.
+/// shorter stops choose whole sentences around the lead (`CleanPick`). Agents are told to lead
+/// with the outcome, so the first sentence is most often the verdict.
 public enum CleanRules {
     private static let openers = [
         "sure", "certainly", "absolutely", "of course", "great question", "good question", "great", "got it",
@@ -93,88 +93,18 @@ public enum CleanRules {
         return CleanDecisions.droppingEmptySections(out)
     }
 
-    /// A stop that rewrites, done without a model: the lead and the labels.
-    ///
-    /// Briefing keeps the lead's first two sentences, every heading with something under it, each
-    /// top-level item's label and first sentence (nested items go), and a later paragraph's first
-    /// sentence, until the stop's words are spent. A block that no longer fits is kept at whole
-    /// sentences, never clipped mid-clause: a fallback that ends mid-sentence reads as a truncated
-    /// answer. Telegram keeps the lead alone, Grunt its first sentence clipped to a line.
-    public static func shortened(_ blocks: [CleanBlock], level: CleanLevel) -> [CleanBlock] {
+    /// A stop that rewrites, done without a model: whole sentences chosen by `CleanPick`, never a
+    /// clipped one, the lead always among them. Briefing keeps the reply's headings and items,
+    /// Telegram and Grunt read as one paragraph. `keeps` stay in place, and `focus`, the questions
+    /// the reply ends on, pulls in the sentences they lean on.
+    public static func shortened(
+        _ blocks: [CleanBlock], level: CleanLevel, keeps: Set<CleanKeep> = [], focus: [String] = []
+    ) -> [CleanBlock] {
         let prose = edited(blocks, isNarration: false).filter { !$0.isVerbatim && $0.kind != .rule }
-        guard let ceiling = level.wordCeiling, let leadIndex = prose.firstIndex(where: { !$0.isHeading }) else {
+        guard let ceiling = level.wordCeiling, let lead = prose.firstIndex(where: { !$0.isHeading }) else {
             return prose
         }
-        let lead = prose[leadIndex]
-        let leadSentences = CleanText.sentences(lead.body)
-        switch level {
-        case .grunt:
-            let first = leadSentences.first ?? lead.body
-            return [CleanBlock(kind: .paragraph, body: CleanText.clip(Self.unlabelled(first), words: ceiling))]
-        case .telegram:
-            var words = 0
-            var kept: [String] = []
-            for sentence in leadSentences {
-                let count = CleanText.words(sentence)
-                if !kept.isEmpty && (kept.count >= 2 || words + count > ceiling) { break }
-                kept.append(kept.isEmpty ? CleanText.clip(sentence, words: ceiling) : sentence)
-                words += count
-            }
-            return [CleanBlock(kind: .paragraph, body: kept.joined(separator: " "))]
-        default:
-            var out: [CleanBlock] = []
-            var words = 0
-            var items = 0
-            for (index, block) in prose.enumerated() {
-                var body: String
-                switch block.kind {
-                case .heading:
-                    out.append(block)
-                    continue
-                case .item(let depth, _):
-                    guard depth == 0, items < 6 else { continue }
-                    items += 1
-                    body = Self.firstSentence(of: block.body)
-                case .paragraph where index == leadIndex:
-                    body = leadSentences.prefix(2).joined(separator: " ")
-                default:
-                    body = Self.firstSentence(of: block.body)
-                }
-                let count = CleanText.words(body)
-                if words + count > ceiling {
-                    let room = ceiling - words
-                    guard room >= 6 else { break }
-                    let kept = Self.sentencesFitting(body, room: room)
-                    guard !kept.isEmpty else { continue }
-                    body = kept.joined(separator: " ")
-                }
-                words += CleanText.words(body)
-                var shortened = block
-                shortened.body = body
-                out.append(shortened)
-                if words >= ceiling { break }
-            }
-            return CleanDecisions.droppingEmptySections(out)
-        }
-    }
-
-    /// A list item's label and its first sentence, or a paragraph's first sentence.
-    static func firstSentence(of body: String) -> String {
-        CleanText.sentences(body).first ?? body
-    }
-
-    /// The whole sentences of `body` that fit `room` words, from its first: the first alone and it
-    /// still does not fit keeps nothing, and the caller skips the block rather than clip it.
-    static func sentencesFitting(_ body: String, room: Int) -> [String] {
-        var kept: [String] = []
-        var words = 0
-        for sentence in CleanText.sentences(body) {
-            let count = CleanText.words(sentence)
-            if words + count > room { break }
-            kept.append(sentence)
-            words += count
-        }
-        return kept
+        return CleanPick.shortened(prose, lead: lead, level: level, ceiling: ceiling, keeps: keeps, focus: focus)
     }
 
     /// A sentence without a bold label before it, for a line that stands alone.
