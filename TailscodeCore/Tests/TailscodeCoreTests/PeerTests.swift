@@ -341,6 +341,13 @@ private let neon = chip("Neon", "opencode/neon", role: .check)
         #expect(PeerLine.lines([], facts: PeerLineFacts(lead: "Opus")).isEmpty)
     }
 
+    @Test func copiesOfTheLeadsOwnModelReadAsMore() {
+        var two = chip("Opus", "opus", role: .ask, leadModel: true)
+        two.copies = 2
+        #expect(PeerLine.lines([neon, two], facts: PeerLineFacts(lead: "Opus")).map(\.text)
+            == ["◆ Opus leads · Neon and 2 more Opus here"])
+    }
+
     @Test func aMachineWithNoCopyTurnsWorkIntoAskBeforeSending() {
         let facts = PeerLineFacts(lead: "Opus", uncommitted: 2, noCheckout: ["arch-id"])
         let lines = PeerLine.lines([astra, qwen], facts: facts)

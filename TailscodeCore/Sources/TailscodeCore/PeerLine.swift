@@ -160,10 +160,20 @@ public struct PeerLine: Sendable, Hashable {
                 let joiner = index == chips.count - 1 ? " " + Localized.text("and") + " " : ", "
                 pieces.append(Piece(text: joiner, strong: false))
             }
-            if chip.copies > 1 { pieces.append(Piece(text: "\(chip.copies) ", strong: false)) }
-            pieces.append(Piece(text: chip.shownName, strong: true))
+            pieces += named(chip)
         }
         return pieces
+    }
+
+    /// One chip in a sentence: "Astra", "2 Qwen", "another Opus", "2 more Opus".
+    private static func named(_ chip: PeerChip) -> [Piece] {
+        guard chip.copies > 1 else { return [Piece(text: chip.shownName, strong: true)] }
+        guard chip.leadModel else {
+            return [Piece(text: "\(chip.copies) ", strong: false), Piece(text: chip.name, strong: true)]
+        }
+        return line(.leads, "", Localized.text("%1$@ more %2$@"), [
+            [Piece(text: chip.copies.formatted(), strong: false)], [Piece(text: chip.name, strong: true)],
+        ]).pieces
     }
 
     private static func joined(_ words: [String]) -> String {
