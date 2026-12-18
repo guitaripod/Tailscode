@@ -250,7 +250,7 @@ extension TranscriptViewController {
     /// polled. Started on the first fact refresh after a chat opens.
     private func startAgentStreamIfAvailable() {
         guard agentStreamSessionID != entry?.session.id else { return }
-        guard let backend, let entry else { return }
+        guard let backend, let entry, backend is SubagentStreaming else { return }
         agentStreamSessionID = entry.session.id
         let sessionID = entry.session.id
         agentStreamTask?.cancel()
