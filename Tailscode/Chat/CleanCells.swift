@@ -89,9 +89,9 @@ final class CleanBarCell: UICollectionViewCell, RowGapCell {
     }
 }
 
-/// The questions a tidied reply asks. Under the newest reply they are a question card like the one
-/// an agent's own question tool raises: its badge, each question's topic in a capsule and its
-/// answers as tiles, a single question sending on a tap and several sending together. Under an
+/// The questions a tidied reply asks. Under the newest reply they are a compact card: each
+/// question's topic in a capsule, the question in small strong type and its answers as pills that
+/// wrap, a single question sending on a tap and several sending together. Under an
 /// older reply the questions stand as plain lines, since the conversation has moved on.
 final class CleanAskingCell: UICollectionViewCell, RowGapCell {
     static let reuseID = "CleanAskingCell"
@@ -139,6 +139,9 @@ final class CleanAskingCell: UICollectionViewCell, RowGapCell {
         didSet { glassTop.constant = gapAbove }
     }
 
+    private var configured: CleanAsking?
+    private var packedWidth: CGFloat = 0
+
     func configure(
         _ asking: CleanAsking, onPick: @escaping (Int, String) -> Void, onSend: @escaping () -> Void,
         onYourCall: @escaping () -> Void
@@ -146,13 +149,39 @@ final class CleanAskingCell: UICollectionViewCell, RowGapCell {
         self.onPick = onPick
         self.onSend = onSend
         self.onYourCall = onYourCall
+        configured = asking
+        rebuild(asking, cellWidth: contentView.bounds.width)
+    }
+
+    override func preferredLayoutAttributesFitting(_ layoutAttributes: UICollectionViewLayoutAttributes)
+        -> UICollectionViewLayoutAttributes
+    {
+        repack(for: layoutAttributes.size.width)
+        return super.preferredLayoutAttributesFitting(layoutAttributes)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if repack(for: contentView.bounds.width) { invalidateIntrinsicContentSize() }
+    }
+
+    /// Lays the answers out again when the cell's width no longer matches the one they were packed for.
+    @discardableResult
+    private func repack(for cellWidth: CGFloat) -> Bool {
+        guard let configured, configured.active, cellWidth > 0, abs(Self.pillWidth(in: cellWidth) - packedWidth) > 1
+        else { return false }
+        rebuild(configured, cellWidth: cellWidth)
+        return true
+    }
+
+    private func rebuild(_ asking: CleanAsking, cellWidth: CGFloat) {
         stack.arrangedSubviews.forEach {
             stack.removeArrangedSubview($0)
             $0.removeFromSuperview()
         }
         glass.isHidden = !asking.active
         glassSides.forEach { $0.constant = asking.active ? Theme.Spacing.l : Theme.Spacing.m }
-        insets.forEach { $0.constant = asking.active ? Theme.Spacing.l : 0 }
+        insets.forEach { $0.constant = asking.active ? Theme.Spacing.m : 0 }
         guard asking.active else {
             stack.spacing = Theme.Spacing.s
             for decision in asking.decisions {
@@ -166,64 +195,96 @@ final class CleanAskingCell: UICollectionViewCell, RowGapCell {
             }
             return
         }
-        stack.spacing = Theme.Spacing.m
-        stack.addArrangedSubview(QuestionCell.badgeRow(submitted: false))
+        packedWidth = Self.pillWidth(in: cellWidth)
+        stack.spacing = Theme.Spacing.s
         let picks = asking.picks
         for (index, decision) in asking.decisions.enumerated() {
-            addQuestion(decision, index: index, picks: picks, marked: !asking.sendsOnPick)
+            addQuestion(decision, index: index, picks: picks)
             if index < asking.decisions.count - 1 {
-                stack.setCustomSpacing(Theme.Spacing.xl, after: stack.arrangedSubviews.last!)
+                stack.setCustomSpacing(Theme.Spacing.m, after: stack.arrangedSubviews.last!)
             }
         }
-        stack.setCustomSpacing(Theme.Spacing.l, after: stack.arrangedSubviews.last!)
+        stack.setCustomSpacing(Theme.Spacing.s + 2, after: stack.arrangedSubviews.last!)
         stack.addArrangedSubview(footer(asking, picked: !picks.isEmpty))
     }
 
-    /// One question: its topic, the question itself, and its answers as tiles, side by side when
-    /// they are a few short words each and stacked otherwise.
-    private func addQuestion(_ decision: CleanDecision, index: Int, picks: [Int: String], marked: Bool) {
+    /// The width the answers wrap in: the cell less the card's margins and its padding, or a
+    /// phone's width before the cell has one.
+    private static func pillWidth(in cell: CGFloat) -> CGFloat {
+        let width = cell > 0 ? cell : 375
+        return max(120, width - 2 * Theme.Spacing.l - 2 * Theme.Spacing.m)
+    }
+
+    /// One question: its topic, the question in small strong type, and its answers as pills that
+    /// wrap onto as many rows as they need.
+    private func addQuestion(_ decision: CleanDecision, index: Int, picks: [Int: String]) {
         if let topic = decision.topic {
             let chip = QuestionCell.headerChip(topic)
             stack.addArrangedSubview(chip)
-            stack.setCustomSpacing(Theme.Spacing.s, after: chip)
+            stack.setCustomSpacing(Theme.Spacing.xs + 2, after: chip)
         }
         let question = UILabel()
         question.text = decision.asked
-        question.font = Theme.Ramp.font(.cardTitle)
+        question.font = Theme.Ramp.font(.rowTitleStrong)
         question.adjustsFontForContentSizeCategory = true
         question.numberOfLines = 0
         question.textColor = Theme.Color.label
         stack.addArrangedSubview(question)
         guard !decision.options.isEmpty else { return }
-        let short = decision.options.count <= 3 && decision.options.allSatisfy { $0.label.count <= 16 }
-        let tiles = decision.options.map { option in
-            tile(option, index: index, chosen: picks[index] == option.answer, marked: marked)
+        let pills = decision.options.map { option in
+            pill(option, index: index, chosen: picks[index] == option.answer)
         }
-        guard short else {
-            tiles.forEach(stack.addArrangedSubview)
-            return
-        }
-        let row = UIStackView(arrangedSubviews: tiles)
-        row.axis = .horizontal
-        row.spacing = Theme.Spacing.s
-        row.distribution = .fillEqually
-        stack.addArrangedSubview(row)
+        stack.addArrangedSubview(Self.rows(of: pills, width: packedWidth))
     }
 
-    private func tile(_ option: CleanDecision.Option, index: Int, chosen: Bool, marked: Bool) -> UIButton {
-        var config = QuestionCell.tile(option.label, detail: "", selected: chosen, multiple: false)
-        if !marked { config.image = nil }
-        let button = UIButton(configuration: config)
-        button.contentHorizontalAlignment = .leading
-        button.heightAnchor.constraint(greaterThanOrEqualToConstant: TouchSlop.hit).isActive = true
+    /// Pills packed into rows left to right, a new row whenever the next would not fit.
+    private static func rows(of pills: [UIButton], width: CGFloat) -> UIView {
+        let column = UIStackView()
+        column.axis = .vertical
+        column.alignment = .leading
+        column.spacing = Theme.Spacing.s
+        var row: UIStackView?
+        var used: CGFloat = 0
+        for pill in pills {
+            let size = min(ceil(pill.intrinsicContentSize.width), width)
+            if let current = row, used + Theme.Spacing.s + size <= width {
+                current.addArrangedSubview(pill)
+                used += Theme.Spacing.s + size
+            } else {
+                let fresh = UIStackView(arrangedSubviews: [pill])
+                fresh.axis = .horizontal
+                fresh.spacing = Theme.Spacing.s
+                fresh.alignment = .center
+                column.addArrangedSubview(fresh)
+                row = fresh
+                used = size
+            }
+            pill.widthAnchor.constraint(equalToConstant: size).isActive = true
+        }
+        return column
+    }
+
+    private func pill(_ option: CleanDecision.Option, index: Int, chosen: Bool) -> UIButton {
+        var config = UIButton.Configuration.plain()
+        config.background.backgroundColor = chosen ? Theme.Color.accent : Theme.Color.secondaryBackground
+        config.background.cornerRadius = 15
+        config.cornerStyle = .capsule
+        config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12)
+        config.titleLineBreakMode = .byWordWrapping
+        var title = AttributedString(option.label)
+        title.font = Theme.Ramp.font(.control)
+        title.foregroundColor = chosen ? UIColor.white : Theme.Color.label
+        config.attributedTitle = title
+        let button = SlopButton(configuration: config)
+        button.titleLabel?.numberOfLines = 0
         button.accessibilityHint = CleanAsking.accessibilityHint
         button.accessibilityTraits = chosen ? [.button, .selected] : .button
         button.addAction(UIAction { [weak self] _ in self?.onPick?(index, option.answer) }, for: .touchUpInside)
         return button
     }
 
-    /// Your call, which hands every question back to the agent, and Send under several questions,
-    /// lit once one has an answer.
+    /// Your call, which hands every question back to the agent, and a small Send under several
+    /// questions, lit once one has an answer.
     private func footer(_ asking: CleanAsking, picked: Bool) -> UIView {
         let footer = UIStackView()
         footer.axis = .horizontal
@@ -236,12 +297,19 @@ final class CleanAskingCell: UICollectionViewCell, RowGapCell {
         yourCall.setContentHuggingPriority(.required, for: .horizontal)
         yourCall.addAction(UIAction { [weak self] _ in self?.onYourCall?() }, for: .touchUpInside)
         footer.addArrangedSubview(yourCall)
-        guard !asking.sendsOnPick else {
-            footer.addArrangedSubview(UIView())
-            return footer
-        }
-        let send = PrimaryButton(title: asking.sendTitle)
+        footer.addArrangedSubview(UIView())
+        guard !asking.sendsOnPick else { return footer }
+        var config = UIButton.Configuration.filled()
+        config.cornerStyle = .capsule
+        config.baseBackgroundColor = Theme.Color.accent
+        config.baseForegroundColor = .white
+        config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14)
+        var title = AttributedString(asking.sendTitle)
+        title.font = Theme.Ramp.font(.control)
+        config.attributedTitle = title
+        let send = SlopButton(configuration: config)
         send.isEnabled = picked
+        send.setContentHuggingPriority(.required, for: .horizontal)
         send.addAction(UIAction { [weak self] _ in self?.onSend?() }, for: .touchUpInside)
         footer.addArrangedSubview(send)
         return footer
