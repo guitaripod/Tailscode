@@ -69,6 +69,25 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="2.0.3" date="2026-12-19">
+      <description>
+        <p>Model peers, compact question cards, and replies that stay put.</p>
+        <p>New:</p>
+        <ul>
+          <li>Model peers: type @ in the box to bring any model on your tailnet, or one from your party, into the chat as a peer. The chat&#x27;s model leads, peers answer in cards of their own at the point the lead called them, and a peer&#x27;s chat nests under its lead in the list and goes into the archive with it. Stop the lead alone with Alt+Stop.</li>
+          <li>A provider that says no is named, not dumped: an empty balance or plan, a rate limit, a missing key or sign-in, or OpenCode Zen&#x27;s free allowance used up reads as one plain sentence with when it takes requests again, ranks that model below ready ones in the @ list, and warns above the box before you send (needs tailscode-server 1.73.0).</li>
+          <li>Question cards are compact: answers sit as pills, the question is small and strong, and a question&#x27;s card waits until the agent&#x27;s words have been written. An older reply&#x27;s question line stands down when the open answer asks it again.</li>
+          <li>Clean tidies a reply by choosing whole sentences instead of clipping one, so Briefing, Telegram and Grunt keep their ends, and a reply ends at a sentence when the rules stand in for a model.</li>
+          <li>A carried conversation names the chat it came from: its id, model, effort, agent, machine and folder. A running MCP tool is named in words on its row.</li>
+          <li>Each usage meter theme is drawn on its own app theme card in Settings.</li>
+        </ul>
+        <p>Fixes:</p>
+        <ul>
+          <li>Re-entering a chat no longer rewrites a reply Clean already wrote, which hid the rest of the page and threw the view up the conversation.</li>
+          <li>A model pick made while a turn is running is kept.</li>
+        </ul>
+      </description>
+    </release>
     <release version="2.0.2" date="2026-12-16">
       <description>
         <p>Ghost text for your next prompt, a usage panel you can read at a glance, and a calmer chat list.</p>
