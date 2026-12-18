@@ -60,12 +60,16 @@ final class QuestionOptionRow: NSView {
         }
     }
 
-    init(title: String, detail: String, multiple: Bool, onTap: @escaping () -> Void) {
+    private let compact: Bool
+
+    /// A compact row is a pill: no mark, the answer in control type, the accent filling it once picked.
+    init(title: String, detail: String, multiple: Bool, compact: Bool = false, onTap: @escaping () -> Void) {
         self.multiple = multiple
+        self.compact = compact
         self.onTap = onTap
         super.init(frame: .zero)
         wantsLayer = true
-        layer?.cornerRadius = MacTheme.Radius.card - 2
+        layer?.cornerRadius = compact ? 13 : MacTheme.Radius.card - 2
         layer?.cornerCurve = .continuous
         translatesAutoresizingMaskIntoConstraints = false
         focusRingType = .exterior
@@ -79,7 +83,8 @@ final class QuestionOptionRow: NSView {
         words.alignment = .leading
         words.spacing = 2
         words.addArrangedSubview(
-            RowKit.wrapping(title, font: MacTheme.Ramp.font(.cardTitle), color: MacTheme.Color.label))
+            RowKit.wrapping(
+                title, font: MacTheme.Ramp.font(compact ? .control : .cardTitle), color: MacTheme.Color.label))
         if !detail.isEmpty {
             words.addArrangedSubview(
                 RowKit.wrapping(
@@ -87,17 +92,19 @@ final class QuestionOptionRow: NSView {
         }
         for label in words.arrangedSubviews { (label as? NSTextField)?.isSelectable = false }
 
-        let row = NSStackView(views: [mark, words])
+        let row = NSStackView(views: compact ? [words] : [mark, words])
         row.orientation = .horizontal
         row.alignment = .centerY
         row.spacing = MacTheme.Spacing.m
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
+        let vertical: CGFloat = compact ? 5 : 10
+        let horizontal: CGFloat = compact ? 11 : 12
         NSLayoutConstraint.activate([
-            row.topAnchor.constraint(equalTo: topAnchor, constant: 10),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10),
-            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: vertical),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -vertical),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: horizontal),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -horizontal),
             mark.widthAnchor.constraint(equalToConstant: 22),
         ])
         setAccessibilityElement(true)
@@ -118,7 +125,8 @@ final class QuestionOptionRow: NSView {
             let accent = MacTheme.Color.accent
             let ground = MacTheme.Color.label
             let base = ground.withAlphaComponent(pressed ? 0.12 : hovered ? 0.09 : 0.05)
-            layer?.backgroundColor = (isOn ? accent.withAlphaComponent(0.13) : base).cgColor
+            let picked = compact ? accent.withAlphaComponent(0.28) : accent.withAlphaComponent(0.13)
+            layer?.backgroundColor = (isOn ? picked : base).cgColor
             layer?.borderColor = (isOn ? accent : MacTheme.Color.separator.withAlphaComponent(0.6)).cgColor
             layer?.borderWidth = isOn ? 1.5 : 0.5
         }
@@ -171,7 +179,8 @@ final class QuestionOptionRow: NSView {
     override var focusRingMaskBounds: NSRect { bounds }
 
     override func drawFocusRingMask() {
-        NSBezierPath(roundedRect: bounds, xRadius: MacTheme.Radius.card - 2, yRadius: MacTheme.Radius.card - 2).fill()
+        let radius = compact ? 13 : MacTheme.Radius.card - 2
+        NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius).fill()
     }
 }
 

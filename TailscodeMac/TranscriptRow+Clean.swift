@@ -51,8 +51,8 @@ extension TranscriptRow {
     }
 }
 
-/// A tidied reply's questions as a question card: the badge, each question's topic in a capsule
-/// and its answers as tiles, then Send under several questions and Your call.
+/// A tidied reply's questions as a compact question card: each question's topic in a capsule
+/// and its answers as pills, then Send under several questions and Your call.
 @MainActor
 enum CleanAskingCard {
     static func card(_ asking: CleanAsking, send: ((String) -> Void)?) -> NSView {
@@ -62,7 +62,6 @@ enum CleanAskingCard {
         }
         let card = PendingCards.cardColumn()
         card.spacing = MacTheme.Spacing.m
-        card.addArrangedSubview(PendingCards.questionBadge())
         let picks = asking.picks
         for (index, decision) in asking.decisions.enumerated() {
             let section = Self.section(decision, chosen: picks[index]) { answer in
@@ -88,8 +87,8 @@ enum CleanAskingCard {
         return grounded
     }
 
-    /// One question: its topic, the question itself and its answers as tiles, side by side when
-    /// they are a few short words each and stacked otherwise, the one picked marked.
+    /// One question: its topic, the question in small strong type and its answers as pills, on one
+    /// line when they fit and stacked otherwise, the one picked filled.
     private static func section(
         _ decision: CleanDecision, chosen: String?, pick: @escaping (String) -> Void
     ) -> NSStackView {
@@ -104,26 +103,29 @@ enum CleanAskingCard {
             section.addArrangedSubview(
                 TintedPill(content: words, insets: NSEdgeInsets(top: 3, left: 9, bottom: 3, right: 9)))
         }
-        let asked = RowKit.wrapping(decision.asked, font: MacTheme.Ramp.font(.cardTitle), color: MacTheme.Color.label)
+        let asked = RowKit.wrapping(
+            decision.asked, font: MacTheme.Ramp.font(.rowTitleStrong), color: MacTheme.Color.label)
         section.addArrangedSubview(asked)
-        section.setCustomSpacing(10, after: asked)
+        section.setCustomSpacing(6, after: asked)
         guard !decision.options.isEmpty else { return section }
         let rows = decision.options.map { option in
-            let row = QuestionOptionRow(title: option.label, detail: "", multiple: false) { pick(option.answer) }
+            let row = QuestionOptionRow(title: option.label, detail: "", multiple: false, compact: true) {
+                pick(option.answer)
+            }
             row.isOn = option.answer == chosen
             row.toolTip = CleanAsking.accessibilityHint
+            row.setContentHuggingPriority(.required, for: .horizontal)
             return row
         }
-        let short = decision.options.count <= 3 && decision.options.allSatisfy { $0.label.count <= 16 }
+        let inline = decision.options.map(\.label.count).reduce(0, +) <= 72
         let holder = NSStackView(views: rows)
-        holder.orientation = short ? .horizontal : .vertical
-        holder.distribution = short ? .fillEqually : .fill
-        holder.alignment = short ? .centerY : .leading
-        holder.spacing = 8
+        holder.orientation = inline ? .horizontal : .vertical
+        holder.alignment = inline ? .centerY : .leading
+        holder.spacing = 6
         holder.translatesAutoresizingMaskIntoConstraints = false
         section.addArrangedSubview(holder)
-        holder.widthAnchor.constraint(equalTo: section.widthAnchor).isActive = true
-        if !short { rows.forEach { $0.widthAnchor.constraint(equalTo: holder.widthAnchor).isActive = true } }
+        holder.widthAnchor.constraint(lessThanOrEqualTo: section.widthAnchor).isActive = true
+        if !inline { rows.forEach { $0.widthAnchor.constraint(lessThanOrEqualTo: holder.widthAnchor).isActive = true } }
         return section
     }
 
@@ -142,8 +144,8 @@ enum CleanAskingCard {
             deliver(answer)
         }
         send.bezelStyle = .rounded
-        send.controlSize = .large
-        send.font = MacTheme.Ramp.font(.option)
+        send.controlSize = .regular
+        send.font = MacTheme.Ramp.font(.control)
         send.bezelColor = MacTheme.Color.accent
         send.keyEquivalent = ""
         send.isEnabled = !asking.picks.isEmpty
