@@ -436,11 +436,12 @@ public enum NeuralTurns {
         }
     }
 
-    /// Whether the client also draws this call as a card of its own: a subagent, a workflow, the
-    /// task board, a question, or the manifest of a design board.
+    /// Whether the client also draws this call as a card of its own: a subagent, a peer run, a
+    /// workflow, the task board, a question, or the manifest of a design board.
     static func isCard(
         _ call: ToolCall, kind: ToolCallSummary.Kind, message: ChatMessage
     ) -> Bool {
+        if PeerSeat.starts(call) { return true }
         switch kind {
         case .subagent, .workflow, .question: return true
         case .fileWrite, .fileEdit:
