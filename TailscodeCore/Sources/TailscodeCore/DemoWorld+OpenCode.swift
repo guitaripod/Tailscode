@@ -77,7 +77,7 @@ extension DemoWorld {
             supportsReasoningEffort: true, supportsClearing: false, supportsForking: false,
             supportsAbort: true, supportsSessionUsage: true, supportsUsageAnalytics: true,
             supportsQuestions: true, supportsRenaming: true, supportsSubagents: false,
-            supportsCommands: true, supportsRevert: true, supportsTerminals: true),
+            supportsCommands: true, supportsRevert: true, supportsTerminals: true, supportsPeers: true),
         sessionUsage: AgentUsage(costUSD: 0.42, tokens: 18_431),
         analytics: demoLocalAnalytics(),
         fileTree: [

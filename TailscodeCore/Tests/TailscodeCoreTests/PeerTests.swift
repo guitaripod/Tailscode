@@ -1,3 +1,4 @@
+import AgentTestSupport
 import CodingAgentKit
 import Foundation
 import Testing
@@ -467,5 +468,136 @@ private let neon = chip("Neon", "opencode/neon", role: .check)
         #expect(PeerReading.deleteQuestion(title: "Mushroom game", peerChats: 3).question == "Delete Mushroom game and its 3 peer chats?")
         #expect(PeerReading.peers(1) == "1 peer" && PeerReading.peers(4) == "4 peers")
         #expect(PeerReading.message(lead: "Opus") == "Message Opus")
+    }
+}
+
+@Suite struct PeerSeatTests {
+    private func call(_ id: String, _ name: String, output: String? = nil, run: String? = nil) -> ToolCall {
+        ToolCall(
+            id: id, name: name, status: output == nil ? .running : .completed,
+            input: run.map { .object(["run": .string($0)]) }, output: output)
+    }
+
+    private func peer(_ run: String, at seconds: TimeInterval = 0) -> PeerRun {
+        PeerRun(
+            run: run, handle: String(run.split(separator: "#")[0]), name: run, role: .work, model: "m", machine: "arch",
+            server: "arch", state: .working, startedAt: Date(timeIntervalSince1970: seconds))
+    }
+
+    @Test func everyHarnessNameOfAPeerToolIsKnown() {
+        #expect(PeerSeat.tool("mcp__tailscode__peer_start") == "peer_start")
+        #expect(PeerSeat.tool("tailscode_peer_wait") == "peer_wait")
+        #expect(PeerSeat.tool("peer_apply") == "peer_apply")
+        #expect(PeerSeat.tool("supper_start") == nil)
+        #expect(PeerSeat.tool("Bash") == nil)
+        #expect(PeerSeat.starts(call("a", "mcp__tailscode__peer_start")))
+        #expect(PeerSeat.folds(call("a", "mcp__tailscode__peer_read", run: "astra#1")))
+        #expect(!PeerSeat.folds(call("a", "mcp__tailscode__peer_start")))
+        #expect(PeerSeat.run(of: call("a", "mcp__tailscode__peer_wait", run: "astra#1")) == "astra#1")
+    }
+
+    @Test func aRunSitsAtTheCallWhoseAnswerNamesIt() {
+        let calls = [
+            call("one", "mcp__tailscode__peer_start", output: "astra#1 started on arch (work).\nqwen-1#1 started on arch (work)."),
+            call("bash", "Bash", output: "astra#1"),
+            call("two", "mcp__tailscode__peer_start", output: "astra#10 started on arch (work)."),
+        ]
+        let seating = PeerSeat.seat([peer("astra#10", at: 5), peer("qwen-1#1", at: 1), peer("astra#1", at: 1)], calls: calls)
+        #expect(seating.byCall["one"]?.map(\.run) == ["astra#1", "qwen-1#1"])
+        #expect(seating.byCall["two"]?.map(\.run) == ["astra#10"])
+        #expect(seating.unseated.isEmpty)
+    }
+
+    @Test func aRunNoAnswerNamesYetSitsAtTheCallStillGoing() {
+        let calls = [
+            call("one", "mcp__tailscode__peer_start", output: "astra#1 started on arch (work)."),
+            call("two", "mcp__tailscode__peer_start"),
+        ]
+        let seating = PeerSeat.seat([peer("astra#1"), peer("flint#1"), peer("haiku#1")], calls: calls)
+        #expect(seating.byCall["two"]?.map(\.run) == ["flint#1", "haiku#1"])
+    }
+
+    @Test func aRunFromAnEarlierPageWaitsAtTheEnd() {
+        let calls = [call("one", "mcp__tailscode__peer_start", output: "astra#2 started on arch (work).")]
+        let seating = PeerSeat.seat([peer("astra#1"), peer("astra#2")], calls: calls)
+        #expect(seating.byCall["one"]?.map(\.run) == ["astra#2"])
+        #expect(seating.unseated.map(\.run) == ["astra#1"])
+        #expect(PeerSeat.seat([peer("astra#1")], calls: []).unseated.count == 1)
+        #expect(PeerSeat.seat([], calls: calls) == .empty)
+    }
+}
+
+@Suite struct PeerCandidatesTests {
+    private let opus = ModelInfo(id: "claude-opus-4-8", name: "Opus 4.8", providerID: "anthropic")
+    private let qwenModel = ModelInfo(
+        id: "llama-swap/qwen3.6-coder", name: "Qwen 3.6 Coder", providerID: "omp", agentName: "Oh My Pi")
+
+    @Test func thePartyComesFirstOnItsHomeThenEveryModelLeadServerFirst() {
+        let mac = PeerServerCatalog(server: here, models: [opus], takesCalls: true)
+        let archCatalog = PeerServerCatalog(server: arch, models: [qwenModel, opus], takesCalls: true)
+        let party: [PartySlot?] = [
+            nil,
+            PartySlot(preset: ModelPreset(selection: qwenModel.selection, effort: .level("high")), name: "Coder"),
+            PartySlot(preset: ModelPreset(selection: opus.selection, effort: .server), home: "arch-id"),
+            PartySlot(preset: ModelPreset(selection: ModelSelection(providerID: "x", modelID: "gone"), effort: .keep)),
+        ]
+        let list = PeerCandidates.list(party: party, servers: [archCatalog, mac], lead: opus.selection)
+        #expect(list.map(\.slot) == [2, 3, nil, nil, nil])
+        #expect(list[0].title == "Coder" && list[0].chip.name == "Coder" && list[0].chip.level == "high")
+        #expect(list[0].chip.server == arch && list[0].chip.model == "omp/llama-swap/qwen3.6-coder")
+        #expect(list[1].chip.server == arch && !list[1].chip.leadModel && list[1].chip.model == "claude-opus-4-8")
+        #expect(list[2].chip.server == here && list[2].chip.leadModel)
+        #expect(list[2].chip.shownName.hasPrefix("another "))
+        #expect(list.dropFirst(2).map(\.chip.server.name) == ["mac", "arch", "arch"])
+    }
+
+    @Test func anAwayServerOffersOnlyItsPartySlots() {
+        let away = PeerServerCatalog(server: arch, models: [qwenModel], takesCalls: true, reachable: false)
+        let party: [PartySlot?] = [PartySlot(preset: ModelPreset(selection: qwenModel.selection, effort: .keep))]
+        let list = PeerCandidates.list(party: party, servers: [away], lead: nil)
+        #expect(list.map(\.slot) == [1])
+    }
+
+    @Test func aServerThatCannotTakeCallsIsMarked() {
+        let old = PeerServerCatalog(server: arch, models: [opus], takesCalls: false)
+        #expect(PeerCandidates.list(party: [], servers: [old], lead: nil).map(\.takesCalls) == [false])
+    }
+}
+
+@Suite struct PeerDemoTests {
+    @Test(.enabled(if: DemoWorld.swarmDemoEnabled)) func theDemoSwarmDrawsEveryState() async throws {
+        let runs = try await DemoWorld.claude.subagents(for: DemoWorld.swarmSessionID).compactMap(\.peer)
+        let states = Set(runs.map(\.state))
+        #expect(states == [.starting, .working, .waitsForPerson, .waitingForMachine, .waitingForChange, .checking, .done, .failed, .stopped])
+        #expect(DemoWorld.claude.capabilities.supportsPeers)
+        let messages = try await DemoWorld.claude.messages(for: DemoWorld.swarmSessionID)
+        let calls = messages.flatMap(\.parts).compactMap { part -> ToolCall? in
+            if case .tool(let call) = part.kind { return call }
+            return nil
+        }
+        let seating = PeerSeat.seat(runs, calls: calls)
+        #expect(seating.byCall[DemoWorld.swarmFirstCall]?.count == 4)
+        #expect(seating.byCall[DemoWorld.swarmSecondCall]?.count == 5)
+        #expect(seating.unseated.isEmpty)
+        let lead = try #require(messages.first)
+        let split = PeerMark.split(lead.parts.compactMap { if case .text(let text) = $0.kind { text } else { nil } }.joined())
+        #expect(split.spans.map(\.handle) == ["astra", "qwen", "neon", "pi-flash", "flint", "deepseek", "haiku"])
+    }
+
+    @Test func stoppingTheLeadStopsOnlyItsLiveRuns() async throws {
+        let backend = MockBackend(
+            agentType: .claudeCode, interactive: true,
+            subagentsBySession: ["lead": DemoWorld.swarmRuns], peers: true)
+        try await backend.stopPeerRun(sessionID: "lead", run: "qwen-2#1")
+        var runs = try await backend.subagents(for: "lead").compactMap(\.peer)
+        #expect(runs.first { $0.run == "qwen-2#1" }?.state == .stopped)
+        #expect(runs.first { $0.run == "qwen-1#1" }?.state == .working)
+        try await backend.abort(sessionID: "lead")
+        runs = try await backend.subagents(for: "lead").compactMap(\.peer)
+        #expect(runs.filter { !$0.state.isSettled }.isEmpty)
+        #expect(runs.first { $0.run == "astra#1" }?.state == .done)
+        #expect(runs.first { $0.run == "flint#1" }?.state == .failed)
+        let grant = try await backend.peerGrant(leadSession: "lead", leadMachine: "mac")
+        #expect(!grant.grant.isEmpty)
     }
 }

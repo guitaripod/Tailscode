@@ -15,7 +15,8 @@ extension DemoWorld {
             "demo-c6": claudeNeuralScript,
         ].merging(rangeScripts) { current, _ in current }
             .merging(chapterScripts) { current, _ in current }
-            .merging(everydayClaudeScripts) { current, _ in current },
+            .merging(everydayClaudeScripts) { current, _ in current }
+            .merging(swarmScripts) { current, _ in current },
         replyTurns: [claudeReplyA, claudeReplyB],
         interactive: true,
         sessions: [
@@ -58,7 +59,7 @@ extension DemoWorld {
                 id: "demo-c4", agentType: .claudeCode, title: "Explain the auth token refresh flow",
                 directory: "/Users/demo/dev/pulse-server", createdAt: ago(95_500), updatedAt: ago(94_000),
                 model: "claude-haiku-4-5", reasoningEffort: "low"),
-        ] + rangeSessions + chapterSessions + everydayClaudeSessions,
+        ] + swarmSessions + rangeSessions + chapterSessions + everydayClaudeSessions,
         models: [
             ModelInfo(
                 id: "claude-fable-5", name: "Fable 5", providerID: "anthropic",
@@ -89,7 +90,7 @@ extension DemoWorld {
             supportsQuestions: false,
             supportsRenaming: true, supportsSubagents: true, supportsCommands: true,
             supportsGoals: true, supportsCompaction: true, supportsSchedules: true,
-            supportsMachineAgents: true, supportsExperts: true, supportsTerminals: true),
+            supportsMachineAgents: true, supportsExperts: true, supportsTerminals: true, supportsPeers: true),
         quota: UsageQuota(
             providerName: "Claude", subtitle: "Ultra", source: "tailscode-server", live: true,
             gauges: [
@@ -158,8 +159,8 @@ extension DemoWorld {
                     id: "agent-test-shard", title: "Shard the UI test suite",
                     agentType: "general-purpose", toolUseID: "task-2", updatedAt: ago(3350),
                     isCompleted: true),
-            ]
-        ],
+            ],
+        ].merging(swarmDemoEnabled ? [swarmSessionID: swarmRuns] : [:]) { current, _ in current },
         subagentScripts: [
             "agent-cache-audit": subagentCacheScript,
             "agent-test-shard": subagentShardScript,
