@@ -22,6 +22,7 @@ extension ChatPane {
         gtk_label_set_ellipsize(op(identityLabel), PANGO_ELLIPSIZE_MIDDLE)
         Gtk.makePaneDragSource(identityLabel, payload: PaneMovePayload(pane: id).encoded)
         gtk_box_append(ptr(root), identityLabel)
+        buildAskedByLine()
 
         Gtk.addClass(authBanner, "banner-auth")
         gtk_widget_set_visible(authBanner, 0)

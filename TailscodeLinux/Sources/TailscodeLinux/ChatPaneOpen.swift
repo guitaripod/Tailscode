@@ -74,6 +74,7 @@ extension ChatPane {
         stashDraft()
         resetPrediction()
         self.entry = entry
+        refreshAskedByLine()
         rowBuilder.setCleanChat(entry.session.id)
         brains.sessionKey = entry.session.id
         syncBrainSettings()

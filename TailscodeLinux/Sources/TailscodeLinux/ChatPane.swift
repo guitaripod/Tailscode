@@ -20,6 +20,10 @@ final class ChatPane: @unchecked Sendable {
     var outer: UnsafeMutablePointer<GtkWidget>?
     var frame: UnsafeMutablePointer<GtkWidget> { outer ?? root }
     let identityLabel = Gtk.label("", css: "pane-identity", selectable: false)
+    /// The line under a peer chat's title, "Asked by Opus in “Mushroom game”", which opens the
+    /// lead's chat when this window holds the lead's server.
+    let askedByButton = gtk_button_new()!
+    let askedByLabel = Gtk.label("", css: "row-detail", selectable: false)
     /// What the strip says without the activity glyph: the name a divider gives this pane when it
     /// introduces itself to a screen reader.
     var identityName = ""
