@@ -22,6 +22,7 @@ extension ChatViewController {
     /// to be missing. Timing the debt against a reveal nobody could see either way is how a second's
     /// scroll away from the live row came back as a stall and handed the answer over whole.
     func repaintCascade(revealMoved: Bool) {
+        defer { liftAskCurtainIfWritten() }
         guard let id = cascade.key else { return }
         let paint = repaintLiveCellInPlace(id)
         if paint != .refused { cascade.landed() }
@@ -277,6 +278,7 @@ extension ChatViewController {
     /// the next arrival would start its reveal again from nothing, and an answer that snapped to
     /// whole and then rewound would be a worse lie than the stall.
     func giveUpCascade() {
+        defer { liftAskCurtainIfWritten() }
         guard let key = cascade.key else { return }
         let tidied = rowsByID[key]?.writesCleaned == true
         if reopenGatedCascade(key) { return }

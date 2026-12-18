@@ -51,8 +51,8 @@ extension ChatViewController {
         {
             ids.append("thinking")
         }
-        if let pendingQuestion { ids.append("question:\(pendingQuestion.id)") }
-        if let pendingPermission { ids.append("permission:\(pendingPermission.id)") }
+        closeAskCurtain()
+        ids.append(contentsOf: askRowIDs.filter { !heldAsks.contains($0) })
         Self.logPendingPhantom(state: state, viewModel: viewModel)
         let uniqueIDs = Self.appendingUnique(
             ids.dropFirst(orderedIDs.count), to: orderedIDs, known: rowsByID)
@@ -78,6 +78,9 @@ extension ChatViewController {
         let entranceThinking =
             entranceEligible && uniqueIDs.contains("thinking")
             && !lastRenderedIDs.contains("thinking")
+        let arrivingAsks =
+            hasRevealed ? uniqueIDs.filter { Self.isAskRow($0) && !lastRenderedIDs.contains($0) } : []
+        askDropPlanned = !arrivingAsks.isEmpty
         lastRenderedIDs = idSet
 
         let handOffEmptyState =
@@ -249,6 +252,7 @@ extension ChatViewController {
                 }
                 self.popSentBubbles(entranceBubbles)
                 self.settleFreshCanvas(fading: riders)
+                if !arrivingAsks.isEmpty { self.dropInAsks(arrivingAsks, following: false) }
             }
         } else if !entranceBubbles.isEmpty || entranceThinking {
             applyTranscript(snapshotToApply(), animatingDifferences: false) { [weak self] in
@@ -261,6 +265,7 @@ extension ChatViewController {
                 self.pinFreshCanvas()
                 self.animateSendEntrance(
                     bubbleIDs: entranceBubbles, includeThinking: entranceThinking)
+                if !arrivingAsks.isEmpty { self.dropInAsks(arrivingAsks, following: false) }
             }
         } else {
             let finishApply: () -> Void = { [weak self] in
@@ -278,7 +283,7 @@ extension ChatViewController {
                 }
                 self.settleFreshCanvas(fading: [])
                 if self.canvasPromptIDs.isEmpty, nearBottom, !self.userScrolledUp,
-                    !self.isFingerDown
+                    !self.isFingerDown, arrivingAsks.isEmpty
                 {
                     self.scrollToBottom(animated: animated)
                 }
@@ -294,6 +299,9 @@ extension ChatViewController {
                     finishApply()
                     self?.restoreReadingPlace(held)
                     if !arrivingStatus.isEmpty { self?.easeInStatusRows(arrivingStatus) }
+                    if !arrivingAsks.isEmpty {
+                        self?.dropInAsks(arrivingAsks, following: nearBottom)
+                    }
                 }
             }
         }
@@ -307,7 +315,7 @@ extension ChatViewController {
             } else if let last = state.messages.last, FailedTurnReading.read(last, prompt: nil) != nil {
                 lastHapticFailure = state.lastFailure?.message ?? lastHapticFailure
                 Theme.Haptics.error()
-            } else {
+            } else if askRowIDs.isEmpty {
                 Theme.Haptics.received()
                 announceTurnEnd()
                 NotificationManager.offerAfterFirstTurn(from: self)
@@ -320,10 +328,14 @@ extension ChatViewController {
             refreshSpend()
         }
         wasRunning = state.status == .running
-        if let permission = pendingPermission, permission.id != lastHapticPermissionID {
+        if let permission = pendingPermission, permission.id != lastHapticPermissionID,
+            !heldAsks.contains("permission:\(permission.id)")
+        {
             lastHapticPermissionID = permission.id
-            Theme.Haptics.needsYou()
-            announce(ActivityKind.needsApproval.spoken)
+            feelAsk { [weak self] in
+                Theme.Haptics.needsYou()
+                self?.announce(ActivityKind.needsApproval.spoken)
+            }
         }
         if let permission = pendingPermission, permission.id != lastNotifiedPermissionID,
             claimsNeedsYouBanner()
@@ -340,10 +352,14 @@ extension ChatViewController {
                     on: viewModel.serverName, agent: viewModel.backend.agentType.rawValue),
                 activity: .needsApproval)
         }
-        if let question = pendingQuestion, question.id != lastNotifiedQuestionID {
+        if let question = pendingQuestion, question.id != lastNotifiedQuestionID,
+            !heldAsks.contains("question:\(question.id)")
+        {
             lastNotifiedQuestionID = question.id
-            Theme.Haptics.needsYou()
-            announce(ActivityKind.needsAnswer.spoken)
+            feelAsk { [weak self] in
+                Theme.Haptics.needsYou()
+                self?.announce(ActivityKind.needsAnswer.spoken)
+            }
         }
         if let question = pendingQuestion, question.id != lastBannerQuestionID, claimsNeedsYouBanner() {
             lastBannerQuestionID = question.id
