@@ -1,0 +1,219 @@
+import CodingAgentKit
+import Foundation
+
+/// Every word a client draws for peers: a run's card, the group row, the chat header's count,
+/// the toasts Stop raises, the question deleting a lead asks, and the lines on a peer's own chat
+/// (docs/model-swarm.md §7, §8). One reading, so the three clients say the same thing.
+public enum PeerReading {
+    /// How long a peer whose machine is away is waited for before the run fails.
+    public static let awayLimit: TimeInterval = 600
+
+    /// The role tag on a card's header.
+    public static func role(_ role: PeerRole) -> String {
+        switch role {
+        case .work: Localized.text("work")
+        case .ask: Localized.text("ask")
+        case .check: Localized.text("check")
+        }
+    }
+
+    /// The line under the role control in a chip's menu.
+    public static func roleMeaning(_ role: PeerRole) -> String {
+        switch role {
+        case .work: Localized.text("Changes files in its own copy and hands the change back")
+        case .ask: Localized.text("Reads and answers, and changes nothing")
+        case .check: Localized.text("Reviews every change before the lead may apply it")
+        }
+    }
+
+    /// The state where the header's time goes: the elapsed time while it works or once it
+    /// settled, "waits for you" while the person owes it an answer.
+    public static func clock(_ run: PeerRun, now: Date) -> String {
+        if run.state == .waitsForPerson { return Localized.text("waits for you") }
+        let end = run.settledAt ?? now
+        return elapsed(max(0, end.timeIntervalSince(run.startedAt)))
+    }
+
+    /// A duration as a card counts it: "42s", "3:07", "1:02:07".
+    public static func elapsed(_ seconds: TimeInterval) -> String {
+        let whole = Int(seconds.rounded(.down))
+        guard whole >= 60 else { return "\(whole)s" }
+        let hours = whole / 3600
+        let minutes = (whole % 3600) / 60
+        let rest = whole % 60
+        return hours > 0
+            ? String(format: "%d:%02d:%02d", hours, minutes, rest)
+            : String(format: "%d:%02d", minutes, rest)
+    }
+
+    /// What the run has spent: free for a local model, an estimate otherwise, nothing before the
+    /// first figure arrives.
+    public static func spend(_ run: PeerRun) -> String? {
+        if run.local == true { return Localized.text("free") }
+        guard let usd = run.spendUSD, usd > 0 else { return nil }
+        return "~" + Money.estimate(usd)
+    }
+
+    /// The one line under the header: the step while it works, the wait while it waits, the
+    /// headline once done, the reason once failed.
+    public static func line(_ run: PeerRun, now: Date) -> String? {
+        switch run.state {
+        case .starting:
+            return Localized.text("Starting on %@", run.machine)
+        case .working:
+            return run.step
+        case .waitsForPerson:
+            guard let ask = run.asks?.first else { return Localized.text("Waits for you") }
+            return ask.question == true ? Localized.text("%@ asks you", run.name) : ask.title
+        case .waitingForMachine:
+            let waited = elapsed(min(awayLimit, max(0, now.timeIntervalSince(run.awaySince ?? now))))
+            return Localized.text("Waiting for %@ · %@ of %@", run.machine, waited, elapsed(awayLimit))
+        case .waitingForChange:
+            return Localized.text("Waiting for a change to check")
+        case .checking:
+            return Localized.text("With its checkers")
+        case .done:
+            return run.headline
+        case .failed:
+            return run.failure ?? Localized.text("%@ stopped with an error", run.name)
+        case .stopped:
+            return run.failure ?? Localized.text("Stopped")
+        }
+    }
+
+    /// "+212 −18 · 4 files", nil for a run that changed nothing.
+    public static func patch(_ run: PeerRun) -> String? {
+        guard let files = run.files, !files.files.isEmpty else { return nil }
+        let count = files.files.count == 1 ? Localized.text("1 file") : Localized.text("%d files", files.files.count)
+        return "+\(files.added) −\(files.removed) · " + count
+    }
+
+    /// What applying did, said for the card: "Applied by Opus", "Applied 3 of 4 files",
+    /// "Conflicts in LevelLoader.swift", "Not applied"; nil before anyone tried.
+    public static func applied(_ run: PeerRun, lead: String) -> String? {
+        guard let applied = run.applied else { return nil }
+        if applied.refused != nil { return Localized.text("Not applied") }
+        if !applied.conflicts.isEmpty {
+            let names = applied.conflicts.map { ($0 as NSString).lastPathComponent }
+            return Localized.text("Conflicts in %@", names.joined(separator: ", "))
+        }
+        let total = run.files?.files.count ?? applied.applied.count
+        if applied.applied.count < total {
+            return Localized.text("Applied %d of %d files", applied.applied.count, total)
+        }
+        return Localized.text("Applied by %@", lead)
+    }
+
+    /// A check's chip: the checker and its word, or that it gave none.
+    public static func verdict(_ check: PeerCheck) -> String {
+        switch check.verdict {
+        case .pass: Localized.text("%@ passes it", check.handle)
+        case .concerns: Localized.text("%@ has concerns", check.handle)
+        case .fail: Localized.text("%@ fails it", check.handle)
+        case nil: Localized.text("%@ gave no verdict", check.handle)
+        }
+    }
+
+    /// "answered by …" when the provider ran another model than the one asked for.
+    public static func ran(_ run: PeerRun) -> String? {
+        guard let ran = run.ran, !ran.isEmpty, !run.model.hasSuffix(ran), ran != run.model else { return nil }
+        return Localized.text("answered by %@", ran)
+    }
+
+    /// "3 of 7 · current todo" while a peer keeps a todo list.
+    public static func todos(done: Int?, total: Int?, current: String?) -> String? {
+        guard let total, total > 0 else { return nil }
+        let count = Localized.text("%d of %d", done ?? 0, total)
+        guard let current, !current.isEmpty else { return count }
+        return count + " · " + current
+    }
+
+    /// The group row for more than three runs started at once: "4 peers · 2 working · 1 waits for you".
+    public static func group(_ runs: [PeerRun]) -> String {
+        var parts = [peers(runs.count)]
+        let working = runs.filter { !$0.state.isSettled && $0.state != .waitsForPerson }.count
+        let waiting = runs.filter { $0.state == .waitsForPerson }.count
+        let failed = runs.filter { $0.state == .failed }.count
+        if working > 0 { parts.append(Localized.text("%d working", working)) }
+        if waiting > 0 { parts.append(Localized.text("%d waits for you", waiting)) }
+        if failed > 0 { parts.append(Localized.text("%d failed", failed)) }
+        if working == 0, waiting == 0, failed == 0 { parts.append(Localized.text("all done")) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Whether a run's card floats out of its group: a decision is never hidden.
+    public static func floats(_ run: PeerRun) -> Bool { run.state == .waitsForPerson }
+
+    /// The chat header's count: "Opus · 3 peers working", or "2 peers wait for you"; nil when no
+    /// run is going.
+    public static func header(lead: String, runs: [PeerRun]) -> String? {
+        let waiting = runs.filter { $0.state == .waitsForPerson }.count
+        if waiting > 0 {
+            return waiting == 1 ? Localized.text("1 peer waits for you") : Localized.text("%d peers wait for you", waiting)
+        }
+        let working = runs.filter { !$0.state.isSettled }.count
+        guard working > 0 else { return nil }
+        let count = working == 1 ? Localized.text("1 peer working") : Localized.text("%d peers working", working)
+        return lead + " · " + count
+    }
+
+    /// "4 peers", the disclosure on a lead's row and the group's count.
+    public static func peers(_ count: Int) -> String {
+        count == 1 ? Localized.text("1 peer") : Localized.text("%d peers", count)
+    }
+
+    /// Stop's toast, naming the lead and every run it stopped: "Stopped Opus, Astra and Qwen 2".
+    public static func stopped(lead: String, runs: [String]) -> String {
+        Localized.text("Stopped %@", list([lead] + runs))
+    }
+
+    /// The toast for stopping the lead alone.
+    public static var peersKeepGoing: String { Localized.text("Peers keep going") }
+
+    /// What deleting a lead with peer chats asks, and its two answers.
+    public static func deleteQuestion(title: String, peerChats: Int) -> (question: String, all: String, keep: String) {
+        let question = peerChats == 1
+            ? Localized.text("Delete %@ and its peer chat?", title)
+            : Localized.text("Delete %@ and its %d peer chats?", title, peerChats)
+        return (question, Localized.text("Delete all"), Localized.text("Keep peer chats"))
+    }
+
+    /// The line under a peer chat's title: "Asked by Opus in “Mushroom game”".
+    public static func askedBy(_ asked: PeerAskedBy) -> String {
+        Localized.text("Asked by %@ in “%@”", asked.model, asked.title)
+    }
+
+    /// A peer chat's second line on a list that lacks the lead's server.
+    public static func forLead(_ asked: PeerAskedBy) -> String {
+        Localized.text("for %@ on %@", asked.title, asked.machine)
+    }
+
+    /// The placeholder in a peer chat's box.
+    public static func seenBy(_ asked: PeerAskedBy) -> String {
+        Localized.text("%@ sees what you say", asked.model)
+    }
+
+    /// The lead's spend line gains the peers' share: "+ peers ~$0.41".
+    public static func peersSpend(_ runs: [PeerRun]) -> String? {
+        let usd = runs.compactMap(\.spendUSD).reduce(0, +)
+        guard usd > 0 else { return nil }
+        return Localized.text("+ peers %@", "~" + Money.estimate(usd))
+    }
+
+    /// A model row on a server whose bridge cannot take calls.
+    public static func cannotTakeCalls(machine: String) -> String {
+        Localized.text("%@'s server needs 1.72 to take calls", machine)
+    }
+
+    /// The one row the Models section shows when this chat's own server cannot lead.
+    public static var cannotLead: String { Localized.text("This chat's server needs 1.72 to lead others") }
+
+    /// The placeholder while the box holds chips, so it stays clear who reads the words.
+    public static func message(lead: String) -> String { Localized.text("Message %@", lead) }
+
+    /// A sentence's list: "Opus", "Opus and Astra", "Opus, Astra and Qwen 2".
+    static func list(_ names: [String]) -> String {
+        guard names.count > 1 else { return names.first ?? "" }
+        return names.dropLast().joined(separator: ", ") + " " + Localized.text("and") + " " + names.last!
+    }
+}
