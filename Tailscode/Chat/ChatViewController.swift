@@ -675,6 +675,7 @@ final class ChatViewController: UIViewController {
         #if DEBUG
             ScrollBench.startIfAsked(.chat, on: collectionView)
             driveReadingIfAsked()
+            drivePeerMentionsIfAsked()
         #endif
         isChangingColumns = false
         if findVisible, !brainSearch.isWarm { brainSearch.start() }
