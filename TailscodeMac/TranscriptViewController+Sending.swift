@@ -53,7 +53,7 @@ extension TranscriptViewController {
             courierFactory?(conversation, send)
             ?? SendCourier.through(
                 conversation, text: send.text, model: send.model, effort: send.effort,
-                attachments: send.attachments)
+                attachments: send.attachments, peers: send.peers)
         let baseline = min(arrivalBaseline ?? send.baselineUserCount, send.baselineUserCount)
         let token = UUID()
         sendFlights.removeValue(forKey: id)?.task.cancel()

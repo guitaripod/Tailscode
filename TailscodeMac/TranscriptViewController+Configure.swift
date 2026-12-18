@@ -86,8 +86,11 @@ extension TranscriptViewController {
         composer.onTakeBackQueued = { [weak self] in self?.takeBackLastQueued() ?? false }
         composer.isEditingQueued = { [weak self] in self?.editingQueued != nil }
         composer.onSubmitPrompt = { [weak self] text, model, effort, attachments in
-            self?.sendPrompt(text, model: model, effort: effort, attachments: attachments)
+            guard let self else { return }
+            self.sendWithPeers(
+                text, model: model, effort: effort, attachments: attachments, chips: self.composer.takeOutgoingPeers())
         }
+        composer.peerUncommitted = { [weak self] in self?.git?.snapshot.changedTotal ?? 0 }
         composer.onRunCommand = { [weak self] command, arguments, model, effort in
             guard let conversation = self?.conversation,
                 SteerGate.steer({ [weak self] in self?.composer.onRunCommand?(command, arguments, model, effort) })

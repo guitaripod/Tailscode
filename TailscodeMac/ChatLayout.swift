@@ -64,12 +64,12 @@ enum ChatLayout {
             return .row(.picture)
         case .agentProse, .cleanAsking:
             return .row(.prose)
-        case .codeBlock, .table, .tableDraft, .workflow, .designBoard, .taskBoard, .answerless,
+        case .codeBlock, .table, .tableDraft, .workflow, .peers, .designBoard, .taskBoard, .answerless,
             .failedTurn, .interruptedTurn, .providerRetry, .revertBanner, .brain, .queuePaused:
             return .row(.code)
         case .linkRail:
             return .row(.rail)
-        case .compaction, .modelSeam, .carried, .chapterHeading:
+        case .compaction, .modelSeam, .carried, .peerTask, .chapterHeading:
             return .row(.seam)
         case .interruption, .reasoning, .tool, .run, .subagent, .subagentGroup, .responseStats, .note,
             .revertPending, .cleanBar:

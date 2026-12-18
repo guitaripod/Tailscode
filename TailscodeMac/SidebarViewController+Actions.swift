@@ -342,6 +342,11 @@ extension SidebarViewController {
     /// refresh behind the request reconciles either way, so a delete the server refused simply
     /// puts the row back, with a notice saying why.
     func presentDelete(entry: SessionEntry, backend: any CodingAgentBackend) {
+        let peers = peerChats(of: entry)
+        guard peers.isEmpty else {
+            presentLeadDelete(entry: entry, backend: backend, peers: peers)
+            return
+        }
         MacDialogs.confirm(
             on: view.window,
             title: Localized.text("Delete this conversation?"),
@@ -351,6 +356,38 @@ extension SidebarViewController {
             confirmLabel: Localized.text("Delete")
         ) { [weak self] in
             self?.deleteOptimistically(entry, backend: backend)
+        }
+    }
+
+    /// The chats this one's peers worked in, as the list holds them.
+    func peerChats(of lead: SessionEntry) -> [SessionEntry] {
+        entries.filter { $0.session.askedBy?.sessionID == lead.session.id }
+    }
+
+    /// Deleting a lead asks what becomes of its peers' chats: all of them go with it, or they stay.
+    private func presentLeadDelete(entry: SessionEntry, backend: any CodingAgentBackend, peers: [SessionEntry]) {
+        let title = entry.session.hasPlaceholderTitle ? Localized.text("New conversation") : entry.session.title
+        let words = PeerReading.deleteQuestion(title: title, peerChats: peers.count)
+        let alert = NSAlert()
+        alert.messageText = words.question
+        alert.informativeText = Localized.text(
+            "It is removed from %@ for every device. A saved copy on this machine survives.", entry.profileName)
+        alert.addButton(withTitle: words.all).hasDestructiveAction = true
+        alert.addButton(withTitle: words.keep)
+        alert.addButton(withTitle: Localized.text("Cancel"))
+        let answer: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+            guard let self, response != .alertThirdButtonReturn else { return }
+            self.deleteOptimistically(entry, backend: backend)
+            guard response == .alertFirstButtonReturn else { return }
+            for peer in peers {
+                let home = peer.profileID == entry.profileID ? backend : self.backend(for: peer)
+                if let home { self.deleteOptimistically(peer, backend: home) }
+            }
+        }
+        if let window = view.window {
+            alert.beginSheetModal(for: window, completionHandler: answer)
+        } else {
+            answer(alert.runModal())
         }
     }
 

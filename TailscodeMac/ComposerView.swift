@@ -35,6 +35,15 @@ final class ComposerView: NSView {
     var onHandToMaster: ((MasterRow) -> Void)?
 
     let completion = CompletionPopover()
+    /// The `@` list, a sibling of the slash list hung in the same place.
+    let mention = PeerMentionPopover()
+    let peerLines = PeerLinesView()
+    /// The `@` word the list answers, while it shows.
+    var mentionRange: NSRange?
+    /// The chips a send carried, held for the pane to take with the words.
+    var outgoingPeers: [PeerChip] = []
+    /// How many files the lead's tree has changed and not committed, for the carry line.
+    var peerUncommitted: (() -> Int)?
     private(set) lazy var dictation = MacDictationController(host: self)
 
     var attachmentCount: Int { attachments.count }
@@ -222,6 +231,8 @@ final class ComposerView: NSView {
             editor.placeholder = ProSteering.lockedHint
         } else if let used = ProAccess.shared.proWeekDaysUsed {
             editor.placeholder = ProWeek.progressText(used: used)
+        } else if let asked = entry?.session.askedBy {
+            editor.placeholder = PeerReading.seenBy(asked)
         } else {
             editor.placeholder = Localized.text("Message… (/ for commands)")
         }
@@ -296,6 +307,7 @@ final class ComposerView: NSView {
         sendButton.title = Localized.text("Send")
         pills.setStopShown(false)
         restoreDraft(for: entry)
+        refreshSteering()
         refreshPills()
         loadSessionExtras(entry: entry, backend: backend)
     }
@@ -447,10 +459,14 @@ final class ComposerView: NSView {
     /// attachments ride only with a real prompt — a slash command consumes none of them.
     func sendNow() {
         let text = composedText
-        let commandText = PasteFold.inline(editor.text, pastes: pastes)
+        let commandText = PasteFold.inline(peerWords, pastes: pastes)
         let outgoing = attachments
-        guard hasSomethingToSend(text: text, attachments: outgoing), SteerGate.steer({ [weak self] in self?.sendNow() })
-        else { return }
+        guard hasSomethingToSend(text: text, attachments: outgoing), peersAllowSend(),
+            SteerGate.steer({ [weak self] in self?.sendNow() })
+        else {
+            outgoingPeers = []
+            return
+        }
         clearPredictionForSend()
         if !pastes.isEmpty {
             pastes = []
@@ -462,7 +478,10 @@ final class ComposerView: NSView {
         vim.reset(to: "", cursor: 0, mode: .insert)
         updateVimUI()
         dismissCompletion()
-        if isEditingQueued?() != true, handleSlashCommand(commandText) { return }
+        if isEditingQueued?() != true, handleSlashCommand(commandText) {
+            outgoingPeers = []
+            return
+        }
         let words = carry?.wrapped(with: text) ?? text
         attachments = []
         carry = nil
@@ -480,11 +499,11 @@ final class ComposerView: NSView {
 
     /// What the box would send: the words, then each fold beside them as its block.
     var composedText: String {
-        PasteFold.wrap(editor.text.trimmingCharacters(in: .whitespacesAndNewlines), pastes: pastes)
+        PasteFold.wrap(peerWords.trimmingCharacters(in: .whitespacesAndNewlines), pastes: pastes)
     }
 
     /// What the box is kept as between visits: the keystrokes, then each fold as its block.
-    var draftText: String { PasteFold.draft(editor.text, pastes: pastes) }
+    var draftText: String { PeerMark.keep(peerWords, pastes: pastes, chips: editorChips) }
 
     /// Whether anything is waiting to be sent: typed words, or a fold beside an empty box.
     var holdsWords: Bool {
@@ -504,10 +523,7 @@ final class ComposerView: NSView {
                     pictures: carried.reading.pictures)
             }
         }
-        let kept = PasteFold.undraft(text)
-        pastes = kept.pastes
-        syncChips()
-        setEditorText(kept.words, caretAtEnd: true)
+        openKept(text)
     }
 
     func takeBackQueued() -> Bool { onTakeBackQueued?() ?? false }
@@ -569,6 +585,7 @@ final class ComposerView: NSView {
     override func viewDidHide() {
         super.viewDidHide()
         dismissCompletion()
+        dismissMention()
     }
 
     func openCommandPalette() {

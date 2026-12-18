@@ -80,6 +80,7 @@ extension TranscriptViewController {
             confirmed.removeAll { $0.key.hasPrefix("echo:") }
         }
         lastFullRows = confirmed
+        if let unseated = peerUnseatedRow { confirmed.append(unseated) }
         if let entry {
             rememberRows(confirmed, for: SessionPinStore.key(entry.profileID, entry.session.id))
         }

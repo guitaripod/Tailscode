@@ -95,6 +95,8 @@ extension ComposerView {
             lastRecordedDraft = text
         }
         updateSlashCompletion()
+        updateMention()
+        refreshPeers()
         refreshAura()
     }
 

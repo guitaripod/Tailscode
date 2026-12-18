@@ -68,7 +68,11 @@ extension TranscriptViewController {
     func stopTurn() {
         stopSendsInFlight()
         guard let conversation else { return }
-        Task { try? await conversation.cancelCurrentTurn() }
+        let live = Set(agents.compactMap(\.peer).filter { !$0.state.isSettled }.map(\.run))
+        Task { [weak self] in
+            try? await conversation.cancelCurrentTurn()
+            if !live.isEmpty { await self?.sayWhichPeersStopped(live) }
+        }
     }
 
     /// Live facts for the running fan-out, keyed by spawning tool-use id: only the cards whose

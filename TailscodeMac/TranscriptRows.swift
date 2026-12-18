@@ -23,7 +23,7 @@ extension TranscriptRow.Kind {
     /// by: one for a card, all of them for a group.
     var spawnedCalls: [ToolCall] {
         switch self {
-        case .subagent(let call): return [call]
+        case .subagent(let call), .peers(let call): return [call]
         case .subagentGroup(let fanout): return fanout.members.map(\.call)
         default: return []
         }
@@ -36,7 +36,7 @@ extension TranscriptRow {
     /// does.
     var hasOpenWork: Bool {
         switch kind {
-        case .tool(let call), .subagent(let call), .workflow(let call):
+        case .tool(let call), .subagent(let call), .workflow(let call), .peers(let call):
             return call.status == .running
         case .subagentGroup(let fanout):
             return fanout.members.contains { $0.call.status == .running }
@@ -98,6 +98,9 @@ struct TranscriptRow: Hashable {
         /// behind one disclosure row at the place the first of them was spawned.
         case subagentGroup(SubagentFanout)
         case workflow(ToolCall)
+        /// A `peer_start` call: the cards of the runs it began stand here, one per run, behind one
+        /// group row when it began more than three (docs/model-swarm.md §7).
+        case peers(ToolCall)
         case file(FileReference, mine: Bool, messageID: String)
         /// Pictures the agent made, consecutive ones sharing one square of tiles that opens the
         /// conversation's viewer.
@@ -115,6 +118,8 @@ struct TranscriptRow: Hashable {
         /// The first row of a chat that was carried from another: where it came from, opening the
         /// brief it rode in on.
         case carried(CarryReading)
+        /// The header over a peer chat's first message, folded to the line that says who asked.
+        case peerTask(PeerTaskHeader)
         case answerless(AnswerlessTurn)
         /// A turn the server ended with an error: the card stands after the turn's own rows, quoting
         /// what the server said and offering the same words again.
@@ -161,12 +166,16 @@ struct TranscriptRow: Hashable {
     let kind: Kind
     /// Words held until they were tidied. The cascade writes them; they are not pasted.
     var writesCleaned = false
+    /// Where the chips stood in a sent prompt's words, drawn as chips again.
+    var peerSpans: [PeerSpan] = []
+    /// The roster the prompt carried, which names each chip's model.
+    var peerRoster: [PeerRosterLine] = []
 
     /// Whether this row is part of what the person sent — the words, or a picture clipped to
     /// them — which is the block that rises to the top when a prompt goes.
     var isPromptBlock: Bool {
         switch kind {
-        case .userText, .pastedText, .pendingSend, .carried: return true
+        case .userText, .pastedText, .pendingSend, .carried, .peerTask: return true
         case .file(_, let mine, _): return mine
         default: return false
         }
@@ -184,6 +193,7 @@ struct TranscriptRow: Hashable {
     /// A Workflow call is its run, not a tool line; everything else that spawns work is an agent.
     static func kind(for call: ToolCall) -> Kind {
         if call.summaryKind == .workflow { return .workflow(call) }
+        if PeerSeat.starts(call) { return .peers(call) }
         return call.spawnsSubagent ? .subagent(call) : .tool(call)
     }
 
@@ -212,7 +222,7 @@ struct TranscriptRow: Hashable {
             return (table.header + table.rows.flatMap { $0 }).joined(separator: " ")
         case .tableDraft(let draft):
             return draft.reading
-        case .tool(let call), .subagent(let call), .workflow(let call):
+        case .tool(let call), .subagent(let call), .workflow(let call), .peers(let call):
             return Self.searchText(for: call)
         case .subagentGroup(let fanout):
             return fanout.members.map { Self.searchText(for: $0.call) }.joined(separator: " ")
@@ -238,6 +248,8 @@ struct TranscriptRow: Hashable {
             return heading.label + " " + heading.title
         case .carried(let reading):
             return reading.line
+        case .peerTask(let task):
+            return PeerPrompt.askedLine(task)
         case .designBoard(let sighting):
             let reading = DesignCardReading.make(sighting: sighting, board: nil)
             return "\(reading.title) \(reading.detail)"

@@ -29,6 +29,8 @@ enum SidebarRow: Equatable {
     case tab(SplitTabRow, marked: Bool)
     case more(Int)
     case archived(Int)
+    /// The fold under a lead that holds its peers' chats: the lead's session id, how many, open.
+    case peerFold(String, Int, Bool)
     case empty(String)
     /// What happened while nobody was here. The heading carries the whole count and the way to
     /// dismiss the lot; each row is a place to go back to.
@@ -76,6 +78,10 @@ struct SidebarRowDress: Equatable, Sendable {
     var news: ChatRowNews?
     /// How much the row says, the list's one choice for every row in it.
     var preset: ChatRowPreset = .standard
+    /// A peer chat drawn under its lead.
+    var nested = false
+    /// A peer chat's line when its lead is not in the list: which chat on which machine it works for.
+    var peerLine: String?
 
     static let plain = SidebarRowDress(vocabulary: .full, section: nil, news: nil)
 }
@@ -171,6 +177,10 @@ enum SidebarCellFactory {
         case .archived(let count):
             let cell = reuse("action", in: tableView) { SidebarMessageCell() }
             cell.configure(text: Localized.text("%@ archived", "\(count)"), style: .action)
+            return cell
+        case .peerFold(_, let count, let open):
+            let cell = reuse("action", in: tableView) { SidebarMessageCell() }
+            cell.configure(text: "    " + ToolRowView.disclosureGlyph(open) + " " + PeerReading.peers(count), style: .action)
             return cell
         case .backLink:
             let cell = reuse("action", in: tableView) { SidebarMessageCell() }

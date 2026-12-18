@@ -263,6 +263,7 @@ extension TranscriptViewController {
         let title =
             entry.session.hasPlaceholderTitle
             ? Localized.text("New conversation") : entry.session.title
-        identityLabel.stringValue = title
+        let peers = PeerReading.header(lead: peerLeadWord, runs: agents.compactMap(\.peer))
+        identityLabel.stringValue = peers.map { title + " · " + $0 } ?? title
     }
 }

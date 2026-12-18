@@ -7,7 +7,7 @@ extension TranscriptRow {
     func makeView(context: TranscriptContext) -> NSView {
         switch kind {
         case .userText(let text, let messageID):
-            return Self.prompt(text, messageID: messageID, context: context)
+            return Self.prompt(text, messageID: messageID, context: context, chips: PeerPrompt.chips(self))
         case .pastedText(let paste, let messageID, _):
             return Self.pastedLine(paste, messageID: messageID, context: context)
         case .interruption:
@@ -46,6 +46,8 @@ extension TranscriptRow {
             return SubagentRowView.make(call, key: key, context: context)
         case .subagentGroup(let fanout):
             return SubagentGroupView.make(fanout, key: key, context: context)
+        case .peers(let call):
+            return PeerRowView.make(call, key: key, context: context)
         case .file(let reference, let mine, let messageID):
             if !mine, MediaMisses.isMissed(reference) {
                 return NamedMediaRowView.missing(reference)
@@ -70,6 +72,8 @@ extension TranscriptRow {
             return Self.chapterHeading(heading, key: key, context: context)
         case .carried(let reading):
             return Self.carried(reading, context: context)
+        case .peerTask(let task):
+            return PeerPrompt.taskLine(task, context: context)
         case .answerless(let turn):
             return Self.answerless(turn, context: context)
         case .failedTurn(let turn):
@@ -104,9 +108,9 @@ extension TranscriptRow {
     }
 
     @MainActor
-    private static func prompt(_ text: String, messageID: String, context: TranscriptContext)
-        -> NSView
-    {
+    private static func prompt(
+        _ text: String, messageID: String, context: TranscriptContext, chips: [PeerPrompt.Placed] = []
+    ) -> NSView {
         let rule = RowKit.Ground(frame: .zero)
         rule.fill = MacTheme.Color.accent
         rule.blade = true
@@ -122,7 +126,7 @@ extension TranscriptRow {
         var opened = context.isExpanded(foldKey)
         let reading = PromptFold.read(text, columns: columns, expanded: opened)
         let label = RowKit.attributedLabel(
-            words(reading.folded ? PromptFold.cut(text, columns: columns) : text))
+            PeerPrompt.wearing(chips, words(reading.folded ? PromptFold.cut(text, columns: columns) : text), font: font))
         let row = PromptRow(messageID: messageID, text: text, context: context)
         (label as? RowKit.ProseLabel)?.verbs = { [weak context] in
             var verbs = [

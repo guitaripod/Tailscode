@@ -7,6 +7,7 @@ extension ComposerView {
         editor.onPaste = { [weak self] in self?.takeClipboard() ?? false }
         editor.onChanged = { [weak self] in self?.editorContentChanged() }
         editor.onModeChanged = { [weak self] in self?.updateVimUI() }
+        editor.onChipPressed = { [weak self] location in self?.openChipMenu(at: location) }
 
         sendButton.title = Localized.text("Send")
         sendButton.bezelStyle = .rounded
@@ -26,7 +27,7 @@ extension ComposerView {
         editorRow.spacing = MacTheme.Spacing.s
         editorRow.translatesAutoresizingMaskIntoConstraints = false
 
-        let column = FillingStack(views: [chips, editorRow, pills])
+        let column = FillingStack(views: [chips, peerLines, editorRow, pills])
         column.spacing = MacTheme.Spacing.s
         column.translatesAutoresizingMaskIntoConstraints = false
         addSubview(column)
@@ -120,12 +121,9 @@ extension ComposerView {
     func restoreDraft(for entry: SessionEntry) {
         let draft = DraftStore.text(
             for: .chat(profileID: entry.profileID, sessionID: entry.session.id))
-        let kept = PasteFold.undraft(draft)
-        pastes = kept.pastes
-        syncChips()
-        setEditorText(kept.words, caretAtEnd: true)
+        openKept(draft)
         lastRecordedDraft = draft
-        vim.reset(to: kept.words, cursor: kept.words.count, mode: .insert)
+        vim.reset(to: editor.text, cursor: editor.text.count, mode: .insert)
         updateVimUI()
     }
 

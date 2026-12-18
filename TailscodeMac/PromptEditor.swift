@@ -45,6 +45,13 @@ final class PromptEditor: NSView {
     private let scrollView = NSScrollView()
     private let fieldContainer = FocusingField()
     private let placeholderLabel = NSTextField(labelWithString: "")
+    private var placeholderLeading: NSLayoutConstraint?
+    /// What the box says after its chips while it holds nothing else: who reads the words.
+    var chipPlaceholder: String? {
+        didSet { if chipPlaceholder != oldValue { refreshPlaceholder() } }
+    }
+    /// A chip in the box was pressed, or taken with Return while selected, at this UTF-16 offset.
+    var onChipPressed: ((Int) -> Void)?
     private var fieldHeight: NSLayoutConstraint?
     /// The height the box is easing to after a send, so a measure asked for mid-motion that wants
     /// the same height leaves the motion alone instead of landing it early.
@@ -131,6 +138,7 @@ final class PromptEditor: NSView {
         textView.onPaste = { [weak self] in self?.onPaste?() ?? false }
         textView.onCanPaste = { [weak self] in self?.onCanPaste?() ?? false }
         textView.onPointerFocus = { [weak self] in self?.pointerFocused() }
+        textView.onChipPress = { [weak self] location in self?.onChipPressed?(location) }
         textView.isAutomaticQuoteSubstitutionEnabled = false
         textView.isAutomaticDashSubstitutionEnabled = false
         textView.isAutomaticTextReplacementEnabled = false
@@ -181,8 +189,7 @@ final class PromptEditor: NSView {
             scrollView.trailingAnchor.constraint(equalTo: fieldContainer.trailingAnchor),
             scrollView.topAnchor.constraint(equalTo: fieldContainer.topAnchor),
             scrollBottomConstraint(),
-            placeholderLabel.leadingAnchor.constraint(
-                equalTo: fieldContainer.leadingAnchor, constant: MacTheme.Spacing.s + 5),
+            placeholderLeadingConstraint(),
             placeholderLabel.trailingAnchor.constraint(
                 lessThanOrEqualTo: fieldContainer.trailingAnchor,
                 constant: -(MacTheme.Spacing.s + 5)),
@@ -200,6 +207,15 @@ final class PromptEditor: NSView {
             dictationRibbon.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor),
         ])
     }
+
+    private func placeholderLeadingConstraint() -> NSLayoutConstraint {
+        let leading = placeholderLabel.leadingAnchor.constraint(
+            equalTo: fieldContainer.leadingAnchor, constant: Self.placeholderInset)
+        placeholderLeading = leading
+        return leading
+    }
+
+    private static let placeholderInset = MacTheme.Spacing.s + 5
 
     /// A scroll view that reaches under a window's titlebar is inset by AppKit by the part of the bar
     /// it sits under, and the quick ask's box sits at the top of a titled panel whose bar is hidden:
@@ -255,6 +271,14 @@ final class PromptEditor: NSView {
     var hasSuggestion: Bool { suggestion != nil }
 
     private func refreshPlaceholder() {
+        placeholderLeading?.constant = Self.placeholderInset
+        if let chipPlaceholder, holdsOnlyChips, !dictating {
+            placeholderLabel.stringValue = chipPlaceholder
+            placeholderLabel.isHidden = false
+            placeholderLeading?.constant = Self.placeholderInset + chipsWidth
+            textView.setAccessibilityLabel(chipPlaceholder)
+            return
+        }
         if let suggestion, textView.string.isEmpty, !dictating {
             placeholderLabel.stringValue = suggestion
             placeholderLabel.isHidden = false
@@ -288,6 +312,10 @@ final class PromptEditor: NSView {
     private var baseAttributes: [NSAttributedString.Key: Any] {
         [.font: textView.font ?? MacTheme.Ramp.font(.composer), .foregroundColor: NSColor.textColor]
     }
+
+    var chipTextView: PastingTextView { textView }
+    var chipFont: NSFont { textView.font ?? MacTheme.Ramp.font(.composer) }
+    var chipBaseAttributes: [NSAttributedString.Key: Any] { baseAttributes }
 
     /// The box with a take in it, outside the undo history: only the take's last state becomes an
     /// undo step, in `commitDictation`.
@@ -518,7 +546,9 @@ final class PromptEditor: NSView {
     func write(_ document: VimDocument, selection: Range<Int>?) {
         let text = document.text
         if textView.string != text {
+            let chips = chipAttachments
             textView.string = text
+            restoreChips(chips)
         }
         if let selection {
             let lower = Self.utf16Offset(fromCharacter: selection.lowerBound, in: text)
@@ -736,6 +766,10 @@ extension PromptEditor: NSTextViewDelegate {
         contentChanged()
     }
 
+    func textViewDidChangeSelection(_ notification: Notification) {
+        markSelectedChips()
+    }
+
     func textView(
         _ textView: NSTextView, shouldChangeTextIn affectedCharRange: NSRange, replacementString: String?
     ) -> Bool {
@@ -771,6 +805,8 @@ final class PastingTextView: NSTextView {
     var onPointerFocus: (() -> Void)?
     /// Told when the box takes the keyboard and when it gives it up.
     var onFocusChanged: ((Bool) -> Void)?
+    /// A press on a chip, at its UTF-16 offset.
+    var onChipPress: ((Int) -> Void)?
 
     override func becomeFirstResponder() -> Bool {
         let took = super.becomeFirstResponder()
@@ -788,6 +824,46 @@ final class PastingTextView: NSTextView {
     override func paste(_ sender: Any?) {
         guard onPaste?() != true else { return }
         super.paste(sender)
+    }
+
+    /// The first Backspace after a chip selects it, so a whole model never leaves on a stray key;
+    /// the second takes it.
+    override func deleteBackward(_ sender: Any?) {
+        let selection = selectedRange()
+        if selection.length == 0, selection.location > 0, chip(at: selection.location - 1) != nil {
+            setSelectedRange(NSRange(location: selection.location - 1, length: 1))
+            return
+        }
+        super.deleteBackward(sender)
+    }
+
+    /// A press on a chip opens its menu rather than putting the caret beside it.
+    override func mouseDown(with event: NSEvent) {
+        if let location = chipLocation(under: event) {
+            setSelectedRange(NSRange(location: location, length: 1))
+            onChipPress?(location)
+            return
+        }
+        super.mouseDown(with: event)
+    }
+
+    func chip(at location: Int) -> PeerChipAttachment? {
+        guard let storage = textStorage, location >= 0, location < storage.length else { return nil }
+        return storage.attribute(.attachment, at: location, effectiveRange: nil) as? PeerChipAttachment
+    }
+
+    /// The chip under a press, found by the screen rectangles of the characters either side of
+    /// where the press would put the caret, so it holds under either text system.
+    private func chipLocation(under event: NSEvent) -> Int? {
+        let point = convert(event.locationInWindow, from: nil)
+        let index = characterIndexForInsertion(at: point)
+        guard let window else { return nil }
+        let screen = window.convertPoint(toScreen: event.locationInWindow)
+        for location in [index - 1, index] where chip(at: location) != nil {
+            let rect = firstRect(forCharacterRange: NSRange(location: location, length: 1), actualRange: nil)
+            if rect.insetBy(dx: -1, dy: -2).contains(screen) { return location }
+        }
+        return nil
     }
 
     /// AppKit decides whether Paste is available before it ever sends `paste:`, and a plain text
