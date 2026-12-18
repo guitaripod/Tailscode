@@ -20,9 +20,34 @@ enum CleanAlternatives {
             let first = CleanClause(items[0])?.statement ?? Self.stemless(items[0], beside: later)
             return Self.withoutSetUp([first] + later.map { CleanClause($0)?.statement ?? $0 })
         }
-        items[0] = Self.stemless(items[0], beside: later)
+        items[0] = Self.fromNumber(Self.stemless(items[0], beside: later), beside: later)
         let answers = items.filter { !$0.isEmpty }
-        return answers.contains(where: Self.stillAsks) ? [] : Self.withoutSetUp(answers)
+        guard !answers.contains(where: Self.stillAsks), !Self.opensAsking(answers[0]) else { return [] }
+        return Self.withoutSetUp(answers)
+    }
+
+    /// Whether the words offer alternatives at all: an " or " with something real after it. A
+    /// question that offers them but cannot be read apart is answered in words, never Yes or No.
+    static func offersChoice(_ body: String) -> Bool {
+        let pieces = Self.split(body, on: " or ").map(Self.tidy).filter { !$0.isEmpty }
+        guard pieces.count >= 2, let last = pieces.last else { return false }
+        return !fillers.contains(last.lowercased()) && !Self.isBareAsk(last)
+    }
+
+    /// A first alternative that still opens on the asking verb ("do kept pictures stay open") was
+    /// not read apart from its question, so it never stands on a button.
+    private static func opensAsking(_ answer: String) -> Bool {
+        guard let word = answer.split(separator: " ").first else { return false }
+        return CleanClause.auxiliaries.contains(word.lowercased())
+    }
+
+    /// Beside alternatives that are numbers ("8"), the first starts at its own number: "Free cap
+    /// of 12 keeps" offers "12 keeps".
+    private static func fromNumber(_ first: String, beside later: [String]) -> String {
+        guard !later.isEmpty, later.allSatisfy({ $0.first?.isNumber == true }) else { return first }
+        let words = first.split(separator: " ").map(String.init)
+        guard let start = words.firstIndex(where: { $0.first?.isNumber == true }), start > 0 else { return first }
+        return words[start...].joined(separator: " ")
     }
 
     /// Breaks that can end the words setting a question up and start the first answer.
@@ -91,6 +116,7 @@ enum CleanAlternatives {
         if let start = parts.lastIndex(where: Self.asks), start > 0 {
             parts = parts[start...].map(Self.withoutConjunction)
         }
+        while parts.count >= 2, Self.setsCondition(parts[0]) { parts.removeFirst() }
         guard parts.count >= 2 else { return parts }
         if Self.opensOpen(parts[0]) { return Array(parts.dropFirst()) }
         let items = parts.dropFirst()
@@ -158,6 +184,17 @@ enum CleanAlternatives {
     private static func asks(_ part: String) -> Bool {
         let lower = Self.withoutConjunction(part).lowercased()
         return askingOpeners.contains { lower.hasPrefix($0 + " ") } || CleanClause(Self.withoutConjunction(part)) != nil
+    }
+
+    /// Words that open a condition set before the question ("If Premium lapses"), never an answer.
+    private static let conditions: Set<String> = [
+        "if", "when", "once", "after", "before", "unless", "since", "while", "although", "though", "until",
+        "assuming", "given",
+    ]
+
+    private static func setsCondition(_ part: String) -> Bool {
+        guard let word = part.split(separator: " ").first else { return false }
+        return conditions.contains(word.lowercased())
     }
 
     private static func continues(_ part: String) -> Bool {

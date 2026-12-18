@@ -35,6 +35,8 @@ public struct CleanDecision: Sendable, Equatable, Hashable, Codable {
 /// The questions in a reply and the reply without them.
 public enum CleanDecisions {
     public static let most = 4
+    /// Words a button may hold; a longer alternative is a sentence, answered in words.
+    static let longestLabel = 10
 
     /// Finds the questions a reply ends on. A question is a sentence ending in a question mark in
     /// the last stretch of the reply or under a heading that asks for something; one in a code
@@ -151,8 +153,10 @@ public enum CleanDecisions {
         let body = CleanAlternatives.withoutLeadIn(whole)
         let parts = CleanAlternatives.read(body)
         if parts.count >= 2 {
-            return parts.map { CleanDecision.Option(label: Self.label($0), answer: $0) }
+            let options = parts.map { CleanDecision.Option(label: Self.label($0), answer: $0) }
+            return options.contains { CleanText.words($0.label) > Self.longestLabel } ? [] : options
         }
+        if CleanAlternatives.offersChoice(body) { return [] }
         let lower = body.lowercased()
         if CleanAlternatives.openOpeners.contains(where: { lower.hasPrefix($0 + " ") }) { return [] }
         if let request = Self.request(lower) { return request }
