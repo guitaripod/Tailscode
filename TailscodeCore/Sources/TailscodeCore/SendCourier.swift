@@ -221,13 +221,13 @@ public struct SendCourier: Sendable {
     /// A courier for `send` through a conversation, with the model and level it goes with.
     public static func through(
         _ conversation: AgentConversation, text: String, model: ModelSelection?, effort: String?,
-        attachments: [PromptAttachment]
+        attachments: [PromptAttachment], peers: [PeerRosterEntry]? = nil
     ) -> SendCourier {
         SendCourier(
             bound: SendBound.seconds(for: attachments),
             post: {
                 try await conversation.send(
-                    text, model: model, reasoningEffort: effort, attachments: attachments)
+                    text, model: model, reasoningEffort: effort, attachments: attachments, peers: peers)
             },
             reread: {
                 try await conversation.refresh()

@@ -48,10 +48,12 @@ public struct QueuedSend: Sendable, Hashable, Identifiable, Codable {
     public var effort: String?
     public var attachments: [PromptAttachment]
     public var kind: Kind
+    /// The models the person mentioned, as the roster this send carries.
+    public var peers: [PeerRosterEntry]?
 
     public init(
         id: UUID = UUID(), text: String, model: ModelSelection? = nil, effort: String? = nil,
-        attachments: [PromptAttachment] = [], kind: Kind = .prompt
+        attachments: [PromptAttachment] = [], kind: Kind = .prompt, peers: [PeerRosterEntry]? = nil
     ) {
         self.id = id
         self.text = text
@@ -59,6 +61,7 @@ public struct QueuedSend: Sendable, Hashable, Identifiable, Codable {
         self.effort = effort
         self.attachments = attachments
         self.kind = kind
+        self.peers = peers
     }
 
     public var isCommand: Bool {

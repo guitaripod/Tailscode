@@ -47,6 +47,8 @@ public struct PendingSend: Sendable, Hashable, Identifiable {
     /// picker happens to say by then.
     public var model: ModelSelection?
     public var effort: String?
+    /// The roster it went with, so sending it again starts the same peers.
+    public var peers: [PeerRosterEntry]?
     public var startedAt: Date
     public var phase: Phase
     /// How many user messages the server's account held when this was written. Growth past it is
@@ -57,7 +59,7 @@ public struct PendingSend: Sendable, Hashable, Identifiable {
 
     public init(
         id: UUID = UUID(), text: String, attachments: [PromptAttachment] = [],
-        model: ModelSelection? = nil, effort: String? = nil,
+        model: ModelSelection? = nil, effort: String? = nil, peers: [PeerRosterEntry]? = nil,
         startedAt: Date, phase: Phase = .sending, baselineUserCount: Int
     ) {
         self.id = id
@@ -65,6 +67,7 @@ public struct PendingSend: Sendable, Hashable, Identifiable {
         self.attachments = attachments
         self.model = model
         self.effort = effort
+        self.peers = peers
         self.startedAt = startedAt
         self.phase = phase
         self.baselineUserCount = baselineUserCount
@@ -175,10 +178,11 @@ public struct PendingSendLedger: Sendable, Hashable {
     @discardableResult
     public mutating func begin(
         text: String, attachments: [PromptAttachment] = [], model: ModelSelection? = nil,
-        effort: String? = nil, userMessages: Int, now: Date = Date(), id: UUID = UUID()
+        effort: String? = nil, peers: [PeerRosterEntry]? = nil, userMessages: Int, now: Date = Date(),
+        id: UUID = UUID()
     ) -> PendingSend {
         let send = PendingSend(
-            id: id, text: text, attachments: attachments, model: model, effort: effort,
+            id: id, text: text, attachments: attachments, model: model, effort: effort, peers: peers,
             startedAt: now, baselineUserCount: userMessages)
         sends.append(send)
         return send
@@ -200,7 +204,7 @@ public struct PendingSendLedger: Sendable, Hashable {
         let old = sends[index]
         let restarted = PendingSend(
             id: old.id, text: old.text, attachments: old.attachments, model: old.model,
-            effort: old.effort, startedAt: now, phase: .sending, baselineUserCount: userMessages)
+            effort: old.effort, peers: old.peers, startedAt: now, phase: .sending, baselineUserCount: userMessages)
         sends[index] = restarted
         return restarted
     }

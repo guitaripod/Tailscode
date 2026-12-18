@@ -47,7 +47,7 @@ public struct QueueRouting: Sendable, Hashable {
     public static let device = QueueRouting(serverQueue: false, canEdit: false)
 
     public func holder(of send: QueuedSend) -> QueueHolder {
-        guard serverQueue else { return .device }
+        guard serverQueue, send.peers?.isEmpty ?? true else { return .device }
         return send.isCommand && commandsRefused ? .device : .server
     }
 }
