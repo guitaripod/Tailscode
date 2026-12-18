@@ -240,6 +240,7 @@ extension TranscriptViewController {
     /// the next arrival would start its reveal again from nothing, and an answer that snapped to
     /// whole and then rewound would be a worse lie than the stall.
     func giveUpCascade() {
+        defer { liftAskCurtainIfWritten() }
         if reopenGatedCascade() { return }
         let key = cascade.key ?? lastStreamedKey
         cascade.release()
@@ -263,6 +264,7 @@ extension TranscriptViewController {
         let painted = paintCascade()
         noteCascadeFrame(CACurrentMediaTime() - started)
         advanceCleanWriteIfSettled(painted: painted)
+        liftAskCurtainIfWritten()
     }
 
     /// One frame of the wave, painted into the live row's own label instead of through the row

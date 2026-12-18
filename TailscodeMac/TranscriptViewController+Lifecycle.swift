@@ -62,6 +62,7 @@ extension TranscriptViewController {
         followsBottom = true
         pendingSignature = "\u{0}"
         pendingStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        resetAskCurtain()
         setFindShown(false)
         agents = []
         usage = nil
@@ -430,6 +431,7 @@ extension TranscriptViewController {
         pending.removeAll()
         pendingSignature = "\u{0}"
         pendingStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        resetAskCurtain()
         composer.isHidden = true
         authGlass?.isHidden = true
         showPlaceholder(placeholder)

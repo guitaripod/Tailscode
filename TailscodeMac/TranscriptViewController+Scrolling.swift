@@ -295,7 +295,7 @@ extension TranscriptViewController {
     /// end of the content whenever nothing is being written; while an answer is, the laid-out
     /// remainder of the live row is left below the fold, so the page is pushed up by the writing
     /// rather than by the layout that ran ahead of it.
-    private func visibleScrollOrigin() -> CGFloat {
+    func visibleScrollOrigin() -> CGFloat {
         max(-scrollView.contentInsets.top, maxScrollOrigin() - unrevealedHeight())
     }
 
@@ -309,6 +309,7 @@ extension TranscriptViewController {
     /// reveal crossed one twitched under the writing. A glide never moves back — the writing only
     /// grows — while an ordinary pin lands wherever the end now is.
     func pinToBottom(gliding: Bool = false) {
+        guard !askGliding else { return }
         let clip = scrollView.contentView
         let target = visibleScrollOrigin()
         let current = clip.bounds.origin.y

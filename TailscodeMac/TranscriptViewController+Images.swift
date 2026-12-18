@@ -86,33 +86,39 @@ extension TranscriptViewController {
     /// then questions. Rebuilt only when what is pending actually changes — this runs on every
     /// streamed token, and cards that flicker under a click swallow the click.
     func renderPendingCards(_ state: ConversationState) {
+        let held = holdAsks(state)
+        let permissions = state.pendingPermissions.filter { !held.contains("permission:\($0.id)") }
+        let questions = state.pendingQuestions.filter { !held.contains("question:\($0.id)") }
         let compactionKey = state.compaction.map {
             $0.failure ?? "compacting:\($0.startedAt.timeIntervalSince1970):\(pending.hasInFlight)"
         } ?? ""
         let signature =
-            (state.pendingPermissions.map(\.id) + state.pendingQuestions.map(\.id))
+            (permissions.map(\.id) + questions.map(\.id))
             .joined(separator: "|") + "|" + compactionKey
         guard signature != pendingSignature else { return }
         pendingSignature = signature
         compactingElapsed = nil
         pendingStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        for permission in state.pendingPermissions {
-            pendingStack.addArrangedSubview(
-                PendingCards.permission(
-                    permission,
-                    keys: { [weak self] id in
-                        (self?.view.window?.windowController as? MainWindowController)?
-                            .shortcutKeys(for: id)
-                    }
-                ) { [weak self] decision in
-                    self?.respond(to: permission, decision: decision)
-                })
+        var cards: [String: NSView] = [:]
+        for permission in permissions {
+            let card = PendingCards.permission(
+                permission,
+                keys: { [weak self] id in
+                    (self?.view.window?.windowController as? MainWindowController)?
+                        .shortcutKeys(for: id)
+                }
+            ) { [weak self] decision in
+                self?.respond(to: permission, decision: decision)
+            }
+            cards["permission:\(permission.id)"] = card
+            pendingStack.addArrangedSubview(card)
         }
-        for question in state.pendingQuestions {
-            pendingStack.addArrangedSubview(
-                PendingCards.question(question, in: entry) { [weak self] answers in
-                    self?.answer(question, answers: answers)
-                })
+        for question in questions {
+            let card = PendingCards.question(question, in: entry) { [weak self] answers in
+                self?.answer(question, answers: answers)
+            }
+            cards["question:\(question.id)"] = card
+            pendingStack.addArrangedSubview(card)
         }
         if let compaction = state.compaction {
             if let failure = compaction.failure {
@@ -126,8 +132,11 @@ extension TranscriptViewController {
                     })
             }
         }
+        let arriving = cards.filter { !shownAsks.contains($0.key) }.map(\.value)
+        shownAsks = Set(cards.keys)
         syncJumpPill()
-        if followsBottom { schedulePinCorrector() }
+        let cues = askCues(permissions: permissions, questions: questions)
+        dropInAsks(arriving, cues: cues)
     }
 
     #if DEBUG

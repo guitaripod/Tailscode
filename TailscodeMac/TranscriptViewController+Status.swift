@@ -12,10 +12,13 @@ extension TranscriptViewController {
     func noteHapticEdges(state: ConversationState) {
         if rowBuilder.takeCompletions() > 0 { MacHaptics.shared.play(.step) }
         let worked = turnClock.note(running: state.status == .running)
+        let asks = !state.pendingPermissions.isEmpty || !state.pendingQuestions.isEmpty
         if wasRunningForHaptics && state.status != .running {
-            MacHaptics.shared.play(.received)
-            if view.window?.isKeyWindow == true, state.messages.last?.error == nil {
-                announce(Localized.text("Your agent finished."))
+            if !asks {
+                MacHaptics.shared.play(.received)
+                if view.window?.isKeyWindow == true, state.messages.last?.error == nil {
+                    announce(Localized.text("Your agent finished."))
+                }
             }
             if TurnSuccessReading.succeeded(state) {
                 MacReviewPrompt.shared.turnCompleted()
@@ -25,16 +28,27 @@ extension TranscriptViewController {
             }
         }
         wasRunningForHaptics = state.status == .running
-        if let permission = state.pendingPermissions.first, permission.id != hapticPermissionID {
+    }
+
+    /// The cue for an ask the page has just put in front of the person, once per ask: the
+    /// trackpad's needs-you and what VoiceOver says.
+    func askCues(permissions: [PermissionRequest], questions: [QuestionRequest]) -> [() -> Void] {
+        var cues: [() -> Void] = []
+        if let permission = permissions.first, permission.id != hapticPermissionID {
             hapticPermissionID = permission.id
-            MacHaptics.shared.play(.needsYou)
-            announce(ActivityKind.needsApproval.spoken)
+            cues.append { [weak self] in
+                MacHaptics.shared.play(.needsYou)
+                self?.announce(ActivityKind.needsApproval.spoken)
+            }
         }
-        if let question = state.pendingQuestions.first, question.id != hapticQuestionID {
+        if let question = questions.first, question.id != hapticQuestionID {
             hapticQuestionID = question.id
-            MacHaptics.shared.play(.needsYou)
-            announce(ActivityKind.needsAnswer.spoken)
+            cues.append { [weak self] in
+                MacHaptics.shared.play(.needsYou)
+                self?.announce(ActivityKind.needsAnswer.spoken)
+            }
         }
+        return cues
     }
 
     /// Said once, at high priority, to whoever is listening: the app is in front and this window is

@@ -177,6 +177,11 @@ final class TranscriptViewController: NSViewController {
     var turnClock = TurnClock()
     var hapticPermissionID: String?
     var hapticQuestionID: String?
+    var askCurtain = AskCurtain()
+    var askCurtainWake: DispatchWorkItem?
+    var shownAsks: Set<String> = []
+    var asksOpened = false
+    var askGliding = false
 
     /// What this pane is showing, read by the hub and the tiling host: the focused pane's entry
     /// is the window's "current chat", and a restored layout rebinds by these.
