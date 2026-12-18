@@ -267,6 +267,42 @@ extension CleanTranscript {
         return Set(keys.suffix(newestForModel))
     }
 
+    /// How alike a question must be to one the open answer asks for the older one to stand down.
+    static let sameQuestion = 0.5
+
+    /// The answers among a chat's newest whose every question the open answer asks again, in
+    /// other words: the older line would only repeat the buttons under it. Reads the last few
+    /// answers, never the conversation.
+    public static func superseded(_ messages: [ChatMessage], open: String?) -> Set<String> {
+        guard let open else { return [] }
+        var texts: [(key: String, text: String)] = []
+        for message in messages.reversed() where message.role == .assistant {
+            for part in message.parts.reversed() {
+                guard case .text(let text) = part.kind, !text.isEmpty else { continue }
+                let key = "\(message.id):\(part.id)"
+                if answerKeys(of: message).contains(key) { texts.append((key, text)) }
+            }
+            if texts.count >= newestForModel { break }
+        }
+        guard let newest = texts.first(where: { $0.key == open }) else { return [] }
+        let asked = Self.questions(newest.text)
+        guard !asked.isEmpty else { return [] }
+        var out: Set<String> = []
+        for older in texts where older.key != open {
+            let questions = Self.questions(older.text)
+            guard !questions.isEmpty else { continue }
+            let repeated = questions.allSatisfy { question in
+                asked.contains { CleanPick.likeness(question, $0) >= sameQuestion }
+            }
+            if repeated { out.insert(older.key) }
+        }
+        return out
+    }
+
+    private static func questions(_ text: String) -> [String] {
+        CleanDecisions.read(CleanText.blocks(text)).decisions.map(\.question)
+    }
+
     /// Whether a Clean change named by `CleanChange.key(_:)` touches this conversation, so a pane
     /// reading another chat skips the rebuild and a settings preview never reaches a transcript.
     public static func affects(_ key: String, messages: [ChatMessage]) -> Bool {
@@ -408,17 +444,20 @@ public struct CleanReading: Sendable {
     public let isOn: Bool
     /// The status lines folded under newer ones, and the bar above each run's newest.
     public let updates: CleanUpdates
+    /// Older answers whose questions the open one asks again, which draw no questions row.
+    public let superseded: Set<String>
 
     public static let off = CleanReading(
-        chat: nil, surface: .regular, eligible: [], open: nil, isOn: false, updates: .none)
+        chat: nil, surface: .regular, eligible: [], open: nil, isOn: false, updates: .none, superseded: [])
 
     public static func of(
-        _ messages: [ChatMessage], chat: String, surface: CleanSurface, turnOpen: Bool
+        _ messages: [ChatMessage], chat: String?, surface: CleanSurface, turnOpen: Bool
     ) -> CleanReading {
-        CleanReading(
-            chat: chat, surface: surface, eligible: CleanTranscript.eligible(messages),
-            open: turnOpen ? nil : CleanTranscript.newestAnswer(messages), isOn: true,
-            updates: CleanUpdates.read(messages, chat: chat, surface: surface, turnOpen: turnOpen))
+        let open = turnOpen ? nil : CleanTranscript.newestAnswer(messages)
+        return CleanReading(
+            chat: chat, surface: surface, eligible: CleanTranscript.eligible(messages), open: open, isOn: true,
+            updates: CleanUpdates.read(messages, chat: chat, surface: surface, turnOpen: turnOpen),
+            superseded: CleanTranscript.superseded(messages, open: open))
     }
 
     /// Whether a message is a status line folded under a newer one, and draws nothing.
@@ -438,7 +477,7 @@ public struct CleanReading: Sendable {
 
     /// The questions row of a tidied reply.
     public func asking(_ shown: CleanShown, key: String) -> CleanAsking? {
-        guard !shown.decisions.isEmpty else { return nil }
+        guard !shown.decisions.isEmpty, !superseded.contains(key) else { return nil }
         return CleanAsking(key: key, chat: chat, decisions: shown.decisions, active: key == open)
     }
 
@@ -447,7 +486,8 @@ public struct CleanReading: Sendable {
     public func stamp(of message: ChatMessage) -> Int {
         guard isOn else { return 0 }
         let open = open.map { $0.hasPrefix(message.id + ":") } ?? false
-        return CleanState.generation(of: message) &* 2 &+ (open ? 1 : 0)
+        let stoodDown = superseded.contains { $0.hasPrefix(message.id + ":") }
+        return CleanState.generation(of: message) &* 4 &+ (open ? 2 : 0) &+ (stoodDown ? 1 : 0)
     }
 }
 

@@ -1035,12 +1035,19 @@ private final class MovingClock: @unchecked Sendable {
     }
 }
 
-/// The reply behind the screenshot that showed one sentence twice, the first time clipped.
+/// The reply and the re-ask behind the screenshot that showed one sentence twice, clipped, and an
+/// old question line over the card asking it again.
 @Suite struct CleanChoosingTests {
     private static let verdict = """
         I'd say no. A chat without 7TV, BTTV and FFZ emotes shows words like "KEKW" where the pictures should be, so it reads as broken, and those emotes are the headline in the subtitle, free in every rival app and art uploaded by other people (I couldn't find 7TV's API terms; [Chatterino](https://wiki.chatterino.com/Third_party_services/) loads them free). It would also break Embr's own rule that nothing about chat sits behind a purchase. The D42-style taste that fits is Hyper Low Latency: one stream a day for real, then it seals back to standard latency with "Keep Hyper Low Latency on" as the way to buy.
 
         Should I build a daily Hyper Low Latency taste, or an emote-free taste of the Founding Member looks in your own chat?
+        """
+
+    private static let reask = """
+        That was a question about strategy, and choosing what to gate in a paid product is your decision under the money rules, so I haven't built anything.
+
+        Should I build a daily Hyper Low Latency taste, or a try-on of the Founding Member looks in your own chat?
         """
 
     @Test("no. before a word ends a sentence; No. before a number does not")
@@ -1099,5 +1106,28 @@ private final class MovingClock: @unchecked Sendable {
         let text = CleanText.markdown(blocks)
         #expect(text.contains("[Chatterino](https://wiki.chatterino.com/Third_party_services/)"))
         #expect(!text.contains("KEKW"))
+    }
+
+    @Test("an older answer's questions stand down when the open answer asks them again")
+    func aReaskedQuestionShowsOnce() {
+        let older = ChatMessage(
+            id: "a", role: .assistant, agentType: .claudeCode,
+            parts: [MessagePart(id: "a-x", kind: .text(Self.verdict))], createdAt: Date())
+        let newer = ChatMessage(
+            id: "b", role: .assistant, agentType: .claudeCode,
+            parts: [MessagePart(id: "b-x", kind: .text(Self.reask))], createdAt: Date())
+        let other = ChatMessage(
+            id: "c", role: .assistant, agentType: .claudeCode,
+            parts: [MessagePart(id: "c-x", kind: .text("Which port should the bridge listen on?"))], createdAt: Date())
+        #expect(CleanTranscript.superseded([older, newer], open: "b:b-x") == ["a:a-x"])
+        #expect(CleanTranscript.superseded([older, other], open: "c:c-x").isEmpty)
+        #expect(CleanTranscript.superseded([older, newer], open: nil).isEmpty)
+        let reading = CleanReading.of([older, newer], chat: "chat", surface: .regular, turnOpen: false)
+        let shown = CleanShown(
+            text: "", bar: nil, decisions: CleanDecisions.read(CleanText.blocks(Self.verdict)).decisions)
+        #expect(reading.asking(shown, key: "a:a-x") == nil)
+        #expect(reading.asking(shown, key: "b:b-x")?.active == true)
+        let unrelated = CleanReading.of([older, other], chat: "chat", surface: .regular, turnOpen: false)
+        #expect(reading.stamp(of: older) != unrelated.stamp(of: older))
     }
 }
