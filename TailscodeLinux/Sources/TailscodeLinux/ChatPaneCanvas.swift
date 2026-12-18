@@ -7,10 +7,12 @@ import TailscodeCore
 
 extension ChatPane {
     /// Stop always does something: a send still on its way is called back here, and the server is
-    /// asked to stop in case the prompt already landed and started a turn.
-    func stopTurn() {
+    /// asked to stop in case the prompt already landed and started a turn. Alt+Stop ends the lead's
+    /// turn alone and leaves its peers going.
+    func stopTurn(keepingPeers: Bool = false) {
         stopSendsInFlight()
         guard let conversation else { return }
+        if keepingPeers, stopLeadKeepingPeers() { return }
         stopTurnNamingPeers(conversation)
     }
 

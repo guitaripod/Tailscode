@@ -354,6 +354,12 @@ static void tailscode_key_release_trampoline(
     box->handler(keyval, (guint)state, box->data);
 }
 
+guint tailscode_modifiers_held(GtkWidget *widget) {
+    GdkSeat *seat = gdk_display_get_default_seat(gtk_widget_get_display(widget));
+    GdkDevice *keyboard = seat ? gdk_seat_get_keyboard(seat) : NULL;
+    return keyboard ? (guint)gdk_device_get_modifier_state(keyboard) : 0;
+}
+
 void tailscode_connect_key_release(
     GtkWidget *widget, void (*handler)(guint keyval, guint state, void *), void *data) {
     TailscodeKeyRelease *box = g_new0(TailscodeKeyRelease, 1);

@@ -166,6 +166,25 @@ extension ChatPane {
         }
     }
 
+    /// Ends the lead's turn alone while peers run; false when there are none to keep or the server
+    /// cannot, so the ordinary Stop goes instead.
+    func stopLeadKeepingPeers() -> Bool {
+        guard peerRuns.contains(where: { !$0.state.isSettled }), let sessionID,
+            let hosting = backend as? any PeerHostingBackend
+        else { return false }
+        Task { [weak self] in
+            let words: String
+            do {
+                try await hosting.abortKeepingPeers(sessionID: sessionID)
+                words = PeerReading.peersKeepGoing
+            } catch {
+                words = error.localizedDescription
+            }
+            Gtk.onMain { [weak self] in self?.host?.toast(words) }
+        }
+        return true
+    }
+
     /// Stop under the box ends the lead's turn and every run that turn started, and its toast
     /// names each one: the runs that were going before and are stopped after.
     func stopTurnNamingPeers(_ conversation: AgentConversation) {

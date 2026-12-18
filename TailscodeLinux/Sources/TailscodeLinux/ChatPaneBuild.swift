@@ -380,7 +380,8 @@ extension ChatPane {
         tailscode_set_accessible_label(stopButton, Localized.text("Stop the turn"))
         Tip.set(stopButton, Localized.text("Stop the turn"))
         Gtk.connect(UnsafeMutableRawPointer(stopButton), "clicked") { [weak self] in
-            self?.stopTurn()
+            guard let self else { return }
+            self.stopTurn(keepingPeers: tailscode_modifiers_held(self.stopButton) & KeyChord.altMask != 0)
         }
         gtk_box_append(ptr(row), stopButton)
         return gauged(row)

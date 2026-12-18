@@ -75,6 +75,9 @@ void tailscode_text_tag_style(
 /// everywhere else; an empty span only lifts it.
 void tailscode_text_tag_span(GtkWidget *view, const char *name, int start, int end);
 
+/// The modifiers the keyboard holds right now, for a click that means more with alt held.
+guint tailscode_modifiers_held(GtkWidget *widget);
+
 /// A key let go of anywhere in the window, in the capture phase: its keyval and the modifiers
 /// held as it rose. Hold-to-talk needs the release as much as the press, and the press arrives
 /// through `tailscode_connect_key`.
