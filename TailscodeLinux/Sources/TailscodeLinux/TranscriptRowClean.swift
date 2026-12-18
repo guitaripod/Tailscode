@@ -89,14 +89,14 @@ extension TranscriptRow {
     }
 
     /// The questions a tidied reply asks. The newest settled reply's are a question card like the
-    /// one an agent's own question tool raises: its badge, each question's topic in a capsule and
-    /// its answers as tiles, one press sending a lone question's answer at once and a radio mark
-    /// on each tile when several questions wait for the Send under them. An older reply's are
+    /// one an agent's own question tool raises, made compact: each question's topic in a capsule,
+    /// the question in small strong type and its answers as pills that wrap, one press sending a
+    /// lone question's answer at once and several waiting for the Send under them. An older reply's are
     /// read-only lines, so a question is never lost to a shorter stop.
     static func cleanAsking(_ asking: CleanAsking, context: TranscriptContext) -> UnsafeMutablePointer<GtkWidget> {
         guard asking.active else { return Self.askedBefore(asking) }
         let card = Gtk.groupBox(
-            GTK_ORIENTATION_VERTICAL, spacing: 14,
+            GTK_ORIENTATION_VERTICAL, spacing: 10,
             spoken: ActivityKind.needsAnswer.spoken + ". " + asking.decisions.map(\.question).joined(separator: " "))
         Gtk.addClass(card, "card")
         Gtk.addClass(card, "card-question")
@@ -106,7 +106,6 @@ extension TranscriptRow {
             send?(text)
             CleanPicks.clear(asking.key)
         }
-        gtk_box_append(ptr(card), PendingCards.badgeRow())
         let picks = asking.picks
         for (index, decision) in asking.decisions.enumerated() {
             let section = Self.askedSection(decision, index: index, asking: asking, picks: picks, deliver: deliver)
@@ -116,35 +115,36 @@ extension TranscriptRow {
         return card
     }
 
-    /// One question: its topic, the question itself, and its answers as tiles, side by side when
-    /// they are a few short words each and stacked otherwise. A pick redraws the card, so a tile
-    /// takes no focus from a click: a focused widget torn down hands focus to the transcript's
-    /// first selectable line, which then reads as selected.
+    /// One question: its topic, the question in small strong type, and its answers as pills that
+    /// wrap. A pick redraws the card, so a pill takes no focus from a click: a focused widget torn
+    /// down hands focus to the transcript's first selectable line, which then reads as selected.
     private static func askedSection(
         _ decision: CleanDecision, index: Int, asking: CleanAsking, picks: [Int: String],
         deliver: @escaping @Sendable (String) -> Void
     ) -> UnsafeMutablePointer<GtkWidget> {
-        let section = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
+        let section = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
         if let topic = decision.topic {
             let capsule = Gtk.label(topic.uppercased(), css: "question-topic", selectable: false)
             gtk_label_set_ellipsize(op(capsule), PANGO_ELLIPSIZE_NONE)
             gtk_widget_set_halign(capsule, GTK_ALIGN_START)
             gtk_box_append(ptr(section), capsule)
         }
-        let asked = Gtk.label(decision.asked, css: "card-title", wrap: true, selectable: true)
+        let asked = Gtk.label(decision.asked, css: "clean-question-compact", wrap: true, selectable: true)
         gtk_widget_set_halign(asked, GTK_ALIGN_START)
         gtk_label_set_xalign(op(asked), 0)
-        gtk_widget_set_margin_bottom(asked, 4)
         gtk_box_append(ptr(section), asked)
         guard !decision.options.isEmpty else { return section }
-        let short = decision.options.count <= 3 && decision.options.allSatisfy { $0.label.count <= 16 }
-        let tiles = Gtk.box(short ? GTK_ORIENTATION_HORIZONTAL : GTK_ORIENTATION_VERTICAL, spacing: 8)
-        if short { gtk_box_set_homogeneous(ptr(tiles), 1) }
+        let pills = gtk_flow_box_new()!
+        gtk_flow_box_set_selection_mode(op(pills), GTK_SELECTION_NONE)
+        gtk_flow_box_set_homogeneous(op(pills), 0)
+        gtk_flow_box_set_max_children_per_line(op(pills), 8)
+        gtk_flow_box_set_column_spacing(op(pills), 6)
+        gtk_flow_box_set_row_spacing(op(pills), 6)
+        gtk_widget_set_halign(pills, GTK_ALIGN_START)
+        Gtk.addClass(pills, "clean-pills")
         for option in decision.options {
             let answer = option.answer
-            let tile = PendingCards.optionTile(
-                option.label, detail: "", multiple: false, showsMark: !asking.sendsOnPick
-            ) {
+            let pill = Gtk.button(option.label, css: ["answer-option", "clean-pill"]) {
                 Gtk.onMain {
                     if asking.sendsOnPick {
                         deliver(CleanDecisions.answer([index: answer], to: asking.decisions))
@@ -154,14 +154,13 @@ extension TranscriptRow {
                 }
             }
             let chosen = picks[index] == answer
-            gtk_widget_set_focus_on_click(tile.button, 0)
-            if chosen { Gtk.addClass(tile.button, "answer-selected") }
-            if let mark = tile.mark { gtk_check_button_set_active(ptr(mark), chosen ? 1 : 0) }
-            if !asking.sendsOnPick { tailscode_set_accessible_pressed(tile.button, chosen ? 1 : 0) }
-            Tip.set(tile.button, CleanAsking.accessibilityHint)
-            gtk_box_append(ptr(tiles), tile.button)
+            gtk_widget_set_focus_on_click(pill, 0)
+            if chosen { Gtk.addClass(pill, "answer-selected") }
+            if !asking.sendsOnPick { tailscode_set_accessible_pressed(pill, chosen ? 1 : 0) }
+            Tip.set(pill, CleanAsking.accessibilityHint)
+            gtk_flow_box_append(op(pills), pill)
         }
-        gtk_box_append(ptr(section), tiles)
+        gtk_box_append(ptr(section), pills)
         return section
     }
 
@@ -172,7 +171,7 @@ extension TranscriptRow {
     ) -> UnsafeMutablePointer<GtkWidget> {
         let actions = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
         if !asking.sendsOnPick {
-            let button = Gtk.button(asking.sendTitle, css: ["btn-primary"]) {
+            let button = Gtk.button(asking.sendTitle, css: ["btn-primary", "clean-send"]) {
                 Gtk.onMain {
                     guard let answer = asking.answer else { return }
                     deliver(answer)

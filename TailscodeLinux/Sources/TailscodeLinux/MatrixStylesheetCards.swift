@@ -93,6 +93,13 @@ extension MatrixStylesheet {
         .clean-question-past { color: \(textDim); \(t(.cardTitle)) }
         .clean-asking { margin-top: 4px; }
         .clean-asking-card { margin-top: 6px; }
+        .card-question.clean-asking-card { padding: 12px 14px; }
+        .clean-question-compact { color: \(text); \(t(.rowTitleStrong)) }
+        .clean-pills > flowboxchild { padding: 0; min-width: 0; min-height: 0; }
+        button.answer-option.clean-pill { padding: 4px 12px; border-radius: 999px; \(t(.control)) }
+        button.answer-option.clean-pill.answer-selected,
+        button.answer-option.clean-pill.answer-selected:hover { background-color: alpha(\(accent), 0.28); }
+        button.btn-primary.clean-send { padding: 4px 14px; min-height: 0; \(t(.control)) }
         .clean-stop-title { font-size: 26px; font-weight: 800; }
         .clean-stop-caption { color: \(special); font-size: 15px; font-weight: 600; }
         .clean-dial { background-color: alpha(\(text), 0.06); border-radius: 999px; padding: 4px; }
