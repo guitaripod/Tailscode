@@ -1,22 +1,11 @@
+import QuartzCore
 import TailscodeCore
 import UIKit
 
-/// The order an ask arrives in. An agent that writes a sentence and then asks sends both at once,
-/// but the sentence is still being written on screen when the ask lands; a card that drops under
-/// half a sentence reads as the app interrupting the agent. So the card waits for the hand to
-/// reach the end of the words, gives the last of them a beat to settle, then drops in on a spring,
-/// and the needs-you tap lands with it rather than before it.
+/// The order an ask arrives in, by Core's `AskCurtain`: the card waits for the words before it,
+/// then drops in on a spring while the page glides up to meet it, and the needs-you tap lands
+/// with it rather than before it.
 extension ChatViewController {
-    enum AskCurtain {
-        static let beat: Duration = .milliseconds(220)
-        static let patience: Duration = .seconds(6)
-        static let fall: TimeInterval = 0.56
-        static let damping: CGFloat = 0.74
-        static let landing: TimeInterval = 0.17
-        static let rise: CGFloat = 28
-        static let shrink: CGFloat = 0.96
-    }
-
     /// The rows that wait on the person: the question and the approval the agent is asking for now.
     var askRowIDs: [String] {
         [
@@ -25,55 +14,30 @@ extension ChatViewController {
         ].compactMap { $0 }
     }
 
-    static func isAskRow(_ id: String) -> Bool {
-        id.hasPrefix("question:") || id.hasPrefix("permission:")
-    }
+    var heldAsks: Set<String> { askCurtain.held }
 
-    /// Whether the hand still owes the reader words on the row it is writing.
-    private var isWritingOwed: Bool { cascade.key != nil && cascade.owes }
-
-    /// Decides which asks stay off the page for this pass. An ask already drawn is never taken
-    /// back, one lifted is never held again, and an ask that arrived while nothing was being
-    /// written drops in at once.
+    /// Decides which asks stay off the page for this pass, and comes back when one may come.
     func closeAskCurtain() {
-        let fresh = Set(askRowIDs.filter { !lastRenderedIDs.contains($0) && !liftedAsks.contains($0) })
-        guard hasRevealed, !fresh.isEmpty else {
-            heldAsks = []
-            askCurtainDeadline?.cancel()
-            askCurtainDeadline = nil
-            return
+        let pass = askCurtain.pass(
+            asks: askRowIDs, shown: lastRenderedIDs, opened: hasRevealed,
+            writing: cascade.key != nil && cascade.owes, at: CACurrentMediaTime())
+        askCurtainWake?.cancel()
+        askCurtainWake = nil
+        guard let wakeAt = pass.wakeAt else { return }
+        let wait = max(0, wakeAt - CACurrentMediaTime())
+        askCurtainWake = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(wait))
+            guard let self, !Task.isCancelled else { return }
+            self.askCurtainWake = nil
+            self.render(self.viewModel.state)
         }
-        heldAsks = isWritingOwed ? fresh : fresh.intersection(heldAsks)
-        guard !heldAsks.isEmpty else { return }
-        if askCurtainDeadline == nil {
-            askCurtainDeadline = Task { [weak self] in
-                try? await Task.sleep(for: AskCurtain.patience)
-                guard !Task.isCancelled else { return }
-                self?.liftAskCurtain(after: .zero)
-            }
-        }
-        if !isWritingOwed { liftAskCurtain(after: AskCurtain.beat) }
     }
 
     /// Called on every frame of the hand and when it gives up: the moment it has nothing left to
-    /// write is the moment the held asks may come.
+    /// write starts the beat before the held asks come.
     func liftAskCurtainIfWritten() {
-        guard !heldAsks.isEmpty, !isWritingOwed else { return }
-        liftAskCurtain(after: AskCurtain.beat)
-    }
-
-    private func liftAskCurtain(after beat: Duration) {
-        guard askCurtainLift == nil, !heldAsks.isEmpty else { return }
-        askCurtainLift = Task { [weak self] in
-            if beat > .zero { try? await Task.sleep(for: beat) }
-            guard let self, !Task.isCancelled else { return }
-            self.askCurtainLift = nil
-            self.askCurtainDeadline?.cancel()
-            self.askCurtainDeadline = nil
-            self.liftedAsks.formUnion(self.heldAsks)
-            self.heldAsks = []
-            self.render(self.viewModel.state)
-        }
+        guard askCurtain.isWaitingOnWords, !(cascade.key != nil && cascade.owes) else { return }
+        closeAskCurtain()
     }
 
     /// The needs-you tap and what VoiceOver says, kept for the moment the card lands when this
@@ -100,8 +64,7 @@ extension ChatViewController {
         }
         collectionView.layoutIfNeeded()
         let end = askFloorOffset()
-        let glides = follows && end > collectionView.contentOffset.y + 0.5
-        if glides {
+        if follows, end > collectionView.contentOffset.y + 0.5 {
             UIView.animate(
                 withDuration: AskCurtain.fall, delay: 0, usingSpringWithDamping: 1,
                 initialSpringVelocity: 0, options: [.allowUserInteraction]
@@ -118,13 +81,15 @@ extension ChatViewController {
         DispatchQueue.main.asyncAfter(deadline: .now() + (contents.isEmpty ? 0 : AskCurtain.landing)) {
             [weak self] in self?.feelAskLanding()
         }
+        let shrink = CGFloat(AskCurtain.shrink)
         for content in contents {
             content.alpha = 0
-            content.transform = CGAffineTransform(translationX: 0, y: AskCurtain.rise)
-                .scaledBy(x: AskCurtain.shrink, y: AskCurtain.shrink)
+            content.transform = CGAffineTransform(translationX: 0, y: CGFloat(AskCurtain.rise))
+                .scaledBy(x: shrink, y: shrink)
         }
         UIView.animate(
-            withDuration: AskCurtain.fall, delay: 0, usingSpringWithDamping: AskCurtain.damping,
+            withDuration: AskCurtain.fall, delay: 0,
+            usingSpringWithDamping: CGFloat(AskCurtain.damping),
             initialSpringVelocity: 0, options: [.allowUserInteraction, .beginFromCurrentState]
         ) {
             for content in contents {

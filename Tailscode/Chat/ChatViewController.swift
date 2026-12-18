@@ -151,10 +151,8 @@ final class ChatViewController: UIViewController {
     var answeredQuestionIDs: Set<String> = []
     var lastNotifiedQuestionID: String?
     var lastBannerQuestionID: String?
-    var heldAsks: Set<String> = []
-    var liftedAsks: Set<String> = []
-    var askCurtainLift: Task<Void, Never>?
-    var askCurtainDeadline: Task<Void, Never>?
+    var askCurtain = AskCurtain()
+    var askCurtainWake: Task<Void, Never>?
     var askDropPlanned = false
     var askLandingFeedback: [() -> Void] = []
     var availableModels: [ModelInfo] = []

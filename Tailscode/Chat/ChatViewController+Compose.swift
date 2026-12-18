@@ -79,7 +79,7 @@ extension ChatViewController {
             entranceEligible && uniqueIDs.contains("thinking")
             && !lastRenderedIDs.contains("thinking")
         let arrivingAsks =
-            hasRevealed ? uniqueIDs.filter { Self.isAskRow($0) && !lastRenderedIDs.contains($0) } : []
+            hasRevealed ? uniqueIDs.filter { AskCurtain.isAsk($0) && !lastRenderedIDs.contains($0) } : []
         askDropPlanned = !arrivingAsks.isEmpty
         lastRenderedIDs = idSet
 

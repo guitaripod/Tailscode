@@ -278,7 +278,7 @@ extension CapabilityRegistry {
         CapabilityDefinition(
             id: .permissionCards, area: "transcript", title: "Permission requests",
             spec:
-                "pendingPermissions render as approval cards with the tool's ask spelled out and approve/deny (and remember, where the backend offers it)."),
+                "pendingPermissions render as approval cards with the tool's ask spelled out and approve/deny (and remember, where the backend offers it). An approval or a question never lands under words still being written: AskCurtain holds the card until the reveal has caught up, gives the last word a beat, then the card rises into place while a reader at the end is carried down to it, and the needs-you cue and the spoken line come as it lands; a turn that ends on an ask gives that cue, never the finished one. A chat opened on an ask shows it at once, and nothing is held past AskCurtain.patience."),
         CapabilityDefinition(
             id: .failureSurface, area: "transcript", title: "Failures say so",
             spec: "lastFailure surfaces as a visible banner/row with the message, never a silent stall."),
