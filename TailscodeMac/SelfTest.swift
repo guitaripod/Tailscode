@@ -860,6 +860,8 @@ enum SelfTest {
             case "sidebar":
                 report("chat list: \(try checkSidebarRows()) claims hold")
                 report("chat list heights: \(try await checkSidebarHeights()) claims hold")
+            case "peers":
+                report("model peers: \(try await checkPeers()) claims hold")
             case "chapters":
                 report("chapters: \(try checkChapters()) claims hold, the compactions between them among them")
             case "quickask":
