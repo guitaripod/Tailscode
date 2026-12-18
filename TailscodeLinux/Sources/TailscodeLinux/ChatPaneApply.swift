@@ -88,7 +88,9 @@ extension ChatPane {
         }
         if turnEnded {
             replaceRows(where: \.hasOpenWork)
-            if sameChat { announce(LiveActivityReading.settled(from: state).line) }
+            if sameChat, state.pendingPermissions.isEmpty, state.pendingQuestions.isEmpty {
+                announce(LiveActivityReading.settled(from: state).line)
+            }
         }
         renderPendingCards(state)
         syncJumpPill()
@@ -290,33 +292,44 @@ extension ChatPane {
     /// What the turn is waiting on, docked where the CLI's prompt would sit: approvals first,
     /// then questions. Rebuilt only when what is pending actually changes.
     func renderPendingCards(_ state: ConversationState) {
+        let held = holdAsks(state)
+        let permissions = state.pendingPermissions.filter { !held.contains("permission:\($0.id)") }
+        let questions = state.pendingQuestions.filter { !held.contains("question:\($0.id)") }
         let compactionKey = state.compaction.map {
             $0.failure ?? "compacting:\($0.startedAt.timeIntervalSince1970):\(pending.hasInFlight)"
         } ?? ""
-        let signature = (state.pendingPermissions.map(\.id) + state.pendingQuestions.map(\.id))
+        let signature = (permissions.map(\.id) + questions.map(\.id))
             .joined(separator: "|") + "|" + compactionKey
         guard signature != pendingSignature else { return }
         pendingSignature = signature
-        announceArrivals(in: state)
         compactingElapsed = nil
         compactingStartedAt = nil
         Gtk.removeChildren(of: pendingBox)
-        for permission in state.pendingPermissions {
-            gtk_box_append(
-                ptr(pendingBox),
+        let falls = asksOpened && RepeatingMotion.deskAllows
+        var arriving = false
+        let place: (UnsafeMutablePointer<GtkWidget>, String) -> Void = { [self] card, id in
+            if falls, !shownAsks.contains(id) {
+                Gtk.addClass(card, "ask-fall")
+                arriving = true
+            }
+            gtk_box_append(ptr(pendingBox), card)
+        }
+        for permission in permissions {
+            place(
                 PendingCards.permission(
                     permission, hints: host.map { PendingCards.Hints($0.shortcuts) } ?? .init()
                 ) { [weak self] decision in
                     self?.respond(to: permission, decision: decision)
-                })
+                }, "permission:\(permission.id)")
         }
-        for question in state.pendingQuestions {
-            gtk_box_append(
-                ptr(pendingBox),
+        for question in questions {
+            place(
                 PendingCards.question(question, in: entry) { [weak self] answers in
                     self?.answer(question, answers: answers)
-                })
+                }, "question:\(question.id)")
         }
+        shownAsks = Set(AskCurtain.ids(
+            permissions: permissions.map(\.id), questions: questions.map(\.id)))
         if let compaction = state.compaction {
             if let failure = compaction.failure {
                 gtk_box_append(ptr(pendingBox), PendingCards.compactionFailure(failure))
@@ -331,13 +344,12 @@ extension ChatPane {
                     })
             }
         }
+        landAsks(permissions: permissions, questions: questions, falling: arriving)
     }
 
     /// An approval or a question is said once, the moment it first stands at the end of the
     /// conversation, and again only for the next one.
-    func announceArrivals(in state: ConversationState) {
-        let permissions = state.pendingPermissions.map(\.id)
-        let questions = state.pendingQuestions.map(\.id)
+    func announceArrivals(permissions: [String], questions: [String]) {
         let known = announcedPending
         announcedPending = Set(permissions).union(questions)
         for id in permissions where !known.contains(id) {

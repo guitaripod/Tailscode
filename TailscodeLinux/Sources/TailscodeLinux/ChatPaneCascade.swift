@@ -89,6 +89,7 @@ extension ChatPane {
     /// One frame of the wave, and the moment a tidied row finishes so the next one can be written.
     func paintCascadeFrame() {
         advanceCleanWriteIfSettled(painted: paintCascade())
+        liftAskCurtainIfWritten()
     }
 
     /// Finishes writing a row the stream has already moved on from.

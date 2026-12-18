@@ -5,10 +5,10 @@ import CodingAgentKitApple
 import Foundation
 import TailscodeCore
 
-/// An eased scroll of one adjustment on a widget's own frame clock, ~300 ms from where the value
-/// is to a target read afresh every frame.
+/// An eased scroll of one adjustment on a widget's own frame clock, 300 ms unless asked otherwise,
+/// from where the value is to a target read afresh every frame.
 final class FreshCanvasScroll: @unchecked Sendable {
-    private static let duration = 0.3
+    private let duration: Double
     private let clock: UnsafeMutablePointer<GtkWidget>
     private let adjustment: UnsafeMutablePointer<GtkAdjustment>
     private let target: () -> Double?
@@ -20,8 +20,9 @@ final class FreshCanvasScroll: @unchecked Sendable {
 
     init(
         clock: UnsafeMutablePointer<GtkWidget>, adjustment: UnsafeMutablePointer<GtkAdjustment>,
-        target: @escaping () -> Double?, onFinish: @escaping () -> Void
+        target: @escaping () -> Double?, duration: Double = 0.3, onFinish: @escaping () -> Void
     ) {
+        self.duration = duration
         self.clock = clock
         self.adjustment = adjustment
         self.target = target
@@ -50,7 +51,7 @@ final class FreshCanvasScroll: @unchecked Sendable {
 
     private func step() {
         guard tick != 0 else { return }
-        let progress: Double = min(1.0, (CascadePainter.now - startedAt) / Self.duration)
+        let progress: Double = min(1.0, (CascadePainter.now - startedAt) / duration)
         let remaining: Double = 1.0 - progress
         let eased: Double = 1.0 - remaining * remaining * remaining
         if let value = target() {

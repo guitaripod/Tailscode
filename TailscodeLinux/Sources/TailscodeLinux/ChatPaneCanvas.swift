@@ -340,7 +340,7 @@ extension ChatPane {
     /// of the live row left below the fold — the page is pushed up by the writing, never by the
     /// layout that ran ahead of it.
     func pinToBottom() {
-        guard let scroller = transcriptScroller,
+        guard askGlide == nil, let scroller = transcriptScroller,
             let adjustment = gtk_scrolled_window_get_vadjustment(op(scroller))
         else { return }
         let target = max(

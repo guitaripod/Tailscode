@@ -161,6 +161,7 @@ extension ChatPane {
         pendingSignature = "\u{0}"
         compactingElapsed = nil
         compactingStartedAt = nil
+        resetAskCurtain()
         lastPillsSignature = ""
         lastStatusSignature = ""
         bandState.resetSlots()
@@ -394,6 +395,7 @@ extension ChatPane {
         pendingSignature = "\u{0}"
         compactingElapsed = nil
         compactingStartedAt = nil
+        resetAskCurtain()
         lastPillsSignature = ""
         lastStatusSignature = ""
         bandState.resetSlots()

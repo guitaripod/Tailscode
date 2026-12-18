@@ -151,6 +151,7 @@ extension ChatPane {
     /// asks for more than one answer; anything else is the plain pick-one.
     func driverQuestionDemo(_ mode: String) {
         if mode == "clean" { return driverCleanAskingDemo() }
+        if mode == "streamed" { return driverStreamedQuestionDemo() }
         let now = Date()
         let asked = ChatMessage(
             id: "demo-question-prompt", role: .user, agentType: .claudeCode,
@@ -192,6 +193,62 @@ extension ChatPane {
                 Gtk.removeChildren(of: self.pendingBox)
                 for question in questions {
                     gtk_box_append(ptr(self.pendingBox), PendingCards.question(question, in: nil) { _ in })
+                }
+            }
+        }
+    }
+
+    /// A reply written a few words at a time with a question landing just after its last words,
+    /// the way an agent asks (the question as a tool call after the words): the card must wait for
+    /// the writing to finish, or for words put down whole to settle, and then fall in.
+    private func driverStreamedQuestionDemo() {
+        let now = Date()
+        let asked = ChatMessage(
+            id: "demo-streamed-prompt", role: .user, agentType: .claudeCode,
+            parts: [MessagePart(id: "t", kind: .text("Ship it."))],
+            createdAt: now.addingTimeInterval(-20))
+        let words =
+            "All 214 tests green. The change is minimal and covered by a regression test. Before I open the pull request I want to check one thing with you, because the fix touches the retry policy that two other services read from the same config file, and changing its default would quietly change how they back off too. I can keep the new backoff local to this client or move the shared default."
+        let ends = Array(stride(from: 40, to: words.count, by: 40)) + [words.count]
+        let question = QuestionRequest(
+            id: "demo-streamed-question", sessionID: "demo-streamed",
+            questions: [
+                QuestionRequest.Item(
+                    question: "Where should the new backoff live?", header: "Backoff",
+                    options: [
+                        QuestionRequest.Option(label: "This client only", description: "Nothing else changes"),
+                        QuestionRequest.Option(label: "Shared default", description: "Every service backs off the same way"),
+                    ], multiple: false, custom: true)
+            ])
+        reassert(ConversationState(messages: [asked], status: .running, hasLoadedTranscript: true))
+        for (index, end) in ends.enumerated() {
+            let reply = ChatMessage(
+                id: "demo-streamed-reply", role: .assistant, agentType: .claudeCode,
+                parts: [MessagePart(id: "t", kind: .text(String(words.prefix(end))))], createdAt: now)
+            let writing = ConversationState(
+                messages: [asked, reply], status: .running, hasLoadedTranscript: true)
+            let delay = UInt32(2600 + index * 70)
+            Gtk.after(delay) { [weak self] in
+                Gtk.onMain { [weak self] in
+                    guard let self else { return }
+                    self.apply(state: writing, rows: self.rowBuilder.rows(state: writing))
+                }
+            }
+            guard index == ends.count - 1 else { continue }
+            let call = ToolCall(
+                id: "demo-streamed-ask", name: "AskUserQuestion", status: .running,
+                title: "Where should the new backoff live?")
+            let askingReply = ChatMessage(
+                id: "demo-streamed-reply", role: .assistant, agentType: .claudeCode,
+                parts: reply.parts + [MessagePart(id: "ask", kind: .tool(call))], createdAt: now)
+            var asking = ConversationState(
+                messages: [asked, askingReply], status: .running, hasLoadedTranscript: true)
+            asking.pendingQuestions = [question]
+            let waiting = asking
+            Gtk.after(delay + 60) { [weak self] in
+                Gtk.onMain { [weak self] in
+                    guard let self else { return }
+                    self.apply(state: waiting, rows: self.rowBuilder.rows(state: waiting))
                 }
             }
         }

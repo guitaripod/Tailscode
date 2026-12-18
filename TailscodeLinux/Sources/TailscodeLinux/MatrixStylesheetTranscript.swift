@@ -527,6 +527,11 @@ extension MatrixStylesheet {
         }
         .card-permission { border-left: 2px solid \(warn); }
         .card-question { padding: 16px 18px; }
+        .ask-fall { animation: ask-fall \(Int(AskCurtain.fall * 1000))ms cubic-bezier(0.34, 1.32, 0.64, 1); }
+        @keyframes ask-fall {
+            from { opacity: 0; transform: translateY(\(Int(AskCurtain.rise))px) scale(\(AskCurtain.shrink)); }
+            to { opacity: 1; transform: none; }
+        }
         .question-badge {
             min-width: 28px; min-height: 28px; border-radius: 14px;
             background-color: alpha(\(accent), 0.16); color: \(accent); font-weight: 800;

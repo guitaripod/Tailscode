@@ -224,6 +224,11 @@ final class ChatPane: @unchecked Sendable {
     var captionWakeGeneration = 0
     var pendingSignature = "\u{0}"
     var announcedPending: Set<String> = []
+    var askCurtain = AskCurtain()
+    var askCurtainGeneration = 0
+    var shownAsks: Set<String> = []
+    var asksOpened = false
+    var askGlide: FreshCanvasScroll?
     var turnSession: String?
     var compactingElapsed: UnsafeMutablePointer<GtkWidget>?
     var compactingStartedAt: Date?
