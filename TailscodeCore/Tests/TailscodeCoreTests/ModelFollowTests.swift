@@ -49,6 +49,33 @@ extension DeviceStores {
             #expect(found == ModelFollow.Adoption(model: Self.sonnet, at: Date(timeIntervalSince1970: 200)))
         }
 
+        private func prompt(_ id: String, at seconds: TimeInterval) -> ChatMessage {
+            ChatMessage(
+                id: id, role: .user, agentType: .claudeCode,
+                parts: [MessagePart(id: id + "-t", kind: .text("text"))],
+                createdAt: Date(timeIntervalSince1970: seconds), isStreaming: false)
+        }
+
+        @Test func aTurnAlreadyRunningWhenThePickWasMadeKeepsThePick() {
+            #expect(
+                adoption(
+                    picked: Self.sonnet, pickedAt: 100,
+                    [
+                        prompt("u1", at: 50), answer("a1", "opus", "claude", at: 60),
+                        answer("a2", "opus", "claude", at: 150),
+                    ]) == nil)
+        }
+
+        @Test func aTurnPromptedAfterThePickFromElsewhereStillWins() {
+            let found = adoption(
+                picked: Self.sonnet, pickedAt: 100,
+                [
+                    prompt("u1", at: 50), answer("a1", "sonnet", "claude", at: 60),
+                    prompt("u2", at: 150), answer("a2", "opus", "claude", at: 160),
+                ])
+            #expect(found?.model == Self.opus)
+        }
+
         @Test func aPickMadeAfterTheNewestTurnStays() {
             #expect(
                 adoption(

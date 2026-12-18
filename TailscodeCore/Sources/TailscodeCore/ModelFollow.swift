@@ -42,10 +42,11 @@ public struct ModelFollow: Sendable {
         picked: ModelSelection?, pickedAt: Date?, messages: [ChatMessage], catalog: [ModelInfo],
         contextID: String
     ) -> Adoption? {
-        guard let newest = messages.last(where: answered), let modelID = newest.modelID else {
-            return nil
-        }
-        if let pickedAt, newest.createdAt <= pickedAt { return nil }
+        guard let newestIndex = messages.lastIndex(where: answered),
+            let modelID = messages[newestIndex].modelID
+        else { return nil }
+        let newest = messages[newestIndex]
+        if let pickedAt, turnBegan(before: newestIndex, in: messages) <= pickedAt { return nil }
         let ran = word(of: newest, catalog)
         if let picked {
             guard ModelBadge.word(for: picked, in: catalog) != ran else { return nil }
@@ -60,6 +61,14 @@ public struct ModelFollow: Sendable {
             ModelBadge.word(for: model, in: catalog) == ran
         else { return nil }
         return Adoption(model: model, at: newest.createdAt)
+    }
+
+    /// When the turn that wrote the answer at `index` began: its prompt, not the answer itself. A
+    /// turn already running when a pick is made keeps writing answers on the model it started on,
+    /// and each of those lands after the pick; judged by the answer, the pick was taken back the
+    /// moment it was made.
+    private static func turnBegan(before index: Int, in messages: [ChatMessage]) -> Date {
+        messages[..<index].last(where: { $0.role == .user })?.createdAt ?? messages[index].createdAt
     }
 
     private static func answered(_ message: ChatMessage) -> Bool {
