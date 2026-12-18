@@ -126,6 +126,10 @@ enum UsageWidgetStore {
         }
     }
 
+    static func peekPendingControlRoute() -> String? {
+        UserDefaults(suiteName: suiteName)?.string(forKey: pendingRouteKey)
+    }
+
     static func takePendingControlRoute() -> String? {
         let defaults = UserDefaults(suiteName: suiteName)
         guard let route = defaults?.string(forKey: pendingRouteKey) else { return nil }

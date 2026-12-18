@@ -2,7 +2,7 @@ import AppIntents
 
 /// What Siri, Spotlight, the Shortcuts app and Vocal Shortcuts offer before the person builds
 /// anything: a question asked out loud, the quick ask box opened to type in, one of the six models
-/// a person carries taken by the name they gave it, and the Agents board.
+/// a person carries taken by the name they gave it, the Agents board, and car mode.
 struct TailscodeShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -38,5 +38,14 @@ struct TailscodeShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Agents",
             systemImageName: "person.2")
+        AppShortcut(
+            intent: StartCarModeIntent(),
+            phrases: [
+                "Start car mode in \(.applicationName)",
+                "\(.applicationName) car mode",
+                "Drive with \(.applicationName)",
+            ],
+            shortTitle: "Car Mode",
+            systemImageName: "car.fill")
     }
 }

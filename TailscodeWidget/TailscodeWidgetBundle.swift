@@ -14,6 +14,7 @@ struct TailscodeWidgetBundle: WidgetBundle {
         TopUsageControl()
         QuickAskControl()
         AgentsControl()
+        CarModeControl()
         LiveActivityWidget()
     }
 }
