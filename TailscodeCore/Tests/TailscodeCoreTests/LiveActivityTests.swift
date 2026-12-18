@@ -111,6 +111,14 @@ struct LiveActivityTests {
         }
     }
 
+    @Test("An MCP tool is named in words, never by its wire name")
+    func mcpToolInWords() {
+        let state = Self.state(
+            .running,
+            [Self.prompt(), Self.answer([Self.call("p", "mcp__tailscode__peer_start", .running)], done: false)])
+        #expect(LiveActivityReading.liveLine(in: state) == "Running tailscode peer start")
+    }
+
     @Test("A card taken back mid-turn starts its clock where the turn began")
     func turnStart() {
         let asked = Date(timeIntervalSince1970: 1_000)

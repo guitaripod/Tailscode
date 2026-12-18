@@ -202,8 +202,11 @@ public struct LiveActivityReading: Sendable, Equatable {
         }
     }
 
+    /// The tool a running turn is on, as words: an MCP tool's wire name
+    /// (`mcp__tailscode__peer_start`) is read as "tailscode peer start".
     private static func liveTool(_ calls: [ToolCall]) -> String? {
-        (calls.last { $0.status == .running } ?? calls.last)?.name
+        guard let name = (calls.last { $0.status == .running } ?? calls.last)?.name else { return nil }
+        return name.hasPrefix("mcp__") ? AgentPlain.humanName(name) : name
     }
 
     /// How a turn that has just ended is remembered. A question it left waiting outranks
