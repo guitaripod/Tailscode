@@ -164,6 +164,43 @@ extension ChatViewController: UICollectionViewDelegate {
         }
     }
 
+    func collectionView(
+        _ collectionView: UICollectionView,
+        contextMenuConfiguration configuration: UIContextMenuConfiguration,
+        highlightPreviewForItemAt indexPath: IndexPath
+    ) -> UITargetedPreview? {
+        bubblePreview(at: indexPath)
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        contextMenuConfiguration configuration: UIContextMenuConfiguration,
+        dismissalPreviewForItemAt indexPath: IndexPath
+    ) -> UITargetedPreview? {
+        bubblePreview(at: indexPath)
+    }
+
+    /// What lifts under a held message: its bubble in its own shape, never the row's whole width.
+    /// The row is as wide as the transcript, so lifting it drew a pale slab around a prompt that
+    /// hugs one side, and the words of an answer floated on it far from where they sit.
+    private func bubblePreview(at indexPath: IndexPath) -> UITargetedPreview? {
+        guard let cell = collectionView.cellForItem(at: indexPath) as? TextBubbleCell,
+            cell.bubble.window != nil, !cell.bubble.bounds.isEmpty
+        else { return nil }
+        let bubble = cell.bubble
+        let parameters = UIPreviewParameters()
+        if let plate = bubble.backgroundColor, plate.cgColor.alpha > 0 {
+            parameters.visiblePath = UIBezierPath(
+                roundedRect: bubble.bounds, cornerRadius: bubble.layer.cornerRadius)
+            parameters.backgroundColor = plate
+        } else {
+            parameters.visiblePath = UIBezierPath(
+                roundedRect: bubble.bounds.insetBy(dx: -Theme.Spacing.s, dy: -Theme.Spacing.s),
+                cornerRadius: Theme.Radius.bubble)
+        }
+        return UITargetedPreview(view: bubble, parameters: parameters)
+    }
+
     /// The answer a long press can ask again on another model: a settled piece of the model's own
     /// words that was given to a question with something typed in it.
     private func answerOfferingBranch(rowID: String) -> String? {

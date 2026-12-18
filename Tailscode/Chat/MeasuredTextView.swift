@@ -41,6 +41,26 @@ final class MeasuredTextView: UITextView {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
+    /// The one hold of the text view's own that may begin; set when a row's long press belongs to
+    /// its menu rather than to its words.
+    weak var keptHold: UIGestureRecognizer?
+    /// Whether a hold on the words opens the row's menu. The text view's own hold starts a
+    /// selection with its loupe and lifts the words for a drag, and a finger that drifts by a
+    /// point while it waits hands the press to either of those instead of the menu: words in a
+    /// transcript are still selected with a double tap, the way a chat app's bubbles are.
+    var yieldsHoldToMenu = false {
+        didSet { textDragInteraction?.isEnabled = !yieldsHoldToMenu }
+    }
+
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        if yieldsHoldToMenu, gestureRecognizer is UILongPressGestureRecognizer,
+            gestureRecognizer.view === self, gestureRecognizer !== keptHold
+        {
+            return false
+        }
+        return super.gestureRecognizerShouldBegin(gestureRecognizer)
+    }
+
     override var intrinsicContentSize: CGSize {
         guard let measuredHeight else { return super.intrinsicContentSize }
         return CGSize(width: UIView.noIntrinsicMetric, height: measuredHeight)

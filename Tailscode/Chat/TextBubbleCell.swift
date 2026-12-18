@@ -68,6 +68,8 @@ final class TextBubbleCell: UICollectionViewCell {
         textView.adjustsFontForContentSizeCategory = true
         textView.delegate = self
         installMarkTap()
+        textView.keptHold = markHoldGesture
+        textView.yieldsHoldToMenu = true
         contentView.addSubview(bubble)
         bubble.addSubview(textView)
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
