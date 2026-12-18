@@ -443,6 +443,7 @@ extension ChatPane {
         lastState?.status == .running
             || lastState?.compaction?.isRunning == true
             || workflowRuns.contains(where: \.isLive)
+            || peersLive
             || (!pending.isEmpty && !resume.isEmpty)
     }
 
@@ -452,6 +453,7 @@ extension ChatPane {
     /// rebuilding a transcript once a second to age one label is a frame nobody asked for.
     func advanceLiveClock() {
         stampLiveClock()
+        tickPeerClocks()
         guard workflowRuns.contains(where: \.isLive) else { return }
         let live = Set(workflowRuns.filter(\.isLive).map(\.id))
         refreshWorkflowRuns()

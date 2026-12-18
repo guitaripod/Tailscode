@@ -131,6 +131,10 @@ extension TranscriptRow {
                     kind = .designBoard(sighting)
                 } else if call.summaryKind == .workflow {
                     kind = .workflow(call)
+                } else if PeerSeat.folds(call) {
+                    continue
+                } else if PeerSeat.starts(call) {
+                    kind = .peerStart(call)
                 } else {
                     kind = call.spawnsSubagent ? .subagent(call) : .tool(call)
                 }

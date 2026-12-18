@@ -491,6 +491,6 @@ extension ChatPane {
     static func dockedKey(_ key: String) -> Bool {
         key.hasPrefix("echo:") || key.hasPrefix("pending:") || key.hasPrefix("queued:")
             || key == "queue-paused" || key.hasPrefix("interrupted") || key.hasPrefix("revert:")
-            || key.hasPrefix("retry") || key.hasPrefix("background")
+            || key.hasPrefix("retry") || key.hasPrefix("background") || key == "peers:unseated"
     }
 }

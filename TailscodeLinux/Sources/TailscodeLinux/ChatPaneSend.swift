@@ -216,7 +216,7 @@ extension ChatPane {
         } else {
             id = pending.begin(
                 text: send.text, attachments: send.attachments, model: send.model,
-                effort: send.effort, userMessages: users
+                effort: send.effort, peers: send.peers, userMessages: users
             ).id
         }
         sendWaits[id] = nil
@@ -259,9 +259,10 @@ extension ChatPane {
     private func courier(
         for send: PendingSend, through conversation: AgentConversation
     ) -> SendCourier {
-        let real = SendCourier.through(
-            conversation, text: send.text, model: send.model, effort: send.effort,
-            attachments: send.attachments)
+        let real = peerCourier(for: send, through: conversation)
+            ?? SendCourier.through(
+                conversation, text: send.text, model: send.model, effort: send.effort,
+                attachments: send.attachments)
         let slow = sendFault.slow
         let fault = sendFault.next()
         guard fault != nil || slow > 0 else { return real }

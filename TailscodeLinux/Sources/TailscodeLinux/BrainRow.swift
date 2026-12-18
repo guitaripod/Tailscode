@@ -82,7 +82,7 @@ struct BrainPass {
                 out.append(TranscriptRow(key: NeuralOpenPolicy.rowID(turnID: owner), kind: .brain(brain)))
             }
             if let part, let owner = messageTurns[message.id], outlines[owner]?.consumes(part) == true,
-                self.rows[owner]?.showRows == false
+                self.rows[owner]?.showRows == false, !Self.standsAlone(row)
             {
                 droppedLast = true
                 continue
@@ -98,6 +98,13 @@ struct BrainPass {
             out.append(TranscriptRow(key: NeuralOpenPolicy.rowID(turnID: owner), kind: .brain(brain)))
         }
         return out
+    }
+
+    /// Whether a row stays in the chat even inside a turn its brain draws: a peer run's cards are
+    /// the run, and a decision a peer waits on must never sit behind a closed brain.
+    static func standsAlone(_ row: TranscriptRow) -> Bool {
+        if case .peerStart = row.kind { return true }
+        return false
     }
 
     /// The part a row was made from: the longest `messageID:partID` the row's key starts with.

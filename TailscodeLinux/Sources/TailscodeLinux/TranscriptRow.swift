@@ -39,6 +39,19 @@ final class TranscriptContext: @unchecked Sendable {
     /// Live facts for the agents of the running fan-out, keyed by spawning tool-use id — what an
     /// inline agent card shows for progress while its transcript is still being written.
     var agentFacts: [String: SubagentSummary] = [:]
+    /// Where each peer run's card sits, read from the lead's transcript and its runs together.
+    var peerSeating = PeerSeating.empty
+    /// The summary each peer run rode in on, by run, for what a run's card reads off it alone: its
+    /// todo list.
+    var peerAgents: [String: SubagentSummary] = [:]
+    /// The lead's model word, for the lines a card says about it.
+    var peerLead = ""
+    /// The last steps of each peer's own chat, by run, fetched when its card is opened.
+    var peerSteps: [String: [TranscriptRow]] = [:]
+    var stopPeerRun: (@Sendable (PeerRun) -> Void)?
+    var answerPeerAsk: (@Sendable (PeerRun, PeerAsk, Bool) -> Void)?
+    var openPeerChat: (@Sendable (PeerRun) -> Void)?
+    var requestPeerSteps: (@Sendable (PeerRun) -> Void)?
     /// The workflow runs of this conversation, keyed by the Workflow call that started each. A run
     /// outlives its tool call by minutes, so the card reads its state from here rather than from a
     /// call that has said all it will say.
@@ -431,7 +444,7 @@ extension TranscriptRow {
     /// does.
     var hasOpenWork: Bool {
         switch kind {
-        case .tool(let call), .subagent(let call), .workflow(let call):
+        case .tool(let call), .subagent(let call), .workflow(let call), .peerStart(let call):
             return call.status == .running
         case .subagentGroup(let members):
             return members.contains { $0.call.status == .running }
@@ -453,6 +466,9 @@ extension TranscriptRow {
 struct TranscriptRow: Hashable {
     enum Kind: Hashable {
         case userText(String, messageID: String)
+        /// A message that named peers or carried a peer's task: the words alone, the chips drawn
+        /// where they stood, and a peer's brief as the grey bubble it is.
+        case peerPrompt(PeerPrompt)
         /// A long paste in the person's message, folded to one line that opens it.
         case pastedText(FoldedPaste, messageID: String)
         case interruption
@@ -475,6 +491,10 @@ struct TranscriptRow: Hashable {
         case tool(ToolCall)
         case run([ActivityStep])
         case subagent(ToolCall)
+        /// A `peer_start` call, drawn as the cards of the runs it began (docs/model-swarm.md §7).
+        case peerStart(ToolCall)
+        /// Runs whose `peer_start` call this page of the transcript does not hold.
+        case peerUnseated
         case workflow(ToolCall)
         case file(FileReference, mine: Bool)
         /// A board of design alternatives the agent wrote, standing where the manifest that made it

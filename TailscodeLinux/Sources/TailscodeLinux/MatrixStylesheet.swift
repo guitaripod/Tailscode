@@ -124,6 +124,7 @@ struct MatrixStylesheet {
             chromeRules(),
             transcriptRules(),
             cardRules(),
+            peerRules(),
             composerRules(),
             drawRules(),
             panelRules(),

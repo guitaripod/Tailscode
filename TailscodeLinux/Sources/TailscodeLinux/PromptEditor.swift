@@ -26,6 +26,7 @@ final class PromptEditor: @unchecked Sendable {
     private(set) var hushed = false
     private var landedToken = 0
     private var restingPlaceholder: String
+    private let usualPlaceholder: String
     private var suggestion: String?
     private var writingDictation = false
     private(set) var dictating = false
@@ -60,6 +61,7 @@ final class PromptEditor: @unchecked Sendable {
         modeFrame = scroller
 
         restingPlaceholder = text
+        usualPlaceholder = text
         placeholder = Gtk.label(text, css: "composer-placeholder", selectable: false)
         gtk_widget_set_can_target(placeholder, 0)
         gtk_widget_set_halign(placeholder, GTK_ALIGN_START)
@@ -525,6 +527,15 @@ final class PromptEditor: @unchecked Sendable {
                 dictating ? DictationReading.listeningPlaceholder : restingPlaceholder)
             gtk_widget_set_visible(placeholder, text.isEmpty && !hushed ? 1 : 0)
         }
+    }
+
+    /// The words an empty box shows when nothing is being suggested or heard; nil puts back the
+    /// box's usual words.
+    func setRestingPlaceholder(_ text: String?) {
+        let words = text ?? usualPlaceholder
+        guard restingPlaceholder != words else { return }
+        restingPlaceholder = words
+        refreshPlaceholder()
     }
 
     func showSuggestion(_ text: String?) {

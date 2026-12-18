@@ -321,6 +321,7 @@ extension ChatPane {
         let changed = facts.keys.filter { context.agentFacts[$0] != facts[$0] }
         let vanished = context.agentFacts.keys.filter { facts[$0] == nil }
         context.agentFacts = facts
+        refreshPeerSeating()
         let stale = Set(changed + vanished)
         if !stale.isEmpty {
             replaceRows {
@@ -433,8 +434,9 @@ extension ChatPane {
     func tickTurnFacts() {
         guard needsTicker, BackgroundGate.shared.isVisible else { return }
         let now = Date()
+        let interval = peersLive ? Self.peerFactsInterval : Self.networkFactsInterval
         let networkDue =
-            lastNetworkFactsAt.map { now.timeIntervalSince($0) >= Self.networkFactsInterval }
+            lastNetworkFactsAt.map { now.timeIntervalSince($0) >= interval }
             ?? true
         let gitDue =
             lastGitFactsAt.map { now.timeIntervalSince($0) >= Self.gitFactsInterval } ?? true

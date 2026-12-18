@@ -404,6 +404,8 @@ extension MainWindow {
                         .utf8))
             FileHandle.standardOutput.write(
                 Data("AURA \(pane.auraActive ? "on" : "off")\n".utf8))
+        case "peer":
+            FileHandle.standardOutput.write(Data((self.activePane.peerDrive(argument) + "\n").utf8))
         case "send":
             self.activePane.sendFromComposer()
             FileHandle.standardOutput.write(
