@@ -94,6 +94,8 @@ struct ActivityTests {
             return
         }
         #expect(SessionPresence.reading(state, step: nil) == .running(nil))
+        #expect(SessionPresence.reading(state, step: "mcp__tailscode__peer_start") == .running("tailscode peer start"))
+        #expect(SessionPresence.reading(state, step: "Bash") == .running("Bash"))
 
         let orb = PresenceSignal.aggregate([.inBackground(tasks: 1), nil])
         #expect(orb.tone == .live)

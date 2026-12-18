@@ -158,13 +158,18 @@ public enum SessionPresence: Sendable, Equatable {
     /// running turn is an earlier turn's, or a read that failed under a turn that went on. A
     /// conversation nobody has told anything yet has nothing to report at all, not even a failure
     /// it inherited.
+    /// A step the desktops name by the tool alone, with an MCP tool's wire name read as words.
+    private static func readable(_ step: String) -> String {
+        step.hasPrefix("mcp__") ? AgentPlain.humanName(step) : step
+    }
+
     public static func reading(_ state: ConversationState, step: String?) -> SessionPresence {
         if state.status == .unknown { return .unsettled }
         if !state.pendingPermissions.isEmpty || !state.pendingQuestions.isEmpty {
             return .awaitingApproval
         }
         if state.status == .running || state.compaction?.isRunning == true {
-            return .running(step)
+            return .running(step.map(readable))
         }
         if state.lastFailure != nil { return .failed }
         if let work = state.backgroundWork {
