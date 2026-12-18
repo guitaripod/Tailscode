@@ -201,8 +201,12 @@ public enum CleanText {
     }
 
     private static let abbreviations: Set<String> = [
-        "e.g", "i.e", "etc", "vs", "approx", "mr", "mrs", "ms", "dr", "st", "no", "fig", "cf", "al", "ca", "incl",
+        "e.g", "i.e", "etc", "vs", "approx", "mr", "mrs", "ms", "dr", "st", "cf", "al", "ca", "incl",
     ]
+
+    /// Abbreviations that only stand before a number ("No. 5", "fig. 2"): before a word, "no." is
+    /// the end of a sentence ("I'd say no. A chat…").
+    private static let numberedAbbreviations: Set<String> = ["no", "fig", "vol", "nr"]
 
     /// A run of prose cut into sentences: a stop, a question or an exclamation mark, then a space
     /// and something that starts a sentence. A dot inside a version, a file name or an
@@ -232,7 +236,7 @@ public enum CleanText {
                     var next = end
                     while next < chars.count, chars[next].isWhitespace { next += 1 }
                     let opens = next >= chars.count || Self.opensSentence(chars[next])
-                    if opens && !Self.endsAbbreviation(chars, at: index) {
+                    if opens && !Self.endsAbbreviation(chars, at: index, before: next) {
                         let sentence = String(chars[start..<end]).trimmingCharacters(in: .whitespacesAndNewlines)
                         if !sentence.isEmpty { out.append(sentence) }
                         start = next
@@ -252,12 +256,13 @@ public enum CleanText {
         char.isUppercase || char.isNumber || "\"'“‘*`[(_".contains(char) || (char.isLetter && !char.isLowercase)
     }
 
-    private static func endsAbbreviation(_ chars: [Character], at index: Int) -> Bool {
+    private static func endsAbbreviation(_ chars: [Character], at index: Int, before next: Int) -> Bool {
         guard chars[index] == "." else { return false }
         var start = index
         while start > 0, chars[start - 1].isLetter || chars[start - 1] == "." { start -= 1 }
         let word = String(chars[start..<index]).lowercased()
         if abbreviations.contains(word) { return true }
+        if numberedAbbreviations.contains(word) { return next < chars.count && chars[next].isNumber }
         return word.count == 1 && word.first?.isLetter == true && index >= 2 && chars[index - 2] == "."
     }
 
@@ -295,6 +300,25 @@ public enum CleanText {
     private static let danglers: Set<String> = [
         "a", "an", "the", "of", "to", "and", "or", "but", "in", "on", "for", "with", "as", "at", "by", "is", "are", "that",
     ]
+
+    /// The sentence held to `limit` words: whole when it fits, otherwise cut at the last clause
+    /// boundary (a comma, semicolon, colon or dash) that leaves at least half of `limit`, and only
+    /// failing that at a word (`clip`).
+    public static func clause(_ text: String, words limit: Int) -> String {
+        let parts = text.split(separator: " ", omittingEmptySubsequences: true)
+        guard parts.count > limit else { return text }
+        let floor = max(3, limit / 2)
+        for end in stride(from: limit, through: floor, by: -1) {
+            let last = parts[end - 1]
+            let breaks = last.hasSuffix(",") || last.hasSuffix(";") || last.hasSuffix(":")
+                || (end < parts.count && ["—", "–", "-"].contains(String(parts[end])))
+            guard breaks else { continue }
+            let kept = parts.prefix(end).joined(separator: " ")
+            guard kept.filter({ $0 == "(" }).count == kept.filter({ $0 == ")" }).count else { continue }
+            return clip(kept + " x", words: end)
+        }
+        return clip(text, words: limit)
+    }
 
     /// The first `limit` words of a sentence, cut at a word, never inside an open parenthesis or on a dangling article, and closed with an ellipsis.
     public static func clip(_ text: String, words limit: Int) -> String {

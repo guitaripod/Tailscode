@@ -767,6 +767,24 @@ private final class MovingClock: @unchecked Sendable {
         return Set(pattern.matches(in: text, range: range).compactMap { Range($0.range(at: 1), in: text).map { String(text[$0]) } })
     }
 
+    /// A shown line that ends on an ellipsis the reply never wrote: a sentence cut mid-clause.
+    static func clipsMidSentence(_ shown: String, source: String) -> Bool {
+        shown.components(separatedBy: "\u{2026}").count > source.components(separatedBy: "\u{2026}").count
+    }
+
+    /// Two shown sentences that open on the same six words: one reply said twice.
+    static func repeatsASentence(_ shown: String) -> Bool {
+        var seen: Set<String> = []
+        for block in CleanText.blocks(shown) where !block.isVerbatim {
+            for sentence in CleanText.sentences(block.body) {
+                let words = CleanText.plain(sentence).lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+                guard words.count >= 6 else { continue }
+                if !seen.insert(words.prefix(6).joined(separator: " ")).inserted { return true }
+            }
+        }
+        return false
+    }
+
     @Test func eachStopOverRealReplies() throws {
         guard let path = ProcessInfo.processInfo.environment["CLEAN_CORPUS"] else { return }
         let replies = try JSONDecoder().decode([String].self, from: Data(contentsOf: URL(fileURLWithPath: path)))
@@ -781,8 +799,12 @@ private final class MovingClock: @unchecked Sendable {
             var asked = 0
             var asking = 0
             var keptAll = 0
+            var clipped = 0
+            var repeated = 0
             for reply in replies {
                 let result = CleanDesk.rules(reply, level: level, recipe: recipe)
+                if Self.clipsMidSentence(result.text, source: reply) { clipped += 1 }
+                if Self.repeatsASentence(result.text) { repeated += 1 }
                 before += result.wordsBefore
                 after += result.wordsAfter
                 let source = CleanFacts(reply)
@@ -800,7 +822,7 @@ private final class MovingClock: @unchecked Sendable {
             }
             let cut = 1 - Double(after) / Double(max(before, 1))
             print(
-                "CLEAN_GATE recipe=\(name) level=\(level.id) replies=\(replies.count) words=\(before)->\(after) cut=\(String(format: "%.1f", cut * 100))% facts=\(factsKept)/\(facts) repliesWithEveryFact=\(keptAll)/\(replies.count) questions=\(asking)/\(asked)"
+                "CLEAN_GATE recipe=\(name) level=\(level.id) replies=\(replies.count) words=\(before)->\(after) cut=\(String(format: "%.1f", cut * 100))% facts=\(factsKept)/\(facts) repliesWithEveryFact=\(keptAll)/\(replies.count) questions=\(asking)/\(asked) clipped=\(clipped) repeated=\(repeated)"
             )
         }
         }
@@ -1010,5 +1032,72 @@ private final class MovingClock: @unchecked Sendable {
         #expect(CleanMark.fits(bar(key: "a", chat: "c")))
         #expect(!CleanMark.fits(bar(key: "a", chat: "c", suggestion: .edited)))
         #expect(!CleanMark.fits(bar(key: "a", chat: "c", folded: 3)))
+    }
+}
+
+/// The reply behind the screenshot that showed one sentence twice, the first time clipped.
+@Suite struct CleanChoosingTests {
+    private static let verdict = """
+        I'd say no. A chat without 7TV, BTTV and FFZ emotes shows words like "KEKW" where the pictures should be, so it reads as broken, and those emotes are the headline in the subtitle, free in every rival app and art uploaded by other people (I couldn't find 7TV's API terms; [Chatterino](https://wiki.chatterino.com/Third_party_services/) loads them free). It would also break Embr's own rule that nothing about chat sits behind a purchase. The D42-style taste that fits is Hyper Low Latency: one stream a day for real, then it seals back to standard latency with "Keep Hyper Low Latency on" as the way to buy.
+
+        Should I build a daily Hyper Low Latency taste, or an emote-free taste of the Founding Member looks in your own chat?
+        """
+
+    @Test("no. before a word ends a sentence; No. before a number does not")
+    func noEndsASentence() {
+        #expect(CleanText.sentences("I'd say no. A chat reads as broken.") == ["I'd say no.", "A chat reads as broken."])
+        #expect(CleanText.sentences("See No. 5 in the list. Then ship.") == ["See No. 5 in the list.", "Then ship."])
+    }
+
+    @Test("an opinion that something reads as broken is not an error to keep; a broken command is")
+    func errorsAreReports() {
+        #expect(!CleanFacts.isAboutErrors("Without emotes it reads as broken."))
+        #expect(CleanFacts.isAboutErrors("`swift build` is broken on Linux."))
+        #expect(CleanFacts.isAboutErrors("The upload failed twice."))
+    }
+
+    @Test(arguments: [CleanLevel.briefing, .telegram, .grunt])
+    func everyStopKeepsWholeSentencesOnceAndTheVerdictFirst(level: CleanLevel) {
+        for keeps in [CleanRecipe.standard.keeps, Set(CleanKeep.allCases)] {
+            var recipe = CleanRecipe.standard
+            recipe.keeps = keeps
+            let result = CleanDesk.rules(Self.verdict, level: level, recipe: recipe)
+            #expect(!result.text.contains("\u{2026}"), "\(level) clipped: \(result.text)")
+            #expect(!CleanCorpusGate.repeatsASentence(result.text), "\(level) repeated: \(result.text)")
+            #expect(result.text.hasPrefix("I'd say no."))
+            #expect(result.decisions.count == 1)
+            #expect(result.wordsAfter <= result.wordsBefore)
+        }
+    }
+
+    @Test("the sentence the question leans on stays beside the verdict")
+    func theQuestionKeepsItsContext() {
+        let result = CleanDesk.rules(Self.verdict, level: .telegram, recipe: .standard)
+        #expect(result.text.contains("Hyper Low Latency: one stream a day"))
+        #expect(CleanText.words(result.text) <= CleanLevel.telegram.wordCeiling!)
+    }
+
+    @Test("a kept link whose sentence did not fit rides alone, never the sentence again")
+    func aKeptLinkRidesAlone() {
+        var recipe = CleanRecipe.standard
+        recipe.keeps = [.links]
+        let result = CleanDesk.rules(Self.verdict, level: .telegram, recipe: recipe)
+        #expect(result.text.contains("[Chatterino](https://wiki.chatterino.com/Third_party_services/)"))
+        #expect(!result.text.contains("KEKW"))
+    }
+
+    @Test("a model's rewrite that already tells a kept sentence gets its link back, not the sentence")
+    func aRewriteGetsTheLinkNotTheSentence() {
+        let prose = CleanDecisions.read(CleanText.blocks(Self.verdict)).rest
+        let verdict = CleanCheck.rewrite(
+            "I'd say no: a chat without 7TV, BTTV and FFZ emotes shows words where the pictures should be, and those emotes are free in every rival app.",
+            source: prose, level: .telegram, keeps: [.links])
+        guard case .accepted(let blocks) = verdict else {
+            Issue.record("rejected: \(verdict)")
+            return
+        }
+        let text = CleanText.markdown(blocks)
+        #expect(text.contains("[Chatterino](https://wiki.chatterino.com/Third_party_services/)"))
+        #expect(!text.contains("KEKW"))
     }
 }

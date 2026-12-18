@@ -67,37 +67,56 @@ public enum CleanCheck {
         return .accepted(Self.restoring(keeps: keeps, into: blocks, from: source))
     }
 
-    /// The sentences of the reply holding something the person keeps that the shorter words lost,
-    /// put back after them as a list, every one of them: a keep is a promise, and so is a question,
-    /// which is kept whatever the person ticked.
+    /// What the person keeps that the shorter words lost, put back after them: a question or a
+    /// sentence whose number or error the words never said comes back whole as an item; a link or
+    /// a file whose sentence the words already tell comes back alone, on one line, so a reply is
+    /// never said twice. A keep is a promise, and so is a question, which is kept whatever the
+    /// person ticked.
     public static func restoring(keeps: Set<CleanKeep>, into blocks: [CleanBlock], from source: [CleanBlock]) -> [CleanBlock] {
         let sentenceKeeps = keeps.subtracting([.code])
         let written = CleanText.markdown(blocks)
         let plainWritten = CleanText.plain(written)
         let have = CleanFacts(written)
+        let told = CleanPick.terms(written)
         var missing: [String] = []
+        var facts: [String] = []
         for block in source where !block.isVerbatim {
             for sentence in CleanText.sentences(block.body) {
-                let lost: Bool
                 if Self.isQuestion(sentence) {
-                    lost = !plainWritten.contains(CleanText.plain(sentence).prefix(24))
-                } else if Self.isKept(sentence, keeps: sentenceKeeps) {
-                    let facts = CleanFacts(sentence)
-                    lost =
-                        (sentenceKeeps.contains(.numbers) && !facts.numbers.isSubset(of: have.numbers))
-                        || (sentenceKeeps.contains(.files) && !facts.files.isSubset(of: have.files.union(have.code)))
-                        || (sentenceKeeps.contains(.links) && !facts.links.isSubset(of: have.links))
-                        || (sentenceKeeps.contains(.errors) && CleanFacts.isAboutErrors(sentence)
-                            && !plainWritten.contains(CleanText.plain(sentence).prefix(24)))
-                } else {
-                    lost = false
+                    if !plainWritten.contains(CleanText.plain(sentence).prefix(24)), !missing.contains(sentence) {
+                        missing.append(sentence)
+                    }
+                    continue
                 }
-                if lost, !missing.contains(sentence) { missing.append(sentence) }
+                guard Self.isKept(sentence, keeps: sentenceKeeps) else { continue }
+                let found = CleanFacts(sentence)
+                let terms = CleanPick.terms(sentence)
+                let said = !terms.isEmpty && Double(terms.intersection(told).count) / Double(terms.count) >= Self.told
+                let lostNumbers = sentenceKeeps.contains(.numbers) && !found.numbers.isSubset(of: have.numbers)
+                let lostError =
+                    sentenceKeeps.contains(.errors) && CleanFacts.isAboutErrors(sentence) && !said
+                    && !plainWritten.contains(CleanText.plain(sentence).prefix(24))
+                if lostNumbers || lostError {
+                    if !missing.contains(sentence) { missing.append(sentence) }
+                    continue
+                }
+                let lost = CleanPick.facts(of: sentence, have: have, keeps: sentenceKeeps)
+                guard !lost.isEmpty else { continue }
+                if !said {
+                    if !missing.contains(sentence) { missing.append(sentence) }
+                    continue
+                }
+                for fact in lost where !facts.contains(fact) { facts.append(fact) }
             }
         }
-        guard !missing.isEmpty else { return blocks }
-        return blocks + missing.map { CleanBlock(kind: .item(depth: 0, marker: "-"), body: $0) }
+        var out = blocks + missing.map { CleanBlock(kind: .item(depth: 0, marker: "-"), body: $0) }
+        if !facts.isEmpty { out.append(CleanBlock(kind: .paragraph, body: facts.joined(separator: " · "))) }
+        return out
     }
+
+    /// The share of a sentence's subject words a rewrite must use for the sentence to count as
+    /// told: a summary paraphrases, so it rarely reuses more than half.
+    static let told = 0.4
 
     /// Whether a sentence asks the reader something.
     static func isQuestion(_ sentence: String) -> Bool {

@@ -49,16 +49,22 @@ public struct CleanFacts: Sendable, Equatable {
             || (keeps.contains(.links) && !links.isEmpty)
     }
 
-    /// Whether a sentence is about something going wrong.
+    /// Whether a sentence reports something going wrong: a word only a failure uses, or a looser
+    /// one ("broken", "warning") beside the thing that broke, a code span or a file. "It reads as
+    /// broken" is an opinion, not an error a person asked to keep.
     public static func isAboutErrors(_ sentence: String) -> Bool {
         let lower = sentence.lowercased()
-        return errorWords.contains { lower.contains($0) }
+        if errorWords.contains(where: { lower.contains($0) }) { return true }
+        guard looseErrorWords.contains(where: { lower.contains($0) }) else { return false }
+        let facts = CleanFacts(sentence)
+        return !facts.code.isEmpty || !facts.files.isEmpty
     }
 
     private static let errorWords = [
-        "error", "fails", "failed", "failing", "failure", "crash", "exception", "panic", "warning", "broke",
-        "broken", "regression", "timed out", "timeout",
+        "error", "fails", "failed", "failing", "failure", "crash", "exception", "panic", "timed out", "timeout",
     ]
+
+    private static let looseErrorWords = ["warning", "broke", "broken", "regression"]
 
     private static let linkPattern = try! NSRegularExpression(pattern: #"https?://[^\s)\]>"'`]+"#)
     private static let codePattern = try! NSRegularExpression(pattern: #"`[^`\n]{1,200}`"#)
