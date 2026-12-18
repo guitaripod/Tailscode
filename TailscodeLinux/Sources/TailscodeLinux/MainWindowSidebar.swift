@@ -270,7 +270,8 @@ extension MainWindow {
         defer { if canDraw { scheduleRowVerbsRefresh() } }
         let selectedID = plan.selectedID
         let rows = walk.rows
-        let sections = walk.sections
+        let nesting = PeerNesting.nest(walk.sections)
+        let sections = nesting.sections
         let archivedTotal = walk.archivedTotal
         for server in walk.fleet.servers {
             Notifier.shared.noteServer(profileID: server.profileID, name: server.name)
@@ -293,7 +294,9 @@ extension MainWindow {
             sidebarReadMarksMoved = false
             Notifier.shared.withdrawRead()
         }
-        visible = walk.visible
+        visible = sections.flatMap(\.1)
+        sidebarPeers = nesting.peers
+        sidebarPeerOrphans = nesting.orphanLines
         takeCalendar(walk)
         sidebarBoardOfKey = walk.boardOfKey
         sidebarNarrowing = SidebarNarrowing(
@@ -324,7 +327,7 @@ extension MainWindow {
         let vocabulary = walk.vocabulary
         let snapshot = (
             walk.order, unreachable, filter,
-            "\(sidebarLimit)|\(showingArchive)|\(archivedTotal)|\(splitHost.paneCount)|\(marks.keys.sorted().joined(separator: ","))|\(missed.total)|\(missed.shown.map(\.identifier).joined(separator: ","))|\(projectScope.map { "\($0.profileID):\($0.directory ?? "")" } ?? "")|\(machineScope ?? "")|\(listFilter.facetTitle ?? "")|\(ChatListSettingsStore.current.preset.rawValue)|\(sections.map { "\($0.0.key):\($0.1.count)" }.joined(separator: ","))|\(vocabulary.namesServer)\(vocabulary.namesBackend)\(vocabulary.namesAgent)\(ModelNaming.namesAgent)|\(knownProfiles.isEmpty)|\(visible.isEmpty && shippedPeek.isShown)|\(calendarFocus.map { "\($0.mode.rawValue)\($0.month.key)\($0.day?.key ?? "")" } ?? "")"
+            "\(sidebarLimit)|\(showingArchive)|\(archivedTotal)|\(splitHost.paneCount)|\(marks.keys.sorted().joined(separator: ","))|\(missed.total)|\(missed.shown.map(\.identifier).joined(separator: ","))|\(projectScope.map { "\($0.profileID):\($0.directory ?? "")" } ?? "")|\(machineScope ?? "")|\(listFilter.facetTitle ?? "")|\(ChatListSettingsStore.current.preset.rawValue)|\(sections.map { "\($0.0.key):\($0.1.count)" }.joined(separator: ","))|\(vocabulary.namesServer)\(vocabulary.namesBackend)\(vocabulary.namesAgent)\(ModelNaming.namesAgent)|\(knownProfiles.isEmpty)|\(visible.isEmpty && shippedPeek.isShown)|\(calendarFocus.map { "\($0.mode.rawValue)\($0.month.key)\($0.day?.key ?? "")" } ?? "")|\(peerDigest())"
         )
         let previous = lastVisible
         lastVisible = visible
@@ -357,6 +360,7 @@ extension MainWindow {
         sidebarShelf = SidebarRowPool()
         defer { sidebarShelf = reusable.shelve() }
         sidebarRows = []
+        sidebarPeerRows = []
 
         Gtk.removeChildren(of: sidebarBanner)
         if let scope = projectScope {
@@ -501,6 +505,7 @@ extension MainWindow {
                 sidebarRows.append(
                     SidebarRowWidget(
                         key: item.key, sessionIDs: item.entries.map(\.session.id), widget: widget, face: face))
+                if case .chat(let lead) = item { appendPeerFold(under: lead, vocabulary: vocabulary, rowWidth: rowWidth) }
                 built += 1
             }
         }
@@ -712,7 +717,7 @@ extension MainWindow {
 
     func markFocusedRow(_ selectedID: String?) {
         guard !sidebarTornDown else { return }
-        for row in sidebarRows {
+        for row in sidebarRows + sidebarPeerRows {
             guard let widget = row.widget else { continue }
             SidebarRow.setFocused(widget, selectedID.map(row.sessionIDs.contains) ?? false)
         }

@@ -32,7 +32,9 @@ extension MainWindow {
                 self.openItem(self.visible[index])
             }
         case "openid":
-            if let match = self.visibleEntries.first(where: { $0.session.id == argument }) {
+            if let match = self.visibleEntries.first(where: { $0.session.id == argument })
+                ?? self.entries.first(where: { $0.session.id == argument && $0.session.askedBy != nil })
+            {
                 self.open(match)
             } else {
                 let ids = self.visibleEntries.prefix(6).map { $0.session.id }

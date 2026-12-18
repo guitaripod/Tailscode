@@ -54,8 +54,15 @@ extension MainWindow {
 
     /// The news line a chat row wears right now.
     func sidebarNews(for row: SessionRowModel, key: String) -> ChatRowNews? {
-        ChatRowNews.reading(
+        let news = ChatRowNews.reading(
             for: row, ask: sidebarAsks[key], missed: sidebarMissedReasons[row.entry.session.id])
+        return news ?? peerOrphanNews(row)
+    }
+
+    /// A peer chat whose lead is not in this list says which chat on which machine it works for,
+    /// on the line news would take, while it has no news of its own.
+    private func peerOrphanNews(_ row: SessionRowModel) -> ChatRowNews? {
+        sidebarPeerOrphans[row.entry.session.id].map { ChatRowNews(lead: $0, voice: .away) }
     }
 
     /// What a chat row draws besides its moving words (``SidebarRow/Face``); nil for a split.
