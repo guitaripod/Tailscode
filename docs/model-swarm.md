@@ -383,7 +383,7 @@ The work goes in this order, and each step ends with its gate passing.
 
 ## 13. Where it stands (2026-12-18)
 
-Shipped: CodingAgentKit 0.98.0, tailscode-server 1.72.0, and the clients on master for the nightly TestFlight and the Linux install.
+Shipped: CodingAgentKit 0.98.0 to 0.100.0, tailscode-server 1.72.0 to 1.74.0, and the clients on master for the nightly TestFlight and the Linux install.
 
 **Gates, over the wire against two dev bridges (mac lead, arch and mac peers):**
 
@@ -401,6 +401,15 @@ Shipped: CodingAgentKit 0.98.0, tailscode-server 1.72.0, and the clients on mast
 - Recents break ties and `@` alone offers them when the party is empty; the list is built off the main thread and kept across mentions; other servers' catalogs refresh at most once a minute when an `@` opens.
 - Speed, release build on the real 620-model fleet: build 11.6 ms to 9.4 ms, a keystroke 0.75 ms to 0.023 ms mean and 0.86 ms to 0.22 ms worst.
 - Selftests: Mac `peers` 17 and `party` 75 claims; Linux `party` 110, `quickask` 48 and `carry` 15.
+
+**On the devices and free models (CodingAgentKit 0.100.0, tailscode-server 1.74.0):**
+
+- A lead on opencode's free Flint with three peers, two dev bridges: the free peers on arch and the mac answered in 4 to 5 s, the GLM peer on the exhausted Go plan failed in 2.1 s with its reason on the card, and the lead's answer was right.
+- iPhone Air, a debug build run with `TAILSCODE_PEER_DRIVE` (Debug, `-O`): refused rows wear their reason in red, a pick warns above the box without blocking, and the send started real runs. The Time Profiler showed the list answered twice per keystroke (the caret's move, then the words); answering once took a key from 9 to 16 ms to 7 to 19 ms with the list painting, and a pick from 53 to 76 ms to 18 to 31 ms. Mac and Linux already answered once.
+- iPad Pro in landscape: `@g` 32.5 ms (the list appearing), `@glm` 8.9 ms, a pick 20 to 46 ms, a 70-character sentence 102 ms in all with no key over 6.2 ms.
+- Linux harness against both dev bridges (630 models): the readings match, a model lands on the server that can run it, and a refused Go model drops below a ready one once the minute's catalog refresh passes. Xvfb paints no popover, so the list there is read from the `PEER` line, not a picture.
+- Testing spent opencode Zen's free allowance. "Free usage limit reached" read as an empty balance, which a free model never wears, so nothing was marked; it is now its own `free` refusal that only free rows wear ("Free models on OpenCode Zen are used up"), cleared by a free model's answer, beside a balance mark on the same provider, and lapsing after an hour. Live: all six Zen free rows marked within 3 s, and `@flint` put the ready local Flint above the spent one.
+- A lead's own failed turn still shows the agent's words ("Internal error: Free usage limit reached. …"); only peer runs and catalog rows are worded.
 
 **Not built yet:**
 
