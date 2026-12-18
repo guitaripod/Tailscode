@@ -51,6 +51,13 @@ final class AgentsOrbButton: UIButton {
                 return true
             }
         ]
+        if CarModePresenter.isAvailable {
+            accessibilityCustomActions?.append(
+                UIAccessibilityCustomAction(name: String(localized: "Car mode")) { _ in
+                    CarModePresenter.presentInKeyWindow()
+                    return true
+                })
+        }
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -90,6 +97,12 @@ final class AgentsOrbButton: UIButton {
                     title: String(localized: "Open in New Window"),
                     image: UIImage(systemName: "macwindow.badge.plus")
                 ) { _ in WatchScene.openWindow() })
+        }
+        if CarModePresenter.isAvailable {
+            actions.append(
+                UIAction(
+                    title: String(localized: "Car mode"), image: UIImage(systemName: CarModePresenter.symbol)
+                ) { _ in CarModePresenter.presentInKeyWindow() })
         }
         return UIMenu(children: actions)
     }

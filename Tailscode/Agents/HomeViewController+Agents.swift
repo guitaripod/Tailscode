@@ -29,4 +29,6 @@ extension HomeViewController: AgentsListSource {
     func presentAgents() { AgentsPresenter.present(from: self) }
 
     func presentWall() { AgentsPresenter.presentWall(from: self) }
+
+    func presentCarMode() { CarModePresenter.present(from: self) }
 }

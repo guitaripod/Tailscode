@@ -368,6 +368,7 @@ enum ParityManifest {
                 because: "the drag is the system's screencapture tool, which a sandboxed app cannot launch")
         case .summonAnywhere: return .implemented("MacSummon")
         case .spokenAsk: return .gap("macOS has App Intents, Siri, Shortcuts and Vocal Shortcuts too, but TailscodeMac declares no App Shortcuts yet; QuickAskPanel would take a question the way the phone's Home box does")
+        case .carMode: return .notApplicable("a Mac is not carried in a car or propped on a dashboard; the phone is the device on the road, and a CarPlay scene would come from the phone")
         case .updateCenter:
             return .varies(
                 direct: .partial(

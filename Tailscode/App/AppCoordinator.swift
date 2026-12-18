@@ -156,6 +156,7 @@ final class AppCoordinator: NSObject {
                 openAgentsForDebug(peek: wantsAgentPeek, hour: wantsAgentHour)
             }
             if let scene = WatchViewController.demoScene { openWatchForDebug(scene: scene) }
+            if CommandLine.arguments.contains("--car") { openCarForDebug() }
             if let fixture = ProcessInfo.processInfo.environment["TAILSCODE_SHARE_SCREEN"] {
                 openShareForDebug(fixture: fixture)
             }
@@ -384,6 +385,15 @@ final class AppCoordinator: NSObject {
             }
         }
 
+        /// `--car` opens car mode over Home; with `--demo` it hears the fictional board, and
+        /// `TAILSCODE_CAR=moving|parked` holds the motion it reads.
+        private func openCarForDebug() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+                guard let home = self?.home else { return }
+                CarModePresenter.present(from: home)
+            }
+        }
+
         private func openAnalyticsForDebug() {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
                 self?.home?.navigationController?.pushViewController(
@@ -481,6 +491,7 @@ final class AppCoordinator: NSObject {
         case partySlot(Int)
         case resume(sessionID: String)
         case agents
+        case car
     }
 
     /// A spoken question parked behind setup is still the person's words when Home finally
@@ -526,6 +537,12 @@ final class AppCoordinator: NSObject {
             }
         case .agents:
             if let home { home.presentAgents() } else { pendingShortcut = .agents }
+        case .car:
+            guard CarModePresenter.isAvailable else {
+                if let home { home.presentAgents() } else { pendingShortcut = .agents }
+                return
+            }
+            if let home { home.presentCarMode() } else { pendingShortcut = .car }
         }
     }
 
@@ -777,6 +794,7 @@ final class AppCoordinator: NSObject {
         case "usage": handle(URL(string: "tailscode://usage")!)
         case "ask": perform(.quickAsk(draft: nil))
         case "agents": perform(.agents)
+        case "car": perform(.car)
         default: return
         }
     }

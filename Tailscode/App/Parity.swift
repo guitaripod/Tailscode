@@ -294,6 +294,7 @@ enum ParityManifest {
         case .quickAskScreen: return .notApplicable("an app on a phone cannot capture the screen another app is showing; a screenshot reaches a question through the photo picker")
         case .summonAnywhere: return .notApplicable("iOS gives no app a key from the whole system — there is no chord to claim and nothing to press it in, since another app is the whole screen; the phone's share of asking from outside the app is the icon's jump list and the Control Center tile, which quickAsk already carries, and Siri, Shortcuts and Vocal Shortcuts, which spokenAsk carries")
         case .spokenAsk: return .implemented("AskQuestionIntent")
+        case .carMode: return .implemented("CarModeViewController")
         case .updateCenter: return .implemented("UpdateCenterViewController")
         case .designBoards: return .implemented("DesignBoardViewController")
         case .linkEmbeds: return .implemented("LinkRailCell")

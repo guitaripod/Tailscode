@@ -21,23 +21,29 @@ enum NoticeReplies {
         _ words: String, sessionID: String, profileID: String?, identifier: String, title: String
     ) async {
         await hold("send") {
-            guard let (profile, backend) = await locate(sessionID: sessionID, profileID: profileID)
-            else { return false }
-            let choice = await ChatModelResolver.choice(
-                profileID: profile.id, backend: backend,
-                sessionKey: "\(profile.id)/\(sessionID)")
-            do {
-                try await backend.send(
-                    SendPrompt(
-                        text: words, model: choice.model, reasoningEffort: choice.effort),
-                    to: sessionID)
-                return true
-            } catch {
-                MidgarLog.error("notice reply failed: \(error)", category: .session)
-                return false
-            }
+            await deliver(words, sessionID: sessionID, profileID: profileID)
         } done: { sent in
             finish(sent: sent, identifier: identifier, title: title, words: words)
+        }
+    }
+
+    /// Sends `words` as the chat's next message on the model and effort that chat is on, from anywhere that has no chat
+    /// open: a notice, car mode.
+    static func deliver(_ words: String, sessionID: String, profileID: String?) async -> Bool {
+        guard let (profile, backend) = await locate(sessionID: sessionID, profileID: profileID)
+        else { return false }
+        let choice = await ChatModelResolver.choice(
+            profileID: profile.id, backend: backend,
+            sessionKey: "\(profile.id)/\(sessionID)")
+        do {
+            try await backend.send(
+                SendPrompt(
+                    text: words, model: choice.model, reasoningEffort: choice.effort),
+                to: sessionID)
+            return true
+        } catch {
+            MidgarLog.error("reply without a chat failed: \(error)", category: .session)
+            return false
         }
     }
 
@@ -71,43 +77,55 @@ enum NoticeReplies {
     ) async {
         let spoken = answers.flatMap { $0 }.joined(separator: ", ")
         await hold("answer") {
-            guard let (profile, backend) = await locate(sessionID: sessionID, profileID: profileID)
-            else { return false }
-            do {
-                if let question, !backend.capabilities.answersQuestionsByMessage {
-                    try await backend.answerQuestion(question, answers: answers)
-                    return true
-                }
-                let choice = await ChatModelResolver.choice(
-                    profileID: profile.id, backend: backend,
-                    sessionKey: "\(profile.id)/\(sessionID)")
-                guard question != nil || !(asked ?? "").isEmpty else {
-                    try await backend.send(
-                        SendPrompt(
-                            text: spoken, model: choice.model, reasoningEffort: choice.effort),
-                        to: sessionID)
-                    return true
-                }
-                let request =
-                    question
-                    ?? QuestionRequest(
-                        id: identifier, sessionID: sessionID,
-                        questions: [
-                            QuestionRequest.Item(
-                                question: asked ?? "", header: "", options: [])
-                        ])
-                try await backend.send(
-                    SendPrompt(
-                        text: request.answerMessage(answers), model: choice.model,
-                        reasoningEffort: choice.effort),
-                    to: sessionID)
-                return true
-            } catch {
-                MidgarLog.error("notice answer failed: \(error)", category: .session)
-                return false
-            }
+            await deliverAnswer(
+                answers, question: question, asked: asked, sessionID: sessionID, profileID: profileID,
+                identifier: identifier)
         } done: { sent in
             finish(sent: sent, identifier: identifier, title: title, words: spoken)
+        }
+    }
+
+    /// Answers a question from anywhere that has no chat open: through the backend's side channel where it has one,
+    /// otherwise as the chat's next message.
+    static func deliverAnswer(
+        _ answers: [[String]], question: QuestionRequest?, asked: String?, sessionID: String, profileID: String?,
+        identifier: String
+    ) async -> Bool {
+        let spoken = answers.flatMap { $0 }.joined(separator: ", ")
+        guard let (profile, backend) = await locate(sessionID: sessionID, profileID: profileID)
+        else { return false }
+        do {
+            if let question, !backend.capabilities.answersQuestionsByMessage {
+                try await backend.answerQuestion(question, answers: answers)
+                return true
+            }
+            let choice = await ChatModelResolver.choice(
+                profileID: profile.id, backend: backend,
+                sessionKey: "\(profile.id)/\(sessionID)")
+            guard question != nil || !(asked ?? "").isEmpty else {
+                try await backend.send(
+                    SendPrompt(
+                        text: spoken, model: choice.model, reasoningEffort: choice.effort),
+                    to: sessionID)
+                return true
+            }
+            let request =
+                question
+                ?? QuestionRequest(
+                    id: identifier, sessionID: sessionID,
+                    questions: [
+                        QuestionRequest.Item(
+                            question: asked ?? "", header: "", options: [])
+                    ])
+            try await backend.send(
+                SendPrompt(
+                    text: request.answerMessage(answers), model: choice.model,
+                    reasoningEffort: choice.effort),
+                to: sessionID)
+            return true
+        } catch {
+            MidgarLog.error("answer without a chat failed: \(error)", category: .session)
+            return false
         }
     }
 

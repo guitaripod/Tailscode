@@ -21,8 +21,13 @@ enum SteerGate {
     }
 
     /// Whether a steer may go ahead now, starting the week of a copy that never had one. For callers with no screen to hang
-    /// the Pro sheet from: a notification reply, Siri, a control.
-    static func mayProceed() -> Bool {
+    /// the Pro sheet from: a notification reply, Siri, a control. `driving` is car mode's word that the car is moving,
+    /// which lets the steer through on any copy without spending a day of the week (D61).
+    static func mayProceed(driving: Bool = false) -> Bool {
+        if driving, !isOpen, ProAccess.shared.canSteer(driving: true) {
+            MidgarLog.info("steer: free while driving", category: .commerce)
+            return true
+        }
         if isOpen {
             if !ConnectionController.shared.isDemoMode { ProAccess.shared.noteProWeekUse() }
             return true

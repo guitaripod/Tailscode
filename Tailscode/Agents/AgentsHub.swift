@@ -138,15 +138,15 @@ final class AgentsHub {
         commands.yield(.watch(key))
     }
 
-    func approve(_ key: String, allow: Bool) async -> AgentTower.Reply {
+    func approve(_ key: String, allow: Bool, driving: Bool = false) async -> AgentTower.Reply {
         guard !isDemo else { return await Self.demoReply() }
-        guard !allow || SteerGate.mayProceed() else { return .failed(ProSteering.requirement) }
+        guard !allow || SteerGate.mayProceed(driving: driving) else { return .failed(ProSteering.requirement) }
         return await tower.approve(key, allow: allow)
     }
 
-    func answer(_ key: String, option: String) async -> AgentTower.Reply {
+    func answer(_ key: String, option: String, driving: Bool = false) async -> AgentTower.Reply {
         guard !isDemo else { return await Self.demoReply() }
-        guard SteerGate.mayProceed() else { return .failed(ProSteering.requirement) }
+        guard SteerGate.mayProceed(driving: driving) else { return .failed(ProSteering.requirement) }
         return await tower.answer(key, option: option)
     }
 

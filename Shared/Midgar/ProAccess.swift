@@ -165,6 +165,11 @@ final class ProAccess {
         ProSteering.allows(hasProAccess: hasProAccess, sellsPro: sellsPro, demo: false)
     }
 
+    /// Whether a steer said or pressed in car mode goes through: on the road it does on every copy (D61).
+    func canSteer(driving: Bool) -> Bool {
+        ProSteering.allows(hasProAccess: hasProAccess, sellsPro: sellsPro, demo: false, driving: driving)
+    }
+
     /// How many days of the Pro week are used, while it runs for a copy that has not bought Pro.
     var proWeekDaysUsed: Int? {
         guard !isPro, case .active(let used, _) = proWeekPhase else { return nil }

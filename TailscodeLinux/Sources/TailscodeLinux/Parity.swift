@@ -264,6 +264,7 @@ enum ParityManifest {
         case .quickAskTerminal: return .implemented("QuickAskTerminalDrawer")
         case .summonAnywhere: return .implemented("Summon")
         case .spokenAsk: return .notApplicable("a Linux desktop has no system voice assistant or automation layer an app can offer an action to; the question is reached from anywhere by the summon chord instead")
+        case .carMode: return .notApplicable("a Linux desktop is not carried in a car; the phone is the device on the road")
         case .designBoards: return .implemented("DesignBoardWindow")
         case .linkEmbeds: return .implemented("LinkRailView")
         case .chatDensity: return .implemented("TranscriptGaps")
