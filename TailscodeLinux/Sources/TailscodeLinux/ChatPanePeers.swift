@@ -44,6 +44,7 @@ extension ChatPane {
             return nil
         }
         let seating = PeerSeat.seat(peerRuns, calls: calls)
+        refreshPeerPlaceholder()
         context.peerLead = peerLeadWord
         var summaries: [String: SubagentSummary] = [:]
         for agent in agents { if let run = agent.peer { summaries[run.run] = agent } }

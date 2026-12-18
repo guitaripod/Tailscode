@@ -359,6 +359,15 @@ final class ChatPane: @unchecked Sendable {
     var lastGitFactsAt: Date?
     var commands: [AgentCommand] = []
     lazy var completion = SlashPopover(anchor: composerScroller)
+    lazy var peerBox = PeerBox(editor: editor)
+    lazy var peerList = PeerPopover(anchor: composerScroller)
+    let peerLineBox = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 1)
+    var peerCandidates: [PeerCandidate] = []
+    var peerCatalogs: [PeerCatalogEntry] = []
+    var peerLeadTakesCalls = true
+    var peerCatalogTask: Task<Void, Never>?
+    /// The `@letters` the open list answers, as character offsets into the box.
+    var peerMention: Range<Int>?
     var completionMatches: [AgentCommand] { completion.matches }
     var chosenModel: ModelSelection?
     var chosenEffort: String?

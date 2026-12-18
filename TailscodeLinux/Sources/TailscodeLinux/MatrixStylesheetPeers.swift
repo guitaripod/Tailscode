@@ -80,6 +80,14 @@ extension MatrixStylesheet {
             padding: 8px 12px;
         }
         .peer-group-title { color: \(text); font-weight: 600; \(t(.cardTitle)) }
+        .peer-chip-line { color: \(textDim); \(t(.panelDetail)) }
+        .peer-chip-line-strong { color: \(text); font-weight: 600; }
+        .peer-row-dim { opacity: 0.45; }
+        .peer-party-ball { font-size: 1.6rem; }
+        .peer-party-name { color: \(text); \(t(.panelDetail)) }
+        .peer-party-where { color: \(textDim); font-size: 0.72rem; }
+        .peer-slot { color: \(textDim); \(t(.panelDetail)) }
+        .peer-section { color: \(textDim); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; }
         .peer-asked-by {
             color: \(textDim);
             background-color: alpha(\(text), 0.05);
@@ -93,6 +101,38 @@ extension MatrixStylesheet {
             border-radius: 12px;
             padding: 8px 12px;
         }
+        .peer-lines { margin-bottom: 2px; }
+        .peer-chip {
+            min-height: 0;
+            padding: 0 7px;
+            margin: 0 1px;
+            border-radius: 999px;
+            background-color: alpha(\(text), 0.07);
+            border: 1px solid transparent;
+            box-shadow: none;
+        }
+        .peer-chip:hover { background-color: alpha(\(text), 0.12); }
+        .peer-chip-selected { border-color: \(accent); background-color: alpha(\(accent), 0.14); }
+        .peer-chip-flash { background-color: alpha(\(accent), 0.30); }
+        .peer-chip-dot { font-size: 0.8rem; }
+        .peer-chip-name { color: \(text); font-weight: 600; }
+        .peer-chip-machine, .peer-chip-copies { color: \(textDim); font-size: 0.8rem; }
+        .peer-popover > contents { padding: 6px; }
+        .peer-list { min-width: 340px; }
+        .peer-party-tile { padding: 6px 10px; border-radius: 10px; }
+        .peer-model-row { padding: 4px 8px; border-radius: 8px; }
+        .peer-row-ball { font-size: 1.3rem; }
+        .peer-shake { animation: peer-shake 380ms ease-in-out; }
+        @keyframes peer-shake {
+            0%, 100% { margin-left: 0; margin-right: 0; }
+            25% { margin-left: 6px; margin-right: 0; }
+            50% { margin-left: 0; margin-right: 6px; }
+            75% { margin-left: 4px; margin-right: 0; }
+        }
+        .peer-chip-menu > contents { padding: 8px; }
+        .peer-pick-on { background-color: \(accent); color: \(canvas); }
+        .peer-step { min-width: 28px; }
+        .peer-remove { color: \(danger); }
         """
     }
 }

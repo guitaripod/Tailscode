@@ -169,6 +169,8 @@ extension ChatPane {
             }
         }
 
+        if let taken = handlePeerKey(keyval: keyval, state: state) { return taken }
+
         if keyval == Keymap.tab, !control, !shift, acceptPrediction() {
             return true
         }
@@ -397,13 +399,15 @@ extension ChatPane {
 
     /// What the box holds as it would be kept: the keystrokes, then each fold as its block.
     func draftText() -> String {
-        PasteFold.draft(composerText(), pastes: pastes)
+        let words = peerBox.outgoing(composerText())
+        return PeerMark.keep(words.text, pastes: pastes, chips: words.chips)
     }
 
     /// What the box would send: the words, then each fold as its block.
     func composedText() -> String {
         PasteFold.wrap(
-            composerText().trimmingCharacters(in: .whitespacesAndNewlines), pastes: pastes)
+            peerBox.outgoing(composerText()).text.trimmingCharacters(in: .whitespacesAndNewlines),
+            pastes: pastes)
     }
 
     /// Whether anything is waiting to be sent: typed words or a fold beside them.
@@ -433,6 +437,8 @@ extension ChatPane {
             renderAttachments()
         }
         editor.clear()
+        peerBox.clear()
+        peerChipsChanged()
         lastRecordedDraft = ""
         updateVimBadge()
     }
@@ -463,13 +469,17 @@ extension ChatPane {
     func restoreDraft(for entry: SessionEntry) {
         let draft = DraftStore.text(
             for: .chat(profileID: entry.profileID, sessionID: entry.session.id))
-        let kept = PasteFold.undraft(draft)
+        let kept = PeerMark.open(draft)
         pastes = kept.pastes
         renderAttachments()
-        gtk_text_buffer_set_text(gtk_text_view_get_buffer(ptr(entryView)), kept.words, -1)
+        peerBox.clear()
+        let words = peerBox.restore(kept.words, chips: kept.chips)
+        gtk_text_buffer_set_text(gtk_text_view_get_buffer(ptr(entryView)), words, -1)
+        peerBox.mend()
         lastRecordedDraft = draft
-        vim.reset(to: kept.words, cursor: kept.words.count, mode: .insert)
+        vim.reset(to: composerText(), cursor: composerText().count, mode: .insert)
         updateVimBadge()
+        peerChipsChanged()
     }
 
     /// The prompt is on screen before the server has heard of it: a busy bridge can take seconds
@@ -477,8 +487,11 @@ extension ChatPane {
     func sendFromComposer() {
         if dictation.stopAndSend() { return }
         let text = composedText()
-        let commandText = PasteFold.inline(composerText(), pastes: pastes)
+        let commandText = PasteFold.inline(peerBox.outgoing(composerText()).text, pastes: pastes)
         let outgoing = attachments
+        let chips = peerBox.outgoing(composerText()).chips
+        if refusesPeerSend(chips) { return }
+        let roster = PeerChip.roster(PeerLine.sent(chips, facts: peerLineFacts()))
         // Emptying the box is how a message being rewritten is taken back, so a send with nothing
         // in it is a real action while one is open — and nothing at all otherwise.
         guard !text.isEmpty || !outgoing.isEmpty || editingQueued != nil, let conversation
@@ -491,6 +504,8 @@ extension ChatPane {
         let buffer = gtk_text_view_get_buffer(ptr(entryView))
         gtk_text_buffer_set_text(buffer, "", 0)
         editor.settleEmptied()
+        peerBox.clear()
+        peerChipsChanged()
         if let draftScope { DraftStore.clear(draftScope) }
         vim.reset(to: "", cursor: 0, mode: .insert)
         updateVimBadge()
@@ -526,7 +541,7 @@ extension ChatPane {
             effort: UltracodeSwitch.sending(
                     ModelEffort.surviving(chosenEffort, options: effortOptions()),
                     options: effortOptions()),
-            attachments: outgoing.map(\.prompt))
+            attachments: outgoing.map(\.prompt), peers: roster.isEmpty ? nil : roster)
         enqueueOrRun(send, through: conversation)
         refreshUltracodeAura()
     }
@@ -549,7 +564,8 @@ extension ChatPane {
     /// never replace it or ride out with it.
     func addWordsToComposer(_ words: String, announcing: Bool = true) {
         let held = composerHoldsWords
-        let offered = PasteFold.undraft(words)
+        let opened = PeerMark.open(words)
+        let offered = (words: peerBox.restore(opened.words, chips: opened.chips), pastes: opened.pastes)
         let existing = composerText()
         let kept = existing.trimmingCharacters(in: .whitespacesAndNewlines)
         let joined: String

@@ -163,6 +163,8 @@ extension ChatPane {
         Gtk.margins(attachmentsBox, top: 4)
         gtk_box_append(ptr(root), attachmentsBox)
         gtk_box_append(ptr(root), call.strip.widget)
+        wirePeerComposer()
+        gtk_box_append(ptr(root), peerLineBox)
         gtk_box_append(ptr(root), makeComposer())
         gtk_box_append(ptr(root), makePillRow())
     }
@@ -180,6 +182,7 @@ extension ChatPane {
 
         editor.onChanged = { [weak self] in
             self?.updateSlashCompletion()
+            self?.peerBoxEdited()
             self?.refreshUltracodeAura()
             self?.recordDraft()
             self?.predictionBoxChanged()
