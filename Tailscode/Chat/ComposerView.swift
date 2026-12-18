@@ -4,6 +4,9 @@ import UIKit
 @MainActor
 final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegate {
     weak var delegate: ComposerViewDelegate?
+    lazy var chipMenu = UIEditMenuInteraction(delegate: self)
+    var chipMenuIndex: Int?
+    var chipTapRecognizer: UITapGestureRecognizer?
 
     let bar = Theme.Glass.view(interactive: false)
     let textView = PastingTextView()
@@ -147,6 +150,17 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     private lazy var aura = UltracodeAura(around: auraHost, cornerRadius: 23)
     private(set) lazy var dictation = DictationController(host: self, key: "chat-\(ObjectIdentifier(self).hashValue)")
     var restingPlaceholder = String(localized: "Message your agent…")
+    /// The lead's model, once the chat has peers: the empty box then says who the words go to.
+    var leadName: String? {
+        didSet {
+            guard leadName != oldValue, !isBusy else { return }
+            placeholderText = idlePlaceholder
+        }
+    }
+
+    private var idlePlaceholder: String {
+        leadName.map(PeerReading.message(lead:)) ?? String(localized: "Message your agent…")
+    }
 
     var ultracodeEffort: String? {
         didSet { refreshAura() }
@@ -337,12 +351,17 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         focusTap.cancelsTouchesInView = false
         focusTap.delegate = self
         addGestureRecognizer(focusTap)
+        installChipTap()
 
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) { (view: ComposerView, _) in
             view.enhanceBadge.layer.borderColor = Theme.Color.background.cgColor
             view.strike.wear(view.traitCollection)
             view.refreshStrike(animated: false)
             view.paintInk(force: true)
+            if view.holdsChips {
+                view.chipAttachments.forEach { $0.attachment.adopt(view.traitCollection) }
+                view.chipsMoved()
+            }
         }
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
             (view: ComposerView, _) in
@@ -493,6 +512,13 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     /// before the handle heard of it. A pull that is not the handle's fails at once and they go on.
     func gestureRecognizer(
         _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        gestureRecognizer === chipTapRecognizer
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
         shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
     ) -> Bool {
         guard gestureRecognizer === liftPan, otherGestureRecognizer is UIPanGestureRecognizer,
@@ -547,8 +573,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     func setBusy(_ busy: Bool) {
         guard isBusy != busy else { return }
         isBusy = busy
-        let words =
-            busy ? String(localized: "Queue a message…") : String(localized: "Message your agent…")
+        let words = busy ? String(localized: "Queue a message…") : idlePlaceholder
         if window != nil, !UIAccessibility.isReduceMotionEnabled {
             UIView.transition(
                 with: placeholder, duration: 0.2, options: [.transitionCrossDissolve, .allowUserInteraction]
@@ -612,6 +637,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     }
 
     func textViewDidChangeSelection(_ textView: UITextView) {
+        pickChipUnderSelection()
         delegate?.composerSelectionDidChange()
     }
 
@@ -625,6 +651,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         #if DEBUG
             stagedAsks += 1
         #endif
+        if backspaceSelectsChip(range, replacement: text) { return false }
         dictation.userWillEdit()
         ink.holdTypingInk()
         if PasteFold.folds(text) {
@@ -893,11 +920,15 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
 
     @objc func sendTapped() {
         if dictation.stopAndSend() { return }
-        let text = trimmed
+        let text = holdsChips ? chipWords.trimmingCharacters(in: .whitespacesAndNewlines) : trimmed
         // Emptying the box is how a message being rewritten is taken back, so a send with nothing
         // in it is a real action while one is open — and the stop button otherwise.
         if text.isEmpty, !carriesAttachments, !isEditingQueued {
             if isBusy { delegate?.composerDidTapStop() }
+            return
+        }
+        if holdsChips, delegate?.composerRefusesSend() == true {
+            sendButton.refuse()
             return
         }
         guard SteerGate.steer(source: sendButton, { [weak self] in self?.sendTapped() }) else {
@@ -908,6 +939,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         if sendButton.face.launches {
             sendButton.launch { [weak self] in self?.sendFace ?? .idle }
         }
+        delegate?.composerWillSend(chips: chips)
         collapseForSend()
         delegate?.composerDidSend(text)
         textViewDidChange(textView)

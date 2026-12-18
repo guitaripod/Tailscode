@@ -154,6 +154,10 @@ extension ChatViewController {
         var byToolUse: [String: SubagentCard] = [:]
         var unattached: [SubagentCard] = []
         var expandedGroups: Set<String> = []
+        /// Peer runs at the `peer_start` call that began each, and their cards by run.
+        var peers = PeerSeating.empty
+        var peerCards: [String: PeerCardRow] = [:]
+        var expandedPeerGroups: Set<String> = []
     }
 
     func subagentPlacement(for messages: [ChatMessage]) -> SubagentPlacement {
@@ -161,6 +165,8 @@ extension ChatViewController {
             return SubagentPlacement()
         }
         agentReadAt = Date()
+        let peerAgents = viewModel.trackedSubagents.filter { $0.peer != nil }
+        let ownAgents = viewModel.trackedSubagents.filter { $0.peer == nil }
         let spawns = messages.flatMap { message in
             message.parts.compactMap { part -> ToolCall? in
                 guard case .tool(let call) = part.kind, call.spawnsSubagent else { return nil }
@@ -173,8 +179,10 @@ extension ChatViewController {
             first
         })
         var placement = SubagentPlacement(expandedGroups: expandedAgentGroups)
+        placement.expandedPeerGroups = expandedPeerGroups
+        seatPeers(peerAgents, messages: messages, into: &placement)
         var unmatched: [SubagentSummary] = []
-        for agent in Self.inPlacementOrder(viewModel.trackedSubagents) {
+        for agent in Self.inPlacementOrder(ownAgents) {
             noteArrival(of: agent.id)
             if let toolUseID = agent.toolUseID, known.contains(toolUseID) {
                 if placement.byToolUse[toolUseID] == nil {

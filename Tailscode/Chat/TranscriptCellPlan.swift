@@ -60,6 +60,8 @@ enum TranscriptCellPlan {
         case .workflow: return WorkflowCardCell.reuseID
         case .subagent: return SubagentCardCell.reuseID
         case .subagentGroup: return SubagentGroupCell.reuseID
+        case .peer: return PeerCardCell.reuseID
+        case .peerGroup: return PeerGroupCell.reuseID
         case .compaction: return CompactionCell.reuseID
         case .chapterHeading: return ChapterHeadingCell.reuseID
         case .modelSeam: return ModelSeamCell.reuseID

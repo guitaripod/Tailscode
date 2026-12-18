@@ -176,6 +176,10 @@ extension ChatViewController {
                 body = ChatTranscriptLines.workflow(run, at: workflowNow)
             case .subagentGroup(let group):
                 body = "_" + String(localized: "\(group.total) agents") + "_"
+            case .peer(let card):
+                body = ChatTranscriptLines.peer(card.run, lead: card.lead)
+            case .peerGroup(let group):
+                body = "_" + PeerReading.group(group.runs) + "_"
             case .taskBoard(let board):
                 body = board.items.map { item in
                     let mark = item.status == .completed ? "x" : " "

@@ -302,6 +302,18 @@ extension ChatViewController {
                 as! SubagentGroupCell
             cell.configure(group) { [weak self] in self?.toggleAgentGroup(group.id) }
             return cell
+        case .peer(let card):
+            let cell = collectionView.dequeueReusableCell(
+                withReuseIdentifier: PeerCardCell.reuseID, for: indexPath) as! PeerCardCell
+            cell.configure(
+                card, now: self.workflowNow, actions: self.peerActions(for: card),
+                onLinkTap: { [weak self] url in self?.openWebLink(url) })
+            return cell
+        case .peerGroup(let group):
+            let cell = collectionView.dequeueReusableCell(
+                withReuseIdentifier: PeerGroupCell.reuseID, for: indexPath) as! PeerGroupCell
+            cell.configure(group) { [weak self] in self?.togglePeerGroup(group.id) }
+            return cell
         case .compaction(let compaction):
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: CompactionCell.reuseID, for: indexPath) as! CompactionCell

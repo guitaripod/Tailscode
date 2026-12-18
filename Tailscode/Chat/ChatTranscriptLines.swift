@@ -39,6 +39,15 @@ enum ChatTranscriptLines {
         return cut(line, limit: 240)
     }
 
+    /// A peer card as a line of the copied transcript: "_Astra · arch · work_: Fixed the median".
+    static func peer(_ run: PeerRun, lead: String) -> String {
+        var line = "_" + [run.name, run.machine, PeerReading.role(run.role)].joined(separator: " · ") + "_"
+        let said = run.state == .done ? run.headline : PeerReading.line(run, now: Date())
+        if let said, let first = sentence(said, limit: 160) { line += ": " + first }
+        if let patch = PeerReading.patch(run) { line += " (" + patch + ")" }
+        return cut(line, limit: 240)
+    }
+
     /// The first sentence of a passage, on one line, cut at a word. Nil for words that are only
     /// whitespace or a markdown fence.
     static func sentence(_ text: String, limit: Int) -> String? {

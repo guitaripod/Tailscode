@@ -229,6 +229,10 @@ final class ChatViewController: UIViewController {
     var activityNotice: ChatNoticeBar?
     var streamingActivityID: String?
     var expandedAgentGroups: Set<String> = []
+    var expandedPeerGroups: Set<String> = []
+    var heldPeerCandidates: [PeerCandidate]?
+    var sendingPeerChips: [PeerChip] = []
+    let peerLinesView = PeerLinesView()
     let navTitleStack = UIStackView()
     let floatingTitle = UIView()
     let horizonSuns = HorizonSunsView()
@@ -530,7 +534,7 @@ final class ChatViewController: UIViewController {
             if let draft = ProcessInfo.processInfo.environment["TAILSCODE_DRAFT"] {
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(3))
-                    self?.composer.setDraft(draft)
+                    self?.fillComposer(draft)
                 }
             }
             if let dial = ProcessInfo.processInfo.environment["TAILSCODE_DIAL"] {

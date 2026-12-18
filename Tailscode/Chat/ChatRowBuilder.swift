@@ -51,7 +51,7 @@ enum ChatRowBuilder {
                 }
             }
         }
-        let claimsAnything = !agents.byToolUse.isEmpty || !runs.isEmpty
+        let claimsAnything = !agents.byToolUse.isEmpty || !runs.isEmpty || !agents.peers.byCall.isEmpty
         let statsEnabled = ResponseStatsSetting.isEnabled
         let board = TaskBoard.fold(boardCalls)
         let boardCallID = board.isEmpty ? nil : Self.boardAnchor(boardCalls)
@@ -118,7 +118,10 @@ enum ChatRowBuilder {
             let settled = !message.isStreaming && message.id != writing
             if settled, let cached = memo?.rows(
                 forMessage: message, context: context,
-                isClaimed: { claimsAnything && (agents.byToolUse[$0] != nil || runs[$0] != nil) })
+                isClaimed: {
+                    claimsAnything
+                        && (agents.byToolUse[$0] != nil || runs[$0] != nil || agents.peers.byCall[$0] != nil)
+                })
             {
                 rows.append(contentsOf: cached)
                 datedBySightedRows()
@@ -178,6 +181,15 @@ enum ChatRowBuilder {
                 case .tool(let call):
                     toolIDs.append(call.id)
                     if ToolKinds.kind(of: call) == .workflow { plain = false }
+                    if PeerSeat.folds(call) { continue }
+                    if let seated = agents.peers.byCall[call.id] {
+                        plain = false
+                        flushActivity()
+                        rows.append(
+                            contentsOf: Self.peerRows(
+                                seated, groupID: call.id, agents: agents, messageID: message.id, role: message.role))
+                        continue
+                    }
                     if var card = agents.byToolUse[call.id] {
                         plain = false
                         flushActivity()
@@ -355,6 +367,9 @@ enum ChatRowBuilder {
                 Self.dockable(pendingUnattached), groupID: "session", messageID: "agents",
                 role: .assistant,
                 expandedGroups: agents.expandedGroups))
+        rows.append(
+            contentsOf: Self.peerRows(
+                agents.peers.unseated, groupID: "session", agents: agents, messageID: "peers", role: .assistant))
         #if DEBUG
             rows.append(contentsOf: Self.stagedRuleRows())
         #endif
@@ -593,9 +608,11 @@ enum ChatRowBuilder {
     static let boardKey = "board"
 
     /// A person's message as rows: their words as the bubble, and each long paste folded to a card
-    /// under them. The first row keeps the message's own id, so a message that never held a paste
-    /// keeps the identity it always had.
-    static func promptRows(_ text: String, id: String, messageID: String) -> [ChatRow] {
+    /// under them. The roster, task header and results the bridge wrote around the words for peers
+    /// are not the person's and are left out. The first row keeps the message's own id, so a
+    /// message that never held a paste keeps the identity it always had.
+    static func promptRows(_ written: String, id: String, messageID: String) -> [ChatRow] {
+        let text = PeerMark.words(written)
         guard PasteFold.mayHold(text) else {
             return [ChatRow(id: id, messageID: messageID, role: .user, content: .text(text))]
         }
@@ -650,6 +667,28 @@ enum ChatRowBuilder {
                 id: "agent:\(card.agentID)", messageID: messageID, role: role,
                 content: .subagent(card))
         }
+    }
+
+    /// The cards for the runs one call started, in the order it started them. Past three they
+    /// fold behind a group row, and a run that waits for the person floats out of it, because a
+    /// decision is never hidden (docs/model-swarm.md §7.3).
+    static func peerRows(
+        _ runs: [PeerRun], groupID: String, agents: ChatViewController.SubagentPlacement, messageID: String,
+        role: MessageRole
+    ) -> [ChatRow] {
+        let cards = runs.compactMap { agents.peerCards[$0.run] }
+        guard !cards.isEmpty else { return [] }
+        func row(_ card: PeerCardRow) -> ChatRow {
+            ChatRow(id: "agent:\(card.agentID)", messageID: messageID, role: role, content: .peer(card))
+        }
+        guard cards.count > inlineAgentLimit else { return cards.map(row) }
+        let id = "peers:\(groupID)"
+        let expanded = agents.expandedPeerGroups.contains(id)
+        let header = ChatRow(
+            id: id, messageID: messageID, role: role,
+            content: .peerGroup(PeerGroupRow(id: id, runs: cards.map(\.run), expanded: expanded)))
+        let shown = expanded ? cards : cards.filter { PeerReading.floats($0.run) }
+        return [header] + shown.map(row)
     }
 
     static func agentRows(

@@ -31,11 +31,11 @@ enum ChatSpacing {
         case .file:
             return row.role == .user ? .prompt : .furniture
         case .code, .table, .tableDraft, .subagent, .workflow, .taskBoard, .designBoard, .failed,
-            .answerless:
+            .answerless, .peer:
             return .code
         case .brain(let brain):
             return brain.isOpen ? .code : .furniture
-        case .activity, .subagentGroup, .timestamp, .responseStats, .cleanBar:
+        case .activity, .subagentGroup, .peerGroup, .timestamp, .responseStats, .cleanBar:
             return .furniture
         case .cleanAsking:
             return .prose
@@ -238,6 +238,8 @@ extension ResponseStatsCell: RowGapCell {}
 extension DesignBoardCell: RowGapCell {}
 extension SubagentGroupCell: RowGapCell {}
 extension SubagentCardCell: RowGapCell {}
+extension PeerCardCell: RowGapCell {}
+extension PeerGroupCell: RowGapCell {}
 extension TaskBoardCell: RowGapCell {}
 extension WorkflowCardCell: RowGapCell {}
 extension AnswerlessTurnCell: RowGapCell {}

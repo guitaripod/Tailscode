@@ -1,0 +1,291 @@
+import CodingAgentKit
+import MidgarCore
+import TailscodeCore
+import UIKit
+
+extension ChatViewController {
+    /// Every model the `@` list offers here, read once while a name is being typed.
+    var peerCandidates: [PeerCandidate] {
+        if let heldPeerCandidates { return heldPeerCandidates }
+        let found = PeerCandidates.list(
+            party: ModelParty.slots(), servers: peerServers(), lead: viewModel.displayedModel)
+        heldPeerCandidates = found
+        return found
+    }
+
+    /// This chat's server and every other one this device holds, each with its last catalog.
+    func peerServers() -> [PeerServerCatalog] {
+        let profiles = ConnectionController.shared.profiles
+        return partySources().map { source in
+            let own = source.profileID == viewModel.contextID
+            let address = own ? nil : profiles.first { $0.id == source.profileID }?.baseURL.absoluteString
+            let takes = own
+                ? viewModel.backend.capabilities.supportsPeers
+                : peerServerBackend(source.profileID)?.capabilities.supportsPeers ?? false
+            return PeerServerCatalog(
+                server: PeerServerRef(id: source.profileID, name: source.name, address: address),
+                models: source.models, takesCalls: takes, reachable: source.isReachable ?? true)
+        }
+    }
+
+    /// The Models section of the `@` list for the letters typed, above the files.
+    func peerSections(_ query: String) -> [SlashCommandSection] {
+        guard !query.contains("/") else { return [] }
+        let answer = PeerMention.answer(
+            query, in: peerCandidates, leadTakesCalls: viewModel.backend.capabilities.supportsPeers)
+        if answer.leadCannotLead {
+            let row = SlashCommand(
+                id: "peer:cannot-lead", keywords: [], title: PeerReading.cannotTakeCalls(machine: viewModel.serverName),
+                subtitle: "", symbol: "circle.slash", dimmed: true
+            ) {}
+            return [SlashCommandSection(title: String(localized: "MODELS"), commands: [row])]
+        }
+        let rows = answer.party.isEmpty ? answer.models : answer.party
+        guard !rows.isEmpty else { return [] }
+        let title = answer.party.isEmpty ? String(localized: "MODELS") : String(localized: "PARTY")
+        return [SlashCommandSection(title: title, commands: rows.map(peerCommand))]
+    }
+
+    private func peerCommand(_ row: PeerMentionRow) -> SlashCommand {
+        let candidate = row.candidate
+        let chip = candidate.chip
+        let reachable = candidate.takesCalls || chip.server.address == nil
+        let detail = reachable ? candidate.detail : PeerReading.cannotTakeCalls(machine: chip.server.name)
+        return SlashCommand(
+            id: "peer:\(chip.server.id):\(chip.model):\(candidate.slot ?? 0)", keywords: [],
+            title: candidate.slot.map { "\($0)  \(candidate.title)" } ?? candidate.title,
+            subtitle: detail, symbol: "circle.fill",
+            highlight: row.highlight.map { $0 + (candidate.slot == nil ? 0 : "\(candidate.slot ?? 0)  ".count) },
+            tint: Theme.Color.modelIdentity(PeerReading.chip(chip)), dimmed: !reachable
+        ) { [weak self] in
+            guard reachable else { return }
+            self?.acceptPeer(candidate)
+        }
+    }
+
+    /// Writes the chosen model over the half-typed name as a chip.
+    private func acceptPeer(_ candidate: PeerCandidate) {
+        guard let token = mentionToken else { return }
+        Theme.Haptics.selection()
+        let span = token.replaced(in: composer.rawText)
+        let range = NSRange(location: span.lowerBound, length: span.count)
+        composer.placeChip(candidate.chip, replacing: range)
+        MidgarLog.info("peer: chose slot=\(candidate.slot ?? 0) remote=\(candidate.chip.server.address != nil)", category: .ui)
+    }
+
+    /// What the box knows about where its chips run, for the lines above it and for Send.
+    var peerFacts: PeerLineFacts {
+        let chips = composer.chips
+        let servers = peerServers()
+        var away: Set<String> = []
+        var unready: [Int: PeerLineFacts.Unready] = [:]
+        for (index, chip) in chips.enumerated() where chip.server.address != nil {
+            guard let catalog = servers.first(where: { $0.server.id == chip.server.id }) else {
+                unready[index] = .missing
+                continue
+            }
+            if !catalog.reachable { away.insert(chip.server.id) }
+            if !catalog.models.isEmpty, !catalog.models.contains(where: { PeerCandidates.wire($0.selection, in: catalog.models) == chip.model }) {
+                unready[index] = .missing
+            }
+        }
+        return PeerLineFacts(
+            lead: leadWord, uncommitted: git?.snapshot.changedTotal ?? 0, away: away, unready: unready)
+    }
+
+    /// Draws the lines above the field for the chips the box holds now.
+    func refreshPeerLines() {
+        let lines = composer.holdsChips ? PeerLine.lines(composer.chips, facts: peerFacts) : []
+        peerLinesView.show(lines)
+    }
+
+    /// The box as it is kept between visits: the words with each chip as its `@handle`, the chips,
+    /// then the folded pastes.
+    var keptComposerDraft: String {
+        PeerMark.keep(
+            composer.holdsChips ? composer.chipWords : composer.rawText, pastes: pendingPastes,
+            chips: composer.chips)
+    }
+
+    func composerChipsDidChange() {
+        heldPeerCandidates = nil
+        refreshPeerLines()
+        recordComposerDraft()
+    }
+
+    func composerWillSend(chips: [PeerChip]) {
+        sendingPeerChips = chips
+        peerLinesView.show([])
+    }
+
+    /// A chip naming a model that cannot run where it says holds the send until it is removed.
+    func composerRefusesSend() -> Bool {
+        guard composer.holdsChips else { return false }
+        let facts = peerFacts
+        guard PeerLine.blocksSend(facts) else { return false }
+        refreshPeerLines()
+        presentToast(String(localized: "Remove the model that can't run before sending."))
+        return true
+    }
+
+    /// Sends the words with the roster their chips make, each other server's grant fetched first.
+    func sendWithPeers(_ text: String, chips: [PeerChip]) {
+        let roster = PeerLine.sent(chips, facts: peerFacts)
+        let session = viewModel.session.id
+        let machine = viewModel.serverName.isEmpty ? nil : viewModel.serverName
+        let remote = Set(roster.compactMap { $0.server.address == nil ? nil : $0.server.id })
+        Task { [weak self] in
+            var grants: [String: String] = [:]
+            for serverID in remote {
+                guard let hosting = self?.peerServerBackend(serverID) as? any PeerHostingBackend else { continue }
+                if let grant = try? await hosting.peerGrant(leadSession: session, leadMachine: machine) {
+                    grants[serverID] = grant.grant
+                }
+            }
+            self?.sendDraft(text, peers: PeerChip.roster(roster, grants: grants))
+        }
+    }
+
+    /// What a tap on a chip offers: its role, its level, how many run, where, and taking it out.
+    func composerChipMenu(at index: Int) -> UIMenu? {
+        let chips = composer.chips
+        guard chips.indices.contains(index) else { return nil }
+        let chip = chips[index]
+        let roles = PeerRole.allCases.map { role in
+            UIAction(
+                title: PeerReading.role(role), subtitle: PeerReading.roleMeaning(role),
+                state: chip.role == role ? .on : .off
+            ) { [weak self] _ in self?.composer.changeChip(at: index) { $0.role = role } }
+        }
+        var sections: [UIMenuElement] = [
+            UIMenu(title: String(localized: "Role"), options: .displayInline, children: roles)
+        ]
+        let levels = peerLevels(for: chip)
+        if !levels.isEmpty {
+            let picks = levels.map { level in
+                UIAction(title: level, state: chip.level == level ? .on : .off) { [weak self] _ in
+                    self?.composer.changeChip(at: index) { $0.level = level }
+                }
+            }
+            sections.append(UIMenu(title: String(localized: "Level"), children: picks))
+        }
+        let copies = (1...PeerChip.copyLimit).map { count in
+            UIAction(title: count.formatted(), state: chip.copies == count ? .on : .off) { [weak self] _ in
+                self?.composer.changeChip(at: index) { $0.copies = count }
+            }
+        }
+        sections.append(UIMenu(title: String(localized: "Copies"), children: copies))
+        let homes = peerHomes(for: chip)
+        if homes.count > 1 {
+            let picks = homes.map { home in
+                UIAction(title: home.server.name, state: home.server.id == chip.server.id ? .on : .off) { [weak self] _ in
+                    self?.composer.changeChip(at: index) { $0.server = home.server }
+                }
+            }
+            sections.append(UIMenu(title: String(localized: "Runs on"), children: picks))
+        }
+        sections.append(
+            UIAction(title: String(localized: "Remove"), image: UIImage(systemName: "xmark"), attributes: .destructive) {
+                [weak self] _ in self?.composer.removeChip(at: index)
+            })
+        return UIMenu(title: chip.label, children: sections)
+    }
+
+    /// The model's own levels on the server the chip runs on.
+    private func peerLevels(for chip: PeerChip) -> [String] {
+        guard let catalog = peerServers().first(where: { $0.server.id == chip.server.id }),
+            let model = catalog.models.first(where: { PeerCandidates.wire($0.selection, in: catalog.models) == chip.model })
+        else { return [] }
+        return model.variants ?? []
+    }
+
+    /// Every server that runs the chip's model through the same door, as the party card lists them.
+    private func peerHomes(for chip: PeerChip) -> [PeerServerCatalog] {
+        peerServers().filter { catalog in
+            catalog.reachable && catalog.models.contains { PeerCandidates.wire($0.selection, in: catalog.models) == chip.model }
+        }
+    }
+
+    /// The runs of this chat still going, by name, for Stop's toast.
+    var livePeerRuns: [PeerRun] {
+        viewModel.trackedSubagents.compactMap(\.peer).filter { !$0.state.isSettled }
+    }
+
+    /// Stop under the box ends the lead's turn and the runs it started, and the toast names each.
+    func stopLeadAndPeers() {
+        let live = Set(livePeerRuns.map(\.run))
+        viewModel.abort()
+        guard !live.isEmpty else { return }
+        let lead = leadWord
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(900))
+            await self?.viewModel.refreshPeers()
+            guard let self else { return }
+            let stopped = self.viewModel.trackedSubagents.compactMap(\.peer)
+                .filter { live.contains($0.run) && $0.state == .stopped }.map(\.name)
+            self.presentToast(PeerReading.stopped(lead: lead, runs: stopped))
+        }
+    }
+
+    /// A long press on Stop ends the lead's turn alone; the peers carry on.
+    func stopLeadKeepingPeers() {
+        guard let hosting = viewModel.backend as? any PeerHostingBackend else {
+            viewModel.abort()
+            return
+        }
+        Theme.Haptics.tap()
+        let session = viewModel.session.id
+        Task { [weak self] in
+            do {
+                try await hosting.abortKeepingPeers(sessionID: session)
+                self?.presentToast(PeerReading.peersKeepGoing)
+            } catch {
+                self?.presentToast(error.localizedDescription)
+            }
+        }
+    }
+}
+
+/// At most three lines over the field, each naming what the chips in the box will do.
+final class PeerLinesView: UIStackView {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        axis = .vertical
+        spacing = 2
+        isHidden = true
+        isAccessibilityElement = false
+    }
+
+    @available(*, unavailable) required init(coder: NSCoder) { fatalError() }
+
+    func show(_ lines: [PeerLine]) {
+        arrangedSubviews.forEach { $0.removeFromSuperview() }
+        isHidden = lines.isEmpty
+        for line in lines {
+            let label = UILabel()
+            label.numberOfLines = 2
+            label.adjustsFontForContentSizeCategory = true
+            label.attributedText = Self.text(line)
+            label.accessibilityLabel = line.pieces.map(\.text).joined()
+            addArrangedSubview(label)
+        }
+    }
+
+    private static func text(_ line: PeerLine) -> NSAttributedString {
+        let plain = UIFont.preferredFont(forTextStyle: .callout)
+        let strong = UIFontMetrics(forTextStyle: .callout).scaledFont(for: .systemFont(ofSize: 16, weight: .semibold))
+        let tone = line.kind == .unready ? Theme.Color.danger : Theme.Color.tertiaryLabel
+        let text = NSMutableAttributedString(
+            string: line.symbol + " ", attributes: [.font: plain, .foregroundColor: tone])
+        for piece in line.pieces {
+            text.append(
+                NSAttributedString(
+                    string: piece.text,
+                    attributes: [
+                        .font: piece.strong ? strong : plain,
+                        .foregroundColor: piece.strong ? Theme.Color.secondaryLabel : tone,
+                    ]))
+        }
+        return text
+    }
+}

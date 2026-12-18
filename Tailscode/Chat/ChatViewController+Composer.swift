@@ -106,7 +106,9 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
         case .run(let command, let arguments):
             runServerCommand(command, arguments: arguments)
         case .plainText:
-            sendDraft(text)
+            let chips = sendingPeerChips
+            sendingPeerChips = []
+            if chips.isEmpty { sendDraft(text) } else { sendWithPeers(text, chips: chips) }
         }
     }
 
@@ -115,11 +117,11 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
     ///   then left alone: what is clipped to a half-typed prompt belongs to that prompt.
     func sendDraft(
         _ text: String, model: ModelSelection? = nil, effort: String? = nil,
-        attachments carrying: [PromptAttachment]? = nil
+        attachments carrying: [PromptAttachment]? = nil, peers: [PeerRosterEntry]? = nil
     ) {
         guard
             SteerGate.steer(from: self, { [weak self] in
-                self?.sendDraft(text, model: model, effort: effort, attachments: carrying)
+                self?.sendDraft(text, model: model, effort: effort, attachments: carrying, peers: peers)
             })
         else { return }
         let attachments = carrying ?? pendingAttachments
@@ -132,7 +134,7 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
         animateNextRender = true
         isHandingOffEmptyState = isEmptyStateShown && emptyState.alpha > 0
         DraftStore.clear(draftScope)
-        viewModel.send(text, model: model, effort: effort, attachments: attachments)
+        viewModel.send(text, model: model, effort: effort, attachments: attachments, peers: peers)
     }
 
     /// The one action a turn that said nothing offers: the same words, sent again the ordinary
@@ -217,7 +219,7 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
     }
 
     func composerTextDidChange(_ text: String) {
-        DraftStore.record(PasteFold.draft(text, pastes: pendingPastes), for: draftScope)
+        DraftStore.record(keptComposerDraft, for: draftScope)
         predictionBoxChanged()
         updateComposerPalette(for: text)
         guard !isApplyingEnhancedPrompt else { return }
@@ -231,6 +233,10 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
     /// selection lives on the nav bar, never here.
     func composerDidLongPressSend(from view: UIView) {
         let text = composer.currentText
+        if text.isEmpty, viewModel.isBusy, !livePeerRuns.isEmpty {
+            stopLeadKeepingPeers()
+            return
+        }
         guard !text.isEmpty else { return }
         presentSendHold(text: text, from: view)
     }
@@ -293,16 +299,18 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
     /// Puts a message's text in the composer: the words in the box and each fold it carried back
     /// beside it as a card, never its tags. Kept as the draft at once, folds and all.
     func fillComposer(_ text: String, focus: Bool = true, cursorAtEnd: Bool = false) {
-        let kept = PasteFold.undraft(CarriedText.typed(text))
+        let kept = PeerMark.open(CarriedText.typed(text))
         pendingPastes = kept.pastes
         updateAttachmentStrip()
-        composer.setDraft(kept.words, focus: focus, cursorAtEnd: cursorAtEnd)
+        composer.setDraft(kept.chips.isEmpty ? PeerMark.words(kept.words) : kept.words, focus: focus, cursorAtEnd: cursorAtEnd)
+        composer.restoreChips(kept.chips)
+        refreshPeerLines()
         recordComposerDraft()
     }
 
     /// A change to the folds is a change to the draft that no keystroke announced.
     func recordComposerDraft() {
-        DraftStore.record(PasteFold.draft(composer.rawText, pastes: pendingPastes), for: draftScope)
+        DraftStore.record(keptComposerDraft, for: draftScope)
     }
 
     func removePaste(_ id: String) {
@@ -331,7 +339,7 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
 
     func composerDidTapStop() {
         Theme.Haptics.tap()
-        viewModel.abort()
+        stopLeadAndPeers()
     }
 
     func composerSelectionDidChange() {

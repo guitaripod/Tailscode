@@ -33,6 +33,8 @@ struct ChatRow: Hashable {
         case subagent(SubagentCard)
         case workflow(WorkflowRun)
         case subagentGroup(SubagentGroup)
+        case peer(PeerCardRow)
+        case peerGroup(PeerGroupRow)
         case compaction(CompactionRow)
         /// Where the answering model changed, as one flat line before the answer it changed on.
         case modelSeam(ModelSwitch)

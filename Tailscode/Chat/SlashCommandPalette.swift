@@ -20,6 +20,10 @@ struct SlashCommand {
     var badge: String?
     /// Server commands are tinted; app actions stay neutral, so the two never read as one list.
     var runsOnServer: Bool = false
+    /// The model's own hue, for a row that is a model rather than a command.
+    var tint: UIColor?
+    /// Shown but not taken: a model on a server that cannot run it for this chat.
+    var dimmed = false
     let run: () -> Void
 }
 
@@ -319,6 +323,8 @@ final class SlashRowView: UIControl {
         let argumentHint: String?
         let badge: String?
         let runsOnServer: Bool
+        let tint: UIColor?
+        let dimmed: Bool
 
         init(_ command: SlashCommand) {
             title = command.title
@@ -328,6 +334,8 @@ final class SlashRowView: UIControl {
             argumentHint = command.argumentHint
             badge = command.badge
             runsOnServer = command.runsOnServer
+            tint = command.tint
+            dimmed = command.dimmed
         }
     }
 
@@ -342,7 +350,8 @@ final class SlashRowView: UIControl {
                 systemName: command.symbol,
                 withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .medium))
         }
-        icon.tintColor = command.runsOnServer ? Theme.Color.accent : Theme.Color.onGlassSecondary
+        icon.tintColor = command.tint ?? (command.runsOnServer ? Theme.Color.accent : Theme.Color.onGlassSecondary)
+        for faded in [icon, titleLabel, subtitleLabel] as [UIView] { faded.alpha = command.dimmed ? 0.45 : 1 }
         titleLabel.attributedText = Self.attributedTitle(command)
         let subtitle = Self.subtitleText(command)
         subtitleLabel.text = subtitle

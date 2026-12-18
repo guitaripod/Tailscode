@@ -37,12 +37,12 @@ extension ChatViewModel {
 
     func send(
         _ text: String, model: ModelSelection? = nil, effort: String? = nil,
-        attachments: [PromptAttachment] = []
+        attachments: [PromptAttachment] = [], peers: [PeerRosterEntry]? = nil
     ) {
         let text = ultracoded(text, effort: effort ?? currentEffort)
         guard
             SteerGate.steer({ [weak self] in
-                self?.send(text, model: model, effort: effort, attachments: attachments)
+                self?.send(text, model: model, effort: effort, attachments: attachments, peers: peers)
             })
         else { return }
         if isBusy || !pending.waiting.isEmpty || queueHeldAfterFailure
@@ -54,10 +54,10 @@ extension ChatViewModel {
             hold(
                 QueuedSend(
                     text: text, model: model ?? selectedModel, effort: heldEffort(effort),
-                    attachments: attachments))
+                    attachments: attachments, peers: peers))
             return
         }
-        deliver(text, model: model, effort: effort, attachments: attachments)
+        deliver(text, model: model, effort: effort, attachments: attachments, peers: peers)
     }
 
     /// Re-sends the most recent user prompt (regenerate).
@@ -107,7 +107,7 @@ extension ChatViewModel {
 
     func deliver(
         _ text: String, model: ModelSelection?, effort: String?, attachments: [PromptAttachment],
-        reusing row: UUID? = nil, checkFirst: Bool = false
+        peers: [PeerRosterEntry]? = nil, reusing row: UUID? = nil, checkFirst: Bool = false
     ) {
         MidgarLog.info(
             "send session=\(session.id) chars=\(text.count) attachments=\(attachments.count) again=\(row != nil)",
@@ -120,7 +120,7 @@ extension ChatViewModel {
         let generation = sendGeneration
         dismissedFailure = nil
         let outgoing = QueuedSend(
-            text: text, model: model, effort: effort, attachments: attachments)
+            text: text, model: model, effort: effort, attachments: attachments, peers: peers)
         lastSent = outgoing
         let userCount = state.messages.count { $0.role == .user }
         firstAnswer.sent(promptsBefore: userCount)
@@ -132,7 +132,7 @@ extension ChatViewModel {
         } else {
             echoID = pending.begin(
                 text: text, attachments: attachments, model: model ?? selectedModel,
-                effort: effort ?? currentEffort, userMessages: userCount).id
+                effort: effort ?? currentEffort, peers: peers, userMessages: userCount).id
         }
         optimisticThinking = true
         if streamTask == nil { start() }
@@ -150,7 +150,7 @@ extension ChatViewModel {
         let conversation = self.conversation
         let base = SendCourier.through(
             conversation, text: text, model: resolvedModel, effort: resolvedEffort,
-            attachments: attachments)
+            attachments: attachments, peers: peers)
         let courier = SendCourier(
             bound: base.bound,
             post: {
@@ -353,7 +353,7 @@ extension ChatViewModel {
         }
         deliver(
             send.text, model: send.model ?? selectedModel, effort: send.effort ?? currentEffort,
-            attachments: send.attachments, reusing: row, checkFirst: true)
+            attachments: send.attachments, peers: send.peers, reusing: row, checkFirst: true)
     }
 
     /// Tries the oldest held send now rather than on its clock: the stream came back, or the app

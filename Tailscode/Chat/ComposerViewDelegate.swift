@@ -1,3 +1,4 @@
+import TailscodeCore
 import UIKit
 
 @MainActor
@@ -23,4 +24,12 @@ protocol ComposerViewDelegate: AnyObject {
     func composerLastPrompt() -> String?
     func composerDidAskForLastPrompt()
     func composerDidAcceptPrediction()
+    /// A model chip was placed, changed or taken out, so the lines above the box are read again.
+    func composerChipsDidChange()
+    /// The box is about to empty for a send; these are the models it mentioned, in order.
+    func composerWillSend(chips: [PeerChip])
+    /// What a tap on a chip offers: its role, its level, copies, and taking it out.
+    func composerChipMenu(at index: Int) -> UIMenu?
+    /// Whether the chips in the box hold the send back, said and shown by the delegate.
+    func composerRefusesSend() -> Bool
 }

@@ -54,6 +54,8 @@ extension ChatViewController {
             WorkflowCardCell.self, forCellWithReuseIdentifier: WorkflowCardCell.reuseID)
         collectionView.register(
             SubagentGroupCell.self, forCellWithReuseIdentifier: SubagentGroupCell.reuseID)
+        collectionView.register(PeerCardCell.self, forCellWithReuseIdentifier: PeerCardCell.reuseID)
+        collectionView.register(PeerGroupCell.self, forCellWithReuseIdentifier: PeerGroupCell.reuseID)
         collectionView.register(
             ThinkingCell.self, forCellWithReuseIdentifier: ThinkingCell.reuseID)
         collectionView.register(
@@ -151,6 +153,7 @@ extension ChatViewController {
         composerAccessories.addArrangedSubview(noticeStack)
         composerAccessories.addArrangedSubview(attachmentStrip)
         composerAccessories.addArrangedSubview(factsRow)
+        composerAccessories.addArrangedSubview(peerLinesView)
         noticeStack.widthAnchor.constraint(equalTo: composerAccessories.widthAnchor).isActive = true
         factsRow.widthAnchor.constraint(equalTo: composerAccessories.widthAnchor).isActive = true
         liftScrim.translatesAutoresizingMaskIntoConstraints = false

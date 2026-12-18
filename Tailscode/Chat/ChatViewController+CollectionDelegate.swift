@@ -257,8 +257,10 @@ extension ChatViewController: UICollectionViewDelegate {
             return ChatTranscriptLines.subagent(card)
         case .workflow(let run):
             return ChatTranscriptLines.workflow(run)
-        case .subagentGroup:
+        case .subagentGroup, .peerGroup:
             return nil
+        case .peer(let card):
+            return ChatTranscriptLines.peer(card.run, lead: card.lead)
         case .taskBoard(let board):
             return board.items.map(\.subject).joined(separator: "\n")
         case .file(let file), .image(let file):

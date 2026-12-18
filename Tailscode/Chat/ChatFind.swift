@@ -33,6 +33,11 @@ enum ChatFind {
             return "\(run.name) \(run.summary ?? "") \(run.result ?? "")"
         case .subagentGroup(let group):
             return group.title
+        case .peer(let card):
+            return [card.run.name, card.run.machine, card.run.step, card.run.headline, card.run.failure]
+                .compactMap { $0 }.joined(separator: " ")
+        case .peerGroup(let group):
+            return group.runs.map(\.name).joined(separator: " ")
         case .compaction(let row):
             return row.compaction?.summary ?? "compaction"
         case .taskBoard(let board):

@@ -162,10 +162,11 @@ extension ChatViewModel {
         let effort = held?.effort ?? record?.effort ?? currentEffort
         if held != nil, !isBusy {
             deliver(
-                text, model: model, effort: effort, attachments: attachments, reusing: plan.id)
+                text, model: model, effort: effort, attachments: attachments, peers: held?.peers,
+                reusing: plan.id)
         } else {
             pending.remove(id: plan.id)
-            send(text, model: model, effort: effort, attachments: attachments)
+            send(text, model: model, effort: effort, attachments: attachments, peers: held?.peers)
         }
     }
 

@@ -43,20 +43,25 @@ extension ChatViewController {
         ) != .plainText
     }
 
-    /// One list floats over the box, and what the caret is in decides whose it is: a file's name
-    /// being typed after an `@`, or else whatever the slash at the front of the draft asks for.
+    /// One list floats over the box, and what the caret is in decides whose it is: a model or a
+    /// file's name being typed after an `@`, or else whatever the slash at the front of the draft
+    /// asks for.
     func updateComposerPalette(for text: String) {
-        if let token = MentionToken.at(caret: composer.caretOffset, in: text), let finder = mentionFinder {
-            mentionToken = token
-            finder.watching = true
-            presentMentions(token, from: finder)
-            return
+        if let token = MentionToken.at(caret: composer.caretOffset, in: text) {
+            let finder = mentionFinder
+            if finder != nil || !peerCandidates.isEmpty {
+                mentionToken = token
+                finder?.watching = true
+                presentMentions(token, from: finder)
+                return
+            }
         }
         endMentions()
         updateCommandPalette(for: text)
     }
 
     func endMentions() {
+        heldPeerCandidates = nil
         guard mentionToken != nil else { return }
         mentionToken = nil
         mentions?.watching = false
@@ -66,20 +71,26 @@ extension ChatViewController {
     func caretMoved() {
         let text = composer.rawText
         guard mentionToken != nil || text.contains("@") else { return }
-        let token = mentions == nil && !canFindFiles
+        let token = mentions == nil && !canFindFiles && peerCandidates.isEmpty
             ? nil : MentionToken.at(caret: composer.caretOffset, in: text)
         guard token != mentionToken else { return }
         updateComposerPalette(for: text)
     }
 
     private func mentionsMoved() {
-        guard let token = mentionToken, let mentions else { return }
+        guard let token = mentionToken else { return }
         presentMentions(token, from: mentions)
     }
 
-    /// Rows when there are any. With none, the list says a folder is being read, and otherwise
-    /// stays out of the way: letters that find nothing are most likely not a file at all.
-    private func presentMentions(_ token: MentionToken, from finder: MentionFinder) {
+    /// Rows when there are any: the models the letters find above the files. With none, the list
+    /// says a folder is being read, and otherwise stays out of the way: letters that find nothing
+    /// are most likely not a file at all.
+    private func presentMentions(_ token: MentionToken, from finder: MentionFinder?) {
+        let models = peerSections(token.query)
+        guard let finder else {
+            if models.isEmpty { hideCommandPalette() } else { showFiles(models, note: nil) }
+            return
+        }
         let answer = finder.shelf.answer(token.query)
         if let wanted = answer.wanted { finder.want(wanted) }
         let walking = token.query.contains("/")
@@ -89,11 +100,13 @@ extension ChatViewController {
                     title: MentionWords.title(section.title),
                     commands: section.rows.map { mentionCommand($0, showsFolder: !walking) })
             }
-            showFiles(sections, note: nil)
+            showFiles(models + sections, note: nil)
             return
         }
         if answer.wanted != nil || (finder.isLooking && finder.shelf.listedFolders == 0) {
-            showFiles([], note: MentionWords.looking)
+            showFiles(models, note: MentionWords.looking)
+        } else if !models.isEmpty {
+            showFiles(models, note: nil)
         } else {
             hideCommandPalette()
         }

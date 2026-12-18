@@ -12,7 +12,7 @@ extension ChatViewController {
     }
 
     /// Every machine's catalog with this chat's server first, as the quick menu always read it.
-    private func partySources() -> [ModelSource] {
+    func partySources() -> [ModelSource] {
         ModelFleet.sources(
             profiles: ConnectionController.shared.profiles, current: viewModel.contextID,
             currentModels: viewModel.supportsModelSelection ? availableModels : [],

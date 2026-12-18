@@ -133,7 +133,8 @@ extension ChatViewModel {
                 effort: next.effort)
             return
         }
-        deliver(next.text, model: next.model, effort: next.effort, attachments: next.attachments)
+        deliver(
+            next.text, model: next.model, effort: next.effort, attachments: next.attachments, peers: next.peers)
     }
 
     /// A failed send must never drain the queue into the same dead connection.
@@ -269,7 +270,7 @@ extension ChatViewModel {
         }
         deliver(
             text, model: send.model ?? selectedModel, effort: send.effort ?? currentEffort,
-            attachments: attachments, reusing: id, checkFirst: true)
+            attachments: attachments, peers: send.peers, reusing: id, checkFirst: true)
     }
 
     /// Takes a failed row back to be rewritten. The row goes; its words are the caller's now.
