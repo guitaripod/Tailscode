@@ -8,6 +8,9 @@ extension TranscriptRow {
     /// to one line under them. The first row keeps the message's own key, so a message that never
     /// held a paste keeps the identity it always had.
     static func promptRows(_ text: String, key: String, messageID: String) -> [TranscriptRow] {
+        if let peer = PeerPrompt.read(text, messageID: messageID) {
+            return [TranscriptRow(key: key, kind: .peerPrompt(peer))]
+        }
         guard PasteFold.mayHold(text) else {
             return [TranscriptRow(key: key, kind: .userText(text, messageID: messageID))]
         }

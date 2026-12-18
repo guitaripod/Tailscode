@@ -107,7 +107,7 @@ enum MatrixTheme {
         }
         for pair in pairs {
             lines.append(
-                ".dial-dot.\(pair.cls), .dial-row-dot.\(pair.cls), .filter-model-dot.\(pair.cls) { color: \(pair.hex); }")
+                ".dial-dot.\(pair.cls), .dial-row-dot.\(pair.cls), .filter-model-dot.\(pair.cls), .peer-ball.\(pair.cls) { color: \(pair.hex); }")
         }
         return lines.joined(separator: "\n        ")
     }

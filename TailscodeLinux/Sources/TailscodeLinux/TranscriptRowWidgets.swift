@@ -82,6 +82,8 @@ extension TranscriptRow {
         switch kind {
         case .userText(let text, _), .reasoning(let text):
             return text
+        case .peerPrompt(let peer):
+            return peer.words
         case .pastedText(let paste, _):
             return paste.text
         case .agentProse(let text, _):
@@ -96,8 +98,10 @@ extension TranscriptRow {
             return (table.header + table.rows.flatMap { $0 }).joined(separator: " ")
         case .tableDraft(let draft):
             return draft.reading
-        case .tool(let call), .subagent(let call), .workflow(let call):
+        case .tool(let call), .subagent(let call), .workflow(let call), .peerStart(let call):
             return Self.searchText(for: call)
+        case .peerUnseated:
+            return ""
         case .run(let steps):
             return steps.map { step -> String in
                 switch step {
@@ -170,6 +174,8 @@ extension TranscriptRow {
         switch kind {
         case .userText(let text, let messageID):
             return Self.prompt(text, messageID: messageID, context: context)
+        case .peerPrompt(let peer):
+            return PeerPrompt.widget(peer, context: context)
         case .pastedText(let paste, let messageID):
             return Self.pastedLine(paste, messageID: messageID, context: context)
         case .interruption:
@@ -201,6 +207,10 @@ extension TranscriptRow {
             return ToolRowView.makeRun(steps, key: key, context: context)
         case .subagent(let call):
             return SubagentRowView.make(call, key: key, context: context)
+        case .peerStart(let call):
+            return PeerCardView.seat(call, key: key, context: context)
+        case .peerUnseated:
+            return PeerCardView.unseated(key: key, context: context)
         case .workflow(let call):
             return WorkflowCardView.make(call, key: key, context: context)
         case .file(let reference, let mine):

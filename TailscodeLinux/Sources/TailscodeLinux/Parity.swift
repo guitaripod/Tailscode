@@ -118,6 +118,8 @@ enum ParityManifest {
         case .promptRecall: return .gap("the up arrow in an empty box takes back only a message that is still waiting; the last prompt sent is not offered back")
         case .composerPrediction: return .implemented("acceptPrediction")
         case .composerDoors: return .notApplicable("the slash and the @ are one keystroke on a desk's keyboard; the keys exist because a touch keyboard hides both")
+        case .peerMentions: return .gap("an @ is only a letter here; the composer offers no models and writes no chips")
+        case .peerRuns: return .partial("PeerCardView", missing: "peer chats do not nest under their lead in the chat list, a peer chat shows no Asked by line, deleting a lead does not ask about its peer chats, the header does not count peers, ⌥Stop cannot stop the lead alone because the bridge has no route for it, and peer_wait, peer_read and peer_apply calls are folded away rather than drawn inside the run's card")
         case .chatNudges: return .implemented("ChatNudgeRun.send")
         case .drafts: return .implemented("DraftStore")
         case .sendQueue: return .implemented("editQueued")

@@ -623,6 +623,7 @@ extension ChatPane {
         context.requestSubagent = { [weak self] call in
             Gtk.onMain { [weak self] in self?.fetchSubagent(call) }
         }
+        wirePeerContext()
         context.requestWorkflowAgent = { [weak self] agentID in
             Gtk.onMain { [weak self] in self?.fetchWorkflowAgent(agentID) }
         }

@@ -1,0 +1,187 @@
+import CAdw
+import CGtkShim
+import CodingAgentKit
+import CodingAgentKitApple
+import Foundation
+import TailscodeCore
+
+extension ChatPane {
+    /// The runs this chat leads, as the server last reported them.
+    var peerRuns: [PeerRun] { agents.compactMap(\.peer) }
+
+    /// Whether a run this chat leads is still going, which keeps the clock and the polls running
+    /// after the lead's own turn has ended.
+    var peersLive: Bool { peerRuns.contains { !$0.state.isSettled } }
+
+    /// How often the runs are asked after while one is live: a peer's first step should be on its
+    /// card within a few seconds.
+    static let peerFactsInterval: TimeInterval = 2
+
+    /// The model the chat's lead is, as its peer cards and toasts name it.
+    var peerLeadWord: String { modelPillText() }
+
+    /// Every hook a peer card calls back through.
+    func wirePeerContext() {
+        context.stopPeerRun = { [weak self] run in
+            Gtk.onMain { [weak self] in self?.stopPeerRun(run) }
+        }
+        context.answerPeerAsk = { [weak self] run, ask, allow in
+            Gtk.onMain { [weak self] in self?.answerPeerAsk(run, ask, allow: allow) }
+        }
+        context.openPeerChat = { [weak self] run in
+            Gtk.onMain { [weak self] in self?.openPeerChat(run) }
+        }
+        context.requestPeerSteps = { [weak self] run in
+            Gtk.onMain { [weak self] in self?.fetchPeerSteps(run) }
+        }
+    }
+
+    /// Seats the runs again at their calls and redraws exactly the stacks whose runs changed. A
+    /// state being applied redraws by itself, so it asks without `redraw`.
+    func refreshPeerSeating(redraw: Bool = true) {
+        let calls = (lastState?.messages ?? []).flatMap(\.parts).compactMap { part -> ToolCall? in
+            if case .tool(let call) = part.kind, PeerSeat.starts(call) { return call }
+            return nil
+        }
+        let seating = PeerSeat.seat(peerRuns, calls: calls)
+        context.peerLead = peerLeadWord
+        var summaries: [String: SubagentSummary] = [:]
+        for agent in agents { if let run = agent.peer { summaries[run.run] = agent } }
+        let summariesChanged = summaries != context.peerAgents
+        context.peerAgents = summaries
+        let old = context.peerSeating
+        guard seating != old || summariesChanged else { return }
+        context.peerSeating = seating
+        let stale = Set(seating.byCall.keys).union(old.byCall.keys).filter { call in
+            summariesChanged || seating.byCall[call] != old.byCall[call]
+        }
+        let unseatedChanged = summariesChanged || seating.unseated != old.unseated
+        if redraw, old.unseated.isEmpty != seating.unseated.isEmpty, let state = lastState {
+            apply(state: state, rows: lastFullRows)
+        }
+        replaceRows {
+            switch $0.kind {
+            case .peerStart(let call): return stale.contains(call.id)
+            case .peerUnseated: return unseatedChanged
+            default: return false
+            }
+        }
+    }
+
+    /// The runs no call on this page names, docked after the last message.
+    func dockUnseatedPeers(_ rows: inout [TranscriptRow]) {
+        guard !context.peerSeating.unseated.isEmpty else { return }
+        rows.append(TranscriptRow(key: "peers:unseated", kind: .peerUnseated))
+    }
+
+    /// Moves every live card's clock to the pane's current moment.
+    func tickPeerClocks() {
+        guard peersLive else { return }
+        let runs = Dictionary(peerRuns.map { ($0.run, $0) }, uniquingKeysWith: { first, _ in first })
+        for index in renderedRows.indices where index < rowWidgets.count {
+            switch renderedRows[index].kind {
+            case .peerStart, .peerUnseated:
+                guard let raw = UnsafeMutableRawPointer(bitPattern: rowWidgets[index]) else { continue }
+                PeerCardView.tick(ptr(raw), runs: runs, now: context.liveNow)
+            default:
+                continue
+            }
+        }
+    }
+
+    /// The chat header's count of peers, and the peers' share of what the chat spent.
+    var peerHeaderWords: String? {
+        PeerReading.header(lead: peerLeadWord, runs: peerRuns)
+    }
+
+    /// The backend a run lives on: the server its chip named, or this chat's own.
+    func peerBackend(_ run: PeerRun) async -> (any CodingAgentBackend)? {
+        if let found = await ServerDirectory.shared.backend(forProfileID: run.server) { return found }
+        return backend
+    }
+
+    /// Stops one run and nothing else: the lead and its other runs keep going.
+    func stopPeerRun(_ run: PeerRun) {
+        guard let hosting = backend as? PeerHostingBackend, let sessionID else { return }
+        let name = run.name
+        Task { [weak self] in
+            do {
+                try await hosting.stopPeerRun(sessionID: sessionID, run: run.run)
+                Gtk.onMain { [weak self] in
+                    self?.host?.toast(PeerReading.stopped(lead: name, runs: []))
+                    self?.refreshTurnFacts(includeGit: false)
+                }
+            } catch {
+                Gtk.onMain { [weak self] in self?.setNotice(AgentErrorText.readable(error)) }
+            }
+        }
+    }
+
+    /// An approval a peer asks for is the person's to give, never the lead's, and it is given on
+    /// the peer's own server, in the peer's own conversation.
+    func answerPeerAsk(_ run: PeerRun, _ ask: PeerAsk, allow: Bool) {
+        guard let peerSession = run.sessionID else { return }
+        Task { [weak self] in
+            guard let target = await self?.peerBackend(run) else { return }
+            do {
+                try await target.respond(
+                    to: PermissionRequest(id: ask.id, sessionID: peerSession, title: ask.title, toolName: ask.tool),
+                    decision: allow ? .once : .reject)
+                Gtk.onMain { [weak self] in self?.refreshTurnFacts(includeGit: false) }
+            } catch {
+                Gtk.onMain { [weak self] in self?.setNotice(AgentErrorText.readable(error)) }
+            }
+        }
+    }
+
+    /// A peer is a real chat on its own server: opening its card's door opens that chat.
+    func openPeerChat(_ run: PeerRun) {
+        guard let peerSession = run.sessionID else { return }
+        host?.openSession(withID: peerSession)
+    }
+
+    /// The peer's last steps: its own conversation, which the lead's bridge hands over as the run's
+    /// subagent wherever the run is, read from the peer's own server only when that ask fails.
+    func fetchPeerSteps(_ run: PeerRun) {
+        guard let sessionID, let lead = backend else { return }
+        Task { [weak self] in
+            var messages = (try? await lead.subagentMessages(sessionID: sessionID, agentID: "peer:" + run.run)) ?? []
+            if messages.isEmpty, let peerSession = run.sessionID, let target = await self?.peerBackend(run) {
+                messages = (try? await target.messages(for: peerSession)) ?? []
+            }
+            let rows = TranscriptRow.rows(for: messages)
+            Gtk.onMain { [weak self] in
+                guard let self, self.sessionID == sessionID else { return }
+                self.context.peerSteps[run.run] = rows
+                self.replaceRows {
+                    switch $0.kind {
+                    case .peerStart(let call):
+                        return self.context.peerSeating.byCall[call.id]?.contains { $0.run == run.run } == true
+                    case .peerUnseated: return true
+                    default: return false
+                    }
+                }
+            }
+        }
+    }
+
+    /// Stop under the box ends the lead's turn and every run that turn started, and its toast
+    /// names each one: the runs that were going before and are stopped after.
+    func stopTurnNamingPeers(_ conversation: AgentConversation) {
+        let live = Set(peerRuns.filter { !$0.state.isSettled }.map(\.run))
+        let lead = peerLeadWord
+        let sessionID = self.sessionID
+        let backend = self.backend
+        Task { [weak self] in
+            try? await conversation.cancelCurrentTurn()
+            guard !live.isEmpty, let sessionID, let backend else { return }
+            let after = ((try? await backend.subagents(for: sessionID)) ?? []).compactMap(\.peer)
+            let stopped = after.filter { live.contains($0.run) && $0.state == .stopped }.map(\.name)
+            Gtk.onMain { [weak self] in
+                guard let self, self.sessionID == sessionID else { return }
+                self.host?.toast(PeerReading.stopped(lead: lead, runs: stopped))
+                self.refreshTurnFacts(includeGit: false)
+            }
+        }
+    }
+}

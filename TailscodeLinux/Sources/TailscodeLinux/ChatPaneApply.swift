@@ -43,6 +43,7 @@ extension ChatPane {
         Trace.mark(
             "apply state loaded=\(state.hasLoadedTranscript) rows=\(rows.count) status=\(state.status)")
         lastState = state
+        if !agents.isEmpty { refreshPeerSeating(redraw: false) }
         followNewestTurn()
         if expertDebrief?.state == .failed { renderDebriefCard() }
         keepRead(state)
@@ -124,6 +125,7 @@ extension ChatPane {
     private func fullRows(from rows: [TranscriptRow], state: ConversationState) -> [TranscriptRow] {
         let held = holdsPaintedRows(whenTold: rows, by: state)
         var rows = Self.withoutDocked(held ? lastFullRows : rows)
+        dockUnseatedPeers(&rows)
         dockRevert(&rows, state: state)
         settleSends(with: state)
         armResumeForWalledTurn(state)

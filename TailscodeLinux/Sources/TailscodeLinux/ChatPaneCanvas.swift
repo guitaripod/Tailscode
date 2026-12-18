@@ -11,7 +11,7 @@ extension ChatPane {
     func stopTurn() {
         stopSendsInFlight()
         guard let conversation else { return }
-        Task { try? await conversation.cancelCurrentTurn() }
+        stopTurnNamingPeers(conversation)
     }
 
     /// What the call dictated goes where a typed message goes: the pending ink, the queue behind a

@@ -9,12 +9,13 @@ extension TranscriptRow {
     /// gap across it.
     var chatClass: ChatRowClass? {
         switch kind {
-        case .userText, .pastedText, .pendingSend, .queuedSend, .interruption:
+        case .userText, .peerPrompt, .pastedText, .pendingSend, .queuedSend, .interruption:
             return .prompt
         case .agentProse, .cleanAsking:
             return .prose
         case .codeBlock, .table, .tableDraft, .workflow, .designBoard, .taskBoard, .answerless,
-            .failed, .interruptedTurn, .providerRetry, .backgroundTurn, .revertBanner, .queuePaused:
+            .failed, .interruptedTurn, .providerRetry, .backgroundTurn, .revertBanner, .queuePaused,
+            .peerStart, .peerUnseated:
             return .code
         case .reasoning, .tool, .run, .subagent, .subagentGroup, .note, .responseStats, .brain, .cleanBar:
             return .furniture
