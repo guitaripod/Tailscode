@@ -43,16 +43,16 @@ final class PartyPopover: @unchecked Sendable {
     let popover: UnsafeMutablePointer<GtkWidget>
     let hooks: PartyHooks
     let actions = PartyActions()
-    private var grid: PartyGridView?
+    private(set) var grid: PartyGridView?
     private var search: UnsafeMutablePointer<GtkWidget>?
     private var banner: UnsafeMutablePointer<GtkWidget>?
     private var head: UnsafeMutablePointer<GtkWidget>?
     private var stack: UnsafeMutablePointer<GtkWidget>?
     private var nowBar: UnsafeMutablePointer<GtkWidget>?
-    private var recentBox: UnsafeMutablePointer<GtkWidget>?
+    private(set) var recentBox: UnsafeMutablePointer<GtkWidget>?
     private var resultList: UnsafeMutablePointer<GtkWidget>?
     private var resultScroll: UnsafeMutablePointer<GtkWidget>?
-    private var hint: UnsafeMutablePointer<GtkWidget>?
+    private(set) var hint: UnsafeMutablePointer<GtkWidget>?
     private var rowWidgets: [UnsafeMutablePointer<GtkWidget>] = []
     private var observer: ObserverToken?
     private var newsObserver: ObserverToken?
@@ -74,7 +74,7 @@ final class PartyPopover: @unchecked Sendable {
     /// the next press on it only closes what is already closed.
     var owner: (() -> Void)?
     var fit: (() -> PartyFit)?
-    private var cards: [PartyCard] = []
+    private(set) var cards: [PartyCard] = []
     private var note: String?
     private var noteGeneration = 0
 
@@ -421,7 +421,7 @@ final class PartyPopover: @unchecked Sendable {
 
     private var searching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
-    private var showsResults: Bool {
+    var showsResults: Bool {
         if case .fill = mode { return true }
         return searching
     }
@@ -986,22 +986,4 @@ final class PartyPopover: @unchecked Sendable {
     static let menu: UInt32 = 0xFF67
     static let left: UInt32 = 0xFF51
     static let right: UInt32 = 0xFF53
-
-    var gridView: PartyGridView? { grid }
-
-    var currentCards: [PartyCard] { cards }
-
-    /// What the foot says right now, for a harness.
-    var hintWords: String {
-        hint.flatMap { gtk_label_get_text(op($0)) }.map { String(cString: $0) } ?? ""
-    }
-
-    /// Whether the list is showing in place of the six, for a harness.
-    var showsList: Bool { showsResults }
-
-    /// Whether the recent models take a press right now, for a harness: they stand back while
-    /// the six are asked which of them makes room.
-    var recentsTakePresses: Bool {
-        recentBox.map { gtk_widget_get_sensitive($0) != 0 } ?? false
-    }
 }
