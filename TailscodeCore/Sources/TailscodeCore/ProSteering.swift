@@ -33,9 +33,19 @@ public enum ProSteering: Sendable {
         return parts[0] < firstGatedBuild
     }
 
-    /// Whether a steer goes ahead: Pro or its week, a copy that sells nothing, or the demo world.
-    public static func allows(hasProAccess: Bool, sellsPro: Bool, demo: Bool) -> Bool {
-        hasProAccess || !sellsPro || demo
+    /// Whether a steer goes ahead: Pro or its week, a copy that sells nothing, the demo world, or a steer said from car
+    /// mode while the car moves.
+    ///
+    /// Car mode steers free on the road (D61): a reply, an allow or an answer said at the wheel is the hook that sells
+    /// steering at the desk, and the phone's motion reader has to say the car is moving, so a copy switched into car
+    /// mode on a desk is gated as it always was. A free steer on the road never spends a day of the Pro week.
+    public static func allows(hasProAccess: Bool, sellsPro: Bool, demo: Bool, driving: Bool = false) -> Bool {
+        hasProAccess || !sellsPro || demo || driving
+    }
+
+    /// What car mode says the first time a steer goes through free on the road.
+    public static var drivingFree: String {
+        Localized.text("Free while you drive. Pro keeps it going at your desk.")
     }
 
     /// What the Pro sheet leads with when a steer brought somebody there.

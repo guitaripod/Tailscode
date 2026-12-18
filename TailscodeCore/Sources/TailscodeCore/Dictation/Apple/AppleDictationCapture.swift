@@ -11,6 +11,15 @@
     public final class AppleDictationCapture: VoiceAudioCapture, @unchecked Sendable {
         private static let restartLimit = 3
 
+        /// Whose microphone a take is: the composer's, which may be a headset's, or car mode's, which is always the
+        /// phone's own so a car's Bluetooth stays on its music stream instead of dropping to a call's.
+        public enum Route: Sendable {
+            case composer
+            case car
+        }
+
+        private let route: Route
+
         private let control = DispatchQueue(label: "com.guitaripod.tailscode.dictation.capture")
         private let meter = AppleVoiceMeter()
         private var engine: AVAudioEngine?
@@ -18,7 +27,9 @@
         private var observers: [NSObjectProtocol] = []
         private var restarts = 0
 
-        public init() {}
+        public init(route: Route = .composer) {
+            self.route = route
+        }
 
         public var level: Double { meter.value }
 
@@ -43,10 +54,19 @@
             #if os(iOS)
                 let session = AVAudioSession.sharedInstance()
                 do {
-                    try session.setCategory(
-                        .playAndRecord, mode: .default, options: [.duckOthers, .allowBluetoothHFP, .defaultToSpeaker])
+                    switch route {
+                    case .composer:
+                        try session.setCategory(
+                            .playAndRecord, mode: .default, options: [.duckOthers, .allowBluetoothHFP, .defaultToSpeaker])
+                    case .car:
+                        try session.setCategory(
+                            .playAndRecord, mode: .default, options: [.duckOthers, .allowBluetoothA2DP, .defaultToSpeaker])
+                    }
                     try session.setAllowHapticsAndSystemSoundsDuringRecording(true)
                     try session.setActive(true)
+                    if route == .car, let phone = session.availableInputs?.first(where: { $0.portType == .builtInMic }) {
+                        try? session.setPreferredInput(phone)
+                    }
                 } catch {
                     DictationTrace.note("audio session refused: \(error)")
                     throw VoiceAudioError.unavailable(error.localizedDescription)
