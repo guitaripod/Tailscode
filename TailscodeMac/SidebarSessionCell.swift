@@ -41,6 +41,7 @@ final class SidebarSessionCell: NSView {
     private var quickState: SidebarQuickState?
     private var inked: (model: SessionRowModel, marked: Bool)?
     private var said: ChatRowNews?
+    private var peerLine: String?
     /// Every fact the row may say under the list's preset, and every shorter way of saying it.
     private var plan: SessionRowPlan?
     private var metaLadder: [SessionRowPlan.Meta] = []
@@ -320,7 +321,7 @@ final class SidebarSessionCell: NSView {
         glyph.font = MacTheme.Ramp.font(.panelLabel)
         glyph.textColor = MacTheme.Color.accent
 
-        title.stringValue = model.title
+        title.stringValue = (dress.nested ? "↳ " : "") + model.title
         title.font = MacTheme.Ramp.font(model.emphasis == .strong ? .rowTitleStrong : .rowTitle)
         title.textColor = Self.titleColor(model, chosen: isChosen)
 
@@ -346,11 +347,21 @@ final class SidebarSessionCell: NSView {
             news.attributedStringValue = Self.newsText(said, lines: lines)
             news.toolTip = said.spoken
             news.isHidden = false
+        } else if let line = dress.peerLine {
+            news.maximumNumberOfLines = 1
+            news.cell?.usesSingleLineMode = true
+            news.cell?.lineBreakMode = .byTruncatingTail
+            news.attributedStringValue = NSAttributedString(
+                string: line,
+                attributes: [.font: MacTheme.Ramp.font(.panelFootnote), .foregroundColor: MacTheme.Color.secondaryLabel])
+            news.toolTip = line
+            news.isHidden = false
         } else {
             news.stringValue = ""
             news.toolTip = nil
             news.isHidden = true
         }
+        peerLine = dress.news == nil ? dress.peerLine : nil
 
         detail.font = MacTheme.Ramp.font(.panelFootnote)
         let strength = ChatRowInk.chipOpacity(model.emphasis)
@@ -423,6 +434,8 @@ final class SidebarSessionCell: NSView {
             height += SidebarRowMetrics.newsHeight(
                 said, preset: dress.preset, width: SidebarRowMetrics.columnWidth(in: width))
                 + SidebarRowMetrics.gap
+        } else if dress.peerLine != nil {
+            height += SidebarRowMetrics.lineHeight(MacTheme.Ramp.font(.panelFootnote)) + SidebarRowMetrics.gap
         }
         return height
     }
@@ -433,7 +446,8 @@ final class SidebarSessionCell: NSView {
         guard let inked else { return 0 }
         return Self.height(
             for: inked.model,
-            dress: SidebarRowDress(vocabulary: .full, section: nil, news: said, preset: plan?.preset ?? .standard),
+            dress: SidebarRowDress(
+                vocabulary: .full, section: nil, news: said, preset: plan?.preset ?? .standard, peerLine: peerLine),
             width: bounds.width)
     }
 
@@ -546,6 +560,10 @@ final class SidebarSessionCell: NSView {
             let newsHeight = SidebarRowMetrics.newsHeight(said, preset: plan?.preset ?? .standard, width: columnWidth)
             news.frame = NSRect(x: columnX, y: y, width: columnWidth, height: newsHeight)
             y += newsHeight + SidebarRowMetrics.gap
+        } else if peerLine != nil, !news.isHidden {
+            let lineHeight = SidebarRowMetrics.lineHeight(MacTheme.Ramp.font(.panelFootnote))
+            news.frame = NSRect(x: columnX, y: y, width: columnWidth, height: lineHeight)
+            y += lineHeight + SidebarRowMetrics.gap
         }
 
         let detailHeight = SidebarRowMetrics.detailHeight()

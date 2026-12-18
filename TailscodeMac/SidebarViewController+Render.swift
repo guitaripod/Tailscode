@@ -316,7 +316,8 @@ extension SidebarViewController {
             MacNotifier.withdrawRead()
         }
         SidebarBench.stage("observe")
-        let sections = walk.sections
+        let nesting = SidebarPeerNesting.nest(walk.sections)
+        let sections = nesting.sections
         let archivedTotal = walk.archivedTotal
         visible = (searchRunning || searchBoard != nil) ? [] : sections.flatMap(\.1)
         syncCursorToSelection()
@@ -384,7 +385,20 @@ extension SidebarViewController {
                                 model, marked: selection.contains(model.entry),
                                 dress: SidebarRowDress(
                                     vocabulary: vocabulary, section: section.board, news: news,
-                                    preset: preset)))
+                                    preset: preset, peerLine: nesting.orphanLines[model.entry.session.id])))
+                        let lead = model.entry.session.id
+                        if let peers = nesting.peers[lead] {
+                            let open = openPeerFolds.contains(lead)
+                            next.append(.peerFold(lead, peers.count, open))
+                            for peer in peers where open {
+                                next.append(
+                                    .session(
+                                        peer, marked: selection.contains(peer.entry),
+                                        dress: SidebarRowDress(
+                                            vocabulary: vocabulary, section: section.board, news: nil,
+                                            preset: preset, nested: true)))
+                            }
+                        }
                     case .tab(let model):
                         next.append(
                             .tab(

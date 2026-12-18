@@ -137,6 +137,8 @@ final class SidebarViewController: NSViewController {
     /// row away.
     var freshlyCreated: SessionEntry?
     var sidebarLimit = 60
+    /// The leads whose peers' chats are shown under them, by the lead's session id.
+    var openPeerFolds: Set<String> = []
     var filter = ""
     var projectScope: ProjectScope?
     /// What the funnel narrows the list by: the states and whether only unread. The typed words
