@@ -21,6 +21,8 @@ final class TranscriptViewController: NSViewController {
     /// A floating confirmation, presented by the hub so it clears toasts app-wide.
     var onToast: ((String) -> Void)?
     var onDialToast: ((String) -> Void)?
+    /// A chat this pane points at by id, a peer's own conversation, opened by the window.
+    var onOpenPeerChat: ((String) -> Void)?
     /// The board window this pane opened, held because an NSWindowController with nobody keeping
     /// it alive closes the moment the frame that made it returns.
     var designBoard: DesignBoardWindowController?
@@ -364,6 +366,7 @@ final class TranscriptViewController: NSViewController {
         composerGlass = glass
 
         container.addSubview(composer.completion)
+        container.addSubview(composer.mention)
 
         let jump = configureJumpPill()
         container.addSubview(jump)
@@ -426,6 +429,11 @@ final class TranscriptViewController: NSViewController {
                 equalTo: glass.leadingAnchor, constant: MacTheme.Spacing.m),
             composer.completion.trailingAnchor.constraint(
                 lessThanOrEqualTo: glass.trailingAnchor, constant: -MacTheme.Spacing.m),
+            composer.mention.bottomAnchor.constraint(
+                equalTo: glass.topAnchor, constant: -MacTheme.Spacing.s),
+            composer.mention.leadingAnchor.constraint(
+                equalTo: glass.leadingAnchor, constant: MacTheme.Spacing.m),
+            composer.mention.widthAnchor.constraint(equalToConstant: 380),
 
             jump.trailingAnchor.constraint(
                 equalTo: container.trailingAnchor, constant: -MacTheme.Spacing.xl),

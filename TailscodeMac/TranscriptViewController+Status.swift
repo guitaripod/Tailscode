@@ -81,6 +81,7 @@ extension TranscriptViewController {
         lastFacts = facts
         noteBrainContext(facts)
         let bandNotice = quotaNotice(state: state, quotas: quotas) ?? notice
+        statusBand.peersSpend = PeerReading.peersSpend(agents.compactMap(\.peer))
         statusBand.render(facts: facts, notice: bandNotice)
         showBand(statusBand.hasContent)
     }
@@ -339,13 +340,14 @@ extension TranscriptViewController {
         }
     }
 
-    private func applyAgentSummaries(_ agents: [SubagentSummary]) {
+    func applyAgentSummaries(_ agents: [SubagentSummary]) {
         self.agents = agents
         var keyed: [String: SubagentSummary] = [:]
         for agent in agents {
             if let toolUseID = agent.toolUseID { keyed[toolUseID] = agent }
         }
         applyAgentFacts(keyed)
+        applyPeerRuns(agents)
         refreshWorkflowRuns()
         updateStatus()
     }

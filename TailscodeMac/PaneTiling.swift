@@ -11,6 +11,7 @@ import TailscodeCore
 protocol PaneHost: AnyObject {
     func paneToast(_ text: String)
     func paneDialToast(_ text: String)
+    func paneOpenChat(_ sessionID: String)
     func paneAuraChanged()
     func paneStateChanged(_ pane: TranscriptViewController)
     func paneSlotChanged(_ pane: TranscriptViewController)
@@ -37,6 +38,7 @@ extension TranscriptViewController {
         }
         onToast = { [weak host] text in host?.paneToast(text) }
         onDialToast = { [weak host] text in host?.paneDialToast(text) }
+        onOpenPeerChat = { [weak host] id in host?.paneOpenChat(id) }
         onPreviewAskAgent = { [weak host, weak self] words in
             guard let self else { return }
             host?.pane(self, askedAgent: words)

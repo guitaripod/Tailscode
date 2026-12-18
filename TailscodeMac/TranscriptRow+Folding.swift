@@ -62,16 +62,17 @@ extension TranscriptRow {
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !stripped.isEmpty else { continue }
                 if message.role == .user {
+                    let peer = PeerPrompt.read(stripped, key: key, isFirst: prompt == nil, into: &rows)
                     let words = carriedWords(
-                        of: stripped, key: key, isFirst: prompt == nil, into: &rows)
+                        of: peer.words, key: key, isFirst: prompt == nil, into: &rows)
                     let (interrupted, remainder) = Self.strippedInterruption(words)
                     if interrupted {
                         rows.append(TranscriptRow(key: "\(key):int", kind: .interruption))
                     }
                     if !remainder.isEmpty {
                         rows.append(
-                            contentsOf: Self.promptRows(
-                                remainder, key: key, messageID: message.id))
+                            contentsOf: PeerPrompt.marked(
+                                Self.promptRows(remainder, key: key, messageID: message.id), roster: peer.roster))
                     }
                     continue
                 }
@@ -115,6 +116,7 @@ extension TranscriptRow {
                 rows.append(TranscriptRow(key: key, kind: .reasoning(trimmed)))
             case .tool(let call):
                 if call.asksUserQuestion, call.isAwaitingAnswer { continue }
+                if PeerSeat.folds(call) { continue }
                 if let sighting = DesignReading.sighting(of: call, in: message) {
                     rows.append(TranscriptRow(key: key, kind: .designBoard(sighting)))
                     continue

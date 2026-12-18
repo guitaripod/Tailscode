@@ -198,6 +198,16 @@ extension MainWindowController {
         let shift = event.modifierFlags.contains(.shift)
         let letter = event.charactersIgnoringModifiers
 
+        if let slot = Self.partySlotChord(event) {
+            composer.insertPartySlot(slot)
+            return true
+        }
+        if composer.mentionVisible, let handled = mentionKey(event, in: composer) { return handled }
+        if isReturn, !shift, !control, let chip = composer.selectedChipLocation {
+            composer.openChipMenu(at: chip)
+            return true
+        }
+
         if composer.completionVisible {
             switch event.keyCode {
             case 48:
@@ -253,6 +263,55 @@ extension MainWindowController {
         }
         if isReturn, shift || !ComposerView.sendOnReturn { return false }
         return nil
+    }
+
+    /// The `@` list's keys while it shows: the arrows and ^N/^P walk it, Tab and Return take the
+    /// highlighted row, Escape closes it. Anything else types.
+    private func mentionKey(_ event: NSEvent, in composer: ComposerView) -> Bool? {
+        let control = event.modifierFlags.contains(.control)
+        let shift = event.modifierFlags.contains(.shift)
+        switch event.keyCode {
+        case 48:
+            if shift { composer.moveMention(by: -1) } else { composer.acceptMention() }
+            return true
+        case 36, 76:
+            guard !shift else { return nil }
+            composer.acceptMention()
+            return true
+        case 125:
+            composer.moveMention(by: 1)
+            return true
+        case 126:
+            composer.moveMention(by: -1)
+            return true
+        case 124 where composer.mentionIsParty:
+            composer.moveMention(by: 1)
+            return true
+        case 123 where composer.mentionIsParty:
+            composer.moveMention(by: -1)
+            return true
+        case 53:
+            composer.dismissMention()
+            return true
+        default:
+            if control, event.charactersIgnoringModifiers == "n" {
+                composer.moveMention(by: 1)
+                return true
+            }
+            if control, event.charactersIgnoringModifiers == "p" {
+                composer.moveMention(by: -1)
+                return true
+            }
+            return nil
+        }
+    }
+
+    /// ⌃⌥⇧1…6: the digit row's key codes, read by key so Shift's symbols never hide the number.
+    static func partySlotChord(_ event: NSEvent) -> Int? {
+        let flags = event.modifierFlags.intersection([.control, .option, .shift, .command])
+        guard flags == [.control, .option, .shift] else { return nil }
+        let digits: [UInt16: Int] = [18: 1, 19: 2, 20: 3, 21: 4, 23: 5, 22: 6]
+        return digits[event.keyCode]
     }
 
     /// The composer's normal mode is the app's normal mode: every key answers to the shortcut

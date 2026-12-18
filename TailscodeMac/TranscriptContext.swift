@@ -25,6 +25,32 @@ final class TranscriptContext {
     /// time the facts it draws are from, and two cards in the same transcript can never disagree
     /// about what time it is.
     var agentReadAt: Date = Date()
+    /// The peer runs each `peer_start` call began, by the call's id (`PeerSeat`), and the runs no
+    /// call in this transcript names, drawn after the last message.
+    var peerSeating = PeerSeating.empty
+    /// The lead's calls about each run (`peer_wait`, `peer_read`, `peer_apply`), by run, which
+    /// draw inside the run's card rather than as rows of their own.
+    var peerCalls: [String: [ToolCall]] = [:]
+    /// Each run's own record, by run, for the parts of a card the run does not carry (its todos).
+    var peerSummaries: [String: SubagentSummary] = [:]
+    /// The lead's own model word, for the words a card says about it ("Applied by Opus").
+    var peerLead = ""
+    /// The cards the reader opened, by run.
+    var openPeers: Set<String> = []
+    /// The group rows the reader opened, by call.
+    var openPeerGroups: Set<String> = []
+    /// A run's ■: that run alone is stopped on the lead's server.
+    var stopPeerRun: ((PeerRun) -> Void)?
+    /// A run's Deny or Allow, answered on the server the run is on.
+    var answerPeer: ((PeerRun, PeerAsk, Bool) -> Void)?
+    /// A run's Open chat: the peer's own conversation on its server.
+    var openPeerChat: ((PeerRun) -> Void)?
+    /// A card or a group opened or closed: its row is drawn again.
+    var peerToggled: ((String) -> Void)?
+    /// An open card asks for its peer's own conversation, by the summary's id.
+    var requestPeerSteps: ((String) -> Void)?
+    /// A peer chat's header pressed: the lead's chat opens.
+    var openPeerLead: (() -> Void)?
     /// The workflow runs of this conversation, keyed by the Workflow call that started each. A run
     /// outlives its tool call by minutes, so the card reads its state from here rather than from a
     /// call that has said all it will say.

@@ -35,6 +35,8 @@ final class StatusBandView: NSView {
     private let stack = NSStackView()
     private let noticeLabel = NSTextField(labelWithString: "")
     private var segments: [StatusFacts.Segment] = []
+    /// The peers' share of the spend, "+ peers ~$0.41", worn after the lead's own.
+    var peersSpend: String?
     private var widgets: [String: NSView] = [:]
     private var kinds: [String: String] = [:]
     private var written: [String: Written] = [:]
@@ -140,10 +142,24 @@ final class StatusBandView: NSView {
         view.heldWidth = CGFloat(slots.width(of: id, in: band))
     }
 
+    /// The spend segment with the peers' share after it, or the share alone when the lead's own
+    /// spend has not been read.
+    private static func adding(_ peers: String?, to segments: [StatusFacts.Segment]) -> [StatusFacts.Segment] {
+        guard let peers else { return segments }
+        guard let index = segments.firstIndex(where: { $0.id == "cost" }) else {
+            return segments + [StatusFacts.Segment(id: "cost", text: peers, css: "seg-dim", kind: .act(.spend))]
+        }
+        let cost = segments[index]
+        var joined = segments
+        joined[index] = StatusFacts.Segment(
+            id: cost.id, text: cost.text + " " + peers, css: cost.css, kind: cost.kind, icon: cost.icon)
+        return joined
+    }
+
     func render(facts: StatusFacts?, notice: String?) {
         let interval = Pace.signposter.beginInterval("band render")
         defer { Pace.signposter.endInterval("band render", interval) }
-        let segments = facts?.segments ?? []
+        let segments = Self.adding(peersSpend, to: facts?.segments ?? [])
         self.segments = segments
         let wanted = Set(segments.map(\.id))
 

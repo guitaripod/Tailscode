@@ -104,13 +104,15 @@ extension TranscriptViewController {
 
     func sendPrompt(
         _ text: String, model: ModelSelection?, effort: String?,
-        attachments: [PromptAttachment], reusing: UUID? = nil, spoken: Bool = false
+        attachments: [PromptAttachment], reusing: UUID? = nil, spoken: Bool = false,
+        peers: [PeerRosterEntry]? = nil
     ) {
         let text = UltracodeSwitch.prompt(text, effort: effort ?? composer.chosenEffort)
         guard let conversation,
             SteerGate.steer({ [weak self] in
                 self?.sendPrompt(
-                    text, model: model, effort: effort, attachments: attachments, reusing: reusing, spoken: spoken)
+                    text, model: model, effort: effort, attachments: attachments, reusing: reusing, spoken: spoken,
+                    peers: peers)
             })
         else { return }
         if !spoken, let id = editingQueued {
@@ -135,7 +137,7 @@ extension TranscriptViewController {
         let send = QueuedSend(
             text: text, model: model,
             effort: UltracodeSwitch.sending(effort, options: composer.effortOptions()),
-            attachments: attachments)
+            attachments: attachments, peers: peers)
         if holdsWhatIsWritten || unsentAhead(of: reusing) || (reusing == nil && somethingWaitsAhead) {
             if let reusing { retireRow(reusing) }
             hold(send)
@@ -152,7 +154,7 @@ extension TranscriptViewController {
             row = reusing
         } else {
             row = pending.begin(
-                text: text, attachments: attachments, model: model, effort: effort,
+                text: text, attachments: attachments, model: model, effort: effort, peers: peers,
                 userMessages: userMessages).id
         }
         dropWait(row)
@@ -220,7 +222,7 @@ extension TranscriptViewController {
             return
         }
         sendPrompt(
-            next.text, model: next.model, effort: next.effort, attachments: next.attachments)
+            next.text, model: next.model, effort: next.effort, attachments: next.attachments, peers: next.peers)
     }
 
     /// Whether the device's queue may hand out its head now: the turn has yielded, nothing is being
