@@ -26,6 +26,12 @@ import Foundation
         #expect(ComposerPrediction.clean("Run the tests now.", assistant: "I can help — what would you like to change?") == "Run the tests now.")
     }
 
+    @Test func anAnswerToTheAssistantsQuestionIsAGhost() {
+        let asked = "The tests pass and the fix is pushed. The remaining question is whether to ship 1.12.2 now or wait for the nightly build."
+        #expect(ComposerPrediction.clean("Ship it now", assistant: asked) == "Ship it now")
+        #expect(ComposerPrediction.clean("Yes, wait for the nightly one", assistant: asked) == "Yes, wait for the nightly one")
+    }
+
     @Test func aSettledTurnAsksOnceUntilTheBoxIsEmpty() {
         var desk = ComposerPredictionDesk()
         desk.show(session: "s1")
