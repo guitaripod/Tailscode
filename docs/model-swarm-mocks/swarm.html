@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1840">
+<title>Swarm, phone</title>
+<style>
+:root{--canvas:#000;--ink:#fff;--ink2:rgba(235,235,245,.62);--ink3:rgba(235,235,245,.32);--line:rgba(84,84,88,.6);--card:#1c1c1e;--fill:#1c1c1e;--fill2:#2c2c2e;--accent:#0a84ff;--ok:#30d158;--warn:#ffd60a;--danger:#ff453a;--need:#ff9f0a;--note:#ff6bb5;--bubble:#0a84ff;--page:#111113;--pageink:#f1f1f1;--menu:#2c2c2e;--scrim:rgba(0,0,0,.55);--opus:#e08a5e;--gpt:#3fc28f;--gemini:#5b8def;--qwen:#9d7cf5;--deepseek:#2fb3d6}
+:root[data-theme=light]{--canvas:#fff;--ink:#000;--ink2:rgba(60,60,67,.62);--ink3:rgba(60,60,67,.32);--line:rgba(60,60,67,.18);--card:#fff;--fill:#ececf1;--fill2:#e2e2e8;--accent:#007aff;--ok:#1fa840;--warn:#b38600;--danger:#e0342a;--need:#d97700;--note:#d6006f;--bubble:#3478f6;--page:#e9e9ee;--pageink:#1d1d1f;--menu:#f2f2f7;--scrim:rgba(255,255,255,.6);--opus:#c4622f;--gpt:#139a68;--gemini:#2f67d8;--qwen:#7452e0;--deepseek:#118aad}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--page);color:var(--ink);-webkit-font-smoothing:antialiased;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif}
+.page{padding:20px 16px;display:flex;gap:22px;width:1840px}
+.fig{width:342px;flex:none}
+.cap{font:600 15px/20px -apple-system,system-ui,sans-serif;color:var(--pageink);margin-bottom:8px}
+.cap span{font-weight:400;opacity:.62;font-size:12.5px;margin-left:6px}
+.tot{font:12.5px/18px -apple-system,system-ui,sans-serif;margin-top:10px;color:var(--pageink);opacity:.85}
+.phone{height:660px;background:var(--canvas);box-shadow:0 0 0 1px var(--line);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.nav{height:46px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;border-bottom:.5px solid var(--line);color:var(--ink)}
+.nav b{font:600 15px/18px inherit}
+.nav small{font-size:11.5px;color:var(--ink3);line-height:14px}
+.col{flex:1;padding:12px 14px;display:flex;flex-direction:column;gap:10px;overflow:hidden;min-height:0}
+.prose{font-size:15px;line-height:20px}
+.bubble{align-self:flex-end;background:var(--bubble);color:#fff;border-radius:18px;padding:7px 12px;max-width:88%;font-size:15px;line-height:22px}
+.bubble .mc{background:rgba(255,255,255,.2);color:#fff}
+.mc{display:inline-flex;align-items:center;gap:4px;height:21px;border-radius:11px;padding:0 7px 0 5px;background:var(--fill2);font-size:13.5px;font-weight:600;vertical-align:1px;white-space:nowrap}
+.mc i{font-style:normal;font-weight:400;opacity:.6;font-size:12px}
+.mc.sel{box-shadow:0 0 0 2px var(--accent)}
+.ball{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.75),transparent 45%),var(--c);box-shadow:inset 0 -1px 2px rgba(0,0,0,.35)}
+.ball.l{width:28px;height:28px}
+.ball.m{width:20px;height:20px}
+.bar{flex:none;padding:6px 10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--canvas)}
+.field{min-height:44px;border-radius:22px;background:var(--fill);padding:0 7px 0 14px;display:flex;align-items:flex-end;font-size:15px;gap:8px}
+.field .ph{color:var(--ink3);flex:1;align-self:center}
+.field .dr{flex:1;line-height:23px;padding:10px 0}
+.caret{display:inline-block;width:2px;height:18px;background:var(--accent);vertical-align:-3px;margin-left:1px}
+.send{width:31px;height:31px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none;margin-bottom:7px}
+.send.off{background:var(--ink3)}
+.send.stop{background:var(--danger);font-size:11px}
+.pillrow{display:flex;align-items:center;gap:8px;height:28px;font-size:12px;color:var(--ink2)}
+.pill{height:28px;border-radius:14px;background:var(--fill);display:flex;align-items:center;gap:6px;padding:0 10px;font-size:12.5px;color:var(--ink)}
+.pill .bars{letter-spacing:1px;color:var(--ink3);font-size:10px}
+.pill .bars i{font-style:normal;color:var(--accent)}
+.conseq{display:flex;flex-direction:column;gap:2px;padding:0 6px}
+.conseq div{font-size:12px;line-height:16px;color:var(--ink2);display:flex;gap:6px;align-items:baseline}
+.conseq b{color:var(--ink);font-weight:600}
+.conseq .gl{width:12px;flex:none;color:var(--ink3);text-align:center}
+.list{position:absolute;left:8px;right:8px;bottom:118px;background:var(--menu);border-radius:14px;box-shadow:0 10px 34px rgba(0,0,0,.4),0 0 0 .5px var(--line);overflow:hidden;z-index:5}
+.sec{font-size:11.5px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em;padding:9px 14px 4px}
+.partyrow{display:flex;gap:4px;padding:2px 8px 8px}
+.slot{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;border-radius:10px;font-size:11px;color:var(--ink);font-weight:500}
+.slot small{font-size:9.5px;color:var(--ink3);font-weight:400;margin-top:-3px}
+.slot.on{background:var(--fill2)}
+.row{display:flex;align-items:center;gap:10px;padding:7px 14px;min-height:46px}
+.row.on{background:var(--fill2)}
+.row .t{display:flex;flex-direction:column;min-width:0;flex:1}
+.row .t b{font-size:15px;font-weight:500;line-height:19px}
+.row .t b u{text-decoration:none;color:var(--accent)}
+.row .t span{font-size:12px;color:var(--ink2);line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .k{font-size:11px;color:var(--ink3);flex:none}
+.row .fi{width:20px;text-align:center;color:var(--ink3);font-size:14px;flex:none}
+.hr{height:.5px;background:var(--line);margin:0 14px}
+.dim{opacity:.35}
+.popover{position:absolute;z-index:6;background:var(--menu);border-radius:14px;box-shadow:0 10px 34px rgba(0,0,0,.45),0 0 0 .5px var(--line);width:268px;overflow:hidden}
+.pv-h{display:flex;align-items:center;gap:9px;padding:11px 14px 9px}
+.pv-h b{font-size:15px}
+.pv-h span{font-size:12px;color:var(--ink2);display:block}
+.seg{display:flex;margin:2px 12px 4px;background:var(--fill2);border-radius:9px;padding:2px}
+.seg div{flex:1;text-align:center;font-size:13px;line-height:26px;border-radius:7px;color:var(--ink2)}
+.seg div.on{background:var(--canvas);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.segnote{font-size:11.5px;color:var(--ink2);padding:2px 14px 8px;line-height:15px}
+.mi{height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:15px;color:var(--ink);border-top:.5px solid var(--line)}
+.mi .g{color:var(--ink2);font-size:14px}
+.mi.red{color:var(--danger)}
+.lvl{letter-spacing:2px;font-size:11px;color:var(--ink3)}.lvl i{font-style:normal;color:var(--accent)}
+.stepper{display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:14px}
+.stepper span{width:26px;height:24px;border-radius:7px;background:var(--fill2);display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.pc{border-radius:14px;background:var(--card);box-shadow:0 0 0 .5px var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:none}
+:root[data-theme=light] .pc{box-shadow:0 0 0 .5px var(--line),0 1px 4px rgba(0,0,0,.06)}
+.pc .h{display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:0}
+.pc .h b{font-size:15px;font-weight:600}
+.pc .h .mach{font-size:12px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.role{font-size:10.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;border-radius:5px;padding:2px 5px;color:var(--ink2);box-shadow:inset 0 0 0 1px var(--line)}
+.pc .h .r{margin-left:auto;font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums;display:flex;gap:8px;align-items:center}
+.stopb{width:20px;height:20px;border-radius:50%;background:var(--fill2);display:inline-flex;align-items:center;justify-content:center;font-size:8px;color:var(--ink2)}
+.pc .s{font-size:13px;line-height:17px;color:var(--ink2);display:flex;gap:6px}
+.pc .s .gl{color:var(--ink3);width:14px;text-align:center;flex:none}
+.prog{height:3px;border-radius:2px;background:var(--fill2);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--c)}
+.pc.need{box-shadow:0 0 0 1.5px var(--need)}
+.ask{font:12px/16px ui-monospace,"SF Mono",Menlo,monospace;background:var(--fill2);border-radius:8px;padding:7px 9px;color:var(--ink);white-space:pre-wrap}
+.btns{display:flex;gap:8px}
+.btn{flex:1;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;background:var(--fill2);color:var(--ink)}
+.btn.pri{background:var(--accent);color:#fff}
+.head{font-size:14px;line-height:19px;color:var(--ink)}
+.patch{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink2);flex-wrap:wrap}
+.patch .add{color:var(--ok);font-variant-numeric:tabular-nums}
+.patch .del{color:var(--danger);font-variant-numeric:tabular-nums}
+.verd{display:inline-flex;align-items:center;gap:4px;font-size:12px;border-radius:6px;padding:1px 6px;background:var(--fill2);color:var(--ink)}
+.verd.ok:before{content:"✓";color:var(--ok);font-weight:700}
+.verd.cn:before{content:"!";color:var(--need);font-weight:800}
+.state{font-size:12px;color:var(--ink3)}
+.state.ok{color:var(--ok)}
+.notice{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink2);padding:2px 0;flex:none}
+.notice:before,.notice:after{content:"";height:.5px;background:var(--line);flex:1}
+.grp{border-radius:14px;background:var(--card);box-shadow:0 0 0 .5px var(--line);padding:10px 12px;display:flex;align-items:center;gap:10px;flex:none}
+.stack{display:flex}
+.stack .ball{width:18px;height:18px;margin-right:-6px;box-shadow:0 0 0 2px var(--card),inset 0 -1px 2px rgba(0,0,0,.35)}
+.grp .t{display:flex;flex-direction:column;flex:1;margin-left:6px}
+.grp .t b{font-size:14.5px;font-weight:600}
+.grp .t span{font-size:12px;color:var(--ink2)}
+.chev{color:var(--ink3);font-size:14px}
+.askedby{flex:none;display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:.5px solid var(--line);font-size:12.5px;color:var(--ink2);background:var(--fill)}
+.askedby b{color:var(--ink);font-weight:600}
+.askedby .chev{margin-left:auto}
+.step{display:flex;gap:8px;font-size:13px;line-height:17px;color:var(--ink2)}
+.step .gl{width:14px;text-align:center;color:var(--ink3);flex:none}
+.step code,.prose code{font:12.5px ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink)}
+.typing{font-size:13px;color:var(--ink3)}
+.note{position:absolute;font:10.5px/1.35 ui-monospace,"SF Mono",Menlo,monospace;color:var(--note);z-index:30;background:var(--canvas);border:1px solid var(--note);border-radius:5px;padding:2px 6px;max-width:220px}
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:4}
+.breathe{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent),inset 0 -1px 2px rgba(0,0,0,.35)}
+</style></head>
+<body>
+<script>document.documentElement.dataset.theme=location.hash==='#light'?'light':'dark'</script>
+<div class="page">
+
+<div class="fig">
+<div class="cap">1 · @ finds a model<span>party first, then every machine</span></div>
+<div class="phone">
+<div class="nav"><b>Mushroom game</b><small>macbook · Opus</small></div>
+<div class="col dim">
+<div class="prose">The hub castle and the first world are blocked out in <code>Scenes/Hub.tscn</code>. Paintings are placeholders.</div>
+</div>
+<div class="list">
+<div class="sec">Party</div>
+<div class="partyrow">
+<div class="slot"><span class="ball m" style="--c:var(--opus)"></span>Opus<small>here</small></div>
+<div class="slot on"><span class="ball m" style="--c:var(--gpt)"></span>Astra<small>arch</small></div>
+<div class="slot"><span class="ball m" style="--c:var(--gemini)"></span>Neon<small>here</small></div>
+<div class="slot"><span class="ball m" style="--c:var(--deepseek)"></span>Flash<small>arch</small></div>
+<div class="slot"><span class="ball m" style="--c:var(--qwen)"></span>Qwen<small>arch · local</small></div>
+</div>
+<div class="hr"></div>
+<div class="sec">Models</div>
+<div class="row on"><span class="ball m" style="--c:var(--gpt)"></span><div class="t"><b><u>As</u>tra</b><span>GPT-6.3 Astra · Codex · arch</span></div><span class="k">slot 2</span></div>
+<div class="row"><span class="ball m" style="--c:var(--gpt)"></span><div class="t"><b>GPT-6.3 <u>As</u>tra</b><span>ChatGPT Personal · opencode · macbook</span></div></div>
+<div class="hr"></div>
+<div class="sec">Files</div>
+<div class="row"><span class="fi">▤</span><div class="t"><b><u>As</u>sets/</b><span>folder</span></div></div>
+</div>
+<div class="bar" style="padding-top:8px">
+<div class="field"><div class="dr">Have @as<span class="caret"></span></div><span class="send">↑</span></div>
+<div class="pillrow"><div class="pill"><span class="ball" style="--c:var(--opus)"></span>Opus <span class="bars"><i>▮▮▮</i>▯</span></div></div>
+</div>
+</div>
+<div class="tot">Letters match a slot's name or a model's word at a word start, never mid-word. Models sit above files only while letters match one; <code>@MainActor</code> still finds nothing.</div>
+</div>
+
+<div class="fig">
+<div class="cap">2 · Chips and the line<span>what will happen, before send</span></div>
+<div class="phone">
+<div class="nav"><b>Mushroom game</b><small>macbook · Opus</small></div>
+<div class="col dim">
+<div class="prose">The hub castle and the first world are blocked out in <code>Scenes/Hub.tscn</code>.</div>
+</div>
+<div class="scrim" style="bottom:0;z-index:4"></div>
+<div class="popover" style="left:62px;bottom:196px">
+<div class="pv-h"><span class="ball l" style="--c:var(--qwen)"></span><div><b>Qwen</b><span>Qwen 3.6 35B · Oh My Pi · arch</span></div></div>
+<div class="seg"><div class="on">Work</div><div>Ask</div><div>Check</div></div>
+<div class="segnote">Works in its own copy of the project. Nothing lands until Opus applies it.</div>
+<div class="mi">Level<span class="lvl"><i>▮▮</i>▯▯</span></div>
+<div class="mi">Copies<span class="stepper"><span>−</span>2<span>+</span></span></div>
+<div class="mi">Runs on<span class="g">arch ›</span></div>
+<div class="mi red">Remove</div>
+</div>
+<div class="bar" style="position:relative;z-index:5;padding-top:8px">
+<div class="conseq">
+<div><span class="gl">◆</span><span><b>Opus</b> leads · <b>Astra</b> and 2 <b>Qwen</b> on arch, <b>Neon</b> here</span></div>
+<div><span class="gl">✓</span><span>Neon checks every change before Opus applies it</span></div>
+<div><span class="gl">⇢</span><span>Your 3 uncommitted files go with them to arch</span></div>
+</div>
+<div class="field"><div class="dr">Have <span class="mc"><span class="ball" style="--c:var(--gpt)"></span>Astra<i>arch</i></span> build the level loader, <span class="mc sel"><span class="ball" style="--c:var(--qwen)"></span>Qwen<i>×2</i></span> write its tests, <span class="mc"><span class="ball" style="--c:var(--gemini)"></span>Neon</span> check both<span class="caret"></span></div><span class="send">↑</span></div>
+<div class="pillrow"><div class="pill"><span class="ball" style="--c:var(--opus)"></span>Opus <span class="bars"><i>▮▮▮</i>▯</span></div></div>
+</div>
+</div>
+<div class="tot">A chip is one token: the first backspace selects it, the second removes it. A tap opens its menu. The roles are Work, Ask and Check.</div>
+</div>
+
+<div class="fig">
+<div class="cap">3 · Peers at work<span>live in the lead's chat</span></div>
+<div class="phone">
+<div class="nav"><b>Mushroom game</b><small>macbook · Opus · 3 peers working</small></div>
+<div class="col">
+<div class="prose">Splitting it: Astra writes the loader, the two Qwens write tests against its interface, Neon reviews both.</div>
+<div class="pc">
+<div class="h"><span class="ball m breathe" style="--c:var(--gpt)"></span><b>Astra</b><span class="mach">arch</span><span class="role">Work</span><span class="r">1:12 · $0.08<span class="stopb">■</span></span></div>
+<div class="s"><span class="gl">✎</span>Editing LevelLoader.swift</div>
+<div class="prog" style="--c:var(--gpt)"><i style="width:43%"></i></div>
+<div class="s" style="font-size:12px"><span class="gl"></span>3 of 7 · Stream paintings lazily</div>
+</div>
+<div class="pc need">
+<div class="h"><span class="ball m" style="--c:var(--qwen)"></span><b>Qwen 1</b><span class="mach">arch</span><span class="role">Work</span><span class="r" style="color:var(--need)">waits for you</span></div>
+<div class="ask">swift test --filter LevelLoaderTests</div>
+<div class="btns"><div class="btn">Deny</div><div class="btn pri">Allow</div></div>
+</div>
+<div class="pc">
+<div class="h"><span class="ball m breathe" style="--c:var(--qwen)"></span><b>Qwen 2</b><span class="mach">arch</span><span class="role">Work</span><span class="r">0:58 · free<span class="stopb">■</span></span></div>
+<div class="s"><span class="gl">⌕</span>Reading Scenes/World1.tscn</div>
+</div>
+<div class="pc" style="opacity:.8">
+<div class="h"><span class="ball m" style="--c:var(--gemini)"></span><b>Neon</b><span class="mach">here</span><span class="role">Check</span><span class="r">waiting</span></div>
+<div class="s"><span class="gl">◌</span>Starts when Astra or a Qwen hands in a change</div>
+</div>
+</div>
+<div class="bar">
+<div class="field"><span class="ph">Message Opus</span><span class="send stop">■</span></div>
+<div class="pillrow"><div class="pill"><span class="ball" style="--c:var(--opus)"></span>Opus <span class="bars"><i>▮▮▮</i>▯</span></div></div>
+</div>
+</div>
+<div class="tot">Asked to Allow? The answer is yours, never the lead's. Stop under the box ends Opus and every peer this turn started; ■ on a card ends that one peer.</div>
+</div>
+
+<div class="fig">
+<div class="cap">4 · Back with results<span>the lead wakes itself</span></div>
+<div class="phone">
+<div class="nav"><b>Mushroom game</b><small>macbook · Opus</small></div>
+<div class="col">
+<div class="grp"><span class="stack"><span class="ball" style="--c:var(--gpt)"></span><span class="ball" style="--c:var(--qwen)"></span><span class="ball" style="--c:var(--qwen)"></span><span class="ball" style="--c:var(--gemini)"></span></span><div class="t"><b>4 peers · done</b><span>6:41 · ~$0.41 · 3 changes, 2 applied</span></div><span class="chev">⌄</span></div>
+<div class="notice">Astra, both Qwens and Neon finished</div>
+<div class="pc">
+<div class="h"><span class="ball m" style="--c:var(--gpt)"></span><b>Astra</b><span class="mach">arch</span><span class="role">Work</span><span class="r">4:02 · $0.29</span></div>
+<div class="head">The loader reads all five worlds from JSON and streams each painting in when its door is in view.</div>
+<div class="patch"><span class="add">+212</span><span class="del">−18</span>4 files<span class="verd ok">Neon</span><span class="state ok">Applied by Opus</span></div>
+</div>
+<div class="pc">
+<div class="h"><span class="ball m" style="--c:var(--qwen)"></span><b>Qwen 1</b><span class="mach">arch</span><span class="role">Work</span><span class="r">3:40 · free</span></div>
+<div class="head">14 tests for loading, star unlocks and painting entry. All pass on Astra's loader.</div>
+<div class="patch"><span class="add">+160</span>2 files<span class="verd cn">Neon: 1 concern</span><span class="state">Not applied</span></div>
+</div>
+<div class="prose">Applied Astra's loader. Neon caught that Qwen 1 asserts frame timings that flake on CI; I sent it back to Qwen 1 with Neon's note.</div>
+</div>
+<div class="bar">
+<div class="field"><span class="ph">Message Opus</span><span class="send off">↑</span></div>
+<div class="pillrow"><div class="pill"><span class="ball" style="--c:var(--opus)"></span>Opus <span class="bars"><i>▮▮▮</i>▯</span></div></div>
+</div>
+</div>
+<div class="tot">The lead's turn may end while peers run. When the last one settles, the server starts the lead's next turn with a notice, so nobody has to send "go on".</div>
+</div>
+
+<div class="fig">
+<div class="cap">5 · A peer is a real chat<span>open it, talk to it</span></div>
+<div class="phone">
+<div class="nav"><b>Build the level loader</b><small>arch · GPT-6.3 Astra</small></div>
+<div class="askedby"><span class="ball" style="--c:var(--opus)"></span><span>Asked by <b>Opus</b> in “Mushroom game”</span><span class="chev">›</span></div>
+<div class="col">
+<div class="bubble" style="background:var(--fill);color:var(--ink);max-width:94%;font-size:14px;line-height:19px">Build <code>LevelLoader</code>: read <code>Worlds/*.json</code>, one entry per star, stream paintings lazily. Interface in <code>LevelLoading.swift</code> stays as is.</div>
+<div class="step"><span class="gl">⌕</span>Read LevelLoading.swift, Worlds/world1.json</div>
+<div class="step"><span class="gl">✎</span>Wrote LevelLoader.swift <span style="color:var(--ok)">+188</span></div>
+<div class="step"><span class="gl">›_</span><code>swift build</code> · passed</div>
+<div class="step"><span class="gl">✎</span>Edited PaintingDoor.swift <span style="color:var(--ok)">+24</span> <span style="color:var(--danger)">−18</span></div>
+<div class="prose" style="font-size:14px;line-height:19px">Done. Paintings load when their door is within 12 m and unload past 30 m, so world 1 holds two in memory at most.</div>
+<div class="step"><span class="gl">⇠</span>Handed to Opus with Neon's review · 4 files</div>
+</div>
+<div class="bar">
+<div class="field"><span class="ph">Message Astra</span><span class="send off">↑</span></div>
+<div class="pillrow"><div class="pill"><span class="ball" style="--c:var(--gpt)"></span>Astra <span class="bars"><i>▮▮▮</i>▯</span></div><span style="font-size:11.5px;color:var(--ink3)">own copy · Opus sees what you say</span></div>
+</div>
+</div>
+<div class="tot">The lead's brief shows as a grey bubble, never as the person's blue one. Its row in the list sits under "Mushroom game", not among the person's chats.</div>
+</div>
+
+</div>
+</body></html>
