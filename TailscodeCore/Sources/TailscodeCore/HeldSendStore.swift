@@ -10,6 +10,8 @@ public struct HeldSend: Sendable, Hashable, Codable, Identifiable {
     public var attachments: [PromptAttachment]
     public var model: ModelSelection?
     public var effort: String?
+    /// The roster it goes with, so a send held across a restart still starts its peers.
+    public var peers: [PeerRosterEntry]?
     public var heldSince: Date
     public var reason: String
     /// How many user messages the conversation held when the words were first sent, so a
@@ -27,6 +29,7 @@ public struct HeldSend: Sendable, Hashable, Codable, Identifiable {
         attachments = send.attachments
         model = send.model
         effort = send.effort
+        peers = send.peers
         self.heldSince = heldSince
         self.reason = reason
         baselineUserCount = send.baselineUserCount
@@ -147,7 +150,7 @@ extension PendingSendLedger {
         guard send(id: held.id) == nil else { return nil }
         begin(
             text: held.text, attachments: held.attachments, model: held.model,
-            effort: held.effort, userMessages: min(held.baselineUserCount, userMessages),
+            effort: held.effort, peers: held.peers, userMessages: min(held.baselineUserCount, userMessages),
             now: held.heldSince, id: held.id)
         mark(id: held.id, .waiting(reason: held.reason))
         return send(id: held.id)
