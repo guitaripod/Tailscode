@@ -69,6 +69,7 @@ extension SelfTest {
         try expect(composer.editorChips == [chip], "a kept draft opens with its chip")
         try expect(composer.peerWords == "ask @astra to check it", "and its words in place: \(composer.peerWords)")
         try expect(!composer.peerLines.shown.isEmpty, "the lines above the box say who leads")
+        try expect(composer.peerLines.marked, "the first line wears the beta mark")
         composer.promptEditor.chipTextView.setSelectedRange(NSRange(location: 5, length: 0))
         composer.promptEditor.chipTextView.deleteBackward(nil)
         try expect(composer.selectedChipLocation == 4, "the first Backspace selects the chip")

@@ -309,8 +309,14 @@ extension ChatViewController {
     }
 }
 
-/// At most three lines over the field, each naming what the chips in the box will do.
+/// At most three lines over the field, each naming what the chips in the box will do. The first
+/// wears the feature's beta mark, since this is where a person meets peers.
 final class PeerLinesView: UIStackView {
+    private var shown: [PeerLine] = []
+    private lazy var beta = BetaBadge(feature: .peers) { [weak self] in
+        (self?.shown ?? []).map(\.text)
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         axis = .vertical
@@ -322,16 +328,27 @@ final class PeerLinesView: UIStackView {
     @available(*, unavailable) required init(coder: NSCoder) { fatalError() }
 
     func show(_ lines: [PeerLine]) {
+        shown = lines
         arrangedSubviews.forEach { $0.removeFromSuperview() }
         isHidden = lines.isEmpty
-        for line in lines {
+        for (index, line) in lines.enumerated() {
             let label = UILabel()
             label.numberOfLines = 2
             label.adjustsFontForContentSizeCategory = true
             label.attributedText = Self.text(line)
             label.accessibilityLabel = line.pieces.map(\.text).joined()
-            addArrangedSubview(label)
+            addArrangedSubview(index == 0 ? marked(label) : label)
         }
+    }
+
+    /// The first line with the beta mark at its end.
+    private func marked(_ label: UILabel) -> UIView {
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let row = UIStackView(arrangedSubviews: [label, beta, UIView()])
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = Theme.Spacing.s
+        return row
     }
 
     private static func text(_ line: PeerLine) -> NSAttributedString {

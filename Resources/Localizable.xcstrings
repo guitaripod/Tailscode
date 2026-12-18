@@ -766883,6 +766883,1319 @@
           }
         }
       }
+    },
+    "@ other models, on this machine or another, and this chat's model leads them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@ other models, on this machine or another, and this chat's model leads them."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@ andere Modelle, auf diesem Rechner oder einem anderen, und das Modell dieses Chats leitet sie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@ otros modelos, en esta máquina o en otra, y el modelo de este chat los lidera."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@ d'autres modèles, sur cette machine ou une autre, et le modèle de cette discussion les pilote."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@ altri modelli, su questa macchina o un'altra, e il modello di questa chat li guida."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このマシンでも別のマシンでも、@ で指定した他のモデルは、このチャットのモデルが率いる。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기나 다른 기기의 다른 모델을 @로 지정하면, 이 대화의 모델이 이들을 이끈다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@ inne modele, na tej maszynie lub innej, a model tej rozmowy nimi kieruje."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@ outros modelos, nesta máquina ou em outra, e o modelo desta conversa os lidera."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@ 其他模型，无论在此机器还是另一台机器上，都由本对话的模型主控。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@ 其他模型，無論在此機器或另一台機器上，都由本對話的模型主控。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@ andra modeller, på den här datorn eller en annan, och den här chattens modell leder dem."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@ andre modeller, på denne computer eller en anden, og denne chats model leder dem."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@ andre modeller, på denne maskinen eller en annen, og modellen i denne chatten leder dem."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@ muut mallit, tällä tai toisella tietokoneella, ja tämän keskustelun malli johtaa niitä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@ aðrar líkön, á þessari tölvu eða annarri, og líkanið í þessu spjalli stýrir þeim."
+          }
+        }
+      }
+    },
+    "A refused model is ranked last in the @ list, with its reason": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A refused model is ranked last in the @ list, with its reason"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein abgelehntes Modell steht in der @-Liste ganz unten, mit seinem Grund."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un modelo rechazado aparece al final de la lista @, con su motivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un modèle refusé est classé en dernier dans la liste @, avec sa raison."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un modello rifiutato compare ultimo nell'elenco @, con il motivo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拒否されたモデルは @ リストの最後に、その理由とともに表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "거부된 모델은 @ 목록의 맨 아래에 이유와 함께 표시됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odrzucony model trafia na koniec listy @, z podanym powodem."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um modelo recusado fica por último na lista @, com o motivo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "被拒绝的模型排在 @ 列表的最后，并附上原因。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "被拒絕的模型排在 @ 清單的最後，並附上原因。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En nekad modell hamnar sist i @-listan, med sitt skäl."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En afvist model rangeres nederst i @-listen, med sin begrundelse."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En avvist modell rangeres sist i @-listen, med årsaken."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hylätty malli on @-listan viimeisenä, ja sen syy näkyy."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hafnað líkan er neðst á @-listanum, ásamt ástæðu sinni."
+          }
+        }
+      }
+    },
+    "Each model you @ runs as its own peer, on the server you picked it from, and its card under the lead's answer shows what it is doing, what it costs and what it found. The lead reads their answers and decides what to keep.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each model you @ runs as its own peer, on the server you picked it from, and its card under the lead's answer shows what it is doing, what it costs and what it found. The lead reads their answers and decides what to keep."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Modell, das du mit @ ansprichst, läuft als eigener Peer auf dem Server, den du dafür gewählt hast. Seine Karte unter der Antwort des Leiters zeigt, was es tut, was es kostet und was es gefunden hat. Der Leiter liest deren Antworten und entscheidet, was er behält."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada modelo que mencionas con @ se ejecuta como su propio par, en el servidor que elegiste, y su tarjeta bajo la respuesta del líder muestra qué está haciendo, cuánto cuesta y qué ha encontrado. El líder lee sus respuestas y decide qué conservar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque modèle que vous citez avec @ s'exécute comme son propre pair, sur le serveur que vous avez choisi, et sa carte sous la réponse du pilote indique ce qu'il fait, ce qu'il coûte et ce qu'il a trouvé. Le pilote lit leurs réponses et décide ce qu'il garde."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogni modello che citi con @ viene eseguito come peer autonomo, sul server che hai scelto, e la sua scheda sotto la risposta della guida mostra cosa sta facendo, quanto costa e cosa ha trovato. La guida legge le loro risposte e decide cosa tenere."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@ で指定した各モデルは、選んだサーバ上で独自のピアとして動作します。リードの回答の下にあるカードには、そのモデルの作業内容、費用、発見事項が表示されます。リードはそれらの回答を読み、残すものを決めます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@로 지정한 각 모델은 선택한 서버에서 자체 피어로 실행되며, 리드의 답변 아래에 있는 카드에 작업 내용, 비용, 발견한 내용이 표시됩니다. 리드는 이들의 답변을 읽고 무엇을 남길지 정합니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Każdy model oznaczony @ działa jako osobny partner na serwerze, z którego został wybrany, a jego karta pod odpowiedzią lidera pokazuje, co robi, ile kosztuje i co znalazł. Lider czyta ich odpowiedzi i decyduje, co zachować."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada modelo que você menciona com @ roda como seu próprio par, no servidor de onde você o escolheu, e o cartão dele abaixo da resposta do líder mostra o que está fazendo, o que custa e o que encontrou. O líder lê as respostas deles e decide o que manter."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你用 @ 指定的每个模型都作为独立的同伴运行，运行在你选择它的服务器上。主控回答下方的卡片会显示它正在做什么、花费多少以及发现了什么。主控会阅读它们的回答，并决定保留哪些。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你用 @ 指定的每個模型都以獨立的同伴身分執行，在你選它的伺服器上。主控回答下方的卡片會顯示它正在做什麼、花費多少，以及發現了什麼。主控會閱讀它們的回答，並決定保留哪些。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje modell du @-nämner körs som en egen kamrat, på den server du valde den från, och dess kort under ledarens svar visar vad den gör, vad den kostar och vad den har hittat. Ledaren läser deras svar och bestämmer vad som ska behållas."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hver model, du @-nævner, kører som sin egen kollega på den server, du valgte den fra, og dens kort under lederens svar viser, hvad den laver, hvad den koster, og hvad den har fundet. Lederen læser deres svar og beslutter, hvad der skal beholdes."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hver modell du @-nevner, kjører som sin egen kollega på serveren du valgte den fra, og kortet under lederens svar viser hva den gjør, hva den koster og hva den har funnet. Lederen leser svarene deres og bestemmer hva som beholdes."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jokainen @-mainitsemasi malli toimii omana vertaisenaan palvelimella, josta valitsit sen, ja sen kortti johtajan vastauksen alla näyttää, mitä se tekee, mitä se maksaa ja mitä se löysi. Johtaja lukee niiden vastaukset ja päättää, mitkä säilytetään."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvert líkan sem þú @-nefnir keyrir sem sitt eigið jafningi á netþjóninum sem þú valdir það á, og spjaldið þess undir svari stjórnandans sýnir hvað það gerir, hvað það kostar og hvað það fann. Stjórnandinn les svör þeirra og ákveður hvað skal halda."
+          }
+        }
+      }
+    },
+    "Every server in the chat needs tailscode-server 1.72 or newer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every server in the chat needs tailscode-server 1.72 or newer"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Server im Chat braucht tailscode-server 1.72 oder neuer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada servidor del chat necesita tailscode-server 1.72 o posterior"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque serveur de la discussion a besoin de tailscode-server 1.72 ou plus récent"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogni server della chat richiede tailscode-server 1.72 o successivo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャット内のすべてのサーバには tailscode-server 1.72 以降が必要です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 대화의 모든 서버에는 tailscode-server 1.72 이상이 필요합니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Każdy serwer w rozmowie wymaga tailscode-server 1.72 lub nowszego"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada servidor da conversa precisa do tailscode-server 1.72 ou mais recente"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此对话中的每台服务器都需要 tailscode-server 1.72 或更高版本"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此對話中的每台伺服器都需要 tailscode-server 1.72 或更新版本"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje server i chatten behöver tailscode-server 1.72 eller nyare"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hver server i chatten skal bruge tailscode-server 1.72 eller nyere"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hver server i chatten må ha tailscode-server 1.72 eller nyere"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jokainen keskustelun palvelin tarvitsee tailscode-server 1.72:n tai uudemman"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sérhver netþjónn í spjallinu þarf tailscode-server 1.72 eða nýrri"
+          }
+        }
+      }
+    },
+    "It is beta because a lot has to line up across machines: each server needs tailscode-server 1.72 or newer, an agent that runs the model, and credit or a plan with its provider. When a provider says no, the card says why and when it takes requests again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is beta because a lot has to line up across machines: each server needs tailscode-server 1.72 or newer, an agent that runs the model, and credit or a plan with its provider. When a provider says no, the card says why and when it takes requests again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist Beta, weil viele Dinge auf mehreren Rechnern zusammenpassen müssen: Jeder Server braucht tailscode-server 1.72 oder neuer, einen Agenten, der das Modell ausführt, und Guthaben oder einen Tarif bei seinem Anbieter. Sagt ein Anbieter Nein, nennt die Karte den Grund und sagt, wann wieder Anfragen angenommen werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está en beta porque tienen que encajar muchas cosas entre equipos: cada servidor necesita tailscode-server 1.72 o posterior, un agente que ejecute el modelo y crédito o un plan con su proveedor. Cuando un proveedor dice que no, la tarjeta indica por qué y cuándo volverá a aceptar solicitudes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'est en bêta, car beaucoup de choses doivent s'accorder entre les machines : chaque serveur a besoin de tailscode-server 1.72 ou plus récent, d'un agent qui exécute le modèle, et de crédit ou d'un forfait chez son fournisseur. Quand un fournisseur refuse, la carte indique pourquoi et quand il reprendra les requêtes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "È in beta perché molte cose devono combaciare tra le macchine: ogni server richiede tailscode-server 1.72 o successivo, un agente che esegue il modello e credito o un piano presso il fornitore. Quando un fornitore dice no, la scheda spiega il motivo e quando tornerà a accettare richieste."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複数のマシンにまたがって多くの条件が揃う必要があるため、ベータ版です。各サーバには tailscode-server 1.72 以降、モデルを動かすエージェント、そしてプロバイダでのクレジットまたはプランが必要です。プロバイダが拒否した場合、カードに理由と、いつリクエストを再び受け付けるかが表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여러 기기에 걸쳐 많은 조건이 맞아야 하므로 베타입니다. 각 서버에는 tailscode-server 1.72 이상, 모델을 실행하는 에이전트, 그리고 제공자의 크레딧 또는 요금제가 필요합니다. 제공자가 거부하면 카드에 이유와 요청을 다시 받는 시점이 표시됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jest w becie, bo wiele rzeczy musi się zgadzać na różnych maszynach: każdy serwer wymaga tailscode-server 1.72 lub nowszego, agenta uruchamiającego model oraz środków lub planu u dostawcy. Gdy dostawca odmówi, karta pokazuje powód i moment, w którym znów przyjmie żądania."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está em beta porque muita coisa precisa se alinhar entre as máquinas: cada servidor precisa do tailscode-server 1.72 ou mais recente, de um agente que execute o modelo e de crédito ou um plano com o provedor. Quando um provedor recusa, o cartão diz o motivo e quando voltará a aceitar requisições."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它处于测试版，因为需要多台机器同时就绪：每台服务器都需要 tailscode-server 1.72 或更高版本、运行模型的智能体，以及在提供方处的额度或套餐。当提供方拒绝时，卡片会说明原因以及何时再次接受请求。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它處於測試版，因為需要多台機器同時就緒：每台伺服器都需要 tailscode-server 1.72 或更新版本、執行模型的代理，以及在供應商處的額度或方案。當供應商拒絕時，卡片會說明原因，以及何時再次接受請求。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den är i beta eftersom många saker måste stämma på flera datorer: varje server behöver tailscode-server 1.72 eller nyare, en agent som kör modellen, och krediter eller ett paket hos leverantören. När en leverantör säger nej visar kortet varför och när den tar emot förfrågningar igen."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den er i beta, fordi meget skal passe sammen på tværs af computere: hver server skal bruge tailscode-server 1.72 eller nyere, en agent der kører modellen, og kredit eller en pakke hos udbyderen. Når en udbyder siger nej, viser kortet hvorfor, og hvornår den igen tager imod forespørgsler."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den er i beta fordi mye må stemme på tvers av maskiner: hver server trenger tailscode-server 1.72 eller nyere, en agent som kjører modellen, og kreditt eller en pakke hos leverandøren. Når en leverandør sier nei, viser kortet hvorfor og når den tar imot forespørsler igjen."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se on beta, koska monen asian täytyy sopia yhteen eri koneilla: jokainen palvelin tarvitsee tailscode-server 1.72:n tai uudemman, agentin, joka ajaa mallia, sekä krediittiä tai paketin palveluntarjoajalta. Kun palveluntarjoaja sanoo ei, kortti kertoo syyn ja sen, milloin pyynnöt taas hyväksytään."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hún er í beta því margt þarf að smella saman á milli tölva: hver netþjónn þarf tailscode-server 1.72 eða nýrri, agent sem keyrir líkanið, og inneign eða pakka hjá veitanda. Þegar veitandi segir nei, segir spjaldið hvers vegna og hvenær hann tekur aftur við beiðnum."
+          }
+        }
+      }
+    },
+    "Model peers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model peers"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell-Peers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pares de modelos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairs de modèles"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peer dei modelli"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデルのピア"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델 피어"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partnerzy modeli"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pares de modelos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型同伴"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型同伴"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modellkamrater"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelkolleger"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modellkolleger"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mallivertaiset"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jafningjar líkana"
+          }
+        }
+      }
+    },
+    "Model peers are in beta": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model peers are in beta"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell-Peers sind in der Beta"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los pares de modelos están en beta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les pairs de modèles sont en bêta"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I peer dei modelli sono in beta"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデルのピアはベータ版です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델 피어는 베타 버전입니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partnerzy modeli są w becie"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os pares de modelos estão em beta"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型同伴处于测试版"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型同伴處於測試版"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modellkamrater är i beta"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelkolleger er i beta"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modellkolleger er i beta"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mallivertaiset ovat betavaiheessa"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jafningjar líkana eru í beta"
+          }
+        }
+      }
+    },
+    "No Peers sheet, Live Activity or Agents board entry yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Peers sheet, Live Activity or Agents board entry yet"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Peers-Blatt, keine Live-Aktivität und kein Eintrag auf dem Agenten-Board"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay hoja de pares, actividad en vivo ni entrada en el panel de agentes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore de feuille Pairs, d'activité en direct ni d'entrée dans le tableau des agents"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non ci sono ancora foglio Peer, attività in tempo reale né voce nella bacheca degli agenti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ピアの一覧、ライブアクティビティ、エージェントボードへの表示はまだありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "피어 시트, 실시간 현황, 에이전트 보드 항목은 아직 없습니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na razie brak arkusza Partnerów, Aktywności na żywo i wpisu na tablicy agentów"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda não há folha de Pares, Atividade ao vivo nem entrada no painel de agentes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚无同伴面板、实时活动或智能体面板条目"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚無同伴面板、即時動態或代理面板項目"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget kamratblad, ingen liveaktivitet och ingen post på agenttavlan än"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intet kollegaark, ingen live-aktivitet og ingen post på agenttavlen endnu"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen kollegaside, ingen liveaktivitet og ingen oppføring på agenttavlen ennå"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ei vielä Vertaiset-arkkia, Live-toimintoa eikä agenttitaulun merkintää"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekkert Jafningja-blað, engin Lifandi virkni og engin færsla á agentatöflunni enn"
+          }
+        }
+      }
+    },
+    "Peers run at the same time, on any of your servers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peers run at the same time, on any of your servers"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peers laufen gleichzeitig auf beliebigen deiner Server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los pares se ejecutan al mismo tiempo, en cualquiera de tus servidores"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les pairs s'exécutent en même temps, sur n'importe lequel de vos serveurs"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I peer girano nello stesso momento, su uno qualsiasi dei tuoi server"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ピアは同時に、お使いのどのサーバ上でも動作します"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "피어는 여러 서버 중 어디에서든 동시에 실행됩니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partnerzy działają równocześnie, na dowolnym z twoich serwerów"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os pares rodam ao mesmo tempo, em qualquer um dos seus servidores"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同伴可同时运行，可在你的任意服务器上"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同伴可同時執行，可在你的任意伺服器上"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamrater körs samtidigt, på vilken av dina servrar som helst"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolleger kører samtidigt, på hvilken som helst af dine servere"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolleger kjører samtidig, på hvilken som helst av serverne dine"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertaiset toimivat samanaikaisesti millä tahansa palvelimistasi"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jafningjar keyra samtímis á hvaða netþjóna sem er"
+          }
+        }
+      }
+    },
+    "Stop ends the lead and its peers; each card's ■ stops one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop ends the lead and its peers; each card's ■ stops one"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stoppen beendet den Leiter und seine Peers; das ■ auf jeder Karte stoppt einen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener finaliza el líder y sus pares; el ■ de cada tarjeta detiene uno"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter met fin au pilote et à ses pairs ; le ■ de chaque carte en arrête un"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ferma termina la guida e i suoi peer; il ■ di ogni scheda ne ferma uno"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止はリードとそのピアを終了し、各カードの ■ は1つだけ停止します"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중지는 리드와 그 피어를 모두 끝내고, 각 카드의 ■는 하나만 중지합니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatrzymaj kończy lidera i jego partnerów; ■ na karcie zatrzymuje tylko jednego"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parar encerra o líder e seus pares; o ■ de cada cartão para apenas um"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止会结束主控及其同伴；每张卡片上的 ■ 只停止一个"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止會結束主控及其同伴；每張卡片上的 ■ 只停止一個"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stoppa avslutar ledaren och dess kamrater; varje korts ■ stoppar en"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop afslutter lederen og dens kolleger; ■ på hvert kort stopper én"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopp avslutter lederen og kollegene; ■ på hvert kort stopper én"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pysäytä lopettaa johtajan ja sen vertaiset; kunkin kortin ■ pysäyttää yhden"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stöðva stöðvar stjórnandann og jafningja hans; ■ á hverju spjaldi stöðvar eitt"
+          }
+        }
+      }
+    },
+    "The lead's own failure still shows its agent's words": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The lead's own failure still shows its agent's words"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein eigener Fehler des Leiters zeigt weiterhin die Worte seines Agenten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El fallo propio del líder sigue mostrando las palabras de su agente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'échec du pilote lui-même affiche toujours les mots de son agent"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il fallimento della guida mostra comunque le parole del suo agente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リード自身の失敗でも、エージェントの言葉は引き続き表示されます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리드 자신의 실패도 여전히 에이전트의 말을 보여 줍니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Własna awaria lidera nadal pokazuje słowa jego agenta"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A falha do próprio líder ainda mostra as palavras do seu agente"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主控自身的失败仍会显示其智能体的文字"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主控自身的失敗仍會顯示其代理的文字"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ledarens egna misslyckande visar fortfarande sin agents ord"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lederens egen fejl viser stadig sin agents ord"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lederens egen feil viser fortsatt agentens ord"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Johtajan oma virhe näyttää yhä agenttinsa sanat"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigin bilun stjórnandans sýnir enn orð agents hans"
+          }
+        }
+      }
+    },
+    "When a peer does the wrong thing, or a card says something that isn't so, the server log on the peer's machine has the run.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When a peer does the wrong thing, or a card says something that isn't so, the server log on the peer's machine has the run."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn ein Peer etwas Falsches tut oder eine Karte etwas Unzutreffendes sagt, steht der Lauf im Serverprotokoll auf dem Rechner des Peers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando un par hace algo mal, o una tarjeta dice algo que no es cierto, el registro del servidor en la máquina del par tiene la ejecución."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand un pair fait une erreur, ou qu'une carte affirme quelque chose d'inexact, le journal du serveur sur la machine du pair contient l'exécution."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando un peer fa la cosa sbagliata, o una scheda dice qualcosa di non vero, il log del server sulla macchina del peer riporta l'esecuzione."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ピアが誤った動作をしたり、カードに事実でないことが書かれていたりした場合は、そのピアのマシン上のサーバログに実行記録があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "피어가 잘못 동작하거나 카드에 사실이 아닌 내용이 있으면, 피어 기기의 서버 로그에 실행 기록이 남아 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gdy partner zrobi coś złego albo karta powie coś nieprawdziwego, przebieg znajdziesz w logu serwera na maszynie partnera."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando um par faz a coisa errada, ou um cartão diz algo que não é verdade, o log do servidor na máquina do par tem a execução."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当同伴做错事，或卡片上的内容不属实时，同伴所在机器上的服务器日志记录了这次运行。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當同伴做錯事，或卡片上的內容不屬實時，同伴所在機器上的伺服器日誌記錄了這次執行。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När en kamrat gör fel, eller ett kort säger något som inte stämmer, finns körningen i serverloggen på kamratens dator."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Når en kollega gør noget forkert, eller et kort siger noget, der ikke passer, ligger kørslen i serverloggen på kollegaens computer."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Når en kollega gjør noe feil, eller et kort sier noe som ikke stemmer, ligger kjøringen i serverloggen på kollegaens maskin."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun vertainen tekee väärin tai kortti sanoo jotain, mikä ei pidä paikkaansa, ajo löytyy vertaisen koneen palvelinlokista."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þegar jafningi gerir rangt, eða spjald segir eitthvað sem er ekki satt, er keyrslan í þjónaskránni á tölvu jafningjans."
+          }
+        }
+      }
+    },
+    "tailscode-server on the peer's machine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tailscode-server on the peer's machine"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tailscode-server auf dem Rechner des Peers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tailscode-server en la máquina del par"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tailscode-server sur la machine du pair"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tailscode-server sulla macchina del peer"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ピアのマシン上の tailscode-server"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "피어 기기의 tailscode-server"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tailscode-server na maszynie partnera"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tailscode-server na máquina do par"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同伴机器上的 tailscode-server"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同伴機器上的 tailscode-server"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tailscode-server på kamratens dator"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tailscode-server på kollegaens computer"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tailscode-server på kollegaens maskin"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tailscode-server vertaisen koneella"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tailscode-server á tölvu jafningjans"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

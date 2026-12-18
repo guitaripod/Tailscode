@@ -40,9 +40,11 @@ struct BetaTests {
         }
     }
 
-    @Test("The catalog holds delegate, the call and masters")
+    @Test("The catalog holds delegate, the call, masters and model peers")
     func catalogCases() {
-        #expect(BetaFeature.allCases == [.delegate, .voiceCall, .masters, .device, .terminalReveal])
+        #expect(BetaFeature.allCases == [.delegate, .voiceCall, .masters, .device, .terminalReveal, .peers])
+        #expect(BetaFeature.peers.stage == .beta)
+        #expect(BetaFeature.peers.card.title == "Model peers are in beta")
         #expect(BetaFeature.voiceCall.card.title == "Calls are in beta")
         #expect(BetaFeature.voiceCall.card.paragraphs.count == 3)
         #expect(BetaFeature.voiceCall.card.rough.count == 5)

@@ -366,6 +366,8 @@ final class ChatPane: @unchecked Sendable {
     lazy var peerBox = PeerBox(editor: editor)
     lazy var peerList = PeerPopover(anchor: composerScroller)
     let peerLineBox = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 1)
+    var peerLinesShown: [String] = []
+    lazy var peerBeta = ChatPane.keptBadge(BetaBadge(feature: .peers) { [weak self] in self?.peerLinesShown ?? [] })
     var peerCandidates: [PeerCandidate] = []
     var peerCatalogs: [PeerCatalogEntry] = []
     var peerLeadTakesCalls = true

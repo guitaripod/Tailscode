@@ -302,7 +302,9 @@ extension ChatPane {
             gtk_widget_set_visible(peerLineBox, 0)
             return
         }
-        for line in PeerLine.lines(chips, facts: peerLineFacts()) {
+        let lines = PeerLine.lines(chips, facts: peerLineFacts())
+        peerLinesShown = lines.map(\.text)
+        for (index, line) in lines.enumerated() {
             let markup = PangoMarkdown.escape(line.symbol) + " " + line.pieces.map { piece in
                 let text = PangoMarkdown.escape(piece.text)
                 return piece.strong ? "<b>\(text)</b>" : text
@@ -310,9 +312,24 @@ extension ChatPane {
             let label = Gtk.markupLabel(markup, css: "peer-chip-line", wrap: false)
             if line.kind == .refused || line.kind == .unready { Gtk.addClass(label, "peer-chip-line-refused") }
             gtk_widget_set_halign(label, GTK_ALIGN_START)
-            gtk_box_append(ptr(peerLineBox), label)
+            gtk_box_append(ptr(peerLineBox), index == 0 ? markedPeerLine(label) : label)
         }
         gtk_widget_set_visible(peerLineBox, 1)
+    }
+
+    /// The first line with the beta mark at its end, since this is where a person meets peers.
+    private func markedPeerLine(_ label: UnsafeMutablePointer<GtkWidget>) -> UnsafeMutablePointer<GtkWidget> {
+        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+        gtk_box_append(ptr(row), label)
+        gtk_box_append(ptr(row), peerBeta.widget)
+        return row
+    }
+
+    /// A badge whose widget outlives the rows it is put in: the lines above the box are rebuilt on
+    /// every change, and a removed row would otherwise take the mark with it.
+    static func keptBadge(_ badge: BetaBadge) -> BetaBadge {
+        g_object_ref(UnsafeMutableRawPointer(badge.widget))
+        return badge
     }
 
     /// Who reads the next message: the lead's name while the box holds chips or the chat leads

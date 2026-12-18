@@ -6,6 +6,9 @@ import TailscodeCore
 @MainActor
 final class PeerLinesView: NSView {
     private let column = NSStackView()
+    private lazy var beta = BetaBadge(feature: .peers, reportLines: { [weak self] in
+        (self?.shown ?? []).map(\.text)
+    })
 
     init() {
         super.init(frame: .zero)
@@ -30,6 +33,9 @@ final class PeerLinesView: NSView {
 
     private(set) var shown: [PeerLine] = []
 
+    /// Whether the first line wears the beta mark.
+    var marked: Bool { !isHidden && beta.superview != nil }
+
     func show(_ lines: [PeerLine]) {
         guard lines != shown else { return }
         shown = lines
@@ -37,7 +43,9 @@ final class PeerLinesView: NSView {
             column.removeArrangedSubview(view)
             view.removeFromSuperview()
         }
-        for line in lines.prefix(PeerLine.limit) { column.addArrangedSubview(row(line)) }
+        for (index, line) in lines.prefix(PeerLine.limit).enumerated() {
+            column.addArrangedSubview(index == 0 ? marked(row(line)) : row(line))
+        }
         isHidden = lines.isEmpty
         setAccessibilityElement(!lines.isEmpty)
         setAccessibilityLabel(lines.map(\.text).joined(separator: ". "))
@@ -65,6 +73,15 @@ final class PeerLinesView: NSView {
         row.alignment = .firstBaseline
         row.spacing = 6
         row.heightAnchor.constraint(equalToConstant: 16).isActive = true
+        return row
+    }
+
+    /// The first line with the beta mark at its end, since this is where a person meets peers.
+    private func marked(_ line: NSView) -> NSView {
+        let row = NSStackView(views: [line, beta])
+        row.orientation = .horizontal
+        row.alignment = .centerY
+        row.spacing = 8
         return row
     }
 

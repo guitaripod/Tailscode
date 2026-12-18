@@ -8,6 +8,7 @@ public enum BetaFeature: String, Sendable, CaseIterable {
     case masters
     case device
     case terminalReveal
+    case peers
 
     /// Alpha is the stage before beta: the mark says the feature is here to be looked at, not
     /// relied on. One catalog, two capsules.
@@ -34,7 +35,37 @@ public enum BetaFeature: String, Sendable, CaseIterable {
         case .masters: return Self.mastersCard
         case .device: return Self.deviceCard
         case .terminalReveal: return Self.terminalRevealCard
+        case .peers: return Self.peersCard
         }
+    }
+
+    private static var peersCard: BetaCard {
+        BetaCard(
+            name: Localized.text("Model peers"),
+            symbol: "person.2.wave.2",
+            glyph: "◆",
+            title: Localized.text("Model peers are in beta"),
+            lead: Localized.text("@ other models, on this machine or another, and this chat's model leads them."),
+            paragraphs: [
+                Localized.text(
+                    "Each model you @ runs as its own peer, on the server you picked it from, and its card under the lead's answer shows what it is doing, what it costs and what it found. The lead reads their answers and decides what to keep."),
+                Localized.text(
+                    "It is beta because a lot has to line up across machines: each server needs tailscode-server 1.72 or newer, an agent that runs the model, and credit or a plan with its provider. When a provider says no, the card says why and when it takes requests again."),
+                Localized.text(
+                    "When a peer does the wrong thing, or a card says something that isn't so, the server log on the peer's machine has the run."),
+            ],
+            works: [
+                Localized.text("Peers run at the same time, on any of your servers"),
+                Localized.text("Stop ends the lead and its peers; each card's ■ stops one"),
+                Localized.text("A refused model is ranked last in the @ list, with its reason"),
+            ],
+            rough: [
+                Localized.text("The lead's own failure still shows its agent's words"),
+                Localized.text("No Peers sheet, Live Activity or Agents board entry yet"),
+                Localized.text("Every server in the chat needs tailscode-server 1.72 or newer"),
+            ],
+            changes: [],
+            reportName: Localized.text("tailscode-server on the peer's machine"))
     }
 
     private static var terminalRevealCard: BetaCard {
