@@ -112,6 +112,35 @@ enum CardSamples {
                     model: "claude-haiku-4-5", fill: 0.12)))
     }
 
+    static func writing(now: Date = Date()) -> Sample {
+        let began = now.addingTimeInterval(-664)
+        return Sample(
+            name: "WRITING", title: "Landing page refresh",
+            state: State(
+                phase: .responding, statusText: "Writing…", lastTool: nil, toolCount: 8,
+                startedAt: began, endedAt: nil, title: nil, symbol: "text.alignleft", tone: "live",
+                detail: LiveActivityDetail.writing.rawValue, background: nil,
+                brief: LiveActivityBrief(
+                    beat: "112233211234432112343321", moved: now.addingTimeInterval(-2),
+                    model: "claude-sonnet-4-5", ultra: true, fill: 0.62)))
+    }
+
+    /// A board of `count` of the samples, as the board orders and cuts them: past six the rest are
+    /// counted, not drawn.
+    static func board(count: Int, now: Date = Date()) -> BoardActivityAttributes.ContentState {
+        let pool = [
+            working(now: now), needsYou(now: now), writing(now: now), finished(now: now),
+            failed(now: now), quiet(now: now),
+        ]
+        let rows = (0..<count).map { index -> BoardActivityAttributes.ContentState.Row in
+            let sample = pool[index % pool.count]
+            var state = sample.state
+            state.title = index < pool.count ? sample.title : "\(sample.title) \(index / pool.count + 1)"
+            return BoardActivityAttributes.ContentState.Row(id: "sample-\(index)", card: state)
+        }
+        return BoardActivityAttributes.ContentState.fitted(rows, news: nil)
+    }
+
     private static func step(
         _ id: String, _ tool: String, _ input: [String: String], _ state: LiveActivityStep.State
     ) -> LiveActivityStep {

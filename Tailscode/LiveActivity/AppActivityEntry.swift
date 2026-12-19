@@ -2,11 +2,11 @@ import ActivityKit
 import Foundation
 import TailscodeCore
 
-/// One card `AppActivityController` follows: the platform's activity, what this process last wrote
-/// and what the card last showed, and who asked for it.
+/// One card `AppActivityController` follows: the card, of its own or a row on its server's board,
+/// what this process last wrote and what the card last showed, and who asked for it.
 @MainActor
 struct AppActivityEntry {
-    let activity: Activity<ChatActivityAttributes>
+    let activity: CardHandle
     var state: AppActivityController.State
     /// What the card last showed, kept here because ActivityKit answers a read by waiting on
     /// its daemon, and a main thread that waits on a daemon still starting after a boot is a

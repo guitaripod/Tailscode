@@ -148,6 +148,7 @@ targets:
       - path: TailscodeWidget/LiveActivityViews.swift
       - path: TailscodeWidget/LiveActivityWall.swift
       - path: TailscodeWidget/LiveActivityIsland.swift
+      - path: TailscodeWidget/LiveActivityBoardViews.swift
       - path: Shared/Midgar
       - path: Shared/Neural
       - path: Shared/Scenery
@@ -352,6 +353,7 @@ targets:
       - path: Resources/Widget/InfoPlist.xcstrings
         buildPhase: resources
       - path: Tailscode/LiveActivity/ChatActivityAttributes.swift
+      - path: Tailscode/LiveActivity/BoardActivityAttributes.swift
       - path: Tailscode/Usage/UsageWidgetStore.swift
       - path: Tailscode/Usage/UsageControlIntents.swift
       - path: Tailscode/Home/QuickAskControlIntent.swift

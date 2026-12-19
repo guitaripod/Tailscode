@@ -158,7 +158,7 @@ struct LockScreenCard: View {
     var body: some View {
         content
             .padding(.horizontal, Self.margin)
-            .padding(.vertical, size == .standard ? Self.margin : Self.largeMargin)
+            .padding(.vertical, size.cardSize == .standard ? Self.margin : Self.largeMargin)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 if showsBackground || drawsGround {
@@ -175,10 +175,10 @@ struct LockScreenCard: View {
     }
 
     @ViewBuilder private var content: some View {
-        switch size {
+        switch size.cardSize {
         case .compact: CompactCard(model: model)
         case .standard: StandardCard(model: model)
-        case .large:
+        case .large, .board:
             ViewThatFits(in: .vertical) {
                 ForEach(0..<LargeCard.levels, id: \.self) { level in
                     LargeCard(model: model, level: level)

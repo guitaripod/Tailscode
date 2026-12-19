@@ -13,7 +13,7 @@ extension AppActivityController {
         return refusal == .targetMaximumExceeded || refusal == .globalMaximumExceeded
     }
 
-    static func isStanding(_ platform: ActivityState) -> Bool {
+    nonisolated static func isStanding(_ platform: ActivityState) -> Bool {
         platform == .active || platform == .stale
     }
 
@@ -133,7 +133,7 @@ extension AppActivityController {
     /// after it last moved, so a stall reads as one on the Lock Screen as it does on the wall. A
     /// card waiting on the person is not quiet — it is waiting — and a settled one never goes
     /// stale, because an ending does not get older in any way a person needs warning of.
-    static func staleDate(_ state: State, detail: LiveActivityDetail?, now: Date) -> Date? {
+    nonisolated static func staleDate(_ state: State, detail: LiveActivityDetail?, now: Date) -> Date? {
         guard !state.isSettled else { return nil }
         guard detail?.wantsYou != true, let moved = state.brief?.moved else {
             return now.addingTimeInterval(staleAfter)
@@ -149,8 +149,8 @@ extension AppActivityController {
     /// never land after a later one (or after end). Called from this file and from the
     /// controller's own, so it cannot be file-private.
     func enqueue(
-        _ sessionID: String, _ act: sending Activity<ChatActivityAttributes>,
-        _ op: @escaping @Sendable (Activity<ChatActivityAttributes>) async -> Void
+        _ sessionID: String, _ act: CardHandle,
+        _ op: @escaping @Sendable (CardHandle) async -> Void
     ) {
         let previous = pendingWork[sessionID]
         let token = UUID()

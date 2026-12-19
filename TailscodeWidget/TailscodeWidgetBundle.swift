@@ -16,5 +16,6 @@ struct TailscodeWidgetBundle: WidgetBundle {
         AgentsControl()
         CarModeControl()
         LiveActivityWidget()
+        BoardActivityWidget()
     }
 }

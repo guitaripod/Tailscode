@@ -100,7 +100,7 @@ final class SessionActivity {
         let chosen = LiveActivityFollow.choose(
             candidates, following: following, muted: AppPreferences.noticeRules.muted,
             standing: ProAccess.shared.hasProAccess ? cards.standingCount : cards.liveCount,
-            limit: ProAccess.shared.hasProAccess ? LiveActivityFollow.limit : 1)
+            limit: ProAccess.shared.hasProAccess ? LiveActivityFollow.limit(for: LiveActivitySettings.size) : 1)
         for sessionID in chosen {
             guard let entry = opening.first(where: { $0.session.id == sessionID }),
                 let backend = backend(entry.profileID)

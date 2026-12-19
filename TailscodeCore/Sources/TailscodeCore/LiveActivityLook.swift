@@ -1,19 +1,23 @@
 import Foundation
 
 /// How much of the Lock Screen a turn's card takes. The platform gives a card between 84 and 160
-/// points of height and never lets an app ask for more, so the three sizes are three layouts inside
-/// that envelope: the line alone, the line with the turn's pulse, and the whole tile as the wall
-/// draws it with room — its plan, its latest steps and how it ended.
+/// points of height and never lets an app ask for more, so the sizes are layouts inside that
+/// envelope: the line alone, the line with the turn's pulse, and the whole tile as the wall draws
+/// it with room — its plan, its latest steps and how it ended. The board is the fourth: one card
+/// for every chat of a server, its rows the Agents board's, because iOS stands only five Live
+/// Activities at once across every app and a card per chat runs out of room (`LiveActivityBoard`).
 public enum LiveActivitySize: String, Sendable, CaseIterable, Codable {
     case compact
     case standard
     case large
+    case board
 
     public var title: String {
         switch self {
         case .compact: return Localized.text("Compact")
         case .standard: return Localized.text("Standard")
         case .large: return Localized.text("Large")
+        case .board: return Localized.text("Board")
         }
     }
 
@@ -27,8 +31,17 @@ public enum LiveActivitySize: String, Sendable, CaseIterable, Codable {
         case .large:
             return Localized.text(
                 "The whole tile, as the Agents wall draws it: the plan, the latest steps, and what the agent said when it finished.")
+        case .board:
+            return Localized.text(
+                "Every chat on one card, the way the Agents board lists them: who needs you, what is working, what just finished. iOS shows only five Live Activities at a time across every app and starts no more once they stand, so a card per chat soon runs out of room; the board takes one place for each server.")
         }
     }
+
+    /// Whether the person follows a server's chats on one board rather than a card each.
+    public var isBoard: Bool { self == .board }
+
+    /// The card a single chat is drawn as: the board draws a board of one as the large card.
+    public var cardSize: LiveActivitySize { self == .board ? .large : self }
 }
 
 /// What a card does when its turn ends while the phone is in someone's hand. The Dynamic Island
@@ -96,7 +109,7 @@ public enum LiveActivitySettings {
     }
 
     public static var size: LiveActivitySize {
-        defaults.string(forKey: sizeKey).flatMap(LiveActivitySize.init(rawValue:)) ?? .standard
+        defaults.string(forKey: sizeKey).flatMap(LiveActivitySize.init(rawValue:)) ?? .board
     }
 
     public static var ending: LiveActivityEnding {
@@ -334,6 +347,12 @@ public enum LiveActivityFollow {
     /// The most cards standing before the app stops opening more by itself: one short of the five
     /// iOS lets an app keep, so a turn the person sends next always has a place to land.
     public static let limit = 4
+
+    /// How many chats are followed by themselves at once: as many cards as leave the next send a
+    /// place, or as many rows as the board draws, since a board takes one place however many.
+    public static func limit(for size: LiveActivitySize) -> Int {
+        size.isBoard ? LiveActivityBoard.rowLimit : limit
+    }
 
     public static func choose(
         _ running: [Candidate], following: Set<String>, muted: Set<String>, standing: Int,

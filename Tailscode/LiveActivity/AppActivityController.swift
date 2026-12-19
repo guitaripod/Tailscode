@@ -27,7 +27,8 @@ import UIKit
 final class AppActivityController {
     typealias State = ChatActivityAttributes.ContentState
     typealias Phase = State.Phase
-    typealias PushTokenSink = @Sendable (String, Date) async -> Void
+    /// Hands a card's token to its server, saying whether it is the token of a row's board.
+    typealias PushTokenSink = @Sendable (String, Date, Bool) async -> Void
 
     /// What asking for a card came to, so the chat can tell the one way a start was the free tier's
     /// limit from every other way it went nowhere: everything else is a setting the person chose or
@@ -51,7 +52,7 @@ final class AppActivityController {
     var pendingWork: [String: Task<Void, Never>] = [:]
     var pendingTokens: [String: UUID] = [:]
     private var tokenHandoffs: [String: Task<Void, Never>] = [:]
-    private var starting: [String: Deferred] = [:]
+    var starting: [String: Deferred] = [:]
     /// Cards a server started that are being taken up, by activity: standing but not yet followed.
     private var adopting: Set<String> = []
     /// Whether the cards a previous process left have been taken up, before which a card nothing
@@ -64,7 +65,7 @@ final class AppActivityController {
 
     /// The longest a live card goes before the platform redraws it as quiet, whatever it last
     /// said moved; a card waiting on the person waits this long before it admits it heard nothing.
-    static let staleAfter: TimeInterval = 1800
+    nonisolated static let staleAfter: TimeInterval = 1800
     /// How far the moment a live card last moved may run ahead of what it shows before it is
     /// written again: the card counts "nothing new" from it, so it must not fall far behind a turn
     /// that is streaming words with nothing else changing.
@@ -251,7 +252,7 @@ final class AppActivityController {
             LiveActivityReading(detail: .thinking), startedAt: startedAt, toolCount: 0, title: nil)
         let request = CardRequest(
             attributes: attributes, content: Self.content(state),
-            pushType: onPushToken == nil ? nil : .token)
+            pushType: onPushToken == nil ? nil : .token, row: LiveActivitySettings.size.isBoard)
         starting[sessionID] = Deferred()
         Task {
             await open(
@@ -265,7 +266,7 @@ final class AppActivityController {
     /// card the moment it exists: a turn that ended in the time the platform took to answer must
     /// still settle the card it was about to get, and a conversation withdrawn in that time must
     /// not be left with one.
-    private struct Deferred {
+    struct Deferred {
         var update: (reading: LiveActivityReading, title: String?, brief: LiveActivityBrief?)?
         var settle: (reading: LiveActivityReading, title: String?, brief: LiveActivityBrief?)?
         var withdrawn = false
@@ -281,13 +282,13 @@ final class AppActivityController {
     /// Asks the platform for the card off the main thread — in the first minute after a boot its
     /// daemon is not answering, and a main thread that waits on it is a main thread the watchdog
     /// ends — and brings the controller up to date with whatever happened meanwhile.
-    private func open(
+    func open(
         _ sessionID: String, _ request: CardRequest, state: State, startedAt: Date,
         onPushToken: PushTokenSink?, serverAlerts: Bool, claim: LiveActivityRoom.Claim
     ) async {
         var answer = await Self.offMain("a new card") { Self.ask(request) }
         var gaveWay = 0
-        while case .refused(let error) = answer, Self.isFull(error), gaveWay < Self.roomTries,
+        while case .refused(let error) = answer, !request.row, Self.isFull(error), gaveWay < Self.roomTries,
             let room = LiveActivityRoom.yielding(roomFacts(besides: sessionID), to: claim)
         {
             MidgarLog.info(
@@ -487,7 +488,7 @@ final class AppActivityController {
         guard let (_, id, state, platform) = await Self.offMain("one card", { followed.read() }).first,
             var now = entries[sessionID], now.activity.id == id, pendingWork[sessionID] == nil
         else { return }
-        now.card = state
+        if let state { now.card = state }
         now.platform = platform
         entries[sessionID] = now
     }
@@ -621,7 +622,7 @@ final class AppActivityController {
     func adoptStanding() async {
         let visible = await Self.offMain("the standing cards") { Self.readStanding() }
             .filter { !adopting.contains($0.activity.id) }
-        var extras: [Activity<ChatActivityAttributes>] = []
+        var extras: [CardHandle] = []
         for (sessionID, found) in Dictionary(grouping: visible, by: \.sessionID)
         where entries[sessionID] == nil && starting[sessionID] == nil {
             let newestFirst = found.sorted { $0.state.startedAt > $1.state.startedAt }
@@ -674,13 +675,14 @@ final class AppActivityController {
             guard var entry = entries[sessionID], entry.activity.id == id,
                 pendingWork[sessionID] == nil
             else { continue }
-            entry.card = state
+            if let state { entry.card = state }
             entry.platform = platform
             entries[sessionID] = entry
         }
         await sweepStrays()
         readSettled()
         retireExpired()
+        restage()
     }
 
     /// Settles every card iOS lists that nothing here follows, because each one holds one of the
@@ -692,7 +694,7 @@ final class AppActivityController {
         guard adoptedStanding else { return }
         let listed = await Self.offMain("the standing cards") { Self.readStanding() }
         let declined = declined
-        var extras: [Activity<ChatActivityAttributes>] = []
+        var extras: [CardHandle] = []
         var untracked = false
         for card in listed
         where !adopting.contains(card.activity.id) && starting[card.sessionID] == nil
@@ -738,7 +740,7 @@ final class AppActivityController {
         MidgarLog.info("Live Activity left the Dynamic Island for \(sessionID)", category: .chat)
     }
 
-    private func dismiss(_ sessionID: String, _ entry: Entry?) {
+    func dismiss(_ sessionID: String, _ entry: Entry?) {
         guard let entry else { return }
         forget(sessionID)
         let stamp = Date()
@@ -754,7 +756,7 @@ final class AppActivityController {
         for watcher in entry.watchers { watcher.cancel() }
     }
 
-    private func scheduleRetirement(_ sessionID: String, settledAt: Date) {
+    func scheduleRetirement(_ sessionID: String, settledAt: Date) {
         guard var entry = entries[sessionID] else { return }
         entry.retirement?.cancel()
         let delay = LiveActivityLinger.islandEnds(settledAt: settledAt).timeIntervalSinceNow
@@ -821,19 +823,16 @@ final class AppActivityController {
     /// platform ends it, after which it is nobody's to write to. Every stream is subscribed off
     /// the main thread, because subscribing waits on ActivityKit's own queue while holding a lock
     /// that queue needs to hand an update over, and a main thread caught in that never returns.
-    private func watch(
-        _ activity: Activity<ChatActivityAttributes>, sessionID: String, tokens: Bool = true
-    ) {
-        let card = Card(activity: activity)
-        let id = activity.id
+    private func watch(_ card: CardHandle, sessionID: String, tokens: Bool = true) {
+        let id = card.id
         let contents = Task.detached { [weak self] in
-            for await content in card.activity.contentUpdates {
-                guard let self, await self.cardShowed(content.state, sessionID: sessionID, id: id)
+            for await state in card.contents() {
+                guard let self, await self.cardShowed(state, sessionID: sessionID, id: id)
                 else { return }
             }
         }
         let lifecycle = Task.detached { [weak self] in
-            for await state in card.activity.activityStateUpdates {
+            for await state in card.platforms() {
                 guard let self, await self.platformMoved(to: state, sessionID: sessionID, id: id)
                 else { return }
             }
@@ -857,7 +856,7 @@ final class AppActivityController {
     /// the server can keep it current. A second card for a conversation that has one, a card the
     /// person turned off, and one past the free tier's single live card are ended at once.
     func adoptStarted(_ started: StartedCard) async {
-        let activity = started.activity
+        let activity = started.handle
         let sessionID = activity.attributes.sessionID
         adopting.insert(activity.id)
         defer { adopting.remove(activity.id) }
@@ -868,15 +867,15 @@ final class AppActivityController {
         }
         if let entry = entries[sessionID], entry.activity.id == activity.id { return }
         let read = await Self.offMain("a started card") {
-            (state: started.activity.content.state, platform: started.activity.activityState,
-             token: started.activity.pushToken.map(Self.hex))
+            (state: started.handle.state, platform: started.handle.platform, token: started.handle.pushToken)
         }
-        guard Self.isStanding(read.platform) else { return }
+        guard Self.isStanding(read.platform), let shown = read.state else { return }
         let standing = entries[sessionID].map { !$0.retired && !current(sessionID, $0).isSettled } ?? false
         let duplicate = standing || starting[sessionID] != nil
         let refused =
             !AppPreferences.liveActivitiesEnabled || !LiveActivitySettings.followsElsewhere
             || AppPreferences.noticeRules.isMuted(sessionID)
+            || activity.isRow != LiveActivitySettings.size.isBoard
             || (!ProAccess.shared.hasProAccess
                 && (entries.contains { $0.key != sessionID && !$0.value.retired && !current($0.key, $0.value).isSettled }
                     || starting.keys.contains { $0 != sessionID }))
@@ -889,19 +888,19 @@ final class AppActivityController {
             return
         }
         if let lingering = entries[sessionID] { dismiss(sessionID, lingering) }
-        let title = read.state.title ?? activity.attributes.sessionTitle
+        let title = shown.title ?? activity.attributes.sessionTitle
         let sink = activity.attributes.profileID.flatMap {
             Self.tokenSink(profileID: $0, sessionID: sessionID, title: title)
         }
         entries[sessionID] = Entry(
-            activity: activity, state: read.state, card: read.state, platform: read.platform,
-            title: read.state.title, pushedAt: .distantPast, pushToken: read.token,
+            activity: activity, state: shown, card: shown, platform: read.platform,
+            title: shown.title, pushedAt: .distantPast, pushToken: read.token,
             onPushToken: sink,
             serverAlerts: activity.attributes.profileID.map(Self.serverAlerts(profileID:)) ?? true,
             claim: .followed)
         watch(activity, sessionID: sessionID, tokens: false)
         if let sink, let token = read.token {
-            hand(token, startedAt: read.state.startedAt, to: sink, for: sessionID)
+            hand(token, startedAt: shown.startedAt, to: sink, for: sessionID)
         }
         if sink != nil { followTokensLater(sessionID) }
         MidgarLog.info("Live Activity a server started was taken up for \(sessionID)", category: .chat)
@@ -914,12 +913,11 @@ final class AppActivityController {
     private func followTokens(_ sessionID: String) {
         guard var entry = entries[sessionID], entry.onPushToken != nil, !entry.followsTokens
         else { return }
-        let card = Card(activity: entry.activity)
-        let id = entry.activity.id
+        let card = entry.activity
+        let id = card.id
         let tokens = Task.detached { [weak self] in
-            for await token in card.activity.pushTokenUpdates {
-                guard let self,
-                    await self.tokenArrived(Self.hex(token), sessionID: sessionID, id: id)
+            for await hex in card.tokens() {
+                guard let self, await self.tokenArrived(hex, sessionID: sessionID, id: id)
                 else { return }
             }
         }
@@ -945,9 +943,10 @@ final class AppActivityController {
         _ token: String, startedAt: Date, to sink: @escaping PushTokenSink, for sessionID: String
     ) {
         let previous = tokenHandoffs[sessionID]
+        let row = entries[sessionID]?.activity.isRow ?? false
         tokenHandoffs[sessionID] = Task {
             await previous?.value
-            await sink(token, startedAt)
+            await sink(token, startedAt, row)
         }
     }
 
@@ -980,15 +979,15 @@ final class AppActivityController {
         return true
     }
 
-    private func write(
-        _ sessionID: String, _ activity: Activity<ChatActivityAttributes>, _ state: State,
+    func write(
+        _ sessionID: String, _ activity: CardHandle, _ state: State,
         alert: AlertConfiguration? = nil
     ) {
         let content = Self.content(state)
         let stamp = Date()
         entries[sessionID]?.card = state
         enqueue(sessionID, activity) { act in
-            await act.update(content, alertConfiguration: alert, timestamp: stamp)
+            await act.update(content, alert: alert, timestamp: stamp)
         }
     }
 }

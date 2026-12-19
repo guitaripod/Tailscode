@@ -1,5 +1,6 @@
 import MidgarCore
 #if DEBUG
+    import ActivityKit
     import Foundation
     import TailscodeCore
 
@@ -51,6 +52,10 @@ import MidgarCore
                     await crowd()
                     return
                 }
+                if mode == "end" {
+                    await endAll()
+                    return
+                }
                 for card in cards {
                     AppActivityController.shared.start(
                         sessionID: card.session, sessionTitle: card.title, serverName: card.server)
@@ -65,7 +70,26 @@ import MidgarCore
                         category: .ui
                     )
                 }
+                try? await Task.sleep(for: .seconds(2))
+                let rows = BoardDeck.shared.standingRows()
+                MidgarLog.info(
+                    "lockscreen: \(Activity<BoardActivityAttributes>.activities.count) boards holding \(rows.count) rows, \(Activity<ChatActivityAttributes>.activities.count) cards of their own",
+                    category: .ui)
             }
+        }
+
+        /// `TAILSCODE_LOCKSCREEN=end`: ends every card and board this app has standing, so a device
+        /// the photograph was taken on keeps nothing of it.
+        @MainActor
+        private static func endAll() async {
+            let ended = await Task.detached { () -> (cards: Int, boards: Int) in
+                let cards = Activity<ChatActivityAttributes>.activities
+                let boards = Activity<BoardActivityAttributes>.activities
+                for card in cards { await card.end(nil, dismissalPolicy: .immediate) }
+                for board in boards { await board.end(nil, dismissalPolicy: .immediate) }
+                return (cards.count, boards.count)
+            }.value
+            MidgarLog.info("lockscreen: ended \(ended.cards) cards and \(ended.boards) boards", category: .ui)
         }
 
         /// `TAILSCODE_LOCKSCREEN=room`: fills the Lock Screen with cards the app follows by itself,

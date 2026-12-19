@@ -22,61 +22,74 @@ enum LiveActivityDevice {
     }
 }
 
-/// ActivityKit's push-to-start token for this installation: what a server needs to start a card
-/// here by itself, for a turn this device did not send. Kept so every bridge registration carries
-/// the latest, and handed to the bridges again whenever it changes.
+/// ActivityKit's push-to-start tokens for this installation, one for a card and one for a board:
+/// what a server needs to start one here by itself, for a turn this device did not send. Kept so
+/// every bridge registration carries the latest, and handed to the bridges again whenever either
+/// changes.
 enum LiveActivityStartToken {
     private static let key = "tailscode.liveActivity.startToken"
+    private static let boardKey = "tailscode.liveActivity.boardStartToken"
 
     static var current: String? { UserDefaults.standard.string(forKey: key) }
+    static var board: String? { UserDefaults.standard.string(forKey: boardKey) }
 
-    /// Follows the token for the life of the process, off the main thread like every other
+    /// Follows both tokens for the life of the process, off the main thread like every other
     /// ActivityKit stream here.
     static func observe() {
         Task.detached(priority: .utility) {
             for await token in Activity<ChatActivityAttributes>.pushToStartTokenUpdates {
-                let hex = token.map { String(format: "%02x", $0) }.joined()
-                await MainActor.run { adopt(hex) }
+                let hex = AppActivityController.hex(token)
+                await MainActor.run { adopt(hex, key: key) }
+            }
+        }
+        Task.detached(priority: .utility) {
+            for await token in Activity<BoardActivityAttributes>.pushToStartTokenUpdates {
+                let hex = AppActivityController.hex(token)
+                await MainActor.run { adopt(hex, key: boardKey) }
             }
         }
     }
 
     @MainActor
-    private static func adopt(_ hex: String) {
-        guard current != hex else { return }
+    private static func adopt(_ hex: String, key: String) {
+        guard UserDefaults.standard.string(forKey: key) != hex else { return }
         UserDefaults.standard.set(hex, forKey: key)
         MidgarLog.info("Live Activity start token changed; handing it to the bridges", category: .chat)
         PushRegistrar.rulesChanged()
     }
 
-    /// How a bridge on this profile may start cards here, or nil while there is no token to give.
-    /// A person who turned the cards off, or turns started elsewhere, is still sent the token with
+    /// How a bridge on this profile may start cards here, or nil while there is no token to give:
+    /// a board's token for a person who follows their chats on boards, a card's otherwise. A
+    /// person who turned the cards off, or turns started elsewhere, is still sent the token with
     /// `follows` off, so the bridge stops rather than going on with an older answer.
     @MainActor
     static func starter(for profile: ConnectionProfile) -> LiveActivityStarter? {
-        guard let token = current else { return nil }
+        let boards = LiveActivitySettings.size.isBoard
+        guard let token = boards ? board : current else { return nil }
         let follows = AppPreferences.liveActivitiesEnabled && LiveActivitySettings.followsElsewhere
             && AppActivityController.allowed
         return LiveActivityStarter(
             token: token, deviceID: LiveActivityDevice.id, profileID: profile.id,
             profileName: profile.name, follows: follows,
             cardLimit: ProAccess.shared.hasProAccess ? nil : 1,
-            muted: Array(AppPreferences.noticeRules.muted).sorted())
+            muted: Array(AppPreferences.noticeRules.muted).sorted(), board: boards ? true : nil)
     }
 }
 
 extension AppActivityController {
     /// Where a card's update token goes: to the server holding the conversation, which keeps the
     /// card current while this process is asleep, with the person's choice for the ending and the
-    /// installation it is on. A simulator build is unsigned, and asking for a token there refuses
-    /// the card outright rather than starting one without it.
+    /// installation it is on. A row's token is its board's, registered as a row; a server that
+    /// does not push boards leaves the row to this process, alert and all. A simulator build is
+    /// unsigned, and asking for a token there refuses the card outright rather than starting one
+    /// without it.
     static func tokenSink(
         backend: any CodingAgentBackend, sessionID: String, title: String
     ) -> PushTokenSink? {
         #if targetEnvironment(simulator)
             return nil
         #else
-            return { token, startedAt in
+            return { token, startedAt, row in
                 #if DEBUG
                     let environment = "development"
                 #else
@@ -85,11 +98,15 @@ extension AppActivityController {
                 let (endAlert, deviceID) = await MainActor.run {
                     (Self.endAlert(sessionID: sessionID), LiveActivityDevice.id)
                 }
-                try? await backend.registerLiveActivity(
-                    LiveActivityRegistration(
-                        token: token, environment: environment, startedAt: startedAt, title: title,
-                        endAlert: endAlert, deviceID: deviceID),
-                    for: sessionID)
+                let registration = LiveActivityRegistration(
+                    token: token, environment: environment, startedAt: startedAt, title: title,
+                    endAlert: endAlert, deviceID: deviceID)
+                guard row else {
+                    try? await backend.registerLiveActivity(registration, for: sessionID)
+                    return
+                }
+                let pushed = (try? await backend.registerLiveActivityRow(registration, for: sessionID)) ?? false
+                if !pushed { await shared.rowNotPushed(sessionID) }
             }
         #endif
     }
@@ -120,20 +137,25 @@ extension AppActivityController {
         return LiveActivitySettings.ending.wire
     }
 
-    /// Follows every card started from now on, for the ones a server starts while the app is
-    /// asleep: iOS starts the card and wakes the app, which takes it up and hands its token over.
+    /// Follows every card and board started from now on, for the ones a server starts while the
+    /// app is asleep: iOS starts it and wakes the app, which takes it up and hands its token over.
     static func observeStarts() {
         Task.detached(priority: .utility) {
             for await activity in Activity<ChatActivityAttributes>.activityUpdates {
-                let card = StartedCard(activity: activity)
-                await shared.adoptStarted(card)
+                await shared.adoptStarted(StartedCard(handle: CardHandle(activity)))
+            }
+        }
+        Task.detached(priority: .utility) {
+            for await activity in Activity<BoardActivityAttributes>.activityUpdates {
+                for handle in BoardDeck.shared.take(activity) {
+                    await shared.adoptStarted(StartedCard(handle: handle))
+                }
             }
         }
     }
 
-    /// An activity handed over from ActivityKit's stream; its handle is not declared `Sendable`,
-    /// though its reads are made from any thread by design.
-    struct StartedCard: @unchecked Sendable {
-        let activity: Activity<ChatActivityAttributes>
+    /// A card handed over from ActivityKit's stream or a board's rows.
+    struct StartedCard: Sendable {
+        let handle: CardHandle
     }
 }

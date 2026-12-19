@@ -777084,6 +777084,208 @@
           }
         }
       }
+    },
+    "Board": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Board"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Board"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panel"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tableau"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bacheca"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ボード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보드"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablica"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Painel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "面板"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "面板"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavla"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavle"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavle"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taulu"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tafla"
+          }
+        }
+      }
+    },
+    "Every chat on one card, the way the Agents board lists them: who needs you, what is working, what just finished. iOS shows only five Live Activities at a time across every app and starts no more once they stand, so a card per chat soon runs out of room; the board takes one place for each server.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every chat on one card, the way the Agents board lists them: who needs you, what is working, what just finished. iOS shows only five Live Activities at a time across every app and starts no more once they stand, so a card per chat soon runs out of room; the board takes one place for each server."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Chat auf einer Karte, so wie das Agenten-Board sie auflistet: wer dich braucht, was arbeitet, was gerade fertig wurde. iOS zeigt über alle Apps hinweg nur fünf Live-Aktivitäten gleichzeitig und startet keine weitere, solange sie stehen. Eine Karte pro Chat stößt also schnell an die Grenze; das Board belegt nur einen Platz pro Server."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los chats en una tarjeta, como los muestra el panel de agentes: quién te necesita, qué está trabajando, qué acaba de terminar. iOS solo muestra cinco Actividades en vivo a la vez entre todas las apps y no inicia más mientras sigan ahí, así que una tarjeta por chat se queda pronto sin sitio; el panel ocupa un solo lugar por servidor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toutes les conversations sur une seule carte, comme le tableau des agents les liste : qui a besoin de vous, ce qui travaille, ce qui vient de finir. iOS n’affiche que cinq Activités en direct à la fois, toutes apps confondues, et n’en démarre plus tant qu’elles restent affichées : une carte par conversation manque vite de place, le tableau n’en prend qu’une par serveur."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogni chat su una sola scheda, come le elenca la bacheca degli agenti: chi ha bisogno di te, cosa sta lavorando, cosa ha appena finito. iOS mostra solo cinque Attività in tempo reale alla volta fra tutte le app e non ne avvia altre finché restano attive, quindi una scheda per chat finisce presto lo spazio; la bacheca occupa un solo posto per server."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントボードと同じ並びで、すべてのチャットを1枚のカードに。あなたを待っているもの、作業中のもの、終わったばかりのもの。iOS がすべてのアプリを合わせて同時に表示するライブアクティビティは5つまでで、表示中はそれ以上始まりません。チャットごとのカードではすぐに枠が尽きますが、ボードならサーバーごとに1枠で済みます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트 보드처럼 모든 채팅을 한 카드에: 당신을 기다리는 것, 작업 중인 것, 방금 끝난 것. iOS는 모든 앱을 통틀어 실시간 현황을 한 번에 다섯 개만 보여 주고 그동안은 더 시작하지 않으므로, 채팅마다 카드를 쓰면 금방 자리가 모자랍니다. 보드는 서버마다 한 자리만 씁니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Każdy czat na jednej karcie, tak jak wypisuje je tablica agentów: kto na ciebie czeka, co pracuje, co właśnie skończyło. iOS pokazuje naraz tylko pięć aktywności na żywo ze wszystkich aplikacji i nie uruchamia kolejnych, dopóki tamte trwają, więc karta na każdy czat szybko traci miejsce; tablica zajmuje jedno miejsce na serwer."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos os chats em um cartão, do jeito que o painel de agentes os lista: quem precisa de você, o que está trabalhando, o que acabou de terminar. O iOS mostra só cinco Atividades ao vivo por vez, somando todos os apps, e não inicia outras enquanto elas estiverem lá, então um cartão por chat logo fica sem espaço; o painel ocupa um só lugar por servidor."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "像智能体面板那样，把每个对话放进一张卡片：谁在等你、什么在运行、什么刚完成。iOS 在所有 App 中同一时间只显示五个实时活动，在它们还在时不会再开始新的，所以每个对话一张卡片很快就会没有位置；面板每台服务器只占一个位置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "像代理面板那樣，把每個對話放進一張卡片：誰在等你、什麼在執行、什麼剛完成。iOS 在所有 App 中同一時間只顯示五個即時動態，在它們還在時不會再開始新的，所以每個對話一張卡片很快就會沒有位置；面板每台伺服器只佔一個位置。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje chatt på ett kort, så som agenttavlan listar dem: vem som behöver dig, vad som arbetar, vad som precis blev klart. iOS visar bara fem Live Activities åt gången över alla appar och startar inga fler medan de står kvar, så ett kort per chatt får snart slut på plats; tavlan tar en plats per server."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hver chat på ét kort, sådan som agenttavlen viser dem: hvem der har brug for dig, hvad der arbejder, hvad der lige er blevet færdigt. iOS viser kun fem Live Activities ad gangen på tværs af alle apps og starter ikke flere, så længe de står, så et kort pr. chat løber hurtigt tør for plads; tavlen bruger én plads pr. server."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hver chat på ett kort, slik agenttavlen viser dem: hvem som trenger deg, hva som jobber, hva som nettopp ble ferdig. iOS viser bare fem Live Activities om gangen på tvers av alle apper og starter ingen flere så lenge de står, så et kort per chat går fort tom for plass; tavlen tar én plass per server."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jokainen keskustelu yhdellä kortilla, niin kuin agenttitaulu ne listaa: kuka tarvitsee sinua, mikä on työn alla, mikä juuri valmistui. iOS näyttää kaikista apeista yhteensä vain viisi Live Activities -korttia kerrallaan eikä aloita uusia niiden ollessa esillä, joten kortti keskustelua kohden loppuu pian kesken; taulu vie yhden paikan palvelinta kohden."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvert spjall á einu spjaldi, eins og agentataflan raðar þeim: hver þarf á þér að halda, hvað er í vinnslu, hvað var að klárast. iOS sýnir aðeins fimm Live Activities í einu þvert á öll forrit og byrjar engar fleiri á meðan þær standa, svo spjald fyrir hvert spjall verður fljótt plásslaust; taflan tekur eitt pláss fyrir hvern netþjón."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

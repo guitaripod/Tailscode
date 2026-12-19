@@ -65,12 +65,24 @@ import MidgarCore
                     draw(LockScreenCard(model: model, size: size, drawsGround: true))
                 }
             }
+            for count in Self.boardCounts {
+                let model = BoardModel(state: CardSamples.board(count: count), server: CardSamples.server, isStale: true)
+                draw(BoardLockScreen(model: model, drawsGround: true))
+                draw(BoardIslandRows(model: model))
+                draw(BoardDots(model: model))
+                draw(SmallBoard(model: model))
+            }
             draw(GaugeBar(fraction: 0.4, color: .accentColor))
             return drawn
         }
 
+        /// The boards photographed and drawn under unbounded proposals: one row, the list, the
+        /// grid, a full grid and one with rows it has no room for.
+        static let boardCounts = [1, 2, 3, 4, 6, 8]
+
         /// Every sample card at every size, with its expanded island and the compact island it
-        /// shrinks to, the way the Lock Screen and the Dynamic Island will draw them.
+        /// shrinks to, the way the Lock Screen and the Dynamic Island will draw them, then every
+        /// board with its islands.
         private struct LockWall: View {
             let dark: Bool
 
@@ -99,6 +111,17 @@ import MidgarCore
                                     compact(sample)
                                 }
                             }
+                            if showsBoards {
+                                ForEach(AwayPreview.boardCounts, id: \.self) { count in
+                                    let model = BoardModel(
+                                        state: CardSamples.board(count: count), server: CardSamples.server,
+                                        isStale: false)
+                                    Text("BOARD · \(count)").font(.caption2.monospaced()).opacity(0.6)
+                                    BoardLockScreen(model: model, drawsGround: true)
+                                        .clipShape(RoundedRectangle(cornerRadius: LockScreenCard.corner, style: .continuous))
+                                    boardIsland(model)
+                                }
+                            }
                         }
                         .padding(.horizontal, 16)
                         .padding(.top, 60)
@@ -112,10 +135,41 @@ import MidgarCore
 
             private var sizes: [LiveActivitySize] {
                 guard let only, !only.isEmpty else { return LiveActivitySize.allCases }
-                return LiveActivitySize(rawValue: only).map { [$0] } ?? []
+                return LiveActivitySize(rawValue: only).flatMap { $0.isBoard ? nil : [$0] } ?? []
             }
 
             private var showsIslands: Bool { only == nil || only == "" || only == "island" }
+
+            private var showsBoards: Bool { only == nil || only == "" || only == "board" }
+
+            /// A board's expanded island and the compact one it shrinks to.
+            private func boardIsland(_ model: BoardModel) -> some View {
+                VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .top, spacing: 10) {
+                            if let lead = model.lead { CardOrb(model: lead, size: 34) }
+                            BoardIslandTitle(model: model)
+                        }
+                        BoardIslandRows(model: model)
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 16)
+                    .background(Color.black, in: RoundedRectangle(cornerRadius: 44, style: .continuous))
+                    HStack(spacing: 0) {
+                        if let lead = model.lead { IslandDot(model: lead, size: 22) }
+                        Spacer(minLength: 120)
+                        BoardIslandTrailing(model: model)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(height: 36)
+                    .background(Color.black, in: Capsule())
+                    .frame(width: 250)
+                    SmallBoard(model: model)
+                        .frame(width: 180)
+                        .background(Color.black, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+                .environment(\.colorScheme, .dark)
+            }
 
             private func model(_ sample: CardSamples.Sample) -> CardModel {
                 CardModel(

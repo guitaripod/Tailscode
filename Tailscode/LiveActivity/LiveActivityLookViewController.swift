@@ -134,6 +134,8 @@ final class LiveActivityLookViewController: UIViewController {
         HapticEngine.shared.play(.send, strength: AppPreferences.hapticIntensity)
         MidgarLog.info("Live Activity size chosen: \(size.rawValue)", category: .ui)
         AppActivityController.shared.redrawAll()
+        AppActivityController.shared.restage()
+        PushRegistrar.rulesChanged()
         syncSelection()
     }
 
@@ -226,12 +228,21 @@ private struct LockPreview: View {
     let size: LiveActivitySize
 
     var body: some View {
-        LockScreenCard(
-            model: CardModel(
-                state: sample.state, title: sample.title, server: CardSamples.server, isStale: false,
-                seedKey: sample.title, telling: NeuralGistDesk.shared.teller == nil ? nil : sample.telling),
-            size: size, drawsGround: true
-        )
+        Group {
+            if size.isBoard {
+                BoardLockScreen(
+                    model: BoardModel(
+                        state: CardSamples.board(count: 4), server: CardSamples.server, isStale: false),
+                    drawsGround: true)
+            } else {
+                LockScreenCard(
+                    model: CardModel(
+                        state: sample.state, title: sample.title, server: CardSamples.server, isStale: false,
+                        seedKey: sample.title,
+                        telling: NeuralGistDesk.shared.teller == nil ? nil : sample.telling),
+                    size: size, drawsGround: true)
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: LockScreenCard.corner, style: .continuous))
     }
 }
