@@ -482,8 +482,9 @@ extension SettingsViewController {
             cell.accessories = [.disclosureIndicator()]
         case .streamRenderer:
             content = quiet(.valueCell())
-            content.text = String(localized: "Streaming")
-            content.secondaryText = StreamRendererSetting.choice.title
+            content.text = MetalChatWords.name
+            content.secondaryText =
+                StreamRendererSetting.isAurora ? String(localized: "On") : String(localized: "Off")
             cell.accessories = alphaMark() + [.disclosureIndicator()]
         case .clean:
             content = quiet(.valueCell())

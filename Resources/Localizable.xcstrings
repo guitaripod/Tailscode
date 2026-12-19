@@ -188889,107 +188889,6 @@
         }
       }
     },
-    "Aurora reveal, rendered on the graphics processor": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora-Enthüllung, gerendert auf dem Grafikprozessor"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora reveal, rendered on the graphics processor"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Revelado Aurora, renderizado en el procesador gráfico"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Révélation Aurora, rendue sur le processeur graphique"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rivelazione Aurora, renderizzata sul processore grafico"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "オーロラ表示、グラフィックプロセッサでレンダリング"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "오로라 표시, 그래픽 프로세서에서 렌더링"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Revelação Aurora, renderizada no processador gráfico"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "极光呈现方式，由图形处理器渲染"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "極光呈現方式，由圖形處理器渲染"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odsłanianie Aurora, renderowane na procesorze graficznym"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora-afsløring, gengivet på grafikprocessoren"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora-paljastus, renderöity grafiikkaprosessorilla"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora-afhjúpun, unnin á GPU-inu"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora-avsløring, gjengitt av grafikkprosessoren"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora-avtäckning, renderad på grafikprocessorn"
-          }
-        }
-      }
-    },
     "Held in a buffer and played back out at a speed that changes slowly — so a model that stops to **think** reads as a hand slowing, never as a dropped frame.": {
       "extractionState": "manual",
       "localizations": {
@@ -354322,107 +354221,6 @@
         }
       }
     },
-    "Streaming": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Streaming"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Streaming"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Streaming"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Streaming"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Streaming"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ストリーミング"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "스트리밍"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Streaming"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "流式输出"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "串流輸出"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Streaming"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Streaming"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suoratoisto"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Streymi"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Strømming"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Strömning"
-          }
-        }
-      }
-    },
     "ALPHA": {
       "extractionState": "manual",
       "localizations": {
@@ -354520,107 +354318,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "ALPHA"
-          }
-        }
-      }
-    },
-    "How an answer arrives": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wie eine Antwort ankommt"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How an answer arrives"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cómo llega una respuesta"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comment une réponse arrive"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Come arriva una risposta"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "回答がどう届くか"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "답변이 도착하는 방식"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Como uma resposta chega"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "回答如何呈现"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "回答如何呈現"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jak nadchodzi odpowiedź"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sådan kommer et svar frem"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Miten vastaus saapuu"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hvernig svar berst"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slik kommer svaret"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Så kommer ett svar fram"
           }
         }
       }
@@ -369729,107 +369426,6 @@
         }
       }
     },
-    "Aurora is alpha. It writes prose and code and falls back to Classic for anything it cannot read — a burst of text too large to be a stream, a row it has no geometry for — so nothing is ever left unwritten. Reduce Motion turns both hands off and hands every answer over whole.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora ist Alpha. Es schreibt Prosa und Code und fällt bei allem, was es nicht lesen kann, auf Classic zurück — ein Textschwall, der zu groß für einen Stream ist, eine Zeile, für die es keine Geometrie hat — sodass nie etwas ungeschrieben bleibt. Bewegung reduzieren schaltet beide Hände ab und übergibt jede Antwort vollständig."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora is alpha. It writes prose and code and falls back to Classic for anything it cannot read — a burst of text too large to be a stream, a row it has no geometry for — so nothing is ever left unwritten. Reduce Motion turns both hands off and hands every answer over whole."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora es alfa. Escribe prosa y código, y recurre a Classic para todo lo que no puede leer — una ráfaga de texto demasiado grande para ser un flujo, una fila para la que no tiene geometría — de modo que nunca queda nada sin escribir. Reducir movimiento desactiva ambas manos y entrega cada respuesta completa de una vez."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora est en alpha. Il écrit de la prose et du code, et se rabat sur Classic pour tout ce qu’il ne peut pas lire — une rafale de texte trop grande pour être un flux, une ligne pour laquelle il n’a pas de géométrie — de sorte que rien n’est jamais laissé inécrit. Réduire les animations désactive les deux mains et livre chaque réponse entière d’un coup."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora è in alpha. Scrive prosa e codice e ricade su Classic per tutto ciò che non riesce a leggere — un flusso di testo troppo grande per essere uno stream, una riga per cui non ha geometria — così che nulla resti mai non scritto. Riduci movimento disattiva entrambe le mani e consegna ogni risposta per intero."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora はアルファ版です。文章とコードを描画し、読み取れないもの — ストリームにするには大きすぎるテキストの塊、対応するジオメトリのない行 — についてはすべて Classic にフォールバックするため、書かれずに終わるものは決してありません。「モーションを減らす」をオンにすると両方の描画手法がオフになり、すべての回答が一括で渡されます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\"Aurora\"는 알파 버전입니다. 산문과 코드를 그려내며, 읽어낼 수 없는 것 — 스트림으로 다루기에는 너무 큰 텍스트 덩어리, 대응하는 지오메트리가 없는 행 — 은 모두 Classic으로 대체되므로 쓰이지 않은 채로 남는 것은 결코 없습니다. \"동작 줄이기\"를 켜면 두 방식 모두 꺼지고 모든 답변이 한 번에 통째로 전달됩니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora está em alfa. Ele escreve prosa e código e recorre ao Classic para tudo que não consegue ler — uma explosão de texto grande demais para ser um stream, uma linha para a qual não tem geometria — de modo que nada fica sem ser escrito. Reduzir Movimento desliga as duas mãos e entrega cada resposta inteira de uma vez."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora 处于内测阶段。它负责书写散文与代码，遇到无法处理的内容 — 大到不适合做成流式输出的一大段文字、没有对应几何形状的一行 — 就会回退到 Classic，因此绝不会有内容被漏写。开启“减弱动态效果”会关闭这两种绘制方式，让每个回答整段直接呈现。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora 處於內測階段。它負責書寫散文與程式碼，遇到無法處理的內容 — 大到不適合做成串流輸出的一大段文字、沒有對應幾何形狀的一行 — 就會回退到 Classic，因此絕不會有內容被漏寫。開啟「減弱動態效果」會關閉這兩種繪製方式，讓每個回答整段直接呈現。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora jest w wersji alfa. Pisze prozę i kod, a dla wszystkiego, czego nie potrafi odczytać — zbyt dużej porcji tekstu, by mogła być strumieniem, wiersza, dla którego nie ma geometrii — przechodzi na Classic, więc nic nigdy nie zostaje niezapisane. Ogranicz ruch wyłącza obie ręce i przekazuje każdą odpowiedź od razu w całości."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora er alpha. Den skriver prosa og kode og falder tilbage til Classic for alt, den ikke kan læse – et tekststød, der er for stort til at være en strøm, en række, den ikke har geometri for – så intet bliver nogensinde uskrevet. Reducer bevægelse slår begge hænder fra og giver hvert svar hele på én gang."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora on alfa. Se kirjoittaa proosaa ja koodia ja siirtyy Classic-tilaan kaikessa, mitä se ei osaa lukea, kuten tekstimassassa, joka on liian suuri virtaamaan, tai rivissä, jolle sillä ei ole geometriaa. Näin mitään ei jää kirjoittamatta. ”Vähennä liikettä” sammuttaa molemmat kädet ja antaa jokaisen vastauksen kerralla kokonaisena."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora er alfa. Hún skrifar texta og kóða og grípur til Classic fyrir allt sem hún getur ekki lesið – texta sem er of stór fyrir straum, línu sem hún hefur enga rúmfræði fyrir – þannig að ekkert verður nokkurn tíma óskrifað. Draga úr hreyfingu slekkur á báðum höndum og skilar hverju svari í heilu lagi."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora er alfa. Den skriver prosa og kode og faller tilbake til Classic for alt den ikke kan lese, som en tekstflom som er for stor til å være en strøm, eller en rad den ikke har geometri for. Dermed blir ingenting uskrevet. Reduser bevegelse slår av begge hendene og overleverer hvert svar i sin helhet."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora är alfa. Den skriver prosa och kod och faller tillbaka på Classic för allt den inte kan läsa – en textskur för stor för en ström, en rad utan geometri – så att ingenting lämnas oskrivet. Minska rörelse stänger av båda händerna och överlämnar varje svar i sin helhet."
-          }
-        }
-      }
-    },
     "Browse the %lld this server offers": {
       "extractionState": "manual",
       "localizations": {
@@ -375179,107 +374775,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Den här enheten har ingen Taptic Engine, så signaler faller tillbaka till systemets vanliga feedback och reglaget kan bara efterlikna dem."
-          }
-        }
-      }
-    },
-    "This device has no graphics processor Tailscode can reach, so Aurora cannot run here and every answer is written by Classic.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieses Gerät hat keinen Grafikprozessor, den Tailscode erreichen kann, daher kann Aurora hier nicht laufen und jede Antwort wird von Classic geschrieben."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This device has no graphics processor Tailscode can reach, so Aurora cannot run here and every answer is written by Classic."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este dispositivo no tiene un procesador gráfico al que Tailscode pueda acceder, así que Aurora no puede ejecutarse aquí y cada respuesta la escribe Classic."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cet appareil n’a pas de processeur graphique que Tailscode puisse atteindre, donc Aurora ne peut pas s’exécuter ici et chaque réponse est écrite par Classic."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questo dispositivo non ha un processore grafico che Tailscode possa raggiungere, quindi Aurora non può funzionare qui e ogni risposta viene scritta da Classic."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この端末には Tailscode が利用できるグラフィックプロセッサがないため、Aurora はここでは動作せず、すべての回答は Classic によって描画されます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 기기에는 Tailscode가 접근할 수 있는 그래픽 프로세서가 없어서, Aurora는 여기서 실행될 수 없으며 모든 답변은 Classic이 작성합니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este dispositivo não tem um processador gráfico que o Tailscode consiga acessar, então o Aurora não pode rodar aqui e cada resposta é escrita pelo Classic."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这台设备没有 Tailscode 能够访问的图形处理器，因此 Aurora 无法在这里运行，每个回答都会由 Classic 写出。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這台裝置沒有 Tailscode 能夠存取的圖形處理器，因此 Aurora 無法在這裡執行，每個回答都會由 Classic 寫出。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To urządzenie nie ma procesora graficznego, do którego Tailscode może dotrzeć, więc Aurora nie może tu działać, a każda odpowiedź jest zapisywana przez Classic."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Denne enhed har ingen grafikprocessor, som Tailscode kan nå, så Aurora kan ikke køre her, og hvert svar skrives af Classic."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tässä laitteessa ei ole grafiikkaprosessoria, johon Tailscode yltää, joten Aurora ei voi toimia täällä ja Classic kirjoittaa jokaisen vastauksen."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Þetta tæki hefur engan grafíkörgjörva sem Tailscode nær til, svo Aurora getur ekki keyrt hér og hvert svar er skrifað af Classic."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Denne enheten har ingen grafikkprosessor som Tailscode kan bruke, så Aurora kan ikke kjøre her, og hvert svar skrives av Classic."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Den här enheten har ingen grafikprocessor som Tailscode kan nå, så Aurora kan inte köras här och varje svar skrivs av Classic."
           }
         }
       }
@@ -778343,6 +777838,1824 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ókeypis í App Store"
+          }
+        }
+      }
+    },
+    "A streaming answer costs a quarter of the energy on an iPad Pro, and over a third less on an iPhone XS.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A streaming answer costs a quarter of the energy on an iPad Pro, and over a third less on an iPhone XS."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Antwort im Streaming kostet auf dem iPad Pro ein Viertel der Energie und auf dem iPhone XS über ein Drittel weniger."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una respuesta en streaming consume una cuarta parte de la energía en un iPad Pro, y más de un tercio menos en un iPhone XS."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une réponse en streaming consomme un quart de l'énergie sur un iPad Pro, et plus d'un tiers de moins sur un iPhone XS."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una risposta in streaming consuma un quarto dell'energia su un iPad Pro e oltre un terzo in meno su un iPhone XS."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ストリーミングで届く回答は、iPad Proでは消費エネルギーが4分の1、iPhone XSでは3分の1以上少なくて済みます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스트리밍 답변은 iPad Pro에서 에너지를 4분의 1만 쓰고, iPhone XS에서는 3분의 1 넘게 적게 씁니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpowiedź w streamingu zużywa na iPadzie Pro czwartą część energii, a na iPhonie XS o ponad jedną trzecią mniej."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma resposta em streaming gasta um quarto da energia em um iPad Pro, e mais de um terço a menos em um iPhone XS."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "流式输出的回答在 iPad Pro 上耗电只有四分之一，在 iPhone XS 上则少了三分之一以上。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "串流輸出的回答在 iPad Pro 上耗電只要四分之一，在 iPhone XS 上則少了三分之一以上。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ett svar i strömning kostar en fjärdedel av energin på en iPad Pro och över en tredjedel mindre på en iPhone XS."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Et svar under streaming koster en fjerdedel af energien på en iPad Pro og over en tredjedel mindre på en iPhone XS."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Et svar under strømming koster en fjerdedel av energien på en iPad Pro og over en tredjedel mindre på en iPhone XS."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suoratoistettu vastaus kuluttaa iPad Prolla neljäsosan energiasta ja iPhone XS:llä yli kolmanneksen vähemmän."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svar í streymi kostar fjórðung orkunnar á iPad Pro og meira en þriðjungi minna á iPhone XS."
+          }
+        }
+      }
+    },
+    "Each new letter drops in soft and a little high, then snaps sharp into place, while a pen of light rides the newest word and glows back along the line.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each new letter drops in soft and a little high, then snaps sharp into place, while a pen of light rides the newest word and glows back along the line."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder neue Buchstabe fällt weich und etwas zu hoch ein und rastet dann scharf an seinem Platz ein, während ein Lichtstift über das neueste Wort gleitet und die Zeile entlang zurückleuchtet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada letra nueva cae suave y un poco alta, luego se fija nítida en su sitio, mientras una pluma de luz recorre la palabra más reciente y brilla de vuelta por la línea."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque nouvelle lettre tombe en douceur et un peu haut, puis se fige nettement à sa place, pendant qu'un trait de lumière parcourt le mot le plus récent et brille en revenant le long de la ligne."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogni nuova lettera scende morbida e un po' alta, poi scatta nitida al suo posto, mentre una penna di luce percorre la parola più recente e torna a brillare lungo la riga."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい文字は少し高い位置からふわりと落ち、そのあとくっきりと定位置に収まります。光のペンが最新の単語の上を走り、行をなぞって光が戻っていきます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 글자는 부드럽게, 조금 높은 곳에서 떨어지다가 날카롭게 제자리에 자리 잡고, 빛의 펜이 가장 최근 단어를 타고 흐르며 줄을 따라 되돌아 빛납니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Każda nowa litera opada miękko i nieco wysoko, po czym ostro wskakuje na miejsce, a pióro światła przesuwa się po najnowszym słowie i jarzy się wzdłuż wiersza."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada letra nova desce suave e um pouco alta, depois encaixa nítida no lugar, enquanto uma caneta de luz percorre a palavra mais recente e brilha de volta pela linha."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个新字符柔和地略高落下，随后清晰地归位，同时一支光之笔划过最新的词，并沿着这一行回望般地发光。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每個新字元柔和地略高落下，隨後清晰地歸位，同時一支光之筆劃過最新的詞，並沿著這一行回望般地發光。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje ny bokstav tonar in mjukt och lite högt och snäpper sedan skarpt på plats, medan en ljuspenna rider över det nyaste ordet och glöder tillbaka längs raden."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvert nyt bogstav falder blødt ind og lidt højt, og snapper så skarpt på plads, mens en lyspen kører hen over det nyeste ord og gløder tilbage langs linjen."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hver ny bokstav faller inn mykt og litt høyt, og smekker så skarpt på plass, mens en lyspenn ruller over det nyeste ordet og gløder tilbake langs linjen."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jokainen uusi kirjain laskeutuu pehmeästi ja hieman korkealta, napsahtaa sitten terävästi paikalleen, kun valokynä kulkee uusimman sanan yli ja hehkuu takaisin pitkin riviä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hver nýr stafur smýgur inn mjúklega og aðeins hátt, smellur síðan skarpt á sinn stað, á meðan ljósapenni rennur yfir nýjasta orðið og glóir til baka eftir línunni."
+          }
+        }
+      }
+    },
+    "Every word of every answer, drawn by the GPU.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every word of every answer, drawn by the GPU."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Wort jeder Antwort, von der GPU gezeichnet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada palabra de cada respuesta, dibujada por la GPU."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque mot de chaque réponse, dessiné par le GPU."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogni parola di ogni risposta, disegnata dalla GPU."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての回答の全文を、GPUが描画します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 답변의 모든 단어를 GPU가 그립니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Każde słowo każdej odpowiedzi, narysowane przez GPU."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada palavra de cada resposta, desenhada pela GPU."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个回答的逐字内容，都由 GPU 绘制。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每則回答的逐字內容，都由 GPU 繪製。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje ord i varje svar, ritat av GPU:n."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvert ord i hvert svar, tegnet af GPU'en."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvert ord i hvert svar, tegnet av GPU-en."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joka sana joka vastauksessa, piirtänyt GPU."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvert orð í hverju svari, teiknað af GPU."
+          }
+        }
+      }
+    },
+    "Ink that lands": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ink that lands"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tinte, die landet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tinta que aterriza"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encre qui se pose"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inchiostro che si posa"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "降り立つインク"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내려앉는 잉크"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atrament, który osiada"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tinta que pousa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "落下的墨"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "落下的墨"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bläck som landar"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blæk der lander"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blekk som lander"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muste, joka laskeutuu"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blek sem lendir"
+          }
+        }
+      }
+    },
+    "Kinder to the battery": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kinder to the battery"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schonender für den Akku"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más amable con la batería"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus doux pour la batterie"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Più gentile con la batteria"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バッテリーに優しい"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "배터리에 더 좋음"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Łagodniejsze dla baterii"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mais gentil com a bateria"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更省电池"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更省電池"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snällare mot batteriet"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skånsommere for batteriet"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snillere mot batteriet"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkua säästävämpi"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mildari við rafhlöðuna"
+          }
+        }
+      }
+    },
+    "Metal Chat is alpha. A burst too large to be a stream, a row it has no geometry for and code blocks are written by Classic. Reduce Motion turns both hands off and hands every answer over whole.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat is alpha. A burst too large to be a stream, a row it has no geometry for and code blocks are written by Classic. Reduce Motion turns both hands off and hands every answer over whole."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat ist Alpha. Ein Schub, zu groß für einen Stream, eine Zeile, für die es keine Geometrie gibt, und Codeblöcke schreibt Klassisch. Bewegung reduzieren schaltet beides ab und gibt jede Antwort als Ganzes weiter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat está en alfa. Una ráfaga demasiado grande para ser un streaming, una fila sin geometría y los bloques de código los escribe Clásico. Reducir movimiento desactiva ambas cosas y entrega cada respuesta completa de una vez."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat est en alpha. Une salve trop grosse pour être un flux, une ligne dont il n'a pas la géométrie et les blocs de code sont écrits par Classique. Réduire les mouvements désactive les deux et livre chaque réponse d'un bloc."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat è in alpha. Un blocco troppo grande per essere uno streaming, una riga per cui non ha la geometria e i blocchi di codice li scrive Classico. Riduci movimento spegne entrambe le cose e consegna ogni risposta intera."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chatはアルファ版です。ストリーミングには大きすぎるバースト、ジオメトリのない行、コードブロックはクラシックが書きます。動きを減らすと両方とも無効になり、すべての回答を一度に表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat은 알파입니다. 스트리밍으로 보기엔 너무 큰 덩어리, 기하 정보가 없는 행, 코드 블록은 클래식이 씁니다. 움직임 줄이기를 켜면 두 가지 모두 꺼지고 모든 답변을 한 번에 넘깁니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat jest w fazie Alfa. Zbyt duża porcja, by być streamingiem, wiersz, którego nie ma w geometrii, i bloki kodu pisze Klasyczny. Ogranicz ruch wyłącza oba te tryby i oddaje każdą odpowiedź w całości."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat está em alfa. Um lote grande demais para ser um streaming, uma linha para a qual não há geometria e blocos de código são escritos pelo Clássico. Reduzir movimento desliga as duas coisas e entrega cada resposta inteira de uma vez."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat 为内测版。过大而不适合流式输出的一段文字、没有几何信息的行，以及代码块，都由经典模式书写。减少动态会关掉这两项，并整段交付每个回答。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat 為內測版。過大而不適合串流輸出的一段文字、沒有幾何資訊的行，以及程式碼區塊，都由經典模式書寫。減少動態會關閉這兩項，並整段交付每則回答。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat är alpha. En skur för stor för att vara en strömning, en rad som saknar geometri och kodblock skrivs av Klassisk. Minska rörelser stänger av båda och lämnar varje svar färdigt på en gång."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat er alpha. Et skub for stort til at være en streaming, en række den ikke har geometri til, og kodeblokke skrives af Klassisk. Reducer bevægelse slår begge fra og leverer hvert svar færdigt på én gang."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat er alpha. Et støt for stort til å være en strømming, en rad den ikke har geometri for, og kodeblokker skrives av Klassisk. Reduser bevegelse slår av begge og leverer hvert svar ferdig på én gang."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat on alpha-vaiheessa. Liian suuri erä suoratoistoon, rivi jolle sillä ei ole geometriaa ja koodilohkot kirjoittaa Klassinen. Vähennä liikettä kytkee molemmat pois ja antaa jokaisen vastauksen valmiina kerralla."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat er alpha. Hrina sem er of stór til að vera straumur, röð sem það hefur enga rúmfræði fyrir og kóðablokkir eru skrifaðar af Klassískt. Draga úr hreyfingu slekkur á báðum og skilar hverju svari í heilu lagi."
+          }
+        }
+      }
+    },
+    "Metal Chat, every word drawn by the GPU": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat, every word drawn by the GPU"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat, jedes Wort von der GPU gezeichnet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat, cada palabra dibujada por la GPU"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat, chaque mot dessiné par le GPU"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat, ogni parola disegnata dalla GPU"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat、全文をGPUで描画"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat, 모든 단어를 GPU가 그림"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat, każde słowo rysowane przez GPU"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat, cada palavra desenhada pela GPU"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat，逐字由 GPU 绘制"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat，逐字由 GPU 繪製"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat, varje ord ritat av GPU:n"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat, hvert ord tegnet af GPU'en"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat, hvert ord tegnet av GPU-en"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat, joka sana piirretty GPU:lla"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal Chat, hvert orð teiknað af GPU"
+          }
+        }
+      }
+    },
+    "Metal is Apple's framework for drawing on the graphics chip, the one games are made with. With Metal Chat on, the text system still sets every word in its place, and the GPU paints it there. An answer stops being a string that gets recoloured and becomes a scene that gets drawn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal is Apple's framework for drawing on the graphics chip, the one games are made with. With Metal Chat on, the text system still sets every word in its place, and the GPU paints it there. An answer stops being a string that gets recoloured and becomes a scene that gets drawn."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal ist Apples Framework zum Zeichnen auf dem Grafikchip, mit dem auch Spiele entstehen. Ist Metal Chat aktiv, setzt das Textsystem weiterhin jedes Wort an seinen Platz, und die GPU malt es dort hin. Eine Antwort ist dann nicht mehr eine Zeichenkette, die umgefärbt wird, sondern eine Szene, die gezeichnet wird."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal es el framework de Apple para dibujar en el chip gráfico, con el que se hacen los juegos. Con Metal Chat activado, el sistema de texto sigue colocando cada palabra en su sitio, y la GPU la pinta allí. Una respuesta deja de ser una cadena a la que se cambia el color y se convierte en una escena que se dibuja."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal est le framework d'Apple pour dessiner sur la puce graphique, celle avec laquelle on fait les jeux. Avec Metal Chat activé, le moteur de texte place toujours chaque mot à sa place, et le GPU le peint là. Une réponse cesse d'être une chaîne qu'on recolore pour devenir une scène qu'on dessine."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal è il framework di Apple per disegnare sul chip grafico, quello con cui si fanno i giochi. Con Metal Chat attivo, il sistema del testo continua a disporre ogni parola al suo posto e la GPU la dipinge lì. Una risposta smette di essere una stringa ricolorata e diventa una scena disegnata."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metalは、ゲームの制作にも使われるグラフィックチップに描画するためのAppleのフレームワークです。Metal Chatをオンにしても、テキストシステムが各単語を正しい位置に配置し、GPUがそこに描画します。回答は色を塗り替えられる文字列ではなく、描かれる場面になります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal은 게임을 만드는 데에도 쓰이는 그래픽 칩에 그리기 위한 Apple의 프레임워크입니다. Metal Chat을 켜도 텍스트 시스템이 모든 단어를 제자리에 두고, GPU가 그곳에 그립니다. 답변은 색만 바뀌는 문자열이 아니라 그려지는 장면이 됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal to framework Apple do rysowania na układzie graficznym, tym samym, na którym powstają gry. Gdy Metal Chat jest włączony, system tekstu nadal ustawia każde słowo na swoim miejscu, a GPU maluje je tam. Odpowiedź przestaje być łańcuchem znaków, który się przekoloruje, i staje się sceną, którą się rysuje."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal é o framework da Apple para desenhar no chip gráfico, aquele com que se fazem os jogos. Com o Metal Chat ligado, o sistema de texto continua posicionando cada palavra no lugar, e a GPU a pinta ali. Uma resposta deixa de ser uma string que é recolorida e passa a ser uma cena que é desenhada."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal 是苹果用于在图形芯片上绘制的框架，游戏也是用它制作的。开启 Metal Chat 后，文本系统依然把每个字放到它的位置，然后由 GPU 把它画在那里。回答不再是被重新着色的字符串，而变成了一个被绘制的场景。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal 是蘋果用於在圖形晶片上繪製的框架，遊戲也是用它製作的。開啟 Metal Chat 後，文字系統依然把每個字放到它的位置，再由 GPU 把它畫在那裡。回答不再是被重新著色的字串，而變成一個被繪製的場景。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal är Apples ramverk för att rita på grafikchippet, det som spel görs med. Med Metal Chat på sätter textsystemet fortfarande varje ord på sin plats, och GPU:n målar det där. Ett svar slutar vara en sträng som får ny färg och blir en scen som ritas."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal er Apples framework til at tegne på grafikchippen, den, spil laves med. Med Metal Chat slået til sætter tekstsystemet stadig hvert ord på sin plads, og GPU'en maler det dér. Et svar holder op med at være en streng, der får ny farve, og bliver en scene, der tegnes."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal er Apples rammeverk for å tegne på grafikkbrikken, den spill lages med. Med Metal Chat på setter tekstsystemet fortsatt hvert ord på sin plass, og GPU-en maler det der. Et svar slutter å være en streng som får ny farge og blir en scene som tegnes."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal on Applen ohjelmistokehys piirtämiseen grafiikkapissa, samalla jolla pelitkin tehdään. Metal Chatin ollessa päällä tekstijärjestelmä asettaa yhä jokaisen sanan paikalleen, ja GPU maalaa sen siihen. Vastauksesta tulee piirrettävä näkymä eikä väriä vaihtava merkkijono."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal er rammi Apple til að teikna á grafíkflöguna, þá sem leikir eru gerðir með. Með Metal Chat kveikt setur textakerfið samt hvert orð á sinn stað og GPU málar það þangað. Svar hættir að vera strengur sem fær nýjan lit og verður að senu sem er teiknuð."
+          }
+        }
+      }
+    },
+    "Nothing else changes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing else changes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonst ändert sich nichts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada más cambia"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien d'autre ne change"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nient'altro cambia"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかは変わりません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 것은 바뀌지 않습니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic innego się nie zmienia"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada mais muda"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他一切不变"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他一切不變"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget annat ändras"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intet andet ændres"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingenting annet endres"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikään muu ei muutu"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekkert annað breytist"
+          }
+        }
+      }
+    },
+    "Off. Classic is writing your answers.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off. Classic is writing your answers."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus. Klassisch schreibt deine Antworten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado. Clásico está escribiendo tus respuestas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé. Classique écrit vos réponses."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disattivato. Classico sta scrivendo le tue risposte."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフ。クラシックが回答を書き込んでいます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "꺼짐. 클래식이 답변을 작성 중입니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyłączone. Klasyczny pisze twoje odpowiedzi."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativado. O Clássico está escrevendo suas respostas."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已关闭。经典模式正在为你输出回答。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已關閉。經典模式正在為你輸出回答。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Av. Klassisk skriver dina svar."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fra. Klassisk skriver dine svar."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Av. Klassisk skriver svarene dine."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pois. Klassinen kirjoittaa vastauksiasi."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slökkt. Klassískt skrifar svörin þín."
+          }
+        }
+      }
+    },
+    "On. The GPU is writing your answers.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On. The GPU is writing your answers."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An. Die GPU schreibt deine Antworten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activado. La GPU está escribiendo tus respuestas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activé. Le GPU écrit vos réponses."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attivato. La GPU sta scrivendo le tue risposte."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オン。GPUが回答を書き込んでいます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "켜짐. GPU가 답변을 작성 중입니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Włączone. GPU pisze twoje odpowiedzi."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ativado. A GPU está escrevendo suas respostas."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开启。GPU 正在为你输出回答。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開啟。GPU 正在為你輸出回答。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På. GPU:n skriver dina svar."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Til. GPU'en skriver dine svar."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På. GPU-en skriver svarene dine."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Päällä. GPU kirjoittaa vastauksiasi."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kveikt. GPU skrifar svörin þín."
+          }
+        }
+      }
+    },
+    "Selecting, links and VoiceOver work just as before, and anything Metal Chat can't draw is written by Classic, so no word is ever left unwritten.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selecting, links and VoiceOver work just as before, and anything Metal Chat can't draw is written by Classic, so no word is ever left unwritten."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markieren, Links und VoiceOver funktionieren wie zuvor, und alles, was Metal Chat nicht zeichnen kann, schreibt Klassisch, sodass kein Wort jemals ungeschrieben bleibt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La selección, los enlaces y VoiceOver funcionan igual que antes, y lo que Metal Chat no puede dibujar lo escribe Clásico, así que ninguna palabra queda sin escribir."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sélection, les liens et VoiceOver fonctionnent comme avant, et tout ce que Metal Chat ne peut pas dessiner est écrit par Classique, afin qu'aucun mot ne reste jamais non écrit."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La selezione, i link e VoiceOver funzionano come prima, e tutto ciò che Metal Chat non riesce a disegnare lo scrive Classico, così nessuna parola resta mai non scritta."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択、リンク、VoiceOverはこれまでと同じように動作します。Metal Chatで描画できないものはクラシックが書き込むため、単語が書かれないまま残ることはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택, 링크, VoiceOver는 이전과 똑같이 작동하며, Metal Chat이 그리지 못하는 부분은 클래식이 작성하므로 어떤 단어도 쓰이지 않은 채로 남지 않습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaznaczanie, linki i VoiceOver działają jak dotąd, a wszystko, czego Metal Chat nie potrafi narysować, pisze Klasyczny, więc żadne słowo nigdy nie zostaje niezapisane."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seleção, links e VoiceOver funcionam como antes, e tudo o que o Metal Chat não consegue desenhar é escrito pelo Clássico, então nenhuma palavra fica sem ser escrita."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择文字、链接和 VoiceOver 的使用方式与之前一样，Metal Chat 无法绘制的内容则由经典模式书写，因此不会有任何一个字未被写出。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選取文字、連結和 VoiceOver 的使用方式與之前一樣，Metal Chat 無法繪製的內容則由經典模式書寫，因此不會有任何一個字未被寫出。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markering, länkar och VoiceOver fungerar precis som förut, och allt Metal Chat inte kan rita skrivs av Klassisk, så inget ord blir någonsin oskrivet."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markering, links og VoiceOver virker som før, og alt, Metal Chat ikke kan tegne, skrives af Klassisk, så intet ord nogensinde står uskrevet."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markering, lenker og VoiceOver fungerer som før, og alt Metal Chat ikke kan tegne, skrives av Klassisk, så intet ord blir noen gang uskrevet."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valinta, linkit ja VoiceOver toimivat entiseen tapaan, ja kaikki, mitä Metal Chat ei osaa piirtää, kirjoittaa Klassinen, joten yhtäkään sanaa ei jää koskaan kirjoittamatta."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Val, tenglar og VoiceOver virka eins og áður, og allt sem Metal Chat getur ekki teiknað er skrifað af Klassískt, þannig að ekkert orð verður nokkru sinni óskrifað."
+          }
+        }
+      }
+    },
+    "Smooth while it writes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smooth while it writes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flüssig beim Schreiben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fluido mientras escribe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fluide pendant l'écriture"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fluido mentre scrive"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力中もなめらか"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작성 중에도 매끄럽게"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Płynnie, gdy pisze"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suave enquanto escreve"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输出时流畅"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸出時流暢"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämnt medan den skriver"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glat, mens den skriver"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jevnt mens den skriver"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sujuva kirjoittaessaan"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mjúkt á meðan það skrifar"
+          }
+        }
+      }
+    },
+    "Switches who writes your answers.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switches who writes your answers."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wechselt, wer deine Antworten schreibt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambia quién escribe tus respuestas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change qui écrit vos réponses."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambia chi scrive le tue risposte."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答を書き込む担当を切り替えます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "답변을 작성하는 주체를 바꿉니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmienia, kto pisze twoje odpowiedzi."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troca quem escreve suas respostas."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换由谁为你输出回答。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換由誰為你輸出回答。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Byter vem som skriver dina svar."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skifter, hvem der skriver dine svar."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bytter hvem som skriver svarene dine."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaihtaa, kuka kirjoittaa vastauksiasi."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skiptir um hver skrifar svörin þín."
+          }
+        }
+      }
+    },
+    "The main thread, the one that scrolls and takes your typing, does 3.7 times less work while an answer streams on an iPhone XS, and 5.5 times less on an iPad Pro.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The main thread, the one that scrolls and takes your typing, does 3.7 times less work while an answer streams on an iPhone XS, and 5.5 times less on an iPad Pro."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Hauptthread, der scrollt und deine Eingaben annimmt, leistet 3,7-mal weniger Arbeit, während eine Antwort auf einem iPhone XS gestreamt wird, und 5,5-mal weniger auf einem iPad Pro."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El hilo principal, el que hace scroll y recibe lo que escribes, hace 3,7 veces menos trabajo mientras una respuesta se transmite en streaming en un iPhone XS, y 5,5 veces menos en un iPad Pro."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fil principal, celui qui fait défiler et reçoit votre saisie, effectue 3,7 fois moins de travail pendant qu'une réponse est diffusée en streaming sur un iPhone XS, et 5,5 fois moins sur un iPad Pro."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il thread principale, quello che scorre e riceve la tua digitazione, fa 3,7 volte meno lavoro mentre una risposta viene trasmessa in streaming su un iPhone XS, e 5,5 volte meno su un iPad Pro."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone XSで回答がストリーミング中、スクロールや入力を担うメインスレッドの作業量は3.7分の1、iPad Proでは5.5分の1です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스크롤하고 입력을 받는 메인 스레드는 iPhone XS에서 답변이 스트리밍되는 동안 작업량이 3.7배 적고, iPad Pro에서는 5.5배 적습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Główny wątek, ten, który przewija i przyjmuje twoje pisanie, wykonuje 3,7 razy mniej pracy, gdy odpowiedź jest streamowana na iPhonie XS, a na iPadzie Pro 5,5 razy mniej."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A thread principal, a que rola a tela e recebe sua digitação, faz 3,7 vezes menos trabalho enquanto uma resposta é transmitida em streaming em um iPhone XS, e 5,5 vezes menos em um iPad Pro."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主线程负责滚动和接收你的输入，在 iPhone XS 上回答流式输出时，它的工作量少了 3.7 倍；在 iPad Pro 上则少了 5.5 倍。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主執行緒負責捲動與接收你的輸入，在 iPhone XS 上回答串流輸出時，它的工作量少了 3.7 倍；在 iPad Pro 上則少了 5.5 倍。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huvudtråden, den som scrollar och tar emot det du skriver, gör 3,7 gånger mindre arbete medan ett svar strömmar på en iPhone XS, och 5,5 gånger mindre på en iPad Pro."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hovedtråden, den der scroller og modtager det, du skriver, laver 3,7 gange mindre arbejde, mens et svar streamer på en iPhone XS, og 5,5 gange mindre på en iPad Pro."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hovedtråden, den som scroller og tar imot det du skriver, gjør 3,7 ganger mindre arbeid mens et svar strømmer på en iPhone XS, og 5,5 ganger mindre på en iPad Pro."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pääsäie, joka vierittää ja vastaanottaa kirjoittamasi, tekee 3,7 kertaa vähemmän työtä, kun vastaus suoratoistetaan iPhone XS:llä, ja 5,5 kertaa vähemmän iPad Prolla."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aðalþráðurinn, sá sem skrollar og tekur við innslætti þínum, vinnur 3,7 sinnum minna á meðan svar streymir á iPhone XS og 5,5 sinnum minna á iPad Pro."
+          }
+        }
+      }
+    },
+    "This device has no GPU Tailscode can reach, so Classic writes every answer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device has no GPU Tailscode can reach, so Classic writes every answer."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät hat keine GPU, die Tailscode erreichen kann, daher schreibt Klassisch jede Antwort."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo no tiene una GPU a la que Tailscode pueda acceder, así que Clásico escribe cada respuesta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet appareil n'a aucun GPU accessible à Tailscode, donc Classique écrit chaque réponse."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo dispositivo non ha una GPU a cui Tailscode possa accedere, quindi Classico scrive ogni risposta."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスにはTailscodeが利用できるGPUがないため、クラシックがすべての回答を書き込みます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에는 Tailscode가 쓸 수 있는 GPU가 없어서, 클래식이 모든 답변을 작성합니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To urządzenie nie ma GPU, do którego Tailscode może się dostać, więc Klasyczny pisze każdą odpowiedź."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo não tem uma GPU que o Tailscode consiga acessar, então o Clássico escreve cada resposta."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备没有 Tailscode 能够调用的 GPU，因此所有回答都由经典模式书写。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此裝置沒有 Tailscode 能夠調用的 GPU，因此所有回答都由經典模式書寫。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den här enheten har ingen GPU som Tailscode kan nå, så Klassisk skriver varje svar."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne enhed har ingen GPU, Tailscode kan nå, så Klassisk skriver hvert svar."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne enheten har ingen GPU Tailscode kan nå, så Klassisk skriver hvert svar."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tämä laite ei sisällä GPU:ta, johon Tailscode yltää, joten Klassinen kirjoittaa jokaisen vastauksen."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þetta tæki hefur enga GPU sem Tailscode nær til, þannig að Klassískt skrifar hvert svar."
+          }
+        }
+      }
+    },
+    "What it means": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What it means"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was es bedeutet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué significa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que cela signifie"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cosa significa"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これが意味すること"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이것이 의미하는 것"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co to znaczy"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que isso significa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这意味着什么"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這意味著什麼"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vad det betyder"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvad det betyder"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hva det betyr"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitä tämä tarkoittaa"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvað það þýðir"
+          }
+        }
+      }
+    },
+    "Why it's awesome": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why it's awesome"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warum es großartig ist"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por qué es genial"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pourquoi c'est génial"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perché è fantastico"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "なぜすごいのか"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "왜 멋진가"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dlaczego to świetne"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por que é incrível"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它为何出色"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它為何出色"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varför det är fantastiskt"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvorfor det er fantastisk"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvorfor det er fantastisk"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Miksi se on hieno"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Af hverju það er frábært"
           }
         }
       }

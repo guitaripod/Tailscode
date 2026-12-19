@@ -20,6 +20,7 @@ public enum StreamRenderer: String, CaseIterable, Sendable {
     /// app can render, every accessibility affordance, no GPU.
     case classic
     /// The same wave drawn by the GPU from the text system's own layout, on the display's clock.
+    /// People meet it as Metal Chat (`MetalChatWords`); the stored value keeps its first name.
     case aurora
 
     public static let `default` = StreamRenderer.classic
@@ -27,7 +28,7 @@ public enum StreamRenderer: String, CaseIterable, Sendable {
     public var title: String {
         switch self {
         case .classic: return Localized.text("Classic")
-        case .aurora: return Localized.text("Aurora")
+        case .aurora: return MetalChatWords.name
         }
     }
 
@@ -59,7 +60,7 @@ public enum StreamRenderer: String, CaseIterable, Sendable {
     public var spoken: String {
         switch self {
         case .classic: return Localized.text("Classic reveal, painted by the text system")
-        case .aurora: return Localized.text("Aurora reveal, rendered on the graphics processor")
+        case .aurora: return Localized.text("Metal Chat, every word drawn by the GPU")
         }
     }
 

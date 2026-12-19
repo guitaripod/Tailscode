@@ -31,25 +31,29 @@ final class AlphaBadge: UILabel {
     }
 }
 
-/// Where the hand that writes the answers is chosen.
+/// Where Metal Chat is switched on, and where it makes its case.
 ///
-/// A reveal cannot be judged from a percentage any more than a haptic can, so this screen does not
-/// describe the two hands — it runs both of them, on the same sentence, from the same clock, one
-/// above the other. What the previews write is what the transcript will write: the same pacer, the
-/// same gate, the same shared arithmetic, the same two renderers. Picking one is touching the one
-/// you would rather read.
+/// The screen leads with the switch and says plainly what the name means and what it buys, then
+/// proves it: a reveal cannot be judged from a percentage any more than a haptic can, so below the
+/// words both hands run, on the same sentence, from the same clock, one above the other. What the
+/// previews write is what the transcript will write: the same pacer, the same gate, the same
+/// shared arithmetic, the same two renderers. Touching a preview chooses it too, and the switch
+/// throws itself to match.
 @MainActor
 final class StreamRendererViewController: UIViewController {
     private let scroll = UIScrollView()
     private let stack = UIStackView()
     private var cards: [StreamRendererCard] = []
+    private let toggle = MetalChatSwitch()
+    private let state = UILabel()
+    private var told: String?
     private var link: CADisplayLink?
     private var began: CFTimeInterval = 0
     private let footnote = UILabel()
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "Streaming")
+        title = MetalChatWords.name
         view.backgroundColor = Theme.Color.groupedBackground
         build()
         syncSelection()
@@ -94,6 +98,9 @@ final class StreamRendererViewController: UIViewController {
         ])
 
         stack.addArrangedSubview(hero())
+        stack.addArrangedSubview(meaning())
+        stack.setCustomSpacing(Theme.Spacing.xl, after: stack.arrangedSubviews[1])
+        stack.addArrangedSubview(sideBySide())
         for choice in StreamRenderer.allCases {
             let card = StreamRendererCard(choice: choice)
             card.onPick = { [weak self] in self?.choose(choice) }
@@ -103,25 +110,139 @@ final class StreamRendererViewController: UIViewController {
         stack.addArrangedSubview(footnoteLabel())
     }
 
+    /// The name, the switch and what the switch is doing right now, on one pane.
     private func hero() -> UIView {
+        let name = UILabel()
+        name.text = MetalChatWords.name
+        name.font = Theme.Ramp.font(.headline)
+        name.adjustsFontForContentSizeCategory = true
+        name.setContentHuggingPriority(.required, for: .horizontal)
+
+        let heading = UIStackView(arrangedSubviews: [name, AlphaBadge()])
+        heading.axis = .horizontal
+        heading.alignment = .center
+        heading.spacing = Theme.Spacing.s
+
+        let tagline = UILabel()
+        tagline.text = MetalChatWords.tagline
+        tagline.font = Theme.Ramp.font(.panelDetail)
+        tagline.textColor = Theme.Color.secondaryLabel
+        tagline.textAlignment = .center
+        tagline.numberOfLines = 0
+
+        toggle.isEnabled = AuroraInkView.isAvailable
+        toggle.addTarget(self, action: #selector(thrown), for: .valueChanged)
+
+        state.font = Theme.Ramp.font(.panelFootnote)
+        state.textColor = Theme.Color.secondaryLabel
+        state.textAlignment = .center
+        state.numberOfLines = 0
+
+        let column = UIStackView(arrangedSubviews: [heading, tagline, toggle, state])
+        column.axis = .vertical
+        column.alignment = .center
+        column.spacing = Theme.Spacing.s
+        column.setCustomSpacing(Theme.Spacing.xl, after: tagline)
+        column.setCustomSpacing(Theme.Spacing.l, after: toggle)
+        NSLayoutConstraint.activate([
+            tagline.widthAnchor.constraint(lessThanOrEqualTo: column.widthAnchor),
+            state.widthAnchor.constraint(lessThanOrEqualTo: column.widthAnchor),
+        ])
+        return card(column)
+    }
+
+    /// What the name means and why it is worth switching on, in the reader's own type size.
+    private func meaning() -> UIView {
+        let column = UIStackView()
+        column.axis = .vertical
+        column.spacing = Theme.Spacing.s
+
+        column.addArrangedSubview(heading(MetalChatWords.meaningTitle))
+        column.addArrangedSubview(paragraph(MetalChatWords.meaning))
+        column.setCustomSpacing(Theme.Spacing.xl, after: column.arrangedSubviews[1])
+        column.addArrangedSubview(heading(MetalChatWords.reasonsTitle))
+        column.setCustomSpacing(Theme.Spacing.m, after: column.arrangedSubviews[2])
+        for reason in MetalChatWords.reasons {
+            let row = reasonRow(reason)
+            column.addArrangedSubview(row)
+            column.setCustomSpacing(Theme.Spacing.l, after: row)
+        }
+        return card(column)
+    }
+
+    private func heading(_ text: String) -> UILabel {
+        let label = UILabel()
+        label.text = text
+        label.font = Theme.Ramp.font(.cardTitle)
+        label.numberOfLines = 0
+        label.accessibilityTraits = .header
+        return label
+    }
+
+    private func paragraph(_ text: String) -> UILabel {
+        let label = UILabel()
+        label.text = text
+        label.font = Theme.Ramp.font(.panelDetail)
+        label.textColor = Theme.Color.secondaryLabel
+        label.numberOfLines = 0
+        return label
+    }
+
+    /// One reason: its mark in the accent on a tile of the same, its title, and the sentence that
+    /// earns it. Read as one element, title first.
+    private func reasonRow(_ reason: MetalChatWords.Reason) -> UIView {
+        let icon = UIImageView(
+            image: UIImage(
+                systemName: reason.symbol,
+                withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)))
+        icon.tintColor = Theme.Color.accent
+        icon.contentMode = .center
+        icon.backgroundColor = Theme.Color.accent.withAlphaComponent(0.14)
+        icon.layer.cornerRadius = 10
+        icon.layer.cornerCurve = .continuous
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            icon.widthAnchor.constraint(equalToConstant: 36),
+            icon.heightAnchor.constraint(equalToConstant: 36),
+        ])
+        registerForTraitChanges([ThemeIdentityTrait.self]) { (_: StreamRendererViewController, _) in
+            icon.tintColor = Theme.Color.accent
+            icon.backgroundColor = Theme.Color.accent.withAlphaComponent(0.14)
+        }
+
         let title = UILabel()
-        title.text = String(localized: "How an answer arrives")
-        title.font = Theme.Ramp.font(.cardTitle)
+        title.text = reason.title
+        title.font = Theme.Ramp.font(.rowTitleStrong)
         title.numberOfLines = 0
 
-        let detail = UILabel()
-        detail.font = Theme.Ramp.font(.panelDetail)
-        detail.textColor = Theme.Color.secondaryLabel
-        detail.numberOfLines = 0
-        detail.text = String(
-            localized:
-                "Text does not leave a model the way it is read — it arrives in lumps. Tailscode holds a buffer and plays it out at a speed that changes slowly, so a model that pauses to think reads as a hand slowing rather than a frame dropping. That much is the same either way. What you are choosing is the hand."
-        )
+        let column = UIStackView(arrangedSubviews: [title, paragraph(reason.body)])
+        column.axis = .vertical
+        column.spacing = 2
 
-        let column = UIStackView(arrangedSubviews: [title, detail])
+        let row = UIStackView(arrangedSubviews: [icon, column])
+        row.axis = .horizontal
+        row.alignment = .top
+        row.spacing = Theme.Spacing.m
+        row.isAccessibilityElement = true
+        row.accessibilityLabel = "\(reason.title). \(reason.body)"
+        return row
+    }
+
+    /// The heading over the two running previews, and how an answer arrives, which is the same
+    /// under either hand.
+    private func sideBySide() -> UIView {
+        let detail = paragraph(
+            String(
+                localized:
+                    "Text does not leave a model the way it is read — it arrives in lumps. Tailscode holds a buffer and plays it out at a speed that changes slowly, so a model that pauses to think reads as a hand slowing rather than a frame dropping. That much is the same either way. What you are choosing is the hand."
+            ))
+        let column = UIStackView(arrangedSubviews: [heading(MetalChatWords.sideBySideTitle), detail])
         column.axis = .vertical
         column.spacing = Theme.Spacing.xs
-        return card(column)
+        column.directionalLayoutMargins = NSDirectionalEdgeInsets(
+            top: 0, leading: Theme.Spacing.xs, bottom: 0, trailing: Theme.Spacing.xs)
+        column.isLayoutMarginsRelativeArrangement = true
+        return column
     }
 
     /// The screen's one surface idiom: content floating on glass, the same pane the previews are
@@ -161,31 +282,52 @@ final class StreamRendererViewController: UIViewController {
         footnote.textColor = Theme.Color.secondaryLabel
         footnote.numberOfLines = 0
         footnote.textAlignment = .center
-        footnote.text =
-            AuroraInkView.isAvailable
-            ? String(
-                localized:
-                    "Aurora is alpha. It writes prose and code and falls back to Classic for anything it cannot read — a burst of text too large to be a stream, a row it has no geometry for — so nothing is ever left unwritten. Reduce Motion turns both hands off and hands every answer over whole."
-            )
-            : String(
-                localized:
-                    "This device has no graphics processor Tailscode can reach, so Aurora cannot run here and every answer is written by Classic."
-            )
+        footnote.text = AuroraInkView.isAvailable ? MetalChatWords.alphaNote : MetalChatWords.unavailable
         return footnote
     }
 
+    /// A preview was touched: the setting follows it and the switch throws itself to match, which
+    /// is where the touch is felt.
     private func choose(_ choice: StreamRenderer) {
         guard choice != StreamRendererSetting.choice else { return }
         StreamRendererSetting.set(choice)
-        HapticEngine.shared.play(.send, strength: AppPreferences.hapticIntensity)
+        toggle.setOn(choice == .aurora, animated: view.window != nil)
+        syncSelection()
+    }
+
+    @objc private func thrown() {
+        StreamRendererSetting.set(toggle.isOn ? .aurora : .classic)
         syncSelection()
     }
 
     private func syncSelection() {
         let chosen = StreamRendererSetting.choice
+        toggle.setOn(chosen == .aurora, animated: false)
         for card in cards {
             card.setChosen(card.choice == chosen)
             card.setAvailable(card.choice == .classic || AuroraInkView.isAvailable)
+        }
+        let said = AuroraInkView.isAvailable ? MetalChatWords.state(on: chosen == .aurora) : MetalChatWords.unavailable
+        guard told != said else { return }
+        let first = told == nil
+        told = said
+        if first || view.window == nil || UIAccessibility.isReduceMotionEnabled {
+            state.text = said
+        } else {
+            retell()
+        }
+    }
+
+    /// The caption under the switch says its new sentence once the old one has gone: two
+    /// sentences of different lengths, centred and crossfaded, read as one smudge of both.
+    private func retell() {
+        UIView.animate(withDuration: 0.12, delay: 0, options: [.curveEaseIn, .beginFromCurrentState]) {
+            self.state.alpha = 0
+        } completion: { _ in
+            self.state.text = self.told
+            UIView.animate(withDuration: 0.22, delay: 0, options: [.curveEaseOut]) {
+                self.state.alpha = 1
+            }
         }
     }
 
@@ -330,7 +472,7 @@ final class StreamRendererCard: UIControl {
         layer.borderColor = value ? Theme.Color.accent.cgColor : nil
         layer.cornerRadius = Theme.Radius.card
         layer.cornerCurve = .continuous
-        accessibilityLabel = "\(choice.title). \(choice.spoken)"
+        accessibilityLabel = choice.spoken
         accessibilityValue =
             value ? String(localized: "Selected") : String(localized: "Not selected")
     }
