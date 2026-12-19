@@ -295,6 +295,7 @@ extension TextBubbleCell {
                 }
             }
             let mutable = NSMutableAttributedString(attr)
+            Self.dropSpentIntents(mutable)
             mutable.addAttribute(
                 .paragraphStyle, value: Self.prose(),
                 range: NSRange(location: 0, length: mutable.length))
@@ -303,7 +304,7 @@ extension TextBubbleCell {
             mutable.mutableString.enumerateSubstrings(
                 in: NSRange(location: 0, length: mutable.length),
                 options: .byLines
-            ) { _, substringRange, _, _ in
+            ) { _, substringRange, paragraphRange, _ in
                 let line = mutable.attributedSubstring(from: substringRange).string
                 let marks = line.prefix(while: { $0 == "#" }).count
                 if marks >= 1, marks <= 6, line.dropFirst(marks).hasPrefix(" ") {
@@ -323,7 +324,7 @@ extension TextBubbleCell {
                     paragraph.firstLineHeadIndent = CGFloat(indentDepth) * 6
                     paragraph.headIndent = CGFloat(indentDepth) * 6 + 14
                     paragraph.paragraphSpacing = Self.listItemSpacing
-                    mutable.addAttribute(.paragraphStyle, value: paragraph, range: substringRange)
+                    mutable.addAttribute(.paragraphStyle, value: paragraph, range: paragraphRange)
                     let item = trimmedStart.dropFirst(2)
                     if let box = ["[ ] ": "☐  ", "[x] ": "☑  ", "[X] ": "☑  "]
                         .first(where: { item.hasPrefix($0.key) })
@@ -343,12 +344,12 @@ extension TextBubbleCell {
                     paragraph.firstLineHeadIndent = CGFloat(indentDepth) * 6
                     paragraph.headIndent = CGFloat(indentDepth) * 6 + CGFloat(digits + 1) * 8
                     paragraph.paragraphSpacing = Self.listItemSpacing
-                    mutable.addAttribute(.paragraphStyle, value: paragraph, range: substringRange)
+                    mutable.addAttribute(.paragraphStyle, value: paragraph, range: paragraphRange)
                 } else if trimmedStart.hasPrefix("> ") {
                     let paragraph = Self.prose()
                     paragraph.firstLineHeadIndent = 12
                     paragraph.headIndent = 12
-                    mutable.addAttribute(.paragraphStyle, value: paragraph, range: substringRange)
+                    mutable.addAttribute(.paragraphStyle, value: paragraph, range: paragraphRange)
                     mutable.addAttribute(
                         .foregroundColor, value: Theme.Color.secondaryLabel, range: substringRange)
                     edits.append((
@@ -373,6 +374,14 @@ extension TextBubbleCell {
         }
         renderCache.setObject(result, forKey: key)
         return result
+    }
+
+    /// Takes the parser's inline intents off the words once they have been spent on fonts. Nothing
+    /// reads them after that, and the storage cannot tell two renders' intents apart from a change:
+    /// a growing answer was handed to the text view as changed from its first bold or `code` word on
+    /// every arrival, and everything after that word was laid out again each time.
+    private static func dropSpentIntents(_ text: NSMutableAttributedString) {
+        text.removeAttribute(.inlinePresentationIntent, range: NSRange(location: 0, length: text.length))
     }
 
     /// The line a rule becomes: one attachment that is as wide as the line it stands on, so it is a
