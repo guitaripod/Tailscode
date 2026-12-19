@@ -240,6 +240,7 @@ extension ChatViewController {
             return snapshot
         }
         let risingSend = !canvasIntent.isEmpty && !Self.freshSendRows(among: entranceBubbles).isEmpty
+        var landed = false
         if risingSend {
             applyTranscript(snapshotToApply(), animatingDifferences: false) { [weak self] in
                 guard let self else { return }
@@ -252,8 +253,12 @@ extension ChatViewController {
                 }
                 self.popSentBubbles(entranceBubbles)
                 self.settleFreshCanvas(fading: riders)
-                if !arrivingAsks.isEmpty { self.dropInAsks(arrivingAsks, following: false) }
+                if !arrivingAsks.isEmpty {
+                    landed = true
+                    self.dropInAsks(arrivingAsks, following: false)
+                }
             }
+            if !landed { poseArrivingCards(arrivingAsks) }
         } else if !entranceBubbles.isEmpty || entranceThinking {
             applyTranscript(snapshotToApply(), animatingDifferences: false) { [weak self] in
                 guard let self else { return }
@@ -265,8 +270,12 @@ extension ChatViewController {
                 self.pinFreshCanvas()
                 self.animateSendEntrance(
                     bubbleIDs: entranceBubbles, includeThinking: entranceThinking)
-                if !arrivingAsks.isEmpty { self.dropInAsks(arrivingAsks, following: false) }
+                if !arrivingAsks.isEmpty {
+                    landed = true
+                    self.dropInAsks(arrivingAsks, following: false)
+                }
             }
+            if !landed { poseArrivingCards(arrivingAsks) }
         } else {
             let finishApply: () -> Void = { [weak self] in
                 guard let self else { return }
@@ -295,13 +304,18 @@ extension ChatViewController {
             } else {
                 openingStageStart = CACurrentMediaTime()
                 let held = readingPlace(before: shownIDs)
+                let places = arrivingAsks.isEmpty || animated ? [:] : askPlaces()
                 applyTranscript(snapshotToApply(), animatingDifferences: animated) { [weak self] in
                     finishApply()
                     self?.restoreReadingPlace(held)
                     if !arrivingStatus.isEmpty { self?.easeInStatusRows(arrivingStatus) }
                     if !arrivingAsks.isEmpty {
+                        landed = true
                         self?.dropInAsks(arrivingAsks, following: nearBottom)
                     }
+                }
+                if !landed, !arrivingAsks.isEmpty, !animated {
+                    poseArrivingAsks(arrivingAsks, from: places)
                 }
             }
         }

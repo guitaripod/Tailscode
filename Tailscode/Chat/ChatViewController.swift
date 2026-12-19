@@ -154,6 +154,7 @@ final class ChatViewController: UIViewController {
     var askCurtain = AskCurtain()
     var askCurtainWake: Task<Void, Never>?
     var askDropPlanned = false
+    var askPose: AskPose?
     var askLandingFeedback: [() -> Void] = []
     var availableModels: [ModelInfo] = []
     var modelsReachable: Bool?
@@ -459,6 +460,7 @@ final class ChatViewController: UIViewController {
             }
             stageTerminalIfAsked()
             pressAllowIfAsked()
+            replayAsksIfAsked()
             if ProcessInfo.processInfo.environment["TAILSCODE_OPEN_RANGE"] != nil {
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(3))

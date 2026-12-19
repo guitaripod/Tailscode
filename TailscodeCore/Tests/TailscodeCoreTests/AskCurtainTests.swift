@@ -81,6 +81,17 @@ struct AskCurtainTests {
         #expect(gone.wakeAt == nil)
     }
 
+    @Test func theBloomIsOverInAGlance() {
+        typealias Bloom = AskCurtain.Bloom
+        #expect(Bloom.response < AskCurtain.fall)
+        #expect(Bloom.total <= 0.7)
+        #expect(Bloom.rowDelay(0) == Bloom.rowLead)
+        #expect(Bloom.rowDelay(1) > Bloom.rowDelay(0))
+        #expect(Bloom.rowDelay(500) == Bloom.rowLead + Bloom.staggerCap)
+        #expect(Bloom.rowDelay(500) + Bloom.rowResponse <= Bloom.total)
+        #expect(Bloom.popScale < Bloom.seed && Bloom.seed < 1)
+    }
+
     @Test func idsReadTheSameOnEveryClient() {
         #expect(AskCurtain.ids(permissions: ["p"], questions: ["q"]) == ["permission:p", "question:q"])
         #expect(AskCurtain.isAsk("permission:p"))

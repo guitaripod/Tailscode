@@ -3,8 +3,8 @@ import TailscodeCore
 import UIKit
 
 /// The order an ask arrives in, by Core's `AskCurtain`: the card waits for the words before it,
-/// then drops in on a spring while the page glides up to meet it, and the needs-you tap lands
-/// with it rather than before it.
+/// then blooms in while the page glides up to meet it, and the needs-you tap starts with it
+/// rather than before it.
 extension ChatViewController {
     /// The rows that wait on the person: the question and the approval the agent is asking for now.
     var askRowIDs: [String] {
@@ -50,11 +50,63 @@ extension ChatViewController {
         }
     }
 
-    /// Drops the arriving asks in from just below where they rest, a touch small and clear, on a
-    /// spring that settles them into place; the tap is given as the card first reaches its place.
-    /// A reader at the end of the conversation is carried down to the card on the same spring, so
-    /// the words above glide up to make room instead of jumping.
+    /// Where each row on screen stands before a pass that brings an ask, by id, in the view's own
+    /// coordinates: the ask can make room by moving them in the same frame (a short conversation
+    /// sits on the floor and is pushed up whole), and they glide from here instead.
+    func askPlaces() -> [String: CGFloat] {
+        var places: [String: CGFloat] = [:]
+        for cell in collectionView.visibleCells {
+            guard let path = collectionView.indexPath(for: cell),
+                let id = dataSource.itemIdentifier(for: path)
+            else { continue }
+            places[id] = cell.convert(cell.bounds, to: view).minY
+        }
+        return places
+    }
+
+    /// Puts every arriving card where its bloom starts and every row the pass moved back where it
+    /// stood, in the frame the list took the card: the list draws once before its update finishes,
+    /// and that frame must show the page as it was, not the card already in place.
+    func poseArrivingAsks(_ ids: [String], from places: [String: CGFloat]) {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        collectionView.layoutIfNeeded()
+        updateTranscriptInsets()
+        collectionView.layoutIfNeeded()
+        let arriving = Set(ids)
+        var moved: [UICollectionViewCell] = []
+        var lowest: (y: CGFloat, shift: CGFloat)?
+        for cell in collectionView.visibleCells {
+            guard let path = collectionView.indexPath(for: cell),
+                let id = dataSource.itemIdentifier(for: path), !arriving.contains(id),
+                let before = places[id]
+            else { continue }
+            let now = cell.convert(cell.bounds, to: view).minY
+            let shift = before - now
+            if now > (lowest?.y ?? -.infinity) { lowest = (now, shift) }
+            guard abs(shift) > 0.5, AskArrival.hold(cell, by: shift) else { continue }
+            moved.append(cell)
+        }
+        let lift = lowest?.shift ?? 0
+        let cards = arrivingCells(ids).compactMap { $0 as? AskArrivalCell }
+        cards.forEach { AskArrival.pose($0, lift: lift) }
+        askPose = AskPose(lift: lift, rows: moved, cards: cards)
+    }
+
+    /// Puts every arriving card where its bloom starts, for a pass that moves the page itself
+    /// (a send rising, the thinking row coming in) and so leaves the rows to it.
+    func poseArrivingCards(_ ids: [String]) {
+        guard !ids.isEmpty, !UIAccessibility.isReduceMotionEnabled else { return }
+        arrivingCells(ids).compactMap { $0 as? AskArrivalCell }.forEach { AskArrival.pose($0) }
+    }
+
+    /// Brings the arriving asks on in a bloom (`AskArrival`): each card grows out of its own mark
+    /// while its lines rise in, and the needs-you cue starts with the first frame. Rows the ask
+    /// pushed aside glide from where they stood, and a reader at the end of the conversation is
+    /// carried down to the card on the card's own spring, so the page makes room in the same
+    /// breath the card arrives in.
     func dropInAsks(_ ids: [String], following: Bool) {
+        let pose = askPose
+        askPose = nil
         let follows =
             following && canvasPromptIDs.isEmpty && !userScrolledUp && !isFingerDown
         guard !UIAccessibility.isReduceMotionEnabled else {
@@ -63,44 +115,29 @@ extension ChatViewController {
             return
         }
         collectionView.layoutIfNeeded()
-        let end = askFloorOffset()
-        if follows, end > collectionView.contentOffset.y + 0.5 {
-            UIView.animate(
-                withDuration: AskCurtain.fall, delay: 0, usingSpringWithDamping: 1,
-                initialSpringVelocity: 0, options: [.allowUserInteraction]
-            ) {
-                self.collectionView.contentOffset.y = end
-                self.collectionView.layoutIfNeeded()
-            }
+        pose?.rows.forEach(AskArrival.release)
+        if follows, askFloorOffset() > collectionView.contentOffset.y + 0.5 {
+            AskFollow.carry(collectionView) { [weak self] in self?.askFloorOffset() }
         }
+        let posed = pose?.cards ?? []
+        for card in arrivingCells(ids).compactMap({ $0 as? AskArrivalCell })
+        where !posed.contains(where: { $0 === card }) {
+            AskArrival.play(card)
+        }
+        posed.forEach { AskArrival.play($0, lift: pose?.lift ?? 0) }
+        feelAskLanding()
+    }
+
+    private func arrivingCells(_ ids: [String]) -> [UICollectionViewCell] {
         let snapshot = dataSource.snapshot()
-        let contents = ids.compactMap { id -> UIView? in
+        return ids.compactMap { id in
             guard let index = snapshot.indexOfItem(id) else { return nil }
-            return collectionView.cellForItem(at: IndexPath(item: index, section: 0))?.contentView
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (contents.isEmpty ? 0 : AskCurtain.landing)) {
-            [weak self] in self?.feelAskLanding()
-        }
-        let shrink = CGFloat(AskCurtain.shrink)
-        for content in contents {
-            content.alpha = 0
-            content.transform = CGAffineTransform(translationX: 0, y: CGFloat(AskCurtain.rise))
-                .scaledBy(x: shrink, y: shrink)
-        }
-        UIView.animate(
-            withDuration: AskCurtain.fall, delay: 0,
-            usingSpringWithDamping: CGFloat(AskCurtain.damping),
-            initialSpringVelocity: 0, options: [.allowUserInteraction, .beginFromCurrentState]
-        ) {
-            for content in contents {
-                content.alpha = 1
-                content.transform = .identity
-            }
+            return collectionView.cellForItem(at: IndexPath(item: index, section: 0))
         }
     }
 
     /// Where the transcript rests with its last row on the floor above the box.
-    private func askFloorOffset() -> CGFloat {
+    func askFloorOffset() -> CGFloat {
         let insets = collectionView.adjustedContentInset
         let floor = collectionView.contentSize.height + insets.bottom - collectionView.bounds.height
         return max(-insets.top, floor)
@@ -111,5 +148,68 @@ extension ChatViewController {
         let feedback = askLandingFeedback
         askLandingFeedback = []
         feedback.forEach { $0() }
+    }
+}
+
+/// A bloom posed in the frame the list took its cards and waiting for the list to finish: the
+/// cards at their start, the rows the pass moved put back where they stood, and how far the
+/// cards' place moved with them.
+struct AskPose {
+    let lift: CGFloat
+    let rows: [UICollectionViewCell]
+    let cards: [AskArrivalCell]
+}
+
+/// The page carried down to an arriving card on the card's own spring, one frame at a time.
+/// Animating the offset in a single change lays the list out at its end at once, and every row
+/// that only stands between here and there is dropped before the page has passed it; moved a frame
+/// at a time, the list lays out each frame it shows. A finger on the page takes it back at once.
+@MainActor
+final class AskFollow: NSObject {
+    private static weak var current: AskFollow?
+    private weak var list: UIScrollView?
+    private let floor: () -> CGFloat?
+    private let start: CGFloat
+    private var began: CFTimeInterval?
+    private var link: CADisplayLink?
+
+    private init(list: UIScrollView, floor: @escaping () -> CGFloat?) {
+        self.list = list
+        self.floor = floor
+        start = list.contentOffset.y
+    }
+
+    static func carry(_ list: UIScrollView, to floor: @escaping () -> CGFloat?) {
+        current?.stop()
+        let follow = AskFollow(list: list, floor: floor)
+        let link = CADisplayLink(target: follow, selector: #selector(step))
+        link.add(to: .main, forMode: .common)
+        follow.link = link
+        current = follow
+    }
+
+    /// A critically damped spring with the bloom's response, read at the time the frame will be
+    /// shown, so the page and the card it carries arrive together.
+    @objc private func step(_ link: CADisplayLink) {
+        guard let list, !list.isTracking, !list.isDecelerating, let end = floor() else {
+            stop()
+            return
+        }
+        let began = self.began ?? link.timestamp
+        self.began = began
+        let omega = 2 * Double.pi / AskCurtain.Bloom.response
+        let time = max(0, link.targetTimestamp - began)
+        let rest = (1 + omega * time) * exp(-omega * time)
+        guard rest > 0.002 else {
+            list.contentOffset.y = end
+            stop()
+            return
+        }
+        list.contentOffset.y = end + (start - end) * CGFloat(rest)
+    }
+
+    private func stop() {
+        link?.invalidate()
+        link = nil
     }
 }

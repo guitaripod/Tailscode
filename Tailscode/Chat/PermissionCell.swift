@@ -8,6 +8,7 @@ final class PermissionCell: UICollectionViewCell {
     static let reuseID = "PermissionCell"
 
     private let bar = Theme.Glass.view()
+    private var barEffect: UIVisualEffect?
     private let iconView = UIImageView()
     private let titleLabel = UILabel()
     private let detailLabel = UILabel()
@@ -20,6 +21,7 @@ final class PermissionCell: UICollectionViewCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        barEffect = bar.effect
         bar.translatesAutoresizingMaskIntoConstraints = false
         bar.layer.cornerRadius = Theme.Radius.card
         bar.layer.cornerCurve = .continuous
@@ -101,6 +103,11 @@ final class PermissionCell: UICollectionViewCell {
         didSet { barTop.constant = gapAbove }
     }
 
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        AskArrival.settle(self)
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         orderDecisionsForHands()
@@ -149,4 +156,12 @@ final class PermissionCell: UICollectionViewCell {
     @objc private func allowTapped() { Theme.Haptics.success(); onDecision?(.once) }
     @objc private func alwaysTapped() { Theme.Haptics.success(); onDecision?(.always) }
     @objc private func denyTapped() { Theme.Haptics.warning(); onDecision?(.reject) }
+}
+
+extension PermissionCell: AskArrivalCell {
+    var arrivalCast: AskArrival.Cast? {
+        AskArrival.Cast(
+            shell: bar, effect: barEffect, mark: iconView,
+            rows: [titleLabel, detailLabel, decisionButtons], tint: Theme.Color.warning)
+    }
 }

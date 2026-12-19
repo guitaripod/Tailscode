@@ -36,6 +36,7 @@ final class QuestionCell: UICollectionViewCell {
     private static let markSide: CGFloat = 24
 
     private let glass = Theme.Glass.view()
+    private var glassEffect: UIVisualEffect?
     private let stack = UIStackView()
     private let head = UIStackView()
     private let mark = UIImageView()
@@ -55,6 +56,7 @@ final class QuestionCell: UICollectionViewCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        glassEffect = glass.effect
         glass.translatesAutoresizingMaskIntoConstraints = false
         glass.layer.cornerRadius = Theme.Radius.card
         glass.layer.cornerCurve = .continuous
@@ -93,8 +95,9 @@ final class QuestionCell: UICollectionViewCell {
         didSet { glassTop.constant = gapAbove }
     }
 
-    /// The card's first line, kept across every redraw: a tinted question mark, what the question
-    /// is about (or who is asking, when the agent named no topic), and Skip at the far end.
+    /// The card's first line, kept across every redraw so the mark the card blooms out of is the
+    /// same view from the first frame to the last: a tinted question mark, what the question is
+    /// about (or who is asking, when the agent named no topic), and Skip at the far end.
     private func buildHead() {
         mark.contentMode = .center
         mark.tintColor = Theme.Color.accent
@@ -171,6 +174,7 @@ final class QuestionCell: UICollectionViewCell {
     override func prepareForReuse() {
         super.prepareForReuse()
         endEditing(true)
+        AskArrival.settle(self)
         request = nil
         discardRows()
     }
@@ -525,6 +529,16 @@ final class QuestionCell: UICollectionViewCell {
         Theme.Haptics.warning()
         markSubmitted()
         onSkip?()
+    }
+}
+
+extension QuestionCell: AskArrivalCell {
+    var arrivalCast: AskArrival.Cast? {
+        guard request != nil else { return nil }
+        let lines = stack.arrangedSubviews.filter { $0 !== head && !$0.isHidden }
+        return AskArrival.Cast(
+            shell: glass, effect: glassEffect, mark: mark, rows: [topic, skipButton] + lines,
+            tint: Theme.Color.accent)
     }
 }
 
