@@ -252,6 +252,14 @@ enum ChatRowBuilder {
                         : CleanTranscript.shown(
                             written, key: id, chat: clean.chat, surface: clean.surface,
                             isAnswer: answers.contains(id), sealed: sealed, eligible: eligible.contains(id))
+                    if let holding = cleaned?.holding {
+                        flushActivity()
+                        rows.append(
+                            ChatRow(
+                                id: "\(id):holding", messageID: message.id, role: message.role,
+                                content: .cleanHolding(holding)))
+                        continue
+                    }
                     if let cleaned, cleaned.text.isEmpty, cleaned.decisions.isEmpty { continue }
                     let text = cleaned?.text ?? written
                     flushActivity()
@@ -368,6 +376,11 @@ enum ChatRowBuilder {
                 agents.peers.unseated, groupID: "session", agents: agents, messageID: "peers", role: .assistant))
         #if DEBUG
             rows.append(contentsOf: Self.stagedRuleRows())
+            if let staged = CleanHolding.staged {
+                rows.append(
+                    ChatRow(
+                        id: staged.key, messageID: staged.key, role: .assistant, content: .cleanHolding(staged)))
+            }
         #endif
         #if DEBUG
             let t0 = ContinuousClock.now

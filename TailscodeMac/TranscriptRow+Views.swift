@@ -82,6 +82,8 @@ extension TranscriptRow {
             return Self.responseStats(stats)
         case .cleanBar(let bar):
             return Self.cleanBar(bar, context: context)
+        case .cleanHolding(let holding):
+            return CleanHoldingView(holding)
         case .cleanAsking(let asking):
             return Self.cleanAsking(asking, context: context)
         case .queuedSend(let row, let position, let total):

@@ -164,10 +164,11 @@ final class TranscriptRowBuilder {
         } else {
             self.brains?.clear()
         }
-        if let rows = extended(messages, turnOpen: turnOpen, brains: brains, prefixHolds: verified) {
-            return rows
-        }
-        return rebuilt(messages, turnOpen: turnOpen, brains: brains)
+        let rows =
+            extended(messages, turnOpen: turnOpen, brains: brains, prefixHolds: verified)
+            ?? rebuilt(messages, turnOpen: turnOpen, brains: brains)
+        guard let staged = CleanHolding.staged else { return rows }
+        return rows + [TranscriptRow(key: staged.key, kind: .cleanHolding(staged))]
     }
 
     /// One message's rows as the transcript draws them: folded (or the memo's fold), its closing

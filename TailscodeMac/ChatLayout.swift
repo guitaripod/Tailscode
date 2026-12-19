@@ -62,7 +62,7 @@ enum ChatLayout {
             return .row(mine ? .prompt : .picture)
         case .pictures:
             return .row(.picture)
-        case .agentProse, .cleanAsking:
+        case .agentProse, .cleanAsking, .cleanHolding:
             return .row(.prose)
         case .codeBlock, .table, .tableDraft, .workflow, .peers, .designBoard, .taskBoard, .answerless,
             .failedTurn, .interruptedTurn, .providerRetry, .revertBanner, .brain, .queuePaused:

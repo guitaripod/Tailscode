@@ -57,6 +57,8 @@ enum ChatFind {
             return stats.spoken
         case .cleanBar(let bar):
             return bar.line
+        case .cleanHolding:
+            return ""
         case .cleanAsking(let asking):
             return asking.decisions.map(\.question).joined(separator: " ")
         case .linkRail(let run):

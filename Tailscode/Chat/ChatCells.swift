@@ -66,6 +66,8 @@ struct ChatRow: Hashable {
         case pictures([FileReference])
         /// The line under a reply Clean tidied: the stop, the words saved, and Show all.
         case cleanBar(CleanBar)
+        /// A reply held until it is tidied, drawn in its place as what is on its way.
+        case cleanHolding(CleanHolding)
         /// The questions a tidied reply asks, as buttons.
         case cleanAsking(CleanAsking)
     }

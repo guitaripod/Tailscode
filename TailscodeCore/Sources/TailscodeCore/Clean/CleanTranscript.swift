@@ -57,12 +57,21 @@ public struct CleanShown: Sendable, Equatable {
     /// The words were held until they were tidied. A client writes them with the stream cascade
     /// rather than pasting the lump. False for history, a saved version, and words still arriving.
     public let write: Bool
+    /// The reply is held until it is tidied, and draws in its place what is on its way.
+    public let holding: CleanHolding?
 
-    public init(text: String, bar: CleanBar?, decisions: [CleanDecision], write: Bool = false) {
+    public init(
+        text: String, bar: CleanBar?, decisions: [CleanDecision], write: Bool = false, holding: CleanHolding? = nil
+    ) {
         self.text = text
         self.bar = bar
         self.decisions = decisions
         self.write = write
+        self.holding = holding
+    }
+
+    static func held(_ holding: CleanHolding) -> CleanShown {
+        CleanShown(text: "", bar: nil, decisions: [], holding: holding)
     }
 
     public static func plain(_ text: String) -> CleanShown {
@@ -71,8 +80,9 @@ public struct CleanShown: Sendable, Equatable {
 }
 
 /// The one call each client's row builder makes for an agent's words: what to draw at the stop the
-/// chat is read at. A reply watched being written that a model will tidy is held back, drawing
-/// nothing, while it streams and until the model's version lands (at most `CleanDesk.longest`).
+/// chat is read at. A reply watched being written that a model will tidy is held back while it
+/// streams and until the model's version lands (at most `CleanDesk.longest`), drawn meanwhile as
+/// what is on its way (`CleanHolding`).
 /// The landed version is written by the stream cascade (`write`, `CleanWrite`) rather than pasted,
 /// so it is read once, as writing. Its accepted version is saved by `CleanDesk` so later launches
 /// draw it at once. A finished reply a chat is opened onto draws at once from that saved version
@@ -106,9 +116,12 @@ public enum CleanTranscript {
         }
         let unfolded = CleanUnfold.isOpen(key)
         guard sealed else {
-            if eligible, !unfolded, desk.teller(for: recipe) != nil {
-                desk.noteLive(key: key)
-                return CleanShown(text: "", bar: nil, decisions: [])
+            if eligible, !unfolded, let teller = desk.teller(for: recipe) {
+                let since = desk.noteLive(key: key)
+                return .held(
+                    CleanHolding(
+                        key: key, phase: .arriving, name: recipe.name(of: level), level: level,
+                        words: CleanText.words(text), writer: Self.name(of: teller), since: since))
             }
             return streaming(text, key: key, level: level, recipe: recipe, unfolded: unfolded)
         }
@@ -116,8 +129,11 @@ public enum CleanTranscript {
         let live = !short && !unfolded && desk.wasLive(key: key)
         let (result, writing) = desk.result(
             key: key, text: text, level: level, recipe: recipe, eligible: eligible && live)
-        if writing, !short, !unfolded, desk.wasLive(key: key) {
-            return CleanShown(text: "", bar: nil, decisions: [])
+        if writing, !short, !unfolded, desk.wasLive(key: key), let since = desk.liveSince(key: key) {
+            return .held(
+                CleanHolding(
+                    key: key, phase: .tidying, name: recipe.name(of: level), level: level,
+                    words: CleanText.words(text), writer: desk.teller(for: recipe).map(Self.name(of:)), since: since))
         }
         let cut = result.wordsAfter < result.wordsBefore
         let write = live
@@ -135,6 +151,13 @@ public enum CleanTranscript {
             writing: writing, suggestion: CleanUnfold.suggestion(for: chat, at: level), folded: 0)
         return CleanShown(
             text: unfolded ? text : result.text, bar: bar, decisions: result.decisions, write: write && !unfolded)
+    }
+
+    private static func name(of teller: CleanDesk.Teller) -> String {
+        switch teller {
+        case .yours(let helper): helper.label ?? helper.model
+        case .device(let model): model.name
+        }
     }
 
     /// A reply still being written, as the rules leave it: the same words its settled version

@@ -401,6 +401,11 @@ extension ChatViewController {
                 bar, onToggle: { [weak self] in self?.toggleClean(bar) },
                 onSuggestion: { [weak self] accepted in self?.answerCleanSuggestion(bar, accepted: accepted) })
             return cell
+        case .cleanHolding(let holding):
+            let cell = collectionView.dequeueReusableCell(
+                withReuseIdentifier: CleanHoldingCell.reuseID, for: indexPath) as! CleanHoldingCell
+            cell.configure(holding)
+            return cell
         case .cleanAsking(let asking):
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: CleanAskingCell.reuseID, for: indexPath) as! CleanAskingCell

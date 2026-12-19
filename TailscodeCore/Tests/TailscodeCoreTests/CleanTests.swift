@@ -466,13 +466,24 @@ private final class MovingClock: @unchecked Sendable {
                 desk: desk)
         }
         let streaming = shown(String(reply.prefix(200)), sealed: false)
-        #expect(streaming == CleanShown(text: "", bar: nil, decisions: []))
+        #expect(streaming.text.isEmpty && streaming.bar == nil && streaming.decisions.isEmpty)
+        let arriving = streaming.holding
+        #expect(arriving?.phase == .arriving)
+        #expect(arriving?.words == CleanText.words(String(reply.prefix(200))))
+        #expect(arriving?.writer == "Apple Intelligence")
+        #expect(arriving?.line.hasPrefix("Telegram · ") == true)
         let waiting = shown(reply, sealed: true)
-        #expect(waiting == CleanShown(text: "", bar: nil, decisions: []))
+        #expect(waiting.text.isEmpty && waiting.bar == nil)
+        #expect(waiting.holding?.phase == .tidying)
+        #expect(waiting.holding?.words == CleanText.words(reply))
+        #expect(waiting.holding?.since == arriving?.since)
+        #expect(waiting.holding?.line.hasPrefix("\u{2726} Telegram · ") == true)
+        #expect(waiting.holding?.spoken.hasPrefix("Apple Intelligence") == true)
         gate.withLock { open = true }
         await settle(desk) { desk.cost.accepted == 1 }
         let landed = shown(reply, sealed: true)
         #expect(landed.bar?.writer == "Apple Intelligence")
+        #expect(landed.holding == nil)
         #expect(landed.write)
         #expect(landed.text.hasPrefix("Yes, the iPad shares most of it"))
         let short = shown("Done, pushed.", sealed: true)

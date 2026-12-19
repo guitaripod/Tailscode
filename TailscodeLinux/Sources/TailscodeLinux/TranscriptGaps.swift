@@ -11,7 +11,7 @@ extension TranscriptRow {
         switch kind {
         case .userText, .peerPrompt, .pastedText, .pendingSend, .queuedSend, .interruption:
             return .prompt
-        case .agentProse, .cleanAsking:
+        case .agentProse, .cleanAsking, .cleanHolding:
             return .prose
         case .codeBlock, .table, .tableDraft, .workflow, .designBoard, .taskBoard, .answerless,
             .failed, .interruptedTurn, .providerRetry, .backgroundTurn, .revertBanner, .queuePaused,

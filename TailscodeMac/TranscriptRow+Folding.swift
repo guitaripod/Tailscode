@@ -77,6 +77,10 @@ extension TranscriptRow {
                     continue
                 }
                 let cleaned = clean.shown(stripped, key: key, isAnswer: answers.contains(key), sealed: sealed)
+                if let holding = cleaned?.holding {
+                    rows.append(TranscriptRow(key: "\(key):holding", kind: .cleanHolding(holding)))
+                    continue
+                }
                 if let cleaned, cleaned.text.isEmpty, cleaned.decisions.isEmpty { continue }
                 let start = rows.count
                 let segments = MessageSegment.split(cleaned?.text ?? stripped, sealed: sealed)

@@ -133,6 +133,7 @@ public final class CleanDesk: @unchecked Sendable {
     private let cache: CleanCache
     private var entries: [String: Entry] = [:]
     private var liveKeys: [String: Date] = [:]
+    private var heldSince: [String: Date] = [:]
     private static let liveWindow: TimeInterval = 30 * 60
     private var busy = false
     private var device: (any CleanDeviceModel)?
@@ -243,13 +244,25 @@ public final class CleanDesk: @unchecked Sendable {
     /// owed when it settles is held until it lands rather than the rules' version being read
     /// twice. A chat opened onto a finished reply was never streamed here, so it draws the rules'
     /// cached version at once and the model is never asked.
-    public func noteLive(key: String) {
+    /// Says when the reply was first drawn live, which is when its hold began.
+    @discardableResult
+    public func noteLive(key: String) -> Date {
         let now = clock()
-        lock.withLock {
+        return lock.withLock {
             liveKeys[key] = now
-            guard liveKeys.count > Self.heldReplies else { return }
-            liveKeys = liveKeys.filter { now.timeIntervalSince($0.value) < Self.liveWindow }
+            let since = heldSince[key] ?? now
+            heldSince[key] = since
+            if liveKeys.count > Self.heldReplies {
+                liveKeys = liveKeys.filter { now.timeIntervalSince($0.value) < Self.liveWindow }
+                heldSince = heldSince.filter { liveKeys[$0.key] != nil }
+            }
+            return since
         }
+    }
+
+    /// When the reply was first drawn live here, nil when it never was.
+    public func liveSince(key: String) -> Date? {
+        lock.withLock { liveKeys[key] == nil ? nil : heldSince[key] }
     }
 
     /// Whether `key` was written onto a screen here this session.
@@ -259,6 +272,7 @@ public final class CleanDesk: @unchecked Sendable {
             guard let at = liveKeys[key] else { return false }
             guard now.timeIntervalSince(at) < Self.liveWindow else {
                 liveKeys[key] = nil
+                heldSince[key] = nil
                 return false
             }
             return true
@@ -354,6 +368,7 @@ public final class CleanDesk: @unchecked Sendable {
         lock.withLock {
             entries.removeAll()
             liveKeys.removeAll()
+            heldSince.removeAll()
             readiness = nil
         }
         cache.clear()

@@ -128,6 +128,8 @@ extension TranscriptRow {
             return stats.spoken
         case .cleanBar(let bar):
             return bar.credit
+        case .cleanHolding(let holding):
+            return holding.spoken
         case .cleanAsking(let asking):
             return asking.decisions.map(\.question).joined(separator: " ")
         case .queuedSend(let row, _, _, _):
@@ -231,6 +233,8 @@ extension TranscriptRow {
             return Self.responseStats(stats)
         case .cleanBar(let bar):
             return Self.cleanBar(bar, context: context)
+        case .cleanHolding(let holding):
+            return Self.cleanHolding(holding)
         case .cleanAsking(let asking):
             return Self.cleanAsking(asking, context: context)
         case .queuedSend(let row, let position, let total, let level):
