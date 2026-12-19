@@ -280,6 +280,14 @@ enum SelfTest {
         }
 
         do {
+            let checks = try checkPhoneCard()
+            report("phone card: \(checks) claims hold — the iPhone app sold beside the chats, never in their way")
+        } catch {
+            report("phone card: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkGitStrata()
             report("git strata: \(checks) claims hold — layers, whose, the Services entry and Spotlight's way back")
         } catch {
@@ -860,6 +868,8 @@ enum SelfTest {
             case "sidebar":
                 report("chat list: \(try checkSidebarRows()) claims hold")
                 report("chat list heights: \(try await checkSidebarHeights()) claims hold")
+            case "phonecard":
+                report("phone card: \(try checkPhoneCard()) claims hold")
             case "peers":
                 report("model peers: \(try await checkPeers()) claims hold")
             case "chapters":

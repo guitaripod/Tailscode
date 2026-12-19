@@ -439,7 +439,7 @@ enum ParityManifest {
                 direct: .notApplicable("a copy the store never sold has no review to write; its Help menu still shares the listing and hands over the phone app"),
                 appStore: .implemented("MacStoreDoors"),
                 because: "the review form belongs to the copy the store sold, and Rate is held back from the one it never did")
-        case .phoneHandoff: return .implemented("MacPhoneCodeWindow")
+        case .phoneHandoff: return .implemented("PhoneOfferCard")
         case .midgarPortal: return .implemented("MidgarEntryView")
         case .usageCounts:
             return .varies(

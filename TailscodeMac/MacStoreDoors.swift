@@ -10,7 +10,7 @@ import TailscodeCore
 @MainActor
 enum MacStoreDoors {
     static let appID = "6791660932"
-    static let listing = URL(string: "https://apps.apple.com/app/id\(appID)")!
+    static let listing = URL(string: PhoneOffer.listing)!
 
     #if TAILSCODE_MAS
         static let writeReview = URL(string: "macappstore://apps.apple.com/app/id\(appID)?action=write-review")!

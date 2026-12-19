@@ -87,6 +87,8 @@ final class SidebarViewController: NSViewController {
     /// Update mark beside it hides itself when there is nothing to say.
     let clockChip = ClockChipView()
     private let proInvitationCard = ProInvitationCardView()
+    let phoneCard = PhoneOfferCard()
+    private var phoneCardMeasure: CGFloat = 0
     let bulkBar = SidebarBulkBar()
     let orb = PresenceOrbView()
     let agentsEntry = AgentsSidebarEntry()
@@ -317,6 +319,8 @@ final class SidebarViewController: NSViewController {
 
         updateFooter.onOpen = { [weak self] in self?.onOpenUpdates?() }
         proInvitationCard.onUnlock = { [weak self] in self?.onOpenPro?() }
+        phoneCard.otherCardShown = { [weak self] in self.map { !$0.proInvitationCard.isHidden } ?? false }
+        phoneCard.sidebarHeight = { [weak self] in self?.view.bounds.height ?? 0 }
 
         MeridianFeed.shared.start()
         let clockRow = NSStackView(views: [clockChip, updateFooter])
@@ -324,7 +328,7 @@ final class SidebarViewController: NSViewController {
         clockRow.alignment = .centerY
         clockRow.spacing = MacTheme.Spacing.s
         clockRow.translatesAutoresizingMaskIntoConstraints = false
-        let footer = FillingStack(views: [bulkBar, proInvitationCard, clockRow, usageFooter, orb])
+        let footer = FillingStack(views: [bulkBar, proInvitationCard, phoneCard, clockRow, usageFooter, orb])
         sidebarFooter = footer
         footer.spacing = MacTheme.Spacing.xs
         footer.translatesAutoresizingMaskIntoConstraints = false
@@ -472,6 +476,21 @@ final class SidebarViewController: NSViewController {
         super.viewDidDisappear()
         refreshTask?.cancel()
         refreshTask = nil
+    }
+
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        remeasurePhoneCard()
+    }
+
+    /// The phone card stands only in a sidebar tall enough to keep the chat list in view, so a
+    /// sidebar that grows or shrinks past that height asks it again. Its own height changes
+    /// nothing the question reads, so asking cannot loop.
+    private func remeasurePhoneCard() {
+        let height = view.bounds.height
+        guard abs(height - phoneCardMeasure) >= 1 else { return }
+        phoneCardMeasure = height
+        phoneCard.refresh()
     }
 
     func refresh() async {
