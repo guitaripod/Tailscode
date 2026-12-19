@@ -69,6 +69,23 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="2.1" date="2026-12-20">
+      <description>
+        <p>A face for every agent, a field of light while Clean works, and Tailscode on your phone.</p>
+        <p>New:</p>
+        <ul>
+          <li>Every agent on the Agents board and the wall has a face of its own: its program&#x27;s mark (Claude Code, opencode, Oh My Pi, Codex, Hermes, Gemini CLI, Goose), its model maker&#x27;s mark when that is another house, and what it is doing right now: a terminal while a shell runs, a pencil while it edits, the question it waits on, how its turn ended. A wall tile names the agent, the model at its level and the machine.</li>
+          <li>The wall draws each model&#x27;s maker as its real mark traced in motes, with a light running round it.</li>
+          <li>While Clean holds a reply for a model to tidy, its place is a quiet field of light, a mote for each word held over lines as long as the tidied version will read, instead of an empty transcript.</li>
+          <li>Tailscode on iPhone and iPad: a card at the foot of the sidebar shows what the phone does while you are away from your desk, and turns round to a code your phone&#x27;s camera opens in the App Store. It never shows once your machines have heard from a phone or iPad running Tailscode (needs tailscode-server 1.76.0), and once closed it stays gone.</li>
+        </ul>
+        <p>Fixes:</p>
+        <ul>
+          <li>The board&#x27;s counts agree with their number in German, Spanish, French, Italian, Portuguese, Polish, Swedish and Finnish.</li>
+          <li>An idle chat list spends less time on the interface&#x27;s thread reading chat titles.</li>
+        </ul>
+      </description>
+    </release>
     <release version="2.0.3" date="2026-12-19">
       <description>
         <p>Model peers, compact question cards, and replies that stay put.</p>
