@@ -29,21 +29,34 @@ extension SelfTest {
         }
 
         guard gtk_init_check() != 0 else { return checks }
-        let defaults = UserDefaults.standard
-        let wasHidden = defaults.object(forKey: PhoneOffer.hiddenKey)
-        defer { SettingsFile.set(wasHidden, forKey: PhoneOffer.hiddenKey) }
-        SettingsFile.set(nil, forKey: PhoneOffer.hiddenKey)
+        let restKeys = [PhoneOffer.hidesKey, PhoneOffer.hiddenReleaseKey, PhoneOffer.hiddenAtKey]
+        let kept = restKeys.map { UserDefaults.standard.object(forKey: $0) }
+        defer { for (key, value) in zip(restKeys, kept) { SettingsFile.set(value, forKey: key) } }
+        restKeys.forEach { SettingsFile.set(nil, forKey: $0) }
 
-        var owns = false
+        var owns = true
         var tall: Int32 = 900
+        var phone = false
+        var looked = false
         let card = PhoneOfferCard()
+        card.machines = { [] }
         card.ownsMachine = { owns }
         card.sidebarHeight = { tall }
+        card.carriesPhone = { phone }
+        card.looked = { looked }
+        card.refresh()
+        try expect(!card.isShown, "nothing stands before the machines were asked whether a phone carries the app")
+        looked = true
+        owns = false
         card.refresh()
         try expect(!card.isShown, "a desk with no machine of its own has no phone card")
         owns = true
         card.refresh()
         try expect(card.isShown, "a desk with a machine of its own shows it")
+        phone = true
+        card.refresh()
+        try expect(!card.isShown, "and never to someone whose machines heard from a phone running the app")
+        phone = false
         tall = Int32(PhoneOffer.shortestSidebar) - 20
         card.refresh()
         try expect(!card.isShown, "and waits for a sidebar tall enough to keep the chat list in view")
@@ -55,12 +68,20 @@ extension SelfTest {
         try expect(!card.isMoving, "and the stage stands still behind the code")
         card.showStage()
         try expect(card.visibleFace == "stage", "Done turns it back")
-        PhoneOffer.hide()
+        card.hide()
         card.refresh()
-        try expect(!card.isShown, "a card hidden once stays gone")
+        try expect(!card.isShown, "its close button rests it")
+        try expect(
+            PhoneOffer.rest().hides == 1 && PhoneOffer.rest().release == PhoneOfferCard.release,
+            "through this release, which a later update ends")
         owns = false
         card.present()
         try expect(card.isShown && card.visibleFace == "code", "the menu's door brings it back, at the code")
+        card.hide()
+        card.refresh()
+        try expect(!card.isShown, "and its close button rests it again")
+        try expect(PhoneOffer.rest().hides == 2, "a second hide counted, so the third is for good")
+        card.present()
         let narrowest = MainWindow.sidebarFloor - 20
         var least: Int32 = 0
         var natural: Int32 = 0

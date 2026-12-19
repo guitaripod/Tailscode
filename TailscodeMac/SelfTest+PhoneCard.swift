@@ -16,25 +16,41 @@ extension SelfTest {
             checks += 1
         }
         let defaults = UserDefaults.standard
-        let wasHidden = defaults.object(forKey: PhoneOffer.hiddenKey)
-        defaults.removeObject(forKey: PhoneOffer.hiddenKey)
+        let restKeys = [PhoneOffer.hidesKey, PhoneOffer.hiddenReleaseKey, PhoneOffer.hiddenAtKey]
+        let kept = restKeys.map { defaults.object(forKey: $0) }
+        restKeys.forEach(defaults.removeObject(forKey:))
         defer {
-            if let wasHidden { defaults.set(wasHidden, forKey: PhoneOffer.hiddenKey) }
-            else { defaults.removeObject(forKey: PhoneOffer.hiddenKey) }
+            for (key, value) in zip(restKeys, kept) {
+                if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
         }
 
         var owns = false
         var other = false
         var tall: CGFloat = 900
+        var phone = false
+        var looked = false
         let card = PhoneOfferCard()
+        card.machines = { [] }
         card.ownsMachine = { owns }
         card.otherCardShown = { other }
         card.sidebarHeight = { tall }
+        card.carriesPhone = { phone }
+        card.looked = { looked }
+        owns = true
+        card.refresh()
+        try claim(card.isHidden, "nothing stands before the machines were asked whether a phone carries the app")
+        looked = true
+        owns = false
         card.refresh()
         try claim(card.isHidden, "a Mac with no machine of its own has no phone card")
         owns = true
         card.refresh()
         try claim(!card.isHidden, "a Mac with a machine of its own shows it")
+        phone = true
+        card.refresh()
+        try claim(card.isHidden, "and never to someone whose machines heard from a phone running the app")
+        phone = false
         other = true
         card.refresh()
         try claim(card.isHidden, "it yields to another card in the footer")
@@ -43,12 +59,16 @@ extension SelfTest {
         card.refresh()
         try claim(card.isHidden, "and waits for a sidebar tall enough to keep the chat list in view")
         tall = 900
-        PhoneOffer.hide()
         card.refresh()
-        try claim(card.isHidden, "a card hidden once stays gone")
-        PhoneOffer.bringBack()
+        card.pressHide()
         card.refresh()
-        try claim(!card.isHidden, "and comes back when it is brought back")
+        try claim(card.isHidden, "its close button rests it")
+        try claim(
+            PhoneOffer.rest() == PhoneOffer.Rest(hides: 1, release: PhoneOfferCard.release, at: PhoneOffer.rest().at),
+            "through this release, which a later update ends")
+        restKeys.forEach(defaults.removeObject(forKey:))
+        card.refresh()
+        try claim(!card.isHidden, "and a card whose rest is over stands again")
 
         for sidebar in [CGFloat(240), 300] {
             let width = sidebar - 2 * MacTheme.Spacing.m

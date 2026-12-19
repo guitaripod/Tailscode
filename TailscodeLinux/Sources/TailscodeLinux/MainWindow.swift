@@ -135,7 +135,10 @@ final class MainWindow: @unchecked Sendable {
     /// The configured servers, kept on the main context so an empty pane can ask its question in
     /// the same frame the split happens rather than after a hop through the directory actor.
     var knownProfiles: [ConnectionProfile] = [] {
-        didSet { phoneCard.refresh() }
+        didSet {
+            phoneCard.refresh()
+            phoneCard.lookForPhones()
+        }
     }
     /// The sidebar's card for the phone app, asked again whenever the machines or the sidebar's
     /// height change.

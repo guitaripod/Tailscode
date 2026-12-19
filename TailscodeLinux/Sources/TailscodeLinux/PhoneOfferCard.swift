@@ -1,5 +1,6 @@
 import CAdw
 import CGtkShim
+import CodingAgentKit
 import Foundation
 import TailscodeCore
 
@@ -18,6 +19,21 @@ final class PhoneOfferCard: @unchecked Sendable {
     var ownsMachine: () -> Bool = { false }
     /// How tall the sidebar the card stands in is.
     var sidebarHeight: () -> Int32 = { .max }
+    /// Whether a hide still holds the card back.
+    var resting: () -> Bool = { PhoneOffer.isResting(release: PhoneOfferCard.release) }
+    /// Whether the person's machines heard from a phone running the app lately.
+    var carriesPhone: () -> Bool = { PhoneOffer.carriesPhone() }
+    /// Whether this process has asked the machines for phones yet.
+    var looked: () -> Bool = { PhoneOffer.hasLooked }
+    /// The machines asked for phones: each of the person's own, with the backend that reaches it.
+    var machines: @Sendable () async -> [(id: String, backend: any CodingAgentBackend)] = {
+        await MachineFeatures.servers()
+            .filter { !$0.profile.id.hasPrefix(DemoWorld.profilePrefix) }
+            .map { ($0.profile.id, $0.backend) }
+    }
+
+    /// This copy's release, which a hide rests through.
+    static var release: String { BetaBadge.appVersion.release }
 
     private(set) var showsCode = false
     private(set) var isShown = false
@@ -93,14 +109,11 @@ final class PhoneOfferCard: @unchecked Sendable {
     /// Shows the card when `PhoneOffer` says it is due, or since the menu's door brought it, and
     /// hides it otherwise.
     func refresh() {
-        let hidden = PhoneOffer.isHidden
-        if hidden { insisted = false }
         let due =
-            !hidden
-            && (insisted
-                || PhoneOffer.isShown(
-                    hidden: hidden, ownsMachine: ownsMachine(), anotherCardShown: false,
-                    sidebarHeight: Double(sidebarHeight())))
+            insisted
+            || PhoneOffer.isShown(
+                resting: resting(), carriesPhone: carriesPhone(), looked: looked(), ownsMachine: ownsMachine(),
+                anotherCardShown: false, sidebarHeight: Double(sidebarHeight()))
         gtk_label_set_text(op(byline), PhoneOffer.byline(ownsPro: false))
         gtk_label_set_text(op(price), PhoneOffer.price(ownsPro: false))
         guard due != isShown else { return }
@@ -115,13 +128,25 @@ final class PhoneOfferCard: @unchecked Sendable {
         }
     }
 
-    /// The menu's door: brings a hidden card back, whatever the sidebar's height or the machines,
-    /// and turns it round to the code.
+    /// The menu's door: brings the card back whatever its rest, the sidebar's height or the
+    /// machines, and turns it round to the code, until its close button rests it again.
     func present() {
         insisted = true
-        PhoneOffer.bringBack()
         refresh()
         showCode()
+    }
+
+    /// Rests the card, from its close button.
+    func hide() {
+        insisted = false
+        PhoneOffer.hide(release: Self.release)
+    }
+
+    /// Asks the machines whether a phone of the person's carries the app, which keeps the card
+    /// away for good; Core keeps it to a change of machines or once an hour.
+    func lookForPhones() {
+        let machines = machines
+        Task.detached { await PhoneOffer.lookForPhones(on: await machines()) }
     }
 
     func showCode() {
@@ -135,6 +160,7 @@ final class PhoneOfferCard: @unchecked Sendable {
     /// The window came forward: the hand moves along by one phone, or, on a desk that asks for no
     /// movement, the next phone simply stands in front.
     func cameForward() {
+        lookForPhones()
         guard isShown, !showsCode, lastStep == nil else { return }
         let next = ((handTime / PhoneFan.cycle).rounded(.down) + 1) * PhoneFan.cycle
         guard RepeatingMotion.deskAllows else {
@@ -227,8 +253,8 @@ final class PhoneOfferCard: @unchecked Sendable {
         Gtk.margins(close, top: 6, bottom: 0, leading: 0, trailing: 6)
         Tip.set(close, PhoneOffer.hideAction)
         tailscode_set_accessible_label(close, PhoneOffer.hideAction)
-        Gtk.connect(UnsafeMutableRawPointer(close), "clicked") {
-            Gtk.onMain { PhoneOffer.hide() }
+        Gtk.connect(UnsafeMutableRawPointer(close), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in self?.hide() }
         }
         gtk_overlay_add_overlay(op(widget), close)
     }

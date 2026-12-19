@@ -21,6 +21,24 @@ final class PhoneOfferCard: NSView {
     var ownsMachine: () -> Bool = {
         ServerDirectory.shared.savedProfiles.contains { !$0.id.hasPrefix(DemoWorld.profilePrefix) }
     }
+    /// Whether a hide still holds the card back.
+    var resting: () -> Bool = { PhoneOffer.isResting(release: PhoneOfferCard.release) }
+    /// Whether the person's machines heard from a phone running the app lately.
+    var carriesPhone: () -> Bool = { PhoneOffer.carriesPhone() }
+    /// Whether this process has asked the machines for phones yet.
+    var looked: () -> Bool = { PhoneOffer.hasLooked }
+    /// The machines asked for phones: each of the person's own, with the backend that reaches it.
+    var machines: () -> [(id: String, backend: any CodingAgentBackend)] = {
+        ServerDirectory.shared.savedProfiles.compactMap { profile in
+            guard !profile.id.hasPrefix(DemoWorld.profilePrefix),
+                let backend = ServerDirectory.shared.backend(for: profile)
+            else { return nil }
+            return (profile.id, backend)
+        }
+    }
+
+    /// This copy's release, which a hide rests through.
+    static var release: String { BetaEnvironment.appVersion.release }
 
     private(set) var showsCode = false
     private(set) var front: PhoneOffer.Stop = .approve
@@ -99,8 +117,11 @@ final class PhoneOfferCard: NSView {
         }
         NotificationCenter.default.addObserver(
             self, selector: #selector(applyTheme), name: MacTheme.Chrome.didRepaint, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(lookForPhones), name: ServerDirectory.didChange, object: nil)
         applyTheme()
         refresh()
+        DispatchQueue.main.async { [weak self] in self?.lookForPhones() }
     }
 
     @available(*, unavailable)
@@ -109,8 +130,8 @@ final class PhoneOfferCard: NSView {
     /// Shows the card when `PhoneOffer` says it is due and hides it otherwise.
     func refresh() {
         let shown = PhoneOffer.isShown(
-            hidden: PhoneOffer.isHidden, ownsMachine: ownsMachine(), anotherCardShown: otherCardShown(),
-            sidebarHeight: Double(sidebarHeight()))
+            resting: resting(), carriesPhone: carriesPhone(), looked: looked(), ownsMachine: ownsMachine(),
+            anotherCardShown: otherCardShown(), sidebarHeight: Double(sidebarHeight()))
         byline.stringValue = PhoneOffer.byline(ownsPro: Self.ownsPro)
         price.stringValue = PhoneOffer.price(ownsPro: Self.ownsPro)
         guard shown == isHidden else { return }
@@ -140,7 +161,14 @@ final class PhoneOfferCard: NSView {
     }
 
     @objc private func hideCard() {
-        PhoneOffer.hide()
+        PhoneOffer.hide(release: Self.release)
+    }
+
+    /// Asks the machines whether a phone of the person's carries the app, which keeps the card
+    /// away for good; Core keeps it to a change of machines or once an hour.
+    @objc private func lookForPhones() {
+        let machines = machines()
+        Task.detached { await PhoneOffer.lookForPhones(on: machines) }
     }
 
     @objc private func copyLink() {
@@ -532,6 +560,7 @@ final class PhoneOfferCard: NSView {
     }
 
     private func cameForward() {
+        lookForPhones()
         guard !isHidden, !showsCode, hero.isOutOfSight else { return }
         resumeStage()
         hero.advance()
@@ -587,6 +616,10 @@ extension PhoneOfferCard {
     }
 
     var codeSide: CGFloat { codeDrawnAt }
+
+    func pressHide() {
+        hideCard()
+    }
 
     var captionFits: Bool {
         guard let cell = caption.cell else { return false }

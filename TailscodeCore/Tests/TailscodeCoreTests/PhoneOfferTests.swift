@@ -5,27 +5,84 @@ import Testing
 
 @Suite("Phone offer")
 struct PhoneOfferTests {
-    @Test("the card waits for a machine of the person's own")
-    func waitsForAMachine() {
-        #expect(!PhoneOffer.isShown(hidden: false, ownsMachine: false, anotherCardShown: false, sidebarHeight: 900))
-        #expect(PhoneOffer.isShown(hidden: false, ownsMachine: true, anotherCardShown: false, sidebarHeight: 900))
+    private func shown(
+        resting: Bool = false, carriesPhone: Bool = false, looked: Bool = true, ownsMachine: Bool = true,
+        anotherCardShown: Bool = false, sidebarHeight: Double = 900
+    ) -> Bool {
+        PhoneOffer.isShown(
+            resting: resting, carriesPhone: carriesPhone, looked: looked, ownsMachine: ownsMachine,
+            anotherCardShown: anotherCardShown, sidebarHeight: sidebarHeight)
     }
 
-    @Test("a hidden card stays gone")
-    func hiddenStaysGone() {
-        #expect(!PhoneOffer.isShown(hidden: true, ownsMachine: true, anotherCardShown: false, sidebarHeight: 900))
+    private func scratch() -> UserDefaults {
+        let name = "phone-offer-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
+
+    private let day: TimeInterval = 86400
+
+    @Test("the card waits for a machine of the person's own, and for the machines to be asked for phones")
+    func waitsForAMachine() {
+        #expect(!shown(ownsMachine: false))
+        #expect(!shown(looked: false))
+        #expect(shown())
+    }
+
+    @Test("a person whose machines heard from a phone never sees it, nor one whose card rests")
+    func phoneAndRest() {
+        #expect(!shown(carriesPhone: true))
+        #expect(!shown(resting: true))
     }
 
     @Test("the card yields to another card and to a short sidebar")
     func yields() {
-        #expect(!PhoneOffer.isShown(hidden: false, ownsMachine: true, anotherCardShown: true, sidebarHeight: 900))
-        #expect(
-            !PhoneOffer.isShown(
-                hidden: false, ownsMachine: true, anotherCardShown: false,
-                sidebarHeight: PhoneOffer.shortestSidebar - 1))
-        #expect(
-            PhoneOffer.isShown(
-                hidden: false, ownsMachine: true, anotherCardShown: false, sidebarHeight: PhoneOffer.shortestSidebar))
+        #expect(!shown(anotherCardShown: true))
+        #expect(!shown(sidebarHeight: PhoneOffer.shortestSidebar - 1))
+        #expect(shown(sidebarHeight: PhoneOffer.shortestSidebar))
+    }
+
+    @Test("hidden once, it rests through its release and three weeks, and comes back with the next update after")
+    func firstRest() {
+        let t0 = Date(timeIntervalSince1970: 1_900_000_000)
+        let rest = PhoneOffer.Rest().hidden(release: "2.0.3", now: t0)
+        #expect(rest.holds(release: "2.0.3", now: t0.addingTimeInterval(400 * day)), "never back in the release it was hidden in")
+        #expect(rest.holds(release: "2.0.4", now: t0.addingTimeInterval(20 * day)), "nor with an update days later")
+        #expect(!rest.holds(release: "2.0.4", now: t0.addingTimeInterval(22 * day)))
+    }
+
+    @Test("hidden twice, it rests nine weeks, and the third hide is for good")
+    func laterRests() {
+        let t0 = Date(timeIntervalSince1970: 1_900_000_000)
+        let twice = PhoneOffer.Rest().hidden(release: "2.0.3", now: t0).hidden(release: "2.1.0", now: t0)
+        #expect(twice.holds(release: "2.2.0", now: t0.addingTimeInterval(62 * day)))
+        #expect(!twice.holds(release: "2.2.0", now: t0.addingTimeInterval(64 * day)))
+        let thrice = twice.hidden(release: "2.2.0", now: t0)
+        #expect(thrice.holds(release: "9.0.0", now: t0.addingTimeInterval(4000 * day)))
+        #expect(!PhoneOffer.Rest().holds(release: "2.0.3", now: t0), "a card never hidden does not rest")
+    }
+
+    @Test("a hide is kept in the defaults and read back as the same rest")
+    func hideIsKept() {
+        let defaults = scratch()
+        let t0 = Date(timeIntervalSince1970: 1_900_000_000)
+        #expect(!PhoneOffer.isResting(release: "2.0.3", now: t0, defaults: defaults))
+        PhoneOffer.hide(release: "2.0.3", now: t0, defaults: defaults)
+        #expect(PhoneOffer.rest(defaults: defaults) == PhoneOffer.Rest(hides: 1, release: "2.0.3", at: t0))
+        #expect(PhoneOffer.isResting(release: "2.0.3", now: t0.addingTimeInterval(30 * day), defaults: defaults))
+        #expect(!PhoneOffer.isResting(release: "2.1.0", now: t0.addingTimeInterval(30 * day), defaults: defaults))
+    }
+
+    @Test("a machine that heard from a phone keeps the card away for weeks, and silence or none brings nothing")
+    func phonesAreNoted() {
+        let defaults = scratch()
+        let t0 = Date(timeIntervalSince1970: 1_900_000_000)
+        PhoneOffer.note(phones: [nil, 0], now: t0, defaults: defaults)
+        #expect(!PhoneOffer.carriesPhone(now: t0, defaults: defaults))
+        PhoneOffer.note(phones: [0, 1], now: t0, defaults: defaults)
+        #expect(PhoneOffer.carriesPhone(now: t0.addingTimeInterval(44 * day), defaults: defaults))
+        #expect(!PhoneOffer.carriesPhone(now: t0.addingTimeInterval(46 * day), defaults: defaults))
     }
 
     @Test("the screens go round in order and come back to the first")

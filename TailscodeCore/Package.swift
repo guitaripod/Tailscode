@@ -193,8 +193,8 @@ enum Kit {
     /// 0.98.0 speaks model peers: the roster a send carries, a run on its lead's card, and its stop.
     /// 0.100.0 reads why a model's provider refused, on a catalog row and on a failed peer run,
     /// a spent free allowance included. 0.101.0 registers a chat as a row on its server's Live
-    /// Activity board.
-    static let version = Version(0, 101, 0)
+    /// Activity board. 0.102.0 reads how many phones a bridge heard from.
+    static let version = Version(0, 102, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""
