@@ -9,6 +9,7 @@ final class AlphaBadge: UILabel {
         super.init(frame: .zero)
         text = String(localized: "ALPHA")
         font = Theme.Ramp.font(.panelFootnote)
+        textAlignment = .center
         textColor = Theme.Color.special
         backgroundColor = Theme.Color.special.withAlphaComponent(0.14)
         layer.cornerRadius = 5

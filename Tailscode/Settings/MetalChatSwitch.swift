@@ -42,13 +42,11 @@ final class MetalChatSwitch: UIControl {
     private static let accessibilityTwin = UISwitch()
 
     private struct Drag {
-        let startX: CGFloat
         let startProgress: CGFloat
-        var moved = false
-        var lastX: CGFloat
-        var lastTime: TimeInterval
-        var velocity: CGFloat = 0
+        var moved = true
     }
+
+    private lazy var slide = UIPanGestureRecognizer(target: self, action: #selector(slid))
 
     private final class Gradient: UIView {
         override class var layerClass: AnyClass { CAGradientLayer.self }
@@ -71,6 +69,8 @@ final class MetalChatSwitch: UIControl {
         build()
         restyle()
         refreshAccessibility()
+        slide.delegate = self
+        addGestureRecognizer(slide)
         answersPointer(cornerRadius: intrinsicContentSize.height / 2)
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
             (control: MetalChatSwitch, _) in
@@ -585,50 +585,52 @@ final class MetalChatSwitch: UIControl {
     }
 
     override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
-        let x = touch.location(in: self).x
-        drag = Drag(startX: x, startProgress: progress, lastX: x, lastTime: touch.timestamp)
         grip(true)
-        return true
-    }
-
-    override func continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
-        guard var drag else { return false }
-        let x = touch.location(in: self).x
-        if !drag.moved, abs(x - drag.startX) < 6 { return true }
-        if !drag.moved {
-            drag.moved = true
-            stopAmbient()
-        }
-        let elapsed = touch.timestamp - drag.lastTime
-        if elapsed > 0 { drag.velocity = (x - drag.lastX) / elapsed }
-        drag.lastX = x
-        drag.lastTime = touch.timestamp
-        self.drag = drag
-        let shown = Self.resisted(drag.startProgress + (x - drag.startX) / travel)
-        if (progress < 0.5) != (shown < 0.5) { HapticEngine.shared.play(.notch) }
-        progress = shown
-        place(shown)
         return true
     }
 
     override func endTracking(_ touch: UITouch?, with event: UIEvent?) {
         grip(false)
-        guard let drag else { return }
-        self.drag = nil
-        guard drag.moved else {
-            commit(!isOn, velocity: 0)
-            return
-        }
-        let projected = progress + drag.velocity * 0.12 / travel
-        commit(projected > 0.5, velocity: drag.velocity)
+        guard drag == nil else { return }
+        commit(!isOn, velocity: 0)
     }
 
     override func cancelTracking(with event: UIEvent?) {
+        guard drag == nil else { return }
         grip(false)
-        guard drag != nil else { return }
-        drag = nil
-        settleBack()
-        ambient()
+    }
+
+    /// The knob follows a horizontal drag from its own recognizer rather than from the control's
+    /// touch tracking, because a recognizer can claim the drag before the navigation stack's
+    /// full-width back swipe and the page's scroll do: a sideways pull on the switch moves the
+    /// knob, never the page behind it.
+    @objc private func slid(_ pan: UIPanGestureRecognizer) {
+        switch pan.state {
+        case .began:
+            drag = Drag(startProgress: progress)
+            grip(true)
+            stopAmbient()
+        case .changed:
+            guard let drag else { return }
+            let shown = Self.resisted(drag.startProgress + pan.translation(in: self).x / travel)
+            if (progress < 0.5) != (shown < 0.5) { HapticEngine.shared.play(.notch) }
+            progress = shown
+            place(shown)
+        case .ended:
+            guard drag != nil else { return }
+            drag = nil
+            grip(false)
+            let velocity = pan.velocity(in: self).x
+            commit(progress + velocity * 0.12 / travel > 0.5, velocity: velocity)
+        case .cancelled, .failed:
+            guard drag != nil else { return }
+            drag = nil
+            grip(false)
+            settleBack()
+            ambient()
+        default:
+            break
+        }
     }
 
     /// A finger pulling past either end moves the knob a quarter as far, and never past a short
@@ -668,5 +670,24 @@ final class MetalChatSwitch: UIControl {
         guard isEnabled else { return false }
         commit(!isOn, velocity: 0)
         return true
+    }
+}
+
+extension MetalChatSwitch: UIGestureRecognizerDelegate {
+    /// Claims only a drag that starts sideways, so a vertical swipe over the switch still scrolls.
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard gestureRecognizer === slide else { return super.gestureRecognizerShouldBegin(gestureRecognizer) }
+        guard isEnabled else { return false }
+        let velocity = slide.velocity(in: self)
+        return abs(velocity.x) > abs(velocity.y)
+    }
+
+    /// Every other recognizer under the finger, the back swipe and the scroll among them, waits
+    /// for the switch's own drag to fail before it may begin.
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        gestureRecognizer === slide
     }
 }
