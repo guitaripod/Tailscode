@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -256,7 +257,7 @@ extension ChatViewController {
                 visibleEnd: inset.top + end + inset.bottom, viewport: collectionView.bounds.height,
                 contentHeight: total) - inset.top
         let current = collectionView.contentOffset.y
-        let now = CACurrentMediaTime()
+        let now = MidgarFilmPace.appTime(CACurrentMediaTime())
         let elapsed = gliding ? min(max(now - (followClock ?? now), 0), 0.1) : 0
         followClock = now
         let next = gliding && !UIAccessibility.isReduceMotionEnabled

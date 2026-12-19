@@ -28,6 +28,7 @@ final class AppCoordinator: NSObject {
             return
         }
         #if DEBUG
+            MidgarFilmPace.slowWindows()
             MidgarFrameWatch.shared.startIfRequested()
             FrameWalk.startIfRequested(in: window)
         #endif

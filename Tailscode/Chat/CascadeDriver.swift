@@ -247,7 +247,7 @@ final class CascadeDriver {
             renderer = StreamRendererSetting.choice
             arrival = AuroraArrival()
         }
-        live.focus(id, length: length, sealed: sealed, at: CACurrentMediaTime(), write: write)
+        live.focus(id, length: length, sealed: sealed, at: Self.clock(), write: write)
         noteSource(source)
         guard live.isActive else {
             stop()
@@ -263,7 +263,7 @@ final class CascadeDriver {
     }
 
     func release() {
-        live.focus(nil, rendered: "", sealed: true, at: CACurrentMediaTime())
+        live.focus(nil, rendered: "", sealed: true, at: Self.clock())
         stop()
     }
 
@@ -300,7 +300,7 @@ final class CascadeDriver {
     func renderable(row: String, _ source: String, sealed: Bool, markdown: Bool) -> String {
         guard Self.motionAllowed else { return source }
         return live.renderable(
-            row: row, source, sealed: sealed, markdown: markdown, at: CACurrentMediaTime())
+            row: row, source, sealed: sealed, markdown: markdown, at: Self.clock())
     }
 
     /// The wave's second clock, and the reason a stuck answer cannot outlive its turn.
@@ -320,7 +320,7 @@ final class CascadeDriver {
                     self.unwatch()
                     return
                 }
-                guard self.live.stalled(at: CACurrentMediaTime()) else { return }
+                guard self.live.stalled(at: Self.clock()) else { return }
                 self.unwatch()
                 self.onStalled?()
             }
@@ -336,7 +336,7 @@ final class CascadeDriver {
     /// paints nothing, so a frame that quietly painted no cell leaves the debt standing and the
     /// watchdog is the one that notices.
     func landed() {
-        live.lands(live.revealed, at: CACurrentMediaTime())
+        live.lands(live.revealed, at: Self.clock())
     }
 
     /// The wave a cell should paint for this row, or nil when the row is not the live one.
@@ -412,12 +412,19 @@ final class CascadeDriver {
         unwatch()
     }
 
+    /// The cascade's clock: the display's, slowed with everything else on screen while a demo is
+    /// filmed (`MidgarFilmPace`), and the display's own in every other launch.
+    private static func clock() -> CFTimeInterval {
+        MidgarFilmPace.appTime(CACurrentMediaTime())
+    }
+
     @objc private func tick(_ link: CADisplayLink) {
         let before = live.revealed
-        let moving = live.advance(to: link.timestamp)
+        let now = MidgarFilmPace.appTime(link.timestamp)
+        let moving = live.advance(to: now)
         let landing =
             renderer == .aurora
-            && arrival.advance(to: link.timestamp, settled: live.isSettled) > 0
+            && arrival.advance(to: now, settled: live.isSettled) > 0
         #if DEBUG
             ticks += 1
             if moving || landing { painted += 1 }

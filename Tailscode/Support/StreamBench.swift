@@ -14,7 +14,7 @@ import UIKit
     /// the scheduler picked does not move), how many frames of the wave were painted and what each
     /// cost the main thread, and what each arrival of words cost; then it scrolls the settled transcript top to bottom and back and reports the
     /// main thread and the frames the scroll dropped. `TAILSCODE_BENCH_STREAM_HOLD=1` leaves the
-    /// chat open after the answer, for a recording.
+    /// chat open after the answer, for a recording, which `MIDGAR_FILM_SLOW` slows for filming.
     @MainActor
     enum StreamBench {
         static let choice: StreamRenderer? = ProcessInfo.processInfo.environment["TAILSCODE_BENCH_STREAM"]
@@ -92,7 +92,7 @@ import UIKit
                 return
             }
             let session = AgentSession(
-                id: "bench-stream", agentType: .claudeCode, title: "Bench streamed answer",
+                id: "bench-stream", agentType: .claudeCode, title: "Cold start after a deploy",
                 directory: "/Users/demo/dev/bench", createdAt: Date(), updatedAt: Date(),
                 model: "claude-fable-5")
             CleanChatLevels.set(.everyWord, for: session.id)
@@ -203,10 +203,10 @@ import UIKit
                         ChatMessage(
                             id: "bench-reply", role: .assistant, agentType: .claudeCode, parts: [],
                             createdAt: Date(), isStreaming: true, modelID: "claude-fable-5"),
-                        replaceParts: true), delay: .milliseconds(300)),
+                        replaceParts: true), delay: paced(300)),
                 MockScriptStep(
                     .partUpserted(messageID: "bench-reply", MessagePart(id: "t", kind: .text(""))),
-                    delay: .milliseconds(200)),
+                    delay: paced(200)),
             ]
             var rest = Substring(words)
             var seed: UInt64 = 0x9E37_79B9_7F4A_7C15
@@ -218,9 +218,17 @@ import UIKit
                 steps.append(
                     MockScriptStep(
                         .partTextDelta(messageID: "bench-reply", partID: "t", delta: String(piece)),
-                        delay: .milliseconds(30)))
+                        delay: paced(30)))
             }
             return steps
+        }
+
+        /// A wait in the scripted reply. A filmed take (`MIDGAR_FILM_SLOW`) streams at half the
+        /// bench's pace, the speed of an ordinary fast model rather than the fastest, so the eye can
+        /// follow the pen, and stretched by the film's pace so the take plays back at that speed.
+        private static func paced(_ milliseconds: Int) -> Duration {
+            guard MidgarFilmPace.isSlowed else { return .milliseconds(milliseconds) }
+            return MidgarFilmPace.stretched(.milliseconds(milliseconds * 2))
         }
 
         private static func answer(seed: Int) -> String {
