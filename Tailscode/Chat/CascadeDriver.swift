@@ -201,7 +201,6 @@ final class CascadeDriver {
     #endif
     private var watchdog: Timer?
     private var ultracode = false
-    private var clock = CACurrentMediaTime()
 
     /// Which hand writes, decided once when the row is taken up rather than asked per frame: a
     /// setting changed mid-answer would swap renderers under the reader's eye, and the row the
@@ -355,10 +354,10 @@ final class CascadeDriver {
     /// device with no Metal device, or a build whose shader did not compile, is handed nothing and
     /// writes with the settled hand — which is the whole product's floor and says the same thing.
     private func auroraFrame(edge: UIColor, spark: UIColor) -> AuroraFrame? {
-        guard renderer == .aurora, AuroraStreamView.isAvailable else { return nil }
+        guard renderer == .aurora, AuroraInkView.isAvailable else { return nil }
         return AuroraFrame(
-            progress: live.progress, phase: live.phase, time: clock, rate: live.rate, edge: edge,
-            spark: spark, motion: true, arrival: arrival.level)
+            progress: live.progress, phase: live.phase, rate: live.rate, edge: edge, spark: spark,
+            arrival: arrival.level)
     }
 
     /// Whether the alpha renderer's arrival effect is still fading: the one thing besides the
@@ -415,7 +414,6 @@ final class CascadeDriver {
 
     @objc private func tick(_ link: CADisplayLink) {
         let before = live.revealed
-        clock = link.timestamp
         let moving = live.advance(to: link.timestamp)
         let landing =
             renderer == .aurora

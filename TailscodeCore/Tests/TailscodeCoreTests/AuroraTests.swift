@@ -12,79 +12,56 @@ import Testing
 struct AuroraTests {
     @Test("A glyph at the leading edge has everything left to do")
     func atTheEdge() {
-        let glyph = AuroraField.glyph(distance: 0, seed: 7)
+        let glyph = AuroraField.glyph(distance: 0)
         #expect(glyph.rise == AuroraField.riseHeight)
-        #expect(glyph.contraction == AuroraField.contractionDepth)
-        #expect(glyph.dispersion == AuroraField.dispersionDepth)
-        #expect(glyph.bloom == AuroraField.bloomPeak)
-        #expect(glyph.ember == 1)
+        #expect(glyph.blur == AuroraField.softness)
+        #expect(AuroraField.glyph(distance: -0.5) == glyph)
     }
 
-    @Test("A glyph the wave has passed is doing nothing at all")
+    @Test("A glyph that has landed is doing nothing at all")
     func settled() {
-        let past = AuroraField.glyph(distance: Double(StreamCascade.span) + 1, seed: 3)
-        #expect(past == .settled)
-        #expect(AuroraField.glyph(distance: -1, seed: 3) == .settled)
+        #expect(AuroraField.glyph(distance: AuroraField.landing) == .settled)
+        #expect(AuroraField.glyph(distance: Double(StreamCascade.span) + 1) == .settled)
     }
 
-    /// Settled text is the one thing in this app that holds perfectly still, so nothing the alpha
-    /// renderer draws may still be moving where the wave has ended. Every term has to be finished
-    /// well before the span, not merely small at it.
+    /// Settled text is the one thing in this app that holds perfectly still, so a glyph must have
+    /// landed well before the wave's colour has finished with it, not merely be close.
     @Test("Nothing is still moving by the end of the wave")
     func stillnessAtTheTail() {
-        let end = Double(StreamCascade.span)
-        #expect(AuroraField.landing < end)
-        #expect(AuroraField.dispersionReach < end)
-        #expect(AuroraField.emberReach < end)
-        let last = AuroraField.glyph(distance: end, seed: 11)
-        #expect(last.rise == 0)
-        #expect(last.contraction == 0)
-        #expect(last.tilt == 0)
-        #expect(last.dispersion == 0)
-        #expect(last.ember == 0)
-        #expect(last.bloom < 0.0001)
+        #expect(AuroraField.landing < Double(StreamCascade.span) / 2)
+        #expect(AuroraField.glyph(distance: Double(StreamCascade.span)) == .settled)
     }
 
     @Test("Every term falls away with distance and never comes back")
     func monotone() {
-        var previous = AuroraField.glyph(distance: 0, seed: 5)
+        var previous = AuroraField.glyph(distance: 0)
         for step in 1...120 {
-            let glyph = AuroraField.glyph(distance: Double(step) * 0.25, seed: 5)
+            let glyph = AuroraField.glyph(distance: Double(step) * 0.25)
             #expect(glyph.rise <= previous.rise + 1e-9)
-            #expect(glyph.contraction <= previous.contraction + 1e-9)
-            #expect(abs(glyph.tilt) <= abs(previous.tilt) + 1e-9)
-            #expect(glyph.dispersion <= previous.dispersion + 1e-9)
-            #expect(glyph.bloom <= previous.bloom + 1e-9)
-            #expect(glyph.ember <= previous.ember + 1e-9)
+            #expect(glyph.blur <= previous.blur + 1e-9)
             previous = glyph
         }
         #expect(previous == .settled)
     }
 
-    /// A word must not land as one rigid block, and it must land the same way every time — a row
-    /// scrolled away and back has to arrive where it was going to.
-    @Test("A glyph's tilt is its own, and always the same")
-    func wobbleIsSeededAndBounded() {
-        var seen = Set<Double>()
-        for seed in 0..<40 {
-            let value = AuroraField.wobble(seed)
-            #expect(value >= -1 && value <= 1)
-            #expect(AuroraField.wobble(seed) == value)
-            seen.insert(value)
-        }
-        #expect(seen.count > 20)
-        for seed in 0..<40 {
-            let tilt = AuroraField.glyph(distance: 0, seed: seed).tilt
-            #expect(abs(tilt) <= AuroraField.tiltDepth + 1e-9)
-        }
+    /// The last word of an answer that has stopped arriving must finish landing rather than hang
+    /// high and soft for as long as the row lives.
+    @Test("A row that has nothing arriving holds every glyph in its place")
+    func arrivalEndsTheLanding() {
+        #expect(AuroraField.glyph(distance: 0, arrival: 0) == .settled)
+        let half = AuroraField.glyph(distance: 0, arrival: 0.5)
+        #expect(abs(half.rise - AuroraField.riseHeight / 2) < 1e-12)
+        #expect(abs(half.blur - AuroraField.softness / 2) < 1e-12)
     }
 
-    /// The margin is what the light is given to land in. Too small and every effect the shader
-    /// draws outside a letterform has a straight edge cut through it.
-    @Test("The quad's margin covers everything drawn outside a letterform")
-    func marginCoversTheLight() {
-        #expect(AuroraField.quadMargin > AuroraField.bloomRadius)
-        #expect(AuroraField.quadMargin > AuroraField.emberDrift)
+    /// A landing reads as a hand writing only while the line still reads as a line: a glyph lifted
+    /// a quarter of its line, or blurred past a pixel or two at body size, reads as a jolt.
+    @Test("A landing glyph stays on its line and in focus enough to read")
+    func landingIsSmall() {
+        #expect(AuroraField.riseHeight > 0 && AuroraField.riseHeight < 0.25)
+        #expect(AuroraField.softness > 0 && AuroraField.softness < 0.08)
+        #expect(AuroraField.trailPeak > 0 && AuroraField.trailPeak < 0.3)
+        #expect(AuroraField.trailLength > 0)
     }
 
     /// The nib is the one part of the effect that answers the pacer's speed rather than the

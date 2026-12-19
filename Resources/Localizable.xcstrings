@@ -188687,107 +188687,6 @@
         }
       }
     },
-    "The same wave on the GPU — ink that lands, light that spills": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieselbe Welle auf der GPU — Tinte, die landet, Licht, das sich ergießt"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The same wave on the GPU — ink that lands, light that spills"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La misma ola en la GPU: tinta que aterriza, luz que se derrama"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La même vague sur le GPU — de l’encre qui se pose, de la lumière qui se répand"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La stessa onda sulla GPU — inchiostro che atterra, luce che si spande"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同じ波を GPU 上で — 着地するインク、あふれ出す光"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GPU 위의 같은 물결 — 내려앉는 잉크, 번져 나오는 빛"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A mesma onda na GPU — tinta que pousa, luz que transborda"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GPU 上的同一道波纹——落定的墨迹，溢出的光"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GPU 上的同一道波紋——落定的墨跡，溢出的光"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ta sama fala na GPU — atrament, który ląduje, światło, które się rozlewa"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Den samme bølge på grafikprocessoren – blæk der lander, lys der flyder ud"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sama aalto grafiikkaprosessorilla – muste, joka laskeutuu, valo, joka valuu"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sama bylgja á GPU-inu – blek sem lendir, ljós sem flæðir út"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Samme bølge på GPU-en: blekk som lander, lys som sprer seg"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Samma våg på grafikprocessorn: bläck som landar, ljus som sprider sig"
-          }
-        }
-      }
-    },
     "The leading edge of the answer is warmed toward the accent and a specular band travels back through it, one colour per character. It costs nothing but the tint, works on every device, and is what every answer has been written with until now.": {
       "extractionState": "manual",
       "localizations": {
@@ -188885,107 +188784,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Den främre kanten av svaret värms mot accentfärgen och ett glänsande band rör sig tillbaka genom den, en färg per tecken. Den kostar inget annat än färgtonen, fungerar på alla enheter och är det sätt varje svar har skrivits med hittills."
-          }
-        }
-      }
-    },
-    "Every character near the edge becomes its own piece of geometry on the GPU. Ink lands rather than appears — each glyph settles the last fraction of its own height, prisms apart into colour and back, and sheds a little light onto the page around it. A nib rides the leading edge so the answer reads as something being written rather than something being uncovered. Frames come from the display's own clock at up to 120Hz, and the work per frame is one buffer of uniforms, not one pass over the text.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jedes Zeichen nahe der Kante wird zu einem eigenen Stück Geometrie auf der GPU. Tinte landet, statt zu erscheinen — jedes Glyph setzt sich das letzte Stück seiner eigenen Höhe ab, fächert sich in Farbe auf und wieder zurück und wirft ein wenig Licht auf die Seite darum. Eine Feder reitet auf der Vorderkante, sodass die Antwort wirkt, als würde sie geschrieben, statt bloß aufgedeckt. Die Bilder stammen vom eigenen Takt des Displays mit bis zu 120 Hz, und die Arbeit pro Bild ist ein einziger Uniform-Puffer, kein Durchlauf über den Text."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Every character near the edge becomes its own piece of geometry on the GPU. Ink lands rather than appears — each glyph settles the last fraction of its own height, prisms apart into colour and back, and sheds a little light onto the page around it. A nib rides the leading edge so the answer reads as something being written rather than something being uncovered. Frames come from the display's own clock at up to 120Hz, and the work per frame is one buffer of uniforms, not one pass over the text."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cada carácter cercano al borde se convierte en su propia pieza de geometría en la GPU. La tinta aterriza en lugar de aparecer: cada glifo se posa en la última fracción de su propia altura, se descompone en color y vuelve a unirse, y derrama un poco de luz sobre la página que lo rodea. Una plumilla recorre el borde delantero para que la respuesta se lea como algo que se está escribiendo, no como algo que se está revelando. Los fotogramas provienen del propio reloj de la pantalla, hasta 120 Hz, y el trabajo por fotograma es un único búfer de uniforms, no una pasada sobre el texto."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chaque caractère proche du bord devient sa propre pièce de géométrie sur le GPU. L’encre se pose plutôt qu’elle n’apparaît — chaque glyphe se dépose sur la dernière fraction de sa propre hauteur, se décompose en couleur puis se recompose, et répand un peu de lumière sur la page alentour. Une plume longe le bord d’attaque afin que la réponse se lise comme quelque chose en train d’être écrit plutôt que dévoilé. Les images proviennent de l’horloge propre de l’écran, jusqu’à 120 Hz, et le travail par image tient dans un seul tampon d’uniforms, pas un passage sur le texte."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ogni carattere vicino al bordo diventa un pezzo di geometria a sé sulla GPU. L’inchiostro atterra invece di apparire — ogni glifo si deposita nell’ultima frazione della propria altezza, si scompone in colore e si ricompone, e riversa un po’ di luce sulla pagina intorno a sé. Un pennino percorre il bordo d’attacco così che la risposta si legga come qualcosa che viene scritto, non svelato. I fotogrammi provengono dall’orologio proprio del display, fino a 120Hz, e il lavoro per fotogramma è un solo buffer di uniform, non una scansione del testo."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "端に近い文字はそれぞれ、GPU 上で独自のジオメトリになります。インクは現れるのではなく着地します。各グリフは自身の高さの最後のわずかな部分に落ち着き、色にプリズムのように分かれてから戻り、周囲のページにわずかな光を投げかけます。先端にはペン先が沿うので、答えは明かされるものではなく書かれているものとして読めます。フレームはディスプレイ自身のクロックから最大 120Hz で生成され、1 フレームあたりの処理は uniform バッファ 1 つ分であり、テキストを 1 回なぞる処理ではありません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "가장자리 근처의 각 글자는 GPU 위에서 저마다의 지오메트리가 됩니다. 잉크는 나타나는 것이 아니라 내려앉습니다. 각 글리프는 자기 높이의 마지막 한 조각만큼 자리를 잡고, 색으로 프리즘처럼 갈라졌다가 다시 합쳐지며, 주변 페이지에 약간의 빛을 흩뿌립니다. 펜촉이 앞쪽 끝을 따라가므로 답변은 드러나는 것이 아니라 쓰이고 있는 것처럼 읽힙니다. 프레임은 디스플레이 자체의 클록에서 최대 120Hz로 생성되며, 프레임당 작업은 유니폼 버퍼 하나일 뿐, 텍스트를 한 번 훑는 처리가 아닙니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cada caractere perto da borda se torna sua própria peça de geometria na GPU. A tinta pousa em vez de aparecer — cada glifo se assenta na última fração da própria altura, se decompõe em cor e volta a se juntar, e derrama um pouco de luz sobre a página ao redor. Uma pena acompanha a borda de vanguarda para que a resposta pareça algo sendo escrito, não revelado. Os quadros vêm do próprio clock da tela, a até 120Hz, e o trabalho por quadro é um único buffer de uniforms, não uma passagem pelo texto."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "边缘附近的每个字符都在 GPU 上变成了自己的一块几何体。墨迹是落定而成，而非凭空出现——每个字形都会在自身高度的最后一小段上安顿下来，像棱镜一样先分裂成色彩再复原，并向周围的页面洒出一点光。一支笔尖沿着前沿行进，让答案读起来像是正在被书写，而不是被揭露。画面以显示器自身的时钟生成，最高可达 120Hz，每一帧的工作量只是一个 uniform 缓冲区，而不是对文本的一次遍历。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "邊緣附近的每個字元都在 GPU 上變成了自己的一塊幾何體。墨跡是落定而成，而非憑空出現——每個字形都會在自身高度的最後一小段上安頓下來，像稜鏡一樣先分裂成色彩再復原，並向周圍的頁面灑出一點光。一支筆尖沿著前緣行進，讓答案讀起來像是正在被書寫，而不是被揭露。畫面以顯示器自身的時鐘生成，最高可達 120Hz，每一幀的工作量只是一個 uniform 緩衝區，而不是對文字的一次遍歷。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Każdy znak w pobliżu krawędzi staje się na GPU własnym elementem geometrii. Atrament ląduje, zamiast się pojawiać — każdy glif opada o ostatni ułamek własnej wysokości, rozszczepia się w kolor i z powrotem, i rzuca odrobinę światła na stronę wokół siebie. Stalówka jedzie po przedniej krawędzi, dzięki czemu odpowiedź czyta się jako coś pisanego, a nie odsłanianego. Klatki pochodzą z własnego zegara ekranu, przy nawet 120 Hz, a praca na klatkę to jeden bufor uniformów, a nie jeden przebieg po tekście."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hvert tegn nær forkanten bliver sin egen geometri på grafikprocessoren. Blækket lander i stedet for at dukke op – hvert glyf sætter sig de sidste brøkdele af sin egen højde, splittes ad i farver og samles igen, og kaster lidt lys ud på siden omkring sig. En pen glider langs forkanten, så svaret virker som noget, der skrives, ikke som noget, der afdækkes. Billeder kommer fra skærmens eget ur med op til 120 Hz, og arbejdet pr. billede er én buffer med uniforms, ikke ét gennemløb over teksten."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jokainen reunan lähellä oleva merkki muuttuu omaksi geometriakseen grafiikkaprosessorilla. Muste laskeutuu sen sijaan, että ilmestyisi: jokainen kirjain asettuu oman korkeutensa viimeisen murto-osan verran, hajoaa väreiksi ja palaa takaisin ja valaisee hieman ympäröivää sivua. Kynä kulkee reunan mukana, jotta vastaus näyttää kirjoitettavalta eikä paljastettavalta. Kehykset tulevat näytön omalta kellolta jopa 120 Hz:llä, ja työ kehystä kohden on yksi uniform-puskuri, ei yksi kulku tekstin yli."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sérhver stafur nálægt brúninni verður að eigin rúmfræði á GPU-inu. Textinn lendir frekar en birtist – hver stafur sest síðasta brot af eigin hæð, klofnar í liti og sameinast aftur, og varpar dálitlu ljósi á síðuna í kring. Penni fylgir fremstu brún svo svarið virkar eins og verið sé að skrifa það, ekki afhjúpa það. Rammar koma úr klukku skjásins sjálfs, allt að 120 Hz, og vinnan á hvern ramma er eitt biðminni af breytum, ekki ein yfirferð yfir textann."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hvert tegn nær kanten blir sin egen geometri på GPU-en. Blekket lander i stedet for å dukke opp: hver glyf setter seg de siste brøkdelene av sin egen høyde, deler seg i farger og settes sammen igjen, og kaster litt lys over siden rundt. En penn følger kanten, slik at svaret virker skrevet fremfor avdekket. Bildene kommer fra skjermens egen klokke, opptil 120 Hz, og arbeidet per bilde er én buffer med verdier, ikke ett gjennomløp over teksten."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Varje tecken nära kanten blir en egen geometri på grafikprocessorn. Bläcket landar i stället för att dyka upp: varje glyf sätter sig de sista bråkdelarna av sin egen höjd, splittras i färger och samlas igen, och kastar lite ljus över sidan omkring. En pennspets följer den främre kanten, så att svaret känns som något som skrivs i stället för något som avslöjas. Bildrutorna styrs av skärmens egen klocka med upp till 120 Hz, och arbetet per bildruta är en buffert med uniforms, inte ett pass över texten."
           }
         }
       }
@@ -777081,6 +776879,208 @@
           "stringUnit": {
             "state": "translated",
             "value": "Styttir %1$ld orð í %2$@."
+          }
+        }
+      }
+    },
+    "The graphics processor draws the words instead of the text system. Each new character lands rather than appears: it fades in a little high and soft, then settles sharp into its place, while a pen of light rides the newest word and glows back along the line. The heat and the band are Classic's own. A frame redraws only the part of the answer under the pen, away from the work of scrolling and typing, so the device does far less while an answer streams, and a finished answer is drawn once. Selecting text, links and VoiceOver work just as they do with Classic, and code blocks stay with the text system.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The graphics processor draws the words instead of the text system. Each new character lands rather than appears: it fades in a little high and soft, then settles sharp into its place, while a pen of light rides the newest word and glows back along the line. The heat and the band are Classic's own. A frame redraws only the part of the answer under the pen, away from the work of scrolling and typing, so the device does far less while an answer streams, and a finished answer is drawn once. Selecting text, links and VoiceOver work just as they do with Classic, and code blocks stay with the text system."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Grafikprozessor (GPU) zeichnet die Wörter anstelle des Textsystems. Jedes neue Zeichen erscheint nicht einfach, sondern landet: Es blendet leicht erhöht und weich ein und setzt sich dann scharf an seinen Platz, während ein Lichtstift das neueste Wort entlangführt und die Zeile zurück leuchten lässt. Die Hitze und das Band gehören Classic selbst. Ein Bild zeichnet nur den Teil der Antwort neu, der unter dem Stift liegt, fern von Scrollen und Tippen, sodass das Gerät während einer laufenden Antwort deutlich weniger zu tun hat; eine fertige Antwort wird einmal gezeichnet. Textauswahl, Links und VoiceOver funktionieren wie bei Classic, Codeblöcke bleiben beim Textsystem."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La GPU dibuja las palabras en lugar del sistema de texto. Cada carácter nuevo aterriza en lugar de aparecer: se desvanece un poco más arriba y suave, y luego se asienta nítido en su sitio, mientras un lápiz de luz recorre la palabra más reciente y hace brillar la línea hacia atrás. El calor y la franja son propios de Classic. Cada fotograma solo redibuja la parte de la respuesta bajo el lápiz, lejos del trabajo de desplazarse y escribir, así que el dispositivo hace mucho menos mientras una respuesta se transmite, y una respuesta terminada se dibuja una sola vez. Seleccionar texto, los enlaces y VoiceOver funcionan igual que con Classic, y los bloques de código siguen en el sistema de texto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La GPU dessine les mots à la place du système de texte. Chaque nouveau caractère se pose au lieu d'apparaître : il s'estompe un peu plus haut et en douceur, puis se fixe net à sa place, tandis qu'un stylet de lumière parcourt le mot le plus récent et fait luire la ligne en arrière. La chaleur et la bande sont propres à Classic. Une image ne redessine que la partie de la réponse sous le stylet, à l'écart du défilement et de la saisie, si bien que l'appareil fait beaucoup moins pendant qu'une réponse s'affiche, et une réponse terminée n'est dessinée qu'une fois. La sélection de texte, les liens et VoiceOver fonctionnent comme avec Classic, et les blocs de code restent dans le système de texte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La GPU disegna le parole al posto del sistema di testo. Ogni nuovo carattere atterra invece di comparire: si dissolve un po' più in alto e morbido, poi si assesta nitido al suo posto, mentre una penna di luce scorre sulla parola più recente e fa brillare la riga all'indietro. Il calore e la fascia sono propri di Classic. Un fotogramma ridisegna solo la parte della risposta sotto la penna, lontano dallo scorrimento e dalla digitazione, quindi il dispositivo lavora molto meno mentre una risposta arriva, e una risposta completata viene disegnata una sola volta. Selezione del testo, link e VoiceOver funzionano come con Classic, e i blocchi di codice restano nel sistema di testo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テキストシステムの代わりに、GPU（グラフィックスプロセッサ）が文字を描きます。新しい文字は現れるのではなく降り立ちます。少し高い位置から柔らかくフェードインし、その場所にくっきりと定まります。その間、光のペンが最新の単語の上を走り、行を後ろへ向かって光らせます。熱と帯は Classic 自身のものです。フレームはペンの下にある回答の部分だけを描き直すので、スクロールや入力の処理から離れ、回答の受信中の機器の負荷はずっと小さくなります。完了した回答は一度だけ描画されます。テキストの選択、リンク、VoiceOver は Classic と同じように動作し、コードブロックはテキストシステムのまま残ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "텍스트 시스템 대신 GPU(그래픽 프로세서)가 글자를 그립니다. 새 글자는 나타나는 것이 아니라 내려앉습니다. 조금 높은 위치에서 부드럽게 흐려졌다가 제자리에 선명하게 자리를 잡고, 빛의 펜이 가장 최근 단어를 훑으며 줄을 뒤로 밝힙니다. 열기와 띠는 Classic 고유의 것입니다. 한 프레임은 펜 아래의 답변 부분만 다시 그리므로, 스크롤이나 입력 작업과 떨어져 있어 답변이 스트리밍되는 동안 기기의 작업량이 훨씬 적고, 완료된 답변은 한 번만 그려집니다. 텍스트 선택, 링크, VoiceOver는 Classic과 똑같이 작동하며, 코드 블록은 텍스트 시스템이 담당합니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procesor graficzny (GPU) rysuje słowa zamiast systemu tekstowego. Każdy nowy znak nie pojawia się, lecz opada na miejsce: najpierw lekko wynurza się wyżej i miękko, potem osiada ostro na swoim miejscu, a pióro ze światła przesuwa się po najnowszym słowie i rozjaśnia wiersz wstecz. Upał i pasek są własnością Classic. Klatka przerysowuje tylko tę część odpowiedzi, która znajduje się pod piórem, z dala od przewijania i pisania, więc urządzenie robi znacznie mniej, gdy odpowiedź się przesyła, a gotowa odpowiedź rysowana jest raz. Zaznaczanie tekstu, linki i VoiceOver działają tak samo jak w Classic, a bloki kodu pozostają w systemie tekstowym."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A GPU desenha as palavras no lugar do sistema de texto. Cada caractere novo pousa em vez de aparecer: surge um pouco mais alto e suave, depois assenta nítido no lugar, enquanto uma caneta de luz percorre a palavra mais recente e faz a linha brilhar de volta. O calor e a faixa são próprios do Classic. Cada quadro redesenha só a parte da resposta sob a caneta, longe do trabalho de rolar e digitar, de modo que o aparelho faz bem menos enquanto uma resposta chega, e uma resposta concluída é desenhada uma vez. Seleção de texto, links e VoiceOver funcionam como no Classic, e os blocos de código continuam com o sistema de texto."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由 GPU（图形处理器）代替文字系统绘制文字。每个新字符不是直接出现，而是落下：先从稍高的位置柔和淡入，再清晰地落定到原位，同时一支光笔沿最新的词滑过，并把整行向回照亮。热度与色带是 Classic 自身的效果。每一帧只重绘光笔下方的那部分回答，不与滚动和输入争抢资源，因此回答流式输出时设备的负担小得多；回答完成后只绘制一次。选择文字、链接和 VoiceOver 的表现与 Classic 相同，代码块仍由文字系统负责。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由 GPU（圖形處理器）代替文字系統繪製文字。每個新字元不是直接出現，而是落下：先從稍高的位置柔和淡入，再清晰地落定到原位，同時一支光筆沿最新的詞滑過，並把整行向回照亮。熱度與色帶是 Classic 本身的效果。每一幀只重繪光筆下方的那部分回答，不與捲動和輸入爭搶資源，因此回答串流輸出時裝置的負擔小得多；回答完成後只繪製一次。選取文字、連結和 VoiceOver 的表現與 Classic 相同，程式碼區塊仍由文字系統負責。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grafikprocessorn (GPU) ritar orden i stället för textsystemet. Varje ny teckenbild landar i stället för att bara dyka upp: den tonar in lite högre och mjukt, och sätter sig sedan skarpt på sin plats, medan en ljuspenna färdas över det senaste ordet och får raden att glöda tillbaka. Värmen och bandet är Classics egna. En bildruta ritar bara om den del av svaret som ligger under pennan, långt från rullning och skrivande, så enheten gör betydligt mindre medan ett svar strömmar in, och ett färdigt svar ritas en gång. Markering av text, länkar och VoiceOver fungerar precis som med Classic, och kodblock sköts av textsystemet."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPU'en tegner ordene i stedet for tekstsystemet. Hvert nyt tegn lander i stedet for blot at dukke op: det toner ind en smule højere oppe og blødt, og sætter sig så skarpt på sin plads, mens en lyspen kører hen over det seneste ord og får linjen til at gløde tilbage. Varmen og båndet er Classics egne. En billedramme tegner kun den del af svaret, der ligger under pennen, væk fra rulning og skrivning, så enheden har langt mindre at gøre, mens et svar strømmer ind, og et færdigt svar tegnes én gang. Markering af tekst, links og VoiceOver virker præcis som med Classic, og kodeblokke bliver i tekstsystemet."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPU-en tegner ordene i stedet for tekstsystemet. Hvert nytt tegn lander i stedet for å bare dukke opp: det toner inn litt høyere og mykt, og setter seg så skarpt på plass, mens en lyspenn beveger seg over det nyeste ordet og får linjen til å gløde tilbake. Varmen og båndet er Classics egne. En bildeflate tegner bare den delen av svaret som ligger under pennen, unna rulling og skriving, så enheten gjør langt mindre mens et svar strømmer inn, og et ferdig svar tegnes én gang. Markering av tekst, lenker og VoiceOver fungerer akkurat som med Classic, og kodeblokker blir i tekstsystemet."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grafiikkaprosessori (GPU) piirtää sanat tekstijärjestelmän sijaan. Jokainen uusi merkki laskeutuu sen sijaan, että vain ilmestyisi: se haalistuu sisään hieman korkeammalta ja pehmeästi, asettuu sitten terävänä paikoilleen, kun valokynä kulkee uusimman sanan yli ja saa rivin hehkumaan taaksepäin. Lämpö ja nauha ovat Classicin omia. Yksi kuva piirtää uudelleen vain kynän alla olevan osan vastauksesta, kauempana vierityksestä ja kirjoittamisesta, joten laite tekee paljon vähemmän vastauksen virratessa, ja valmis vastaus piirretään kerran. Tekstin valinta, linkit ja VoiceOver toimivat aivan kuten Classicilla, ja koodilohkot pysyvät tekstijärjestelmässä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPU teiknar orðin í stað textakerfisins. Hver nýr stafur lendir í stað þess að birtast bara: hann dofnar inn örlítið hærra og mjúklega, og sest síðan skarpur á sinn stað, á meðan ljóspenni fer yfir nýjasta orðið og lætur línuna glóa aftur á bak. Hitinn og böndin eru eign Classic. Rammi teiknar aðeins upp þann hluta svarsins sem er undir pennanum, fjarri skruni og innslætti, þannig að tækið gerir mun minna á meðan svar streymir inn, og fullbúið svar er teiknað einu sinni. Textaval, tenglar og VoiceOver virka alveg eins og með Classic og kóðablokkir eru áfram í textakerfinu."
+          }
+        }
+      }
+    },
+    "The same wave drawn by the GPU — ink that lands, a pen that lights the line": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The same wave drawn by the GPU — ink that lands, a pen that lights the line"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieselbe Welle, von der GPU gezeichnet — Tinte, die ankommt, ein Stift, der die Zeile aufleuchten lässt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La misma ola dibujada por la GPU — tinta que aterriza, un lápiz que ilumina la línea"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La même vague dessinée par le GPU — une encre qui se pose, un stylet qui éclaire la ligne"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La stessa onda disegnata dalla GPU — inchiostro che atterra, una penna che illumina la riga"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じ波を GPU で描画 — 文字が降り立つインク、行を照らすペン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPU로 그린 같은 물결 — 내려앉는 잉크, 줄을 밝히는 펜"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta sama fala narysowana przez GPU — atrament, który opada, pióro, które rozświetla wiersz"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A mesma onda desenhada pela GPU — tinta que pousa, uma caneta que ilumina a linha"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同一道波纹由 GPU 绘制——落下的墨，点亮整行的笔"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同一道波紋由 GPU 繪製——落下的墨，點亮整行的筆"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samma våg ritad av GPU:n — bläck som landar, en penna som lyser upp raden"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samme bølge tegnet af GPU'en — blæk der lander, en pen der lyser linjen op"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samme bølge tegnet av GPU-en — blekk som lander, en penn som lyser opp linjen"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sama aalto piirrettynä GPU:lla — muste, joka laskeutuu, kynä, joka valaisee rivin"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sama alda teiknuð af GPU — blek sem lendir, penni sem lýsir upp línuna"
           }
         }
       }

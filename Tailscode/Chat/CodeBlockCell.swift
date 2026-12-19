@@ -32,9 +32,6 @@ final class CodeBlockCell: UICollectionViewCell {
     /// The text the label was last given, which is what decides whether this row is still the row
     /// the reader was reading sideways.
     private var laidOutText = ""
-    private var aurora: AuroraStreamView?
-    private var auroraStack: AuroraTextStack?
-    private var auroraSource: String?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -155,18 +152,11 @@ final class CodeBlockCell: UICollectionViewCell {
         let layout = Self.laidOut(block.source, expanded: expanded)
         rewindIfAnotherBlock(layout.text)
         let base = Self.highlightedCode(layout.text, language: block.language)
-        releaseAurora()
         cascadeLaid = cascade.map { ($0.textRevision, expanded, layout.text, base) }
-        let drawn =
-            cascade.map {
-                paintAurora(base, cascade: $0, key: Self.auroraKey($0, expanded: expanded))
-            } ?? false
-        if !drawn {
-            let storage = NSMutableAttributedString(
-                attributedString: cascade.map { $0.paint(base, settled: Theme.Color.label) } ?? base)
-            paintedStorage = storage
-            codeLabel.attributedText = storage
-        }
+        let storage = NSMutableAttributedString(
+            attributedString: cascade.map { $0.paint(base, settled: Theme.Color.label) } ?? base)
+        paintedStorage = storage
+        codeLabel.attributedText = storage
         codeLabel.washes = Self.washes(layout.text, language: block.language)
         lineNumberLabel.text = Self.lineNumbers(count: layout.shownLines)
         let title =
@@ -264,10 +254,6 @@ final class CodeBlockCell: UICollectionViewCell {
             cascadeLaid = (cascade.textRevision, expanded, laid, base)
             reused = false
         }
-        if paintAurora(base, cascade: cascade, key: Self.auroraKey(cascade, expanded: expanded)) {
-            return
-        }
-        releaseAurora()
         if let storage = paintedStorage, storage.length == base.length,
             reused || storage.string == base.string
         {
@@ -281,47 +267,6 @@ final class CodeBlockCell: UICollectionViewCell {
         codeLabel.attributedText = storage
     }
 
-    /// What names one laid-out arrival of a block for the alpha renderer: the arrival and whether
-    /// the reader has the whole block open, never the source itself.
-    private static func auroraKey(_ cascade: CascadeTail, expanded: Bool) -> String {
-        "\(cascade.textRevision):\(expanded)"
-    }
-
-    /// One frame of the alpha renderer over a block of code.
-    ///
-    /// Code has no inline markdown to protect and no wrapping to be surprised by, so the band is
-    /// simply the tail of what the highlighter produced — the same range, read out of a layout of
-    /// this cell's own and handed to the GPU by being made clear in the label's storage. The
-    /// highlighter's colours survive it: the wave tints what is already there, so a keyword leaving
-    /// the edge lands on the colour it would have had if it had never been in one.
-    private func paintAurora(_ base: NSAttributedString, cascade: CascadeTail, key: String) -> Bool
-    {
-        guard let frame = cascade.aurora, let view = ensureAurora() else { return false }
-        if auroraSource != key {
-            let stack = auroraStack ?? AuroraTextStack()
-            auroraStack = stack
-            codeLabel.attributedText = base
-            paintedStorage = nil
-            layoutIfNeeded()
-            stack.adopt(base)
-            let band = max(0, min(cascade.revealed, base.length) - cascade.span)
-            guard base.length > band,
-                view.adopt(
-                    layoutManager: stack.layoutManager, container: stack.container,
-                    glyphOrigin: .zero, from: band, upTo: base.length)
-            else { return false }
-            let storage = NSMutableAttributedString(attributedString: base)
-            storage.addAttribute(
-                .foregroundColor, value: UIColor.clear,
-                range: NSRange(location: band, length: base.length - band))
-            paintedStorage = storage
-            codeLabel.repaint(storage)
-            auroraSource = key
-        }
-        view.paint(frame)
-        return true
-    }
-
     /// Where the last written line of code ends, in this cell's coordinates. A line of code ends
     /// at its newline and nowhere else, so the written height is the written lines' worth of the
     /// block's own line height — exact rather than measured.
@@ -333,31 +278,8 @@ final class CodeBlockCell: UICollectionViewCell {
         return codeLabel.convert(CGPoint(x: 0, y: height), to: contentView).y
     }
 
-    private func ensureAurora() -> AuroraStreamView? {
-        if let aurora { return aurora }
-        guard AuroraStreamView.isAvailable else { return nil }
-        let view = AuroraStreamView()
-        view.translatesAutoresizingMaskIntoConstraints = false
-        codeScroll.addSubview(view)
-        NSLayoutConstraint.activate([
-            view.topAnchor.constraint(equalTo: codeLabel.topAnchor),
-            view.bottomAnchor.constraint(equalTo: codeLabel.bottomAnchor),
-            view.leadingAnchor.constraint(equalTo: codeLabel.leadingAnchor),
-            view.trailingAnchor.constraint(equalTo: codeLabel.trailingAnchor),
-        ])
-        aurora = view
-        return view
-    }
-
-    private func releaseAurora() {
-        guard auroraSource != nil || aurora?.isLit == true else { return }
-        auroraSource = nil
-        aurora?.release()
-    }
-
     override func prepareForReuse() {
         super.prepareForReuse()
-        releaseAurora()
         cascadeLaid = nil
     }
 

@@ -162,7 +162,7 @@ final class StreamRendererViewController: UIViewController {
         footnote.numberOfLines = 0
         footnote.textAlignment = .center
         footnote.text =
-            AuroraStreamView.isAvailable
+            AuroraInkView.isAvailable
             ? String(
                 localized:
                     "Aurora is alpha. It writes prose and code and falls back to Classic for anything it cannot read — a burst of text too large to be a stream, a row it has no geometry for — so nothing is ever left unwritten. Reduce Motion turns both hands off and hands every answer over whole."
@@ -185,7 +185,7 @@ final class StreamRendererViewController: UIViewController {
         let chosen = StreamRendererSetting.choice
         for card in cards {
             card.setChosen(card.choice == chosen)
-            card.setAvailable(card.choice == .classic || AuroraStreamView.isAvailable)
+            card.setAvailable(card.choice == .classic || AuroraInkView.isAvailable)
         }
     }
 

@@ -279,7 +279,7 @@ enum ParityManifest {
         case .homeQuickActions: return .implemented("HomeQuickActions")
         case .usageWidgets: return .implemented("WidgetGlance")
         case .presenceOrb: return .implemented("AgentsOrbButton")
-        case .auroraStream: return .implemented("AuroraStreamView")
+        case .auroraStream: return .implemented("AuroraInkView")
         case .gameCenter: return .implemented("GameCenterCoordinator")
         case .projectBoard: return .implemented("openProjectBoard")
         case .quickAsk: return .implemented("HomeComposerBar")

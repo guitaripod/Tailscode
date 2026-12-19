@@ -2,23 +2,24 @@ import Foundation
 
 /// Which hand writes the answer.
 ///
-/// The cascade is one effect with two rasterisers, not two effects. `StreamCascade` decides what a
+/// The cascade is one effect with two painters, not two effects. `StreamCascade` decides what a
 /// glyph at a given distance behind the leading edge is worth — its heat, the specular band over
 /// it, how far it has entered — and both renderers spend exactly those numbers. What differs is
-/// where the arithmetic is done and therefore what it is allowed to cost: the settled renderer
-/// re-tints twenty-six characters of an attributed string on the main thread every frame, which
-/// bounds the effect to a colour per glyph and nothing else, while the alpha renderer hands the
-/// same glyphs to the GPU as geometry and can afford a per-glyph transform, light that leaves the
-/// letterform, and a leading edge that is a nib rather than a boundary.
+/// who paints. The settled renderer re-tints the newest characters of an attributed string on the
+/// main thread every frame and the text system draws them again, which bounds the effect to a
+/// colour per glyph. The alpha renderer leaves the layout to the text system and draws its glyphs
+/// on the GPU from an atlas, so a frame is a buffer of numbers and one draw of the part of the
+/// answer under the pen, and a glyph can land rather than merely change colour.
 ///
 /// It is a choice rather than an upgrade because the two are honestly different trades, and the
-/// person reading answers all day is the one who should make it. Alpha means the pipeline is new
-/// and the surfaces it does not cover yet fall back rather than break.
+/// person reading answers all day is the one who should make it. Alpha means the pipeline is new,
+/// and the text it does not cover — code, right-to-left scripts — stays with the text system
+/// rather than breaking.
 public enum StreamRenderer: String, CaseIterable, Sendable {
     /// Colour on an attributed string, painted by the platform's own text stack. Every glyph the
     /// app can render, every accessibility affordance, no GPU.
     case classic
-    /// The same wave rasterised by a shader over per-glyph geometry, on the display's own clock.
+    /// The same wave drawn by the GPU from the text system's own layout, on the display's clock.
     case aurora
 
     public static let `default` = StreamRenderer.classic
@@ -36,7 +37,7 @@ public enum StreamRenderer: String, CaseIterable, Sendable {
         case .classic:
             return Localized.text("A colour wave over the words, painted by the text system")
         case .aurora:
-            return Localized.text("The same wave on the GPU — ink that lands, light that spills")
+            return Localized.text("The same wave drawn by the GPU — ink that lands, a pen that lights the line")
         }
     }
 
@@ -49,7 +50,7 @@ public enum StreamRenderer: String, CaseIterable, Sendable {
             )
         case .aurora:
             return Localized.text(
-                "Every character near the edge becomes its own piece of geometry on the GPU. Ink lands rather than appears — each glyph settles the last fraction of its own height, prisms apart into colour and back, and sheds a little light onto the page around it. A nib rides the leading edge so the answer reads as something being written rather than something being uncovered. Frames come from the display's own clock at up to 120Hz, and the work per frame is one buffer of uniforms, not one pass over the text."
+                "The graphics processor draws the words instead of the text system. Each new character lands rather than appears: it fades in a little high and soft, then settles sharp into its place, while a pen of light rides the newest word and glows back along the line. The heat and the band are Classic's own. A frame redraws only the part of the answer under the pen, away from the work of scrolling and typing, so the device does far less while an answer streams, and a finished answer is drawn once. Selecting text, links and VoiceOver work just as they do with Classic, and code blocks stay with the text system."
             )
         }
     }
@@ -181,112 +182,61 @@ public struct AuroraArrival: Sendable {
 /// The colour terms are `CascadeSample`'s and are not restated: this is only what the settled
 /// renderer has no way to spend.
 public struct AuroraGlyph: Sendable, Equatable {
-    /// How far the glyph still has to fall, as a fraction of its own height. Ink lands: a
+    /// How far above its place the glyph still is, as a fraction of its line. Ink lands: a
     /// character arrives fractionally high and settles, which is the difference between a letter
     /// appearing and a letter being written.
     public let rise: Double
-    /// How much smaller than final the glyph still is. Small on purpose — a glyph that grows a
-    /// noticeable amount reads as a zoom, and this is a nib touching paper.
-    public let contraction: Double
-    /// The glyph's own tilt on arrival, in radians, seeded per character so a word does not land
-    /// as one rigid block.
-    public let tilt: Double
-    /// How far apart the colour channels are pulled at this distance. Light through a moving edge
-    /// separates and comes back together; the fringe is the reason the newest characters read as
-    /// lit rather than merely tinted.
-    public let dispersion: Double
-    /// How much light this glyph spills onto the page around it.
-    public let bloom: Double
-    /// How willing the glyph is to shed an ember. Embers ride the top of the wave and die inside
-    /// it — nothing may still be burning where the text has settled, because settled text is the
-    /// one thing in this app that holds perfectly still.
-    public let ember: Double
+    /// How far the glyph's ink is still spread, as a fraction of its line. A letter comes into
+    /// focus as it lands, so the newest word reads as wet rather than stamped.
+    public let blur: Double
 
-    public static let settled = AuroraGlyph(
-        rise: 0, contraction: 0, tilt: 0, dispersion: 0, bloom: 0, ember: 0)
+    public static let settled = AuroraGlyph(rise: 0, blur: 0)
 }
 
-/// The alpha renderer's own constants, and the reference implementation of everything the shader
-/// does per glyph.
+/// The alpha renderer's own constants, and the reference implementation of what the shader does
+/// per glyph.
 ///
-/// The shader is the second implementation of this arithmetic, not the first. That is a deliberate
-/// duplication with a rule attached: every constant crosses into the shader as a uniform read from
-/// here, and `AuroraTests` asserts the shape of each curve — where it starts, where it ends, and
-/// that it is monotone in between — so a shader that drifts fails a test rather than merely
-/// looking different. Nothing about the effect is decided in MSL.
+/// The shader is the second implementation of this arithmetic, not the first. Every constant that
+/// shapes a glyph's landing or the pen's reach crosses into the shader as a uniform read from here,
+/// and `AuroraTests` asserts the shape of each curve — where it starts, where it ends, and that it
+/// is monotone in between — so a shader that drifts fails a test rather than merely looking
+/// different.
 ///
-/// The whole design premise is that the per-frame cost is a uniform buffer. Geometry is rebuilt
-/// when text arrives, roughly ten times a second; between arrivals the reveal moves, the band
-/// travels and the embers burn entirely inside the vertex and fragment stages, so a frame costs
-/// one small memcpy and one draw call regardless of how much has been written.
+/// The whole design premise is that the per-frame cost is a uniform buffer. Glyphs are read out of
+/// the layout when text arrives, roughly ten times a second; between arrivals the reveal moves, the
+/// band travels and the glyphs land entirely inside the vertex and fragment stages, so a frame
+/// costs one small copy and one draw however much has been written.
 public enum AuroraField {
     /// How far behind the edge a glyph is still landing, in characters. Deliberately longer than
     /// `StreamCascade.entry`, which only fades: a fade may finish in two characters, but a fall
     /// that stops that abruptly reads as a jolt.
-    public static let landing = 3.6
-    /// How far the glyph falls, as a fraction of its own height.
-    public static let riseHeight = 0.26
-    /// How much smaller a glyph starts.
-    public static let contractionDepth = 0.075
-    /// The widest a glyph's arrival tilt may be, in radians — a little under two degrees.
-    public static let tiltDepth = 0.032
-    /// How far behind the edge the colour channels are still separated, in characters.
-    public static let dispersionReach = 7.5
-    /// The channel separation at the edge, as a fraction of a glyph's height.
-    public static let dispersionDepth = 0.07
-    /// How far light spills from a hot glyph, as a fraction of its height.
-    public static let bloomRadius = 0.42
-    /// How bright that spill is at the edge.
-    public static let bloomPeak = 0.34
-    /// How far behind the edge embers may still burn, in characters. Short: the wave is
-    /// twenty-six characters wide and nothing may still be moving at the end of it.
-    public static let emberReach = 11.0
-    /// How many embers a character's worth of edge is worth at full burn.
-    public static let emberDensity = 1.6
-    /// How long one ember lives, in seconds.
-    public static let emberLife = 0.62
-    /// How far an ember rises over its life, as a fraction of a glyph's height.
-    public static let emberDrift = 1.15
-    /// The nib's width and how far past the last glyph it sits, both as fractions of a glyph's
-    /// height. The nib is not a cursor: it is the lit point of contact, so it overlaps the
-    /// character it just wrote rather than waiting in the space after it.
-    public static let nibWidth = 0.085
+    public static let landing = 4.0
+    /// How far above its place a glyph arrives, as a fraction of its line. Small: the line must
+    /// still read as a line while its last word lands.
+    public static let riseHeight = 0.14
+    /// How spread a glyph's ink is as it arrives, as a fraction of its line — under a pixel and a
+    /// half at body size, a softness rather than a blur.
+    public static let softness = 0.048
+    /// How far the pen's light reaches back along the line behind it, in line heights.
+    public static let trailLength = 3.4
+    /// How bright that light is at the pen.
+    public static let trailPeak = 0.16
+    /// How far short of the leading edge the nib sits, in characters, so the light is on the ink
+    /// it has just written and not on the paper after it.
     public static let nibLead = 0.06
-    /// How far the nib's own glow reaches.
+    /// How far the nib's own glow reaches, as a fraction of its line.
     public static let nibGlow = 0.9
-    /// How much of a glyph's height the padding around its quad must cover for the bloom, the
-    /// dispersion fringe and the embers to have somewhere to land. Everything the shader draws
-    /// outside a letterform lives inside this margin, so a margin too small is an effect with a
-    /// straight edge cut through it.
-    public static var quadMargin: Double { max(bloomRadius, emberDrift) + 0.35 }
 
-    /// Where the glyph `distance` characters behind the leading edge is in its arrival.
+    /// Where the glyph `distance` characters behind the leading edge is in its landing.
     ///
     /// `distance` is fractional because the reveal is: a pacer running at its floor rate moves the
     /// edge once every few frames, and a wave stepped in whole characters at that speed reads as a
-    /// stutter in an effect whose entire purpose is to not be one.
-    public static func glyph(distance: Double, seed: Int) -> AuroraGlyph {
-        guard distance >= 0 else { return .settled }
-        let landed = ease(min(1, distance / landing))
-        let remaining = 1 - landed
-        let fringe = max(0, 1 - distance / dispersionReach)
-        let heat = pow(max(0, 1 - distance / Double(StreamCascade.span)), 2.2)
-        let burn = max(0, 1 - distance / emberReach)
-        return AuroraGlyph(
-            rise: remaining * riseHeight,
-            contraction: remaining * contractionDepth,
-            tilt: remaining * tiltDepth * wobble(seed),
-            dispersion: fringe * fringe * dispersionDepth,
-            bloom: heat * bloomPeak,
-            ember: burn * burn * burn)
-    }
-
-    /// A glyph's own character, from its position in the answer. Deterministic so a row that
-    /// scrolls away and comes back lands the same way it was going to, and cheap enough that the
-    /// shader computes it rather than being handed it.
-    public static func wobble(_ seed: Int) -> Double {
-        let hashed = Double((seed &* 2_654_435_761) % 1_000) / 1_000
-        return hashed * 2 - 1
+    /// stutter in an effect whose entire purpose is to not be one. A glyph the edge is still part
+    /// way into has everything left to do; whether it is seen yet is the entry fade's business.
+    public static func glyph(distance: Double, arrival: Double = 1) -> AuroraGlyph {
+        let remaining = min(max(arrival, 0), 1) * (1 - ease(min(1, max(distance, 0) / landing)))
+        guard remaining > 0 else { return .settled }
+        return AuroraGlyph(rise: remaining * riseHeight, blur: remaining * softness)
     }
 
     /// Ease-out, shared with the transcript's entrances so the whole product lands on one curve.
@@ -299,7 +249,7 @@ public enum AuroraField {
     /// rather than in the gap after it, so the light is on the ink and not on the paper.
     public static func nibPosition(progress: Double) -> Double { max(0, progress - nibLead) }
 
-    /// How hard the nib burns. It is the one part of the effect that answers the pacer's speed
+    /// How hard the pen burns. It is the one part of the effect that answers the pacer's speed
     /// rather than the reveal's position: a hand writing fast presses brighter, and a hand that
     /// has stopped leaves a point of light resting on the page rather than going out — an answer
     /// paused on a tool call has not finished, and a nib that vanished would say it had.

@@ -16,8 +16,9 @@ extension TextBubbleCell {
         promptFitKey = nil
 
         padText(isUser && !timestamp ? CGFloat(Theme.Chat.metrics.promptBubblePadding) : 0)
-        aurora.release()
         cascadeBase = nil
+        let inked = textView.inks(!timestamp && (cascade.map { $0.aurora != nil } ?? StreamRendererSetting.isAurora))
+        if !inked || cascade?.aurora == nil { textView.ink?.rest() }
         timestampLeading?.isActive = false
         timestampTrailing?.isActive = false
         applyHorizontalInsets(
@@ -72,10 +73,13 @@ extension TextBubbleCell {
                     string: text,
                     attributes: Theme.Ramp.attributes(
                         .thought, color: Theme.Color.secondaryLabel))
-                if !paintAurora(string, cascade: cascade, reasoning: true) {
+                if inked, let frame = cascade.aurora {
+                    adopt(string)
+                    textView.ink?.wave(frame)
+                } else {
                     adopt(cascade.paint(string, settled: Theme.Color.secondaryLabel))
-                    cascadeBase = (cascade.textRevision, true, string)
                 }
+                cascadeBase = (cascade.textRevision, true, string)
             } else {
                 textView.text = text
             }
@@ -107,11 +111,13 @@ extension TextBubbleCell {
             }
             let rendered = clean.map { Self.marked(Self.rendered(text, color: Theme.Color.label), with: $0) }
                 ?? Self.rendered(text, color: Theme.Color.label)
-            let drawn = cascade.map { paintAurora(rendered, cascade: $0, reasoning: false) } ?? false
-            if !drawn {
+            if inked, let frame = cascade?.aurora {
+                adopt(rendered)
+                textView.ink?.wave(frame)
+            } else {
                 adopt(cascade.map { $0.paint(rendered, settled: Theme.Color.label) } ?? rendered)
-                if let cascade { cascadeBase = (cascade.textRevision, false, rendered) }
             }
+            if let cascade { cascadeBase = (cascade.textRevision, false, rendered) }
             if !wearsAnswerStyle {
                 textView.linkTextAttributes = [
                     .foregroundColor: Theme.Color.accent,
@@ -192,10 +198,17 @@ extension TextBubbleCell {
     /// the answer is rendered and compared with the storage once per arrival, and every frame
     /// between two arrivals goes straight to the tail.
     func applyCascade(_ cascade: CascadeTail, text: String, reasoning: Bool) {
-        if let held = cascadeBase, held.revision == cascade.textRevision, held.reasoning == reasoning,
-            !aurora.isLit, cascade.aurora == nil,
-            textView.textStorage.length == held.text.length
-        {
+        let held = cascadeBase.flatMap {
+            $0.revision == cascade.textRevision && $0.reasoning == reasoning ? $0 : nil
+        }
+        if let frame = cascade.aurora, let ink = textView.ink, ink.isEngaged {
+            if held == nil {
+                inkArrival(cascade, text: text, reasoning: reasoning)
+            }
+            ink.wave(frame)
+            return
+        }
+        if let held, textView.textStorage.length == held.text.length {
             textView.paintingColours {
                 cascade.repaint(
                     textView.textStorage, base: held.text,
@@ -203,20 +216,33 @@ extension TextBubbleCell {
             }
             return
         }
+        applyArrival(cascade, text: text, reasoning: reasoning)
+    }
+
+    /// Words arriving while the GPU writes them: the storage takes the new words in their settled
+    /// colours as an edit, and the shaders do the revealing, so nothing is painted clear or tinted.
+    private func inkArrival(_ cascade: CascadeTail, text: String, reasoning: Bool) {
+        contentChanged()
+        let string =
+            reasoning
+            ? NSAttributedString(
+                string: text, attributes: Theme.Ramp.attributes(.thought, color: Theme.Color.secondaryLabel))
+            : Self.rendered(text, color: Theme.Color.label)
+        adopt(string)
+        cascadeBase = (cascade.textRevision, reasoning, string)
+    }
+
+    private func applyArrival(_ cascade: CascadeTail, text: String, reasoning: Bool) {
         contentChanged()
         if reasoning {
             let string = NSAttributedString(
                 string: text,
                 attributes: Theme.Ramp.attributes(.thought, color: Theme.Color.secondaryLabel))
-            if paintAurora(string, cascade: cascade, reasoning: true) { return }
-            aurora.release()
             adopt(cascade.paint(string, settled: Theme.Color.secondaryLabel))
             cascadeBase = (cascade.textRevision, true, string)
             return
         }
         let rendered = Self.rendered(text, color: Theme.Color.label)
-        if paintAurora(rendered, cascade: cascade, reasoning: false) { return }
-        aurora.release()
         if textView.textStorage.length == rendered.length,
             textView.textStorage.string == rendered.string
         {
@@ -227,14 +253,6 @@ extension TextBubbleCell {
             adopt(cascade.paint(rendered, settled: Theme.Color.label))
         }
         cascadeBase = (cascade.textRevision, false, rendered)
-    }
-
-    private func paintAurora(
-        _ rendered: NSAttributedString, cascade: CascadeTail, reasoning: Bool
-    ) -> Bool {
-        aurora.paint(
-            rendered, cascade: cascade,
-            key: (reasoning ? "thought:" : "answer:") + String(cascade.textRevision))
     }
 
     /// Where the last written glyph ends, in this cell's coordinates — the bottom edge of the

@@ -13,8 +13,7 @@ import UIKit
 final class StreamRendererPreview: UIView {
     private let choice: StreamRenderer
     private let bubble = UIView()
-    private let textView = UITextView()
-    private lazy var aurora = AuroraTextPainter(textView: textView, host: bubble)
+    private let textView = MeasuredTextView()
     private var live = LiveCascade()
     private var arrival = AuroraArrival()
     private var height: NSLayoutConstraint!
@@ -71,11 +70,6 @@ final class StreamRendererPreview: UIView {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        aurora.revalidate()
-    }
-
     /// Tall enough for the whole sentence at the reader's own type size, so the card never changes
     /// height while it is being watched — the same rule the transcript keeps.
     private func measured() -> CGFloat {
@@ -85,7 +79,7 @@ final class StreamRendererPreview: UIView {
     /// Puts the hand down. A preview that kept a nib resting on a finished sentence while the
     /// screen was gone would be spending a display link on a picture nobody is looking at.
     func rest() {
-        aurora.release()
+        textView.ink?.rest()
         live = LiveCascade()
         arrival = AuroraArrival()
         lastCycle = .greatestFiniteMagnitude
@@ -102,7 +96,7 @@ final class StreamRendererPreview: UIView {
     /// row, and every word is handed over at once — drawn here through the settled painter, with
     /// no wave and no alpha renderer over it.
     func settle() {
-        aurora.release()
+        textView.inks(false)
         live = LiveCascade()
         arrival = AuroraArrival()
         lastCycle = .greatestFiniteMagnitude
@@ -126,7 +120,7 @@ final class StreamRendererPreview: UIView {
     func advance(to time: CFTimeInterval, since began: CFTimeInterval) {
         let cycle = (time - began).truncatingRemainder(dividingBy: StreamRendererDemo.loop)
         if cycle < lastCycle {
-            aurora.release()
+            textView.ink?.rest()
             live = LiveCascade()
             arrival = AuroraArrival()
             pass += 1
@@ -144,22 +138,23 @@ final class StreamRendererPreview: UIView {
         live.advance(to: time)
         live.lands(live.revealed, at: time)
         arrival.advance(to: time, settled: live.isSettled)
-        paint(rendered, at: time, row: row)
+        paint(rendered)
     }
 
-    private func paint(_ rendered: NSAttributedString, at time: CFTimeInterval, row: String) {
+    private func paint(_ rendered: NSAttributedString) {
         let edge = CascadeTint.edge(ultracode: false, phase: live.phase)
         let spark = CascadeTint.spark(for: edge, traits: traitCollection)
-        var tail = CascadeTail(
+        let tail = CascadeTail(
             revealed: live.revealed, span: StreamCascade.span, phase: live.phase,
             textRevision: live.textRevision, edge: edge, spark: spark, traits: traitCollection)
-        if choice == .aurora, AuroraStreamView.isAvailable {
-            tail.aurora = AuroraFrame(
-                progress: live.progress, phase: live.phase, time: time, rate: live.rate, edge: edge,
-                spark: spark, motion: true, arrival: arrival.level)
-            if aurora.paint(rendered, cascade: tail, key: "\(row):\(rendered.length)") { return }
+        if choice == .aurora, textView.inks(true) {
+            if !textView.textStorage.isEqual(to: rendered) { textView.attributedText = rendered }
+            textView.ink?.wave(
+                AuroraFrame(
+                    progress: live.progress, phase: live.phase, rate: live.rate, edge: edge, spark: spark,
+                    arrival: arrival.level))
+            return
         }
-        aurora.release()
         if textView.textStorage.length == rendered.length,
             textView.textStorage.string == rendered.string
         {

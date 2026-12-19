@@ -403,9 +403,9 @@ extension NeuralMetalContext {
         }
         _ = premultipliedPipeline(vertex: "orb_vertex", fragment: "orb_fragment", format: .bgra8Unorm)
         _ = premultipliedPipeline(
-            vertex: "aurora_glyph_vertex", fragment: "aurora_glyph_fragment", format: .bgra8Unorm)
+            vertex: "aurora_ink_vertex", fragment: "aurora_ink_fragment", format: .bgra8Unorm)
         _ = premultipliedPipeline(
-            vertex: "aurora_nib_vertex", fragment: "aurora_nib_fragment", format: .bgra8Unorm)
+            vertex: "aurora_pen_vertex", fragment: "aurora_pen_fragment", format: .bgra8Unorm)
         _ = premultipliedPipeline(
             vertex: "holding_mote_vertex", fragment: "holding_mote_fragment", format: .bgra8Unorm)
     }

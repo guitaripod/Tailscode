@@ -65,6 +65,27 @@ final class MeasuredTextView: UITextView {
         guard let measuredHeight else { return super.intrinsicContentSize }
         return CGSize(width: UIView.noIntrinsicMetric, height: measuredHeight)
     }
+
+    /// The GPU's hand for these words, made the first time the Aurora renderer is asked to write them.
+    private(set) var ink: AuroraInkView?
+
+    /// Hands the words to the GPU or back to the text view, and says which one is drawing them: a
+    /// device that cannot run the renderer, and text the GPU refused, stay with the text view.
+    @discardableResult
+    func inks(_ wanted: Bool) -> Bool {
+        guard wanted else {
+            ink?.disengage()
+            return false
+        }
+        if ink == nil { ink = AuroraInkView(textView: self) }
+        guard let ink else { return false }
+        ink.engage()
+        return ink.isEngaged
+    }
+
+    override var linkTextAttributes: [NSAttributedString.Key: Any]! {
+        didSet { ink?.linksRestyled() }
+    }
 }
 
 /// A layout manager that is told when an edit to its text is a change of colours, which move no
@@ -72,8 +93,16 @@ final class MeasuredTextView: UITextView {
 /// range and the manager lays the paragraph out again before the next draw; a wave that recolours
 /// the last words of an answer every frame was therefore laying the whole paragraph out every
 /// frame. An edit made inside `paintingColours` redraws the words it touched and nothing else.
+///
+/// The same manager is how the GPU takes the words over (`AuroraInkView`): while `drawsGlyphs` is
+/// off it draws nothing when the text view asks, and while a capture is set it hands each glyph,
+/// background fill and underline it would have painted to the capture instead.
 final class ColourLayoutManager: NSLayoutManager {
     private var recolouring = false
+    var drawsGlyphs = true
+    var inkSink: AuroraCapture?
+    /// Told the first character an edit of the text changed.
+    var onEdit: ((Int) -> Void)?
 
     func paintingColours(_ edit: () -> Void) {
         recolouring = true
@@ -85,6 +114,7 @@ final class ColourLayoutManager: NSLayoutManager {
         for textStorage: NSTextStorage, edited editMask: NSTextStorage.EditActions,
         range newCharRange: NSRange, changeInLength delta: Int, invalidatedRange invalidatedCharRange: NSRange
     ) {
+        onEdit?(min(newCharRange.location, invalidatedCharRange.location))
         guard recolouring, editMask == .editedAttributes, delta == 0 else {
             super.processEditing(
                 for: textStorage, edited: editMask, range: newCharRange, changeInLength: delta,
@@ -92,6 +122,63 @@ final class ColourLayoutManager: NSLayoutManager {
             return
         }
         invalidateDisplay(forCharacterRange: newCharRange)
+    }
+
+    override func drawGlyphs(forGlyphRange glyphsToShow: NSRange, at origin: CGPoint) {
+        guard drawsGlyphs || inkSink != nil else { return }
+        super.drawGlyphs(forGlyphRange: glyphsToShow, at: origin)
+    }
+
+    override func drawBackground(forGlyphRange glyphsToShow: NSRange, at origin: CGPoint) {
+        guard drawsGlyphs || inkSink != nil else { return }
+        super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
+    }
+
+    override func showCGGlyphs(
+        _ glyphs: UnsafePointer<CGGlyph>, positions: UnsafePointer<CGPoint>, count glyphCount: Int,
+        font: UIFont, textMatrix: CGAffineTransform, attributes: [NSAttributedString.Key: Any] = [:],
+        in context: CGContext
+    ) {
+        if let inkSink {
+            inkSink.glyphs(
+                glyphs, positions: positions, count: glyphCount, font: font, textMatrix: textMatrix,
+                attributes: attributes)
+            return
+        }
+        super.showCGGlyphs(
+            glyphs, positions: positions, count: glyphCount, font: font, textMatrix: textMatrix,
+            attributes: attributes, in: context)
+    }
+
+    override func fillBackgroundRectArray(
+        _ rectArray: UnsafePointer<CGRect>, count rectCount: Int, forCharacterRange charRange: NSRange,
+        color: UIColor
+    ) {
+        if let inkSink {
+            inkSink.fill(rectArray, count: rectCount, characters: charRange, colour: color)
+            return
+        }
+        super.fillBackgroundRectArray(rectArray, count: rectCount, forCharacterRange: charRange, color: color)
+    }
+
+    override func drawUnderline(
+        forGlyphRange glyphRange: NSRange, underlineType underlineVal: NSUnderlineStyle,
+        baselineOffset: CGFloat, lineFragmentRect lineRect: CGRect, lineFragmentGlyphRange lineGlyphRange: NSRange,
+        containerOrigin: CGPoint
+    ) {
+        if let inkSink {
+            let character = characterIndexForGlyph(at: glyphRange.location)
+            let attributes =
+                textStorage.map { character < $0.length ? $0.attributes(at: character, effectiveRange: nil) : [:] }
+                ?? [:]
+            inkSink.underline(
+                glyphs: glyphRange, line: lineRect, origin: containerOrigin,
+                attributes: attributes)
+            return
+        }
+        super.drawUnderline(
+            forGlyphRange: glyphRange, underlineType: underlineVal, baselineOffset: baselineOffset,
+            lineFragmentRect: lineRect, lineFragmentGlyphRange: lineGlyphRange, containerOrigin: containerOrigin)
     }
 }
 

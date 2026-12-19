@@ -1,0 +1,432 @@
+import CoreText
+import UIKit
+
+/// One glyph as the text system placed it: its pen position and baseline in the canvas's pixels,
+/// how far its pen moves, how tall its line is, which character it draws and in what colour.
+struct AuroraRecord {
+    var pen: Float
+    var baseline: Float
+    var advance: Float
+    var ascent: Float
+    var descent: Float
+    var index: Int32
+    var font: UInt16
+    var glyph: CGGlyph
+    var colour: UInt32
+}
+
+/// A glyph or a fill as the shader reads it. The layout matches `AuroraInkGlyph`.
+struct AuroraInstance {
+    var origin: SIMD2<Float>
+    var size: SIMD2<Float>
+    var texel: SIMD2<Float>
+    var index: Float
+    var line: Float
+    var colour: UInt32
+    var flags: UInt32
+
+    static let colourGlyph: UInt32 = 1
+    static let solidFill: UInt32 = 2
+}
+
+/// What the layout manager hands over while a text view's glyphs are read rather than drawn.
+///
+/// It is the text system's own drawing, intercepted: `NSLayoutManager.drawGlyphs` runs exactly as it
+/// would to paint the view, and every run of glyphs it would have shown arrives here with the
+/// positions, font, matrix and attributes it was going to use. So the GPU puts every glyph where the
+/// text system would have, kerning, ligatures and baseline offsets included, without a second
+/// layout that could disagree with the first.
+///
+/// The one thing drawing does not say is which character a glyph belongs to, and the wave is
+/// measured in characters. Left-to-right text is drawn in the order it is stored, so each drawn
+/// glyph is matched against the layout's own glyph list in order, skipping what is never drawn.
+final class AuroraCapture {
+    private let expected: [CGGlyph]
+    private let properties: [NSLayoutManager.GlyphProperty]
+    private let characters: [Int]
+    private let scale: CGFloat
+    private let traits: UITraitCollection
+    private let linkColour: UIColor?
+    private var cursor = 0
+    private var lastIndex: Int32 = 0
+    private var colourCache: (colour: UIColor, packed: UInt32)?
+    private let fontID: (CTFont, CGFloat) -> UInt16
+    private(set) var records: [AuroraRecord] = []
+    private(set) var fills: [AuroraInstance] = []
+    unowned let manager: NSLayoutManager
+    let container: NSTextContainer
+
+    init(
+        manager: NSLayoutManager, container: NSTextContainer, expected: [CGGlyph],
+        properties: [NSLayoutManager.GlyphProperty], characters: [Int], scale: CGFloat,
+        traits: UITraitCollection, linkColour: UIColor?, fontID: @escaping (CTFont, CGFloat) -> UInt16
+    ) {
+        self.manager = manager
+        self.container = container
+        self.expected = expected
+        self.properties = properties
+        self.characters = characters
+        self.scale = scale
+        self.traits = traits
+        self.linkColour = linkColour
+        self.fontID = fontID
+        records.reserveCapacity(expected.count)
+        lastIndex = Int32(characters.first ?? 0)
+    }
+
+    func glyphs(
+        _ glyphs: UnsafePointer<CGGlyph>, positions: UnsafePointer<CGPoint>, count: Int, font: UIFont,
+        textMatrix: CGAffineTransform, attributes: [NSAttributedString.Key: Any]
+    ) {
+        guard count > 0 else { return }
+        let ctFont = font as CTFont
+        let skew = textMatrix.d != 0 ? -textMatrix.c / textMatrix.d : 0
+        let id = fontID(ctFont, abs(skew) < 0.001 ? 0 : skew)
+        let colour = packed(attributes)
+        let ascent = Float(CTFontGetAscent(ctFont) * scale)
+        let descent = Float(CTFontGetDescent(ctFont) * scale)
+        var advances = [CGSize](repeating: .zero, count: count)
+        CTFontGetAdvancesForGlyphs(ctFont, .horizontal, glyphs, &advances, count)
+        for offset in 0..<count {
+            let glyph = glyphs[offset]
+            let point = positions[offset]
+            records.append(
+                AuroraRecord(
+                    pen: Float(point.x * scale), baseline: Float(point.y * scale),
+                    advance: Float(advances[offset].width * scale), ascent: ascent, descent: descent,
+                    index: match(glyph), font: id, glyph: glyph, colour: colour))
+        }
+    }
+
+    func fill(_ rects: UnsafePointer<CGRect>, count: Int, characters range: NSRange, colour: UIColor) {
+        let packed = Self.pack(colour, traits: traits)
+        for offset in 0..<count {
+            add(rects[offset], index: range.location, colour: packed, line: rects[offset].height)
+        }
+    }
+
+    /// An underline where the text system draws one: under the glyphs of the range, at the font's
+    /// own underline position below the line's baseline, its own thickness thick.
+    func underline(
+        glyphs range: NSRange, line: CGRect, origin: CGPoint,
+        attributes: [NSAttributedString.Key: Any]
+    ) {
+        guard range.length > 0 else { return }
+        let first = manager.characterIndexForGlyph(at: range.location)
+        let font = attributes[.font] as? UIFont ?? UIFont.preferredFont(forTextStyle: .body)
+        let box = manager.boundingRect(forGlyphRange: range, in: container)
+        let baseline = line.minY + manager.location(forGlyphAt: range.location).y
+        let thickness = max(CTFontGetUnderlineThickness(font as CTFont), 1 / scale)
+        let y = origin.y + baseline - CTFontGetUnderlinePosition(font as CTFont) - thickness / 2
+        let colour = (attributes[.underlineColor] as? UIColor) ?? colourOf(attributes)
+        add(
+            CGRect(x: origin.x + box.minX, y: y, width: box.width, height: thickness), index: first,
+            colour: Self.pack(colour, traits: traits), line: line.height)
+    }
+
+    /// A rule where the text system would draw it: the attachment's own bounds on its line, in the
+    /// colour its template image is tinted with.
+    func rule(_ rect: CGRect, index: Int, attributes: [NSAttributedString.Key: Any], line: CGFloat) {
+        add(rect, index: index, colour: Self.pack(colourOf(attributes), traits: traits), line: line)
+    }
+
+    private func add(_ rect: CGRect, index: Int, colour: UInt32, line: CGFloat) {
+        let minX = (rect.minX * scale).rounded()
+        let maxX = (rect.maxX * scale).rounded()
+        let minY = (rect.minY * scale).rounded()
+        let maxY = max((rect.maxY * scale).rounded(), minY + 1)
+        guard maxX > minX else { return }
+        fills.append(
+            AuroraInstance(
+                origin: SIMD2(Float(minX), Float(minY)), size: SIMD2(Float(maxX - minX), Float(maxY - minY)),
+                texel: .zero, index: Float(index), line: Float(line * scale), colour: colour,
+                flags: AuroraInstance.solidFill))
+    }
+
+    /// The character the next drawn glyph belongs to: the next glyph in the layout's own list that
+    /// is drawn at all and is this glyph. A drawn glyph the list does not have within a short look
+    /// ahead, which the text system can add at a line's end, belongs to the character before it.
+    private func match(_ glyph: CGGlyph) -> Int32 {
+        var probe = cursor
+        let limit = min(expected.count, cursor + 24)
+        while probe < limit {
+            let property = properties[probe]
+            if !property.contains(.null), !property.contains(.controlCharacter), expected[probe] == glyph {
+                cursor = probe + 1
+                lastIndex = Int32(characters[probe])
+                return lastIndex
+            }
+            probe += 1
+        }
+        return lastIndex
+    }
+
+    private func colourOf(_ attributes: [NSAttributedString.Key: Any]) -> UIColor {
+        if attributes[.link] != nil, let linkColour { return linkColour }
+        return attributes[.foregroundColor] as? UIColor ?? .black
+    }
+
+    private func packed(_ attributes: [NSAttributedString.Key: Any]) -> UInt32 {
+        let colour = colourOf(attributes)
+        if let colourCache, colourCache.colour === colour { return colourCache.packed }
+        let value = Self.pack(colour, traits: traits)
+        colourCache = (colour, value)
+        return value
+    }
+
+    /// A colour as four bytes, red lowest, resolved against the view's own traits.
+    static func pack(_ colour: UIColor, traits: UITraitCollection) -> UInt32 {
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        colour.resolvedColor(with: traits).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        func byte(_ value: CGFloat) -> UInt32 { UInt32((min(max(value, 0), 1) * 255).rounded()) }
+        return byte(red) | byte(green) << 8 | byte(blue) << 16 | byte(alpha) << 24
+    }
+}
+
+/// A text view's glyphs as the GPU draws them, read out of its layout and kept up to date one
+/// arrival at a time.
+///
+/// Records are what the text system said; instances are records resolved against the atlas. Both
+/// are in the order the text is stored, which for left-to-right text is also top to bottom, so an
+/// arrival that changed the words from some character on drops the records from the start of that
+/// character's line and reads only what follows; and a tile finds its glyphs by searching on the
+/// baseline rather than walking them all.
+@MainActor
+struct AuroraScene {
+    private(set) var records: [AuroraRecord] = []
+    private(set) var instances: [AuroraInstance] = []
+    private(set) var fills: [AuroraInstance] = []
+    private(set) var generation = -1
+    private(set) var tallest: Float = 0
+    /// The first instance changed since the GPU last read the buffer.
+    private(set) var dirtyInstance = 0
+
+    var isEmpty: Bool { instances.isEmpty && fills.isEmpty }
+
+    mutating func clear() {
+        records.removeAll(keepingCapacity: true)
+        instances.removeAll(keepingCapacity: true)
+        fills.removeAll(keepingCapacity: true)
+        tallest = 0
+        dirtyInstance = 0
+    }
+
+    /// Every instance is in the GPU's buffer.
+    mutating func uploaded() {
+        dirtyInstance = instances.count
+    }
+
+    /// Reads the view's glyphs from the line before the one holding `character` to the end, and
+    /// keeps everything before it. Returns false when the text cannot be drawn this way, which today
+    /// means a right-to-left run, whose glyphs are not drawn in the order they are stored.
+    mutating func capture(
+        _ textView: UITextView, from character: Int, scale: CGFloat, atlas: AuroraAtlas
+    ) -> Bool {
+        guard let manager = textView.layoutManager as? ColourLayoutManager else { return false }
+        let container = textView.textContainer
+        let total = manager.numberOfGlyphs
+        guard total > 0 else {
+            clear()
+            return true
+        }
+        let start = Self.startGlyph(manager, character: character, total: total)
+        let firstCharacter = start == 0 ? 0 : manager.characterIndexForGlyph(at: start)
+        let range = NSRange(location: start, length: total - start)
+        var expected = [CGGlyph](repeating: 0, count: range.length)
+        var properties = [NSLayoutManager.GlyphProperty](repeating: [], count: range.length)
+        var characters = [Int](repeating: 0, count: range.length)
+        var bidi = [UInt8](repeating: 0, count: range.length)
+        _ = manager.getGlyphs(
+            in: range, glyphs: &expected, properties: &properties, characterIndexes: &characters,
+            bidiLevels: &bidi)
+        guard !bidi.contains(where: { $0 & 1 == 1 }) else { return false }
+
+        let link = textView.linkTextAttributes?[.foregroundColor] as? UIColor
+        let sink = AuroraCapture(
+            manager: manager, container: container, expected: expected, properties: properties,
+            characters: characters, scale: scale, traits: textView.traitCollection, linkColour: link
+        ) { font, skew in atlas.fontID(font, skew: skew, scale: scale) }
+        let origin = CGPoint(x: textView.textContainerInset.left, y: textView.textContainerInset.top)
+        manager.inkSink = sink
+        UIGraphicsPushContext(Self.blank)
+        manager.drawBackground(forGlyphRange: range, at: origin)
+        manager.drawGlyphs(forGlyphRange: range, at: origin)
+        UIGraphicsPopContext()
+        manager.inkSink = nil
+        guard Self.rules(manager, container: container, from: firstCharacter, origin: origin, into: sink) else {
+            return false
+        }
+
+        let keptRecords = Self.firstAtOrAfter(records, Int32(firstCharacter)) { $0.index }
+        records.removeSubrange(keptRecords...)
+        let keptInstances = Self.firstAtOrAfter(instances, Float(firstCharacter)) { $0.index }
+        instances.removeSubrange(keptInstances...)
+        fills.removeAll { Int($0.index) >= firstCharacter }
+        dirtyInstance = min(dirtyInstance, keptInstances)
+        let fresh = sink.records
+        records.append(contentsOf: fresh)
+        fills.append(contentsOf: sink.fills)
+        if generation == atlas.generation, resolve(fresh, atlas) { return true }
+        if generation == atlas.generation { atlas.reset(growing: true) }
+        return resolveAll(atlas)
+    }
+
+    /// Turns every record into an instance again, against an atlas that dropped its bitmaps.
+    mutating func resolveAll(_ atlas: AuroraAtlas) -> Bool {
+        for attempt in 0..<2 {
+            instances.removeAll(keepingCapacity: true)
+            tallest = 0
+            dirtyInstance = 0
+            generation = atlas.generation
+            if resolve(records, atlas) { return true }
+            atlas.reset(growing: attempt == 0)
+        }
+        return false
+    }
+
+    /// Appends an instance for each record; false when the atlas filled part way, which leaves the
+    /// instances incomplete for the caller to start again from an emptied atlas.
+    private mutating func resolve(_ fresh: [AuroraRecord], _ atlas: AuroraAtlas) -> Bool {
+        generation = atlas.generation
+        for record in fresh {
+            let pen = record.pen
+            var whole = pen.rounded(.down)
+            var bin = Int(((pen - whole) * Float(AuroraAtlas.bins)).rounded())
+            if bin == AuroraAtlas.bins {
+                bin = 0
+                whole += 1
+            }
+            guard let entry = atlas.entry(font: record.font, glyph: record.glyph, bin: bin) else {
+                return false
+            }
+            let line = record.ascent + record.descent
+            tallest = max(tallest, line)
+            guard !entry.isBlank else { continue }
+            let baseline = record.baseline.rounded()
+            instances.append(
+                AuroraInstance(
+                    origin: SIMD2(whole + entry.left, baseline - entry.top), size: entry.size,
+                    texel: entry.texel, index: Float(record.index), line: line, colour: record.colour,
+                    flags: entry.colour ? AuroraInstance.colourGlyph : 0))
+        }
+        return true
+    }
+
+    /// The instances a tile of the canvas, `top` to `bottom` in pixels, has to draw: everything
+    /// whose bitmap could reach into it, found by searching on the baseline.
+    func instances(from top: Float, to bottom: Float) -> Range<Int> {
+        let reach = tallest * 2 + 2
+        let lower = Self.firstAtOrAfter(instances, top - reach) { $0.origin.y }
+        let upper = Self.firstAtOrAfter(instances, bottom + reach) { $0.origin.y }
+        return lower..<max(lower, upper)
+    }
+
+    /// Where the pen is at `progress`, in pixels: part way along the character being written, or
+    /// just past the last one written, on its line.
+    func pen(at progress: Double) -> (x: Float, top: Float, height: Float)? {
+        guard !records.isEmpty else { return nil }
+        let whole = max(0, progress.rounded(.down))
+        let fraction = Float(max(0, progress - whole))
+        let found = Self.firstAtOrAfter(records, Int32(whole)) { $0.index }
+        let record: AuroraRecord
+        let x: Float
+        if found < records.count, records[found].index == Int32(whole) {
+            record = records[found]
+            x = record.pen + record.advance * fraction
+        } else if found > 0 {
+            record = records[found - 1]
+            x = record.pen + record.advance
+        } else {
+            return nil
+        }
+        return (x, record.baseline - record.ascent, record.ascent + record.descent)
+    }
+
+    /// The vertical extent, in pixels, of the glyphs from character `low` to `high`.
+    func extent(from low: Int, to high: Int) -> ClosedRange<Float>? {
+        let first = Self.firstAtOrAfter(records, Int32(max(low, 0))) { $0.index }
+        let last = Self.firstAtOrAfter(records, Int32(max(high, 0)) + 1) { $0.index }
+        guard first < records.count else {
+            guard let tail = records.last else { return nil }
+            return (tail.baseline - tail.ascent)...(tail.baseline + tail.descent)
+        }
+        let top = records[first].baseline - records[first].ascent
+        let end = records[max(first, last - 1)]
+        return top...(end.baseline + end.descent)
+    }
+
+    private static func firstAtOrAfter<Element, Key: Comparable>(
+        _ items: [Element], _ key: Key, _ read: (Element) -> Key
+    ) -> Int {
+        var low = 0
+        var high = items.count
+        while low < high {
+            let mid = (low + high) / 2
+            if read(items[mid]) < key { low = mid + 1 } else { high = mid }
+        }
+        return low
+    }
+
+    /// The glyph to read from: the start of the line before the one holding `character`, because a
+    /// word that grew can move the break at the end of the line above it.
+    private static func startGlyph(_ manager: NSLayoutManager, character: Int, total: Int) -> Int {
+        guard character > 0, let storage = manager.textStorage, storage.length > 0 else { return 0 }
+        let glyph = min(manager.glyphIndexForCharacter(at: min(character, storage.length - 1)), total - 1)
+        var line = NSRange(location: 0, length: 0)
+        manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: &line, withoutAdditionalLayout: false)
+        guard line.location > 0 else { return 0 }
+        var previous = NSRange(location: 0, length: 0)
+        manager.lineFragmentRect(
+            forGlyphAt: line.location - 1, effectiveRange: &previous, withoutAdditionalLayout: false)
+        return previous.location
+    }
+
+    /// Hands every attachment from `character` on to the capture as the rule it is. An attachment
+    /// that is not a rule is one the GPU cannot draw, and the text goes back to the text view.
+    private static func rules(
+        _ manager: NSLayoutManager, container: NSTextContainer, from character: Int, origin: CGPoint,
+        into sink: AuroraCapture
+    ) -> Bool {
+        guard let storage = manager.textStorage, character < storage.length else { return true }
+        var drawable = true
+        let range = NSRange(location: character, length: storage.length - character)
+        storage.enumerateAttribute(.attachment, in: range) { value, run, stop in
+            guard let attachment = value as? NSTextAttachment else { return }
+            guard attachment is HairlineAttachment else {
+                drawable = false
+                stop.pointee = true
+                return
+            }
+            for index in run.location..<run.upperBound {
+                let glyph = manager.glyphIndexForCharacter(at: index)
+                guard glyph < manager.numberOfGlyphs, manager.notShownAttribute(forGlyphAt: glyph) == false else {
+                    continue
+                }
+                let line = manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+                let at = manager.location(forGlyphAt: glyph)
+                let bounds = attachment.attachmentBounds(
+                    for: container, proposedLineFragment: line, glyphPosition: at, characterIndex: index)
+                let baseline = origin.y + line.minY + at.y
+                sink.rule(
+                    CGRect(
+                        x: origin.x + line.minX + at.x + bounds.minX, y: baseline - bounds.maxY,
+                        width: bounds.width, height: bounds.height),
+                    index: index, attributes: storage.attributes(at: index, effectiveRange: nil),
+                    line: line.height)
+            }
+        }
+        return drawable
+    }
+
+    /// The context the text system draws into while it is being read: one pixel, never looked at.
+    private static let blank: CGContext = {
+        CGContext(
+            data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue
+                | CGBitmapInfo.byteOrder32Little.rawValue)!
+    }()
+}

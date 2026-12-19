@@ -27,7 +27,6 @@ final class TextBubbleCell: UICollectionViewCell {
     private var textBottom: NSLayoutConstraint!
     private var heightPin: NSLayoutConstraint!
     private var placesItsWords = false
-    lazy var aurora = AuroraTextPainter(textView: textView, host: bubble)
     var cascadeBase: (revision: Int, reasoning: Bool, text: NSAttributedString)?
     /// Whether the text view already wears the answer's font, ink and link style. Each of those is
     /// an edit to the whole text storage and a re-layout of the words in it, and a live answer is
@@ -176,13 +175,15 @@ final class TextBubbleCell: UICollectionViewCell {
         contentChanged()
         timestampLeading?.isActive = false
         timestampTrailing?.isActive = false
-        aurora.release()
+        textView.ink?.rest()
         cascadeBase = nil
     }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        aurora.revalidate()
+    /// A cell the list has put aside keeps no GPU tiles: they are drawn again if it comes back.
+    override var isHidden: Bool {
+        didSet {
+            if isHidden, !oldValue { textView.ink?.releaseTiles() }
+        }
     }
 
     #if DEBUG

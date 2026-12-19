@@ -348,7 +348,7 @@ enum ParityManifest {
                     "A widget is a second bundle and a container both copies would have to share, and the store target ships neither yet. The missing theme mirror is the older debt of the two and belongs to both.")
         case .homeQuickActions: return .notApplicable("macOS has no Home screen to long-press; the Dock is the OS's own launcher, and the destinations the phone's quick actions reach are one click inside the app's window")
         case .presenceOrb: return .implemented("PresenceOrbView")
-        case .auroraStream: return .gap("the Mac has the same Metal and the same CADisplayLink and wants this; what it does not have is the glyph geometry, which the transcript reads out of its own NSLayoutManager per row — the iOS mapper is written against UITextView's stack and the port is real work rather than a recompile. Until then every answer on this desk is written by the settled renderer, which is the whole product's floor and loses no meaning")
+        case .auroraStream: return .gap("the iOS renderer takes its glyphs from the text system's own drawing, out of a TextKit 1 layout manager, and the Mac sets its prose in RowKit.ProseLabel, a text field that keeps no layout manager of its own and offers no renderer choice; moving the Mac's prose onto text views comes first, and until then every answer on this desk is written by the settled renderer, which is the whole product's floor and loses no meaning")
         case .gameCenter:
             return .partial(
                 "MacGameCenter",
