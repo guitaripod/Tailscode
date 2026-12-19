@@ -85,10 +85,8 @@ extension WatchTileView {
     private func prepareContent(_ tile: WallTile, context: WatchWordsContext, action: WatchAction?) {
         let palette = context.palette
         title.set(tile.title, font: title.font ?? WatchFont.text(13, .semibold), ink: palette.text.color())
-        var parts = [tile.machine]
-        if let chip = tile.chip { parts.append(chip.effort.map { chip.name + " " + $0 } ?? chip.name) }
         meta.set(
-            parts.filter { !$0.isEmpty }.joined(separator: " · "), font: meta.font ?? WatchFont.text(11),
+            tile.metaParts.joined(separator: " · "), font: meta.font ?? WatchFont.text(11),
             ink: palette.dim.color())
         words.set(tile.words, font: words.font ?? WatchFont.text(13), ink: palette.text.color(), lines: 3)
         let shownDetail = tile.detail == tile.words ? nil : tile.detail

@@ -283,6 +283,14 @@ public struct AgentWall: Sendable, Equatable {
 }
 
 extension WallTile {
+    /// The line under a tile's title, in the order every wall says it: who the agent is and the
+    /// model it thinks with at its level, then the machine, so a narrow tile that cuts the line
+    /// cuts the machine first; each is left out when unknown.
+    public var metaParts: [String] {
+        let model = chip.map { chip in chip.effort.map { chip.name + " " + $0 } ?? chip.name }
+        return [crest?.name, model, machine].compactMap { $0 }.filter { !$0.isEmpty }
+    }
+
     var liveSubagents: Int {
         workers.filter { $0.kind == .agent && !$0.state.isFinished }.count
     }

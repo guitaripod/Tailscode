@@ -206,15 +206,12 @@ final class WatchTileView: @unchecked Sendable {
     }
 
     static func metaLine(_ tile: WallTile, countsWorkers: Bool = false) -> String {
-        var parts = [tile.machine]
-        if let chip = tile.chip {
-            parts.append(chip.effort.map { chip.name + " " + $0 } ?? chip.name)
-        }
+        var parts = tile.metaParts
         if countsWorkers {
             let agents = tile.workers.filter { $0.kind == .agent && !$0.state.isFinished }.count
             if let count = WallWorker.count(agents) { parts.append(count) }
         }
-        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
+        return parts.joined(separator: " · ")
     }
 
     private static func isShift(_ old: [Int], _ new: [Int]) -> Bool {

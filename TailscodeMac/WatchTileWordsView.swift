@@ -149,11 +149,7 @@ final class WatchTileWordsView: WatchPassView {
     }
 
     static func metaLine(_ tile: WallTile) -> String {
-        var parts = [tile.machine]
-        if let chip = tile.chip {
-            parts.append(chip.effort.map { chip.name + " " + $0 } ?? chip.name)
-        }
-        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
+        tile.metaParts.joined(separator: " · ")
     }
 
     static func mark(_ outcome: AgentOutcome) -> String {
