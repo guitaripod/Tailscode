@@ -115,6 +115,31 @@ enum SidebarOutline {
         }
     }
 
+    /// Each place's own colour, so the eye finds it by hue before it reads the word, as Settings marks its places.
+    static func tint(of place: SidebarPlace) -> UIColor {
+        switch place {
+        case .home: .systemBlue
+        case .agents: .systemGreen
+        case .usage: .systemOrange
+        case .schedules: .systemIndigo
+        case .masters: .systemPurple
+        case .delegate: .systemTeal
+        case .video: .systemPink
+        case .images: .systemYellow
+        }
+    }
+
+    /// A scope's colour; a machine wears its agent's instead.
+    static func tint(of scope: SidebarScope, in digest: ChatListDigest) -> UIColor {
+        switch scope {
+        case .all: .systemCyan
+        case .live: .systemRed
+        case .saved: .systemOrange
+        case .archived: .systemBrown
+        case .server(let id): digest.servers.first { $0.id == id }?.backend.brandColor ?? .systemGray
+        }
+    }
+
     static func title(of scope: SidebarScope, in digest: ChatListDigest) -> String {
         switch scope {
         case .all: return String(localized: "All Chats")

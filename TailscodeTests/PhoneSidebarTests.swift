@@ -71,6 +71,48 @@ struct PhoneSidebarTests {
         #expect(self.rows(PhoneSidebar.Facts()).values.allSatisfy { !$0.isLive })
     }
 
+    /// Every place and chat scope wears a colour of its own, so no two in one list share a hue.
+    @Test func everyPlaceAndScopeWearsItsOwnColour() {
+        let places: [SidebarPlace] = [.home, .agents, .usage, .schedules, .delegate, .video, .images, .masters]
+        let placeTints = places.map(SidebarOutline.tint(of:))
+        #expect(Set(placeTints).count == places.count)
+        let scopes: [SidebarScope] = [.all, .live, .saved, .archived]
+        #expect(Set(scopes.map { SidebarOutline.tint(of: $0, in: Self.full) }).count == scopes.count)
+        let rows = rows(PhoneSidebar.Facts(digest: Self.full))
+        #expect(rows["place.agents"]?.tint == MidgarColor(UIColor.systemGreen))
+        #expect(rows["chats.live"]?.tint == MidgarColor(UIColor.systemRed))
+    }
+
+    /// The chats touched lately stand over the places as rows of their own, each on its agent's mark, saying what it does
+    /// while its turn is open; a tap on one goes to that chat.
+    @Test func recentChatsAreRowsOnTheirAgentsMark() throws {
+        func entry(_ id: String, _ backend: AgentType, task: String? = nil) -> SessionEntry {
+            var session = AgentSession(
+                id: id, agentType: backend, title: "Chat \(id)", createdAt: Date(timeIntervalSince1970: 1), updatedAt: Date())
+            session.agentTask = task
+            return SessionEntry(profileID: "arch", profileName: "arch", host: "arch", backendType: backend, session: session)
+        }
+        var facts = PhoneSidebar.Facts(digest: Self.full)
+        facts.recent = [
+            PhoneSidebar.Recent(entry: entry("a", .openCode, task: "Running the tests"), isLive: true),
+            PhoneSidebar.Recent(entry: entry("b", .claudeCode), isLive: false),
+        ]
+        let content = PhoneSidebar.content(facts)
+        let recent = try #require(content.sections.first)
+        #expect(recent.id == "recent")
+        #expect(recent.items.map(\.id) == facts.recent.map { "recent." + ChatSelection.key($0.entry) })
+        guard case .row(let live) = recent.items[0].kind, case .row(let idle) = recent.items[1].kind else {
+            Issue.record("recent chats are rows")
+            return
+        }
+        #expect(live.isLive && live.symbolStyle == .tile)
+        #expect(live.tint == MidgarColor(AgentType.openCode.brandColor))
+        #expect(live.subtitle == "Running the tests · arch")
+        #expect(!idle.isLive)
+        #expect(idle.subtitle?.hasPrefix("arch · ") == true)
+        #expect(PhoneSidebar.listedIDs(facts) == PhoneSidebar.listedIDs(PhoneSidebar.Facts(digest: Self.full)))
+    }
+
     /// The drawer's digest skips the joined key per chat; it must still count and order exactly what joining every key
     /// would, over a fleet where one session id lives on two machines, a pin points at a chat that is gone and the
     /// archive holds a chat that is not listed.

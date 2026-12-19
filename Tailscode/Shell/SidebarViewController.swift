@@ -281,6 +281,7 @@ final class SidebarViewController: UIViewController {
         case .place(let place):
             content.text = SidebarOutline.title(of: place)
             content.image = UIImage(systemName: SidebarOutline.symbol(of: place))
+            content.imageProperties.tintColor = SidebarOutline.tint(of: place)
             if reading.place == place {
                 content.textProperties.font = Theme.Ramp.font(.rowTitleStrong)
                 content.textProperties.color = Theme.Color.accent
@@ -396,11 +397,8 @@ final class SidebarViewController: UIViewController {
     }
 
     private func image(of scope: SidebarScope) -> UIImage? {
-        let image = UIImage(systemName: SidebarOutline.symbol(of: scope, in: reading.digest))
-        guard case .server(let id) = scope, let server = reading.digest.servers.first(where: { $0.id == id }) else {
-            return image
-        }
-        return image?.withTintColor(server.backend.brandColor, renderingMode: .alwaysOriginal)
+        UIImage(systemName: SidebarOutline.symbol(of: scope, in: reading.digest))?
+            .withTintColor(SidebarOutline.tint(of: scope, in: reading.digest), renderingMode: .alwaysOriginal)
     }
 
     /// Whether the place has work going on now: a render, a picture, or a chat the listing has live,
