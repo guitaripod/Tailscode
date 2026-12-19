@@ -522,7 +522,7 @@ ANCHOR_REACH = 0.15
 
 def master_path(source_dir, name, platform):
     """Where a panel's master is. A system screen the app does not draw (the Lock Screen, photographed
-    from Device Hub at the Mac, one locale at a time) falls back to the English master where a locale
+    headlessly by scripts/shots.sh, one locale at a time) falls back to the English master where a locale
     has none yet: its clock and wallpaper say the same in every language."""
     path = os.path.join(source_dir, name + ".png")
     if not os.path.exists(path) and name in SYSTEM_MASTERS:

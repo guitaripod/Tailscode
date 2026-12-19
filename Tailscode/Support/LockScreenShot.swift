@@ -17,21 +17,36 @@ import MidgarCore
             let detail: LiveActivityDetail
             let tool: String?
             let toolCount: Int
+            var settles = false
         }
 
         private static let cards = [
             Card(
-                session: "demo-c3", title: "Dark mode for the settings screen", server: "studio",
+                session: "demo-c3", title: "Dark mode", server: "studio",
                 detail: .approval, tool: "Edit", toolCount: 7),
             Card(
-                session: "demo-c1", title: "Fix the flaky WebSocket reconnect test", server: "studio",
+                session: "demo-c1", title: "Flaky test", server: "studio",
                 detail: .tool, tool: "Bash", toolCount: 12),
             Card(
-                session: "demo-o1", title: "Refactor the auth module to async/await", server: "homelab",
+                session: "demo-o1", title: "Async auth", server: "studio",
                 detail: .writing, tool: nil, toolCount: 9),
+            Card(
+                session: "demo-c2", title: "Feed cache", server: "studio",
+                detail: .tool, tool: "Edit", toolCount: 21),
+            Card(
+                session: "demo-c5", title: "Migrations", server: "studio",
+                detail: .question, tool: nil, toolCount: 4),
+            Card(
+                session: "demo-c4", title: "Bump deps", server: "studio",
+                detail: .finished, tool: nil, toolCount: 5, settles: true),
+            Card(
+                session: "demo-o2", title: "Backups", server: "homelab",
+                detail: .tool, tool: "Bash", toolCount: 3),
         ]
 
         /// The brief a turn of this kind carries, from the same samples the Settings picker draws.
+        /// It last moved a little ahead of now, so a running row still reads as running when a slow
+        /// locale's photograph is taken more than `LiveActivityQuiet.after` after it started.
         private static func brief(for detail: LiveActivityDetail) -> LiveActivityBrief? {
             var brief: LiveActivityBrief?
             switch detail {
@@ -39,7 +54,7 @@ import MidgarCore
             case .tool: brief = CardSamples.working().state.brief
             default: brief = LiveActivityBrief(moved: Date(), model: "gpt-5.1-codex")
             }
-            brief?.moved = Date()
+            brief?.moved = Date().addingTimeInterval(LiveActivityQuiet.after * 2)
             return brief
         }
 
@@ -65,6 +80,7 @@ import MidgarCore
                         reading: LiveActivityReading(
                             detail: card.detail, tool: card.tool, toolCount: card.toolCount),
                         title: card.title, brief: brief(for: card.detail))
+                    if card.settles { settleLater(card) }
                     MidgarLog.info(
                         "lockscreen: card for \(card.session) (\(card.detail.rawValue))",
                         category: .ui
@@ -75,6 +91,18 @@ import MidgarCore
                 MidgarLog.info(
                     "lockscreen: \(Activity<BoardActivityAttributes>.activities.count) boards holding \(rows.count) rows, \(Activity<ChatActivityAttributes>.activities.count) cards of their own",
                     category: .ui)
+            }
+        }
+
+        /// Ends a turn half a minute after it began, so its tile reads a length a real turn takes
+        /// by the time the script locks the simulator to photograph it.
+        @MainActor
+        private static func settleLater(_ card: Card) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(34))
+                AppActivityController.shared.settle(
+                    sessionID: card.session, reading: LiveActivityReading(detail: card.detail),
+                    title: card.title)
             }
         }
 

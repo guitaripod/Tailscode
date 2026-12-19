@@ -11,7 +11,7 @@
 #   TAILSCODE_SHOT_LOCALE=de-DE scripts/shots.sh   # the app in German, to marketing/appstore/l10n/de-DE/iphone
 #   TAILSCODE_SHOT_SKIP_BUILD=1 scripts/shots.sh …  # reuse the app the last run built (a per-locale pass)
 #   TAILSCODE_SHOT_PATIENCE=3 scripts/shots.sh …    # wait three times as long for each screen to settle (a loaded Mac)
-#   scripts/shots.sh lock            # the real Lock Screen with the app's Live Activities (drives Device Hub)
+#   scripts/shots.sh lock            # the real Lock Screen with the app's Live Activity boards (headless, axe)
 #   TAILSCODE_SHOT_NEWCOMER=1 scripts/shots.sh welcome   # what a first launch wears; otherwise every shot keeps one look
 #   Every shot starts on a device already told the demo machine's agent news, so Home carries no card about it.
 #   scripts/shots.sh ev-chores ev-questions ev-game   # the chats that are not about code (TAILSCODE_DEMO_EVERYDAY)
@@ -309,95 +309,90 @@ studio_mock() {
 }
 
 
-HUB_APP="${TAILSCODE_DEVICEHUB:-$(dirname "$(xcode-select -p)")/Applications/DeviceHub.app}"
-
-hub_script() { osascript -e "tell application \"System Events\" to tell process \"DeviceHub\" to $1"; }
-
-hub_menu() { hub_script "click menu item \"$2\" of menu 1 of menu bar item \"$1\" of menu bar 1" >/dev/null; }
-
-# Opens Device Hub on the simulator named $1 and selects it in the list.
-hub_show() {
-  open "$HUB_APP"
-  until hub_script "get name of window 1" >/dev/null 2>&1; do sleep 1; done
-  osascript -e 'tell application "DeviceHub" to activate'
-  hub_select "$1"
-}
-
-hub_select() {
-  osascript <<APPLESCRIPT >/dev/null
-tell application "System Events" to tell process "DeviceHub"
-  set listing to outline 1 of scroll area 1 of group 1 of splitter group 1 of group 1 of splitter group 1 of group 1 of window 1
-  repeat with entry in rows of listing
-    try
-      if (value of static text 1 of UI element 1 of entry) is "$1" then set selected of entry to true
-    end try
-  end repeat
-end tell
-APPLESCRIPT
-  sleep 2
-}
-
-# Device Hub's one window is shared with whatever else is driving a simulator on this machine, and
-# a Lock pressed while it shows someone else's device locks theirs: so every menu press first checks
-# that it is in front and whose phone it is showing, and takes the window back when it is not.
-hub_front() {
-  local tries=0
-  until [ "$(osascript -e 'tell application "System Events" to get name of first process whose frontmost is true')" = DeviceHub ]; do
-    tries=$((tries + 1))
-    [ "$tries" -le 20 ] || { echo "Device Hub cannot be brought to the front" >&2; exit 1; }
-    osascript -e 'tell application "DeviceHub" to activate'
-    sleep 0.5
-  done
-}
-
-hub_mine() {
-  hub_front
-  local tries=0
-  until [ "$(hub_script "get name of window 1" 2>/dev/null | cut -d' ' -f1)" = "$1" ]; do
-    tries=$((tries + 1))
-    [ "$tries" -le 8 ] || { echo "Device Hub keeps showing another simulator" >&2; exit 1; }
-    hub_select "$1"
-  done
-}
-
 lock_state() { xcrun simctl spawn "$1" notifyutil -g com.apple.springboard.lockstate | awk '{print $2}'; }
 
-# The Lock Screen master. The app, launched with TAILSCODE_LOCKSCREEN, starts three real Live
-# Activities through AppActivityController; this locks the simulator from Device Hub and photographs
-# the system's own Lock Screen, then unlocks so the next shot starts on a Home Screen.
+# The Lock Screen master. The app, launched with TAILSCODE_LOCKSCREEN, starts real Live Activities
+# through AppActivityController, which land as the boards the default card size draws; this locks
+# the simulator headlessly with axe, wakes its screen so the timers run, photographs the system's own Lock Screen, then
+# unlocks so the next shot starts on a Home Screen. simslim's profile leaves the Lock Screen's widget
+# daemons off, so they are turned on for this boot and SpringBoard restarted to reach them, and the
+# question iOS asks the first time an app's activity reaches the Lock Screen is answered once first.
+lock_now() {
+  local device=$1 attempt
+  for attempt in 1 2 3 4; do
+    axe button lock --udid "$device" >/dev/null 2>&1
+    sleep 5
+    [ "$(lock_state "$device")" = 1 ] && return 0
+  done
+  echo "the simulator did not lock" >&2
+  exit 1
+}
+
+unlock_now() {
+  local device=$1 presses
+  for presses in 1 2 3 4; do
+    axe button home --udid "$device" >/dev/null 2>&1
+    sleep 3
+    [ "$(lock_state "$device")" = 0 ] && return 0
+  done
+  return 0
+}
+
 capture_lock() {
   local device=$1 name=$2 args=$3 envs=$4
   local prefixed=(SIMCTL_CHILD_TAILSCODE_HIDE_DEMO_BADGE=1)
   for pair in $envs; do prefixed+=("SIMCTL_CHILD_${pair//%20/ }"); done
   xcrun simctl terminate "$device" "$BUNDLE" >/dev/null 2>&1 || true
-  hub_show "$DEVICE_NAME"
-  if [ "$(lock_state "$device")" = 1 ]; then
-    hub_mine "$DEVICE_NAME"
-    hub_menu Controls Home
+  if command -v simslim >/dev/null 2>&1; then
+    simslim enable "$device" widgets >/dev/null 2>&1 || true
+    xcrun simctl spawn "$device" launchctl kickstart -k system/com.apple.SpringBoard >/dev/null 2>&1 || true
+    sleep 10
+    axe button lock --udid "$device" >/dev/null 2>&1
+    sleep 4
+  fi
+  unlock_now "$device"
+  env "${prefixed[@]}" xcrun simctl launch "$device" "$BUNDLE" $args $LANGUAGE_ARGS $LOOK_ARGS $NEWS_ARGS >/dev/null
+  sleep 6
+  override_status_bar "$device"
+  lock_now "$device"
+  if axe tap --element-type Button --label "$(allow_label)" --wait-timeout 3 --udid "$device" >/dev/null 2>&1; then
     sleep 2
   fi
-  env "${prefixed[@]}" xcrun simctl launch "$device" "$BUNDLE" $args $LANGUAGE_ARGS $LOOK_ARGS $NEWS_ARGS >/dev/null
-  sleep 4
+  unlock_now "$device"
   override_status_bar "$device"
   sleep 2
-  local attempt
-  for attempt in 1 2 3 4; do
-    hub_mine "$DEVICE_NAME"
-    hub_menu Controls Lock
-    sleep 6
-    [ "$(lock_state "$device")" = 1 ] && break
-    hub_select "$DEVICE_NAME"
-  done
-  [ "$(lock_state "$device")" = 1 ] || { echo "the simulator did not lock" >&2; exit 1; }
+  lock_now "$device"
+  sleep 2
+  axe button home --udid "$device" >/dev/null 2>&1
+  sleep 2
+  if [ "$(lock_state "$device")" != 1 ]; then
+    lock_now "$device"
+    sleep 2
+  fi
   xcrun simctl io "$device" screenshot "$OUT/$name.png" >/dev/null 2>&1
-  local presses
-  for presses in 1 2 3; do
-    hub_mine "$DEVICE_NAME"
-    hub_menu Controls Home
-    sleep 3
-    [ "$(lock_state "$device")" = 0 ] && break
-  done
-  echo "  $name.png (locked: three Live Activities)"
+  unlock_now "$device"
+  echo "  $name.png (locked: the app's Live Activity boards)"
+}
+
+# The Allow button of iOS's own first Live Activities question, in the simulator's language.
+allow_label() {
+  case "$LOCALE" in
+    en-US) echo "Allow" ;;
+    de-DE) echo "Erlauben" ;;
+    es-ES) echo "Permitir" ;;
+    fr-FR) echo "Autoriser" ;;
+    it) echo "Consenti" ;;
+    pt-BR) echo "Permitir" ;;
+    ja) echo "許可" ;;
+    ko) echo "허용" ;;
+    pl) echo "Pozwól" ;;
+    zh-Hans) echo "允许" ;;
+    zh-Hant) echo "允許" ;;
+    sv) echo "Tillåt" ;;
+    da) echo "Tillad" ;;
+    no) echo "Tillat" ;;
+    fi) echo "Salli" ;;
+  esac
 }
 
 capture() {
