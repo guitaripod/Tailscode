@@ -81,6 +81,26 @@ enum ProStage {
             cardHeight: cardHeight)
     }
 
+    /// The look of the iPhone sidebar's stage, which a reader passes on the way to a session rather than opens to
+    /// read: ribbons crossing in the theme's colours raised to full brightness, with dust rising through them, so it
+    /// moves at a glance on the sidebar's dark ground, and the cards a little smaller to give the light room.
+    static func sidebarLook(_ inks: Inks, for subject: Subject) -> MidgarHeroLook {
+        var look = look(inks, for: subject)
+        look.atmosphere = .waves
+        look.palette = look.palette.map(lit)
+        look.motes = .dust
+        look.moteCount = sidebarDust
+        if case .tour = subject { look.cardHeight = sidebarTourCardHeight }
+        return look
+    }
+
+    /// `ink` at full brightness with its hue and saturation kept, then a quarter of the way to white.
+    static func lit(_ ink: MidgarHeroColor) -> MidgarHeroColor {
+        let peak = max(ink.red, ink.green, ink.blue, 0.001)
+        let raise = { (part: Double) in min(part / peak, 1) * (1 - litLift) + litLift }
+        return MidgarHeroColor(red: raise(ink.red), green: raise(ink.green), blue: raise(ink.blue))
+    }
+
     /// The cards for `subject`, drawn off the main thread. Each one's id carries everything it was drawn from, so a
     /// hero keeps the cards it has until a machine or the theme changes.
     @concurrent
@@ -224,6 +244,9 @@ enum ProStage {
     private static let tileHeight = 0.74
     private static let symbolHeight = 0.56
     private static let tourCardHeight = 0.9
+    private static let sidebarTourCardHeight = 0.74
+    private static let sidebarDust = 140
+    private static let litLift = 0.25
     private static let symbolPointSize: CGFloat = 220
     private static let tileSize = CGSize(width: 400, height: 500)
     private static let tileCorner = 0.09

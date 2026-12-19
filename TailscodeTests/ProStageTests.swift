@@ -49,6 +49,20 @@ struct ProStageTests {
         #expect(ProStage.look(dark, for: .symbol("sparkles")) != look)
     }
 
+    @Test func theSidebarsStageMovesInTheThemesColoursAtFullBrightness() throws {
+        let tour = try #require(tour(listed))
+        let look = ProStage.sidebarLook(dark, for: .tour(tour))
+        #expect(look.atmosphere == .waves)
+        #expect(look.motes == .dust)
+        #expect(look.arrangement == .fan)
+        #expect(look.cardHeight < ProStage.look(dark, for: .tour(tour)).cardHeight)
+        for (lit, ink) in zip(look.palette, [dark.accent, dark.info, dark.special, dark.accent]) {
+            #expect(max(lit.red, lit.green, lit.blue) == 1)
+            #expect(min(lit.red, lit.green, lit.blue) >= 0.25)
+            #expect(lit == ProStage.lit(ink))
+        }
+    }
+
     @Test func aTileWearsItsAgentsColourOverTheThemesSurface() throws {
         let tile = try #require(ProStage.tile(for: machines(1)[0], inks: dark))
         #expect(tile.width == 400)

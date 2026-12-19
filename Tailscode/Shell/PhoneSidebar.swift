@@ -26,7 +26,8 @@ final class PhoneSidebar: NSObject {
         var latestIsLive = false
         var isRendering = false
         var isPainting = false
-        /// The theme's colours the Pro stage is lit and painted in, or nil where nothing has been drawn yet.
+        /// The theme's dark colours the Pro stage is lit and painted in, since the sidebar's stage is always dark, or nil
+        /// where nothing has been drawn yet.
         var inks: ProStage.Inks?
         /// The machines the Pro stage's cards are drawn with.
         var machines: [ProStage.Machine] = []
@@ -139,7 +140,7 @@ final class PhoneSidebar: NSObject {
             machine: machine?.name, address: machine?.baseURL.host,
             version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
             latestIsLive: latest.map(home.isLive) ?? false, isRendering: ForgeRunner.shared.isRendering,
-            isPainting: ImageStudio.shared.isPainting, inks: ProStage.Inks(home.traitCollection),
+            isPainting: ImageStudio.shared.isPainting, inks: ProStage.Inks(home.traitCollection.modifyingTraits { $0.userInterfaceStyle = .dark }),
             machines: ProStage.Machine.saved(in: home.traitCollection))
     }
 
@@ -164,10 +165,10 @@ final class PhoneSidebar: NSObject {
         return MidgarSidebarContent(header: header(facts), sections: sections, footer: footer(facts.version), floor: floor(facts))
     }
 
-    /// Pro's aurora and stars rising behind the foot for a copy that owns Pro, which the stage at the top no longer sells.
+    /// Pro's ribbons and rising dust behind the foot for a copy that owns Pro, which the stage at the top no longer sells.
     private static func floor(_ facts: Facts) -> MidgarHeroLook? {
         guard ProAccess.shared.isPro, !posesStage, let inks = facts.inks else { return nil }
-        return ProStage.look(inks, for: .symbol(ProStage.proSymbol))
+        return ProStage.sidebarLook(inks, for: .symbol(ProStage.proSymbol))
     }
 
     /// The ids the drawer lists from the outline, in order: what a test holds to the iPad sidebar's `listedIDs`.
@@ -230,7 +231,7 @@ final class PhoneSidebar: NSObject {
     }
 
     /// Pro's free week while it can be started, Pro itself after it, and nothing for a copy that has Pro or sells none,
-    /// on the Pro sheet's stage: the aurora in the theme's colours hanging its tour of what Pro adds, each card drawn
+    /// on the sidebar's own cut of the Pro sheet's stage (`ProStage.sidebarLook`) hanging its tour of what Pro adds, each card drawn
     /// with this copy's machines and naming its perk as it comes to the front.
     private static func stage(_ facts: Facts) -> MidgarSidebarPremium? {
         let access = ProAccess.shared
@@ -248,7 +249,7 @@ final class PhoneSidebar: NSObject {
         return MidgarSidebarPremium(
             name: ProOffer.title, symbol: ProStage.proSymbol, title: week ? ProWeek.offerTitle : ProOffer.headline,
             body: week ? ProWeek.offerBody : ProInvitation.body(.pro), action: week ? ProWeek.startTitle : String(localized: "Unlock Pro"),
-            look: ProStage.look(inks, for: subject), cards: cards)
+            look: ProStage.sidebarLook(inks, for: subject), cards: cards)
     }
 
     /// Whether a Debug launch asks for the Pro stage whatever this copy holds (`TAILSCODE_SIDEBAR_PRO=1`), so the demo
