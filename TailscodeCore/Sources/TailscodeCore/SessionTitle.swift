@@ -22,7 +22,7 @@ public enum SessionTitle {
     /// the title as the server wrote it with its first letter raised, because a prompt begins in
     /// lower case and the server only capitalised the word in front of it.
     public static func plain(_ title: String) -> String {
-        guard title.range(of: summoningWord, options: .caseInsensitive) != nil else { return title }
+        guard opensWithSummoningWord(title) else { return title }
         let range = NSRange(title.startIndex..., in: title)
         guard let match = summoning.firstMatch(in: title, options: [], range: range),
             let stripped = Range(match.range, in: title)
@@ -30,5 +30,16 @@ public enum SessionTitle {
         let rest = title[stripped.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
         guard !rest.isEmpty else { return title.trimmingCharacters(in: .whitespacesAndNewlines) }
         return rest.prefix(1).uppercased() + String(rest.dropFirst())
+    }
+
+    /// Whether the title's first word could be the summoning word, read from its first bytes: every
+    /// list refresh asks this of every chat's title, and almost none of them is one.
+    private static func opensWithSummoningWord(_ title: String) -> Bool {
+        guard let start = title.firstIndex(where: { !$0.isWhitespace }) else { return false }
+        var bytes = title[start...].utf8.makeIterator()
+        for letter in summoningWord.utf8 {
+            guard let byte = bytes.next(), byte | 0x20 == letter else { return false }
+        }
+        return true
     }
 }

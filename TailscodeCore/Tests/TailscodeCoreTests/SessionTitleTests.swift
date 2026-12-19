@@ -41,4 +41,18 @@ struct SessionTitleTests {
         #expect(SessionTitle.plain("ultracode: count the files") == "Count the files")
         #expect(SessionTitle.plain("ultracode: Count the files") == "Count the files")
     }
+
+    @Test("a list of titles that do not open with the word costs next to nothing")
+    func aTitleWithoutTheWordIsReadFromItsFirstBytes() {
+        let titles = (0..<10_000).map { "Fix the login flow on screen \($0) before the ultracode review" }
+        let start = ContinuousClock.now
+        var kept = 0
+        for title in titles where SessionTitle.plain(title) == title { kept += 1 }
+        let elapsed = ContinuousClock.now - start
+        print("SESSION_TITLE_10K \(elapsed)")
+        #expect(kept == titles.count)
+        #expect(elapsed < .milliseconds(20))
+        #expect(SessionTitle.plain("  ULTRACODE — ship it") == "Ship it")
+        #expect(SessionTitle.plain("ultracod") == "ultracod")
+    }
 }
