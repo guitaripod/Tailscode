@@ -730,6 +730,14 @@ public enum SelfTest {
         }
 
         do {
+            let checks = try checkPhoneCard()
+            report("phone card: \(checks) claims hold — the iPhone app sold beside the chats, never in their way")
+        } catch {
+            report("phone card: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkBeta()
             report("beta: \(checks) claims hold — the mark, its sheen, its card, its report and its seen state")
         } catch {

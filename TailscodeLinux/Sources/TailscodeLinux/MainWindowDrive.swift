@@ -27,6 +27,8 @@ extension MainWindow {
         let verb = String(pieces.first ?? "")
         let argument = pieces.count > 1 ? String(pieces[1]) : ""
         switch verb {
+        case "phonecard":
+            self.drivePhoneCard(argument)
         case "open":
             if let index = Int(argument), index < self.visible.count {
                 self.openItem(self.visible[index])

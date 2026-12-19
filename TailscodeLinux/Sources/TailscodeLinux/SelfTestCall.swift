@@ -180,6 +180,7 @@ extension SelfTest {
             case "quickaskdictation": report("quick ask dictation: \(try checkQuickAskDictation()) claims hold")
             case "dictationengine": report("dictation engine: \(try runBlocking { try await checkDictationEngine() }) claims hold")
             case "beta": report("beta: \(try checkBeta()) claims hold")
+            case "phonecard": report("phone card: \(try checkPhoneCard()) claims hold")
             case "sidebar": report("sidebar: \(try checkSidebar()) claims hold")
             case "agents":
                 report("agents: \(try checkAgentsBoard()) claims hold")

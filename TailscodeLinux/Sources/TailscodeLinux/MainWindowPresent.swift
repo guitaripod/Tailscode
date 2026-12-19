@@ -122,6 +122,12 @@ extension MainWindow {
         installPointerButtons(on: window)
         installPressRouting(on: window)
         installSidebarLifecycle(on: window)
+        Gtk.onNotify(UnsafeMutableRawPointer(window), property: "is-active") { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self, let window = self.window, gtk_window_is_active(ptr(window)) != 0 else { return }
+                self.phoneCard.cameForward()
+            }
+        }
         if SummonSettings.isEnabled {
             Gtk.holdClose(UnsafeMutableRawPointer(window)) { [weak self] in
                 VoiceCallRunner.shared.hangUp()

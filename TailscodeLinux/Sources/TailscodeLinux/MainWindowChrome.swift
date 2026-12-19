@@ -91,6 +91,9 @@ extension MainWindow {
             let quit: @Sendable () -> Void = { [weak self] in
                 Gtk.onMain { [weak self] in self?.quitCleanly() }
             }
+            let phone: @Sendable () -> Void = { [weak self] in
+                Gtk.onMain { [weak self] in self?.phoneCard.present() }
+            }
             let forge: @Sendable () -> Void = { [weak self] in
                 Gtk.onMain { [weak self] in _ = self?.presentForge() }
             }
@@ -130,6 +133,8 @@ extension MainWindow {
                  Localized.text("Add, probe, update or remove a server"), servers),
                 (Localized.text("Software…"),
                  Localized.text("What this app and every server is running"), software),
+                (Localized.text("Tailscode on iPhone…"),
+                 Localized.text("Your agents find you on your phone"), phone),
                 (Localized.text("About Tailscode"),
                  Localized.text("Version, what it was built with, diagnostics to paste"), about),
                 (Localized.text("Quit Tailscode"),
@@ -218,6 +223,11 @@ extension MainWindow {
         gtk_widget_set_hexpand(updateBox, 1)
         gtk_box_append(ptr(footRow), clockChip.widget)
         gtk_box_append(ptr(footRow), updateBox)
+        phoneCard.ownsMachine = { [weak self] in
+            self?.knownProfiles.contains { !$0.id.hasPrefix(DemoWorld.profilePrefix) } ?? false
+        }
+        phoneCard.sidebarHeight = { [weak self] in self?.sidebarTall ?? 0 }
+        gtk_box_append(ptr(column), phoneCard.widget)
         gtk_box_append(ptr(column), footRow)
         ClockWatch.shared.start()
 
@@ -274,11 +284,29 @@ extension MainWindow {
         gtk_box_append(ptr(column), usageBox)
         gtk_box_append(ptr(column), orb.widget)
 
-        adw_toolbar_view_set_content(op(toolbar), column)
+        adw_toolbar_view_set_content(op(toolbar), measuredSidebar(column))
         sidebarColumn = column
         Gtk.addClass(toolbar, "sidebar-pane")
         sidebarPane = toolbar
         return toolbar
+    }
+
+    /// The sidebar's column under a watch of no size of its own that hears the column's height,
+    /// which the phone card stands or stays away by. The column's own height never depends on the
+    /// card, so the card coming and going cannot make the height it is judged by flicker.
+    private func measuredSidebar(_ column: UnsafeMutablePointer<GtkWidget>) -> UnsafeMutablePointer<GtkWidget> {
+        let host = gtk_overlay_new()!
+        gtk_overlay_set_child(op(host), column)
+        let watch = Gtk.widthWatch()
+        gtk_overlay_add_overlay(op(host), watch)
+        Gtk.onAreaResize(watch) { [weak self] _, height in
+            Gtk.onMain { [weak self] in
+                guard let self, height != self.sidebarTall else { return }
+                self.sidebarTall = height
+                self.phoneCard.refresh()
+            }
+        }
+        return host
     }
 
     /// A name is a word or it is nothing. The app's own name spelled TAILSCO… is a header that
