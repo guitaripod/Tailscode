@@ -23,7 +23,7 @@ final class HoldingMoteRenderer {
     static let shared = HoldingMoteRenderer()
 
     let device: MTLDevice
-    private let queue: MTLCommandQueue
+    let queue: MTLCommandQueue
     private let pipeline: MTLRenderPipelineState
 
     private init?() {
@@ -50,27 +50,39 @@ final class HoldingMoteRenderer {
     /// `ink` and `model` are straight sRGB components with alpha 1.
     func draw(_ motes: [CleanMote], size: CGSize, ink: SIMD4<Float>, model: SIMD4<Float>, in view: MTKView) {
         guard let descriptor = view.currentRenderPassDescriptor, let drawable = view.currentDrawable,
-            let commands = queue.makeCommandBuffer(),
-            let encoder = commands.makeRenderCommandEncoder(descriptor: descriptor)
+            let commands = queue.makeCommandBuffer()
         else { return }
-        let packed = motes.prefix(CleanMotes.most).map {
-            Mote(
-                place: SIMD4(Float($0.x), Float($0.y), Float($0.radius), Float($0.alpha)),
-                look: SIMD4(Float($0.tint), Float($0.glow), 0, 0))
-        }
-        if !packed.isEmpty, size.width > 0, size.height > 0 {
+        encode(motes, size: size, ink: ink, model: model, pass: descriptor, into: commands)
+        commands.present(drawable)
+        commands.commit()
+    }
+
+    /// One frame's motes into `pass`: packed straight into the encoder's own bytes, with no array
+    /// made on the way, one instanced draw.
+    func encode(
+        _ motes: [CleanMote], size: CGSize, ink: SIMD4<Float>, model: SIMD4<Float>,
+        pass: MTLRenderPassDescriptor, into commands: MTLCommandBuffer
+    ) {
+        guard let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return }
+        let count = min(motes.count, CleanMotes.most)
+        if count > 0, size.width > 0, size.height > 0 {
             var uniforms = Uniforms(
                 size: SIMD2(Float(size.width), Float(size.height)), pad: .zero, ink: ink, model: model)
             encoder.setRenderPipelineState(pipeline)
-            packed.withUnsafeBytes { bytes in
-                if let base = bytes.baseAddress { encoder.setVertexBytes(base, length: bytes.count, index: 0) }
+            withUnsafeTemporaryAllocation(of: Mote.self, capacity: count) { packed in
+                for index in 0..<count {
+                    let mote = motes[index]
+                    packed[index] = Mote(
+                        place: SIMD4(Float(mote.x), Float(mote.y), Float(mote.radius), Float(mote.alpha)),
+                        look: SIMD4(Float(mote.tint), Float(mote.glow), 0, 0))
+                }
+                encoder.setVertexBytes(
+                    packed.baseAddress!, length: count * MemoryLayout<Mote>.stride, index: 0)
             }
             encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
             encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
-            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: packed.count)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: count)
         }
         encoder.endEncoding()
-        commands.present(drawable)
-        commands.commit()
     }
 }

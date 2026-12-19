@@ -50,6 +50,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             ChatRebuildBench.runIfRequested()
             GistDeviceBench.runIfRequested()
             CleanDeviceBench.runIfRequested()
+            HoldingMotesBench.runIfRequested()
         #endif
         NotificationCenter.default.addObserver(
             forName: ActivityInbox.didChange, object: nil, queue: .main

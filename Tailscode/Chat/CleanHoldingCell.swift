@@ -16,6 +16,7 @@ final class CleanHoldingCell: UICollectionViewCell, RowGapCell {
     private var holding: CleanHolding?
     private var step: CGFloat = 0
     private nonisolated(unsafe) var observers: [NSObjectProtocol] = []
+    private var inks: (label: SIMD4<Float>, model: SIMD4<Float>)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -37,6 +38,11 @@ final class CleanHoldingCell: UICollectionViewCell, RowGapCell {
             canvas.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -inset),
             canvas.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
         ])
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
+            (cell: CleanHoldingCell, _) in
+            cell.inks = nil
+            cell.wake()
+        }
         isAccessibilityElement = true
         accessibilityTraits = [.staticText, .updatesFrequently]
         for name in [
@@ -125,12 +131,29 @@ final class CleanHoldingCell: UICollectionViewCell, RowGapCell {
 
     private func render(in view: MTKView) {
         guard let holding, let renderer = HoldingMoteRenderer.shared else { return }
+        let start = ContinuousClock.now
         let size = view.bounds.size
         let motes = CleanMotes.frame(
             holding, width: Double(size.width), step: Double(step), at: Date(), still: holdsStill)
-        renderer.draw(
-            motes, size: size, ink: Self.components(Theme.Color.label, traitCollection),
-            model: Self.components(Theme.Color.special, traitCollection), in: view)
+        let placed = ContinuousClock.now
+        guard let pass = view.currentRenderPassDescriptor, let drawable = view.currentDrawable,
+            let commands = renderer.queue.makeCommandBuffer()
+        else { return }
+        let drawn = ContinuousClock.now
+        let inks = self.inks ?? (
+            Self.components(Theme.Color.label, traitCollection), Self.components(Theme.Color.special, traitCollection))
+        self.inks = inks
+        renderer.encode(motes, size: size, ink: inks.label, model: inks.model, pass: pass, into: commands)
+        commands.present(drawable)
+        commands.commit()
+        #if DEBUG
+            if HoldingMotesBench.isOn {
+                HoldingMotesBench.note(
+                    place: HoldingMotesBench.milliseconds(since: start) - HoldingMotesBench.milliseconds(since: placed),
+                    drawable: HoldingMotesBench.milliseconds(since: placed) - HoldingMotesBench.milliseconds(since: drawn),
+                    total: HoldingMotesBench.milliseconds(since: start))
+            }
+        #endif
     }
 
     private static func components(_ color: UIColor, _ traits: UITraitCollection) -> SIMD4<Float> {

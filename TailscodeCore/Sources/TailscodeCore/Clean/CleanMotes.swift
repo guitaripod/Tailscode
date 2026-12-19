@@ -33,8 +33,10 @@ public struct CleanMote: Sendable, Equatable {
 public enum CleanMotes {
     public static let most = 120
     /// Frames a second while the motes move: they drift a point or two a second, so this is smooth
-    /// for a fraction of a display's rate.
-    public static let tempo = 24
+    /// for a fraction of a display's rate. It divides 60 and 120 exactly, because a display link
+    /// rounds a rate that does not up to the next one that does (24 ran at 30 on a ProMotion iPad),
+    /// and every frame is a drawable, an encoder and a commit on the main thread whatever it draws.
+    public static let tempo = 20
     static let golden = 0.618_033_988_749_895
     static let flight: TimeInterval = 0.55
     static let flyIn = 14.0
