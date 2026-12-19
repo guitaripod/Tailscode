@@ -63,6 +63,13 @@ struct ProStageTests {
         }
     }
 
+    @Test func anOwnersFloorKeepsProsAuroraAtFullBrightness() {
+        let floor = ProStage.floorLook(dark)
+        #expect(floor.atmosphere == .aurora)
+        #expect(floor.motes == .dust)
+        #expect(floor.palette.allSatisfy { max($0.red, $0.green, $0.blue) == 1 })
+    }
+
     @Test func aTileWearsItsAgentsColourOverTheThemesSurface() throws {
         let tile = try #require(ProStage.tile(for: machines(1)[0], inks: dark))
         #expect(tile.width == 400)

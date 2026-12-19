@@ -174,10 +174,10 @@ final class PhoneSidebar: NSObject {
         return MidgarSidebarContent(header: header(facts), sections: sections, footer: footer(facts.version), floor: floor(facts))
     }
 
-    /// Pro's ribbons and rising dust behind the foot for a copy that owns Pro, which the stage at the top no longer sells.
+    /// Pro's aurora and rising dust behind the foot for a copy that owns Pro, which the stage at the top no longer sells.
     private static func floor(_ facts: Facts) -> MidgarHeroLook? {
         guard ProAccess.shared.isPro, !posesStage, let inks = facts.inks else { return nil }
-        return ProStage.sidebarLook(inks, for: .symbol(ProStage.proSymbol))
+        return ProStage.floorLook(inks)
     }
 
     /// The ids the drawer lists from the outline, in order: what a test holds to the iPad sidebar's `listedIDs`.

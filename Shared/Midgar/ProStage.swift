@@ -94,6 +94,16 @@ enum ProStage {
         return look
     }
 
+    /// The light at the floor of an owner's sidebar: Pro's own aurora in the theme's colours raised to full brightness,
+    /// with dust rising through its curtains, so it stays Tailscode's light rather than the stage's ribbons.
+    static func floorLook(_ inks: Inks) -> MidgarHeroLook {
+        var look = look(inks, for: .symbol(proSymbol))
+        look.palette = look.palette.map(lit)
+        look.motes = .dust
+        look.moteCount = sidebarDust
+        return look
+    }
+
     /// `ink` at full brightness with its hue and saturation kept, then a quarter of the way to white.
     static func lit(_ ink: MidgarHeroColor) -> MidgarHeroColor {
         let peak = max(ink.red, ink.green, ink.blue, 0.001)

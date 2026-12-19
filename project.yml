@@ -14,7 +14,7 @@ packages:
     path: TailscodeMetal
   MidgarKit:
     url: https://github.com/guitaripod/MidgarKit
-    exactVersion: 4.20.0
+    exactVersion: 4.20.1
 targetTemplates:
   MacApp:
     type: application
