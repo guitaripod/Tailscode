@@ -5,14 +5,14 @@ import TailscodeCore
 
 extension SelfTest {
     /// The figure each tile wears for its model: there for every tile that names one, a different
-    /// shape for a different maker, moving only while the style lets it, and gone when switched off.
+    /// mark for a different maker, moving only while the style lets it, and gone when switched off.
     static func checkWatchEmblems(_ check: WatchCheck, window: AgentsWindow, view: AgentsWatchView) throws {
         setWatchStyle(window, .studio)
         view.startScene("makers")
         check.pump(0.3)
         let tiles = view.wall.tiles
-        let forms = Set(tiles.compactMap { $0.emblem?.form })
-        try check.expect(tiles.count == 6 && forms.count >= 5, "six makers' models wear \(forms.count) different shapes")
+        let marks = Set(tiles.compactMap { $0.emblem?.mark })
+        try check.expect(tiles.count == 6 && marks.count >= 5, "six makers' models wear \(marks.count) different marks")
         func pieces(_ tile: WallTile) -> [WallEmblemPiece] {
             view.tileView(tile.id)?.emblemPieces(width: 600, height: 300) ?? []
         }

@@ -28,19 +28,51 @@ private func dots(_ pieces: [WallEmblemPiece]) -> [(x: Double, y: Double, size: 
 }
 
 @Suite struct WallEmblemTests {
-    @Test func aMakerIsToldByItsShape() {
-        #expect(emblem("claude-fable-5")?.form == .spark)
-        #expect(emblem("claude-haiku-5")?.form == .spark)
-        #expect(emblem("gpt-5.1-codex")?.form == .knot)
-        #expect(emblem("gemini-3-pro")?.form == .star)
-        #expect(emblem("grok-4-fast")?.form == .slash)
-        #expect(emblem("llama-4-70b")?.form == .loop)
-        #expect(emblem("mistral-large")?.form == .wind)
-        #expect(emblem("deepseek-reasoner")?.form == .wave)
-        #expect(emblem("qwen3-coder:30b")?.form == .swirl)
-        #expect(emblem("hunyuan-turbo")?.form == .orbit)
-        #expect(emblem("hunyuan-turbo")?.maker == nil)
-        #expect(emblem("kimi-k2")?.satellites == 1)
+    @Test func aMakerIsToldByItsOwnMark() {
+        #expect(emblem("claude-fable-5")?.mark == .claude)
+        #expect(emblem("claude-haiku-5")?.mark == .claude)
+        #expect(emblem("gpt-5.1-codex")?.mark == .openAI)
+        #expect(emblem("gemini-3-pro")?.mark == .gemini)
+        #expect(emblem("grok-4-fast")?.mark == .grok)
+        #expect(emblem("llama-4-70b")?.mark == .meta)
+        #expect(emblem("mistral-large")?.mark == .mistral)
+        #expect(emblem("deepseek-reasoner")?.mark == .deepSeek)
+        #expect(emblem("qwen3-coder:30b")?.mark == .qwen)
+        #expect(emblem("kimi-k2")?.mark == .kimi)
+        #expect(emblem("hunyuan-turbo")?.mark == .hunyuan)
+        #expect(emblem("zorblax-7")?.mark == nil)
+    }
+
+    @Test func everyMarkTracesInsideItsFigure() {
+        for mark in BrandMark.allCases {
+            let trace = BrandTrace.of(mark, spacing: 0.1)
+            #expect(trace.points.count >= 24, "\(mark)")
+            #expect(trace.points.count <= 140, "\(mark)")
+            #expect(trace.points.allSatisfy { hypot($0.x, $0.y) <= 0.981 && $0.along >= 0 && $0.along < 1 }, "\(mark)")
+            #expect(trace.points.count % 4 == 0, "\(mark)")
+            #expect(BrandTrace.of(mark, spacing: 0.1) == trace)
+        }
+    }
+
+    @Test func aModelNoHouseClaimsWearsAnOrbit() {
+        let figure = emblem("zorblax-7")!
+        let pieces = WallEmblemShapes.pieces(for: figure, in: scene())
+        #expect(pieces.contains { if case .ring = $0.shape { return true } else { return false } })
+        #expect((2...6).contains(figure.satellites))
+    }
+
+    @Test func aLightRunsRoundTheMarkOnlyWhileWorkGoesOn() {
+        let figure = emblem("claude-opus-5", "high")!
+        let still = dots(WallEmblemShapes.pieces(for: figure, in: scene(.finished(.done)))).map(\.alpha)
+        let live = dots(WallEmblemShapes.pieces(for: figure, in: scene(t: 4))).map(\.alpha)
+        #expect(Set(still.map { ($0 * 1000).rounded() }).count <= 3)
+        #expect((live.max() ?? 0) > (live.min() ?? 0) * 1.6)
+        let pieces = WallEmblemShapes.pieces(for: figure, in: scene(t: 4))
+        let moving = pieces.filter { !$0.still }.count
+        #expect(pieces.filter(\.still).count > moving * 3)
+        let later = WallEmblemShapes.pieces(for: figure, in: scene(t: 9))
+        #expect(pieces.filter(\.still) == later.filter(\.still))
+        #expect(pieces.filter { !$0.still } != later.filter { !$0.still })
     }
 
     @Test func aTileWithNoModelWearsNothing() {
@@ -61,10 +93,10 @@ private func dots(_ pieces: [WallEmblemPiece]) -> [(x: Double, y: Double, size: 
         #expect(emblem("grok-4")?.rank == 1)
     }
 
-    @Test func aHeavierModelDrawsMoreOfItsShape() {
+    @Test func aHeavierModelDrawsMoreOfItsMark() {
         let light = WallEmblemShapes.pieces(for: emblem("claude-haiku-5")!, in: scene())
         let heavy = WallEmblemShapes.pieces(for: emblem("claude-fable-5")!, in: scene())
-        #expect(heavy.count > light.count * 2)
+        #expect(heavy.count > light.count * 5 / 4)
         #expect(heavy.contains { if case .ring = $0.shape { return true } else { return false } })
     }
 
@@ -92,7 +124,13 @@ private func dots(_ pieces: [WallEmblemPiece]) -> [(x: Double, y: Double, size: 
         #expect(lively.count > subtle.count)
         let cold = WallEmblemShapes.pieces(for: low, in: scene())
         let coldOff = WallEmblemShapes.pieces(for: low, in: scene(style: still))
-        #expect(cold.count == coldOff.count)
+        let figure = coldOff.first(where: \.still)!.ink
+        let comet = cold.filter { piece in
+            guard case .dot = piece.shape else { return false }
+            return !piece.still && piece.ink == figure
+        }.count
+        #expect(comet > 0)
+        #expect(cold.count - comet == coldOff.count)
     }
 
     @Test func theFigureHoldsStillWhenTheWallDoes() {
@@ -132,7 +170,7 @@ private func dots(_ pieces: [WallEmblemPiece]) -> [(x: Double, y: Double, size: 
 
     @Test func everyPieceStaysOnItsTile() {
         for form in ["claude-fable-5", "gpt-5.1-codex", "gemini-3-pro", "grok-4", "llama-4-70b",
-            "mistral-large", "deepseek-reasoner", "qwen3-max", "kimi-k2", "hunyuan-turbo"]
+            "mistral-large", "deepseek-reasoner", "qwen3-max", "kimi-k2", "hunyuan-turbo", "zorblax-7"]
         {
             for t in stride(from: 0.0, to: 30, by: 1.7) {
                 let figure = emblem(form, Ultracode.effortLevel)!
@@ -142,7 +180,7 @@ private func dots(_ pieces: [WallEmblemPiece]) -> [(x: Double, y: Double, size: 
                     #expect(dot.x > tile.x && dot.x < tile.maxX && dot.y > tile.y && dot.y < tile.maxY)
                     #expect(dot.alpha > 0 && dot.alpha <= 1 && dot.size >= 1.8)
                 }
-                #expect(pieces.count < 260)
+                #expect(pieces.count < 420)
             }
         }
     }
@@ -180,7 +218,7 @@ private func dots(_ pieces: [WallEmblemPiece]) -> [(x: Double, y: Double, size: 
 
     @Test func theSceneCarriesTheFigureAndTheSwitchDropsIt() {
         let wall = AgentDemo.wallScenes(now: Date(timeIntervalSince1970: 1_800_000_000)).first { $0.name == "busy" }!.wall
-        #expect(Set(wall.tiles.compactMap { $0.emblem?.form }).count >= 2)
+        #expect(Set(wall.tiles.compactMap { $0.emblem?.mark }).count >= 2)
         func dotCount(_ style: WallStyle) -> Int {
             var style = style
             style.field = .none

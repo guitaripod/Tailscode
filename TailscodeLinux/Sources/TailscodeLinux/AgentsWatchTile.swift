@@ -15,6 +15,7 @@ final class WatchTileView: @unchecked Sendable {
     let beatCanvas = WallLayer()
     /// The figure of the tile's model, drawn on the glass under the words.
     let emblemLayer = WallLayer()
+    let emblemStill = WatchStillMotes()
     private var emblem: WallEmblem?
     private let cardFace = WallCard()
     private let glyphFace = WallGlyph()
@@ -335,7 +336,9 @@ final class WatchTileView: @unchecked Sendable {
     }
 
     func drawEmblem(_ snapshot: WallSnapshot, _ width: Double, _ height: Double) {
-        for piece in emblemPieces(width: width, height: height) {
+        let pieces = emblemPieces(width: width, height: height)
+        emblemStill.draw(pieces.filter(\.still), in: snapshot)
+        for piece in pieces where !piece.still {
             let ink = PartyInk(red: piece.ink.red, green: piece.ink.green, blue: piece.ink.blue)
             switch piece.shape {
             case .dot(let x, let y, let size, let alpha):

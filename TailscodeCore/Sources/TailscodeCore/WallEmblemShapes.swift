@@ -1,7 +1,7 @@
 import Foundation
 
-/// The pieces of a tile's figure at a moment, the same on every client: the maker's shape in the
-/// model's hue in the tile's lower right corner, five pips for the effort beside it, and embers that
+/// The pieces of a tile's figure at a moment, the same on every client: the maker's own mark traced
+/// in motes in the model's hue in the tile's lower right corner, five pips for the effort beside it, and embers that
 /// rise from it while hot work runs. What the person chose for the wall decides how much of it there
 /// is: with effects off or the wall held still the figure is a drawing that does not move, Subtle
 /// lets it move, Lively adds a glow under it and more embers, and the night dims and warms it.
@@ -48,7 +48,7 @@ public enum WallEmblemShapes {
             ink: shade(emblem.hue.mixed(with: scene.text, 0.1), night: scene.night),
             tau: live ? scene.t * emblem.pace : 0, sway: live ? motion(of: scene.state) : 0,
             emblem: emblem, bounds: scene.tile)
-        pen.pieces.reserveCapacity(96)
+        pen.pieces.reserveCapacity(360)
         if scene.style.light {
             let breath = live ? 0.5 + 0.5 * sin(pen.tau * 0.9) : 0.4
             let glow = (lively ? 0.16 : 0.1) * (0.7 + 0.5 * breath)
@@ -57,7 +57,7 @@ public enum WallEmblemShapes {
                     shape: .bloom(x: place.x, y: place.y, radius: place.radius * 0.95, alpha: strength * glow),
                     ink: pen.ink))
         }
-        pen.draw(emblem.form)
+        pen.draw(emblem.mark)
         addPips(of: emblem, to: &pen, scene: scene, live: live)
         if live { addEmbers(of: emblem, to: &pen, scene: scene, lively: lively) }
         return pen.pieces
@@ -171,9 +171,6 @@ extension WallEmblemShapes {
 
         var rank: Int { min(WallEmblem.topRank, max(0, emblem.rank)) }
 
-        /// How many more motes a stroke takes on a large figure so it still reads as one line, `1...2`.
-        var density: Double { WallMath.clamp(radius / 48, 1, 2) }
-
         /// A deterministic number in `0..<1` for the `i`-th piece and its `k`-th use, the same for the
         /// same model on every machine.
         func rnd(_ i: Int, _ k: Int) -> Double {
@@ -182,7 +179,9 @@ extension WallEmblemShapes {
             return value - value.rounded(.down)
         }
 
-        mutating func dot(_ ux: Double, _ uy: Double, size: Double, alpha: Double, ink other: WallInk? = nil) {
+        mutating func dot(
+            _ ux: Double, _ uy: Double, size: Double, alpha: Double, ink other: WallInk? = nil, still: Bool = false
+        ) {
             let px = x + ux * radius
             let py = y + uy * radius
             let shown = WallMath.clamp(alpha * strength, 0, 1)
@@ -190,7 +189,8 @@ extension WallEmblemShapes {
             else { return }
             pieces.append(
                 WallEmblemPiece(
-                    shape: .dot(x: px, y: py, size: max(1.8, size * radius), alpha: shown), ink: other ?? ink))
+                    shape: .dot(x: px, y: py, size: max(1.8, size * radius), alpha: shown), ink: other ?? ink,
+                    still: still))
         }
 
         mutating func ring(_ r: Double, width: Double, alpha: Double) {
@@ -202,18 +202,9 @@ extension WallEmblemShapes {
                     ink: ink))
         }
 
-        mutating func draw(_ form: WallEmblem.Form) {
-            switch form {
-            case .spark: spark()
-            case .knot: knot()
-            case .star: star()
-            case .slash: slash()
-            case .loop: loop()
-            case .wind: wind()
-            case .wave: wave()
-            case .swirl: swirl()
-            case .orbit: orbit()
-            }
+        mutating func draw(_ mark: BrandMark?) {
+            guard let mark else { return orbit() }
+            trace(mark)
         }
     }
 }

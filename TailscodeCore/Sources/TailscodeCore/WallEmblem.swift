@@ -1,61 +1,16 @@
 import Foundation
 
-/// Who makes a model, read from the family its hue already names. A model no house claims has no
-/// maker, which is a fact the wall draws too.
-public enum ModelMaker: String, Sendable, CaseIterable {
-    case anthropic, openAI, google, xAI, alibaba, deepSeek, meta, mistral
-    case zhipu, moonshot, miniMax, microsoft, cohere
-
-    public init(_ family: ModelTint.Family) {
-        switch family {
-        case .fable, .opus, .sonnet, .haiku: self = .anthropic
-        case .gpt: self = .openAI
-        case .gemini, .gemma: self = .google
-        case .grok: self = .xAI
-        case .qwen: self = .alibaba
-        case .deepseek: self = .deepSeek
-        case .llama: self = .meta
-        case .mistral: self = .mistral
-        case .glm: self = .zhipu
-        case .kimi: self = .moonshot
-        case .minimax: self = .miniMax
-        case .phi: self = .microsoft
-        case .command: self = .cohere
-        }
-    }
-}
-
-/// The figure a tile on the wall wears for the model driving it: a shape for who made the model, a
-/// weight for which of that maker's models it is, and a heat for the effort it runs at. All three are
-/// read from the tile's own chip, so the figure never says more than the words beside it do.
+/// The figure a tile on the wall wears for the model driving it: the mark of the house that made
+/// the model, a weight for which of that house's models it is, and a heat for the effort it runs
+/// at. All three are read from the tile's own chip, so the figure never says more than the words
+/// beside it do.
 public struct WallEmblem: Sendable, Equatable {
-    /// The shape a maker is told by, each drawn from motes and soft rings alone.
-    public enum Form: String, Sendable, CaseIterable {
-        /// Rays cut by hand around a hollow centre.
-        case spark
-        /// Six lobes woven into one blossom.
-        case knot
-        /// A four-pointed star with its sides drawn in.
-        case star
-        /// A ring crossed by one stroke.
-        case slash
-        /// One line that crosses itself and comes back.
-        case loop
-        /// Stepped rows leaning into a wind.
-        case wind
-        /// Three swells, one under the other.
-        case wave
-        /// Three arms turning about a centre.
-        case swirl
-        /// Satellites about a nucleus, as many as the name decides.
-        case orbit
-    }
-
     public static let topRank = 3
     public static let pips = 5
 
-    public let form: Form
-    public let maker: ModelMaker?
+    /// The mark of the house that made the model, traced in motes; nil for a model no house
+    /// claims, which wears satellites about a nucleus instead.
+    public let mark: BrandMark?
     /// How heavy the model is among its maker's, 0 the lightest to 3 the flagship.
     public let rank: Int
     /// The effort's tier, 0 cold to 5 hot; nil when the model decides or the word is not known.
@@ -71,16 +26,14 @@ public struct WallEmblem: Sendable, Equatable {
 
     public init?(chip: ModelChip?) {
         guard let chip, !chip.name.isEmpty else { return nil }
-        let maker = chip.family.map(ModelMaker.init)
-        let seed = Self.hash(chip.name)
-        self.maker = maker
-        self.seed = seed
-        form = Self.form(of: maker)
+        let mark = chip.family.map(BrandMark.init(family:)) ?? BrandMark.maker(id: chip.name)
+        self.mark = mark
+        seed = Self.hash(chip.name)
         rank = Self.rank(family: chip.family, name: chip.name)
         power = ModelDial.isPower(chip.effort)
         heat = chip.effort.flatMap(ModelDial.rank)
         hue = WallInk(
-            hex: chip.family.map { ModelTint.authoredHex($0, isDark: true) }
+            hex: chip.family.map { ModelTint.authoredHex($0, isDark: true) } ?? mark?.brandHex
                 ?? ModelTint.bucketHex(ModelTint.hueBucket(chip.name)))
         ember = chip.effort.flatMap(ModelTint.authoredEffortHex).map(WallInk.init(hex:))
     }
@@ -103,29 +56,8 @@ public struct WallEmblem: Sendable, Equatable {
     /// Which way the figure turns, decided by the name so a model always turns the same way.
     public var spin: Double { seed % 2 == 0 ? 1 : -1 }
 
-    /// How many satellites an orbit carries: a maker's own number, or one the name decides.
-    public var satellites: Int {
-        switch maker {
-        case .moonshot: return 1
-        case .zhipu, .cohere: return 3
-        case .miniMax, .microsoft: return 4
-        default: return 2 + Int(seed % 5)
-        }
-    }
-
-    static func form(of maker: ModelMaker?) -> Form {
-        switch maker {
-        case .anthropic: return .spark
-        case .openAI: return .knot
-        case .google: return .star
-        case .xAI: return .slash
-        case .meta: return .loop
-        case .mistral: return .wind
-        case .deepSeek: return .wave
-        case .alibaba: return .swirl
-        case .zhipu, .moonshot, .miniMax, .microsoft, .cohere, nil: return .orbit
-        }
-    }
+    /// How many satellites an orbit carries, as many as the name decides.
+    public var satellites: Int { 2 + Int(seed % 5) }
 
     private static let lightWords: Set<String> = [
         "nano", "mini", "lite", "flash", "small", "tiny", "fast", "instant", "air", "micro", "haiku",
@@ -195,10 +127,15 @@ extension WallEmblem {
 public struct WallEmblemPiece: Sendable, Equatable {
     public var shape: WallShape
     public var ink: WallInk
+    /// Whether the piece stays where it is from frame to frame while the tile's state, style and
+    /// size do, so a wall that draws nodes can paint every still piece once as one picture and
+    /// build only the moving ones each frame.
+    public var still: Bool
 
-    public init(shape: WallShape, ink: WallInk) {
+    public init(shape: WallShape, ink: WallInk, still: Bool = false) {
         self.shape = shape
         self.ink = ink
+        self.still = still
     }
 }
 
