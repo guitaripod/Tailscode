@@ -471,13 +471,11 @@ private final class MovingClock: @unchecked Sendable {
         #expect(arriving?.phase == .arriving)
         #expect(arriving?.words == CleanText.words(String(reply.prefix(200))))
         #expect(arriving?.writer == "Apple Intelligence")
-        #expect(arriving?.line.hasPrefix("Telegram · ") == true)
         let waiting = shown(reply, sealed: true)
         #expect(waiting.text.isEmpty && waiting.bar == nil)
         #expect(waiting.holding?.phase == .tidying)
         #expect(waiting.holding?.words == CleanText.words(reply))
         #expect(waiting.holding?.since == arriving?.since)
-        #expect(waiting.holding?.line.hasPrefix("\u{2726} Telegram · ") == true)
         #expect(waiting.holding?.spoken.hasPrefix("Apple Intelligence") == true)
         gate.withLock { open = true }
         await settle(desk) { desk.cost.accepted == 1 }

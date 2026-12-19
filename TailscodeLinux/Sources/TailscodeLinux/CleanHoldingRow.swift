@@ -3,17 +3,18 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// A reply Clean holds until it is tidied, drawn where its words will land: one quiet line counting
-/// the words held, over ghost lines the length the tidied version will read, a soft light crossing
-/// them line by line, neutral while the agent writes and in the model's ink once a model tidies.
-/// Every motion is read from the clock against `CleanHolding.since`, so a row rebuilt on a
-/// streamed token carries on where it was instead of starting again.
+/// A reply Clean holds until it is tidied, drawn where its words will land as motes of light, one
+/// for each word held, over the lines the tidied version will take (`CleanMotes`), each a disc with
+/// the halo the phone's and the Mac's shader give it. The motes are placed by Core against
+/// `CleanHolding.since`, so a row rebuilt on a streamed token carries on where it was. A desk that
+/// asks for less motion gets one still frame in the final inks.
 final class CleanHoldingRow: @unchecked Sendable {
     let widget: UnsafeMutablePointer<GtkWidget>
-    private let ghost = gtk_drawing_area_new()!
+    private let canvas = gtk_drawing_area_new()!
     private let holding: CleanHolding
     private var lastDrawn = 0.0
     private var step = 0.0
+    private var measuredOnScreen = false
     private lazy var lap = RepeatingMotion(holding: false) { [weak self] in self?.tick() }
 
     private final class Holder: @unchecked Sendable {
@@ -23,24 +24,20 @@ final class CleanHoldingRow: @unchecked Sendable {
 
     init(_ holding: CleanHolding) {
         self.holding = holding
-        widget = Gtk.groupBox(GTK_ORIENTATION_VERTICAL, spacing: 4, spoken: holding.spoken)
+        widget = Gtk.groupBox(GTK_ORIENTATION_VERTICAL, spacing: 0, spoken: holding.spoken)
         Gtk.addClass(widget, "clean-holding")
-        let caption = Gtk.label(
-            holding.line, css: holding.isTidying ? "clean-line-model" : "clean-line", selectable: false)
-        gtk_widget_set_halign(caption, GTK_ALIGN_START)
-        Tip.set(caption, holding.spoken)
-        gtk_box_append(ptr(widget), caption)
-        Gtk.addClass(ghost, "agent-text")
-        gtk_widget_set_hexpand(ghost, 1)
-        gtk_widget_set_can_target(ghost, 0)
-        gtk_widget_set_focusable(ghost, 0)
-        tailscode_set_accessible_hidden(ghost, 1)
-        gtk_box_append(ptr(widget), ghost)
+        Tip.set(widget, holding.spoken)
+        Gtk.addClass(canvas, "agent-text")
+        gtk_widget_set_hexpand(canvas, 1)
+        gtk_widget_set_can_target(canvas, 0)
+        gtk_widget_set_focusable(canvas, 0)
+        tailscode_set_accessible_hidden(canvas, 1)
+        gtk_box_append(ptr(widget), canvas)
         measure()
         _ = Gtk.releaseInstalled
         let box = Unmanaged.passRetained(Holder(self)).toOpaque()
         gtk_drawing_area_set_draw_func(
-            ptr(ghost),
+            ptr(canvas),
             { _, cr, width, height, raw in
                 guard let cr, let raw else { return }
                 Unmanaged<Holder>.fromOpaque(raw).takeUnretainedValue().row
@@ -50,85 +47,90 @@ final class CleanHoldingRow: @unchecked Sendable {
                 guard let raw else { return }
                 Unmanaged<Holder>.fromOpaque(raw).release()
             })
-        gtk_widget_set_opacity(widget, holding.opacity(at: Date()))
         relay()
-        RepeatingMotion.watch(ghost) { [weak self] in self?.relay() }
+        RepeatingMotion.watch(canvas) { [weak self] in self?.relay() }
     }
 
     /// One line of the answer's own type, as the transcript sets it, so the words land where the
-    /// ghost stood.
+    /// motes stood.
     private func measure() {
-        guard let layout = gtk_widget_create_pango_layout(ghost, "Xg") else { return }
+        guard let layout = gtk_widget_create_pango_layout(canvas, "Xg") else { return }
         defer { g_object_unref(UnsafeMutableRawPointer(layout)) }
         var height: Int32 = 0
         pango_layout_get_pixel_size(layout, nil, &height)
         let measured = (Double(height) * Typography.spec(.answer).lineHeight).rounded()
         guard measured > 0, measured != step else { return }
         step = measured
-        gtk_drawing_area_set_content_height(ptr(ghost), Int32(step * Double(holding.lineWidths.count)))
+        gtk_drawing_area_set_content_height(ptr(canvas), Int32(step * Double(holding.lineWidths.count)))
     }
 
-    /// Lays the lap when the desk allows motion. Without it the light stays off and the row only
-    /// waits out `CleanHolding.appearsAfter` before it stands.
+    /// Lays the lap when the desk allows motion. Without it the still frame is drawn again once
+    /// the hold may show, since one drawn before is empty.
     private func relay() {
-        if lap.lay(on: ghost, meaning: .working) { return }
+        if lap.lay(on: canvas, meaning: .working) { return }
+        gtk_widget_queue_draw(canvas)
         let wait = holding.delay(at: Date())
-        guard wait > 0 else {
-            gtk_widget_set_opacity(widget, 1)
-            gtk_widget_queue_draw(ghost)
-            return
-        }
-        let held = Gtk.WeakWidget(widget)
-        Gtk.after(UInt32(wait * 1000) + 1) {
+        guard wait > 0 else { return }
+        let held = Gtk.WeakWidget(canvas)
+        Gtk.after(UInt32(wait * 1000) + 20) {
             Gtk.onMain {
-                guard let widget = held.widget else { return }
-                gtk_widget_set_opacity(widget, 1)
+                guard let canvas = held.widget else { return }
+                gtk_widget_queue_draw(canvas)
             }
         }
     }
 
     private func tick() {
         let time = AgentsMiniOrb.now
-        guard ActivityTuning.wantsFrame(at: time, lastDrawn: lastDrawn) else { return }
+        guard time - lastDrawn >= 1 / Double(CleanMotes.tempo) - 0.004,
+            ActivityTuning.wantsFrame(at: time, lastDrawn: lastDrawn)
+        else { return }
         lastDrawn = time
-        gtk_widget_set_opacity(widget, holding.opacity(at: Date()))
-        gtk_widget_queue_draw(ghost)
+        gtk_widget_queue_draw(canvas)
     }
 
     private func paint(_ cr: OpaquePointer, width: Double, height: Double) {
-        measure()
+        if !measuredOnScreen {
+            measure()
+            measuredOnScreen = true
+        }
         guard step > 0 else { return }
         let palette = MatrixTheme.palette
-        let text = PartyInk(hex: palette.text)
-        let ink = holding.isTidying ? PartyInk(hex: palette.special) : text
-        let peak = holding.lightAlpha
-        let bar = (step * 0.36).rounded()
-        let moving = lap.isTurning
-        let now = Date()
-        for (index, share) in holding.lineWidths.enumerated() {
-            let lineWidth = (width * share).rounded()
-            let y = Double(index) * step + (step - bar) / 2
-            BrainPainter.round(cr, 0, y, lineWidth, bar, bar / 2)
-            cairo_set_source_rgba(cr, ink.red, ink.green, ink.blue, holding.baseAlpha)
-            cairo_fill_preserve(cr)
-            guard moving else {
-                cairo_new_path(cr)
-                continue
+        let ink = PartyInk(hex: palette.text)
+        let model = PartyInk(hex: palette.special)
+        let motes = CleanMotes.frame(holding, width: width, step: step, at: Date(), still: !lap.isTurning)
+        for mote in motes where mote.alpha > 0.004 {
+            let red = ink.red + (model.red - ink.red) * mote.tint
+            let green = ink.green + (model.green - ink.green) * mote.tint
+            let blue = ink.blue + (model.blue - ink.blue) * mote.tint
+            let bright = 0.2126 * red + 0.7152 * green + 0.0722 * blue
+            let peak = mote.alpha * min(1, mote.glow * 0.55 * (0.35 + 0.65 * bright))
+            if peak > 0.03 {
+                halo(cr, mote, peak: peak, red: red, green: green, blue: blue)
             }
-            let phase = holding.sweepPhase(line: index, at: now)
-            let centre = CleanHolding.sweepCentre(phase * phase * (3 - 2 * phase)) * lineWidth
-            let band = max(24, lineWidth * CleanHolding.sweepBand)
-            guard let light = cairo_pattern_create_linear(centre - band / 2, 0, centre + band / 2, 0) else {
-                cairo_new_path(cr)
-                continue
-            }
-            cairo_pattern_add_color_stop_rgba(light, 0, ink.red, ink.green, ink.blue, 0)
-            cairo_pattern_add_color_stop_rgba(light, 0.5, ink.red, ink.green, ink.blue, peak)
-            cairo_pattern_add_color_stop_rgba(light, 1, ink.red, ink.green, ink.blue, 0)
-            cairo_set_source(cr, light)
+            cairo_set_source_rgba(cr, red, green, blue, mote.alpha)
+            cairo_arc(cr, mote.x, mote.y, mote.radius, 0, 2 * .pi)
             cairo_fill(cr)
-            cairo_pattern_destroy(light)
         }
+    }
+
+    /// The light a lit mote spills, the shader's gaussian as a radial gradient spent before
+    /// `reach`. `peak` is already weaker in a dark ink, whose halo on a light page reads as a
+    /// smudge, and a halo too faint to see is never drawn, since a gradient is most of what a
+    /// mote costs the CPU.
+    private func halo(
+        _ cr: OpaquePointer, _ mote: CleanMote, peak: Double, red: Double, green: Double, blue: Double
+    ) {
+        let reach = mote.radius * (1 + mote.glow * 2.6) + 1
+        guard let light = cairo_pattern_create_radial(mote.x, mote.y, 0, mote.x, mote.y, reach) else { return }
+        defer { cairo_pattern_destroy(light) }
+        for stop in stride(from: 0.0, through: 1.0, by: 0.25) {
+            let spread = stop / 0.5
+            cairo_pattern_add_color_stop_rgba(light, stop, red, green, blue, peak * exp(-spread * spread))
+        }
+        cairo_set_source(cr, light)
+        cairo_arc(cr, mote.x, mote.y, reach, 0, 2 * .pi)
+        cairo_fill(cr)
     }
 }
 

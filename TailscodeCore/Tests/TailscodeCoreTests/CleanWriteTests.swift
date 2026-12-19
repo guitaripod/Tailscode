@@ -56,6 +56,40 @@ import Testing
         #expect(holding(words: 400, level: .telegram).expectedWords == 50)
     }
 
+    @Test func aLineOnlyEverLengthensAndLinesAreOnlyAdded() {
+        for level in [CleanLevel.edited, .briefing, .telegram, .grunt] {
+            var was: [Double] = []
+            for words in 1...600 {
+                let widths = holding(words: words, level: level, key: "grow").lineWidths
+                #expect(widths.count >= was.count)
+                for (line, share) in was.enumerated() { #expect(widths[line] >= share) }
+                was = widths
+            }
+        }
+    }
+
+    @Test func nothingEverJumpsFromTheFirstWordThroughTheTidying() {
+        let key = UUID().uuidString
+        let since = Date(timeIntervalSince1970: 5000)
+        var previous: [CleanMote] = []
+        var worst = 0.0
+        for frame in 0..<(60 * 50) {
+            let t = Double(frame) / 60
+            let words = min(220, 1 + Int(t * 5))
+            let phase: CleanHolding.Phase = t > 46 ? .tidying : .arriving
+            let holding = CleanHolding(
+                key: key, phase: phase, name: "Telegram", level: .telegram, words: words, writer: nil, since: since)
+            let motes = CleanMotes.frame(
+                holding, width: 320, step: 22, at: since.addingTimeInterval(t), still: false)
+            for (index, mote) in zip(previous.indices, previous) where mote.alpha > 0.01 && motes[index].alpha > 0.01 {
+                worst = max(worst, hypot(motes[index].x - mote.x, motes[index].y - mote.y))
+            }
+            previous = motes
+        }
+        print("CLEAN_MOTES_WORST_STEP_PT \(worst)")
+        #expect(worst < 1.5)
+    }
+
     @Test func everyGhostLineSitsInsideTheColumnAndTheSameKeyDrawsTheSameGhost() {
         for words in [1, 7, 11, 12, 23, 44, 45, 400] {
             for width in holding(words: words, level: .briefing).lineWidths {
@@ -78,17 +112,83 @@ import Testing
         #expect(held.delay(at: start.addingTimeInterval(3)) == 0)
     }
 
-    @Test func theLightCrossesEachLineInTurnAndNeverStartsLit() {
-        let held = holding(words: 100)
-        let at = held.since.addingTimeInterval(0.5)
-        let first = held.sweepPhase(line: 0, at: at)
-        let second = held.sweepPhase(line: 1, at: at)
-        #expect(abs((first - second) * CleanHolding.sweepPeriod - CleanHolding.lineLag) < 1e-9)
-        #expect(CleanHolding.sweepCentre(0) + CleanHolding.sweepBand / 2 < 0)
-        #expect(CleanHolding.sweepCentre(1) - CleanHolding.sweepBand / 2 > 1)
-        for step in 0..<50 {
-            let phase = held.sweepPhase(line: 2, at: held.since.addingTimeInterval(Double(step) * 0.37))
-            #expect(phase >= 0 && phase < 1)
+    private func motes(
+        _ holding: CleanHolding, at seconds: Double, still: Bool = false, width: Double = 320
+    ) -> [CleanMote] {
+        CleanMotes.frame(holding, width: width, step: 22, at: holding.since.addingTimeInterval(seconds), still: still)
+    }
+
+    private func held(_ words: Int, _ phase: CleanHolding.Phase = .arriving, key: String = UUID().uuidString)
+        -> CleanHolding
+    {
+        CleanHolding(
+            key: key, phase: phase, name: "Telegram", level: .telegram, words: words, writer: nil,
+            since: Date(timeIntervalSince1970: 5000))
+    }
+
+    @Test func aMoteForEachWordUpToTheMostAndEveryOneInsideItsLines() {
+        let key = UUID().uuidString
+        #expect(motes(held(0, key: key), at: 1).isEmpty)
+        #expect(motes(held(37, key: key), at: 1).count == 37)
+        let many = held(900)
+        let frame = motes(many, at: 3)
+        #expect(frame.count == CleanMotes.most)
+        let height = 22.0 * Double(many.lineWidths.count)
+        for mote in frame {
+            #expect(mote.x > -2 && mote.x < 322)
+            #expect(mote.y > -2 && mote.y < height + 2)
+            #expect(mote.alpha >= 0 && mote.alpha <= 1)
         }
+    }
+
+    @Test func aWordThatArrivesFliesInLitAndSettlesWhileTheOnesBeforeItStand() {
+        let key = UUID().uuidString
+        let before = motes(held(20, key: key), at: 2)
+        let arriving = motes(held(21, key: key), at: 2.002)
+        #expect(arriving[20].glow > 0.5)
+        #expect(abs(arriving[0].x - before[0].x) < 0.05 && abs(arriving[0].y - before[0].y) < 0.05)
+        let landed = motes(held(21, key: key), at: 3)
+        #expect(arriving[20].alpha < landed[20].alpha)
+        #expect(arriving[20].glow - landed[20].glow > 0.35)
+    }
+
+    @Test func tidyingLightsTheShareItKeepsAndDimsTheRest() {
+        let key = UUID().uuidString
+        _ = motes(held(400, key: key), at: 1)
+        _ = motes(held(400, .tidying, key: key), at: 2)
+        let settled = motes(held(400, .tidying, key: key), at: 4)
+        let kept = settled.filter { $0.tint > 0.99 }
+        #expect(abs(kept.count - 15) <= 1)
+        let dropped = settled.filter { $0.tint == 0 }
+        #expect(dropped.count == CleanMotes.most - kept.count)
+        #expect(dropped.allSatisfy { $0.alpha < 0.2 })
+    }
+
+    @Test func stillMotesHoldStillAndWearTheirFinalInkAtOnce() {
+        let key = UUID().uuidString
+        let one = motes(held(400, .tidying, key: key), at: 3, still: true)
+        let two = motes(held(400, .tidying, key: key), at: 7.3, still: true)
+        #expect(one == two)
+        #expect(abs(one.filter { $0.tint == 1 }.count - 15) <= 1)
+        #expect(one.allSatisfy { $0.glow <= 0.35 })
+    }
+
+    @Test func nothingShowsBeforeTheHoldHasLasted() {
+        #expect(motes(held(50), at: 0.1).allSatisfy { $0.alpha == 0 })
+    }
+
+    @Test func aFrameOfTheMostMotesCostsUnderATwentiethOfAMillisecond() {
+        let key = UUID().uuidString
+        _ = motes(held(900, key: key), at: 1)
+        _ = motes(held(900, .tidying, key: key), at: 1.5)
+        var samples: [UInt64] = []
+        for round in 0..<200 {
+            let start = DispatchTime.now().uptimeNanoseconds
+            _ = motes(held(900, .tidying, key: key), at: 2 + Double(round) / 24)
+            samples.append(DispatchTime.now().uptimeNanoseconds - start)
+        }
+        let median = samples.sorted()[samples.count / 2]
+        print("CLEAN_MOTES_FRAME_NS median=\(median)")
+        #expect(median < 50_000)
     }
 }

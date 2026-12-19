@@ -1,10 +1,11 @@
 import Foundation
 
-/// A reply held back until it is tidied (`CleanTranscript.shown`), drawn in its place so the wait
-/// reads as the reply on its way rather than an empty transcript: one quiet line counting the words
-/// held and saying who tidies them, over ghost lines shaped like the version to come. The ghost
-/// grows with the words while they arrive and stops at the stop's ceiling, so it says how long the
-/// reply will read before it is written, and the words land where the ghost stood.
+/// A reply held back until it is tidied (`CleanTranscript.shown`), drawn in its place as art rather
+/// than words so the wait reads as the reply on its way: a mote of light for each word held,
+/// settling in reading order over the lines the tidied version will take, so the block fills as the
+/// agent writes and stops growing at the stop's ceiling. Once a model has the words, the motes it
+/// will keep take its ink and a slow wave runs through them while the rest dim and drift up
+/// (`CleanMotes`). The words land where the motes stood.
 ///
 /// Every client draws it from here. It fades in only once the hold has lasted `appearsAfter`, so a
 /// version that lands at once never flashes it, and everything that moves is read from the clock
@@ -53,26 +54,10 @@ public struct CleanHolding: Sendable, Equatable, Hashable {
 
     public static let appearsAfter: TimeInterval = 0.35
     public static let fadeIn: TimeInterval = 0.45
-    /// One pass of light across the ghost, and how far each line lags the one above it.
-    public static let sweepPeriod: TimeInterval = 1.9
-    public static let lineLag: TimeInterval = 0.14
-    /// The light's width as a share of a line.
-    public static let sweepBand = 0.38
     public static let wordsPerLine = 11
     public static let mostLines = 4
 
-    /// "Telegram · 212 words so far" while the agent writes, "✦ Telegram · tidying 412 words" while
-    /// a model tidies.
-    public var line: String {
-        switch phase {
-        case .arriving:
-            return "\(name) · " + (words == 1 ? Localized.text("1 word so far") : Localized.text("%ld words so far", words))
-        case .tidying:
-            return "\u{2726} \(name) · " + Localized.text("tidying %ld words", words)
-        }
-    }
-
-    /// The whole of it for a reader who cannot see the ghost, and as a tooltip.
+    /// The whole of it for a reader who cannot see the motes, and as a tooltip.
     public var spoken: String {
         switch phase {
         case .arriving:
@@ -83,13 +68,8 @@ public struct CleanHolding: Sendable, Equatable, Hashable {
         }
     }
 
-    /// Whether the ghost is in the model's ink: only once a model has the words.
+    /// Whether the motes take the model's ink: only once a model has the words.
     public var isTidying: Bool { phase == .tidying }
-
-    /// The ghost's own fill, and the light's brightest, as alphas over the ink: the label's ink
-    /// while the agent writes, the model's once it tidies.
-    public var baseAlpha: Double { isTidying ? 0.10 : 0.07 }
-    public var lightAlpha: Double { isTidying ? 0.38 : 0.16 }
 
     /// How many words the tidied version is expected to keep: the stop's ceiling, or about four in
     /// five at a stop that only takes sentences out.
@@ -98,17 +78,17 @@ public struct CleanHolding: Sendable, Equatable, Hashable {
         return max(1, min(words, ceiling))
     }
 
-    /// Each ghost line's length as a share of the column: full lines a little ragged, as prose is,
-    /// and the last as long as the words left over. The same key always draws the same ghost.
+    /// Each line's length as a share of the column: full lines a little ragged, as prose is, and the
+    /// last as long as the words left over, full once the stop's words run past the lines. As the
+    /// words grow a line only ever lengthens and lines are only ever added, so a mote seated inside
+    /// them stays inside. The same key always draws the same lines.
     public var lineWidths: [Double] {
         let count = min(Self.mostLines, max(1, (expectedWords + Self.wordsPerLine - 1) / Self.wordsPerLine))
         let seed = Self.seed(key)
         return (0..<count).map { index in
             let ragged = 0.86 + 0.14 * Self.unit(seed, index)
-            guard index == count - 1 else { return ragged }
-            let left = expectedWords - index * Self.wordsPerLine
-            guard left < Self.wordsPerLine else { return 0.48 + 0.24 * Self.unit(seed, count + 7) }
-            let share = Double(max(1, left)) / Double(Self.wordsPerLine)
+            guard index == count - 1, expectedWords < (index + 1) * Self.wordsPerLine else { return ragged }
+            let share = Double(max(1, expectedWords - index * Self.wordsPerLine)) / Double(Self.wordsPerLine)
             return max(0.22, min(ragged, 0.18 + 0.72 * share))
         }
     }
@@ -126,24 +106,11 @@ public struct CleanHolding: Sendable, Equatable, Hashable {
         max(0, Self.appearsAfter - now.timeIntervalSince(since))
     }
 
-    /// Where line `index`'s pass of light is at `now`, 0 to 1 through its period.
-    public func sweepPhase(line index: Int, at now: Date) -> Double {
-        let elapsed = now.timeIntervalSince(since) - Double(index) * Self.lineLag
-        let turns = elapsed / Self.sweepPeriod
-        return turns - floor(turns)
-    }
-
-    /// The centre of the light, as a share of the line, for a phase: it enters and leaves fully
-    /// off the line so a pass never starts or ends lit.
-    public static func sweepCentre(_ phase: Double) -> Double {
-        -sweepBand + phase * (1 + 2 * sweepBand)
-    }
-
-    private static func seed(_ key: String) -> UInt64 {
+    static func seed(_ key: String) -> UInt64 {
         key.utf8.reduce(UInt64(0xcbf2_9ce4_8422_2325)) { ($0 ^ UInt64($1)) &* 0x100_0000_01b3 }
     }
 
-    private static func unit(_ seed: UInt64, _ index: Int) -> Double {
+    static func unit(_ seed: UInt64, _ index: Int) -> Double {
         var mixed = seed &+ UInt64(index + 1) &* 0x9e37_79b9_7f4a_7c15
         mixed = (mixed ^ (mixed >> 30)) &* 0xbf58_476d_1ce4_e5b9
         mixed = (mixed ^ (mixed >> 27)) &* 0x94d0_49bb_1331_11eb

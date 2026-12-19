@@ -387,7 +387,8 @@ extension NeuralMetalContext {
     }
 
     /// Compiles what the first frames of each client need, so the first paint is a cache hit: the
-    /// head's common specialisations, the orb's pipeline and the answer renderer's two.
+    /// head's common specialisations, the orb's pipeline, the answer renderer's two and the held
+    /// reply's motes.
     func warmPipelines() {
         if isSupported {
             let format = NeuralHeadRenderer.pixelFormat
@@ -405,6 +406,8 @@ extension NeuralMetalContext {
             vertex: "aurora_glyph_vertex", fragment: "aurora_glyph_fragment", format: .bgra8Unorm)
         _ = premultipliedPipeline(
             vertex: "aurora_nib_vertex", fragment: "aurora_nib_fragment", format: .bgra8Unorm)
+        _ = premultipliedPipeline(
+            vertex: "holding_mote_vertex", fragment: "holding_mote_fragment", format: .bgra8Unorm)
     }
 
     private static func configure(

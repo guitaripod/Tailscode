@@ -1,168 +1,155 @@
 import AppKit
+import MetalKit
 import TailscodeCore
 
-/// A reply Clean holds until it is tidied, drawn where its words will land: one quiet line counting
-/// the words held, over ghost lines the length the tidied version will read, a soft light crossing
-/// them line by line, neutral while the agent writes and in the model's ink once a model tidies.
-/// Every motion is read from the clock against `CleanHolding.since`, so a row rebuilt on a
-/// streamed token carries on where it was instead of starting again.
+/// A reply Clean holds until it is tidied, drawn where its words will land as motes of light, one
+/// for each word held, over the lines the tidied version will take (`CleanMotes`), painted by the
+/// GPU (`HoldingMoteRenderer`). It is restated in place as words arrive rather than rebuilt, and it
+/// draws only while its window can be seen and something moves: a desk that asks for less motion,
+/// or a Mac saving power or running hot, gets one still frame.
 @MainActor
 final class CleanHoldingView: NSView {
-    private let holding: CleanHolding
-    private let caption: NSTextField
-    private let ghost = NSView()
-    private var bars: [CALayer] = []
-    private var lights: [CAGradientLayer] = []
-    private var laidWidth: CGFloat = 0
+    private var holding: CleanHolding
+    private let canvas = MTKView()
+    private let height: NSLayoutConstraint
     private let step: CGFloat
-    private let bar: CGFloat
+    private lazy var gate = DisplayGate(self) { [weak self] in self?.wake() }
+    private nonisolated(unsafe) var scrollWatch: NSObjectProtocol?
+    private var wasSeen = false
 
     init(_ holding: CleanHolding) {
         self.holding = holding
         let font = MacTheme.Ramp.font(.answer)
-        step = ((font.ascender - font.descender + font.leading) * CGFloat(Typography.spec(.answer).lineHeight)).rounded()
-        bar = font.xHeight.rounded()
-        caption = RowKit.label(
-            holding.line, font: .monospacedDigitSystemFont(ofSize: MacTheme.Ramp.font(.rowMeta).pointSize, weight: .regular),
-            color: holding.isTidying ? MacTheme.Color.mark : MacTheme.Color.tertiaryLabel)
+        step = ((font.ascender - font.descender + font.leading) * CGFloat(Typography.spec(.answer).lineHeight))
+            .rounded()
+        height = canvas.heightAnchor.constraint(equalToConstant: step * CGFloat(holding.lineWidths.count))
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        wantsLayer = true
-        caption.lineBreakMode = .byTruncatingTail
-        caption.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        caption.toolTip = holding.spoken
-        ghost.wantsLayer = true
-        ghost.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(caption)
-        addSubview(ghost)
+        canvas.isPaused = true
+        canvas.enableSetNeedsDisplay = false
+        canvas.layer?.isOpaque = false
+        canvas.translatesAutoresizingMaskIntoConstraints = false
+        HoldingMoteRenderer.shared?.adopt(canvas)
+        canvas.delegate = self
+        addSubview(canvas)
         NSLayoutConstraint.activate([
-            caption.topAnchor.constraint(equalTo: topAnchor),
-            caption.leadingAnchor.constraint(equalTo: leadingAnchor),
-            caption.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
-            ghost.topAnchor.constraint(equalTo: caption.bottomAnchor, constant: MacTheme.Spacing.xs),
-            ghost.leadingAnchor.constraint(equalTo: leadingAnchor),
-            ghost.trailingAnchor.constraint(equalTo: trailingAnchor),
-            ghost.bottomAnchor.constraint(equalTo: bottomAnchor),
-            ghost.heightAnchor.constraint(equalToConstant: step * CGFloat(holding.lineWidths.count)),
+            canvas.topAnchor.constraint(equalTo: topAnchor),
+            canvas.leadingAnchor.constraint(equalTo: leadingAnchor),
+            canvas.trailingAnchor.constraint(equalTo: trailingAnchor),
+            canvas.bottomAnchor.constraint(equalTo: bottomAnchor),
+            height,
         ])
-        for _ in holding.lineWidths {
-            let line = CALayer()
-            line.masksToBounds = true
-            line.cornerCurve = .continuous
-            let light = CAGradientLayer()
-            light.startPoint = CGPoint(x: 0, y: 0.5)
-            light.endPoint = CGPoint(x: 1, y: 0.5)
-            line.addSublayer(light)
-            ghost.layer?.addSublayer(line)
-            bars.append(line)
-            lights.append(light)
-        }
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
-        setAccessibilityLabel(holding.spoken)
-        alphaValue = CGFloat(holding.opacity(at: Date()))
+        restate(holding)
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(motionPreferenceChanged),
+            name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    deinit {
+        if let scrollWatch { NotificationCenter.default.removeObserver(scrollWatch) }
+    }
+
+    /// The words held changed: the next frame reads them, and the row grows a line when the
+    /// tidied version will.
+    func restate(_ holding: CleanHolding) {
+        self.holding = holding
+        toolTip = holding.spoken
+        setAccessibilityLabel(holding.spoken)
+        height.constant = step * CGFloat(holding.lineWidths.count)
+        wake()
+    }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        guard window != nil else {
-            lights.forEach { $0.removeAllAnimations() }
-            laidWidth = 0
-            return
+        gate.attach()
+        watchScroll()
+        wake()
+    }
+
+    /// A row scrolled out of the transcript's sight stops drawing, and starts again when it is
+    /// scrolled back.
+    private func watchScroll() {
+        if let scrollWatch { NotificationCenter.default.removeObserver(scrollWatch) }
+        scrollWatch = nil
+        guard window != nil, let clip = enclosingScrollView?.contentView else { return }
+        clip.postsBoundsChangedNotifications = true
+        scrollWatch = NotificationCenter.default.addObserver(
+            forName: NSView.boundsDidChangeNotification, object: clip, queue: .main
+        ) { [weak self] _ in
+            MainThread.call { self?.wake(asked: false) }
         }
-        fadeIn()
-        laidWidth = 0
-        needsLayout = true
     }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        paint()
+        wake()
     }
 
     override func layout() {
         super.layout()
-        let widths = holding.lineWidths
-        let width = ghost.bounds.width
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        for (index, line) in bars.enumerated() where index < widths.count {
-            line.frame = CGRect(
-                x: 0, y: CGFloat(index) * step + (step - bar) / 2, width: (width * CGFloat(widths[index])).rounded(),
-                height: bar)
-            line.cornerRadius = bar / 2
-        }
-        CATransaction.commit()
-        paint()
-        guard laidWidth != width, window != nil else { return }
-        laidWidth = width
-        run()
+        if canvas.isPaused { redrawStill() }
     }
 
-    /// Lights the row from where its fade stands now: nothing until the hold has lasted
-    /// `CleanHolding.appearsAfter`, so a version that lands at once never shows it.
-    private func fadeIn() {
-        let now = Date()
-        let lit = holding.opacity(at: now)
-        alphaValue = CGFloat(lit)
-        guard lit < 1 else { return }
-        let delay = holding.delay(at: now)
-        let left = (1 - lit) * CleanHolding.fadeIn
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = left
-                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                self?.animator().alphaValue = 1
-            }
+    @objc private func motionPreferenceChanged() { wake() }
+
+    private var holdsStill: Bool {
+        let info = ProcessInfo.processInfo
+        return NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || info.isLowPowerModeEnabled
+            || info.thermalState == .serious || info.thermalState == .critical
+    }
+
+    /// Draws while the row can be seen and something moves, and otherwise holds one still frame.
+    /// A scroll asks again on every step, so `asked` is false there and the still frame is drawn
+    /// only as the row comes back into sight.
+    private func wake(asked: Bool = true) {
+        let seen = gate.isOpen && !visibleRect.isEmpty
+        let moving = seen && !holdsStill && HoldingMoteRenderer.shared != nil
+        if canvas.isPaused == moving { canvas.isPaused = !moving }
+        let returned = seen && !wasSeen
+        wasSeen = seen
+        if !moving, seen, asked || returned { redrawStill() }
+    }
+
+    /// A still frame drawn before the hold may show is empty, so it is drawn again the moment it
+    /// may.
+    private func redrawStill() {
+        guard window != nil, canvas.bounds.width > 0, HoldingMoteRenderer.shared != nil else { return }
+        canvas.draw()
+        let wait = holding.delay(at: Date())
+        guard wait > 0 else { return }
+        let key = holding.key
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait + 0.02) { [weak self] in
+            guard let self, self.holding.key == key, self.canvas.isPaused else { return }
+            self.redrawStill()
         }
     }
 
-    private func paint() {
+    private func render(in view: MTKView) {
+        guard let renderer = HoldingMoteRenderer.shared else { return }
+        let size = view.bounds.size
+        let motes = CleanMotes.frame(
+            holding, width: Double(size.width), step: Double(step), at: Date(), still: holdsStill)
+        renderer.draw(
+            motes, size: size, ink: components(MacTheme.Color.label), model: components(MacTheme.Color.mark), in: view)
+    }
+
+    private func components(_ color: NSColor) -> SIMD4<Float> {
+        var resolved = color
         effectiveAppearance.performAsCurrentDrawingAppearance {
-            let ink = holding.isTidying ? MacTheme.Color.mark : MacTheme.Color.label
-            let base = ink.withAlphaComponent(CGFloat(holding.baseAlpha)).cgColor
-            let peak = ink.withAlphaComponent(CGFloat(holding.lightAlpha))
-            let colors = [peak.withAlphaComponent(0).cgColor, peak.cgColor, peak.withAlphaComponent(0).cgColor]
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            for (line, light) in zip(bars, lights) {
-                line.backgroundColor = base
-                light.colors = colors
-            }
-            CATransaction.commit()
+            resolved = color.usingColorSpace(.sRGB) ?? color
         }
+        return SIMD4(Float(resolved.redComponent), Float(resolved.greenComponent), Float(resolved.blueComponent), 1)
     }
+}
 
-    /// Lays each line's pass of light at the phase the clock says it is at, or leaves the ghost
-    /// still for a reader who asked for less motion.
-    private func run() {
-        let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        let now = Date()
-        let media = CACurrentMediaTime()
-        for (index, light) in lights.enumerated() {
-            let line = bars[index].bounds
-            let band = max(24, line.width * CGFloat(CleanHolding.sweepBand))
-            light.removeAllAnimations()
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            light.bounds = CGRect(x: 0, y: 0, width: band, height: line.height)
-            light.position = CGPoint(x: -band, y: line.midY)
-            light.isHidden = still
-            CATransaction.commit()
-            guard !still else { continue }
-            let slide = CABasicAnimation(keyPath: "position.x")
-            slide.fromValue = CGFloat(CleanHolding.sweepCentre(0)) * line.width
-            slide.toValue = CGFloat(CleanHolding.sweepCentre(1)) * line.width
-            slide.duration = CleanHolding.sweepPeriod
-            slide.repeatCount = .infinity
-            slide.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            slide.beginTime = media - holding.sweepPhase(line: index, at: now) * CleanHolding.sweepPeriod
-            slide.isRemovedOnCompletion = false
-            light.add(slide, forKey: "sweep")
-        }
+extension CleanHoldingView: MTKViewDelegate {
+    nonisolated func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+
+    nonisolated func draw(in view: MTKView) {
+        MainActor.assumeIsolated { render(in: view) }
     }
 }

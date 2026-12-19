@@ -402,6 +402,12 @@ extension TranscriptViewController {
                 held.restate(brain)
                 continue
             }
+            if case .cleanHolding(let holding) = rows[source].kind, index < rowViews.count,
+                let held = rowViews[index] as? CleanHoldingView
+            {
+                held.restate(holding)
+                continue
+            }
             stale.insert(rows[source].key)
         }
         guard !stale.isEmpty else { return }
