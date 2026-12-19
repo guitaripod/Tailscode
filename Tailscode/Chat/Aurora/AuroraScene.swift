@@ -41,6 +41,17 @@ struct AuroraInstance {
 /// measured in characters. Left-to-right text is drawn in the order it is stored, so each drawn
 /// glyph is matched against the layout's own glyph list in order, skipping what is never drawn.
 final class AuroraCapture {
+    private struct HeldFill {
+        let minX: Float
+        let maxX: Float
+        let minY: Float
+        let maxY: Float
+        let characters: Range<Int32>
+        let colour: UInt32
+        let line: Float
+        let onOneLine: Bool
+    }
+
     private let expected: [CGGlyph]
     private let properties: [NSLayoutManager.GlyphProperty]
     private let characters: [Int]
@@ -53,6 +64,7 @@ final class AuroraCapture {
     private let fontID: (CTFont, CGFloat) -> UInt16
     private(set) var records: [AuroraRecord] = []
     private(set) var fills: [AuroraInstance] = []
+    private var held: [HeldFill] = []
     unowned let manager: NSLayoutManager
     let container: NSTextContainer
 
@@ -101,7 +113,7 @@ final class AuroraCapture {
     func fill(_ rects: UnsafePointer<CGRect>, count: Int, characters range: NSRange, colour: UIColor) {
         let packed = Self.pack(colour, traits: traits)
         for offset in 0..<count {
-            add(rects[offset], index: range.location, colour: packed, line: rects[offset].height)
+            hold(rects[offset], characters: range, colour: packed, line: rects[offset].height, onOneLine: false)
         }
     }
 
@@ -112,16 +124,84 @@ final class AuroraCapture {
         attributes: [NSAttributedString.Key: Any]
     ) {
         guard range.length > 0 else { return }
-        let first = manager.characterIndexForGlyph(at: range.location)
+        let characters = manager.characterRange(forGlyphRange: range, actualGlyphRange: nil)
         let font = attributes[.font] as? UIFont ?? UIFont.preferredFont(forTextStyle: .body)
         let box = manager.boundingRect(forGlyphRange: range, in: container)
         let baseline = line.minY + manager.location(forGlyphAt: range.location).y
         let thickness = max(CTFontGetUnderlineThickness(font as CTFont), 1 / scale)
         let y = origin.y + baseline - CTFontGetUnderlinePosition(font as CTFont) - thickness / 2
         let colour = (attributes[.underlineColor] as? UIColor) ?? colourOf(attributes)
-        add(
-            CGRect(x: origin.x + box.minX, y: y, width: box.width, height: thickness), index: first,
-            colour: Self.pack(colour, traits: traits), line: line.height)
+        hold(
+            CGRect(x: origin.x + box.minX, y: y, width: box.width, height: thickness), characters: characters,
+            colour: Self.pack(colour, traits: traits), line: line.height, onOneLine: true)
+    }
+
+    /// The fills, each cut where its characters' glyphs begin so every piece arrives with its own
+    /// character rather than the whole box arriving with the first: a code span's box and a link's
+    /// underline grow beside their words as the wave writes them. Asked once, after the glyphs.
+    func finishFills() {
+        for piece in held { cut(piece) }
+        held.removeAll()
+    }
+
+    private func hold(_ rect: CGRect, characters: NSRange, colour: UInt32, line: CGFloat, onOneLine: Bool) {
+        let minX = (rect.minX * scale).rounded()
+        let maxX = (rect.maxX * scale).rounded()
+        let minY = (rect.minY * scale).rounded()
+        let maxY = max((rect.maxY * scale).rounded(), minY + 1)
+        guard maxX > minX else { return }
+        held.append(
+            HeldFill(
+                minX: Float(minX), maxX: Float(maxX), minY: Float(minY), maxY: Float(maxY),
+                characters: Int32(characters.location)..<Int32(NSMaxRange(characters)), colour: colour,
+                line: Float(line * scale), onOneLine: onOneLine))
+    }
+
+    /// One fill in pieces, a piece from each of its glyphs' pen to the next one's, and no further
+    /// than its glyphs reach. A background that runs over several lines arrives as one rectangle
+    /// a line, so a glyph belongs to a piece only when its baseline is inside it; an underline is
+    /// one line's already. The text system runs a wrapped span's box out to the edges of its line
+    /// fragments, past the last glyph on the first line and back under the list's indent on the
+    /// next; cut to its glyphs, the box sits under its words on both.
+    private func cut(_ piece: HeldFill) {
+        var pens: [(x: Float, end: Float, index: Int32)] = []
+        var at = Self.firstAtOrAfter(records, piece.characters.lowerBound)
+        while at < records.count, records[at].index < piece.characters.upperBound {
+            let record = records[at]
+            at += 1
+            guard record.index >= piece.characters.lowerBound,
+                piece.onOneLine || (record.baseline >= piece.minY && record.baseline <= piece.maxY)
+            else { continue }
+            if let last = pens.last, last.index == record.index { continue }
+            pens.append((record.pen.rounded(), (record.pen + record.advance).rounded(), record.index))
+        }
+        pens.sort { $0.x < $1.x }
+        guard !pens.isEmpty else {
+            emit(piece, from: piece.minX, to: piece.maxX, index: piece.characters.lowerBound)
+            return
+        }
+        for (offset, pen) in pens.enumerated() {
+            let reach = offset == pens.count - 1 ? pen.end : pens[offset + 1].x
+            emit(piece, from: max(piece.minX, pen.x), to: min(piece.maxX, reach), index: pen.index)
+        }
+    }
+
+    private func emit(_ piece: HeldFill, from: Float, to: Float, index: Int32) {
+        guard to > from else { return }
+        fills.append(
+            AuroraInstance(
+                origin: SIMD2(from, piece.minY), size: SIMD2(to - from, piece.maxY - piece.minY), texel: .zero,
+                index: Float(index), line: piece.line, colour: piece.colour, flags: AuroraInstance.solidFill))
+    }
+
+    private static func firstAtOrAfter(_ records: [AuroraRecord], _ index: Int32) -> Int {
+        var low = 0
+        var high = records.count
+        while low < high {
+            let middle = (low + high) / 2
+            if records[middle].index < index { low = middle + 1 } else { high = middle }
+        }
+        return low
     }
 
     /// A rule where the text system would draw it: the attachment's own bounds on its line, in the
@@ -256,6 +336,7 @@ struct AuroraScene {
         manager.drawGlyphs(forGlyphRange: range, at: origin)
         UIGraphicsPopContext()
         manager.inkSink = nil
+        sink.finishFills()
         guard Self.rules(manager, container: container, from: firstCharacter, origin: origin, into: sink) else {
             return false
         }

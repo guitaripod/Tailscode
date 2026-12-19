@@ -131,7 +131,9 @@ static float3 aurora_wave(float distance, constant AuroraInkUniforms &uniforms) 
 }
 
 /// A glyph's quad, in whole pixels while it rests so every texel lands on exactly one pixel, and
-/// lifted a fraction of its line while it lands. A glyph past the reveal is not drawn at all.
+/// lifted a fraction of its line while it lands. A glyph past the reveal is not drawn at all. A
+/// fill never lifts: a code span's box and a link's underline arrive a character at a time beside
+/// their words, and pieces lifted by different amounts would give a box a ragged edge.
 vertex AuroraInkVarying aurora_ink_vertex(
     uint vertexID [[vertex_id]], uint instanceID [[instance_id]],
     constant AuroraInkGlyph *glyphs [[buffer(0)]], constant AuroraInkUniforms &uniforms [[buffer(1)]]) {
@@ -156,14 +158,15 @@ vertex AuroraInkVarying aurora_ink_vertex(
         remaining = uniforms.arrival
             * (1.0 - aurora_ease(max(distance, 0.0) / max(uniforms.landing, 0.001)));
     }
-    float soft = (glyph.flags & aurora_solid_fill) == 0 ? remaining * uniforms.softness * glyph.line : 0.0;
+    bool fill = (glyph.flags & aurora_solid_fill) != 0;
+    float soft = fill ? 0.0 : remaining * uniforms.softness * glyph.line;
     out.blur = soft;
     float pad = soft > 0.05 ? ceil(soft * 2.0) + 1.0 : 0.0;
 
     float2 corner = float2(float(vertexID & 1), float((vertexID >> 1) & 1));
     float2 local = -pad + corner * (glyph.size + 2.0 * pad);
     float2 at = glyph.origin + local;
-    at.y -= remaining * uniforms.rise * glyph.line;
+    at.y -= fill ? 0.0 : remaining * uniforms.rise * glyph.line;
     out.texel = glyph.texel + local;
 
     float2 placed = (at - uniforms.tileOrigin) / uniforms.tileSize;
