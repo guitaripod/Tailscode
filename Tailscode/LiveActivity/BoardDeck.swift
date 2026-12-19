@@ -110,6 +110,7 @@ final class BoardDeck: @unchecked Sendable {
             return true
         }
         guard removed else { return }
+        MidgarLog.info("Live Activity row \(id) left the board for \(key)", category: .chat)
         await flush(key, boardID: boardID, alert: nil, timestamp: timestamp)
     }
 
@@ -324,6 +325,10 @@ final class BoardDeck: @unchecked Sendable {
             gone = left
             fresh = new
         }
+        if !gone.isEmpty {
+            MidgarLog.info(
+                "Live Activity board for \(key) no longer shows \(gone.joined(separator: ", "))", category: .chat)
+        }
         let rows = lock.withLock { boards[key]?.rows ?? [:] }
         for listener in listening(boardID) {
             guard let row = listener.row else { continue }
@@ -401,6 +406,7 @@ final class BoardDeck: @unchecked Sendable {
                 }
                 if let composed {
                     if composed.rows.isEmpty {
+                        MidgarLog.info("Live Activity board for \(key) ends with its last row", category: .chat)
                         await owned.activity.end(Self.content(composed), dismissalPolicy: .immediate, timestamp: timestamp)
                     } else {
                         await owned.activity.update(Self.content(composed), alertConfiguration: alert, timestamp: timestamp)
