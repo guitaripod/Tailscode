@@ -97,3 +97,35 @@ The subline says what the screen proves: a calendar of every chat, busy days glo
 **The Mac set has it in all fifteen languages.** The calendar opens on `ChatCalendarFixture.showcaseDay`, the busiest day 12 to 20 days back, since a fixed 16 days back landed on an empty weekend. Mac captures twice went black mid-run until the Mac was rebooted; `screencapture` over SSH always fails and is no test of that.
 
 **The store text** says it in all 18 locales on both trains: a bullet closing "Every agent at a glance" and a What's New paragraph after the Pro one. Eleven descriptions sat within 60 characters of the 4,000 limit, so room came from the least-sold words first: the scheduled ask's "remembers the last run and stays quiet when nothing changed", then on the Mac the generic notifications bullet, and only in the longest languages the calendar bullet's tail ("a tap lists what ran") and the plan limits' "with the pace and turns left".
+
+## 6. The first four days of 2.0, and the walk to Pro made visible (2026-12-19)
+
+Marcus, 2026-12-18 (https://x.com/guitaripod/status/2133929039178129883): "the funnel must be so good that it doesn't feel like the user needs to make a purchase decision. It should be so hypnotizingly good that it just happens. very much like dating." And on 2026-12-19, of what to do about conversion: "Lead. You know what to do."
+
+**The reading** (Standard reports, each day once from the newest file that restates it, per day):
+
+| | 1.84 and 1.85 (11-28 to 12-13) | 2.0 (12-14 to 12-17) |
+|---|---:|---:|
+| iPhone search impressions | 593 | 533 |
+| iPhone search tap-through to the page | 2.80 % | 1.59 % |
+| iPhone Gets without opening the page | 1.4 | 1.8 |
+| iPhone Gets on the page | 2.5 | 1.2 |
+| iPhone search impressions to first downloads | 0.39 % | 0.38 % |
+| iPhone first downloads, every source | 3.1 | 2.2 |
+| Mac search impressions | 4,234 | 3,515 |
+| Mac search tap-through | 0.73 % | 0.69 % |
+| Mac first downloads | 5.2 | 4.8 |
+| iPad first downloads | 0.7 | 0 |
+
+Against §3 every target is missed so far: Mac tap-through 0.69 % (1.0 %), Mac first downloads 4.8 (5), iPhone first downloads 2.2 (3), iPhone search tap-through 1.59 % (4.5 %). Four days in the week before Christmas are thin, and the last measure lost its meaning on 12-13, when the search image became Home saying nothing needs you: people now Get from the result without opening the page, and downloads per impression held.
+
+Money: two sales since 2.0, both the early price (`com.guitaripod.tailscode.pro`, $29.99 in the US, €34.99 in Germany) inside its thirty days, against one sale in the four weeks before; none by the year and none once. No copy first downloaded on 2.0 can have spent its Pro week yet (seven days of use), so the plans are judged from 2026-12-28.
+
+**Decisions.**
+- The prices stay ($39.99 a year, $79.99 once), with no discount and no clock on a plan. A markdown when the week ends is the needy text after the date, and it teaches people to wait for the next one; the early price's thirty days are the one clock, and that clock is real.
+- The search image stays: downloads per impression held while page visits fell, which is the result doing the page's work, the way the ethos wants a decision to vanish.
+- The walk inside the app already makes paying a non-event: the week starts itself at the first steer, and a steer refused after it opens Pro on that very steer and sends it once Pro is open (`SteerGate`). What was missing is where people stop before that, so it is counted now.
+
+**The walk is counted** (Lifestream, anonymous, once per install and filed under the install week; Libra's First-run funnel and Paywall sections): `companion_setup_opened`, `companion_command_copied`, `companion_found`, `companion_paired` and `companion_pair_failed` read off the first-run plan (`FirstRunMilestone`) and counted only toward a device's first machine of its own; `trial_started` when the Pro week starts; and `paywall.checkout` (started, purchased, pending, cancelled, failed) for every plan bought on iPhone, iPad and Mac (`TailscodeFunnel`). The first finished answer was already counted as `value.first`. It reaches people with the release after 2.0.1.
+
+**How it is judged**, four weeks after that release is live: the share of installs at each step, the Mac against the iPhone. The Mac brings 57 % of first downloads and 19 % of weekly active installs (37 of 193 in the week of Dec 7). If Mac walks stop before `companion_paired`, the Mac's first run is the leak and gets the next work; if they pair and still leave, the phone (Help ▸ Tailscode on iPhone…) moves into the end of the Mac's first run, where the person has just seen it work.
