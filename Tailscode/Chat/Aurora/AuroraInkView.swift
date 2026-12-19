@@ -322,6 +322,12 @@ final class AuroraInkView: UIView {
         CATransaction.commit()
     }
 
+    /// A tile's layer. It shows its picture pinned to its top, a pixel for a pixel, and never scales
+    /// it: a row that gains a line grows its last tile in the transaction the line arrives in, and
+    /// the picture drawn at the new size can be a frame behind it on the presenter's thread. Scaled
+    /// to fit, the old picture was stretched down the new height for that frame, so every paragraph
+    /// above the pen sagged and snapped back each time the answer wrapped. Core Animation's bottom
+    /// is the least y, which on iOS is the top of the screen.
     private func layer(for tile: Tile) -> CAMetalLayer {
         if let layer = tile.layer { return layer }
         let made = CAMetalLayer()
@@ -332,6 +338,8 @@ final class AuroraInkView: UIView {
         made.maximumDrawableCount = 3
         made.allowsNextDrawableTimeout = true
         made.presentsWithTransaction = true
+        made.contentsGravity = .bottomLeft
+        made.masksToBounds = true
         made.isHidden = true
         made.actions = ["position": NSNull(), "bounds": NSNull(), "contents": NSNull(), "hidden": NSNull()]
         tile.layer = made
