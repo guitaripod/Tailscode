@@ -35,7 +35,7 @@ final class AgentPeekViewController: NSViewController {
     var childRows: [AgentsChildLineView] = []
     private var stepIDs: [String] = []
     private var childIDs: [String] = []
-    private var headerBadge: ActivityBadgeView?
+    private var headerFace: AgentFaceView?
     private var headerTitle: NSTextField?
     private var headerMeta: NSTextField?
     private var awayLabel: NSTextField?
@@ -310,7 +310,7 @@ final class AgentPeekViewController: NSViewController {
         childRows = []
         stepIDs = []
         childIDs = []
-        headerBadge = nil
+        headerFace = nil
         headerTitle = nil
         headerMeta = nil
         awayLabel = nil
@@ -376,13 +376,10 @@ final class AgentPeekViewController: NSViewController {
     }
 
     private func header(_ subject: AgentsSubject) -> NSView {
-        let badge = ActivityBadgeView(pointSize: 13)
-        badge.show(
-            AgentsSection.working.icon(tone: subject.tone, motion: subject.motion),
-            spoken: AgentsWords.state(word: nil, section: subject.isRunning ? .working : .finished))
-        badge.translatesAutoresizingMaskIntoConstraints = false
-        badge.setContentHuggingPriority(.required, for: .horizontal)
-        headerBadge = badge
+        let face = AgentFaceView(size: .peek)
+        face.setContentHuggingPriority(.required, for: .horizontal)
+        headerFace = face
+        Self.wear(face, subject)
         let title = NSTextField(wrappingLabelWithString: subject.title)
         title.font = MacTheme.Ramp.font(.panelTitle)
         title.maximumNumberOfLines = 0
@@ -398,7 +395,7 @@ final class AgentPeekViewController: NSViewController {
         clock.setContentHuggingPriority(.required, for: .horizontal)
         clock.setContentCompressionResistancePriority(.required, for: .horizontal)
         elapsed = clock
-        let top = NSStackView(views: [badge, title, clock])
+        let top = NSStackView(views: [title, clock])
         top.orientation = .horizontal
         top.distribution = .fill
         top.alignment = .top
@@ -416,7 +413,48 @@ final class AgentPeekViewController: NSViewController {
         stack.spacing = MacTheme.Spacing.xs
         stack.addArrangedSubview(top)
         stack.addArrangedSubview(meta)
-        return stack
+        return Self.beside(face, stack)
+    }
+
+    /// The face on the leading edge and the words beside it, centred on the face while they are
+    /// shorter than it and running down from its top once they wrap past it, the header exactly
+    /// as tall as the taller of the two.
+    private static func beside(_ face: NSView, _ words: NSView) -> NSView {
+        let head = NSView()
+        head.translatesAutoresizingMaskIntoConstraints = false
+        words.translatesAutoresizingMaskIntoConstraints = false
+        head.addSubview(face)
+        head.addSubview(words)
+        let centred = words.centerYAnchor.constraint(equalTo: face.centerYAnchor)
+        centred.priority = .defaultHigh
+        let snug = head.heightAnchor.constraint(equalToConstant: 0)
+        snug.priority = .fittingSizeCompression
+        NSLayoutConstraint.activate([
+            face.leadingAnchor.constraint(equalTo: head.leadingAnchor),
+            face.topAnchor.constraint(equalTo: head.topAnchor),
+            words.leadingAnchor.constraint(equalTo: face.trailingAnchor, constant: MacTheme.Spacing.m),
+            words.trailingAnchor.constraint(equalTo: head.trailingAnchor),
+            words.topAnchor.constraint(greaterThanOrEqualTo: head.topAnchor),
+            head.bottomAnchor.constraint(greaterThanOrEqualTo: face.bottomAnchor),
+            head.bottomAnchor.constraint(greaterThanOrEqualTo: words.bottomAnchor),
+            centred, snug,
+        ])
+        return head
+    }
+
+    /// The face the header wears: the agent's crest with what it waits on or is doing in its badge,
+    /// or its tone's own mark when that is all the board knows.
+    private static func wear(_ face: AgentFaceView, _ subject: AgentsSubject) {
+        face.show(
+            subject.crest,
+            icon: subject.doing ?? AgentsSection.working.icon(tone: subject.tone, motion: subject.motion),
+            settled: !subject.isRunning)
+        face.setAccessibilityElement(true)
+        face.setAccessibilityRole(.image)
+        face.setAccessibilityLabel(
+            ([subject.crest?.spoken].compactMap { $0 }
+                + [AgentsWords.state(word: nil, section: subject.isRunning ? .working : .finished)])
+                .joined(separator: ", "))
     }
 
     /// The machine and the model the agent runs: the one reading the header is built with and set
@@ -439,9 +477,7 @@ final class AgentPeekViewController: NSViewController {
     }
 
     private func refreshHeader(_ subject: AgentsSubject) {
-        headerBadge?.show(
-            AgentsSection.working.icon(tone: subject.tone, motion: subject.motion),
-            spoken: AgentsWords.state(word: nil, section: subject.isRunning ? .working : .finished))
+        if let headerFace { Self.wear(headerFace, subject) }
         if headerTitle?.stringValue != subject.title { headerTitle?.stringValue = subject.title }
         let meta = Self.metaLine(subject)
         if headerMeta?.attributedStringValue != meta { headerMeta?.attributedStringValue = meta }

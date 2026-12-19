@@ -24,6 +24,11 @@ final class AgentBeatStripView: NSView {
         didSet { if tone != oldValue { needsDisplay = true } }
     }
 
+    /// The colour a live pulse beats in when the agent has one of its own; the tone's otherwise.
+    var ink: NSColor? {
+        didSet { if ink != oldValue { needsDisplay = true } }
+    }
+
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         translatesAutoresizingMaskIntoConstraints = false
@@ -50,7 +55,7 @@ final class AgentBeatStripView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         guard let context = NSGraphicsContext.current?.cgContext, !beat.isEmpty else { return }
-        let active = tone.color
+        let active = tone == .live ? ink ?? tone.color : tone.color
         let quiet = MacTheme.Color.tertiaryLabel
         let height = bounds.height
         let ceiling = CGFloat(AgentBeat.ceiling)

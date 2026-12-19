@@ -131,11 +131,12 @@ final class AgentsChildLineView: NSView {
     }
 }
 
-/// A session at work: the glyph in its tone, the title, how long, the line of words for what it is
-/// doing, the pulse of the last minute, the machine and model, and the agents it has out.
+/// A session at work: its face, wearing what it is doing in its tone, the title, how long, the line
+/// of words for what it is doing, the pulse of the last minute in the agent's own colour, the
+/// machine and model, and the agents it has out.
 @MainActor
 final class AgentsRowView: NSView {
-    private let badge = ActivityBadgeView(pointSize: 12)
+    private let face = AgentFaceView(size: .row)
     private let title = NSTextField(wrappingLabelWithString: "")
     private let unread = NSTextField(labelWithString: "●")
     private let elapsed = NSTextField(labelWithString: "")
@@ -167,8 +168,7 @@ final class AgentsRowView: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     private func build() {
-        badge.translatesAutoresizingMaskIntoConstraints = false
-        badge.setContentHuggingPriority(.required, for: .horizontal)
+        face.setContentHuggingPriority(.required, for: .horizontal)
         title.maximumNumberOfLines = 0
         title.isSelectable = false
         title.translatesAutoresizingMaskIntoConstraints = false
@@ -229,16 +229,17 @@ final class AgentsRowView: NSView {
         content.addArrangedSubview(note)
         content.addArrangedSubview(meta)
         content.addArrangedSubview(tree)
-        addSubview(badge)
+        addSubview(face)
         addSubview(content)
         let gutter = MacTheme.Spacing.l
         NSLayoutConstraint.activate([
-            badge.leadingAnchor.constraint(equalTo: leadingAnchor, constant: gutter),
-            badge.centerYAnchor.constraint(equalTo: title.firstBaselineAnchor, constant: -4),
-            content.leadingAnchor.constraint(equalTo: badge.trailingAnchor, constant: MacTheme.Spacing.s),
+            face.leadingAnchor.constraint(equalTo: leadingAnchor, constant: gutter),
+            face.topAnchor.constraint(equalTo: topAnchor, constant: MacTheme.Spacing.m - 2),
+            content.leadingAnchor.constraint(equalTo: face.trailingAnchor, constant: MacTheme.Spacing.m),
             content.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -gutter),
             content.topAnchor.constraint(equalTo: topAnchor, constant: MacTheme.Spacing.m),
             content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -MacTheme.Spacing.m),
+            bottomAnchor.constraint(greaterThanOrEqualTo: face.bottomAnchor, constant: MacTheme.Spacing.m - 2),
         ])
     }
 
@@ -246,9 +247,9 @@ final class AgentsRowView: NSView {
         self.row = row
         self.section = section
         let now = context.now()
-        badge.show(
-            section.icon(tone: row.tone, motion: row.motion),
-            spoken: AgentsWords.state(word: row.word, section: section))
+        face.show(
+            row.crest,
+            icon: (section == .background ? nil : row.doingIcon) ?? section.icon(tone: row.tone, motion: row.motion))
         title.font = row.unread ? MacTheme.Ramp.font(.rowTitleStrong) : MacTheme.Ramp.font(.rowTitle)
         title.stringValue = row.title
         unread.isHidden = !row.unread
@@ -262,6 +263,7 @@ final class AgentsRowView: NSView {
             strip.isHidden = false
             strip.beat = beat
             strip.tone = row.tone
+            strip.ink = row.crest.map(MacTheme.Color.crest)
             word.isHidden = true
         } else {
             strip.isHidden = true

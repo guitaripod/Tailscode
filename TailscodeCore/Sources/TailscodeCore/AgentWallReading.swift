@@ -51,6 +51,7 @@ enum WallReading {
         made.workers = workers(
             under: card.id, children: card.children, state: state, now: now, previous: previous)
         made.brief = card.isAway ? .empty : card.brief
+        made.crest = card.crest
         return made
     }
 
@@ -89,6 +90,7 @@ enum WallReading {
         made.workers = workers(
             under: row.id, children: row.children, state: state, now: now, previous: previous)
         made.brief = row.brief
+        made.crest = row.crest
         return made
     }
 
@@ -143,6 +145,7 @@ enum WallReading {
             ask: nil, beat: nil, contextShare: nil, children: [], steps: [],
             fade: outcome == .failed ? 0 : min(1, max(0, age / doneLasts)), unread: finish.unread)
         made.brief = finish.brief
+        made.crest = finish.crest
         return made
     }
 

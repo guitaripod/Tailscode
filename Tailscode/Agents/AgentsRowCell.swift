@@ -1,8 +1,8 @@
 import TailscodeCore
 import UIKit
 
-/// One agent of the Working and In the background bands: the glyph in its tone and motion, the
-/// title and its running time, the line of words for what it is doing, the last minute's pulse, the
+/// One agent of the Working and In the background bands: its face, wearing what it is doing in its
+/// tone and motion, the title and its running time, the line of words for what it is doing, the last minute's pulse, the
 /// machine and model, and the agents it has out hanging beneath it as a tree.
 @MainActor
 final class AgentsRowCell: UICollectionViewCell {
@@ -11,8 +11,7 @@ final class AgentsRowCell: UICollectionViewCell {
     var onOpenChat: (() -> Void)?
     var onToggleChildren: (() -> Void)?
 
-    private let badgeBox = UIView()
-    private let badge = ActivityBadgeView(pointSize: 16)
+    private let face = AgentFaceView(size: .row)
     private let titleLabel = UILabel()
     private let unreadDot = UIView()
     private let elapsedLabel = UILabel()
@@ -54,9 +53,7 @@ final class AgentsRowCell: UICollectionViewCell {
         highlight.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(highlight)
 
-        badge.translatesAutoresizingMaskIntoConstraints = false
-        badgeBox.addSubview(badge)
-        badgeBox.setContentHuggingPriority(.required, for: .horizontal)
+        face.setContentHuggingPriority(.required, for: .horizontal)
 
         titleLabel.font = Theme.Ramp.font(.rowTitleStrong)
         titleLabel.textColor = Theme.Color.label
@@ -136,7 +133,7 @@ final class AgentsRowCell: UICollectionViewCell {
             .forEach(column.addArrangedSubview)
         column.alignment = .fill
 
-        let body = UIStackView(arrangedSubviews: [badgeBox, column])
+        let body = UIStackView(arrangedSubviews: [face, column])
         body.axis = .horizontal
         body.alignment = .top
         body.spacing = Theme.Spacing.m
@@ -152,9 +149,6 @@ final class AgentsRowCell: UICollectionViewCell {
             highlight.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
             highlight.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
             highlight.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-            badgeBox.widthAnchor.constraint(equalToConstant: 24),
-            badge.centerXAnchor.constraint(equalTo: badgeBox.centerXAnchor),
-            badge.topAnchor.constraint(equalTo: badgeBox.topAnchor, constant: 2),
             unreadDot.widthAnchor.constraint(equalToConstant: 8),
             unreadDot.heightAnchor.constraint(equalToConstant: 8),
             body.topAnchor.constraint(equalTo: contentView.topAnchor, constant: Theme.Spacing.m),
@@ -210,7 +204,7 @@ final class AgentsRowCell: UICollectionViewCell {
 
     override func prepareForReuse() {
         super.prepareForReuse()
-        badge.prepareForReuse()
+        face.prepareForReuse()
         onOpenChat = nil
         onToggleChildren = nil
     }
@@ -220,14 +214,14 @@ final class AgentsRowCell: UICollectionViewCell {
     ) {
         startedAt = row.startedAt
         heardAt = heard
-        let icon = AgentGlyph.icon(tone: row.tone, motion: row.motion, background: background)
-        badge.show(icon, spoken: nil)
+        let icon = AgentGlyph.icon(for: row, background: background)
+        face.show(row.crest, icon: icon)
         titleLabel.text = row.title
         unreadDot.isHidden = !row.unread
         lineLabel.text = row.line
         lineLabel.isHidden = row.line?.isEmpty ?? true
         awayLabel.isHidden = !row.isAway
-        strip.tint = row.tone.color
+        strip.tint = row.tone == .live ? row.crest.map(Theme.Color.crest) ?? row.tone.color : row.tone.color
         strip.beat = row.beat
         strip.isHidden = row.beat == nil
         let word = row.word ?? (row.isWatched ? nil : String(localized: "listed"))
@@ -288,7 +282,9 @@ final class AgentsRowCell: UICollectionViewCell {
     private static func spoken(
         _ row: AgentRow, icon: ActivityIcon, background: Bool, showsMachines: Bool
     ) -> String {
-        var parts = [row.title, AgentGlyph.spoken(tone: row.tone, motion: row.motion, background: background)]
+        var parts = [row.title]
+        if let crest = row.crest { parts.append(crest.spoken) }
+        parts.append(AgentGlyph.spoken(tone: row.tone, motion: row.motion, background: background))
         if let line = row.line, !line.isEmpty { parts.append(line) }
         if let beat = row.beat { parts.append(AgentsWords.beatSpoken(beat)) }
         if let word = row.word { parts.append(word) } else if !row.isWatched {

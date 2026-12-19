@@ -15,6 +15,7 @@ final class AgentBeatStrip: @unchecked Sendable {
     private let canvas: AgentsCanvas
     private(set) var beat: [Int] = []
     private(set) var tone: ActivityTone = .live
+    private(set) var ink: String?
 
     init() {
         let width = Int32(Double(AgentBeat.buckets) * (Self.barWidth + Self.gap) - Self.gap)
@@ -39,24 +40,26 @@ final class AgentBeatStrip: @unchecked Sendable {
     }
 
     /// Shows a beat, or hides the strip when there is none: an agent nobody watches has no pulse to
-    /// draw, and a drawn nothing would read as a stall.
-    func show(beat next: [Int]?, tone: ActivityTone) {
+    /// draw, and a drawn nothing would read as a stall. A live beat wears the agent's own `ink`
+    /// where it has one, so each agent's pulse is its own colour.
+    func show(beat next: [Int]?, tone: ActivityTone, ink: String? = nil) {
         guard let next, !next.isEmpty else {
             beat = []
             gtk_widget_set_visible(widget, 0)
             return
         }
         gtk_widget_set_visible(widget, 1)
-        guard next != beat || tone != self.tone else { return }
+        guard next != beat || tone != self.tone || ink != self.ink else { return }
         beat = next
         self.tone = tone
+        self.ink = ink
         tailscode_set_accessible_label(widget, spoken)
         canvas.redraw()
     }
 
     private func paint(_ cr: OpaquePointer, width: Double, height: Double) {
         let inks = AgentsInks()
-        let ink = inks.ink(tone)
+        let ink = tone == .live ? self.ink.map(PartyInk.init(hex:)) ?? inks.live : inks.ink(tone)
         let ceiling = Double(AgentBeat.ceiling)
         for (index, value) in beat.enumerated() {
             let x = Double(index) * (Self.barWidth + Self.gap)

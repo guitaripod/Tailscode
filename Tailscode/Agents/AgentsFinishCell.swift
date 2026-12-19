@@ -1,12 +1,12 @@
 import TailscodeCore
 import UIKit
 
-/// A turn that ended in the last hour, said in one line of what it did or why it failed: a tick or
-/// a cross, how long ago, and a dot while nobody has read it. Opens the chat.
+/// A turn that ended in the last hour, said in one line of what it did or why it failed: the agent's
+/// face gone quiet with a tick or a cross on it, how long ago, and a dot while nobody has read it.
+/// Opens the chat.
 @MainActor
 final class AgentsFinishCell: UICollectionViewCell {
-    private let badgeBox = UIView()
-    private let badge = ActivityBadgeView(pointSize: 16)
+    private let face = AgentFaceView(size: .row)
     private let titleLabel = UILabel()
     private let agoLabel = UILabel()
     private let unreadDot = UIView()
@@ -26,8 +26,7 @@ final class AgentsFinishCell: UICollectionViewCell {
         highlight.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(highlight)
 
-        badge.translatesAutoresizingMaskIntoConstraints = false
-        badgeBox.addSubview(badge)
+        face.setContentHuggingPriority(.required, for: .horizontal)
 
         titleLabel.font = Theme.Ramp.font(.rowTitleStrong)
         titleLabel.textColor = Theme.Color.label
@@ -62,7 +61,7 @@ final class AgentsFinishCell: UICollectionViewCell {
         let column = UIStackView(arrangedSubviews: [titleRow, lineLabel, machineLabel])
         column.axis = .vertical
         column.spacing = 3
-        let body = UIStackView(arrangedSubviews: [badgeBox, column])
+        let body = UIStackView(arrangedSubviews: [face, column])
         body.axis = .horizontal
         body.alignment = .top
         body.spacing = Theme.Spacing.m
@@ -77,9 +76,6 @@ final class AgentsFinishCell: UICollectionViewCell {
             highlight.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
             highlight.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
             highlight.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-            badgeBox.widthAnchor.constraint(equalToConstant: 24),
-            badge.centerXAnchor.constraint(equalTo: badgeBox.centerXAnchor),
-            badge.topAnchor.constraint(equalTo: badgeBox.topAnchor, constant: 2),
             unreadDot.widthAnchor.constraint(equalToConstant: 8),
             unreadDot.heightAnchor.constraint(equalToConstant: 8),
             body.topAnchor.constraint(equalTo: contentView.topAnchor, constant: Theme.Spacing.m),
@@ -113,18 +109,20 @@ final class AgentsFinishCell: UICollectionViewCell {
 
     override func prepareForReuse() {
         super.prepareForReuse()
-        badge.prepareForReuse()
+        face.prepareForReuse()
     }
 
     func configure(_ finish: AgentFinish, showsMachines: Bool, now: Date) {
         endedAt = finish.endedAt
-        badge.show(AgentGlyph.icon(for: finish.outcome), spoken: nil)
+        face.show(finish.crest, icon: AgentGlyph.icon(for: finish.outcome), settled: true)
         titleLabel.text = finish.title
         lineLabel.text = finish.line
         machineLabel.text = finish.machine
         machineLabel.isHidden = !showsMachines
         unreadDot.isHidden = !finish.unread
-        var parts = [finish.title, AgentGlyph.spoken(for: finish.outcome), finish.line]
+        var parts = [finish.title]
+        if let crest = finish.crest { parts.append(crest.spoken) }
+        parts += [AgentGlyph.spoken(for: finish.outcome), finish.line]
         if showsMachines { parts.append(finish.machine) }
         if finish.unread { parts.append(String(localized: "unread")) }
         accessibilityLabel =

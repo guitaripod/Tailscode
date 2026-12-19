@@ -448,6 +448,7 @@ public actor AgentTower {
             reason: outcome == .failed ? state.lastFailure?.message : nil)
         finish.brief = WallBrief(
             said: outcome == .failed ? nil : AgentLine.said(in: state), files: edits)
+        finish.crest = AgentCrest.read(entry)
         finished.append(finish)
         finished = Array(
             finished.filter { now.timeIntervalSince($0.endedAt) < AgentBoard.finishedWindow }

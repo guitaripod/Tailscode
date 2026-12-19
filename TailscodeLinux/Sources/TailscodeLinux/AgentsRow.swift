@@ -4,13 +4,14 @@ import CodingAgentKit
 import Foundation
 import TailscodeCore
 
-/// One session doing work, or carrying it: the glyph in its tone and motion, the title, how long it
+/// One session doing work, or carrying it: its face (the agent's mark, the mind it thinks with and
+/// what it is doing, in its tone and motion), the title, how long it
 /// has run, the line of what it is doing, its heartbeat, the machine and model, and the agents it
 /// has out hanging beneath as a tree. A click selects it for the peek; the chat is a verb of its
 /// own, in the peek and on the context menu.
 final class AgentsRow: AgentsItemView, @unchecked Sendable {
     let widget: UnsafeMutablePointer<GtkWidget> = gtk_button_new()!
-    private let glyph = AgentsParts.glyph()
+    private let face = AgentsFace(size: .row)
     private let title = Gtk.label("", css: "agents-title", wrap: true, selectable: false)
     private let elapsed = Gtk.label("", css: "agents-elapsed", selectable: false)
     private let line = Gtk.label("", css: "agents-line", wrap: true, selectable: false)
@@ -73,7 +74,7 @@ final class AgentsRow: AgentsItemView, @unchecked Sendable {
         gtk_box_append(ptr(column), tree)
         gtk_box_append(ptr(column), away)
         let content = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
-        gtk_box_append(ptr(content), glyph)
+        gtk_box_append(ptr(content), face.widget)
         gtk_box_append(ptr(content), column)
         gtk_button_set_child(ptr(widget), content)
 
@@ -107,12 +108,12 @@ final class AgentsRow: AgentsItemView, @unchecked Sendable {
 
     func apply(_ row: AgentRow, showsMachines: Bool, now: Date) {
         self.row = row
-        AgentsParts.settleGlyph(glyph, tone: row.tone, motion: row.motion)
+        face.show(row.crest, tone: row.tone, motion: row.motion, icon: row.doingIcon)
         AgentsParts.setText(title, row.title)
         let line = row.line ?? ""
         AgentsParts.setText(self.line, line)
         AgentsParts.setVisible(self.line, !line.isEmpty)
-        beat.show(beat: row.beat, tone: row.tone)
+        beat.show(beat: row.beat, tone: row.tone, ink: row.crest?.hex(in: MatrixTheme.palette))
         let said = row.word ?? (row.isWatched ? nil : Localized.text("listed"))
         AgentsParts.setText(word, said ?? "")
         AgentsParts.setVisible(word, said != nil)
@@ -140,6 +141,7 @@ final class AgentsRow: AgentsItemView, @unchecked Sendable {
 
     private func spoken(_ row: AgentRow, now: Date) -> String {
         var words = [row.title]
+        if let crest = row.crest { words.append(crest.spoken) }
         words.append(row.motion.isAnimated ? Localized.text("Working") : Localized.text("Settled"))
         if let started = row.startedAt { words.append(AgentsParts.clock(started, now: now)) }
         if let line = row.line { words.append(line) }
@@ -216,11 +218,12 @@ enum AgentsTodoBar {
     }
 }
 
-/// A turn that ended in the last hour: a tick or a cross, how it went in a line, how long ago, and
+/// A turn that ended in the last hour: the agent's face wearing a tick or a cross, how it went in a
+/// line, how long ago, and
 /// a dot while nobody has read it. A click opens the chat, because there is nothing left to peek at.
 final class AgentsFinishRow: AgentsItemView, @unchecked Sendable {
     let widget: UnsafeMutablePointer<GtkWidget> = gtk_button_new()!
-    private let mark = Gtk.label("", css: "agents-glyph", selectable: false)
+    private let face = AgentsFace(size: .row)
     private let title = Gtk.label("", css: "agents-title", wrap: true, selectable: false)
     private let line = Gtk.label("", css: "agents-line", wrap: true, selectable: false)
     private let machine = Gtk.label("", css: "agents-meta", selectable: false)
@@ -237,8 +240,6 @@ final class AgentsFinishRow: AgentsItemView, @unchecked Sendable {
         Gtk.addClass(widget, "flat")
         Gtk.addClass(widget, "agents-row")
         gtk_widget_set_hexpand(widget, 1)
-        gtk_widget_set_valign(mark, GTK_ALIGN_START)
-        tailscode_set_accessible_hidden(mark, 1)
         gtk_widget_set_hexpand(title, 1)
         Gtk.addClass(unread, "agents-unread")
         gtk_widget_set_valign(unread, GTK_ALIGN_CENTER)
@@ -255,7 +256,7 @@ final class AgentsFinishRow: AgentsItemView, @unchecked Sendable {
         gtk_box_append(ptr(column), line)
         gtk_box_append(ptr(column), machine)
         let content = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
-        gtk_box_append(ptr(content), mark)
+        gtk_box_append(ptr(content), face.widget)
         gtk_box_append(ptr(content), column)
         gtk_button_set_child(ptr(widget), content)
         Gtk.connect(UnsafeMutableRawPointer(widget), "clicked") { [weak self] in
@@ -268,11 +269,7 @@ final class AgentsFinishRow: AgentsItemView, @unchecked Sendable {
 
     func apply(_ finish: AgentFinish, showsMachines: Bool, now: Date) {
         self.finish = finish
-        let face = AgentsParts.finishGlyph(finish.outcome)
-        gtk_label_set_text(op(mark), face.glyph)
-        Gtk.setTone(
-            mark, face.tone.glyphCSS,
-            from: ["glyph-running", "glyph-needs", "glyph-error", "glyph-pending"])
+        face.show(finish.crest, outcome: finish.outcome)
         AgentsParts.setText(title, finish.title)
         AgentsParts.setText(line, finish.line)
         AgentsParts.setText(machine, finish.machine)
@@ -282,7 +279,7 @@ final class AgentsFinishRow: AgentsItemView, @unchecked Sendable {
         tailscode_set_accessible_label(
             widget,
             [
-                finish.title, finish.line, finish.unread ? Localized.text("Unread") : "",
+                finish.title, finish.crest?.spoken ?? "", finish.line, finish.unread ? Localized.text("Unread") : "",
                 Localized.text("%@ ago", AgentsParts.age(finish.endedAt, now: now)),
             ].filter { !$0.isEmpty }.joined(separator: ", "))
     }

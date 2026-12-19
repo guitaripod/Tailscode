@@ -10,8 +10,7 @@ final class AgentsAskCell: ContentCardCell {
     var onOption: ((String) -> Void)?
     var onOpenChat: (() -> Void)?
 
-    private let tile = UIView()
-    private let badge = ActivityBadgeView(pointSize: 16)
+    private let face = AgentFaceView(size: .card)
     private let titleLabel = UILabel()
     private let subtitleLabel = UILabel()
     private let leadLabel = UILabel()
@@ -46,12 +45,7 @@ final class AgentsAskCell: ContentCardCell {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     private func build() {
-        tile.layer.cornerRadius = Theme.Radius.control
-        tile.layer.cornerCurve = .continuous
-        tile.backgroundColor = ActivityTone.attention.color.withAlphaComponent(0.14)
-        tile.translatesAutoresizingMaskIntoConstraints = false
-        badge.translatesAutoresizingMaskIntoConstraints = false
-        tile.addSubview(badge)
+        face.ground = surface.backgroundColor ?? Theme.Color.groupedSurface
 
         titleLabel.font = Theme.Ramp.font(.cardTitle)
         titleLabel.textColor = Theme.Color.label
@@ -79,7 +73,7 @@ final class AgentsAskCell: ContentCardCell {
         let titles = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel])
         titles.axis = .vertical
         titles.spacing = 2
-        let head = UIStackView(arrangedSubviews: [tile, titles])
+        let head = UIStackView(arrangedSubviews: [face, titles])
         head.axis = .horizontal
         head.alignment = .top
         head.spacing = Theme.Spacing.m
@@ -91,10 +85,6 @@ final class AgentsAskCell: ContentCardCell {
         column.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(column)
         NSLayoutConstraint.activate([
-            tile.widthAnchor.constraint(equalToConstant: ChatRowContentView.tileSize),
-            tile.heightAnchor.constraint(equalToConstant: ChatRowContentView.tileSize),
-            badge.centerXAnchor.constraint(equalTo: tile.centerXAnchor),
-            badge.centerYAnchor.constraint(equalTo: tile.centerYAnchor),
             column.topAnchor.constraint(equalTo: contentView.topAnchor, constant: Theme.Spacing.m),
             column.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -Theme.Spacing.m),
             column.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: Theme.Spacing.l),
@@ -151,7 +141,7 @@ final class AgentsAskCell: ContentCardCell {
 
     override func prepareForReuse() {
         super.prepareForReuse()
-        badge.prepareForReuse()
+        face.prepareForReuse()
         onDecide = nil
         onOption = nil
         onOpenChat = nil
@@ -160,8 +150,9 @@ final class AgentsAskCell: ContentCardCell {
     func configure(
         _ card: AgentAskCard, state: AgentsActionState?, showsMachines: Bool, heard: Date?, now: Date
     ) {
-        badge.show(AgentGlyph.icon(tone: .attention, motion: .attention), spoken: nil)
+        face.show(card.crest, icon: card.ask.icon)
         titleLabel.text = card.title
+        face.accessibilityLabel = card.crest?.spoken
         machine = showsMachines ? card.machine : nil
         waitingSince = card.ask.since
         heardAt = heard
@@ -177,7 +168,8 @@ final class AgentsAskCell: ContentCardCell {
         applyStatus(state)
         surface.alpha = card.isAway ? 0.62 : 1
         tick(now: now)
-        accessibilityElements = [titleLabel, subtitleLabel, leadLabel, objectView]
+        face.isAccessibilityElement = card.crest != nil
+        accessibilityElements = [titleLabel, face, subtitleLabel, leadLabel, objectView]
             + (approval ? [denyButton, approveButton] : optionStack.arrangedSubviews)
             + [statusLabel]
     }

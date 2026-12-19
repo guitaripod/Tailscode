@@ -11,7 +11,7 @@ import TailscodeCore
 final class AgentPeekView: @unchecked Sendable {
     let widget: UnsafeMutablePointer<GtkWidget>
     private let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 14)
-    private let glyph = AgentsParts.glyph()
+    private let face = AgentsFace(size: .peek)
     private let title = Gtk.label("", css: "agents-peek-title", wrap: true, selectable: false)
     private let elapsed = Gtk.label("", css: "agents-elapsed", selectable: false)
     private let facts = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
@@ -94,7 +94,7 @@ final class AgentPeekView: @unchecked Sendable {
         gtk_widget_set_hexpand(title, 1)
         gtk_widget_set_valign(elapsed, GTK_ALIGN_START)
         let head = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
-        gtk_box_append(ptr(head), glyph)
+        gtk_box_append(ptr(head), face.widget)
         gtk_box_append(ptr(head), title)
         gtk_box_append(ptr(head), elapsed)
         gtk_widget_set_valign(closeButton, GTK_ALIGN_START)
@@ -194,6 +194,25 @@ final class AgentPeekView: @unchecked Sendable {
         gtk_editable_set_text(op(nudgeEntry), "")
     }
 
+    /// The face in the header: a finished turn's outcome, or what the agent is doing right now
+    /// where the facts say, what it waits on where it asks, and its tone's glyph otherwise.
+    private func wear(_ subject: AgentPeekSubject, facts: AgentFacts?) {
+        if let finish = subject.finish {
+            face.show(subject.crest, outcome: finish.outcome)
+            return
+        }
+        var icon: ActivityIcon?
+        switch facts?.phase {
+        case .working?: icon = facts?.activity?.icon ?? subject.row?.doingIcon
+        case .needsYou?: icon = subject.card?.ask.icon
+        case nil: icon = subject.card?.ask.icon ?? subject.row?.doingIcon
+        default: icon = nil
+        }
+        face.show(
+            subject.crest, tone: subject.tone, motion: subject.motion, icon: icon, settled: facts?.phase == .idle)
+        tailscode_set_accessible_label(face.widget, subject.crest?.spoken ?? "")
+    }
+
     func show(_ subject: AgentPeekSubject, facts: AgentFacts?, now: Date) {
         let changed = self.subject?.key != subject.key
         self.subject = subject
@@ -204,7 +223,7 @@ final class AgentPeekView: @unchecked Sendable {
             childrenFor = []
             touchedFor = []
         }
-        AgentsParts.settleGlyph(glyph, tone: subject.tone, motion: subject.motion)
+        wear(subject, facts: facts)
         AgentsParts.setText(title, subject.title)
         AgentsParts.setText(machine, subject.machine)
         applyChip(subject.chip)

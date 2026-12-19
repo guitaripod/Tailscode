@@ -161,13 +161,19 @@ public enum ModelBadge {
     /// survives only in the device's own pick.
     public static func chip(for entry: SessionEntry) -> ModelChip? {
         let key = "\(entry.profileID)/\(entry.session.id)"
-        let pick = ModelPreferenceStore.model(forKey: key)
-        let providerID = pick?.providerID ?? entry.session.modelProviderID
+        let pick = pick(for: entry)
         return chip(
-            model: pick?.modelID ?? entry.session.model,
+            model: pick.model,
             effort: EffortPreferenceStore.effort(forKey: key) ?? entry.session.reasoningEffort,
-            providerID: providerID, catalog: ModelCatalogStore.cached(entry.profileID),
-            agent: providerID == entry.session.modelProviderID ? hostName(of: entry.session) : nil)
+            providerID: pick.providerID, catalog: ModelCatalogStore.cached(entry.profileID),
+            agent: pick.providerID == entry.session.modelProviderID ? hostName(of: entry.session) : nil)
+    }
+
+    /// The model a listed conversation runs and the door it comes through, the pick this device
+    /// recorded winning over the server's record, each fact on its own.
+    static func pick(for entry: SessionEntry) -> (model: String?, providerID: String?) {
+        let pick = ModelPreferenceStore.model(forKey: "\(entry.profileID)/\(entry.session.id)")
+        return (pick?.modelID ?? entry.session.model, pick?.providerID ?? entry.session.modelProviderID)
     }
 
     /// The chip with the door the model runs through, which is what decides whether a model

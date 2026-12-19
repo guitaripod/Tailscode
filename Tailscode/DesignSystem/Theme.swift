@@ -155,6 +155,22 @@ enum Theme {
             }
         }
 
+        /// An agent's colour: its program's own, or the colour of the house it thinks with for a
+        /// program whose mark is one ink, corrected the way a mark's is; the secondary register
+        /// when neither has one.
+        static func crest(_ crest: AgentCrest) -> UIColor {
+            UIColor { traits in
+                let dark = traits.userInterfaceStyle == .dark
+                let hex: String?
+                if let palette = traits.palette {
+                    hex = crest.hex(in: palette)
+                } else {
+                    hex = crest.hex(onCanvas: systemCanvas(dark: dark), isDark: dark)
+                }
+                return hex.flatMap { UIColor.cached(hex: $0) } ?? secondaryLabel.resolvedColor(with: traits)
+            }
+        }
+
         /// The family's authored hue, or — for a model outside the catalog — the stable hue its
         /// own name hashes to, so an opencode fleet of qwens and glms is a spread of colours
         /// rather than a column of grey.

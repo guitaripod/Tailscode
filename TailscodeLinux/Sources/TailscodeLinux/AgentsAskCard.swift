@@ -11,7 +11,7 @@ import TailscodeCore
 final class AgentsAskCard: AgentsItemView, @unchecked Sendable {
     let widget: UnsafeMutablePointer<GtkWidget>
     private let headerButton = gtk_button_new()!
-    private let glyph = AgentsParts.glyph()
+    private let face = AgentsFace(size: .card)
     private let lead = Gtk.label("", css: "agents-lead", wrap: true, selectable: false)
     private let meta = Gtk.label("", css: "agents-meta", wrap: true, selectable: false)
     private let object = AgentsParts.monospaced("")
@@ -63,14 +63,13 @@ final class AgentsAskCard: AgentsItemView, @unchecked Sendable {
         widget = Gtk.groupBox(GTK_ORIENTATION_VERTICAL, spacing: 8, spoken: "")
         Gtk.addClass(widget, "agents-card")
         Gtk.addClass(widget, "agents-card-needs")
-        AgentsParts.settleGlyph(glyph, tone: .attention, motion: .attention)
 
         let text = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
         gtk_widget_set_hexpand(text, 1)
         gtk_box_append(ptr(text), lead)
         gtk_box_append(ptr(text), meta)
         let head = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
-        gtk_box_append(ptr(head), glyph)
+        gtk_box_append(ptr(head), face.widget)
         gtk_box_append(ptr(head), text)
         gtk_button_set_child(ptr(headerButton), head)
         Gtk.addClass(headerButton, "flat")
@@ -105,6 +104,7 @@ final class AgentsAskCard: AgentsItemView, @unchecked Sendable {
     func apply(_ card: AgentAskCard, state: AgentsActionState, now: Date) {
         self.card = card
         self.state = state
+        face.show(card.crest, tone: .attention, motion: .attention, icon: card.ask.icon)
         AgentsParts.setText(lead, card.ask.lead)
         let object = card.ask.object ?? ""
         AgentsParts.setText(self.object, object)
@@ -158,7 +158,9 @@ final class AgentsAskCard: AgentsItemView, @unchecked Sendable {
 
     private func spoken(now: Date) -> String {
         guard let card else { return "" }
-        var words = [Localized.text("Needs you"), card.ask.lead, card.title, card.machine]
+        var words = [Localized.text("Needs you"), card.ask.lead, card.title]
+        if let crest = card.crest { words.append(crest.spoken) }
+        words.append(card.machine)
         if let since = card.ask.since {
             words.append(Localized.text("waiting %@", AgentsParts.age(since, now: now)))
         }

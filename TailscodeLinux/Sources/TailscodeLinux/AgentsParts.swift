@@ -14,7 +14,7 @@ protocol AgentsItemView: AnyObject {
 /// The small pieces more than one board view is made of, so a glyph, an age and a dimmed machine
 /// read the same on a card, a row and the peek.
 enum AgentsParts {
-    private static let toneClasses = ["glyph-running", "glyph-needs", "glyph-error", "glyph-pending"]
+    static let toneClasses = ["glyph-running", "glyph-needs", "glyph-error", "glyph-pending"]
 
     static func glyph() -> UnsafeMutablePointer<GtkWidget> {
         let label = Gtk.label("●", css: "agents-glyph", selectable: false)

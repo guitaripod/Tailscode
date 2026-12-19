@@ -56,6 +56,27 @@ public struct AgentRow: Sendable, Equatable, Identifiable {
     public var lastActivity: Date?
     /// What a wall tile with room says beyond the line.
     public var brief: WallBrief = .empty
+    /// Who the agent is: its program, the house it thinks with and their colour.
+    public var crest: AgentCrest?
+}
+
+extension AgentRow {
+    /// What a working agent's badge wears when the board can see inside its turn: the terminal
+    /// while a command runs, the pencil while it edits, the brain while it thinks. Nil for a row
+    /// that is only listed, waits on its provider or works in the background, which wear their
+    /// tone's own mark.
+    public var doingIcon: ActivityIcon? {
+        guard tone == .live, retryAttempt == nil, !isStuck, isWatched else { return nil }
+        return activity?.icon
+    }
+}
+
+extension AgentAsk {
+    /// The badge an agent that waits wears: the raised hand for a command it may not run unasked,
+    /// the speech bubble for a question.
+    public var icon: ActivityIcon {
+        isApproval ? ActivityKind.needsApproval.icon : ActivityKind.needsAnswer.icon
+    }
 }
 
 /// A session waiting on a person, with what it asks.
@@ -76,6 +97,7 @@ public struct AgentAskCard: Sendable, Equatable, Identifiable {
     public var unread = false
     public var lastActivity: Date?
     public var brief: WallBrief = .empty
+    public var crest: AgentCrest?
 }
 
 /// A turn that ended in the last hour.
@@ -101,6 +123,7 @@ public struct AgentFinish: Sendable, Equatable, Identifiable {
     public let reason: String?
     /// What the ending's tile says beyond its line: the agent's last words and the files changed.
     public var brief: WallBrief = .empty
+    public var crest: AgentCrest?
 
     public init(
         id: String, profileID: String, sessionID: String, title: String, machine: String,
@@ -153,6 +176,12 @@ public struct AgentBoard: Sendable, Equatable {
         working: [], background: [], finished: [], machines: [], watched: 0, running: 0)
 
     public var isEmpty: Bool { needsYou.isEmpty && working.isEmpty && background.isEmpty }
+
+    /// The crest of the agent standing under `key`, wherever on the board it stands.
+    public func crest(_ key: String) -> AgentCrest? {
+        needsYou.first { $0.id == key }?.crest ?? working.first { $0.id == key }?.crest
+            ?? background.first { $0.id == key }?.crest ?? finished.first { $0.id == key }?.crest
+    }
 
     /// Whether a row needs to say which machine it is on: only when there is more than one.
     public var showsMachines: Bool { machines.count > 1 }
@@ -209,14 +238,16 @@ public struct AgentBoard: Sendable, Equatable {
                             steps: Array(facts.steps.prefix(AgentRow.stepCount)),
                             contextShare: facts.fill?.fraction, unread: source.unread,
                             lastActivity: source.entry.session.updatedAt,
-                            brief: WallBrief.read(facts)),
+                            brief: WallBrief.read(facts), crest: AgentCrest.read(source.entry)),
                         ask.since ?? now
                     ))
                 continue
             }
-            if let row = runningRow(source, now: now) {
+            if var row = runningRow(source, now: now) {
+                row.crest = AgentCrest.read(source.entry)
                 working.append(row)
-            } else if let row = backgroundRow(source, now: now) {
+            } else if var row = backgroundRow(source, now: now) {
+                row.crest = AgentCrest.read(source.entry)
                 background.append(row)
             } else {
                 settled.insert(key)
@@ -341,7 +372,12 @@ public struct AgentBoard: Sendable, Equatable {
     private static func finishes(
         _ ledger: [AgentFinish], sources: [AgentSource], settled: Set<String>, now: Date
     ) -> [AgentFinish] {
-        let recent = ledger.filter { now.timeIntervalSince($0.endedAt) < finishedWindow }
+        let crests = Dictionary(sources.map { (key($0), $0.entry) }, uniquingKeysWith: { first, _ in first })
+        let recent = ledger.filter { now.timeIntervalSince($0.endedAt) < finishedWindow }.map { finish in
+            var worn = finish
+            if worn.crest == nil { worn.crest = crests[finish.id].map(AgentCrest.read) }
+            return worn
+        }
         let known = Set(recent.map(\.id))
         let listed = sources.compactMap { source -> AgentFinish? in
             let id = key(source)
@@ -349,10 +385,12 @@ public struct AgentBoard: Sendable, Equatable {
             guard settled.contains(id), !known.contains(id), source.unread,
                 now.timeIntervalSince(session.updatedAt) < finishedWindow
             else { return nil }
-            return AgentFinish(
+            var finish = AgentFinish(
                 id: id, profileID: source.entry.profileID, sessionID: session.id,
                 title: title(source), machine: source.entry.profileName, outcome: .unknown,
                 line: Localized.text("Finished"), endedAt: session.updatedAt, unread: true)
+            finish.crest = AgentCrest.read(source.entry)
+            return finish
         }
         return (recent + listed).sorted { $0.endedAt > $1.endedAt }
     }

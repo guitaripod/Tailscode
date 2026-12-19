@@ -18,6 +18,12 @@ enum AgentGlyph {
         return ActivityIcon(symbol: symbol, glyph: "●", tone: tone, motion: motion)
     }
 
+    /// What a row's badge wears: what a watched agent is doing (the terminal while a command
+    /// runs, the pencil while it edits), and the tone's own mark for one the board only hears of.
+    static func icon(for row: AgentRow, background: Bool) -> ActivityIcon {
+        (background ? nil : row.doingIcon) ?? icon(tone: row.tone, motion: row.motion, background: background)
+    }
+
     static func spoken(tone: ActivityTone, motion: ActivityMotion, background: Bool) -> String {
         switch (tone, motion) {
         case (.attention, .heartbeat): return String(localized: "Needs you")

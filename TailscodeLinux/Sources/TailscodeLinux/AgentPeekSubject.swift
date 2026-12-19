@@ -36,6 +36,9 @@ struct AgentPeekSubject {
         self.finish = finish
     }
 
+    /// Whose face the peek wears: the agent and the mind it thinks with, as the board read them.
+    var crest: AgentCrest? { card?.crest ?? row?.crest ?? finish?.crest }
+
     /// A session the hour remembers and the board no longer lists: all that is known of it is the
     /// lane's own words, and the chat.
     static func lane(_ lane: AgentHourLane, now: Date = Date()) -> AgentPeekSubject {

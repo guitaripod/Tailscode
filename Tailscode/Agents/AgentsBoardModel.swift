@@ -50,6 +50,7 @@ struct AgentsPeekTarget {
     let title: String
     let machine: String
     let chip: ModelChip?
+    let crest: AgentCrest?
     var row: AgentRow?
 
     init(row: AgentRow) {
@@ -59,6 +60,7 @@ struct AgentsPeekTarget {
         title = row.title
         machine = row.machine
         chip = row.chip
+        crest = row.crest
         self.row = row
     }
 
@@ -69,6 +71,7 @@ struct AgentsPeekTarget {
         title = card.title
         machine = card.machine
         chip = card.chip
+        crest = card.crest
         row = nil
     }
 
@@ -79,6 +82,7 @@ struct AgentsPeekTarget {
         title = tile.title
         machine = tile.machine
         chip = tile.chip
+        crest = tile.crest
         row = nil
     }
 
@@ -89,6 +93,7 @@ struct AgentsPeekTarget {
         title = lane.title
         machine = lane.machine
         chip = nil
+        crest = nil
         row = nil
     }
 }

@@ -139,6 +139,8 @@ public struct WallTile: Sendable, Equatable, Identifiable {
     public let unread: Bool
     /// What the tile says beyond its line when it has the room (`WallBriefFill`).
     public internal(set) var brief: WallBrief = .empty
+    /// Who the agent is, as the board's rows wear it.
+    public internal(set) var crest: AgentCrest?
 
     /// The one plain word that says the state beside its glyph, counting from `now`.
     public func statusWord(at now: Date) -> String {

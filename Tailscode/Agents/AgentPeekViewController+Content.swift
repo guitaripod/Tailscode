@@ -42,13 +42,7 @@ extension AgentPeekViewController {
     }
 
     private func buildHeader() {
-        badge.translatesAutoresizingMaskIntoConstraints = false
-        badgeBox.addSubview(badge)
-        NSLayoutConstraint.activate([
-            badgeBox.widthAnchor.constraint(equalToConstant: 26),
-            badge.centerXAnchor.constraint(equalTo: badgeBox.centerXAnchor),
-            badge.topAnchor.constraint(equalTo: badgeBox.topAnchor, constant: 3),
-        ])
+        face.ground = Theme.Color.groupedBackground
         titleLabel.font = Theme.Ramp.font(.paneHeadline)
         titleLabel.textColor = Theme.Color.label
         titleLabel.numberOfLines = 0
@@ -122,23 +116,29 @@ extension AgentPeekViewController {
     }
 
     private func headerView() -> UIView {
-        let titleRow = UIStackView(arrangedSubviews: [badgeBox, titleLabel, elapsedLabel])
-        titleRow.axis = AgentsLayout.isLarge(traitCollection) ? .vertical : .horizontal
-        titleRow.alignment = AgentsLayout.isLarge(traitCollection) ? .leading : .firstBaseline
+        let large = AgentsLayout.isLarge(traitCollection)
+        let titleRow = UIStackView(arrangedSubviews: [titleLabel, elapsedLabel])
+        titleRow.axis = large ? .vertical : .horizontal
+        titleRow.alignment = large ? .leading : .firstBaseline
         titleRow.spacing = Theme.Spacing.s
-        let spacer = UIView()
-        spacer.widthAnchor.constraint(equalToConstant: 26 + Theme.Spacing.s).isActive = true
-        let metaRow = UIStackView(arrangedSubviews: [spacer, metaLabel])
-        metaRow.axis = .horizontal
-        let column = UIStackView(arrangedSubviews: [titleRow, metaRow])
+        let column = UIStackView(arrangedSubviews: [titleRow, metaLabel])
         column.axis = .vertical
         column.spacing = Theme.Spacing.xs
-        return column
+        let head = UIStackView(arrangedSubviews: [face, column])
+        head.axis = large ? .vertical : .horizontal
+        head.alignment = large ? .leading : .center
+        head.spacing = Theme.Spacing.m
+        return head
     }
 
     private func renderHeader() {
         let icon = headerIcon()
-        badge.show(icon, spoken: AgentGlyph.spoken(tone: icon.tone, motion: icon.motion, background: isBackground))
+        let crest = target.crest ?? row?.crest ?? board?.crest(target.key)
+        face.show(crest, icon: icon, settled: facts?.phase == .idle)
+        face.isAccessibilityElement = true
+        face.accessibilityLabel = ([crest?.spoken].compactMap { $0 }
+            + [AgentGlyph.spoken(tone: icon.tone, motion: icon.motion, background: isBackground)])
+            .joined(separator: ", ")
         let chip = ModelBadge.chip(
             selection: facts?.model, effort: facts?.effort,
             catalog: ModelCatalogStore.cached(target.profileID)) ?? target.chip
@@ -165,7 +165,7 @@ extension AgentPeekViewController {
             return AgentGlyph.icon(tone: row.tone, motion: row.motion)
         }
         switch facts.phase {
-        case .working: return AgentGlyph.icon(tone: .live, motion: .working)
+        case .working: return facts.activity?.icon ?? AgentGlyph.icon(tone: .live, motion: .working)
         case .needsYou: return AgentGlyph.icon(tone: .attention, motion: .attention)
         case .retrying: return AgentGlyph.icon(tone: .live, motion: .turning)
         case .background(_, let stalled):

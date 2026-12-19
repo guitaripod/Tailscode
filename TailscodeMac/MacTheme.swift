@@ -154,6 +154,19 @@ enum MacTheme {
             }
         }
 
+        /// An agent's colour: its program's own, or the colour of the house it thinks with for a
+        /// program whose mark is one ink, corrected the way a mark's is; the secondary register
+        /// when neither has one.
+        static func crest(_ crest: AgentCrest) -> NSColor {
+            NSColor(name: nil) { appearance in
+                let dark = appearance.isDark
+                let canvas =
+                    ThemePalette.palette(themeID: ThemeSelection.themeID, dark: dark)?.canvas
+                    ?? systemCanvas(dark: dark)
+                return crest.hex(onCanvas: canvas, isDark: dark).flatMap { NSColor(hex: $0) } ?? secondaryLabel
+            }
+        }
+
         /// The family's authored hue, or — for a model outside the catalog — the stable hue its
         /// own name hashes to, so an opencode fleet of qwens and glms is a spread of colours
         /// rather than a column of grey. No name at all keeps the secondary register.

@@ -14,17 +14,37 @@ public enum AgentDemo {
         active: Bool = false, agents: Int? = nil, task: String? = nil, work: BackgroundWork? = nil,
         updated: TimeInterval = 0, model: String? = nil, effort: String? = nil
     ) -> SessionEntry {
+        let hand = crew[id]
         var session = AgentSession(
-            id: id, agentType: .claudeCode, title: title, createdAt: now.addingTimeInterval(-7200),
-            updatedAt: now.addingTimeInterval(-updated), isActive: active, model: model)
+            id: id, agentType: hand?.backend ?? .claudeCode, title: title,
+            createdAt: now.addingTimeInterval(-7200), updatedAt: now.addingTimeInterval(-updated),
+            isActive: active, model: model)
         session.reasoningEffort = effort
         session.activeAgents = agents
         session.agentTask = task
         session.backgroundWork = work
+        if let hosted = hand?.hosted {
+            session.agentID = hosted.id
+            session.agentName = hosted.name
+        }
         return SessionEntry(
-            profileID: profile, profileName: machine, host: machine, backendType: .claudeCode,
-            session: session)
+            profileID: profile, profileName: machine, host: machine,
+            backendType: hand?.backend ?? .claudeCode, session: session)
     }
+
+    /// Which agent each fictional session is with, where it is not the machine's own Claude Code:
+    /// opencode and Oh My Pi machines, and Codex, Hermes, Gemini CLI and Goose hosted beside them,
+    /// each with a model it would plausibly run, so every screenshot of a board or a wall shows the
+    /// different programs it is built to tell apart.
+    private static let crew: [String: (backend: AgentType, hosted: (id: String, name: String)?)] = [
+        "ask": (.claudeCode, ("codex-acp", "Codex")),
+        "l": (.openCode, nil), "b": (.openCode, nil), "idx": (.openCode, nil), "f": (.openCode, nil),
+        "r": (.claudeCode, ("hermes", "Hermes")), "rel": (.claudeCode, ("hermes", "Hermes")),
+        "d": (.claudeCode, ("gemini", "Gemini CLI")), "doc": (.claudeCode, ("gemini", "Gemini CLI")),
+        "bak": (.claudeCode, ("goose", "Goose")),
+        "m1": (.openCode, nil), "m2": (.openCode, nil), "m3": (.claudeCode, ("goose", "Goose")),
+        "m4": (.claudeCode, ("hermes", "Hermes")), "m5": (.omp, nil), "m6": (.openCode, nil),
+    ]
 
     static func user(_ text: String, now: Date, ago: TimeInterval) -> ChatMessage {
         ChatMessage(
@@ -114,14 +134,19 @@ public enum AgentDemo {
         let working = entry(
             "w", "Fix reconnect test", profile: studio, machine: "studio", now: now, active: true,
             model: "claude-opus-5", effort: Ultracode.effortLevel)
-        let asking = entry("ask", "CI migration", profile: homelab, machine: "homelab", now: now, active: true)
+        let asking = entry(
+            "ask", "CI migration", profile: homelab, machine: "homelab", now: now, active: true,
+            model: "gpt-5.1-codex", effort: "high")
         let landing = entry(
             "l", "Landing page refresh", profile: homelab, machine: "homelab", now: now, active: true,
-            agents: 2, task: "Searching the footer")
+            agents: 2, task: "Searching the footer", model: "deepseek-v4-pro")
         let release = entry(
             "r", "Release notes", profile: studio, machine: "studio", now: now,
-            work: BackgroundWork(tasks: 1, task: "swift test --parallel", since: now.addingTimeInterval(-1320)))
-        let deploy = entry("d", "Deploy check", profile: studio, machine: "studio", now: now, updated: 720)
+            work: BackgroundWork(tasks: 1, task: "swift test --parallel", since: now.addingTimeInterval(-1320)),
+            model: "kimi-k2", effort: "low")
+        let deploy = entry(
+            "d", "Deploy check", profile: studio, machine: "studio", now: now, updated: 720,
+            model: "gemini-3-pro")
         let bash = call("b", "Bash", ["command": .string("rm -rf build && swift build -c release")], .pending)
         let ask = PermissionRequest(id: "perm", sessionID: "ask", title: "Bash", toolName: "Bash")
         let asked = AgentFacts.read(

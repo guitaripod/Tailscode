@@ -91,7 +91,9 @@ enum AgentsWords {
     /// One sentence for a row, for the ear: the title, the state, how long, what it is doing and
     /// where it runs.
     static func spoken(row: AgentRow, section: AgentsSection, now: Date, showsMachine: Bool) -> String {
-        var parts = [row.title, state(word: row.word, section: section)]
+        var parts = [row.title]
+        if let crest = row.crest { parts.append(crest.spoken) }
+        parts.append(state(word: row.word, section: section))
         if let started = row.startedAt { parts.append(elapsed(now.timeIntervalSince(started))) }
         if let line = row.line, !line.isEmpty { parts.append(line) }
         if showsMachine { parts.append(row.machine) }
@@ -102,7 +104,8 @@ enum AgentsWords {
     }
 
     static func spoken(finish: AgentFinish, now: Date) -> String {
-        [finish.title, finish.line, ago(finish.endedAt, now: now)].joined(separator: ", ")
+        ([finish.title] + [finish.crest?.spoken].compactMap { $0 } + [finish.line, ago(finish.endedAt, now: now)])
+            .joined(separator: ", ")
     }
 }
 

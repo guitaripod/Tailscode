@@ -204,10 +204,11 @@ final class AgentsAskBlockView: NSView {
     }
 }
 
-/// A session waiting on a person: why, which chat and machine, how long, and the ask in place.
+/// A session waiting on a person: its face with the raised hand on it, why, which chat and machine,
+/// how long, and the ask in place.
 @MainActor
 final class AgentsAskCardView: NSView {
-    private let glyph = NSImageView()
+    private let face = AgentFaceView(size: .card)
     private let lead = NSTextField(wrappingLabelWithString: "")
     private let wait = NSTextField(labelWithString: "")
     private let subject = NSTextField(wrappingLabelWithString: "")
@@ -229,12 +230,8 @@ final class AgentsAskCardView: NSView {
     var leadText: String { lead.stringValue }
 
     private func build() {
-        glyph.image = NSImage(
-            systemSymbolName: "exclamationmark.circle.fill", accessibilityDescription: nil)?
-            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 14, weight: .semibold))
-        glyph.contentTintColor = MacTheme.Color.warning
-        glyph.setContentHuggingPriority(.required, for: .horizontal)
-        glyph.translatesAutoresizingMaskIntoConstraints = false
+        face.ground = MacTheme.Color.canvasRaised
+        face.setContentHuggingPriority(.required, for: .horizontal)
         lead.font = MacTheme.Ramp.font(.cardTitle)
         lead.textColor = MacTheme.Color.warning
         lead.maximumNumberOfLines = 0
@@ -253,7 +250,11 @@ final class AgentsAskCardView: NSView {
         subject.translatesAutoresizingMaskIntoConstraints = false
         subject.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        let head = NSStackView(views: [glyph, lead, wait])
+        let words = FillingStack(topDown: false, stretches: true)
+        words.spacing = MacTheme.Spacing.xs
+        words.addArrangedSubview(lead)
+        words.addArrangedSubview(subject)
+        let head = NSStackView(views: [face, words, wait])
         head.orientation = .horizontal
         head.distribution = .fill
         head.alignment = .top
@@ -265,7 +266,6 @@ final class AgentsAskCardView: NSView {
             top: MacTheme.Spacing.m, left: MacTheme.Spacing.m, bottom: MacTheme.Spacing.m,
             right: MacTheme.Spacing.m)
         column.addArrangedSubview(head)
-        column.addArrangedSubview(subject)
         column.addArrangedSubview(block)
         RowKit.ground(
             behind: column, fill: MacTheme.Color.canvasRaised, stroke: MacTheme.Color.separator,
@@ -286,6 +286,7 @@ final class AgentsAskCardView: NSView {
     ) {
         self.card = card
         since = card.ask.since
+        face.show(card.crest, icon: card.ask.icon)
         lead.stringValue = card.ask.lead
         subject.stringValue = [card.title, showsMachine ? card.machine : nil]
             .compactMap { $0 }.joined(separator: " · ")
@@ -297,7 +298,7 @@ final class AgentsAskCardView: NSView {
         column.alphaValue = card.isAway ? 0.6 : 1
         tick(now: context.now())
         let spoken = [
-            card.ask.lead, card.title, card.machine,
+            card.ask.lead, card.title, card.crest?.spoken ?? "", card.machine,
             card.ask.object ?? "",
         ].filter { !$0.isEmpty }.joined(separator: ", ")
         setAccessibilityLabel(spoken)

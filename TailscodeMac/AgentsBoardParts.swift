@@ -2,11 +2,12 @@ import AppKit
 import CodingAgentKit
 import TailscodeCore
 
-/// A turn that ended in the last hour: tick or cross, what it came to, how long ago. Unread ones
-/// lead and are set heavier; a press on it opens its chat.
+/// A turn that ended in the last hour: the agent's face gone quiet with a tick or a cross on it,
+/// what it came to, how long ago. Unread ones lead and are set heavier; a press on it opens its
+/// chat.
 @MainActor
 final class AgentsFinishRowView: NSView {
-    private let icon = NSImageView()
+    private let face = AgentFaceView(size: .row)
     private let title = NSTextField(wrappingLabelWithString: "")
     private let line = NSTextField(wrappingLabelWithString: "")
     private let unread = NSTextField(labelWithString: "●")
@@ -18,8 +19,6 @@ final class AgentsFinishRowView: NSView {
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         translatesAutoresizingMaskIntoConstraints = false
-        icon.setContentHuggingPriority(.required, for: .horizontal)
-        icon.translatesAutoresizingMaskIntoConstraints = false
         title.maximumNumberOfLines = 0
         line.font = MacTheme.Ramp.font(.rowDetail)
         line.textColor = MacTheme.Color.secondaryLabel
@@ -50,14 +49,15 @@ final class AgentsFinishRowView: NSView {
         trailing.alignment = .firstBaseline
         trailing.spacing = MacTheme.Spacing.s
         trailing.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(icon)
+        addSubview(face)
         addSubview(words)
         addSubview(trailing)
         let gutter = MacTheme.Spacing.l
         NSLayoutConstraint.activate([
-            icon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: gutter),
-            icon.centerYAnchor.constraint(equalTo: title.firstBaselineAnchor, constant: -4),
-            words.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: MacTheme.Spacing.s),
+            face.leadingAnchor.constraint(equalTo: leadingAnchor, constant: gutter),
+            face.topAnchor.constraint(equalTo: topAnchor, constant: MacTheme.Spacing.s),
+            bottomAnchor.constraint(greaterThanOrEqualTo: face.bottomAnchor, constant: MacTheme.Spacing.s),
+            words.leadingAnchor.constraint(equalTo: face.trailingAnchor, constant: MacTheme.Spacing.m),
             words.topAnchor.constraint(equalTo: topAnchor, constant: MacTheme.Spacing.s),
             words.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -MacTheme.Spacing.s),
             words.trailingAnchor.constraint(
@@ -80,9 +80,9 @@ final class AgentsFinishRowView: NSView {
         case .stopped: (symbol, tone) = ("stop.circle", .quiet)
         case .unknown: (symbol, tone) = ("questionmark.circle", .quiet)
         }
-        icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
-            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 13, weight: .regular))
-        icon.contentTintColor = tone.color
+        face.show(
+            finish.crest, icon: ActivityIcon(symbol: symbol, glyph: "●", tone: tone, motion: .still),
+            settled: true)
         title.font = finish.unread ? MacTheme.Ramp.font(.rowTitleStrong) : MacTheme.Ramp.font(.rowTitle)
         title.stringValue = showsMachine ? finish.title + " · " + finish.machine : finish.title
         line.stringValue = finish.line

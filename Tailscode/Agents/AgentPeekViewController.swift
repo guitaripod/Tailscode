@@ -21,8 +21,7 @@ final class AgentPeekViewController: UIViewController {
 
     let scrollView = UIScrollView()
     let content = UIStackView()
-    let badgeBox = UIView()
-    let badge = ActivityBadgeView(pointSize: 18)
+    let face = AgentFaceView(size: .peek)
     let titleLabel = UILabel()
     let elapsedLabel = UILabel()
     let metaLabel = UILabel()

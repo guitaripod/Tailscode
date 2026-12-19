@@ -68,6 +68,8 @@ extension MatrixStylesheet {
         button.agents-close { min-width: 24px; min-height: 24px; padding: 0; color: \(textDim); }
         .agents-away { opacity: 0.55; }
         .agents-glyph { \(t(.rowTitle)) }
+        .agents-face-badge { padding: 0; margin: 0; min-height: 0; font-size: 12px; font-weight: 700; line-height: 1; }
+        .agents-face-badge-large { font-size: 16px; }
         .agents-row {
             padding: 8px 10px;
             border-radius: 10px;

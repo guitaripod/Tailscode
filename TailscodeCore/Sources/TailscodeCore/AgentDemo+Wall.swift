@@ -62,7 +62,7 @@ extension AgentDemo {
         "l": ("gpt-5.1-codex", "high"), "b": ("gpt-5.1-codex", "high"),
         "t": ("claude-haiku-5", "low"), "e": ("claude-haiku-5", "low"),
         "r": ("claude-sonnet-5", "medium"), "rel": ("claude-sonnet-5", "medium"),
-        "ask": ("claude-opus-5", "xhigh"), "c": ("claude-opus-5", "xhigh"),
+        "ask": ("gpt-5.1-codex", "xhigh"), "c": ("claude-opus-5", "xhigh"),
         "doc": ("gemini-3-pro", "high"), "d": ("gemini-3-pro", "high"),
         "idx": ("qwen3-coder:30b", "think"), "f": ("qwen3-coder:30b", "think"),
         "bak": ("grok-4-fast", "low"),
