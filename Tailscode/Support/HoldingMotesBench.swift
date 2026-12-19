@@ -137,7 +137,7 @@ import UIKit
                 category: .performance)
         }
 
-        private static func summary(_ name: String, _ samples: [Double]) -> String {
+        static func summary(_ name: String, _ samples: [Double]) -> String {
             guard !samples.isEmpty else { return "\(name)=none" }
             let sorted = samples.sorted()
             let median = sorted[sorted.count / 2]
@@ -147,7 +147,7 @@ import UIKit
 
         /// CPU seconds each thread has used, summed by name: the main thread, the system's named
         /// threads, and every unnamed worker together.
-        private static func threadSeconds() -> [String: Double] {
+        static func threadSeconds() -> [String: Double] {
             var list: thread_act_array_t?
             var count: mach_msg_type_number_t = 0
             guard task_threads(mach_task_self_, &list, &count) == KERN_SUCCESS, let list else { return [:] }
@@ -173,6 +173,7 @@ import UIKit
                     pthread_getname_np(pthread, &name, name.count)
                 }
                 var label = String(cString: name)
+                if pthread_from_mach_thread_np(thread) == pthread_self() { label = "main" }
                 if label.isEmpty { label = "workers" }
                 let seconds = Double(info.user_time.seconds) + Double(info.user_time.microseconds) / 1e6
                     + Double(info.system_time.seconds) + Double(info.system_time.microseconds) / 1e6
@@ -181,7 +182,7 @@ import UIKit
             return out
         }
 
-        private static func cpuSeconds() -> Double {
+        static func cpuSeconds() -> Double {
             var usage = rusage()
             getrusage(RUSAGE_SELF, &usage)
             let user = Double(usage.ru_utime.tv_sec) + Double(usage.ru_utime.tv_usec) / 1e6

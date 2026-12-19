@@ -22,6 +22,14 @@ extension ChatViewController {
     /// to be missing. Timing the debt against a reveal nobody could see either way is how a second's
     /// scroll away from the live row came back as a stall and handed the answer over whole.
     func repaintCascade(revealMoved: Bool) {
+        #if DEBUG
+            StreamBench.timed(StreamBench.frame) { paintCascadeFrame(revealMoved: revealMoved) }
+        #else
+            paintCascadeFrame(revealMoved: revealMoved)
+        #endif
+    }
+
+    private func paintCascadeFrame(revealMoved: Bool) {
         defer { liftAskCurtainIfWritten() }
         guard let id = cascade.key else { return }
         let paint = repaintLiveCellInPlace(id)

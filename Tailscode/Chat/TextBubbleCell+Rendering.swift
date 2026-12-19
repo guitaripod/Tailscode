@@ -203,7 +203,11 @@ extension TextBubbleCell {
         }
         if let frame = cascade.aurora, let ink = textView.ink, ink.isEngaged {
             if held == nil {
-                inkArrival(cascade, text: text, reasoning: reasoning)
+                #if DEBUG
+                    StreamBench.timed(StreamBench.arrival) { inkArrival(cascade, text: text, reasoning: reasoning) }
+                #else
+                    inkArrival(cascade, text: text, reasoning: reasoning)
+                #endif
             }
             ink.wave(frame)
             return
@@ -216,7 +220,11 @@ extension TextBubbleCell {
             }
             return
         }
-        applyArrival(cascade, text: text, reasoning: reasoning)
+        #if DEBUG
+            StreamBench.timed(StreamBench.arrival) { applyArrival(cascade, text: text, reasoning: reasoning) }
+        #else
+            applyArrival(cascade, text: text, reasoning: reasoning)
+        #endif
     }
 
     /// Words arriving while the GPU writes them: the storage takes the new words in their settled
