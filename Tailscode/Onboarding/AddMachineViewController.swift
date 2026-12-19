@@ -42,8 +42,10 @@ final class AddMachineViewController: UIViewController {
         planTask = Task { [weak self] in
             guard let flow = self?.flow else { return }
             let plans = await flow.plans()
+            let counts = TailscodeFunnel.isFirstMachine
             for await plan in plans {
                 guard let self, !Task.isCancelled else { return }
+                if counts { TailscodeFunnel.walked(plan) }
                 self.render(plan)
             }
         }

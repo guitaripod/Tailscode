@@ -208,6 +208,7 @@ final class ProAccess {
         if week.keeps == 0 { week.keeps = max(ProOffer.freeServerLimit, servers) }
         spendToday()
         MidgarLog.info("pro week started", category: .commerce)
+        TailscodeFunnel.proWeekStarted()
         return proWeekPhase.isActive
     }
 
@@ -398,7 +399,7 @@ final class ProAccess {
         func purchase(_ product: StoreProduct, confirmIn scene: UIScene? = nil) async throws
             -> PurchaseOutcome
         {
-            try await settle { store in
+            try await settle(product: product.id) { store in
                 if let scene {
                     return try await store.purchase(product.id, confirmIn: scene)
                 }
@@ -413,7 +414,7 @@ final class ProAccess {
         ///   popover closed could find no window at all and confirm into one never shown.
         func purchase(_ product: StoreProduct, in window: NSWindow?) async throws -> PurchaseOutcome {
             let host = window ?? NSApplication.shared.keyWindow ?? NSApplication.shared.mainWindow
-            return try await settle { store in
+            return try await settle(product: product.id) { store in
                 if let host {
                     return try await store.purchase(product.id, confirmIn: host)
                 }
@@ -439,9 +440,23 @@ final class ProAccess {
     /// store failure is thrown as a sentence. A purchase that went through answers the Pro sheet, so the
     /// review prompt may ask again (`ReviewPromptPolicy.notePurchase`).
     func settle(
-        _ attempt: (MidgarStore) async throws -> MidgarPurchaseResult
+        product: String? = nil, _ attempt: (MidgarStore) async throws -> MidgarPurchaseResult
     ) async throws -> PurchaseOutcome {
         guard let store else { throw PurchaseFailure.other }
+        if let product { TailscodeFunnel.checkout(.started, product: product) }
+        do {
+            let outcome = try await outcome(of: attempt, on: store)
+            if let product { TailscodeFunnel.checkout(Self.checkoutOutcome(outcome), product: product) }
+            return outcome
+        } catch {
+            if let product { TailscodeFunnel.checkout(.failed, product: product) }
+            throw error
+        }
+    }
+
+    private func outcome(
+        of attempt: (MidgarStore) async throws -> MidgarPurchaseResult, on store: MidgarStore
+    ) async throws -> PurchaseOutcome {
         do {
             let result = try await attempt(store)
             await adoptEntitlement(of: store)
@@ -456,6 +471,17 @@ final class ProAccess {
             if PurchaseFailure.isCancellation(error) { return .cancelled }
             if case .unverifiedTransaction = error { return .unverified }
             throw PurchaseFailure(error)
+        }
+    }
+
+    /// How a checkout ended, in the words `paywall.checkout` counts: a transaction that failed verification bought
+    /// nothing, so it failed.
+    private static func checkoutOutcome(_ outcome: PurchaseOutcome) -> MidgarSignal.Outcome {
+        switch outcome {
+        case .success: .purchased
+        case .pending: .pending
+        case .cancelled: .cancelled
+        case .unverified: .failed
         }
     }
 

@@ -115,8 +115,9 @@ final class SetupBlockRenderer {
         let marks = AgentMarksRow(marks: card.agents)
         stack.addArrangedSubview(marks)
         stack.setCustomSpacing(Theme.Spacing.m, after: marks)
-        stack.addArrangedSubview(
-            CommandBlockView(command: card.command, copyLabel: card.copyTitle, offersShare: false))
+        let command = CommandBlockView(command: card.command, copyLabel: card.copyTitle, offersShare: false)
+        command.onCopy = { TailscodeFunnel.commandCopied() }
+        stack.addArrangedSubview(command)
         if let sendTitle = card.sendTitle {
             let send = Self.sendButton(title: sendTitle)
             send.addAction(

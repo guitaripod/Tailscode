@@ -284,7 +284,12 @@ enum FirstRunBlocks {
                 color: MacTheme.Color.secondaryLabel),
             FirstRunAgentMarks(marks: card.agents),
             box,
-            buttonRow([RowKit.ActionButton(title: card.copyTitle) { RowKit.copyToClipboard(card.command) }]),
+            buttonRow([
+                RowKit.ActionButton(title: card.copyTitle) {
+                    RowKit.copyToClipboard(card.command)
+                    TailscodeFunnel.commandCopied()
+                }
+            ]),
         ]
         if let note = card.note {
             views.append(

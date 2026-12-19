@@ -267,8 +267,10 @@ final class ServerSetupViewController: UIViewController {
             guard let flow = self?.flow, let entry = self?.entry else { return }
             if entry == .alreadySetUp { await flow.alreadySetUp() }
             let plans = await flow.plans()
+            let counts = TailscodeFunnel.isFirstMachine
             for await plan in plans {
                 guard let self, !Task.isCancelled else { return }
+                if counts { TailscodeFunnel.walked(plan) }
                 self.render(plan)
             }
         }

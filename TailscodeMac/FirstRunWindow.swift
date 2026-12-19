@@ -277,8 +277,10 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         let flow = self.flow
         planTask = Task { [weak self] in
             let plans = await flow.plans()
+            let counts = TailscodeFunnel.isFirstMachine
             for await plan in plans {
                 guard let self, !Task.isCancelled else { return }
+                if counts { TailscodeFunnel.walked(plan) }
                 self.render(plan)
             }
         }

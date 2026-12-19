@@ -132,6 +132,7 @@ public struct FirstRunPlan: Sendable, Equatable {
     public let offer: Offer?
     public let isFinished: Bool
     public let outcome: FirstRunState.Outcome?
+    public let milestones: Set<FirstRunMilestone>
 
     public func row(_ id: Row.ID) -> Row? { rows.first { $0.id == id } }
 
@@ -160,7 +161,8 @@ extension FirstRunPlan {
                 ? FirstRunReading.demo : nil,
             offer: offer(state),
             isFinished: state.finished,
-            outcome: state.outcome)
+            outcome: state.outcome,
+            milestones: FirstRunMilestone.reached(by: state))
     }
 
     private static func offer(_ state: FirstRunState) -> Offer? {
