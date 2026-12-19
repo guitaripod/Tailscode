@@ -4,11 +4,18 @@ import CodingAgentKit
 import UIKit
 
 extension ChatViewController {
+    /// Whether the row at a path is the answer the wave is writing.
+    private func isBeingWritten(_ path: IndexPath) -> Bool {
+        guard let key = cascade.key else { return false }
+        return dataSource.itemIdentifier(for: path) == key
+    }
+
     func configureLayout() {
         var config = UICollectionLayoutListConfiguration.themed(.plain)
         config.showsSeparators = false
         config.backgroundColor = .clear
         let layout = TranscriptLayout(config: config)
+        layout.isBeingWritten = { [weak self] path in self?.isBeingWritten(path) ?? false }
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
         collectionView.backgroundColor = Theme.Color.transcriptGround
         collectionView.keyboardDismissMode = .interactive

@@ -993,4 +993,7 @@ final class ChatViewController: UIViewController {
     /// Whether the last frame's glide was still on its way to where the writing ends. A frame that
     /// moved only the band, with the glide settled, has nowhere to follow to and measures nothing.
     var followGliding = false
+
+    /// Where the glide left the page, before the scroll view put it on a whole pixel.
+    var followPosition: CGFloat?
 }

@@ -281,6 +281,59 @@ extension TextBubbleCell {
         return textView.convert(CGPoint(x: 0, y: y), to: contentView).y
     }
 
+    /// How far past the last written glyph's line the follow aims: none as a line begins, the
+    /// whole step to the next line's bottom as it ends, which is where the next line's first
+    /// glyph puts the written end, so the aim never jumps. The written edge moves a line at a
+    /// time, and a page that followed it stood still along a line and lurched as the next began;
+    /// aiming into the next line by how far along this one the pen is, the page rises as steadily
+    /// as the words are written. A blank line between paragraphs is written in an instant, so the
+    /// line before it leads past it to the paragraph after, and the blank line itself is all lead.
+    /// A last line with nothing laid out after it leads nowhere.
+    func revealedLead(_ revealed: Int) -> CGFloat {
+        let shown = min(max(revealed, 0), textView.textStorage.length)
+        guard shown > 0 else { return 0 }
+        let manager = textView.layoutManager
+        let glyphs = manager.glyphRange(
+            forCharacterRange: NSRange(location: 0, length: shown), actualCharacterRange: nil)
+        let glyph = NSMaxRange(glyphs) - 1
+        guard glyph >= 0, glyph < manager.numberOfGlyphs else { return 0 }
+        let bottom = manager.boundingRect(
+            forGlyphRange: NSRange(location: glyph, length: 1), in: textView.textContainer
+        ).maxY
+        var line = NSRange()
+        manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: &line)
+        guard line.length > 0, let next = firstWrittenGlyph(after: line) else { return 0 }
+        let nextBottom = manager.boundingRect(
+            forGlyphRange: NSRange(location: next, length: 1), in: textView.textContainer
+        ).maxY
+        let along = isBlank(line) ? 1 : CGFloat(glyph + 1 - line.location) / CGFloat(line.length)
+        return max(0, nextBottom - bottom) * min(max(along, 0), 1)
+    }
+
+    /// The first glyph of the first line after `line` that has something on it, looking a few
+    /// lines ahead; nil when the layout ends first.
+    private func firstWrittenGlyph(after line: NSRange) -> Int? {
+        let manager = textView.layoutManager
+        var next = NSMaxRange(line)
+        for _ in 0..<4 {
+            guard next < manager.numberOfGlyphs else { return nil }
+            var following = NSRange()
+            manager.lineFragmentRect(forGlyphAt: next, effectiveRange: &following)
+            guard following.length > 0 else { return nil }
+            if !isBlank(following) { return next }
+            next = NSMaxRange(following)
+        }
+        return next < manager.numberOfGlyphs ? next : nil
+    }
+
+    /// Whether a line holds nothing but white space.
+    private func isBlank(_ line: NSRange) -> Bool {
+        let characters = textView.layoutManager.characterRange(forGlyphRange: line, actualGlyphRange: nil)
+        let text = textView.textStorage.mutableString
+        guard NSMaxRange(characters) <= text.length else { return false }
+        return text.substring(with: characters).allSatisfy(\.isWhitespace)
+    }
+
     /// Renders inline markdown (bold/italic/code/links) while preserving whitespace, and styles
     /// inline `code` spans with a monospaced font and a subtle fill.
     private static let renderCache: NSCache<NSString, NSAttributedString> = {

@@ -159,6 +159,18 @@ extension ChatViewController {
         return min(contentHeight, attributes.frame.minY + bottom)
     }
 
+    /// How far past the written end the follow aims while a text row is being written, so the
+    /// page rises along each line rather than a line at a time (`TextBubbleCell.revealedLead`).
+    /// Zero for anything else, and never part of `visibleEnd`, which says what is written.
+    func writingLead() -> CGFloat {
+        guard let id = cascade.key, let row = rowsByID[id], case .text = row.content,
+            let indexPath = dataSource.indexPath(for: id),
+            indexPath.item == collectionView.numberOfItems(inSection: 0) - 1,
+            let bubble = collectionView.cellForItem(at: indexPath) as? TextBubbleCell
+        else { return 0 }
+        return bubble.revealedLead(cascade.revealed)
+    }
+
     /// How much of the live row is laid out past its reveal — text the reader has not been shown
     /// yet, drawn clear under the wave. Zero when nothing is being written; nil when the row is
     /// being written but is not on screen to be measured.

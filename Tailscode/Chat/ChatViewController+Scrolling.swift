@@ -130,10 +130,22 @@ extension ChatViewController {
         carryEnd()
     }
 
+    /// The written end carried while an answer is being written. A glide already under way takes
+    /// the change in its stride: every arrival rebuilds the transcript and asks for the bottom,
+    /// and the row re-measures the page each time the answer wraps, and landing on the written
+    /// end there cut the glide short, a hop of half a line in one frame on every line.
+    private func carryWrittenEnd() {
+        guard followClock == nil else {
+            followGliding = true
+            return
+        }
+        followVisibleEnd()
+    }
+
     /// Puts the end of the transcript back against whatever now stands in front of it.
     func carryEnd() {
         if let unrevealed = unrevealedHeight(), unrevealed > 0 {
-            followVisibleEnd()
+            carryWrittenEnd()
             return
         }
         let inset = collectionView.adjustedContentInset
@@ -252,11 +264,12 @@ extension ChatViewController {
         }
         let inset = collectionView.adjustedContentInset
         let total = inset.top + max(collectionView.contentSize.height, end) + inset.bottom
+        let aim = end + (gliding ? writingLead() : 0)
         let target =
             FreshCanvas.followOffset(
-                visibleEnd: inset.top + end + inset.bottom, viewport: collectionView.bounds.height,
+                visibleEnd: inset.top + aim + inset.bottom, viewport: collectionView.bounds.height,
                 contentHeight: total) - inset.top
-        let current = collectionView.contentOffset.y
+        let current = glidePosition()
         let now = MidgarFilmPace.appTime(CACurrentMediaTime())
         let elapsed = gliding ? min(max(now - (followClock ?? now), 0), 0.1) : 0
         followClock = now
@@ -264,8 +277,28 @@ extension ChatViewController {
             ? CGFloat(FreshCanvas.glide(current: current, target: target, elapsed: elapsed))
             : max(current, target)
         followGliding = gliding && abs(target - current) > 0.5
-        guard abs(next - current) > 0.01 else { return }
+        followPosition = next
+        guard landsOnNewPixel(next) else { return }
         collectionView.contentOffset.y = next
+    }
+
+    /// Whether an offset puts the page on a pixel other than the one it is on. The scroll view
+    /// keeps its offset on whole pixels, so an offset that rounds to the same one would cost a
+    /// pass of the list for a picture that does not change.
+    private func landsOnNewPixel(_ offset: CGFloat) -> Bool {
+        let pixel = 1 / max(collectionView.traitCollection.displayScale, 1)
+        return abs((offset / pixel).rounded() * pixel - collectionView.contentOffset.y) > pixel / 2
+    }
+
+    /// Where the glide is, to the fraction of a pixel: the scroll view keeps its offset on whole
+    /// pixels, and a glide that started each frame from there lost every step shorter than half a
+    /// pixel, so on a slow stream or a fast screen it stood still until the gap grew past one and
+    /// then moved a pixel or three at once. Anything else that moved the page since puts the
+    /// glide back where the page is.
+    private func glidePosition() -> CGFloat {
+        let current = collectionView.contentOffset.y
+        guard let followPosition, abs(followPosition - current) < 1 else { return current }
+        return followPosition
     }
 
     /// Following resumes only from the bottom itself. A finger that lifted a few lines short of
@@ -289,7 +322,7 @@ extension ChatViewController {
         let count = dataSource.snapshot().numberOfItems
         guard count > 0 else { return }
         if let unrevealed = unrevealedHeight(), unrevealed > 0 {
-            followVisibleEnd()
+            carryWrittenEnd()
             return
         }
         let indexPath = IndexPath(item: count - 1, section: 0)
