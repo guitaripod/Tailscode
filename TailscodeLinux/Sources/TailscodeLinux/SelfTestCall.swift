@@ -145,6 +145,7 @@ extension SelfTest {
             case "party": report("party: \(try checkPartyCards()) claims hold")
             case "band": report("band: \(try checkBandHoldsStill()) claims hold")
             case "range": report("range: \(try checkRange()) claims hold")
+            case "meters": report("live meters: \(try checkLiveMeters()) claims hold")
             case "intel": report("model intel: \(try checkModelIntel()) claims hold")
             case "modelnews": report("model news: \(try checkModelNews()) claims hold")
             case "git":

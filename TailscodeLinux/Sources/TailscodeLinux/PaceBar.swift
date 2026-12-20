@@ -5,9 +5,9 @@ import Foundation
 import TailscodeCore
 
 /// The pace-bar grammar drawn in GTK: a solid fill for what has been used, a tick where an even
-/// burn would be by now, and a hatched tail where the fill lands if nothing changes. Every word
-/// and number is ``PaceRow``'s; this file decides only which ink each mark wears and how a row of
-/// them is stacked.
+/// burn would be by now, and a hatched tail where the fill lands if nothing changes, played as a
+/// game's gauge by ``MeterStage``. Every word and number is ``PaceRow``'s; this file decides only
+/// which ink each mark wears and how a row of them is stacked.
 enum PaceBar {
     static let tickOverhang: Int32 = 4
 
@@ -30,10 +30,18 @@ enum PaceBar {
             tailscode_meter_set(area, filled, $0.baseAddress, style.trackTint, height)
         }
         paint(area, spectrum: spectrum, style: style)
+        let outline = rgb(ground)
+        [outline.red, outline.green, outline.blue].withUnsafeBufferPointer {
+            tailscode_meter_set_ground(area, $0.baseAddress, spectrum.isDark ? 1 : 0)
+        }
         let showsTail = row.tailEnd != nil && (!glance || row.tailIsNews)
+        defer {
+            LiveMeter.attach(
+                to: area, reading: MeterReading(fill: row.fill, state: style.state, hasTail: showsTail),
+                id: row.id, calm: calm)
+        }
         guard row.tick != nil || showsTail else { return area }
         let tick = rgb(palette.text)
-        let outline = rgb(ground)
         [tick.red, tick.green, tick.blue].withUnsafeBufferPointer { tickBuffer in
             [outline.red, outline.green, outline.blue].withUnsafeBufferPointer { outlineBuffer in
                 [head.red, head.green, head.blue].withUnsafeBufferPointer { tailBuffer in

@@ -614,6 +614,8 @@ void tailscode_edge_set(
 GtkWidget *tailscode_sheen_new(void);
 void tailscode_sheen_set(GtkWidget *area, double progress, const double *rgb, double peak);
 
+/// A usage meter drawn as GPU render nodes (meter.c): a capsule track and the fill walking a
+/// spectrum, its pace marks, and whatever frame of Core's `MeterMotion` it was last handed.
 GtkWidget *tailscode_meter_new(void);
 
 /// One state: how far across the bar is filled (0–1), the fill's ink as RGB in 0–1, how bright
@@ -634,10 +636,61 @@ void tailscode_meter_set_spectrum(
 /// burn would be by now (negative for none; the bar grows 4 pixels above and below to carry it, in
 /// `tick_rgb` over a one pixel `outline_rgb` edge, dashed and dimmer when `tick_approximate`), and
 /// `tail_end` is where the fill lands at the pace so far (negative for none; drawn as 45 degree
-/// stripes in `tail_rgb` from the fill to there). Call after `tailscode_meter_set`.
+/// stripes walking the spectrum from the fill to there). Call after `tailscode_meter_set`.
 void tailscode_meter_set_pace(
     GtkWidget *area, double tick, int tick_approximate, const double *tick_rgb,
     const double *outline_rgb, double tail_end, const double *tail_rgb);
+
+/// The ground the meter sits on, as RGB in 0-1: the cells are cut in its colour, and on a dark
+/// ground the embers burn brighter.
+void tailscode_meter_set_ground(GtkWidget *area, const double *rgb, int dark);
+
+/// One frame of Core's `MeterFrame`, fractions of the bar and strengths in 0-1. `glint` is a
+/// fraction of the fill, negative between sweeps; `flow_spacing` is the flowing light's band
+/// spacing in thicknesses; `crackle` is the overload's clock in seconds.
+typedef struct {
+    double fill;
+    double chip_from;
+    double chip_to;
+    double chip;
+    double flow_phase;
+    double flow;
+    double flow_spacing;
+    double glint;
+    double glint_strength;
+    double heat;
+    double breath;
+    double overload;
+    double crackle;
+    double march;
+} TailscodeMeterFrame;
+
+/// Hands the meter a frame to draw and its embers, four numbers each (how far behind the head,
+/// how far above the centre line, the radius, all in thicknesses, and the alpha), at most
+/// `tailscode_meter_spark_capacity()` of them.
+void tailscode_meter_set_frame(
+    GtkWidget *area, const TailscodeMeterFrame *frame, const double *sparks, int spark_count);
+int tailscode_meter_spark_capacity(void);
+
+/// How many cells a bar of a length and thickness in pixels is cut into: Core's `MeterCells`,
+/// installed once so the rule has one home.
+void tailscode_meter_set_cells_rule(int (*rule)(double length, double thickness));
+
+enum {
+    TAILSCODE_METER_HIDDEN = 0,
+    TAILSCODE_METER_AWAY = 1,
+    TAILSCODE_METER_SEEN = 2,
+};
+
+/// Whether anybody can see the meter: hidden when it is unmapped or its window is not the active,
+/// shown one; away when a scrolled view or the window holds it outside what it shows; seen
+/// otherwise.
+int tailscode_meter_visibility(GtkWidget *area);
+
+/// A repeating clock for the meter stage: `tick` runs every `interval_ms` until it returns 0 or
+/// the clock is stopped.
+guint tailscode_meter_clock_start(guint interval_ms, int (*tick)(void *), void *data);
+void tailscode_meter_clock_stop(guint source);
 
 /// The ultracode aura, drawn rather than themed: a drawing area to lay over the prompt box, whose
 /// perimeter carries the rainbow round and round under a soft glow. A CSS gradient cannot travel

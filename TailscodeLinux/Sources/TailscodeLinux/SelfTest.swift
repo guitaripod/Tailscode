@@ -793,6 +793,8 @@ public enum SelfTest {
             failures += 1
         }
 
+        failures += reportLiveMeters()
+
         do {
             let checks = try checkClock()
             report("clock: \(checks) claims hold — the chip, the glance, the sheet, its alarms and the palette it draws with")

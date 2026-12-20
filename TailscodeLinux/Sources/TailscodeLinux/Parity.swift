@@ -150,8 +150,7 @@ enum ParityManifest {
         case .stopTurn: return .implemented("cancelCurrentTurn")
         case .statusBand: return .implemented("StatusBand")
         case .usagePanel: return .implemented("UsagePanel")
-        case .liveMeters:
-            return .gap("The GTK meter is a still Cairo drawing; MeterMotion's frames are not drawn on Linux yet")
+        case .liveMeters: return .implemented("MeterStage")
         case .usageAnalytics: return .implemented("AnalyticsCardRenderer")
         case .deepseekBalance: return .implemented("DeepSeekBalance")
         case .ollamaCloudUsage: return .implemented("OllamaUsage")
