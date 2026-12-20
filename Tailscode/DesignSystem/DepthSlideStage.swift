@@ -5,7 +5,8 @@ import UIKit
 /// focus as the page comes (smaller, drawn toward the leading edge, its corners rounding like a
 /// card's, blurred and shaded); over both, the live page in a carrier with its shadow on the leading
 /// side and a skirt of its own colour behind its trailing edge, so a throw that carries it past its
-/// place never shows what lies behind it.
+/// place never shows what lies behind it. The carrier stands in the window before the page moves
+/// into it: a page that left the window on the way would cancel the finger dragging it back.
 @MainActor
 final class DepthSlideStage {
     private static let groundScale: CGFloat = 0.92
@@ -72,12 +73,12 @@ final class DepthSlideStage {
             forward > 0
             ? [.layerMinXMinYCorner, .layerMinXMaxYCorner] : [.layerMaxXMinYCorner, .layerMaxXMaxYCorner]
         page.clipsToBounds = true
-        carrier.addSubview(shadow)
-        carrier.addSubview(skirtView)
-        carrier.addSubview(page)
         container.addSubview(backdrop)
         container.addSubview(ground)
         container.addSubview(carrier)
+        carrier.addSubview(shadow)
+        carrier.addSubview(skirtView)
+        carrier.addSubview(page)
     }
 
     /// Everything where the way starts: the page off the edge and the screen sharp for a cover, the
