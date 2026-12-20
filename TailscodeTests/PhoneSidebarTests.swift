@@ -3,6 +3,7 @@ import CodingAgentKitApple
 import Foundation
 import Testing
 import TailscodeCore
+import MidgarStage
 import MidgarUI
 import UIKit
 
@@ -169,6 +170,25 @@ struct PhoneSidebarTests {
         #expect(digest.servers.map(\.live) == machines.map { machine in entries.count { $0.profileID == machine && isLive($0) } })
         #expect(digest.servers.map(\.unreachable) == [false, true, false])
         #expect(digest.pinned.map { $0.activity != nil } == pins.compactMap { byKey[$0].map(isLive) }, "a live pinned chat is working")
+    }
+
+    /// The sidebar's light is the rain in the theme's colours on both of its stages, and its share of ultracode's rainbow
+    /// starts at none, grows with each chat at ultracode and never passes half.
+    @Test func theSidebarRainsAndFallsInUltracodeAsChatsRunAtIt() {
+        let ink = MidgarHeroColor(red: 0.2, green: 0.8, blue: 0.4)
+        let inks = ProStage.Inks(accent: ink, info: ink, special: ink, surface: ink, label: ink)
+        let floor = ProStage.floorLook(inks)
+        #expect(floor.atmosphere == .rain)
+        #expect(floor.motes == .none)
+        #expect(floor.glintShare == 0)
+        #expect(floor.palette.allSatisfy { $0 == ProStage.lit(ink) })
+        #expect(ProStage.sidebarLook(inks, for: .symbol(ProStage.proSymbol), ultracode: 1).atmosphere == .rain)
+        let shares = (0...8).map { ProStage.floorLook(inks, ultracode: $0).glintShare }
+        #expect(shares[0] == 0)
+        #expect(shares[1] == 0.25)
+        #expect(zip(shares, shares.dropFirst()).allSatisfy { $0 <= $1 })
+        #expect(shares.allSatisfy { $0 <= 0.5 })
+        #expect(ProStage.ultracodeGlints.count == Ultracode.rainbowStops.count - 1)
     }
 }
 

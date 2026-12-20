@@ -69,6 +69,8 @@ final class PhoneSidebar: NSObject {
         var inks: ProStage.Inks?
         /// The machines the Pro stage's cards are drawn with.
         var machines: [ProStage.Machine] = []
+        /// How many chats run at ultracode now, whose share of the sidebar's rain falls in its rainbow.
+        var ultracode = 0
     }
 
     /// The engine, for the calls the workspace and Home make as the window changes: the bar button and leaving.
@@ -187,7 +189,18 @@ final class PhoneSidebar: NSObject {
             version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
             isRendering: ForgeRunner.shared.isRendering,
             isPainting: ImageStudio.shared.isPainting, inks: ProStage.Inks(home.traitCollection.modifyingTraits { $0.userInterfaceStyle = .dark }),
-            machines: ProStage.Machine.saved(in: home.traitCollection))
+            machines: ProStage.Machine.saved(in: home.traitCollection),
+            ultracode: Self.ultracodeChats(home.viewModel.entries, isLive: home.isLive))
+    }
+
+    /// How many chats at work run at ultracode now, or as many as a Debug launch poses
+    /// (`TAILSCODE_SIDEBAR_ULTRACODE=<n>`) for a check or a screenshot.
+    private static func ultracodeChats(_ entries: [SessionEntry], isLive: (SessionEntry) -> Bool) -> Int {
+        #if DEBUG
+            if let posed = ProcessInfo.processInfo.environment["TAILSCODE_SIDEBAR_ULTRACODE"].flatMap(Int.init) { return posed }
+        #endif
+        let activity = SessionActivity.shared
+        return entries.filter { isLive($0) && activity.runsUltracode($0) }.count
     }
 
     static func content(_ facts: Facts) -> MidgarSidebarContent {
@@ -212,10 +225,10 @@ final class PhoneSidebar: NSObject {
         return MidgarSidebarContent(header: header(facts), sections: sections, footer: footer(facts.version), floor: floor(facts))
     }
 
-    /// Pro's aurora and rising dust behind the foot for a copy that owns Pro, which the stage at the top no longer sells.
+    /// The sidebar's rain rising behind the foot for a copy that owns Pro, which the stage at the top no longer sells.
     private static func floor(_ facts: Facts) -> MidgarHeroLook? {
         guard ProAccess.shared.isPro, !posesStage, let inks = facts.inks else { return nil }
-        return ProStage.floorLook(inks)
+        return ProStage.floorLook(inks, ultracode: facts.ultracode)
     }
 
     /// The ids the drawer lists from the outline, in order: what a test holds to the iPad sidebar's `listedIDs`.
@@ -307,7 +320,7 @@ final class PhoneSidebar: NSObject {
         return MidgarSidebarPremium(
             name: ProOffer.title, symbol: ProStage.proSymbol, title: week ? ProWeek.offerTitle : ProOffer.headline,
             body: week ? ProWeek.offerBody : ProInvitation.body(.pro), action: week ? ProWeek.startTitle : String(localized: "Unlock Pro"),
-            look: ProStage.sidebarLook(inks, for: subject), cards: cards)
+            look: ProStage.sidebarLook(inks, for: subject, ultracode: facts.ultracode), cards: cards)
     }
 
     /// Whether a Debug launch asks for the Pro stage whatever this copy holds (`TAILSCODE_SIDEBAR_PRO=1`), so the demo

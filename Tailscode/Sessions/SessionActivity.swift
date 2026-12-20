@@ -40,6 +40,17 @@ final class SessionActivity {
         statuses[sessionID] ?? .idle
     }
 
+    /// Whether the turn running in `entry`'s chat runs at ultracode, as far as this device can tell without asking
+    /// anyone: the word in the prompt of a turn it follows, or the tier picked for the chat.
+    func runsUltracode(_ entry: SessionEntry) -> Bool {
+        if let held = retained[entry.session.id],
+            Ultracode.turnInvoked(held.state) || held.currentEffort == Ultracode.effortLevel
+        {
+            return true
+        }
+        return ModelBadge.chip(for: entry)?.isUltracode == true
+    }
+
     /// The view model kept alive for an in-flight turn, so reopening the chat
     /// reuses it instead of building a fresh one — otherwise queued messages
     /// and optimistic echoes, which live only on the view model, are lost.

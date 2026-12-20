@@ -2,6 +2,7 @@ import CoreGraphics
 import CoreText
 import Foundation
 import MidgarStage
+import TailscodeCore
 
 #if canImport(UIKit)
     import UIKit
@@ -82,27 +83,45 @@ enum ProStage {
     }
 
     /// The look of the iPhone sidebar's stage, which a reader passes on the way to a session rather than opens to
-    /// read: ribbons crossing in the theme's colours raised to full brightness, with dust rising through them, so it
-    /// moves at a glance on the sidebar's dark ground, and the cards a little smaller to give the light room.
-    static func sidebarLook(_ inks: Inks, for subject: Subject) -> MidgarHeroLook {
-        var look = look(inks, for: subject)
-        look.atmosphere = .waves
-        look.palette = look.palette.map(lit)
-        look.motes = .dust
-        look.moteCount = sidebarDust
+    /// read: the sidebar's rain in the theme's colours raised to full brightness, so it moves at a glance on the
+    /// sidebar's dark ground, and the cards a little smaller to give the light room.
+    /// - Parameter ultracode: how many chats run at ultracode now, whose share of the streams falls in its rainbow.
+    static func sidebarLook(_ inks: Inks, for subject: Subject, ultracode: Int = 0) -> MidgarHeroLook {
+        var look = rained(look(inks, for: subject), ultracode: ultracode)
         if case .tour = subject { look.cardHeight = sidebarTourCardHeight }
         return look
     }
 
-    /// The light at the floor of an owner's sidebar: Pro's own aurora in the theme's colours raised to full brightness,
-    /// with dust rising through its curtains, so it stays Tailscode's light rather than the stage's ribbons.
-    static func floorLook(_ inks: Inks) -> MidgarHeroLook {
-        var look = look(inks, for: .symbol(proSymbol))
+    /// The light behind the sidebar of a copy that owns Pro: the sidebar's rain in the theme's colours raised to full
+    /// brightness, rising from the foot.
+    /// - Parameter ultracode: how many chats run at ultracode now, whose share of the streams falls in its rainbow.
+    static func floorLook(_ inks: Inks, ultracode: Int = 0) -> MidgarHeroLook {
+        rained(look(inks, for: .symbol(proSymbol)), ultracode: ultracode)
+    }
+
+    /// `look` as the sidebar's rain: glyphs falling in the theme's colours raised to full brightness, nothing drifting
+    /// through them, and for every chat at ultracode a larger share of the streams falling in its rainbow
+    /// (`ultracodeShare`).
+    static func rained(_ look: MidgarHeroLook, ultracode: Int) -> MidgarHeroLook {
+        var look = look
+        look.atmosphere = .rain
         look.palette = look.palette.map(lit)
-        look.motes = .dust
-        look.moteCount = sidebarDust
+        look.motes = .none
+        look.moteCount = 0
+        look.glints = ultracodeGlints
+        look.glintShare = ultracodeShare(ultracode)
         return look
     }
+
+    /// The share of the rain's streams that falls in ultracode's rainbow while `chats` run at it: a quarter for one,
+    /// a tenth more for each after it, and never more than half, so the theme's own rain still leads.
+    static func ultracodeShare(_ chats: Int) -> Double {
+        guard chats > 0 else { return 0 }
+        return min(firstUltracodeShare + Double(chats - 1) * nextUltracodeShare, mostUltracodeShare)
+    }
+
+    /// Ultracode's rainbow, each colour once: the shared stops end where they began, and the rain cycles them itself.
+    static let ultracodeGlints = Ultracode.rainbowStops.dropLast().map { MidgarHeroColor(red: $0.red, green: $0.green, blue: $0.blue) }
 
     /// `ink` at full brightness with its hue and saturation kept, then a quarter of the way to white.
     static func lit(_ ink: MidgarHeroColor) -> MidgarHeroColor {
@@ -255,7 +274,9 @@ enum ProStage {
     private static let symbolHeight = 0.56
     private static let tourCardHeight = 0.9
     private static let sidebarTourCardHeight = 0.74
-    private static let sidebarDust = 140
+    private static let firstUltracodeShare = 0.25
+    private static let nextUltracodeShare = 0.1
+    private static let mostUltracodeShare = 0.5
     private static let litLift = 0.25
     private static let symbolPointSize: CGFloat = 220
     private static let tileSize = CGSize(width: 400, height: 500)

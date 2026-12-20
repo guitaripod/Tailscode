@@ -3,9 +3,9 @@ import CoreText
 import MidgarStage
 import TailscodeCore
 
-/// `PhoneOffer`'s screens on the stage every Midgar app shares: the theme's dark colours as a
-/// sidebar's ribbons with dust rising through them, and a hand of phones, one for each screen,
-/// painted from `PhoneArt` off the main thread.
+/// `PhoneOffer`'s screens on the stage every Midgar app shares: the theme's dark colours as the
+/// iPhone sidebar's rain, and a hand of phones, one for each screen, painted from `PhoneArt` off
+/// the main thread.
 enum PhoneStage {
     /// The theme's colours as a dark appearance resolves them, for the card that is always dark.
     struct Inks: Sendable, Hashable {
