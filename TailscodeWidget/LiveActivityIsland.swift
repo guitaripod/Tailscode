@@ -28,14 +28,16 @@ struct SmallCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                CardOrb(model: model, size: 22)
+            HStack(spacing: 5) {
+                CardOrb(model: model, size: 18)
                 Text(model.title)
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(model.inks.text)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                 Spacer(minLength: 2)
                 CardClock(model: model, font: .system(size: 9, weight: .semibold))
+                    .frame(maxWidth: 34, alignment: .trailing)
             }
             Text(model.headline)
                 .font(.system(size: 11, weight: .medium))
