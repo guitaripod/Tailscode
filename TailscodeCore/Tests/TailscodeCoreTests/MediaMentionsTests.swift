@@ -86,6 +86,17 @@ import Testing
         #expect(files(MediaMentions.expanded([messages[0], answer("a", [call("toolu_1", made: ["/tmp/x.png"])])], turnOpen: true)[1]).isEmpty)
     }
 
+    @Test func aMadeFileSinceDeletedIsLeftOutRatherThanSaidMissing() {
+        let messages = [
+            prompt("p"),
+            answer("a", [call("toolu_gone", made: ["/tmp/shots/gone.png"]), words("w", "Done.")]),
+        ]
+        let before = files(MediaMentions.expanded(messages)[1])
+        #expect(before.count == 1)
+        MediaMisses.note(before[0].file)
+        #expect(files(MediaMentions.expanded(messages)[1]).isEmpty)
+    }
+
     @Test func aMadePictureIsNeverHiddenAsAPictureAToolHandedBack() {
         let messages = MediaMentions.expanded([
             prompt("p"),

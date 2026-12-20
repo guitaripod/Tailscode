@@ -241,6 +241,7 @@ public enum MediaMentions {
                     path: placement.path, mime: placement.mime,
                     revision: placement.revision ?? message.id)
                 if checkMisses, let url = file.url, MediaMisses.contains(url) {
+                    if placement.isMade { continue }
                     file.mime = MediaMisses.missingMime
                 }
                 parts.append(
