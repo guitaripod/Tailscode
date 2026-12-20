@@ -12,68 +12,75 @@ import UIKit
 @MainActor
 final class StreamRendererPreview: UIView {
     private let choice: StreamRenderer
-    private let bubble = UIView()
     private let textView = MeasuredTextView()
     private var live = LiveCascade()
     private var arrival = AuroraArrival()
     private var height: NSLayoutConstraint!
+    private var measuredWidth: CGFloat = 0
     private var lastCycle = Double.greatestFiniteMagnitude
     private var pass = 0
+    private var settledPass = -1
 
     init(choice: StreamRenderer) {
         self.choice = choice
         super.init(frame: .zero)
-        clipsToBounds = true
         isUserInteractionEnabled = false
-
-        bubble.backgroundColor = Theme.Color.assistantBubble
-        bubble.layer.cornerRadius = Theme.Radius.bubble
-        bubble.layer.cornerCurve = .continuous
-        bubble.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(bubble)
 
         textView.isEditable = false
         textView.isScrollEnabled = false
         textView.isSelectable = false
         textView.backgroundColor = .clear
+        textView.clipsToBounds = false
         textView.textContainerInset = .zero
         textView.textContainer.lineFragmentPadding = 0
         textView.adjustsFontForContentSizeCategory = true
         textView.font = Theme.Ramp.font(.answer)
         textView.textColor = Theme.Color.label
         textView.translatesAutoresizingMaskIntoConstraints = false
-        bubble.addSubview(textView)
+        addSubview(textView)
 
-        height = heightAnchor.constraint(equalToConstant: measured())
+        height = heightAnchor.constraint(equalToConstant: Theme.Ramp.font(.answer).lineHeight * 4)
         NSLayoutConstraint.activate([
             height,
-            bubble.topAnchor.constraint(equalTo: topAnchor),
-            bubble.leadingAnchor.constraint(equalTo: leadingAnchor),
-            bubble.trailingAnchor.constraint(equalTo: trailingAnchor),
-            bubble.bottomAnchor.constraint(greaterThanOrEqualTo: bottomAnchor),
-            textView.topAnchor.constraint(equalTo: bubble.topAnchor, constant: Theme.Spacing.s),
-            textView.leadingAnchor.constraint(
-                equalTo: bubble.leadingAnchor, constant: Theme.Spacing.s),
-            textView.trailingAnchor.constraint(
-                equalTo: bubble.trailingAnchor, constant: -Theme.Spacing.s),
-            textView.bottomAnchor.constraint(
-                equalTo: bubble.bottomAnchor, constant: -Theme.Spacing.s),
+            textView.topAnchor.constraint(equalTo: topAnchor),
+            textView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            textView.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
 
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
             (view: StreamRendererPreview, _) in
-            view.height.constant = view.measured()
             view.textView.font = Theme.Ramp.font(.answer)
+            view.remeasure()
             view.redraw()
         }
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// Tall enough for the whole sentence at the reader's own type size, so the card never changes
-    /// height while it is being watched — the same rule the transcript keeps.
-    private func measured() -> CGFloat {
-        Theme.Ramp.font(.answer).lineHeight * 4 + Theme.Spacing.s * 2
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.width > 0, bounds.width != measuredWidth else { return }
+        measuredWidth = bounds.width
+        remeasure()
+    }
+
+    /// As tall as the whole sentence at this width and the reader's own type size, laid out the way
+    /// the text view lays it out, so the card never changes height while it is watched and never
+    /// cuts off a line: the same rule the transcript keeps.
+    private func remeasure() {
+        guard measuredWidth > 0 else { return }
+        let storage = NSTextStorage(
+            attributedString: TextBubbleCell.rendered(StreamRendererDemo.text, color: Theme.Color.label))
+        let manager = NSLayoutManager()
+        let container = NSTextContainer(size: CGSize(width: measuredWidth, height: .greatestFiniteMagnitude))
+        container.lineFragmentPadding = 0
+        manager.addTextContainer(container)
+        storage.addLayoutManager(manager)
+        manager.ensureLayout(for: container)
+        let scale = max(1, traitCollection.displayScale)
+        let tall = ceil(manager.usedRect(for: container).height * scale) / scale
+        textView.measuredHeight = tall
+        height.constant = tall
     }
 
     /// Puts the hand down. A preview that kept a nib resting on a finished sentence while the
@@ -83,6 +90,7 @@ final class StreamRendererPreview: UIView {
         live = LiveCascade()
         arrival = AuroraArrival()
         lastCycle = .greatestFiniteMagnitude
+        settledPass = -1
         textView.attributedText = nil
     }
 
@@ -127,6 +135,7 @@ final class StreamRendererPreview: UIView {
         }
         lastCycle = cycle
 
+        guard settledPass != pass else { return }
         let full = StreamRendererDemo.text
         let arrived = StreamRendererDemo.arrived(at: cycle)
         let sealed = arrived >= full.count
@@ -138,7 +147,25 @@ final class StreamRendererPreview: UIView {
         live.advance(to: time)
         live.lands(live.revealed, at: time)
         arrival.advance(to: time, settled: live.isSettled)
+        if sealed, live.isSettled {
+            finish(rendered)
+            return
+        }
         paint(rendered)
+    }
+
+    /// The answer handed back once the hand has caught up with the end of its turn, as the
+    /// transcript hands back a finished row: the wave let go and every word in its settled colour,
+    /// with no heat left on the last words and no nib resting after them. It stays so until the
+    /// loop writes the sentence again.
+    private func finish(_ rendered: NSAttributedString) {
+        settledPass = pass
+        if choice == .aurora, textView.inks(true) {
+            if !textView.textStorage.isEqual(to: rendered) { textView.attributedText = rendered }
+            textView.ink?.rest()
+            return
+        }
+        textView.attributedText = rendered
     }
 
     private func paint(_ rendered: NSAttributedString) {
