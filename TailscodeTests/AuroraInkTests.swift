@@ -5,6 +5,28 @@ import UIKit
 
 @MainActor
 struct AuroraInkTests {
+    /// `CALayer.render(in:)` reads each layer's own contents and never what a Metal layer presented, so a
+    /// chat photographed that way under Metal Chat had empty bubbles; the terminal's way back is
+    /// photographed so. `AuroraInkView.lendingWords` has the text views paint their own words for it.
+    @Test func aPictureDrawnFromTheLayersKeepsMetalChatsWords() async throws {
+        try #require(AuroraInkView.isAvailable)
+        let stage = try await Stage(
+            NSAttributedString(
+                string: "Written by the GPU",
+                attributes: [.font: UIFont.systemFont(ofSize: 36, weight: .bold), .foregroundColor: UIColor.white]))
+        defer { stage.close() }
+
+        let bare = Self.inkedPixels(stage.host.view)
+        let lent = AuroraInkView.lendingWords(under: stage.host.view) { Self.inkedPixels(stage.host.view) }
+        CATransaction.flush()
+        let after = Self.inkedPixels(stage.host.view)
+
+        #expect(lent > 500)
+        #expect(bare < lent / 10)
+        #expect(after < lent / 10)
+        #expect(stage.text.ink?.isEngaged == true)
+    }
+
     /// Clean's mark ends every tidied answer. An attachment the GPU could not draw handed the whole
     /// answer back to the text system, and once it could, the glyph check passed over every
     /// attachment, the mark and a rule between sections alike, because the text system never shows an
@@ -67,6 +89,11 @@ struct AuroraInkTests {
         }
 
         func close() { window.isHidden = true }
+    }
+
+    private static func inkedPixels(_ view: UIView) -> Int {
+        pixels(width: Int(view.bounds.width), height: Int(view.bounds.height)) { view.layer.render(in: $0) }
+            .count { $0.a > 0 }
     }
 
     /// What the screen shows of `window`, Metal layers and all.

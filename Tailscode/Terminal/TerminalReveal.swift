@@ -468,7 +468,7 @@ final class TerminalReveal: NSObject {
             if fromScreen {
                 view.drawHierarchy(in: bounds, afterScreenUpdates: false)
             } else {
-                view.layer.render(in: context.cgContext)
+                AuroraInkView.lendingWords(under: view) { view.layer.render(in: context.cgContext) }
             }
         }
     }

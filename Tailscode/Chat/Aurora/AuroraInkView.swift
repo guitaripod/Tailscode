@@ -140,6 +140,35 @@ final class AuroraInkView: UIView {
         isHidden = true
     }
 
+    /// Runs `body` while every text view under `view` paints its own words. `CALayer.render(in:)`
+    /// reads each layer's own contents and never what a Metal layer presented, so a chat
+    /// photographed that way under Metal Chat had empty bubbles and blank answers.
+    static func lendingWords<Result>(under view: UIView, _ body: () -> Result) -> Result {
+        let lent = engaged(under: view)
+        for ink in lent { ink.lend(true) }
+        defer { for ink in lent { ink.lend(false) } }
+        return body()
+    }
+
+    private static func engaged(under view: UIView) -> [AuroraInkView] {
+        if let ink = view as? AuroraInkView { return ink.isEngaged ? [ink] : [] }
+        return view.subviews.flatMap { engaged(under: $0) }
+    }
+
+    /// Has the text view draw its words into its own layers now, or stop drawing them at the next
+    /// display. The tiles are left as they are, so nothing on screen changes in between.
+    private func lend(_ words: Bool) {
+        guard let manager else { return }
+        manager.drawsGlyphs = words
+        manager.invalidateDisplay(forCharacterRange: NSRange(location: 0, length: manager.textStorage?.length ?? 0))
+        if words { Self.display(textView) }
+    }
+
+    private static func display(_ view: UIView) {
+        view.layer.displayIfNeeded()
+        for child in view.subviews where !(child is AuroraInkView) { display(child) }
+    }
+
     /// Lets go of every tile's memory, for a row nobody can see; the next layout draws them again.
     func releaseTiles() {
         dropTiles()
