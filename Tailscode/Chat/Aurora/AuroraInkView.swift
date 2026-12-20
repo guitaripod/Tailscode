@@ -455,11 +455,16 @@ final class AuroraInkView: UIView {
             if inTransaction { now.append(job) } else { later.append(job) }
             tile.drawn = true
         }
-        engine.presenter.drawNow(now)
+        let missed = engine.presenter.drawNow(now)
         engine.presenter.submit(later)
         if !now.isEmpty { afterCommit() }
         for index in chosen {
-            guard let layer = tiles[index].layer, layer.isHidden else { continue }
+            guard let layer = tiles[index].layer else { continue }
+            if missed.contains(ObjectIdentifier(layer)) {
+                tiles[index].drawn = false
+                continue
+            }
+            guard layer.isHidden else { continue }
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             layer.isHidden = false

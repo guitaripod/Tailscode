@@ -33,6 +33,12 @@ final class AuroraPresenter: @unchecked Sendable {
     private let lock = NSLock()
     private var waiting: [ObjectIdentifier: Job] = [:]
     private var refusals = 0
+    private var away = false
+    private weak var lastCommitted: MTLCommandBuffer?
+
+    /// How long a wait for a drawable is said in the log, in milliseconds: three frames of the wave
+    /// at 60Hz, lost while the tile waited.
+    private static let slowDrawable: Double = 50
 
     init(queue: MTLCommandQueue, ink: MTLRenderPipelineState, pen: MTLRenderPipelineState) {
         commandQueue = queue
@@ -41,19 +47,42 @@ final class AuroraPresenter: @unchecked Sendable {
     }
 
     /// Draws the tiles and presents them with the transaction being built, so the words and the
-    /// layout they belong to reach the screen together.
-    func drawNow(_ jobs: [Job]) {
-        guard !jobs.isEmpty, let commands = commandQueue.makeCommandBuffer() else { return }
+    /// layout they belong to reach the screen together. Answers the layers that got no drawable,
+    /// whose tiles are still to be drawn.
+    func drawNow(_ jobs: [Job]) -> Set<ObjectIdentifier> {
+        var missed = Set(jobs.map { ObjectIdentifier($0.layer) })
+        guard !jobs.isEmpty, let commands = commandQueue.makeCommandBuffer() else { return missed }
         var drawables: [CAMetalDrawable] = []
         for job in jobs {
-            guard let drawable = job.layer.nextDrawable() else { continue }
-            if encode(job, into: commands, drawable: drawable) { drawables.append(drawable) }
+            guard let drawable = timedDrawable(job.layer), encode(job, into: commands, drawable: drawable) else {
+                continue
+            }
+            drawables.append(drawable)
+            missed.remove(ObjectIdentifier(job.layer))
         }
-        watch(commands)
-        commands.commit()
-        guard !drawables.isEmpty else { return }
+        commit(commands)
+        guard !drawables.isEmpty else { return missed }
         commands.waitUntilScheduled()
         for drawable in drawables { drawable.present() }
+        return missed
+    }
+
+    /// Stops drawing for an app going to the background, as Metal asks of one: the frames still
+    /// waiting are dropped, since every tile is drawn again on return, and the last frame committed
+    /// is scheduled before the app hands control back to the system.
+    func goAway() {
+        lock.lock()
+        away = true
+        waiting.removeAll()
+        let last = lastCommitted
+        lock.unlock()
+        last?.waitUntilScheduled()
+    }
+
+    func comeBack() {
+        lock.lock()
+        away = false
+        lock.unlock()
     }
 
     /// Hands the tiles to the presenter's thread, replacing any frame of the same tile still waiting.
@@ -74,18 +103,41 @@ final class AuroraPresenter: @unchecked Sendable {
     /// there was when a drawable came free rather than the one there was when it was asked for.
     private func drawWaiting(_ id: ObjectIdentifier) {
         lock.lock()
-        let layer = waiting[id]?.layer
+        let layer = away ? nil : waiting[id]?.layer
         lock.unlock()
         guard let layer else { return }
-        let drawable = layer.nextDrawable()
+        let drawable = timedDrawable(layer)
         lock.lock()
-        let job = waiting.removeValue(forKey: id)
+        let job = away ? nil : waiting.removeValue(forKey: id)
         lock.unlock()
         guard let job, let drawable, let commands = commandQueue.makeCommandBuffer() else { return }
         guard encode(job, into: commands, drawable: drawable) else { return }
         commands.present(drawable)
+        commit(commands)
+    }
+
+    private func commit(_ commands: MTLCommandBuffer) {
         watch(commands)
         commands.commit()
+        lock.lock()
+        lastCommitted = commands
+        lock.unlock()
+    }
+
+    /// The layer's next drawable, said in the log when it was slow enough to cost the wave frames: a
+    /// layer that is resized or still holds its drawables makes the caller wait up to a second.
+    private func timedDrawable(_ layer: CAMetalLayer) -> CAMetalDrawable? {
+        let start = CACurrentMediaTime()
+        let drawable = layer.nextDrawable()
+        let waited = (CACurrentMediaTime() - start) * 1000
+        if waited > Self.slowDrawable {
+            let size = layer.drawableSize
+            MidgarLog.info(
+                "aurora: waited \(Int(waited)) ms for a drawable\(drawable == nil ? " and got none" : "") "
+                    + "on a \(Int(size.width))x\(Int(size.height)) tile",
+                category: .ui)
+        }
+        return drawable
     }
 
     /// Logs the first frame of each run the GPU refuses, so a tile that shows no words can be

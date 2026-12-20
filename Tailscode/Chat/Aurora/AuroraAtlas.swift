@@ -21,7 +21,15 @@ final class AuroraEngine {
                 vertex: "aurora_pen_vertex", fragment: "aurora_pen_fragment", format: .bgra8Unorm)
         else { return nil }
         device = context.device
-        presenter = AuroraPresenter(queue: context.queue, ink: ink, pen: pen)
+        let presenter = AuroraPresenter(queue: context.queue, ink: ink, pen: pen)
+        self.presenter = presenter
+        let center = NotificationCenter.default
+        _ = center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            presenter.goAway()
+        }
+        _ = center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
+            presenter.comeBack()
+        }
     }
 }
 
