@@ -1,4 +1,5 @@
 import MidgarCore
+import MidgarUI
 import TailscodeCore
 import UIKit
 
@@ -39,6 +40,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             for: .documentDirectory, in: .userDomainMask
         ).first
         ShortcutSet.unavailable = ShortcutRegistry.appActionIDs
+        MidgarCrashReplyBanner.install()
         TailscodeMidgar.shared.start()
         ProAccess.shared.start()
         ProStage.prepare(sellsPro: ProAccess.shared.sellsPro, isPro: ProAccess.shared.isPro)

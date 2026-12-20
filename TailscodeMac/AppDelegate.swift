@@ -1,5 +1,6 @@
 import AppKit
 import MidgarCore
+import MidgarUI
 import TailscodeCore
 import TailscodeMetal
 
@@ -65,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.install()
         self.menu = menu
         MacGameCenter.shared.start()
+        MidgarCrashReplyBanner.install()
         TailscodeMidgar.shared.start()
         ProAccess.shared.start()
         ProStage.prepare(sellsPro: ProAccess.shared.sellsPro, isPro: ProAccess.shared.isPro)
