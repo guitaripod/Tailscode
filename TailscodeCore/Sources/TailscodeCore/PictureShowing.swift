@@ -97,7 +97,9 @@ public enum PictureShowing {
                     guard !text.isEmpty else { continue }
                     print.prose.append(text)
                 case .file(let file):
-                    guard let call, (file.mime ?? "").hasPrefix("image/") else { continue }
+                    guard let call, (file.mime ?? "").hasPrefix("image/"),
+                        !MediaMentions.isMention(part.id)
+                    else { continue }
                     print.pictures.append(
                         Picture(
                             key: PictureShowing.key(message: message.id, part: part.id),

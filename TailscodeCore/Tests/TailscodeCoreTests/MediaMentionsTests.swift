@@ -30,6 +30,70 @@ import Testing
         }
     }
 
+    private func call(_ id: String, made: [String]) -> MessagePart {
+        MessagePart(
+            id: id,
+            kind: .tool(
+                ToolCall(
+                    id: id, name: "Bash", status: .completed,
+                    made: made.map { FileReference(path: $0, mime: nil) })))
+    }
+
+    @Test func aFileACallMadeShowsAfterTheAnswerThoughNoWordNamesIt() {
+        let messages = [
+            prompt("p"),
+            answer(
+                "a",
+                [
+                    call("toolu_1", made: ["/tmp/bleak.png"]),
+                    words("w", "I made it much bleaker and saved it."),
+                ]),
+        ]
+        let shown = MediaMentions.expanded(messages)[1]
+        #expect(shown.parts.map(\.id) == ["toolu_1", "w", MediaMentions.partID(after: "w", index: 0)])
+        let file = files(shown).first?.file
+        #expect(file?.path == "/tmp/bleak.png")
+        #expect(file?.mime == "image/png")
+        #expect(file?.url?.contains("rev=toolu_1") == true)
+    }
+
+    @Test func aMadeFileTheAnswerNamesShowsOnceWhereItIsNamed() {
+        let messages = [
+            prompt("p"),
+            answer(
+                "a",
+                [
+                    words("w0", "Rendering."),
+                    call("toolu_1", made: ["/tmp/one.mp4", "/tmp/two.png"]),
+                    words("w1", "The clip: /tmp/one.mp4"),
+                    words("w2", "Done."),
+                ]),
+        ]
+        let shown = MediaMentions.expanded(messages)[1]
+        #expect(
+            files(shown).map(\.id) == [
+                MediaMentions.partID(after: "w1", index: 0), MediaMentions.partID(after: "w2", index: 0),
+            ])
+        #expect(files(shown).map(\.file.path) == ["/tmp/one.mp4", "/tmp/two.png"])
+    }
+
+    @Test func aTurnStillBeingWrittenShowsNothingItMadeYet() {
+        let messages = [
+            prompt("p"),
+            answer("a", [call("toolu_1", made: ["/tmp/x.png"])], streaming: true),
+        ]
+        #expect(files(MediaMentions.expanded(messages)[1]).isEmpty)
+        #expect(files(MediaMentions.expanded([messages[0], answer("a", [call("toolu_1", made: ["/tmp/x.png"])])], turnOpen: true)[1]).isEmpty)
+    }
+
+    @Test func aMadePictureIsNeverHiddenAsAPictureAToolHandedBack() {
+        let messages = MediaMentions.expanded([
+            prompt("p"),
+            answer("a", [call("toolu_1", made: ["/tmp/x.png"]), words("w", "Saved.")]),
+        ])
+        #expect(PictureShowing.unshown(in: messages).isEmpty)
+    }
+
     @Test func findsPathsTheWayRepliesWriteThem() {
         let text = """
             The final picture is 4K:

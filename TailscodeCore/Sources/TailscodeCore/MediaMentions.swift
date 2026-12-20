@@ -91,12 +91,32 @@ public enum MediaMentions {
         var turnStart = 0
         var turnPlacements: [String: Placement] = [:]
         var order: [String] = []
+        var made: [(path: String, mime: String, kind: MediaKind, revision: String)] = []
+        var lastSaid: (message: Int, part: Int)?
+        var lastPart: (message: Int, part: Int)?
         func closeTurn(before end: Int) {
+            defer {
+                made.removeAll(keepingCapacity: true)
+                lastSaid = nil
+                lastPart = nil
+            }
+            if let anchor = lastSaid ?? lastPart {
+                for file in made where turnPlacements[file.path] == nil {
+                    order.append(file.path)
+                    turnPlacements[file.path] = Placement(
+                        message: anchor.message, part: anchor.part, path: file.path,
+                        kind: file.kind, mime: file.mime, revision: file.revision, isMade: true)
+                }
+            }
             guard !turnPlacements.isEmpty else { return }
             let handed = toolPictureNames(in: messages[turnStart..<end])
             for path in order {
                 guard let placement = turnPlacements[path] else { continue }
-                if placement.kind == .picture, handed.contains(ServerFileName.of(path)) { continue }
+                if !placement.isMade, placement.kind == .picture,
+                    handed.contains(ServerFileName.of(path))
+                {
+                    continue
+                }
                 placements.append(placement)
             }
             turnPlacements.removeAll(keepingCapacity: true)
@@ -112,7 +132,17 @@ public enum MediaMentions {
                 continue
             }
             for (partIndex, part) in message.parts.enumerated() {
+                lastPart = (messageIndex, partIndex)
+                if case .tool(let call) = part.kind, let files = call.made {
+                    for file in files {
+                        guard let path = file.path, let media = MediaKind.of(path: path),
+                            !made.contains(where: { $0.path == path })
+                        else { continue }
+                        made.append((path, file.mime ?? media.mime, media.kind, call.id))
+                    }
+                }
                 guard case .text(let text) = part.kind, !text.isEmpty else { continue }
+                lastSaid = (messageIndex, partIndex)
                 for path in ledger.paths(message: message.id, part: part.id, text: text) {
                     guard let media = MediaKind.of(path: path) else { continue }
                     if turnPlacements[path] == nil { order.append(path) }
@@ -180,6 +210,11 @@ public enum MediaMentions {
         let path: String
         let kind: MediaKind
         let mime: String
+        /// What tells this showing of the file from an earlier one: the call that made it, or the
+        /// message that names it.
+        var revision: String? = nil
+        /// Whether the server proved a call made it (`ToolCall.made`), rather than words naming it.
+        var isMade = false
     }
 
     private static func withMentions(
@@ -203,7 +238,8 @@ public enum MediaMentions {
             }
             for (offset, placement) in (after[index] ?? []).enumerated() {
                 var file = ServerFile.reference(
-                    path: placement.path, mime: placement.mime, revision: message.id)
+                    path: placement.path, mime: placement.mime,
+                    revision: placement.revision ?? message.id)
                 if checkMisses, let url = file.url, MediaMisses.contains(url) {
                     file.mime = MediaMisses.missingMime
                 }
