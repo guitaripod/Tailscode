@@ -209,11 +209,6 @@ extension HomeViewController {
                 equalTo: composerBar.topAnchor, constant: -Theme.Spacing.xs),
         ])
         rails.append(ReadableRail(accessories, in: view))
-        suggestions.onStarter = { [weak self] starter in self?.pickStarter(starter) }
-        suggestions.onRecent = { [weak self] entry in
-            Theme.Haptics.tap()
-            self?.openChat(for: entry)
-        }
         attachmentStrip.onRemove = { [weak self] id in
             guard let self else { return }
             self.attachments.removeAll { $0.id == id }

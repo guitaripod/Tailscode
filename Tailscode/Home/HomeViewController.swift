@@ -56,6 +56,10 @@ final class HomeViewController: UIViewController {
     /// The mint that failed, kept whole so its remedy can be applied and the same words retried
     /// without asking anybody to type them again.
     var lastAttempt: (aim: ComposerAim, send: QuickAskSend)?
+    /// The aim an action moved for its one question, handed back once it leaves.
+    var actionHold: QuickAskAimHold?
+    /// An action that sends at once is waiting on the picker its template opened.
+    var sendsAfterAttach = false
     var lastFailure: NewChatFailure?
     /// What the aimed machine can be told to do. Home's composer mints the conversation a command
     /// would run in, so it owes the same grammar the chat's own composer answers: a slash typed
@@ -460,6 +464,7 @@ final class HomeViewController: UIViewController {
         DelegateGate.watchNotices()
         presentProWeekEndIfDue()
         receivePendingHandoffs()
+        Task { [weak self] in await self?.mirrorActions(force: false) }
         phoneSidebar?.sidebar.peekWhenDue()
         #if DEBUG
             DelegateGate.debugOpenIfAsked(from: self)

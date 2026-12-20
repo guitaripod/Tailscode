@@ -14,6 +14,10 @@ extension HomeViewController: HomeComposerBarDelegate {
         chooseComposeTarget(profile: aim.profile)
     }
 
+    func homeComposerDidSummonActions(_ bar: HomeComposerBar) {
+        presentActions()
+    }
+
     func homeComposerDidBeginEditing(_ bar: HomeComposerBar) {
         composerFollowsKeyboard(true)
         updateCommandPalette(for: bar.currentText)
@@ -37,6 +41,7 @@ extension HomeViewController: HomeComposerBarDelegate {
         }
         updateCommandPalette(for: composerBar.currentText)
         updateSuggestions()
+        releaseActionHoldIfEmptied()
         enhancement.updateInput(composerBar.currentText)
         enhanceOverlay?.requestDismiss()
         guard let scope = composerDraftScope else { return }

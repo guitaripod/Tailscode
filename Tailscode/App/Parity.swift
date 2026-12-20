@@ -283,11 +283,8 @@ enum ParityManifest {
         case .gameCenter: return .implemented("GameCenterCoordinator")
         case .projectBoard: return .implemented("openProjectBoard")
         case .quickAsk: return .implemented("HomeComposerBar")
-        case .quickAskClipboard: return .notApplicable("the phone's quick ask is the Home composer's lane rather than a surface summoned over other apps, and iOS raises its paste alert for any read the person did not start, so copied things reach a question through the system's own paste menu")
-        case .quickAskActions:
-            return .partial(
-                "QuickAskTemplate.compose",
-                missing: "the phone offers the device's own actions against what it can gather — photos, the camera, files — but has no editor and no screen, chat or newest-file tokens; actions are written in a desktop quick ask")
+        case .quickAskClipboard: return .implemented("QuickAskActionsSheet")
+        case .quickAskActions: return .implemented("QuickAskActionsMirror")
         case .quickAskParty: return .notApplicable("a phone has no splits to read several answers side by side in, so one question goes to one model")
         case .quickAskLater: return .notApplicable("the desktop quick ask's Later lane has no phone counterpart; the phone asks later through the machine's own clock (machineSchedules), which needs no app running at the hour")
         case .quickAskTerminal: return .notApplicable("the phone's quick ask is a lane inside Home's composer rather than a panel with a lower edge, so there is no drawer to raise; a chat's own terminal is where iOS opens a shell")

@@ -2,122 +2,33 @@ import CodingAgentKit
 import TailscodeCore
 import UIKit
 
-/// What the ask lane says while its box is empty.
-///
-/// The argument the quick ask has always had to make is that the thing on the other end reads
-/// pictures, makes them, searches, drafts and translates — that it is a way into everything the
-/// agent can do and not only a place to type. A summoned sheet made that argument in rows down an
-/// empty screen. A docked bar has no empty screen to spend, so it makes the same argument sideways:
-/// one strip of chips above the box, starters first and the questions already asked on that machine
-/// behind them, scrolling out of the way rather than pushing the board off the top.
-///
-/// Nothing here ever sends. A starter is the first half of a sentence and lands in the box with the
-/// caret at its end; a recent reopens the conversation it names. A question the app wrote and sent
-/// on somebody's behalf is the one thing this lane must never do.
+/// What the ask lane says while it has nowhere to ask: no machine yet. Its actions and the
+/// questions asked before are summoned from the bar's bolt, never laid above the box.
 @MainActor
 final class HomeAskSuggestions: UIView {
-    var onStarter: ((QuickAskStarter) -> Void)?
-    var onRecent: ((SessionEntry) -> Void)?
-
-    private let scrollView = UIScrollView()
-    private let row = UIStackView()
-    private var applied: String?
+    private let label = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        scrollView.showsHorizontalScrollIndicator = false
-        scrollView.translatesAutoresizingMaskIntoConstraints = false
-        scrollView.contentInset = UIEdgeInsets(
-            top: 0, left: Theme.Spacing.l, bottom: 0, right: Theme.Spacing.l)
-        addSubview(scrollView)
-
-        row.axis = .horizontal
-        row.alignment = .center
-        row.spacing = Theme.Spacing.xs
-        row.translatesAutoresizingMaskIntoConstraints = false
-        scrollView.addSubview(row)
-
+        label.font = Theme.Ramp.font(.sectionLabel)
+        label.adjustsFontForContentSizeCategory = true
+        label.textColor = Theme.Color.tertiaryLabel
+        label.numberOfLines = 0
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
         NSLayoutConstraint.activate([
-            scrollView.topAnchor.constraint(equalTo: topAnchor),
-            scrollView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            scrollView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: bottomAnchor),
-            row.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
-            row.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
-            row.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
-            scrollView.heightAnchor.constraint(equalTo: row.heightAnchor),
+            label.topAnchor.constraint(equalTo: topAnchor),
+            label.bottomAnchor.constraint(equalTo: bottomAnchor),
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Theme.Spacing.l),
+            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Theme.Spacing.l),
         ])
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// Redrawn only when the offer actually changed: this is rebuilt on every keystroke's worth of
-    /// state churn, and rebuilding a scroll view's contents under a finger throws away where the
-    /// person had scrolled to.
-    func update(starters: [QuickAskStarter], recents: [SessionEntry], note: String?) {
-        let identity =
-            (note ?? "") + "|" + starters.map(\.id).joined(separator: ",") + "|"
-            + recents.map(\.session.id).joined(separator: ",")
-        guard identity != applied else { return }
-        applied = identity
-        row.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        if let note {
-            row.addArrangedSubview(label(note))
-            return
-        }
-        if !starters.isEmpty { row.addArrangedSubview(label(QuickAskWords.offer)) }
-        for starter in starters {
-            row.addArrangedSubview(
-                chip(symbol: starter.symbol, title: starter.title) {
-                    [weak self] in self?.onStarter?(starter)
-                })
-        }
-        guard !recents.isEmpty else { return }
-        row.addArrangedSubview(label(QuickAskWords.asked))
-        for entry in recents {
-            row.addArrangedSubview(
-                chip(symbol: "clock.arrow.circlepath", title: Self.title(of: entry)) {
-                    [weak self] in self?.onRecent?(entry)
-                })
-        }
-    }
-
-    private static func title(of entry: SessionEntry) -> String {
-        AgentSession.isPlaceholderTitle(entry.session.title)
-            ? QuickAskWords.untitled : entry.session.title
-    }
-
-    private func label(_ text: String) -> UILabel {
-        let view = UILabel()
-        view.text = text
-        view.font = Theme.Ramp.font(.sectionLabel)
-        view.adjustsFontForContentSizeCategory = true
-        view.textColor = Theme.Color.tertiaryLabel
-        view.setContentCompressionResistancePriority(.required, for: .horizontal)
-        return view
-    }
-
-    /// Ink on glass is left to the glass. The system maps a tint through whatever is behind the
-    /// pane and picks the ink to match, so a colour chosen here would be a guess about a surface
-    /// that does not exist yet — the symbol carries which kind of chip this is.
-    private func chip(symbol: String, title: String, action: @escaping () -> Void) -> UIButton {
-        var config = Theme.Glass.buttonConfiguration()
-        config.cornerStyle = .capsule
-        config.buttonSize = .small
-        config.imagePadding = Theme.Spacing.xs
-        config.titleLineBreakMode = .byTruncatingTail
-        config.image = UIImage(
-            systemName: symbol,
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))
-        var name = AttributedString(title)
-        name.font = Theme.Ramp.font(.sectionLabel)
-        config.attributedTitle = name
-        let button = UIButton(configuration: config)
-        button.addAction(UIAction { _ in action() }, for: .touchUpInside)
-        button.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
-        button.widthAnchor.constraint(lessThanOrEqualToConstant: 220).isActive = true
-        return button
+    func update(note: String) {
+        guard label.text != note else { return }
+        label.text = note
     }
 }
 

@@ -17,6 +17,8 @@ protocol HomeComposerBarDelegate: AnyObject {
     func homeComposerDidPasteThings(_ providers: [NSItemProvider])
     func homeComposerDidPasteLargeText(_ text: String)
     func homeComposerDidLongPressSend(from view: UIView)
+    /// The bolt or ⌘K: the quick ask's actions are asked for.
+    func homeComposerDidSummonActions(_ bar: HomeComposerBar)
 }
 
 /// Home's docked prompt box: a glass surface carrying the switch between its two lanes and two
@@ -36,6 +38,8 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     private let bar = Theme.Glass.view(interactive: false)
     private let laneButton = UIButton(type: .system)
     private let chipButton = UIButton(type: .system)
+    /// The quick ask's actions, out of the way at the end of the top row until they are wanted.
+    private let actionsButton = UIButton(type: .system)
     private var destinationOpensChooser = false
     private let chevron = UIImageView()
     /// The pill for model and effort, in the box's bottom row beside the paperclip and Send — the
@@ -206,7 +210,8 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         topRow.axis = .horizontal
         topRow.alignment = .center
         topRow.spacing = Theme.Spacing.s
-        [laneButton, destinationRow, spacer].forEach(topRow.addArrangedSubview)
+        buildActionsButton()
+        [laneButton, destinationRow, spacer, actionsButton].forEach(topRow.addArrangedSubview)
         topRow.translatesAutoresizingMaskIntoConstraints = false
 
         textView.font = Theme.Ramp.font(.answer)
@@ -466,12 +471,38 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         return abs(velocity.x) > abs(velocity.y) * 1.5
     }
 
+    private func buildActionsButton() {
+        var config = UIButton.Configuration.plain()
+        config.image = UIImage(
+            systemName: "bolt.fill",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
+        config.baseForegroundColor = Theme.Color.secondaryLabel
+        config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 10, bottom: 0, trailing: 2)
+        actionsButton.configuration = config
+        actionsButton.accessibilityLabel = String(localized: "Actions")
+        actionsButton.accessibilityHint = String(localized: "Your quick ask actions, from the desktop")
+        actionsButton.largeContentTitle = String(localized: "Actions")
+        actionsButton.showsLargeContentViewer = true
+        actionsButton.addInteraction(UILargeContentViewerInteraction())
+        actionsButton.setContentHuggingPriority(.required, for: .horizontal)
+        actionsButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+        actionsButton.isHidden = lane != .ask
+        actionsButton.addAction(
+            UIAction { [weak self] _ in
+                guard let self else { return }
+                self.delegate?.homeComposerDidSummonActions(self)
+            }, for: .touchUpInside)
+    }
+
+    @objc private func summonActions() { delegate?.homeComposerDidSummonActions(self) }
+
     /// Thrown by hand or restored on launch — the same drawing either way, and the animation is
     /// the only difference, because a bar that pops into its lane while the screen is being built
     /// is a bar that looks like it changed its mind.
     func setLane(_ next: QuickAskLane, animated: Bool) {
         guard lane != next else { return }
         lane = next
+        actionsButton.isHidden = lane != .ask
         guard animated else {
             paintLaneSwitch()
             updateSendButton()
@@ -603,6 +634,13 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         if focus { textView.becomeFirstResponder() }
     }
 
+    /// Words an action wrote, with the caret where its template left room, counted in characters.
+    func setDraft(_ text: String, caret: Int, focus: Bool) {
+        setDraft(text, focus: focus)
+        let at = text.index(text.startIndex, offsetBy: min(max(caret, 0), text.count))
+        textView.selectedRange = NSRange(location: text.utf16.distance(from: text.startIndex, to: at), length: 0)
+    }
+
     func insertText(_ text: String) {
         if let selection = textView.selectedTextRange {
             textView.replace(selection, withText: text)
@@ -631,7 +669,10 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         [
             UIKeyCommand(
                 title: String(localized: "Send"), action: #selector(sendTapped), input: "\r",
-                modifierFlags: .command, propertyList: nil)
+                modifierFlags: .command, propertyList: nil),
+            UIKeyCommand(
+                title: String(localized: "Actions"), action: #selector(summonActions), input: "k",
+                modifierFlags: .command, propertyList: nil),
         ]
     }
 

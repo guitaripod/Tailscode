@@ -6,49 +6,14 @@ import UIKit
 /// The ask lane's own furniture: what it offers while it is empty, what it can be handed, and what
 /// it says when the machine on the other end refuses to mint a conversation.
 extension HomeViewController {
-    /// The strip is the lane's empty state and nothing more: the moment there is a question — or
-    /// something in hand, or a command being named — it gets out of the way, and it comes back if
-    /// the box is emptied again.
-    private var wantsSuggestions: Bool {
-        askLane == .ask && !composerBar.isHidden && composerBar.currentText.isEmpty
-            && attachments.isEmpty && composePastes.isEmpty && commandPalette.isHidden
-    }
-
+    /// The ask lane keeps nothing above the box: its actions and the questions asked before are
+    /// one summon away on the bar's bolt. All that is said here is that there is no machine yet.
     func updateSuggestions() {
         setAccessory(videoChips, visible: askLane == .video && !composerBar.isHidden)
         setAccessory(imageChips, visible: askLane == .image && !composerBar.isHidden)
-        guard wantsSuggestions else { return setAccessory(suggestions, visible: false) }
-        if let aim = composerAim {
-            suggestions.update(
-                starters: QuickAskStarters.offered(for: abilities),
-                recents: QuickAskRecents.asks(among: viewModel.entries, profileID: aim.profile.id),
-                note: nil)
-        } else {
-            suggestions.update(starters: [], recents: [], note: QuickAskWords.noServers)
-        }
-        setAccessory(suggestions, visible: true)
-    }
-
-    /// A starter is the first half of a sentence, never a question the app asked on somebody's
-    /// behalf: the words land in the box with the caret at their end, and a row that needs a
-    /// picture or a file opens the picker for it in the same touch. The template's own tokens are
-    /// the phone's to fill: the picker the row opens is what `{photo}`, `{camera}` and `{file}`
-    /// ask for, so they leave no words behind.
-    func pickStarter(_ starter: QuickAskStarter) {
-        Theme.Haptics.tap()
-        QuickAskStarterRecents.record(starter.id)
-        if composerBar.currentText.isEmpty {
-            composerBar.setDraft(
-                QuickAskTemplate.compose(starter.action, fill: QuickAskFill()).text, focus: true)
-        } else {
-            composerBar.focus()
-        }
-        switch starter.opens {
-        case .none: break
-        case .photos: presentPhotoPicker()
-        case .camera: presentCamera()
-        case .files: presentDocumentPicker()
-        }
+        let stranded = askLane == .ask && !composerBar.isHidden && composerAim == nil
+        if stranded { suggestions.update(note: QuickAskWords.noServers) }
+        setAccessory(suggestions, visible: stranded)
     }
 
     private func setAccessory(_ view: UIView, visible: Bool) {
@@ -103,6 +68,17 @@ extension HomeViewController {
         attachments.append(attachment)
         Theme.Haptics.success()
         refreshAttachments()
+    }
+
+    /// A picker an action opened has handed over all it will: an action that sends at once goes
+    /// now, and one whose picker was called off keeps its words in the box unsent.
+    func finishActionPick(picked: Bool) {
+        guard sendsAfterAttach else { return }
+        guard picked else {
+            sendsAfterAttach = false
+            return
+        }
+        sendHeldAction()
     }
 
     func attach(data: Data, name: String, mime: String) {
@@ -306,18 +282,22 @@ extension HomeViewController: PromptEnhanceOverlayDelegate {
 extension HomeViewController: PHPickerViewControllerDelegate {
     func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
         picker.dismiss(animated: true)
+        guard !results.isEmpty else { return finishActionPick(picked: false) }
+        let waiting = PickCountdown(results.count)
         for result in results {
             let provider = result.itemProvider
             let name = provider.suggestedName
             provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) {
                 [weak self] data, _ in
-                guard let data else { return }
-                let kind = ImageBytes.kind(of: data)
                 Task { @MainActor in
-                    self?.attach(
-                        data: data,
-                        name: "\(name ?? "image-\(UUID().uuidString.prefix(8))").\(kind.ext)",
-                        mime: kind.mime)
+                    if let data {
+                        let kind = ImageBytes.kind(of: data)
+                        self?.attach(
+                            data: data,
+                            name: "\(name ?? "image-\(UUID().uuidString.prefix(8))").\(kind.ext)",
+                            mime: kind.mime)
+                    }
+                    if waiting.tick() { self?.finishActionPick(picked: true) }
                 }
             }
         }
@@ -332,13 +312,15 @@ extension HomeViewController: UIImagePickerControllerDelegate, UINavigationContr
         picker.dismiss(animated: true)
         guard let image = info[.originalImage] as? UIImage,
             let data = image.jpegData(compressionQuality: 0.9)
-        else { return }
+        else { return finishActionPick(picked: false) }
         pastedImageCount += 1
         attach(data: data, name: "photo-\(pastedImageCount).jpg", mime: "image/jpeg")
+        finishActionPick(picked: true)
     }
 
     func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
         picker.dismiss(animated: true)
+        finishActionPick(picked: false)
     }
 }
 
@@ -352,6 +334,11 @@ extension HomeViewController: UIDocumentPickerDelegate {
             case .failure(let refusal): toast(refusal.message)
             }
         }
+        finishActionPick(picked: !urls.isEmpty)
+    }
+
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        finishActionPick(picked: false)
     }
 }
 
@@ -379,5 +366,19 @@ extension HomeViewController: UIDropInteractionDelegate {
                 Task { @MainActor in self?.composerBar.insertText(words) }
             }
         }
+    }
+}
+
+/// How many of a picker's pictures are still loading, so the last one to land says the pick is
+/// whole.
+@MainActor
+private final class PickCountdown {
+    private var left: Int
+
+    init(_ count: Int) { left = count }
+
+    func tick() -> Bool {
+        left -= 1
+        return left == 0
     }
 }

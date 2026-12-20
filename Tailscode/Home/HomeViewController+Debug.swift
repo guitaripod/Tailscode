@@ -139,7 +139,8 @@ extension HomeViewController {
 
         /// Puts the ask lane into a named state so each one can be reviewed without a hand:
         /// `attach` hangs a picture and a file in the strip, `failed` shows a diagnosis with its
-        /// remedy above the box.
+        /// remedy above the box, `actions` reads the desktop's list and summons it, and
+        /// `actions-typed` summons it over words already in the box.
         func seedAskForVerification() {
             guard let mode = ProcessInfo.processInfo.environment["TAILSCODE_ASK_STATE"]
             else { return }
@@ -158,6 +159,12 @@ extension HomeViewController {
                 ]
                 composerBar.setDraft("What is on this shelf?", focus: false)
                 refreshAttachments()
+            case "actions", "actions-typed":
+                if mode == "actions-typed" { composerBar.setDraft("ffmpeg build for arm64", focus: false) }
+                Task { [weak self] in
+                    await self?.mirrorActions(force: true)
+                    self?.presentActions()
+                }
             case "failed":
                 composerBar.setDraft("What is on this shelf?", focus: false)
                 showFailure(
