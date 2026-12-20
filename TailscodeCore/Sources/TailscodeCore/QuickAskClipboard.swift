@@ -185,6 +185,16 @@ public enum QuickAskClipboard {
         surface: QuickAskSurfaceAbilities = .phone
     ) -> QuickAskCopied? {
         guard QuickAskClipboardMemory.isNews(fingerprint) else { return nil }
+        return card(
+            holding: holding, fingerprint: fingerprint, abilities: abilities, surface: surface)
+    }
+
+    /// The card for something the person handed over on purpose — a paste button pressed — which
+    /// is offered whether or not it was offered before.
+    public static func card(
+        holding: QuickAskClipboardHolding, fingerprint: String, abilities: ModelAbilities,
+        surface: QuickAskSurfaceAbilities = .phone
+    ) -> QuickAskCopied? {
         let offered = errands(for: holding, abilities: abilities, surface: surface)
         guard !offered.isEmpty else { return nil }
         return QuickAskCopied(

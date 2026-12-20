@@ -23,7 +23,8 @@ public struct QuickAskActionAim: Codable, Sendable, Equatable {
     /// The saved machine this aim names: its id first, then its name, ignoring case, so a file
     /// written by hand can say `arch` and a file written by the app survives a rename. One machine
     /// often runs several agents under the same name, so among those the one whose catalog holds
-    /// the model wins.
+    /// the model wins. A list mirrored from another device names that device's ids, which mean
+    /// nothing here, so when neither id nor name is saved the machine that runs the model is it.
     public func profileID(
         among profiles: [ConnectionProfile],
         catalog: (String) -> [ModelInfo] = ModelCatalogStore.cached
@@ -31,8 +32,10 @@ public struct QuickAskActionAim: Codable, Sendable, Equatable {
         guard let server else { return nil }
         if let byID = profiles.first(where: { $0.id == server }) { return byID.id }
         let named = profiles.filter { $0.name.caseInsensitiveCompare(server) == .orderedSame }
-        guard let selection, named.count > 1 else { return named.first?.id }
-        let running = named.first { profile in
+        guard let selection else { return named.first?.id }
+        let pool = named.isEmpty ? profiles : named
+        guard pool.count > 1 || named.isEmpty else { return named.first?.id }
+        let running = pool.first { profile in
             catalog(profile.id).contains {
                 $0.id == selection.modelID && $0.providerID == selection.providerID
             }
@@ -180,7 +183,7 @@ public struct QuickAskAction: Codable, Sendable, Equatable, Identifiable {
             case .file: return surface.files && abilities.attachments
             case .photo: return surface.photos && abilities.vision
             case .camera: return surface.camera && abilities.camera
-            case .latest: return surface.localFiles
+            case .latest: return surface.localFiles || surface.folders
             }
         }
     }
@@ -196,10 +199,13 @@ public struct QuickAskSurfaceAbilities: Sendable, Equatable {
     /// The aimed machine is the one the surface runs on, so a path on this disk means something
     /// to the agent that reads it.
     public var localFiles: Bool
+    /// A folder can be named to the agent for it to look in on its own machine, so `{latest}`
+    /// lands as words that ask for the newest file there rather than as a path read here.
+    public var folders: Bool
 
     public init(
         files: Bool = true, photos: Bool = false, camera: Bool = false, screen: Bool = false,
-        sessions: Bool = false, localFiles: Bool = false
+        sessions: Bool = false, localFiles: Bool = false, folders: Bool = false
     ) {
         self.files = files
         self.photos = photos
@@ -207,9 +213,11 @@ public struct QuickAskSurfaceAbilities: Sendable, Equatable {
         self.screen = screen
         self.sessions = sessions
         self.localFiles = localFiles
+        self.folders = folders
     }
 
-    public static let phone = QuickAskSurfaceAbilities(files: true, photos: true, camera: true)
+    public static let phone = QuickAskSurfaceAbilities(
+        files: true, photos: true, camera: true, sessions: true, folders: true)
 
     public static func desktop(screen: Bool, localFiles: Bool) -> QuickAskSurfaceAbilities {
         QuickAskSurfaceAbilities(
@@ -387,6 +395,12 @@ public enum QuickAskTemplate {
         }
         let joined = text.isEmpty || text.last?.isWhitespace == true ? text + typed : text + " " + typed
         return QuickAskComposed(text: joined, caret: joined.count)
+    }
+
+    /// `{latest}` said to an agent on another machine: the folder is its own, so it finds the
+    /// newest file there itself.
+    public static func newest(in folder: String) -> String {
+        Localized.text("the newest file in `%@`", folder)
     }
 
     private static func day(_ date: Date) -> String {

@@ -304,7 +304,7 @@ public enum ComposerLaneSwipe {
 
 /// The words the empty ask lane argues for itself with, and the ones its recents wear. Held here
 /// rather than in a client so the offer and the memory are described the same way wherever the
-/// lane is drawn — a strip of chips above a docked bar, or rows down a summoned panel.
+/// lane is drawn — a sheet summoned over a docked bar, or rows down a summoned panel.
 public enum QuickAskWords {
     public static var offer: String { Localized.text("Try") }
     public static var asked: String { Localized.text("Asked here") }

@@ -27,6 +27,20 @@ extension DeviceStores {
             try body(url)
         }
 
+        private func withFileAsync(_ body: (URL) async throws -> Void) async rethrows {
+            let previous = QuickAskActions.fileURL
+            let folder = FileManager.default.temporaryDirectory
+                .appendingPathComponent("quick-actions-\(UUID().uuidString)")
+            QuickAskActions.fileURL = folder.appendingPathComponent("quick-actions.json")
+            QuickAskActions.forget()
+            defer {
+                try? FileManager.default.removeItem(at: folder)
+                QuickAskActions.fileURL = previous
+                QuickAskActions.forget()
+            }
+            try await body(QuickAskActions.fileURL)
+        }
+
         private func written(_ url: URL, _ json: String) throws {
             try FileManager.default.createDirectory(
                 at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -230,7 +244,8 @@ extension DeviceStores {
                 #expect(!desktop.contains { $0.id == "camera" })
                 let phone = QuickAskStarters.offered(
                     for: ModelAbilities(attachments: true, vision: true, camera: true), recents: [])
-                #expect(!phone.contains { $0.id == "screen" || $0.id == "continue" || $0.id == "latest" })
+                #expect(!phone.contains { $0.id == "screen" })
+                #expect(phone.contains { $0.id == "continue" } && phone.contains { $0.id == "latest" })
                 #expect(phone.first { $0.id == "photo" }?.opens == .photos)
                 #expect(phone.first { $0.id == "file" }?.needs == .attachments)
             }
@@ -255,6 +270,70 @@ extension DeviceStores {
                 } == "A3")
             #expect(local.profileID(among: twins) { _ in [] } == "A1")
             #expect(QuickAskActionAim(server: " ", model: "").isEmpty)
+            let mirrored = QuickAskActionAim(server: "DESKTOP-ONLY-ID", model: "llama-swap/bolt")
+            #expect(
+                mirrored.profileID(among: twins) { id in
+                    id == "A3" ? [ModelInfo(id: "bolt", name: "Bolt", providerID: "llama-swap")] : []
+                } == "A3")
+            #expect(mirrored.profileID(among: twins) { _ in [] } == nil)
+        }
+
+        @Test("The phone names a folder for the agent to look in, rather than reading it")
+        func latestOnAnotherMachine() {
+            let action = QuickAskAction(id: "f", title: "F", prompt: "Frame {latest:~/Downloads} now.")
+            #expect(action.isOffered(abilities: .words, surface: .phone))
+            let text = QuickAskTemplate.compose(
+                action, fill: QuickAskFill(), latest: QuickAskTemplate.newest(in:)
+            ).text
+            #expect(text == "Frame the newest file in `~/Downloads` now.")
+        }
+
+        @Test("A desktop's list is adopted whole, and a broken one is refused")
+        func adoptsDesktopList() throws {
+            try withFile { url in
+                let desktop = #"{"version":1,"actions":[{"id":"custom.port","title":"Port","prompt":"Set up {cursor} in Steam."},{"id":"draft","hidden":true},{"id":"web"}]}"#
+                #expect(QuickAskActions.adopt(Data(desktop.utf8)))
+                #expect(QuickAskActions.all().first?.id == "custom.port")
+                #expect(QuickAskActions.action(id: "draft")?.hidden == true)
+                let bytes = try Data(contentsOf: url)
+                #expect(bytes == Data(desktop.utf8))
+                #expect(!QuickAskActions.adopt(Data("{nope".utf8)))
+                #expect(!QuickAskActions.adopt(Data(#"{"actions":[{"title":"no id"}]}"#.utf8)))
+                #expect(QuickAskActions.all().first?.id == "custom.port")
+            }
+        }
+
+        @Test("The mirror asks the machine it last read first, and keeps the first list that reads")
+        func mirrorPull() async throws {
+            let suite = "mirror-\(UUID().uuidString)"
+            let kept = QuickAskActionsMirror.defaults
+            QuickAskActionsMirror.defaults = UserDefaults(suiteName: suite)!
+            defer {
+                QuickAskActionsMirror.defaults.removePersistentDomain(forName: suite)
+                QuickAskActionsMirror.defaults = kept
+            }
+            await withFileAsync { _ in
+                let machines = [
+                    QuickAskActionsMirror.Machine(profileID: "M", name: "macbook"),
+                    QuickAskActionsMirror.Machine(profileID: "A", name: "arch"),
+                ]
+                #expect(QuickAskActionsMirror.isStale())
+                #expect(QuickAskActionsMirror.line() == QuickAskMirrorWords.ownOnly)
+                let list = #"{"actions":[{"id":"custom.x","title":"X","prompt":"x"}]}"#
+                let now = Date(timeIntervalSince1970: 1_000_000)
+                let found = await QuickAskActionsMirror.pull(machines: machines, now: now) { id, path in
+                    id == "A" && path.hasPrefix("~/.config") ? list : nil
+                }
+                #expect(found?.machine == "arch")
+                #expect(QuickAskActions.action(id: "custom.x") != nil)
+                #expect(QuickAskActionsMirror.order(machines).map(\.profileID) == ["A", "M"])
+                #expect(QuickAskActionsMirror.line(now: now.addingTimeInterval(10)) == "From arch · just now")
+                #expect(QuickAskActionsMirror.line(now: now.addingTimeInterval(180)) == "From arch · 3m ago")
+                #expect(!QuickAskActionsMirror.isStale(now: now.addingTimeInterval(60)))
+                let none = await QuickAskActionsMirror.pull(machines: machines) { _, _ in nil }
+                #expect(none == nil)
+                #expect(QuickAskActions.action(id: "custom.x") != nil)
+            }
         }
 
         @Test("An action's aim holds for one question, unless the person moves it by hand")

@@ -456,6 +456,24 @@ public enum QuickAskActions {
         "custom." + UUID().uuidString.prefix(8).lowercased()
     }
 
+    /// Takes another device's whole list as this one's, written byte for byte so built-ins named
+    /// by id resolve in this device's own language. A file that does not parse or names no action
+    /// this device can read is refused and the list in hand stays; the same bytes again write
+    /// nothing.
+    @discardableResult
+    public static func adopt(_ data: Data) -> Bool {
+        guard let file = try? JSONDecoder().decode(File.self, from: data),
+            file.actions.contains(where: { $0.entry.flatMap(resolve) != nil })
+        else { return false }
+        if (try? Data(contentsOf: fileURL)) == data { return true }
+        let folder = fileURL.deletingLastPathComponent()
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        guard (try? data.write(to: fileURL, options: .atomic)) != nil else { return false }
+        cache = nil
+        StoreNotice.post(didChange)
+        return true
+    }
+
     /// Drops what was read, for a file changed behind the cache's back within one clock tick.
     public static func forget() {
         cache = nil
