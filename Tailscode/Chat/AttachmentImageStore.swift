@@ -244,7 +244,9 @@ enum PreviewDisk {
 
     static func read(_ address: String) async -> Data? {
         await Task.detached(priority: .userInitiated) {
-            try? Data(contentsOf: file(address), options: .mappedIfSafe)
+            let kept = try? Data(contentsOf: file(address), options: .mappedIfSafe)
+            if kept != nil { CacheDiet.touch(file(address)) }
+            return kept
         }.value
     }
 
@@ -265,18 +267,13 @@ enum PreviewDisk {
         return folder.appendingPathComponent(String(hash, radix: 16))
     }
 
-    /// Once a launch, pictures not written for two weeks go.
+    /// Once a launch, pictures not drawn for two weeks go, then the least recently drawn past `cap`.
     private static let pruned: Void = prune()
 
     private static func prune() {
-        let cutoff = Date().addingTimeInterval(-keep)
-        let files =
-            (try? FileManager.default.contentsOfDirectory(
-                at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-        for file in files {
-            let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?
-                .contentModificationDate
-            if let modified, modified < cutoff { try? FileManager.default.removeItem(at: file) }
-        }
+        CacheDiet.prune(folder, keep: keep, cap: cap)
     }
+
+    /// The most the folder holds: a few hundred chats' pictures at tile size.
+    private static let cap = 96 << 20
 }

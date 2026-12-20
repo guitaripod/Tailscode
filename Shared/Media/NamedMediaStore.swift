@@ -194,7 +194,11 @@ final class NamedMediaStore {
             .appendingPathComponent("named-media", isDirectory: true)
         let ext = path.split(separator: ".").last.map { String($0).lowercased() } ?? "bin"
         let target = directory.appendingPathComponent(stem(key(file)) + "." + ext)
-        if FileManager.default.fileExists(atPath: target.path) { return target }
+        if FileManager.default.fileExists(atPath: target.path) {
+            CacheDiet.touch(target)
+            return target
+        }
+        _ = pruned
         try await backend.fetchFile(file, to: target)
         return target
     }
@@ -209,20 +213,13 @@ final class NamedMediaStore {
         return String(hash, radix: 16)
     }
 
-    /// Drops what servers without tickets left in Caches more than three days ago.
-    nonisolated static func prune() {
+    /// Drops what servers without tickets left in Caches more than three days ago, and the least
+    /// recently played past 1 GB, once a launch before the first file is fetched.
+    nonisolated private static let pruned: Void = {
         let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("named-media", isDirectory: true)
-        let cutoff = Date().addingTimeInterval(-3 * 86400)
-        let files =
-            (try? FileManager.default.contentsOfDirectory(
-                at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-        for file in files {
-            let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?
-                .contentModificationDate
-            if let modified, modified < cutoff { try? FileManager.default.removeItem(at: file) }
-        }
-    }
+        CacheDiet.prune(directory, keep: 3 * 86400, cap: 1 << 30)
+    }()
 
     var isPaused: Bool { (player?.rate ?? 0) == 0 }
 
