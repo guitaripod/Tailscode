@@ -314,7 +314,8 @@ final class AuroraInkView: UIView {
         let width = Int((bounds.width * scale).rounded(.up))
         let height = Int((bounds.height * scale).rounded(.up))
         let count = width > 0 && height > 0 ? (height + Self.tilePixels - 1) / Self.tilePixels : 0
-        if width != widthPixels {
+        let resized = width != widthPixels
+        if resized {
             widthPixels = width
             for tile in tiles { tile.drawn = false }
         }
@@ -325,7 +326,7 @@ final class AuroraInkView: UIView {
         for (index, tile) in tiles.enumerated() {
             let top = index * Self.tilePixels
             let tall = min(Self.tilePixels, height - top)
-            if tile.top != top || tile.height != tall {
+            if resized || tile.top != top || tile.height != tall {
                 tile.top = top
                 tile.height = tall
                 tile.drawn = false

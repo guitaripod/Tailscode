@@ -62,6 +62,34 @@ struct AuroraInkTests {
         #expect(screen.count { $0.b > 200 && $0.r > 100 && $0.g < 120 } > 200)
     }
 
+    /// A row whose width changed, as every row's does when the phone turns, kept its tiles at the
+    /// old width: each layer and its drawable stayed as wide as before while the words were placed
+    /// for the new width, so a prompt came back stretched sideways and cut off at the bubble's edge.
+    /// Only words that keep their line count show it: a row that rewraps changes height, which did
+    /// place its tiles again.
+    @Test func aRowThatChangesWidthResizesEveryTile() async throws {
+        try #require(AuroraInkView.isAvailable)
+        let stage = try await Stage(
+            NSAttributedString(
+                string: "latest feature additions",
+                attributes: [.font: UIFont.systemFont(ofSize: 22), .foregroundColor: UIColor.white]),
+            height: 200)
+        defer { stage.close() }
+        stage.text.frame.size.width = 220
+        stage.window.layoutIfNeeded()
+        CATransaction.flush()
+        try await Task.sleep(for: .milliseconds(200))
+
+        let ink = try #require(stage.text.ink)
+        let tiles = (ink.layer.sublayers ?? []).compactMap { $0 as? CAMetalLayer }
+        let scale = ink.traitCollection.displayScale
+        #expect(!tiles.isEmpty)
+        for tile in tiles {
+            #expect(abs(tile.frame.width - ink.bounds.width) < 1)
+            #expect(abs(tile.drawableSize.width - (ink.bounds.width * scale).rounded(.up)) < 1)
+        }
+    }
+
     @MainActor
     private struct Stage {
         let window: UIWindow
