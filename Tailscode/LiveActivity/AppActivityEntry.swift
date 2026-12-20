@@ -26,6 +26,10 @@ struct AppActivityEntry {
     /// a read takes it down early.
     var retired = false
     var retirement: Task<Void, Never>?
+    /// Work moving on that waits out `LiveActivityCadence.progressGap` since the last write, and
+    /// the clock that writes it as it stands then.
+    var held: AppActivityController.State?
+    var heldWrite: Task<Void, Never>?
     var watchers: [Task<Void, Never>] = []
     /// The prompt of the turn this process last settled the card on, and the ending it wrote
     /// for it: while the card still shows that ending, a reading for a different prompt is a

@@ -31,6 +31,11 @@ final class BoardDeck: @unchecked Sendable {
         var written: [Board] = []
         var watchers: [Task<Void, Never>] = []
         var followsTokens = false
+        /// When this process last wrote the board, which rows only moving on wait
+        /// `LiveActivityCadence.progressGap` from.
+        var writtenAt = Date.distantPast
+        /// The clock that writes the board once rows only moving on have waited out the gap.
+        var held: Task<Void, Never>?
     }
 
     private struct Listener {
@@ -82,21 +87,59 @@ final class BoardDeck: @unchecked Sendable {
         }
     }
 
+    /// Keeps the row and writes the board. A row that only moves on (`progress`) waits until
+    /// `LiveActivityCadence.progressGap` has passed since the board was last written, and every row
+    /// that waited goes in that one write, so a server with six busy chats is written as seldom as
+    /// one.
     func write(
         _ key: String, row id: String, boardID: String, state: State, alert: AlertConfiguration?,
-        timestamp: Date
+        timestamp: Date, progress: Bool = false
     ) async {
-        let present = lock.withLock { () -> Bool in
+        let writesNow = lock.withLock { () -> Bool? in
             guard var standing = boards[key], standing.activity.id == boardID,
                 standing.rows[id] != nil
-            else { return false }
+            else { return nil }
             standing.rows[id] = state
             if alert != nil { standing.news = id }
+            let waits = progress && alert == nil && hold(&standing, key: key, boardID: boardID)
             boards[key] = standing
+            return !waits
+        }
+        guard writesNow == true else { return }
+        await flush(key, boardID: boardID, alert: alert, timestamp: timestamp)
+    }
+
+    /// Whether rows only moving on wait out the gap since the board's last write, starting the
+    /// clock that writes them once it has passed.
+    private func hold(_ standing: inout Standing, key: String, boardID: String) -> Bool {
+        let now = Date()
+        let due = LiveActivityCadence.writeAt(urgent: false, lastWrite: standing.writtenAt, now: now)
+        guard due > now else { return false }
+        guard standing.held == nil else { return true }
+        let wait = due.timeIntervalSince(now)
+        standing.held = Task.detached { [weak self] in
+            guard (try? await Task.sleep(for: .seconds(wait))) != nil else { return }
+            await self?.writeHeld(key, boardID: boardID)
+        }
+        return true
+    }
+
+    private func writeHeld(_ key: String, boardID: String) async {
+        let standing = lock.withLock { () -> Bool in
+            guard boards[key]?.activity.id == boardID, boards[key]?.held != nil else { return false }
+            boards[key]?.held = nil
             return true
         }
-        guard present else { return }
-        await flush(key, boardID: boardID, alert: alert, timestamp: timestamp)
+        guard standing else { return }
+        await flush(key, boardID: boardID, alert: nil, timestamp: Date())
+    }
+
+    /// Writes every board whose rows wait out the gap, as the app leaves the screen.
+    func writeEveryHeld() async {
+        let waiting: [(key: String, boardID: String)] = lock.withLock {
+            boards.compactMap { $0.value.held == nil ? nil : ($0.key, $0.value.activity.id) }
+        }
+        for board in waiting { await writeHeld(board.key, boardID: board.boardID) }
     }
 
     /// Takes the row off its board, and ends the board with its last row.
@@ -259,6 +302,7 @@ final class BoardDeck: @unchecked Sendable {
         }
         lock.withLock {
             boards[key]?.watchers.forEach { $0.cancel() }
+            boards[key]?.held?.cancel()
             boards[key] = Standing(
                 activity: activity, rows: rows, platform: activity.activityState,
                 token: activity.pushToken.map(AppActivityController.hex), watchers: [contents, lifecycle])
@@ -376,6 +420,7 @@ final class BoardDeck: @unchecked Sendable {
         lock.withLock {
             if boards[key]?.activity.id == boardID {
                 boards[key]?.watchers.forEach { $0.cancel() }
+                boards[key]?.held?.cancel()
                 boards[key] = nil
             }
         }
@@ -392,6 +437,8 @@ final class BoardDeck: @unchecked Sendable {
             let previous = standing.queue
             let owned = Owned(activity: standing.activity)
             standing.writing += 1
+            standing.held?.cancel()
+            standing.held = nil
             let next = Task.detached { [weak self] in
                 await previous?.value
                 guard let self else { return }
@@ -400,6 +447,7 @@ final class BoardDeck: @unchecked Sendable {
                     let board = Board.fitted(
                         standing.rows.map { Board.Row(id: $0.key, card: $0.value) }, news: standing.news)
                     standing.written = Array((standing.written + [board]).suffix(8))
+                    standing.writtenAt = Date()
                     if board.rows.isEmpty { standing.platform = .ended }
                     self.boards[key] = standing
                     return board

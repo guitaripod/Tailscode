@@ -53,13 +53,17 @@ struct CardHandle: @unchecked Sendable {
 
     private var boardID: String { String(id.dropLast(attributes.sessionID.count + 1)) }
 
-    func update(_ content: ActivityContent<State>, alert: AlertConfiguration?, timestamp: Date) async {
+    /// `progress` marks a write that only moves a working card on, which a row's board waits out
+    /// (`BoardDeck`); a card of its own has waited already.
+    func update(
+        _ content: ActivityContent<State>, alert: AlertConfiguration?, timestamp: Date, progress: Bool = false
+    ) async {
         if let activity {
             await activity.update(content, alertConfiguration: alert, timestamp: timestamp)
         } else if let board {
             await BoardDeck.shared.write(
                 board, row: attributes.sessionID, boardID: boardID, state: content.state, alert: alert,
-                timestamp: timestamp)
+                timestamp: timestamp, progress: progress)
         }
     }
 

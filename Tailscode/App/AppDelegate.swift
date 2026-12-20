@@ -67,6 +67,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         AppActivityController.observeStarts()
         AppActivityController.observeAuthorization()
         AppActivityController.observeReads()
+        AppActivityController.observeLeaving()
         LiveActivityStartToken.observe()
         NotificationCenter.default.addObserver(
             forName: ProAccess.didChange, object: nil, queue: .main

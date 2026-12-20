@@ -365,8 +365,11 @@ final class AppActivityController {
             || Self.movedOn(state, from: shown)
         else {
             entries[sessionID] = entry
+            dropHeld(sessionID)
             return
         }
+        let urgent = becameWaiting || revived || Self.turnsOnPerson(state, from: shown)
+        if holds(entry, sessionID, state, urgent: urgent) { return }
         if revived {
             entry.retirement?.cancel()
             entry.retirement = nil
@@ -385,7 +388,7 @@ final class AppActivityController {
                     "\(entry.title ?? entry.activity.attributes.sessionTitle) is waiting for you."),
                 sound: .default)
             : nil
-        write(sessionID, entry.activity, state, alert: alert)
+        write(sessionID, entry.activity, state, alert: alert, progress: !urgent)
     }
 
     /// The turn ended: the card settles on how, and stays for somebody to read it. One that ends
@@ -465,7 +468,7 @@ final class AppActivityController {
         guard telling.map({ !$0.says(kept) }) ?? (kept != nil) else { return }
         LiveActivityTellings.keep(telling, for: sessionID)
         guard starting[sessionID] == nil, isTracking(sessionID), var entry = entries[sessionID] else { return }
-        var state = current(sessionID, entry)
+        var state = latest(sessionID, entry)
         state.toldAt = Date()
         entry.state = state
         entries[sessionID] = entry
@@ -552,7 +555,7 @@ final class AppActivityController {
         let title = SessionTitle.plain(title)
         guard !title.isEmpty, isTracking(sessionID), var entry = entries[sessionID] else { return }
         entry.title = title
-        var state = current(sessionID, entry)
+        var state = latest(sessionID, entry)
         guard state.title != title else {
             entries[sessionID] = entry
             return
@@ -568,7 +571,7 @@ final class AppActivityController {
     /// what makes it draw again.
     func redrawAll() {
         for (sessionID, entry) in entries where !entry.retired {
-            write(sessionID, entry.activity, current(sessionID, entry))
+            write(sessionID, entry.activity, latest(sessionID, entry))
         }
     }
 
@@ -753,6 +756,7 @@ final class AppActivityController {
         LiveActivityTellings.keep(nil, for: sessionID)
         guard let entry = entries.removeValue(forKey: sessionID) else { return }
         entry.retirement?.cancel()
+        entry.heldWrite?.cancel()
         for watcher in entry.watchers { watcher.cancel() }
     }
 
@@ -981,13 +985,14 @@ final class AppActivityController {
 
     func write(
         _ sessionID: String, _ activity: CardHandle, _ state: State,
-        alert: AlertConfiguration? = nil
+        alert: AlertConfiguration? = nil, progress: Bool = false
     ) {
         let content = Self.content(state)
         let stamp = Date()
         entries[sessionID]?.card = state
+        dropHeld(sessionID)
         enqueue(sessionID, activity) { act in
-            await act.update(content, alert: alert, timestamp: stamp)
+            await act.update(content, alert: alert, timestamp: stamp, progress: progress)
         }
     }
 }
