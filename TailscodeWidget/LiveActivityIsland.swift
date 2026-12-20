@@ -31,14 +31,14 @@ struct SmallCard: View {
             HStack(spacing: 6) {
                 CardOrb(model: model, size: 22)
                 Text(model.title)
-                    .font(.caption.weight(.semibold))
+                    .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(model.inks.text)
                     .lineLimit(1)
                 Spacer(minLength: 2)
-                CardClock(model: model, font: .caption2.weight(.semibold))
+                CardClock(model: model, font: .system(size: 9, weight: .semibold))
             }
             Text(model.headline)
-                .font(.footnote.weight(.medium))
+                .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(model.ink)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
