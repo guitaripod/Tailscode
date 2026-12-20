@@ -46,7 +46,7 @@ half_for() {
 }
 
 fact_set() { eval "_${1}_${2}_${3}=\$4"; }
-fact_get() { eval "printf '%s' \"\${_${1}_${2}_${3}:-}\""; }
+fact_get() { eval "REPLY=\${_${1}_${2}_${3}:-}"; }
 
 flatten_manifest() {
   awk '
@@ -96,6 +96,13 @@ done
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+for c in "${COLUMNS[@]}"; do
+  find "$(dir_for "$c")" -name '*.swift' ! -name 'Parity.swift' | sort >"$work/$c.sources"
+  [[ -s "$work/$c.sources" ]] || { echo "parity: no sources under $(dir_for "$c")" >&2; exit 1; }
+  tr '\n' '\0' <"$work/$c.sources" | xargs -0 awk -v store="$(store_for "$c")" -f "$GATING" >"$work/$c.live" &
+done
+wait
+
 checked_manifests=""
 for c in "${COLUMNS[@]}"; do
   name=$(label_for "$c")
@@ -124,7 +131,7 @@ for c in "${COLUMNS[@]}"; do
   : >"$work/$c.anchorcaps"
 
   for cap in "${caps[@]}"; do
-    text=$(fact_get TEXT "$c" "$cap")
+    fact_get TEXT "$c" "$cap"; text=$REPLY
     if [[ -z "$text" ]]; then
       errors+=("$name: no answer for .$cap in $mf")
       fact_set KIND "$c" "$cap" "?"
@@ -163,20 +170,27 @@ for c in "${COLUMNS[@]}"; do
     case "$text" in
       *".implemented("*)
         fact_set KIND "$c" "$cap" "implemented"
-        fact_set ANCHOR "$c" "$cap" "$(sed 's/.*\.implemented("\([^"]*\)").*/\1/' <<<"$text")"
+        rest=${text##*.implemented(\"}
+        fact_set ANCHOR "$c" "$cap" "${rest%%\"*}"
         ;;
       *".partial("*)
         fact_set KIND "$c" "$cap" "partial"
-        fact_set ANCHOR "$c" "$cap" "$(sed 's/.*\.partial("\([^"]*\)".*/\1/' <<<"$text")"
-        fact_set NOTE "$c" "$cap" "$(sed 's/.*missing: *"\(.*\)").*/\1/' <<<"$text")"
+        rest=${text##*.partial(\"}
+        fact_set ANCHOR "$c" "$cap" "${rest%%\"*}"
+        rest=${text##*missing:}
+        rest=${rest#"${rest%%[! ]*}"}
+        rest=${rest#\"}
+        fact_set NOTE "$c" "$cap" "${rest%\")*}"
         ;;
       *".gap("*)
         fact_set KIND "$c" "$cap" "gap"
-        fact_set NOTE "$c" "$cap" "$(sed 's/.*\.gap("\(.*\)").*/\1/' <<<"$text")"
+        rest=${text##*.gap(\"}
+        fact_set NOTE "$c" "$cap" "${rest%\")*}"
         ;;
       *".notApplicable("*)
         fact_set KIND "$c" "$cap" "n/a"
-        fact_set NOTE "$c" "$cap" "$(sed 's/.*\.notApplicable("\(.*\)").*/\1/' <<<"$text")"
+        rest=${text##*.notApplicable(\"}
+        fact_set NOTE "$c" "$cap" "${rest%\")*}"
         ;;
       *)
         errors+=("$name: unparseable evidence for .$cap: $text")
@@ -184,25 +198,24 @@ for c in "${COLUMNS[@]}"; do
         ;;
     esac
 
-    anchor=$(fact_get ANCHOR "$c" "$cap")
+    fact_get ANCHOR "$c" "$cap"; anchor=$REPLY
     if [[ -n "$anchor" ]]; then
       printf '%s\n' "$anchor" >>"$work/$c.anchors"
       printf '%s\n' "$cap" >>"$work/$c.anchorcaps"
     fi
-    note=$(fact_get NOTE "$c" "$cap")
-    kind=$(fact_get KIND "$c" "$cap")
+    fact_get NOTE "$c" "$cap"; note=$REPLY
+    fact_get KIND "$c" "$cap"; kind=$REPLY
     if [[ "$kind" != "implemented" && "$kind" != "?" && -z "$note" ]]; then
       errors+=("$name: .$cap is $kind but carries no reason")
     fi
   done
 
   dir=$(dir_for "$c")
-  sources=()
-  while IFS= read -r f; do sources+=("$f"); done < <(find "$dir" -name '*.swift' ! -name 'Parity.swift' | sort)
-  [[ ${#sources[@]} -gt 0 ]] || { echo "parity: no sources under $dir" >&2; exit 1; }
   if [[ -s "$work/$c.anchors" ]]; then
-    awk -v store="$(store_for "$c")" -v anchors="$work/$c.anchors" -f "$GATING" "${sources[@]}" \
-      >"$work/$c.hits"
+    python3 -c 'import sys
+live = open(sys.argv[2], encoding="utf-8", errors="surrogateescape").read()
+for anchor in open(sys.argv[1], encoding="utf-8", errors="surrogateescape").read().split("\n"):
+    if anchor: print(f"{int(anchor in live)}\t{anchor}")' "$work/$c.anchors" "$work/$c.live" >"$work/$c.hits"
     while IFS=$'\t' read -r count anchor acap; do
       if [[ "$count" -eq 0 ]]; then
         if [[ "$c" == macStore ]]; then
@@ -223,7 +236,8 @@ if [[ $CHECK -eq 0 ]]; then
   for cap in "${caps[@]}"; do
     row=()
     for c in "${COLUMNS[@]}"; do
-      case "$(fact_get KIND "$c" "$cap")" in
+      fact_get KIND "$c" "$cap"
+      case "$REPLY" in
         implemented) row+=("ok") ;;
         partial) row+=("PARTIAL") ;;
         gap) row+=("GAP") ;;
@@ -236,9 +250,10 @@ if [[ $CHECK -eq 0 ]]; then
   echo
   for c in "${COLUMNS[@]}"; do
     for cap in "${caps[@]}"; do
-      k=$(fact_get KIND "$c" "$cap")
+      fact_get KIND "$c" "$cap"; k=$REPLY
       if [[ "$k" == "gap" || "$k" == "partial" ]]; then
-        echo "$(label_for "$c") .$cap ($k): $(fact_get NOTE "$c" "$cap")"
+        fact_get NOTE "$c" "$cap"
+        echo "$(label_for "$c") .$cap ($k): $REPLY"
       fi
     done
   done
@@ -247,7 +262,8 @@ if [[ $CHECK -eq 0 ]]; then
   done_count=0; partial=0; gaps=0; na=0
   for c in "${COLUMNS[@]}"; do
     for cap in "${caps[@]}"; do
-      case "$(fact_get KIND "$c" "$cap")" in
+      fact_get KIND "$c" "$cap"
+      case "$REPLY" in
         implemented) done_count=$((done_count+1)) ;;
         partial) partial=$((partial+1)) ;;
         gap) gaps=$((gaps+1)) ;;

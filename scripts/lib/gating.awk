@@ -1,28 +1,24 @@
-# Counts how often an anchor appears in Swift sources AS THE COMPILER SEES THEM for one
-# distribution of the Mac client. Only #if frames whose condition mentions TAILSCODE_MAS are
-# honoured; every other conditional is transparent, so an anchor behind #if DEBUG still counts.
+# Prints Swift sources AS THE COMPILER SEES THEM for one distribution of the Mac client, a line
+# for each line that is compiled, so a search of the output is a search of that build. Only #if
+# frames whose condition mentions TAILSCODE_MAS are honoured; every other conditional is
+# transparent, so an anchor behind #if DEBUG still counts. Directive lines are left out.
 #
-#   awk -v store=0 -v anchor='TerminalPane' -f gating.awk TailscodeMac/*.swift
-#   awk -v store=1 -v anchors=/tmp/list -f gating.awk TailscodeMac/*.swift
+#   awk -v store=1 -f gating.awk TailscodeMac/*.swift | grep -F TerminalPane
 #
 # store=1 is the sandboxed App Store target (TAILSCODE_MAS defined), store=0 every other build.
-# Prints one "<count><TAB><anchor>" line per anchor, in the order the anchors were given.
 
 BEGIN {
-    n = 0
-    if (anchors != "") {
-        while ((getline row < anchors) > 0) {
-            if (row != "") { n++; list[n] = row }
-        }
-        close(anchors)
-    }
-    if (anchor != "") { n++; list[n] = anchor }
     store = (store == "" ? 0 : store + 0)
     depth = 0
     emit = 1
 }
 
 FNR == 1 { depth = 0; emit = 1 }
+
+!index($0, "#") {
+    if (emit) print
+    next
+}
 
 {
     directive = $0
@@ -58,14 +54,7 @@ FNR == 1 { depth = 0; emit = 1 }
         recompute()
         next
     }
-    if (!emit) next
-    for (i = 1; i <= n; i++) {
-        if (index($0, list[i])) hits[i]++
-    }
-}
-
-END {
-    for (i = 1; i <= n; i++) printf "%d\t%s\n", hits[i] + 0, list[i]
+    if (emit) print
 }
 
 function recompute(    i) {
