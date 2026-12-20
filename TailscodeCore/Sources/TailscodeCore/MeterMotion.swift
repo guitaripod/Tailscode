@@ -27,17 +27,37 @@ public enum MeterLiveliness: Sendable, Equatable {
 public enum MeterTempo: Int, Sendable, Comparable {
     /// Nothing moves: the last frame drawn is the picture.
     case rest
-    /// The ambient motion: light flowing, glints and embers, all slow enough for thirty frames.
+    /// Only slow light moves: the flow, its shimmer, a breath and the tail's march, which read as
+    /// smooth at half the ambient rate. A calm meter spends most of its life here.
+    case drift
+    /// The ambient motion: a glint sweeping, embers in the air, a spent meter crackling, all slow
+    /// enough for thirty frames.
     case ambient
     /// The reading is moving: a spring or a flash that a person watches happen.
     case brisk
 
     public static func < (lhs: MeterTempo, rhs: MeterTempo) -> Bool { lhs.rawValue < rhs.rawValue }
 
+    /// Whether a meter at this tempo is owed a frame on a clock tick at `time`, given when it was
+    /// last drawn (nil for never, or for a picture that must be drawn again) and the rate the
+    /// clock runs at. A meter as fast as the clock draws on every tick; a slower one on the first
+    /// tick in each new slot of its own rate, on a grid of absolute time every meter shares, so
+    /// the meters drifting on a screen change on the same tick and the screen is composed once for
+    /// all of them.
+    public func owesFrame(at time: TimeInterval, lastDrawn: TimeInterval?, clockRate: Int) -> Bool {
+        guard let lastDrawn else { return true }
+        guard self != .rest else { return false }
+        guard framesPerSecond < clockRate else { return true }
+        let rate = Double(framesPerSecond)
+        return ActivityTuning.frameSlot(at: time, rate: rate)
+            != ActivityTuning.frameSlot(at: lastDrawn, rate: rate)
+    }
+
     /// Frames a second for the tempo, the most a clock asks of the display.
     public var framesPerSecond: Int {
         switch self {
         case .rest: return 0
+        case .drift: return MeterTuning.driftRate
         case .ambient: return MeterTuning.ambientRate
         case .brisk: return MeterTuning.briskRate
         }
@@ -121,6 +141,7 @@ public struct MeterFrame: Sendable, Equatable {
 /// The numbers the meters move by, in one place so every client moves the same.
 public enum MeterTuning {
     public static let ambientRate = 30
+    public static let driftRate = 15
     public static let briskRate = 120
     /// The spring a changed reading travels on: a little overshoot, settled in about half a second.
     public static let springPeriod = 0.55
@@ -135,6 +156,12 @@ public enum MeterTuning {
     public static let flowSpacing = 7.5
     /// The most embers a meter has in the air at once.
     public static let maxSparks = 10
+    /// The longest an ember burns.
+    public static let longestEmber = 1.35
+    /// When, after a glint starts its sweep, a calm meter's head puffs embers, and for how long
+    /// embers are born: as the glint reaches the head.
+    public static let puffStart = 0.8
+    public static let puffLength = 0.6
     /// How far a head moving at full speed raises its heat.
     public static let surgeHeat = 0.45
     /// A meter closer than this to its reading, and slower than ``settleSpeed``, has arrived.
@@ -232,15 +259,19 @@ public struct MeterMotion: Sendable {
         let chip = chipAmount(at: time)
         let kick = kickAmount(at: time)
         if chip <= 0 { chipStart = nil }
-        if kick <= 0 { kickStart = nil }
+        if let kickStart, time - kickStart > MeterTuning.kickLife + MeterTuning.longestEmber {
+            self.kickStart = nil
+        }
         let springing = !hasArrived(at: target)
         let surge = min(1, abs(velocity) * 1.6) * MeterTuning.surgeHeat
         let hasBody = shown > 0.000_5
         let glint = moving && hasBody ? glintPosition(at: time, live: live) : nil
-
-        let ambient = moving && (hasBody || reading.hasTail)
-        let tempo: MeterTempo =
-            springing || chip > 0 || kick > 0 ? .brisk : ambient ? .ambient : .rest
+        let sparks = live && hasBody ? sparks(at: time, state: state) : []
+        let overload: Double = state == .wall && live ? 1 : 0
+        let tempo = Self.tempo(
+            brisk: springing || chip > 0 || kick > 0, stirring: moving && (hasBody || reading.hasTail),
+            quick: glint != nil || !sparks.isEmpty || overload > 0
+                || (live && Self.sparkRate(state) > 0))
 
         let phase = moving ? time : 0
         return MeterFrame(
@@ -254,11 +285,20 @@ public struct MeterMotion: Sendable {
             glintStrength: glint == nil ? 0 : Self.glintStrength(state) * (live ? 1 : 0.55),
             heat: min(1, Self.heat(state) + surge),
             breath: breath(at: phase, state: state, moving: moving),
-            overload: state == .wall && live ? 1 : 0,
+            overload: overload,
             crackle: phase,
             march: phase * (live ? 0.35 : moving ? 0.2 : 0),
-            sparks: live && hasBody ? sparks(at: time, state: state, kick: kick) : [],
+            sparks: sparks,
             tempo: tempo)
+    }
+
+    /// The tempo a frame asks for: brisk while the reading moves, thirty frames while anything
+    /// quick is on it (a glint, embers, the crackle, or a window hot enough to throw embers all
+    /// the time), the drift while only slow light moves, and rest when nothing does.
+    private static func tempo(brisk: Bool, stirring: Bool, quick: Bool) -> MeterTempo {
+        if brisk { return .brisk }
+        guard stirring else { return .rest }
+        return quick ? .ambient : .drift
     }
 
     private func hasArrived(at target: Double) -> Bool {
@@ -337,22 +377,27 @@ public struct MeterMotion: Sendable {
     /// The embers in the air at `time`. Each slot lives through cycles of its own length; whether
     /// it is lit in a cycle, where it is born and how it drifts are drawn from the meter's seed,
     /// the slot and the cycle, so the sparks never repeat in step and need no state to remember.
-    /// A spent meter throws them from anywhere along its length; any other from its head.
-    private func sparks(at time: TimeInterval, state: UsageBarStyle.State, kick: Double)
-        -> [MeterSpark]
-    {
-        let rate = min(1, Self.sparkRate(state) + kick)
-        guard rate > 0 else { return [] }
+    /// Whether a cycle is lit is settled by the moment it is born, so an ember once lit burns out
+    /// rather than vanishing when a kick fades. A hot window throws them all the time; a calm one
+    /// in a puff as each glint reaches the head, and any window more after its reading moves. A
+    /// spent meter throws them from anywhere along its length; any other from its head.
+    private func sparks(at time: TimeInterval, state: UsageBarStyle.State) -> [MeterSpark] {
+        let steady = Self.sparkRate(state)
+        let puff = Self.puffRate(state)
+        guard steady > 0 || puff > 0 || kickStart != nil else { return [] }
         var lit: [MeterSpark] = []
         for slot in 0..<MeterTuning.maxSparks {
             let slotSeed = seed &+ UInt64(slot) &* 0x9e37_79b9_7f4a_7c15
-            let life = 0.75 + 0.6 * Self.unit(slotSeed, 1)
+            let life = 0.75 + (MeterTuning.longestEmber - 0.75) * Self.unit(slotSeed, 1)
             let offset = Self.unit(slotSeed, 2) * life
             let cycleTime = (time + offset) / life
             let cycle = floor(cycleTime)
             let age = cycleTime - cycle
+            let birth = cycle * life - offset
+            let puffed = puff > 0 && puffs(at: birth, state: state) ? puff : 0
+            let rate = steady + puffed + kickAmount(at: birth)
             let cycleSeed = slotSeed &+ UInt64(bitPattern: Int64(cycle)) &* 0xbf58_476d_1ce4_e5b9
-            guard Self.unit(cycleSeed, 3) < rate else { continue }
+            guard Self.unit(cycleSeed, 3) < min(1, rate) else { continue }
             let drift = 0.6 + 1.6 * Self.unit(cycleSeed, 4)
             let climb = 0.7 + 1.1 * Self.unit(cycleSeed, 5)
             let born = state == .wall ? 4 + 40 * Self.unit(cycleSeed, 6) : 0.15 * Self.unit(cycleSeed, 6)
@@ -366,6 +411,16 @@ public struct MeterMotion: Sendable {
                     alpha: sin(Double.pi * age) * (0.55 + 0.4 * Self.unit(cycleSeed, 9))))
         }
         return lit
+    }
+
+    /// Whether an ember born at `time` is born in a puff: the stretch after each glint starts its
+    /// sweep when the glint reaches the head.
+    private func puffs(at time: TimeInterval, state: UsageBarStyle.State) -> Bool {
+        let period = Self.glintPeriod(state)
+        let offset = Self.unit(seed, 0x9e37) * period
+        var into = (time + offset).truncatingRemainder(dividingBy: period)
+        if into < 0 { into += period }
+        return into >= MeterTuning.puffStart && into < MeterTuning.puffStart + MeterTuning.puffLength
     }
 
     private static func flowSpeed(_ state: UsageBarStyle.State) -> Double {
@@ -418,13 +473,22 @@ public struct MeterMotion: Sendable {
         }
     }
 
+    /// The share of ember slots lit all the time: only a window running hot throws them steadily.
     private static func sparkRate(_ state: UsageBarStyle.State) -> Double {
         switch state {
-        case .calm: return 0.12
-        case .building: return 0.25
+        case .calm, .building: return 0
         case .tight: return 0.45
         case .critical: return 0.75
         case .wall: return 0.9
+        }
+    }
+
+    /// The share of ember slots lit in a puff, for a window calm enough to throw them only then.
+    private static func puffRate(_ state: UsageBarStyle.State) -> Double {
+        switch state {
+        case .calm: return 0.65
+        case .building: return 0.8
+        case .tight, .critical, .wall: return 0
         }
     }
 

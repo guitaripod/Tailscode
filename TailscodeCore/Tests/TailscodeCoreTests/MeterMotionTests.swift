@@ -42,7 +42,7 @@ import Testing
         #expect(frames.contains { $0.fill > 0.62 })
         let last = frames.last!
         #expect(abs(last.fill - 0.62) < 0.000_6)
-        #expect(last.tempo == .ambient)
+        #expect(last.tempo == .drift || last.tempo == .ambient)
         #expect(frames.allSatisfy { $0.fill <= 1.04 && $0.fill >= 0 })
     }
 
@@ -50,7 +50,7 @@ import Testing
         var motion = MeterMotion(id: "grok", reading: reading(0.4))
         let frame = motion.frame(at: 5, liveliness: .live)
         #expect(frame.fill == 0.4)
-        #expect(frame.tempo == .ambient)
+        #expect(frame.tempo == .drift || frame.tempo == .ambient)
     }
 
     @Test func aRiseFlashesTheStretchItAddedAndTheFlashFades() {
@@ -65,7 +65,7 @@ import Testing
         #expect(landing.glint != nil)
         let frames = run(&motion, from: 0.2, seconds: MeterTuning.chipLife + 0.2)
         #expect(frames.last!.chip == 0)
-        #expect(frames.last!.tempo == .ambient)
+        #expect(frames.last!.tempo == .drift || frames.last!.tempo == .ambient)
         #expect(abs(frames.last!.fill - 0.5) < 0.000_6)
     }
 
@@ -84,7 +84,8 @@ import Testing
         let frames = run(&motion, from: 0, seconds: 12, liveliness: .hushed)
         #expect(frames.allSatisfy { $0.sparks.isEmpty && $0.overload == 0 })
         #expect(frames.contains { $0.flowPhase > 0 })
-        #expect(frames.allSatisfy { $0.tempo == .ambient })
+        #expect(frames.allSatisfy { $0.tempo == ($0.glint == nil ? .drift : .ambient) })
+        #expect(frames.contains { $0.tempo == .drift })
     }
 
     @Test func aSpentMeterBreathesCracklesAndThrowsSparks() {
@@ -130,7 +131,7 @@ import Testing
         #expect(empty.frame(at: 1, liveliness: .live).tempo == .rest)
         var tailed = MeterMotion(id: "tail", reading: reading(0, tail: true))
         let frame = tailed.frame(at: 1, liveliness: .live)
-        #expect(frame.tempo == .ambient)
+        #expect(frame.tempo == .drift)
         #expect(frame.march > 0)
         #expect(frame.sparks.isEmpty)
     }
@@ -168,7 +169,77 @@ import Testing
         #expect(MeterLiveliness.resolve(calm: true, holdsStill: false) == .hushed)
         #expect(MeterLiveliness.resolve(calm: false, holdsStill: true) == .still)
         #expect(MeterTempo.brisk > MeterTempo.ambient)
+        #expect(MeterTempo.ambient > MeterTempo.drift)
+        #expect(MeterTempo.drift > MeterTempo.rest)
         #expect(MeterTempo.rest.framesPerSecond == 0)
+        #expect(MeterTempo.drift.framesPerSecond * 2 == MeterTempo.ambient.framesPerSecond)
+    }
+
+    @Test func aCalmMeterDriftsBetweenItsGlintsAndPuffsEmbersAsEachReachesTheHead() {
+        var motion = MeterMotion(
+            id: "claude.week", reading: MeterReading(fill: 0.3, state: .calm))
+        let frames = run(&motion, from: 1000, seconds: 36)
+        for frame in frames {
+            let quick = frame.glint != nil || !frame.sparks.isEmpty
+            #expect(frame.tempo == (quick ? .ambient : .drift))
+        }
+        let drifting = Double(frames.filter { $0.tempo == .drift }.count) / Double(frames.count)
+        #expect(drifting > 0.6, "drifted \(drifting) of the time")
+        #expect(frames.contains { $0.sparks.count >= 2 })
+        var puffs = 0
+        var inPuff = false
+        for frame in frames {
+            if !frame.sparks.isEmpty, !inPuff { puffs += 1 }
+            if !frame.sparks.isEmpty { inPuff = true }
+            if frame.glint == nil, frame.sparks.isEmpty { inPuff = false }
+        }
+        #expect(puffs >= 3 && puffs <= 5, "\(puffs) puffs in 36 s of a 9 s glint")
+    }
+
+    @Test func aHotMeterNeverDropsToTheDrift() {
+        for state in [UsageBarStyle.State.tight, .critical, .wall] {
+            var motion = MeterMotion(id: "hot", reading: MeterReading(fill: 0.9, state: state))
+            let frames = run(&motion, from: 50, seconds: 12)
+            #expect(frames.allSatisfy { $0.tempo == .ambient })
+        }
+    }
+
+    @Test func anEmberOnceLitBurnsOutRatherThanVanishing() {
+        for state in [UsageBarStyle.State.calm, .building, .tight] {
+            var motion = MeterMotion(id: "embers.\(state)", reading: MeterReading(fill: 0.2, state: state))
+            _ = motion.frame(at: 0, liveliness: .live)
+            motion.set(MeterReading(fill: 0.5, state: state), at: 0.5)
+            let frames = run(&motion, from: 0.5, seconds: 4, rate: 240)
+            for (before, after) in zip(frames, frames.dropFirst()) {
+                for spark in before.sparks where spark.alpha > 0.15 {
+                    let followed = after.sparks.contains {
+                        abs($0.back - spark.back) < 0.08 && abs($0.rise - spark.rise) < 0.08
+                    }
+                    #expect(followed, "an ember at alpha \(spark.alpha) vanished in \(state)")
+                }
+            }
+        }
+    }
+
+    @Test func aSlowMeterDrawsOnASharedGridAndAMeterAsFastAsTheClockOnEveryTick() {
+        let drift = MeterTempo.drift
+        #expect(drift.owesFrame(at: 10, lastDrawn: nil, clockRate: 30))
+        #expect(!MeterTempo.rest.owesFrame(at: 10, lastDrawn: 9, clockRate: 30))
+        #expect(MeterTempo.rest.owesFrame(at: 10, lastDrawn: nil, clockRate: 30))
+        #expect(MeterTempo.ambient.owesFrame(at: 10.001, lastDrawn: 10, clockRate: 30))
+        var drawn: Double?
+        var draws = 0
+        for tick in 0..<300 {
+            let time = 500 + Double(tick) / 30
+            if drift.owesFrame(at: time, lastDrawn: drawn, clockRate: 30) {
+                draws += 1
+                drawn = time
+            }
+        }
+        #expect(draws >= 148 && draws <= 152, "\(draws) drift frames in 10 s of a 30 Hz clock")
+        let a = ActivityTuning.frameSlot(at: 500.04, rate: 15)
+        let b = ActivityTuning.frameSlot(at: 500.05, rate: 15)
+        #expect(drift.owesFrame(at: 500.05, lastDrawn: 500.04, clockRate: 30) == (a != b))
     }
 
     @Test func memoryRemembersHeadsAndForgetsTheLeastRecentlySeen() {
