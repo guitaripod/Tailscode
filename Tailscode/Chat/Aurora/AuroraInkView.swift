@@ -71,6 +71,7 @@ final class AuroraInkView: UIView {
     private var keptInks: KeptInks?
     private var scrolling: NSKeyValueObservation?
     private var committing = false
+    private var repaintsOnReturn = false
     private(set) var isEngaged = false
 
     init?(textView: UITextView) {
@@ -88,6 +89,12 @@ final class AuroraInkView: UIView {
             UITraitAccessibilityContrast.self,
         ]) { (view: AuroraInkView, _) in
             view.restart()
+        }
+        let center = NotificationCenter.default
+        center.addObserver(
+            self, selector: #selector(wentAway), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        for name in [UIApplication.willEnterForegroundNotification, UIApplication.didBecomeActiveNotification] {
+            center.addObserver(self, selector: #selector(cameBack), name: name, object: nil)
         }
     }
 
@@ -194,6 +201,27 @@ final class AuroraInkView: UIView {
                 MainActor.assumeIsolated { self?.scrolled() }
             }
         }
+        setNeedsLayout()
+    }
+
+    /// Whether the GPU would refuse a frame. An app in the background may not hand it work: a frame
+    /// committed then is never drawn, and the drawable it presents holds whatever that drawable last
+    /// held, nothing at all for a tile drawn once or twice, such as a prompt's. A row rebuilt while
+    /// the app is away (a silent push, a stream catching up, the snapshot iOS takes in the other
+    /// appearance) was counted as drawn and kept showing nothing until its words changed.
+    private static var isAway: Bool { UIApplication.shared.applicationState == .background }
+
+    @objc private func wentAway() {
+        repaintsOnReturn = true
+    }
+
+    /// Draws every tile again on return, which also covers a frame the presenter's thread still
+    /// held when the app left. Both foreground notices call it; the first one after which the GPU
+    /// takes work again does the drawing.
+    @objc private func cameBack() {
+        guard repaintsOnReturn, !Self.isAway else { return }
+        repaintsOnReturn = false
+        for tile in tiles { tile.drawn = false }
         setNeedsLayout()
     }
 
@@ -386,6 +414,10 @@ final class AuroraInkView: UIView {
     /// thread from then on, so the main thread never waits for one of its drawables.
     private func draw(_ indices: [Int], synced: Bool) {
         guard isEngaged, !indices.isEmpty, widthPixels > 0 else { return }
+        guard !Self.isAway else {
+            repaintsOnReturn = true
+            return
+        }
         if scene.generation != atlas.generation {
             guard scene.resolveAll(atlas) else {
                 refuse()

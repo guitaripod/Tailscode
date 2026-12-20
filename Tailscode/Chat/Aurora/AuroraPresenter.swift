@@ -1,4 +1,5 @@
 import Metal
+import MidgarCore
 import QuartzCore
 
 /// Draws tiles of words, either inside the transaction being built or on a thread of its own.
@@ -31,6 +32,7 @@ final class AuroraPresenter: @unchecked Sendable {
     private let thread = DispatchQueue(label: "com.guitaripod.tailscode.aurora-ink", qos: .userInteractive)
     private let lock = NSLock()
     private var waiting: [ObjectIdentifier: Job] = [:]
+    private var refusals = 0
 
     init(queue: MTLCommandQueue, ink: MTLRenderPipelineState, pen: MTLRenderPipelineState) {
         commandQueue = queue
@@ -47,6 +49,7 @@ final class AuroraPresenter: @unchecked Sendable {
             guard let drawable = job.layer.nextDrawable() else { continue }
             if encode(job, into: commands, drawable: drawable) { drawables.append(drawable) }
         }
+        watch(commands)
         commands.commit()
         guard !drawables.isEmpty else { return }
         commands.waitUntilScheduled()
@@ -81,7 +84,24 @@ final class AuroraPresenter: @unchecked Sendable {
         guard let job, let drawable, let commands = commandQueue.makeCommandBuffer() else { return }
         guard encode(job, into: commands, drawable: drawable) else { return }
         commands.present(drawable)
+        watch(commands)
         commands.commit()
+    }
+
+    /// Logs the first frame of each run the GPU refuses, so a tile that shows no words can be
+    /// traced to the frame that never drew them.
+    private func watch(_ commands: MTLCommandBuffer) {
+        commands.addCompletedHandler { [self] buffer in
+            let refused = buffer.status == .error
+            lock.lock()
+            let first = refused && refusals == 0
+            refusals = refused ? refusals + 1 : 0
+            lock.unlock()
+            guard first else { return }
+            MidgarLog.error(
+                "aurora: the GPU refused a frame: \(buffer.error?.localizedDescription ?? "no reason given")",
+                category: .ui)
+        }
     }
 
     private func encode(_ job: Job, into commands: MTLCommandBuffer, drawable: CAMetalDrawable) -> Bool {
