@@ -142,6 +142,7 @@ enum ParityManifest {
         case .chooserInspector: return .notApplicable("the pane is a desk's; on the phone and the iPad the same reading is the peek a hold lifts off a row or a card (ModelPeekViewController), and the level strip and the machine and door strips over the list do what the pane's ladder and routes do")
         case .partySpoken: return .implemented("UsePartySlotIntent")
         case .agentsBoard: return .implemented("AgentsBoardViewController")
+        case .agentsDrawer: return .implemented("AgentsDrawer")
         case .agentPeek: return .implemented("AgentPeekViewController")
         case .agentsHour: return .implemented("AgentHourView")
         case .agentsLocalWords: return .gap("The wall is Linux's first; Foundation Models is the on-device way for the iPhone")

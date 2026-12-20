@@ -310,6 +310,7 @@ enum ParityManifest {
         case .usageCounts: return .notApplicable("the Linux client sends Midgar nothing, no usage counts and no crash reports, so there is no switch to offer")
         case .worldClock: return .implemented("ClockChip")
         case .agentsBoard: return .implemented("AgentsWindow")
+        case .agentsDrawer: return .notApplicable("a desk has no screen edge for a finger to come in from: the board is a window of its own beside the chats, opened by its shortcut (agentsBoard)")
         case .agentPeek: return .implemented("AgentPeekView")
         case .agentsHour: return .implemented("AgentHourView")
         case .agentsWatch: return .implemented("AgentsWatchView")

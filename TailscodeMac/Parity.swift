@@ -159,6 +159,7 @@ enum ParityManifest {
         case .modelNewsAlert: return .implemented("raiseModelNews")
         case .partySpoken: return .gap("macOS has App Intents too, but TailscodeMac declares no App Shortcuts yet; a PartySlotEntity over the same ModelParty would serve it")
         case .agentsBoard: return .implemented("AgentsBoardViewController")
+        case .agentsDrawer: return .notApplicable("a desk has no screen edge for a finger to come in from: the board is a window of its own beside the chats, opened from Show Agents in the menu bar and its shortcut (agentsBoard)")
         case .agentPeek: return .implemented("AgentPeekViewController")
         case .agentsHour: return .implemented("AgentHourView")
         case .agentsLocalWords: return .gap("The wall is Linux's first; Foundation Models is the on-device way for the Mac's")

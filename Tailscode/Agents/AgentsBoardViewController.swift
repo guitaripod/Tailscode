@@ -74,7 +74,9 @@ final class AgentsBoardViewController: UIViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        guard isBeingDismissed || navigationController?.isBeingDismissed == true else { return }
+        let navigation = navigationController
+        guard isBeingDismissed || navigation?.isBeingDismissed == true || navigation?.isBeingPresented == true
+        else { return }
         suspend()
     }
 
