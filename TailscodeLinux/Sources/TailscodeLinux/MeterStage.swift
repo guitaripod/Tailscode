@@ -16,6 +16,9 @@ final class LiveMeter {
     fileprivate var lastTempo: MeterTempo = .brisk
     fileprivate var dirty = true
     private(set) var lastFrame: MeterFrame?
+    /// When the stage last drew a frame of the meter's motion, nil while what it shows is not one:
+    /// never drawn, or left on a still picture out of sight.
+    private(set) var lastDrawn: Double?
 
     private init(widget: UnsafeMutablePointer<GtkWidget>, id: String, calm: Bool, motion: MeterMotion) {
         self.widget = widget
@@ -54,8 +57,9 @@ final class LiveMeter {
         motion.frame(at: time, liveliness: liveliness)
     }
 
-    fileprivate func draw(_ frame: MeterFrame) {
+    fileprivate func draw(_ frame: MeterFrame, at time: Double?) {
         lastFrame = frame
+        lastDrawn = time
         dirty = false
         var drawn = TailscodeMeterFrame(
             fill: frame.fill, chip_from: frame.chipFrom, chip_to: frame.chipTo, chip: frame.chip,
@@ -71,8 +75,9 @@ final class LiveMeter {
 }
 
 /// The one clock every Linux meter moves on, the GTK peer of the Apple apps' Metal stage: it runs
-/// at the fastest tempo any meter somebody can see asks for (thirty frames for the ambient light,
-/// a hundred and twenty while a reading springs), polls twice a second while the only meters left
+/// at the fastest tempo any meter somebody can see asks for (fifteen frames while only slow light
+/// drifts, thirty for a glint or embers, a hundred and twenty while a reading springs), draws each
+/// meter only on the ticks its own tempo owes, polls twice a second while the only meters left
 /// are scrolled away or in a window that is not in front, and stops once nothing moves or nothing
 /// is left. A meter that goes out of sight is left on a still picture, and the desk's reduced
 /// motion or the governor's shed level hold every meter still.
@@ -93,7 +98,9 @@ final class MeterStage {
     /// a reading drawn where it is.
     var entrances = true
     /// A liveliness every meter takes instead of its own, for a harness.
-    var forcedLiveliness: MeterLiveliness?
+    var forcedLiveliness: MeterLiveliness? {
+        didSet { for entry in entries { entry.meter?.dirty = true } }
+    }
     /// Stands in for the widget's own visibility, for a harness on a display with no window manager.
     var seeing: ((UnsafeMutablePointer<GtkWidget>) -> Int32)?
     private(set) var ticks = 0
@@ -113,12 +120,14 @@ final class MeterStage {
     func enlist(_ meter: LiveMeter) {
         entries.removeAll { $0.meter == nil }
         entries.append(Entry(meter: meter))
-        meter.draw(meter.frame(at: Self.now, liveliness(for: meter)))
+        meter.draw(meter.frame(at: Self.now, liveliness(for: meter)), at: nil)
         wake()
     }
 
-    /// Runs a tick soon, whatever the clock was doing.
+    /// Runs a tick soon, whatever the clock was doing, that steps every meter again: a meter resting
+    /// on a still picture is not stepped until something says it may move.
     func wake() {
+        for entry in entries { entry.meter?.dirty = true }
         guard interval != guint(1000 / MeterTempo.brisk.framesPerSecond) else { return }
         restart(guint(1000 / MeterTempo.brisk.framesPerSecond))
     }
@@ -133,8 +142,12 @@ final class MeterStage {
         return MeterLiveliness.resolve(calm: meter.calm, holdsStill: !RepeatingMotion.allowed)
     }
 
-    /// One pass over every meter at `time`: draws what is seen and moving, leaves a still picture
-    /// on what went out of sight, and answers the interval the clock should run at next, 0 to stop.
+    /// The rate the clock runs at now, in frames a second; 0 while it is stopped.
+    private var clockRate: Int { interval == 0 ? 0 : Int(1000 / interval) }
+
+    /// One pass over every meter at `time`: draws what is seen and owed a frame at its own tempo,
+    /// leaves a still picture on what went out of sight, and answers the interval the clock should
+    /// run at next, 0 to stop.
     @discardableResult
     func tick(at time: Double) -> guint {
         ticks += 1
@@ -145,16 +158,18 @@ final class MeterStage {
             guard let meter = entry.meter else { continue }
             let liveliness = liveliness(for: meter)
             if (seeing?(meter.widget) ?? tailscode_meter_visibility(meter.widget)) == Int32(TAILSCODE_METER_SEEN) {
-                let frame = meter.frame(at: time, liveliness)
-                if meter.dirty || frame.tempo != .rest || meter.lastTempo != .rest {
-                    meter.draw(frame)
+                if meter.dirty
+                    || meter.lastTempo.owesFrame(at: time, lastDrawn: meter.lastDrawn, clockRate: clockRate)
+                {
+                    let frame = meter.frame(at: time, liveliness)
+                    meter.draw(frame, at: time)
+                    meter.lastTempo = frame.tempo
                     draws += 1
                 }
-                meter.lastTempo = frame.tempo
-                wanted = max(wanted, frame.tempo)
+                wanted = max(wanted, meter.lastTempo)
             } else {
                 if meter.dirty || meter.lastTempo != .rest {
-                    meter.draw(meter.frame(at: time, .still))
+                    meter.draw(meter.frame(at: time, .still), at: nil)
                     meter.lastTempo = .rest
                     draws += 1
                 }

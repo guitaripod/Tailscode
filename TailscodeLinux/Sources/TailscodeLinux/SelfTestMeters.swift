@@ -6,8 +6,8 @@ import TailscodeCore
 
 extension SelfTest {
     /// What the live meters promise without anybody looking: a meter seen for the first time
-    /// charges up from empty and settles on its reading, a seen meter keeps the clock at the
-    /// ambient rate, a meter out of sight is left on its still picture while the clock only
+    /// charges up from empty and settles on its reading, a seen meter keeps the clock at its own
+    /// tempo and draws only the frames that tempo owes, a meter out of sight is left on its still picture while the clock only
     /// watches, a desk that asks for stillness stops the clock, and a meter torn down leaves the
     /// stage.
     static func checkLiveMeters() throws -> Int {
@@ -50,7 +50,7 @@ extension SelfTest {
         do {
             let checks = try checkLiveMeters()
             report(
-                "live meters: \(checks) claims hold — a charge that settles, the ambient clock, a still picture out of sight, a desk held still, a bar that leaves"
+                "live meters: \(checks) claims hold — a charge that settles, the meter's own tempo, a still picture out of sight and motion back in it, a desk held still, a bar that leaves"
             )
             return 0
         } catch {
@@ -59,8 +59,8 @@ extension SelfTest {
         }
     }
 
-    /// Drives one meter through its charge, the ambient clock, going out of sight and a desk held
-    /// still, on a clock of its own so the run does not wait on real time. The meter is only
+    /// Drives one meter through its charge, its own tempo on a faster clock, going out of sight and
+    /// coming back, and a desk held still, on a clock of its own so the run does not wait on real time. The meter is only
     /// borrowed here: nothing keeps it past the call, so its widget's teardown can end it.
     private static func watchOneMeter(
         _ widget: UnsafeMutablePointer<GtkWidget>, reading: Double,
@@ -75,13 +75,23 @@ extension SelfTest {
         var interval: guint = 0
         for step in 1...240 { interval = stage.tick(at: start + Double(step) / 120) }
         try expect(abs((meter.lastFrame?.fill ?? 0) - reading) < 0.01, "the charge settles on the reading")
+        let settled = meter.lastFrame?.tempo ?? .rest
         try expect(
-            interval == guint(1000 / MeterTempo.ambient.framesPerSecond),
-            "a seen meter keeps the ambient rate once it has settled")
+            (settled == .drift || settled == .ambient) && interval == guint(1000 / settled.framesPerSecond),
+            "a seen meter keeps the clock at its own tempo once it has settled")
         try expect((meter.lastFrame?.flow ?? 0) > 0, "light flows through a live meter")
+        var drawn = 0
+        var last = meter.lastDrawn
+        for step in 1...240 {
+            stage.tick(at: start + 2 + Double(step) / 120)
+            if meter.lastDrawn != last { drawn += 1 }
+            last = meter.lastDrawn
+        }
+        try expect(
+            drawn >= 29 && drawn <= 61, "a settled meter draws at its own tempo on a faster clock, \(drawn) in 2 s")
 
         seeing(Int32(TAILSCODE_METER_HIDDEN))
-        interval = stage.tick(at: start + 3)
+        interval = stage.tick(at: start + 4.5)
         try expect(
             meter.lastFrame.map { $0.tempo == .rest && $0.flowPhase == 0 && $0.glint == nil && $0.sparks.isEmpty }
                 == true,
@@ -89,8 +99,12 @@ extension SelfTest {
         try expect(interval == MeterStage.watchInterval, "with nothing seen the clock only watches")
 
         seeing(Int32(TAILSCODE_METER_SEEN))
+        stage.tick(at: start + 5)
+        try expect(
+            meter.lastDrawn == start + 5 && meter.lastFrame?.tempo != .rest,
+            "a meter back in sight moves again on the next tick")
         stage.forcedLiveliness = .still
-        stage.tick(at: start + 4)
+        stage.tick(at: start + 6)
         try expect(meter.lastFrame?.tempo == .rest, "a desk that asks for stillness gets a resting picture")
         stage.forcedLiveliness = .live
     }
