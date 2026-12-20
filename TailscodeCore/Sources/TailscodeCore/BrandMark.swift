@@ -62,7 +62,7 @@ public enum BrandMark: String, Sendable, CaseIterable, Hashable {
         case .ling: return "#144dff"
         case .fireworks: return "#5019c5"
         case .openRouter: return "#6467f2"
-        case .ohMyPi: return "#f97316"
+        case .ohMyPi: return "#2ab6a3"
         case .kiro: return "#9046ff"
         case .cerebras: return "#f15a29"
         case .together: return "#ef2cc1"
