@@ -48,6 +48,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     /// The length the edit the box was last asked about leaves. A change that does not come out
     /// at it was not that edit, such as words set from outside, and is measured.
     private var expectedLength: Int?
+    var heldChipCount = 0
     /// The room the page gave the box when last asked, kept until it says the room moved.
     private var keptRoom: CGFloat?
     /// How far the box stands above its resting height. The transcript keeps the room it had at
@@ -702,6 +703,15 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         updateSendButton()
         refreshAura()
         delegate?.composerTextDidChange(textView.text)
+        noticeChipsTaken()
+    }
+
+    /// An edit that took a chip out of the box (a backspace over a picked chip, a cut, an undo)
+    /// tells the chat, so the lines above the field never speak for a chip that is gone.
+    private func noticeChipsTaken() {
+        guard heldChipCount > 0, chipAttachments.count != heldChipCount else { return }
+        heldChipCount = chipAttachments.count
+        delegate?.composerChipsDidChange()
     }
 
     /// A take being heard owns the box's ink: the words still settling are lit by the dictation

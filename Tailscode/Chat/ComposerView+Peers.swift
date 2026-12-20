@@ -209,7 +209,9 @@ extension ComposerView {
 
     /// The chips changed: the box measures again and the chat redraws the lines above it.
     func chipsMoved() {
-        for item in chipAttachments { redraw(item.range) }
+        let held = chipAttachments
+        heldChipCount = held.count
+        for item in held { redraw(item.range) }
         textViewDidChange(textView)
         delegate?.composerChipsDidChange()
     }

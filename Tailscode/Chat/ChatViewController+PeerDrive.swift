@@ -7,7 +7,7 @@
     extension ChatViewController {
         /// `TAILSCODE_PEER_DRIVE` walks the `@` list on a device with no hand on it: steps split by
         /// `|`, each a draft typed whole (`@gl`), `PICK` for the list's first row that can be
-        /// picked, `TYPE:<words>` to add words after the chips, or `SEND`. Each step logs how long
+        /// picked, `TYPE:<words>` to add words after the chips, `BACK` for one backspace, or `SEND`. Each step logs how long
         /// it held the main thread and what the list or the lines above the box said, a beat
         /// apart (`TAILSCODE_PEER_DRIVE_PAUSE`, seconds) so a screenshot can land between them. A
         /// drive that never sends puts the draft it found back.
@@ -48,6 +48,9 @@
                 return 0
             case "SEND":
                 composer.sendTapped()
+                return 0
+            case "BACK":
+                composer.textView.deleteBackward()
                 return 0
             default:
                 let typed = step.hasPrefix("TYPE:") ? composer.rawText + step.dropFirst(5) : step
@@ -105,7 +108,7 @@
             let lines = composer.holdsChips ? PeerLine.lines(composer.chips, facts: peerFacts) : []
             let words = lines.map { "\($0.kind): \($0.text)" }.joined(separator: " | ")
             MidgarLog.info(
-                "peer drive: '\(step)' held \(held) ms, chips \(composer.chips.map(\.name)), lines: \(words), blocks send: \(composer.holdsChips && PeerLine.blocksSend(peerFacts))",
+                "peer drive: '\(step)' held \(held) ms, chips \(composer.chips.map(\.name)), shown \(peerLinesView.isHidden ? 0 : peerLinesView.arrangedSubviews.count), lines: \(words), blocks send: \(composer.holdsChips && PeerLine.blocksSend(peerFacts))",
                 category: .ui)
         }
     }
