@@ -56,6 +56,9 @@ public struct UpdateCard: Sendable, Equatable, Identifiable {
             case setAside
             case showLog
             case checkNow
+            /// The restart a machine is holding for a quiet moment, or the build it is waiting to
+            /// load, taken now: whatever is running stops and is picked back up once it is back.
+            case restartNow
         }
 
         public let kind: Kind
@@ -373,6 +376,7 @@ public struct UpdateCard: Sendable, Equatable, Identifiable {
         case .checking, .updating, .ahead:
             break
         }
+        if let now = restartNow(reading, stage: stage) { secondary.insert(now, at: 0) }
         if stage == .failed, reading.log != nil {
             secondary.append(
                 Action(
@@ -387,6 +391,29 @@ public struct UpdateCard: Sendable, Equatable, Identifiable {
                     confirmation: nil))
         }
         return (primary, secondary)
+    }
+
+    /// A server that is holding its update or restart until nothing runs on it, or that has a
+    /// build on disk it has not loaded, can be started over now. The press stays live while the
+    /// driver follows the machine: following the wait is exactly what it cuts short.
+    private static func restartNow(_ reading: UpdateReading, stage: Stage) -> Action? {
+        guard case .server = reading.component else { return nil }
+        let holding =
+            stage == .updating && reading.verdict.isHolding
+            && reading.verdict.progress?.lostContactSince == nil
+        let waitingToLoad: Bool
+        if stage == .restartNeeded, case .restartHere? = reading.invitation {
+            waitingToLoad = true
+        } else {
+            waitingToLoad = false
+        }
+        guard holding || waitingToLoad else { return nil }
+        return Action(
+            kind: .restartNow, title: ServerRestart.nowAction, symbol: ServerRestart.symbol,
+            prominent: false, enabled: true,
+            confirmation: Confirmation(
+                title: ServerRestart.nowConfirmTitle(reading.title),
+                message: ServerRestart.nowDetail, confirm: ServerRestart.nowAction))
     }
 
     private static func action(

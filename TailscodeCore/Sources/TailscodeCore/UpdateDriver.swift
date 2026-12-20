@@ -294,7 +294,7 @@ public final class UpdateDriver: @unchecked Sendable {
     public func restart(_ component: UpdateComponent, now: Bool = false) async {
         guard let machine = await machine(for: component) else { return }
         environment.log("restart\(now ? " now" : "") requested for \(machine.profileID.prefix(8))")
-        _ = await follow(machine, press: now ? .restartNow : .restart).value
+        _ = await follow(machine, press: now ? .restartNow : .restart, preempting: now).value
     }
 
     /// Every server this device can rebuild, one at a time: a bridge serialises its own fetch, and
@@ -412,12 +412,20 @@ public final class UpdateDriver: @unchecked Sendable {
         }
     }
 
+    /// Follows one machine, joining the job already followed there. A press that `preempting`
+    /// stops that follower first and is sent itself: a restart now pressed while the machine holds
+    /// an update for a quiet moment is the press that ends the wait, never one folded into it.
     @discardableResult
-    private func follow(_ machine: Machine, press: Press?) -> Task<UpdateReading, Never> {
+    private func follow(_ machine: Machine, press: Press?, preempting: Bool = false)
+        -> Task<UpdateReading, Never>
+    {
         let key = machine.component.key
         let id = UUID()
         let (task, fresh) = locked { () -> (Task<UpdateReading, Never>, Bool) in
-            if let existing = followers[key] { return (existing.task, false) }
+            if let existing = followers[key] {
+                guard preempting else { return (existing.task, false) }
+                existing.task.cancel()
+            }
             let task = Task { await self.run(machine, press: press) }
             followers[key] = (id, task)
             state.busy.insert(key)

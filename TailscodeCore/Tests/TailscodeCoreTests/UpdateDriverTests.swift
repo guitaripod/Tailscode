@@ -432,6 +432,43 @@ extension DeviceStores {
                     == .serverRestart)
         }
 
+        /// A machine holding its update for a quiet moment wears Restart now on its card, and the
+        /// press is sent even while this device is following the wait: it is the press that ends
+        /// it, never one folded into the follower already there.
+        @Test func aRestartNowEndsAHeldUpdateThatIsBeingFollowed() async {
+            let id = "driver-\(UUID().uuidString)"
+            defer { UpdateLedger.forget(.server(profileID: id)) }
+            let holding = running(.waiting, job(.waitForIdle))
+            seed(id, holding)
+            let held = card(id)
+            #expect(held?.stage == .updating)
+            let offer = held?.secondary.first { $0.kind == .restartNow }
+            #expect(offer?.enabled == true)
+            #expect(offer?.confirmation?.confirm == ServerRestart.nowAction)
+
+            let bridge = FakeBridge(
+                press: .success(running(.restarting, job(.restart))),
+                polls: Array(repeating: .success(holding), count: 400))
+            let driver = driver(bridge, id: id)
+            await driver.resume()
+            #expect(driver.isBusy(.server(profileID: id)))
+            await driver.restart(.server(profileID: id), now: true)
+            #expect(bridge.nowPresses == 1)
+            #expect(bridge.presses == 0)
+        }
+
+        /// A build on disk the machine has not loaded offers Restart now beside Restart.
+        @Test func aBuildWaitingToLoadOffersRestartNow() {
+            let id = "driver-\(UUID().uuidString)"
+            defer { UpdateLedger.forget(.server(profileID: id)) }
+            seed(id, waitingToLoad)
+            let waiting = card(id)
+            #expect(waiting?.stage == .restartNeeded)
+            #expect(waiting?.secondary.contains { $0.kind == .restartNow } == true)
+            seed(id, behind)
+            #expect(card(id)?.secondary.contains { $0.kind == .restartNow } == false)
+        }
+
         /// A server too old to restart now says so in its own words, and nothing is restarted.
         @Test func aRestartNowOnAServerWithoutItSaysSo() async {
             let id = "driver-\(UUID().uuidString)"

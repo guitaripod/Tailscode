@@ -446,6 +446,17 @@ enum UpdatePress {
         case .checkNow:
             UpdateWatch.recheck(reading.component)
             toast(Localized.text("Asking %@…", reading.title))
+        case .restartNow:
+            guard let confirmation = action.confirmation else {
+                Task { await UpdateWatch.restart(reading.component, now: true) }
+                return
+            }
+            Dialogs.confirm(
+                title: confirmation.title, body: confirmation.message,
+                confirmLabel: confirmation.confirm, destructive: true, parent: parent
+            ) {
+                Task { await UpdateWatch.restart(reading.component, now: true) }
+            }
         }
     }
 

@@ -23,7 +23,26 @@ enum UpdatePress {
         case .checkNow:
             Theme.Haptics.tap()
             Task { await UpdateMonitor.check(reading.component) }
+        case .restartNow:
+            confirmRestartNow(action, for: reading, from: presenter)
         }
+    }
+
+    /// The restart that stops waiting is destructive by its nature, so it is asked as one.
+    private static func confirmRestartNow(
+        _ action: UpdateCard.Action, for reading: UpdateReading, from presenter: UIViewController
+    ) {
+        let restart = {
+            Theme.Haptics.tap()
+            Task { await UpdateMonitor.restart(reading.component, now: true) }
+        }
+        guard let confirmation = action.confirmation else { return restart() }
+        let alert = UIAlertController(
+            title: confirmation.title, message: confirmation.message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        alert.addAction(
+            UIAlertAction(title: confirmation.confirm, style: .destructive) { _ in restart() })
+        presenter.present(alert, animated: true)
     }
 
     private static func take(

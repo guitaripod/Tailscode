@@ -46,6 +46,10 @@ public enum ServerRestart {
 
     public static var nowAction: String { Localized.text("Restart now") }
 
+    public static func nowConfirmTitle(_ serverName: String) -> String {
+        Localized.text("Restart %@ now?", serverName)
+    }
+
     public static var nowDetail: String {
         Localized.text(
             "Restart now doesn't wait: whatever is running stops and is picked back up once the server is back.")

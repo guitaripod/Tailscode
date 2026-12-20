@@ -811,6 +811,16 @@ enum UpdatePress {
             UpdateLogWindowController.present(title: reading.title, log: reading.log ?? "")
         case .checkNow:
             Task { await MacUpdateWatch.shared.check(reading.component) }
+        case .restartNow:
+            let restart: () -> Void = { Task { await MacUpdateWatch.shared.restart(reading.component, now: true) } }
+            guard let confirmation = action.confirmation else {
+                restart()
+                return
+            }
+            MacDialogs.confirm(
+                on: window, title: confirmation.title, body: confirmation.message,
+                confirmLabel: confirmation.confirm, destructive: true
+            ) { restart() }
         }
     }
 
