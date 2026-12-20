@@ -196,10 +196,10 @@ struct BoardRow: View {
             CardOrb(model: model, size: 28)
             VStack(alignment: .leading, spacing: 1) {
                 Text(model.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(model.inks.text)
                     .lineLimit(1)
-                CardHeadline(model: model, font: .caption.weight(.medium), lines: 1, tinted: true)
+                CardHeadline(model: model, font: .system(size: 10, weight: .medium), lines: 1, tinted: true)
             }
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 3) {
@@ -247,14 +247,14 @@ struct BoardTile: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 4) {
                     Text(model.title)
-                        .font(.footnote.weight(.semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(model.inks.text)
                         .lineLimit(1)
                     Spacer(minLength: 2)
                     CardClock(model: model, font: .caption2.weight(.semibold))
                         .frame(maxWidth: 40, alignment: .trailing)
                 }
-                CardHeadline(model: model, font: .caption2.weight(.medium), lines: 1, tinted: true)
+                CardHeadline(model: model, font: .system(size: 9, weight: .medium), lines: 1, tinted: true)
             }
         }
         .padding(.horizontal, 7)
@@ -289,7 +289,7 @@ struct SmallBoard: View {
                     HStack(spacing: 6) {
                         CardOrb(model: row.model, size: 16)
                         Text(row.model.title)
-                            .font(.caption.weight(.semibold))
+                            .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(model.inks.text)
                             .lineLimit(1)
                         Spacer(minLength: 2)
@@ -381,10 +381,10 @@ struct BoardIslandRows: View {
                         HStack(spacing: 8) {
                             IslandDot(model: row.model, size: 18)
                             Text(row.model.title)
-                                .font(.footnote.weight(.semibold))
+                                .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(.white)
                                 .lineLimit(1)
-                            CardHeadline(model: row.model, font: .caption.weight(.medium), lines: 1, tinted: true)
+                            CardHeadline(model: row.model, font: .system(size: 10, weight: .medium), lines: 1, tinted: true)
                             Spacer(minLength: 4)
                             CardClock(model: row.model, font: .caption2.weight(.semibold))
                                 .frame(maxWidth: 44, alignment: .trailing)
