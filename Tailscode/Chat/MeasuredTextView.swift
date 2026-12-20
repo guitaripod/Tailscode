@@ -84,7 +84,10 @@ final class MeasuredTextView: UITextView {
     }
 
     override var linkTextAttributes: [NSAttributedString.Key: Any]! {
-        didSet { ink?.linksRestyled() }
+        didSet {
+            guard !NSDictionary(dictionary: oldValue ?? [:]).isEqual(to: linkTextAttributes ?? [:]) else { return }
+            ink?.linksRestyled()
+        }
     }
 }
 

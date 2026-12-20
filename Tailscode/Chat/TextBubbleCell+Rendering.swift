@@ -98,7 +98,7 @@ extension TextBubbleCell {
             if let foldLine {
                 words.append(Self.foldLine(foldLine.words, address: foldLine.address))
             }
-            textView.attributedText = words
+            adopt(words)
             promptFitKey = PromptFit(
                 text: text, fold: foldLine?.words, font: textView.font,
                 padding: CGFloat(Theme.Chat.metrics.promptBubblePadding), width: 0)
