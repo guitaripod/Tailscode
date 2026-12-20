@@ -229,7 +229,7 @@ final class UsageFooterView: NSView {
             views.append(
                 PaceBarView(
                     fraction: fraction, tone: Self.fillTone(of: line.tone),
-                    height: 4, width: 44))
+                    height: 4, width: 44, id: "glance.\(line.slug ?? line.text)"))
         }
         if !line.trailing.isEmpty {
             let value = RowKit.label(

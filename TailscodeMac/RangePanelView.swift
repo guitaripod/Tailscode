@@ -316,7 +316,7 @@ final class RangePanelViewController: NSViewController {
             Self.heading(RangeSheetWords.cache), top,
             PaceBarView(
                 fraction: cache.fractionLeft, ink: MacTheme.Color.accent, tone: .quiet, height: 3,
-                surround: MacTheme.Color.canvasRaised),
+                id: "range.cache", surround: MacTheme.Color.canvasRaised),
         ]
         if let sentence = cache.sentence {
             views.append(

@@ -1,17 +1,20 @@
 import AppKit
 import TailscodeCore
+import TailscodeMetal
 
 /// One tank in the range's grammar: a fill for what has been used, a hatched tail for where it
 /// lands at the pace so far, and a tick for where an even burn would be by now. Every number is
-/// `PaceRow`'s; this decides only how a stroke is painted.
+/// `PaceRow`'s; this decides only how the meter is dressed.
 ///
-/// The fill walks ``UsageSpectrum`` from the empty end to its head, and the tail carries the walk
-/// on to where it lands. ``UsageBarStyle`` dresses the state: a halo behind the head that grows as
-/// the window tightens, the head's colour washed into the empty track, a light along the top, and
-/// a wall that breathes. A glance draws the tail only when it is news, and an opened surface
-/// always draws it. The bar is exactly as tall as the plain bar it replaces: the tick's overhang
-/// and the halo are sublayers that spill past the bounds rather than height the row has to make
-/// room for.
+/// The bar is a game's gauge drawn on the GPU (``MeterSurface``, the iPhone's own): the fill walks
+/// ``UsageSpectrum`` from the empty end to its head, cut into cells, with light flowing through it
+/// toward a head that burns hotter and throws more embers the tighter the window, a glint that
+/// sweeps it now and then, the stretch a rise added flashing as it lands, a tail whose stripes
+/// march to where it lands, and a spent window that breathes and crackles. Every motion is Core's
+/// ``MeterMotion``, drawn only while `DisplayGate` says the window can be seen. A glance draws the
+/// tail only when it is news, and an opened surface always draws it. The bar is exactly as tall as
+/// the plain bar it replaces: the tick's overhang, the halo and the embers spill past the bounds
+/// rather than taking height the row has to make room for.
 @MainActor
 final class PaceBarView: NSView {
     enum Surface {
@@ -20,6 +23,7 @@ final class PaceBarView: NSView {
     }
 
     private struct Reading {
+        var id: String
         var fill: Double
         var tick: Double?
         var tickApproximate: Bool
@@ -35,32 +39,21 @@ final class PaceBarView: NSView {
     private let surround: () -> NSColor
     private var reading: Reading
     private var showsTail: Bool
+    private let meter = MeterSurface(shape: .bar)
+    private var gate: DisplayGate?
 
-    private let haloLayer = CALayer()
-    private let trackLayer = CALayer()
-    private let washLayer = CALayer()
-    private let hatchClip = CALayer()
-    private let hatchInk = CAGradientLayer()
-    private let hatchStencil = CAShapeLayer()
-    private let fillLayer = CAGradientLayer()
-    private let glossLayer = CAGradientLayer()
-    private let tickHalo = CALayer()
-    private let tickInk = CALayer()
-    private var spectrum = UsageSpectrum(canvas: "#1e1e1e")
+    /// How far the meter's layer reaches past the bar for its halo, tick and embers.
+    private static let reach: CGFloat = 10
 
-    /// Whether the walk is drawn muted, for a surface the person asked to keep quiet.
+    /// Whether the walk is drawn muted and the motion hushed, for a surface the person asked to
+    /// keep quiet.
     var calm = false {
         didSet {
             guard oldValue != calm else { return }
+            meter.calm = calm
             restyle()
         }
     }
-
-    private static let stripeWidth: CGFloat = 2.5
-    private static let stripePitch: CGFloat = 5.5 * 2.0.squareRoot()
-    private static let approximateAlpha: Float = 0.55
-    private static let tickWidth: CGFloat = 2
-    private static let breathKey = "tailscode.pace.breath"
 
     /// - Parameters:
     ///   - row: the tank, as Core read it.
@@ -79,7 +72,7 @@ final class PaceBarView: NSView {
         surround: @escaping @autoclosure () -> NSColor = MacTheme.Color.canvasRaised
     ) {
         reading = Reading(
-            fill: row.fill, tick: row.tick, tickApproximate: row.tickApproximate,
+            id: row.id, fill: row.fill, tick: row.tick, tickApproximate: row.tickApproximate,
             tailEnd: row.tailEnd, fillTone: fillTone ?? row.tone, tailTone: row.tailTone, ink: nil)
         showsTail = surface == .opened || row.tailIsNews
         barHeight = height
@@ -93,15 +86,17 @@ final class PaceBarView: NSView {
 
     /// A bar with only a level, for a tank that has no clock. A usage level walks the spectrum; a
     /// level that is not usage (a cache's warmth) passes its own `ink` and is drawn in that alone.
+    /// `id` names what the level stands for, so a bar rebuilt for it springs from where the last
+    /// one stood.
     init(
         fraction: Double, ink: NSColor? = nil, tone: ContextFill.Tone, height: CGFloat,
-        width: CGFloat? = nil,
+        width: CGFloat? = nil, id: String,
         track: @escaping @autoclosure () -> NSColor = MacTheme.Color.canvasRaised,
         surround: @escaping @autoclosure () -> NSColor = MacTheme.Color.canvasRaised
     ) {
         reading = Reading(
-            fill: fraction, tick: nil, tickApproximate: false, tailEnd: nil, fillTone: tone,
-            tailTone: .quiet, ink: ink)
+            id: id, fill: fraction, tick: nil, tickApproximate: false, tailEnd: nil,
+            fillTone: tone, tailTone: .quiet, ink: ink)
         showsTail = false
         barHeight = height
         fixedWidth = width
@@ -124,10 +119,12 @@ final class PaceBarView: NSView {
         UsageBarStyle(fill: reading.fill, tone: reading.fillTone, tailTone: reading.tailTone)
     }
 
-    private var isWall: Bool { reading.fill >= QuotaSurface.exhaustedFloor }
-
-    /// How far along the bar the head is: a wall is the whole bar.
-    private var filled: Double { isWall ? 1 : min(max(reading.fill, 0), 1) }
+    private var tailEnd: Double? {
+        guard showsTail, let end = reading.tailEnd else { return nil }
+        let head = MeterReading(fill: reading.fill, state: .calm).head
+        let clamped = min(max(end, 0), 1)
+        return clamped > head ? clamped : nil
+    }
 
     /// A bar standing in a column is a level indicator to a screen reader, and its label is the
     /// whole of the row's words rather than a bare percentage.
@@ -144,38 +141,21 @@ final class PaceBarView: NSView {
             widthAnchor.constraint(equalToConstant: fixedWidth).isActive = true
         }
         heightAnchor.constraint(equalToConstant: barHeight).isActive = true
-
-        haloLayer.shadowOffset = .zero
-        haloLayer.shadowRadius = max(3, barHeight * 0.75)
-        trackLayer.masksToBounds = true
-        trackLayer.addSublayer(washLayer)
-        hatchClip.masksToBounds = true
-        hatchInk.startPoint = CGPoint(x: 0, y: 0.5)
-        hatchInk.endPoint = CGPoint(x: 1, y: 0.5)
-        hatchStencil.fillColor = nil
-        hatchStencil.strokeColor = NSColor.black.cgColor
-        hatchStencil.lineWidth = Self.stripeWidth
-        hatchInk.mask = hatchStencil
-        hatchClip.addSublayer(hatchInk)
-        fillLayer.startPoint = CGPoint(x: 0, y: 0.5)
-        fillLayer.endPoint = CGPoint(x: 1, y: 0.5)
-        fillLayer.masksToBounds = true
-        glossLayer.startPoint = CGPoint(x: 0.5, y: 1)
-        glossLayer.endPoint = CGPoint(x: 0.5, y: 0)
-        glossLayer.locations = [0, 0.55, 1]
-        fillLayer.addSublayer(glossLayer)
-        tickHalo.cornerRadius = 1.5
-
-        for sublayer in [haloLayer, trackLayer, hatchClip, fillLayer, tickHalo, tickInk] {
-            layer?.addSublayer(sublayer)
-        }
+        meter.tickOverhang = Double(max(2, min(4, (barHeight / 2).rounded())))
+        meter.visibility = { [weak self] in self?.meterVisibility ?? .hidden }
+        layer?.addSublayer(meter.layer)
+        gate = DisplayGate(self) { MeterStage.shared.wake() }
         NotificationCenter.default.addObserver(
             self, selector: #selector(restyle), name: MacTheme.Chrome.didRepaint, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(restyle), name: QuotaBoardStore.didChange, object: nil)
-        NSWorkspace.shared.notificationCenter.addObserver(
-            self, selector: #selector(restyle),
-            name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
+    }
+
+    /// Whether anybody can see the bar: the window's gate open and some of the bar inside what
+    /// its scroll view shows.
+    private var meterVisibility: MeterVisibility {
+        guard window != nil, DisplayGate.allows(self) else { return .hidden }
+        return visibleRect.isEmpty ? .away : .seen
     }
 
     override func viewDidChangeEffectiveAppearance() {
@@ -185,153 +165,55 @@ final class PaceBarView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        haloLayer.removeAnimation(forKey: Self.breathKey)
+        gate?.attach()
         if window != nil { restyle() }
+        meter.setInWindow(window != nil)
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        needsLayout = true
     }
 
     override func layout() {
         super.layout()
-        lay()
         restyle()
-    }
-
-    private var tickOverhang: CGFloat { max(2, min(4, (barHeight / 2).rounded())) }
-
-    private func lay() {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        defer { CATransaction.commit() }
-        let width = bounds.width
-        let height = barHeight
-        let radius = height / 2
-        let frame = CGRect(x: 0, y: 0, width: width, height: height)
-        trackLayer.frame = frame
-        trackLayer.cornerRadius = radius
-        washLayer.frame = trackLayer.bounds
-
-        let fill = filled
-        let fillWidth = fill > 0 ? min(max((fill * width).rounded(), height), width) : 0
-        let fillFrame = CGRect(x: 0, y: 0, width: fillWidth, height: height)
-        fillLayer.frame = fillFrame
-        fillLayer.cornerRadius = radius
-        fillLayer.isHidden = fill <= 0
-        glossLayer.frame = fillLayer.bounds
-        haloLayer.frame = fillFrame
-        haloLayer.cornerRadius = radius
-        haloLayer.shadowPath = CGPath(
-            roundedRect: CGRect(origin: .zero, size: fillFrame.size), cornerWidth: radius,
-            cornerHeight: radius, transform: nil)
-        haloLayer.isHidden = fill <= 0
-
-        if let tail = tailEnd, tail * width > fillWidth {
-            hatchClip.isHidden = false
-            hatchClip.frame = frame
-            hatchClip.cornerRadius = radius
-            let range = CGRect(
-                x: fillWidth, y: 0, width: max(0, tail * width - fillWidth), height: height)
-            hatchInk.frame = range
-            hatchStencil.frame = hatchInk.bounds
-            hatchStencil.path = Self.stripes(width: range.width, height: height)
-        } else {
-            hatchClip.isHidden = true
-        }
-
-        if let tick = reading.tick {
-            let x = min(max(tick, 0), 1) * width
-            let overhang = tickOverhang
-            tickInk.frame = CGRect(
-                x: x - Self.tickWidth / 2, y: -overhang, width: Self.tickWidth,
-                height: height + 2 * overhang)
-            tickHalo.frame = tickInk.frame.insetBy(dx: -1, dy: -1)
-            tickInk.isHidden = false
-            tickHalo.isHidden = false
-            let alpha: Float = reading.tickApproximate ? Self.approximateAlpha : 1
-            tickInk.opacity = alpha
-            tickHalo.opacity = alpha
-        } else {
-            tickInk.isHidden = true
-            tickHalo.isHidden = true
-        }
-    }
-
-    private var tailEnd: Double? {
-        guard showsTail, let end = reading.tailEnd else { return nil }
-        let clamped = min(max(end, 0), 1)
-        return clamped > filled ? clamped : nil
-    }
-
-    /// Diagonal strokes at 45 degrees across a span, for the tail's stencil.
-    private static func stripes(width: CGFloat, height: CGFloat) -> CGPath {
-        let path = CGMutablePath()
-        var x = -height
-        while x < width + height {
-            path.move(to: CGPoint(x: x, y: 0))
-            path.addLine(to: CGPoint(x: x + height, y: height))
-            x += stripePitch
-        }
-        return path
+        let reach = Self.reach
+        let y = (bounds.height - barHeight) / 2
+        meter.place(
+            frame: CGRect(
+                x: -reach, y: y - reach, width: bounds.width + reach * 2,
+                height: barHeight + reach * 2),
+            body: CGRect(x: reach, y: reach, width: bounds.width, height: barHeight),
+            scale: window?.backingScaleFactor ?? 2)
     }
 
     @objc private func restyle() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
             let ground = surround()
-            spectrum = UsageSpectrum(
+            let spectrum = UsageSpectrum(
                 canvas: MacBrainPalette.hex(ground, in: effectiveAppearance), calm: calm,
                 theme: QuotaBoardStore.current.meterTheme)
             let style = style
-            let head = reading.ink?.usingColorSpace(.sRGB) ?? NSColor(spectrum.color(at: filled))
-            trackLayer.backgroundColor = trackInk().cgColor
-            washLayer.backgroundColor = head.withAlphaComponent(style.trackTint).cgColor
-            if let ink = reading.ink {
-                fillLayer.colors = [ink.cgColor, ink.cgColor]
-                fillLayer.locations = [0, 1]
-            } else {
-                let walk = spectrum.stops(from: 0, to: filled)
-                fillLayer.colors = walk.map { NSColor($0.rgb).cgColor }
-                fillLayer.locations = walk.map { NSNumber(value: $0.position) }
-            }
-            glossLayer.colors = [
-                NSColor.black.withAlphaComponent(spectrum.isDark ? 0.12 : 0.06).cgColor,
-                NSColor.white.withAlphaComponent(0).cgColor,
-                NSColor.white.withAlphaComponent(style.gloss).cgColor,
-            ]
-            haloLayer.backgroundColor = head.cgColor
-            haloLayer.shadowColor = head.cgColor
-            haloLayer.shadowOpacity = Float(style.glow(isDark: spectrum.isDark) * spectrum.haloScale)
-            if let end = tailEnd {
-                let walk = spectrum.stops(from: filled, to: end)
-                hatchInk.colors = walk.map { NSColor($0.rgb).cgColor }
-                hatchInk.locations = walk.map { NSNumber(value: $0.position) }
-            }
-            hatchInk.opacity = Float(style.tailAlpha)
-            tickInk.backgroundColor = MacTheme.Color.label.cgColor
-            tickHalo.backgroundColor = ground.cgColor
-            CATransaction.commit()
-            breathe(style.breathes)
+            let track = trackInk().usingColorSpace(.sRGB) ?? trackInk()
+            meter.look = MeterLook(
+                spectrum: spectrum, style: style, track: Self.rgb(track),
+                trackAlpha: Double(track.alphaComponent), ground: Self.rgb(ground),
+                tickInk: Self.rgb(MacTheme.Color.label),
+                ink: reading.ink.map { Self.rgb($0) })
+            meter.marks = MeterMarks(
+                tick: reading.tick, tickApproximate: reading.tickApproximate, tailEnd: tailEnd)
+            meter.show(
+                MeterReading(fill: reading.fill, state: style.state, hasTail: tailEnd != nil),
+                id: reading.id)
         }
     }
 
-    /// A spent window's halo rises and falls, the one movement on a usage surface, and holds still
-    /// for anyone who asked the system for less motion.
-    private func breathe(_ on: Bool) {
-        let wanted = on && window != nil
-            && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        guard wanted != (haloLayer.animation(forKey: Self.breathKey) != nil) else { return }
-        guard wanted else {
-            haloLayer.removeAnimation(forKey: Self.breathKey)
-            return
-        }
-        let breath = CABasicAnimation(keyPath: "shadowOpacity")
-        breath.fromValue = haloLayer.shadowOpacity * 0.35
-        breath.toValue = haloLayer.shadowOpacity
-        breath.duration = 1.4
-        breath.autoreverses = true
-        breath.repeatCount = .infinity
-        breath.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        breath.isRemovedOnCompletion = false
-        haloLayer.add(breath, forKey: Self.breathKey)
+    private static func rgb(_ color: NSColor) -> PresenceRGB {
+        let srgb = color.usingColorSpace(.sRGB) ?? color
+        return PresenceRGB(
+            red: Double(srgb.redComponent), green: Double(srgb.greenComponent),
+            blue: Double(srgb.blueComponent))
     }
 }
 

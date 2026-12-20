@@ -1,6 +1,7 @@
 import AppKit
 import MidgarCore
 import TailscodeCore
+import TailscodeMetal
 
 /// Lifecycle only: activation, reconnect-on-active, and the one window controller that is the
 /// app. Everything the window does lives in `MainWindowController`; the menu bar lives in
@@ -26,6 +27,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MacBridgeMove.start()
         MidgarLog.info("launch: Tailscode \(MacCLI.version)", category: .lifecycle)
         NeuralMetalContext.warm()
+        MeterRenderer.prewarm()
+        MeterStage.shared.stillWhen = { !MotionBudget.animationAllowed }
         ReviewPromptPolicy.migrateIfNeeded()
         Self.typeWhatIsTyped()
         NSApp.setActivationPolicy(.regular)

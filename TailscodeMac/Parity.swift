@@ -177,8 +177,7 @@ enum ParityManifest {
         case .stopTurn: return .implemented("cancelCurrentTurn")
         case .statusBand: return .implemented("StatusBandView")
         case .usagePanel: return .implemented("UsagePanel")
-        case .liveMeters:
-            return .gap("The usage bars are still Core Animation layers; MeterMotion's frames are not drawn on the Mac yet")
+        case .liveMeters: return .implemented("MeterSurface")
         case .usageAnalytics: return .implemented("ShareCardPanel")
         case .deepseekBalance:
             return .partial(
