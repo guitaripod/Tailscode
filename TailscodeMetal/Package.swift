@@ -7,6 +7,7 @@ let package = Package(
     products: [
         .library(name: "TailscodeMetal", targets: ["TailscodeMetal"]),
         .executable(name: "wall-render", targets: ["wall-render"]),
+        .executable(name: "meter-render", targets: ["meter-render"]),
     ],
     dependencies: [
         .package(path: "../TailscodeCore")
@@ -19,6 +20,14 @@ let package = Package(
         ),
         .executableTarget(
             name: "wall-render",
+            dependencies: [
+                "TailscodeMetal",
+                .product(name: "TailscodeCore", package: "TailscodeCore"),
+            ],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .executableTarget(
+            name: "meter-render",
             dependencies: [
                 "TailscodeMetal",
                 .product(name: "TailscodeCore", package: "TailscodeCore"),
