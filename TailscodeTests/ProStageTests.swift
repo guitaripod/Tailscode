@@ -52,8 +52,8 @@ struct ProStageTests {
     @Test func theSidebarsStageMovesInTheThemesColoursAtFullBrightness() throws {
         let tour = try #require(tour(listed))
         let look = ProStage.sidebarLook(dark, for: .tour(tour))
-        #expect(look.atmosphere == .waves)
-        #expect(look.motes == .dust)
+        #expect(look.atmosphere == .rain)
+        #expect(look.motes == .none)
         #expect(look.arrangement == .fan)
         #expect(look.cardHeight < ProStage.look(dark, for: .tour(tour)).cardHeight)
         for (lit, ink) in zip(look.palette, [dark.accent, dark.info, dark.special, dark.accent]) {
@@ -63,10 +63,10 @@ struct ProStageTests {
         }
     }
 
-    @Test func anOwnersFloorKeepsProsAuroraAtFullBrightness() {
+    @Test func anOwnersFloorRainsAtFullBrightness() {
         let floor = ProStage.floorLook(dark)
-        #expect(floor.atmosphere == .aurora)
-        #expect(floor.motes == .dust)
+        #expect(floor.atmosphere == .rain)
+        #expect(floor.motes == .none)
         #expect(floor.palette.allSatisfy { max($0.red, $0.green, $0.blue) == 1 })
     }
 
