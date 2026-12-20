@@ -180,6 +180,9 @@ public struct AgentFacts: Sendable, Equatable {
     /// The agent's own plan. Set by the watcher, which reads it only when the conversation moved,
     /// since it reaches back past the turn.
     public var plan: TaskBoard?
+    /// The turn told in short by the person's own model (Megatron's In short), or its outline
+    /// until one is. Set by the tower only while a peek is showing the agent.
+    public var told: NeuralGistLine?
 
     public var isRunning: Bool {
         switch phase {
@@ -228,7 +231,7 @@ public struct AgentFacts: Sendable, Equatable {
             touched: AgentLine.touched(in: state), toolCount: live.toolCount,
             startedAt: live.startedAt, endedAt: settled?.endedAt, ask: ask,
             children: children(agents: agents, background: state.backgroundWork, now: now),
-            fill: ContextFill.read(messages: state.messages, catalog: catalog),
+            fill: fill(state, catalog: catalog),
             tokens: tokens > 0 ? tokens : nil, cost: cost > 0 ? cost : nil, model: selection,
             effort: assistant?.reasoningEffort, beat: AgentBeat.read(stamps: stamps, now: now),
             failed: state.lastFailure != nil,
@@ -237,6 +240,14 @@ public struct AgentFacts: Sendable, Equatable {
         facts.said = AgentLine.said(in: state)
         facts.edits = AgentLine.edits(in: state)
         return facts
+    }
+
+    /// The context fill, never counted from a transcript that has not loaded: a watch that holds
+    /// only the turn streaming in would read an hour-long chat as a dozen tokens.
+    private static func fill(_ state: ConversationState, catalog: [ModelInfo]) -> ContextFill? {
+        let fill = ContextFill.read(messages: state.messages, catalog: catalog)
+        guard fill?.basis == .estimated, !state.hasLoadedTranscript else { return fill }
+        return nil
     }
 
     /// Agents still at work after the turn that sent them closed. The session handed its work to

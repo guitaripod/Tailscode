@@ -157,7 +157,73 @@ public actor AgentTower {
 
     private func removeSubscriber(_ id: UUID) {
         subscribers[id] = nil
-        factSubscribers[id] = nil
+        guard let gone = factSubscribers.removeValue(forKey: id) else { return }
+        if !isPeeked(gone.key) { tellings[gone.key] = nil }
+    }
+
+    /// The turn a peeked agent's telling is of, and when the desk was last shown it.
+    private struct Telling {
+        var turn: String
+        var shownAt: Date
+        var settled: Bool
+    }
+
+    /// How often a running turn is shown to the desk again: it tells a running turn again only
+    /// after it grew by several steps and never within twenty seconds, so more often buys nothing.
+    public static let tellEvery: TimeInterval = 5
+
+    private var tellings: [String: Telling] = [:]
+    private var gistObserver: NSObjectProtocol?
+
+    private func isPeeked(_ key: String) -> Bool {
+        factSubscribers.values.contains { $0.key == key }
+    }
+
+    /// What the desk holds for the agent's last turn, asked of it only while a peek shows the
+    /// agent: the board's six watches never spend the person's model on turns nobody opened.
+    private func told(_ id: String, state: ConversationState, settled: Bool, at now: Date) -> NeuralGistLine? {
+        guard isPeeked(id) else {
+            tellings[id] = nil
+            return nil
+        }
+        if let last = tellings[id], last.settled == settled,
+            settled || now.timeIntervalSince(last.shownAt) < Self.tellEvery
+        {
+            return NeuralGistDesk.shared.line(for: last.turn)
+        }
+        guard let turn = NeuralGistLastTurn.want(messages: state.messages, settled: settled) else {
+            tellings[id] = nil
+            return nil
+        }
+        tellings[id] = Telling(turn: turn, shownAt: now, settled: settled)
+        listenForTellings()
+        return NeuralGistDesk.shared.line(for: turn)
+    }
+
+    private func listenForTellings() {
+        guard gistObserver == nil else { return }
+        gistObserver = NotificationCenter.default.addObserver(
+            forName: NeuralGistDesk.didChange, object: nil, queue: nil
+        ) { [weak self] note in
+            let key = NeuralGistDesk.changedKey(note)
+            Task { await self?.tellingChanged(key) }
+        }
+    }
+
+    private func stopListeningForTellings() {
+        if let gistObserver { NotificationCenter.default.removeObserver(gistObserver) }
+        gistObserver = nil
+        tellings.removeAll()
+    }
+
+    private func tellingChanged(_ key: String?) {
+        for (id, telling) in tellings where key == nil || telling.turn == key {
+            let line = NeuralGistDesk.shared.line(for: telling.turn)
+            guard var known = facts[id], known.told != line else { continue }
+            known.told = line
+            facts[id] = known
+            tell(id)
+        }
     }
 
     private var factSubscribers: [UUID: (key: String, continuation: AsyncStream<AgentFacts?>.Continuation)] = [:]
@@ -170,6 +236,7 @@ public actor AgentTower {
             of: AgentFacts?.self, bufferingPolicy: .bufferingNewest(1))
         factSubscribers[id] = (key, continuation)
         continuation.yield(facts[key])
+        if let state = lastState[key] { absorb(key, state, quiet: true) }
         continuation.onTermination = { [weak self] _ in
             Task { await self?.removeSubscriber(id) }
         }
@@ -207,6 +274,7 @@ public actor AgentTower {
         pinned.removeAll()
         log.endObserving(at: clock())
         for key in Array(watches.keys) { release(key) }
+        stopListeningForTellings()
         facts.removeAll()
         lastState.removeAll()
         publish()
@@ -292,6 +360,7 @@ public actor AgentTower {
         watches[id] = nil
         facts[id] = nil
         lastState[id] = nil
+        tellings[id] = nil
         tell(id)
     }
 
@@ -398,6 +467,7 @@ public actor AgentTower {
             record(ending: entry, before: before ?? after, state: state, began: began, at: now)
             watch.workBegan = nil
         }
+        after.told = told(id, state: state, settled: !busy, at: now)
         facts[id] = after
         watches[id] = watch
         tell(id)

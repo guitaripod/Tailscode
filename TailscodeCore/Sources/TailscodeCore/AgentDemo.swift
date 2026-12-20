@@ -127,6 +127,11 @@ public enum AgentDemo {
             seen: ["c1": now.addingTimeInterval(-60), "c2": now.addingTimeInterval(-28), "c3": now.addingTimeInterval(-14), "c4": now.addingTimeInterval(-2)],
             stamps: stamps, now: now)
         facts.plan = AgentLine.plan(in: state)
+        facts.told = NeuralGistLine(
+            title: Localized.text("Steadying the reconnect test"),
+            sentence: Localized.text(
+                "Found the retry timer firing before the socket closed, moved the backoff behind the close and is running the suite to prove the flake is gone."),
+            isModelWritten: true)
         return facts
     }
 

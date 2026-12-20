@@ -4,10 +4,13 @@ import TailscodeCore
 
 extension AgentPeekViewController {
     func addFacts(_ facts: AgentFacts, subject: AgentsSubject, now: Date) {
+        let brief = WallBrief.read(facts)
+        if let told = facts.told { addTold(told) }
         if let doing = facts.doing, !doing.isEmpty {
             column.addArrangedSubview(sectionLabel(Localized.text("Doing now")))
             column.addArrangedSubview(doingBlock(doing, object: facts.object))
         }
+        if let plan = brief.plan { addPlan(plan) }
         if !facts.steps.isEmpty {
             column.addArrangedSubview(sectionLabel(Localized.text("Last steps")))
             for step in facts.steps {
@@ -16,6 +19,14 @@ extension AgentPeekViewController {
                 stepRows.append(row)
                 column.addArrangedSubview(row)
             }
+        }
+        if let said = brief.said, !said.isEmpty {
+            column.addArrangedSubview(sectionLabel(Localized.text("Last said")))
+            let label = note(said, tint: MacTheme.Color.secondaryLabel)
+            (label as? NSTextField)?.maximumNumberOfLines = 8
+            (label as? NSTextField)?.lineBreakMode = .byTruncatingTail
+            saidLabel = label as? NSTextField
+            column.addArrangedSubview(label)
         }
         if !facts.children.isEmpty {
             column.addArrangedSubview(sectionLabel(Localized.text("Agents in this chat")))
@@ -26,13 +37,84 @@ extension AgentPeekViewController {
                 column.addArrangedSubview(line)
             }
         }
-        if !facts.touched.isEmpty {
+        if !brief.files.isEmpty {
+            addChanged(brief.files)
+        } else if !facts.touched.isEmpty {
             column.addArrangedSubview(sectionLabel(Localized.text("Files touched")))
             let flow = AgentsChipFlow()
             flow.titles = facts.touched
             column.addArrangedSubview(flow)
         }
         addMeters(facts)
+    }
+
+    /// The turn in short, as Megatron's In short tells it: the model's title and sentence wearing
+    /// its mark, or the turn's outline until a model has written one.
+    private func addTold(_ told: NeuralGistLine) {
+        column.addArrangedSubview(sectionLabel(NeuralGistWords.title))
+        if told.isModelWritten, !told.title.isEmpty {
+            let title = NSTextField(wrappingLabelWithString: "\(NeuralGistWords.mark) \(told.title)")
+            title.font = MacTheme.Ramp.font(.rowTitle)
+            title.textColor = MacTheme.Color.label
+            title.maximumNumberOfLines = 0
+            title.isSelectable = true
+            title.translatesAutoresizingMaskIntoConstraints = false
+            title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            title.setAccessibilityLabel(told.title)
+            column.addArrangedSubview(title)
+        }
+        column.addArrangedSubview(
+            note(told.sentence, tint: told.isModelWritten ? MacTheme.Color.label : MacTheme.Color.secondaryLabel))
+    }
+
+    private func addPlan(_ plan: WallPlan) {
+        column.addArrangedSubview(sectionLabel(plan.headline))
+        let bar = AgentsMeterBar()
+        bar.fraction = plan.fraction
+        bar.tint = MacTheme.Color.accent
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        column.addArrangedSubview(bar)
+        for (index, line) in plan.lines.prefix(6).enumerated() {
+            let current = index == 0 && plan.current != nil
+            column.addArrangedSubview(
+                note(line, tint: current ? MacTheme.Color.label : MacTheme.Color.secondaryLabel))
+        }
+        if plan.lines.count > 6 {
+            column.addArrangedSubview(
+                note(Localized.text("and %lld more", plan.lines.count - 6), tint: MacTheme.Color.tertiaryLabel))
+        }
+    }
+
+    private func addChanged(_ files: [WallFile]) {
+        let title =
+            files.count == 1 ? Localized.text("1 file changed") : Localized.text("%lld files changed", files.count)
+        column.addArrangedSubview(sectionLabel(title))
+        for file in files.suffix(8).reversed() {
+            let name = NSTextField(labelWithString: file.name)
+            name.font = MacTheme.Ramp.font(.code)
+            name.textColor = MacTheme.Color.label
+            name.lineBreakMode = .byTruncatingMiddle
+            name.translatesAutoresizingMaskIntoConstraints = false
+            name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            var views: [NSView] = [name]
+            if file.added + file.removed > 0 {
+                views.append(
+                    changeChips(
+                        added: file.added > 0 ? file.added : nil, removed: file.removed > 0 ? file.removed : nil))
+            }
+            let row = NSStackView(views: views)
+            row.orientation = .horizontal
+            row.alignment = .centerY
+            row.spacing = MacTheme.Spacing.s
+            row.translatesAutoresizingMaskIntoConstraints = false
+            row.setAccessibilityElement(true)
+            row.setAccessibilityLabel(file.words)
+            column.addArrangedSubview(row)
+        }
+        if files.count > 8 {
+            column.addArrangedSubview(
+                note(Localized.text("and %lld more", files.count - 8), tint: MacTheme.Color.tertiaryLabel))
+        }
     }
 
     private func addMeters(_ facts: AgentFacts) {

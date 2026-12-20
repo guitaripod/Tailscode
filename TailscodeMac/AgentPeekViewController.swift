@@ -40,6 +40,7 @@ final class AgentPeekViewController: NSViewController {
     private var headerMeta: NSTextField?
     private var awayLabel: NSTextField?
     private var flow: AgentsChipFlow?
+    var saidLabel: NSTextField?
     private var meters: [Meter] = []
     private var pulse: AgentBeatStripView?
     private var built: Shape?
@@ -84,6 +85,10 @@ final class AgentPeekViewController: NSViewController {
         var tokens: Bool
         var cost: Bool
         var pulse: Bool
+        var told: NeuralGistLine?
+        var plan: WallPlan?
+        var said: Bool
+        var files: [WallFile]
     }
 
     init(context: AgentsContext) {
@@ -281,7 +286,9 @@ final class AgentPeekViewController: NSViewController {
             children: facts?.children.isEmpty == false, touched: facts?.touched.isEmpty == false,
             ask: ask, phase: ask.map { context.actions.phase(for: subject.key, askID: $0.id) } ?? .idle,
             fill: facts?.fill != nil, tokens: facts?.tokens != nil, cost: facts?.cost != nil,
-            pulse: facts?.isRunning == true)
+            pulse: facts?.isRunning == true, told: facts?.told,
+            plan: facts.flatMap { $0.plan.flatMap(WallPlan.init(board:)) },
+            said: facts?.said?.isEmpty == false, files: facts?.edits ?? [])
         if facts != nil, shape == built {
             refreshHeader(subject)
             refreshAway(subject, now: now)
@@ -289,6 +296,7 @@ final class AgentPeekViewController: NSViewController {
                 updateSteps(facts.steps, now: now)
                 updateChildren(facts.children, now: now)
                 if flow?.titles != facts.touched { flow?.titles = facts.touched }
+                if let said = facts.said, saidLabel?.stringValue != said { saidLabel?.stringValue = said }
                 updateMeters(facts)
             }
         } else {
@@ -315,6 +323,7 @@ final class AgentPeekViewController: NSViewController {
         headerMeta = nil
         awayLabel = nil
         flow = nil
+        saidLabel = nil
         meters = []
         pulse = nil
         elapsed = nil

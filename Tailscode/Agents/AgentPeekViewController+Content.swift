@@ -88,12 +88,18 @@ extension AgentPeekViewController {
         var parts: [UIView] = [headerView()]
         if row?.isAway == true { parts.append(awayLine()) }
         if let ask = facts?.ask { parts.append(askSection(ask)) }
+        if let told = facts?.told { parts.append(toldSection(told)) }
         if let doing = doingSection() { parts.append(doing) }
         if facts == nil { parts.append(listedSection()) }
         if let facts {
+            let brief = WallBrief.read(facts)
+            if let plan = brief.plan { parts.append(planSection(plan)) }
             if !facts.steps.isEmpty { parts.append(stepsSection(facts.steps)) }
+            if let said = brief.said, !said.isEmpty { parts.append(saidSection(said)) }
             if !facts.children.isEmpty { parts.append(agentsSection(facts.children)) }
-            if !facts.touched.isEmpty {
+            if !brief.files.isEmpty {
+                parts.append(changedSection(brief.files))
+            } else if !facts.touched.isEmpty {
                 let flow = AgentsFlowView()
                 flow.setChips(facts.touched)
                 parts.append(AgentsPeekStyle.section(String(localized: "Files touched"), [flow]))
@@ -215,6 +221,113 @@ extension AgentPeekViewController {
         var body: [UIView] = [doing]
         if let object = facts?.object { body.append(objectView(object)) }
         return AgentsPeekStyle.section(String(localized: "Doing now"), body)
+    }
+
+    /// The turn in short, as Megatron's In short tells it: the model's title and sentence wearing
+    /// its mark, or the turn's outline until a model has written one.
+    private func toldSection(_ told: NeuralGistLine) -> UIView {
+        var body: [UIView] = []
+        if told.isModelWritten, !told.title.isEmpty {
+            let title = UILabel()
+            title.font = Theme.Ramp.font(.rowTitle)
+            title.textColor = Theme.Color.label
+            title.numberOfLines = 0
+            title.adjustsFontForContentSizeCategory = true
+            title.text = "\(NeuralGistWords.mark) \(told.title)"
+            title.accessibilityLabel = told.title
+            body.append(title)
+        }
+        let sentence = UILabel()
+        sentence.font = Theme.Ramp.font(.panelDetail)
+        sentence.textColor = told.isModelWritten ? Theme.Color.label : Theme.Color.secondaryLabel
+        sentence.numberOfLines = 0
+        sentence.adjustsFontForContentSizeCategory = true
+        sentence.text = told.sentence
+        body.append(sentence)
+        return AgentsPeekStyle.section(NeuralGistWords.title, body)
+    }
+
+    private func planSection(_ plan: WallPlan) -> UIView {
+        let bar = UIProgressView(progressViewStyle: .default)
+        bar.progress = Float(plan.fraction)
+        bar.progressTintColor = Theme.Color.accent
+        bar.trackTintColor = Theme.Color.separator
+        bar.isAccessibilityElement = false
+        var body: [UIView] = [bar]
+        for (index, line) in plan.lines.prefix(6).enumerated() {
+            let label = UILabel()
+            label.font = Theme.Ramp.font(.panelDetail)
+            label.textColor = index == 0 && plan.current != nil ? Theme.Color.label : Theme.Color.secondaryLabel
+            label.numberOfLines = 0
+            label.adjustsFontForContentSizeCategory = true
+            label.text = line
+            body.append(label)
+        }
+        if plan.lines.count > 6 {
+            body.append(AgentsPeekStyle.caption(String(localized: "and \(plan.lines.count - 6) more")))
+        }
+        return AgentsPeekStyle.section(plan.headline, body)
+    }
+
+    private func saidSection(_ said: String) -> UIView {
+        let label = UILabel()
+        label.font = Theme.Ramp.font(.panelDetail)
+        label.textColor = Theme.Color.secondaryLabel
+        label.numberOfLines = 8
+        label.lineBreakMode = .byTruncatingTail
+        label.adjustsFontForContentSizeCategory = true
+        label.text = said
+        label.translatesAutoresizingMaskIntoConstraints = false
+        let rule = UIView()
+        rule.backgroundColor = Theme.Color.separator
+        rule.layer.cornerRadius = 1.5
+        rule.translatesAutoresizingMaskIntoConstraints = false
+        let quote = UIView()
+        quote.addSubview(rule)
+        quote.addSubview(label)
+        NSLayoutConstraint.activate([
+            rule.leadingAnchor.constraint(equalTo: quote.leadingAnchor),
+            rule.topAnchor.constraint(equalTo: quote.topAnchor),
+            rule.bottomAnchor.constraint(equalTo: quote.bottomAnchor),
+            rule.widthAnchor.constraint(equalToConstant: 3),
+            label.leadingAnchor.constraint(equalTo: rule.trailingAnchor, constant: Theme.Spacing.m),
+            label.trailingAnchor.constraint(equalTo: quote.trailingAnchor),
+            label.topAnchor.constraint(equalTo: quote.topAnchor),
+            label.bottomAnchor.constraint(equalTo: quote.bottomAnchor),
+        ])
+        return AgentsPeekStyle.section(String(localized: "Last said"), [quote])
+    }
+
+    private func changedSection(_ files: [WallFile]) -> UIView {
+        let rows = files.suffix(8).reversed().map { file -> UIView in
+            let name = UILabel()
+            name.font = Theme.Ramp.font(.code)
+            name.textColor = Theme.Color.label
+            name.lineBreakMode = .byTruncatingMiddle
+            name.adjustsFontForContentSizeCategory = true
+            name.text = file.name
+            var parts: [UIView] = [name]
+            if file.added + file.removed > 0 {
+                parts.append(
+                    diffChip(
+                        added: file.added > 0 ? file.added : nil, removed: file.removed > 0 ? file.removed : nil))
+            }
+            let row = UIStackView(arrangedSubviews: parts)
+            row.axis = .horizontal
+            row.alignment = .firstBaseline
+            row.spacing = Theme.Spacing.s
+            return row
+        }
+        let list = UIStackView(arrangedSubviews: rows)
+        list.axis = .vertical
+        list.spacing = Theme.Spacing.xs
+        var body: [UIView] = [list]
+        if files.count > 8 {
+            body.append(AgentsPeekStyle.caption(String(localized: "and \(files.count - 8) more")))
+        }
+        let title =
+            files.count == 1 ? String(localized: "1 file changed") : String(localized: "\(files.count) files changed")
+        return AgentsPeekStyle.section(title, body)
     }
 
     private func objectView(_ object: AgentObject) -> UIView {

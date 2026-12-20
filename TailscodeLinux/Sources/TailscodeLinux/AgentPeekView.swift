@@ -30,6 +30,20 @@ final class AgentPeekView: @unchecked Sendable {
     private let stepsList = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
     private let agentsBlock = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
     private let agentsList = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
+    private let toldBlock = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
+    private let toldTitle = Gtk.label("", css: "agents-told-title", wrap: true, selectable: true)
+    private let toldSentence = Gtk.label("", css: "agents-told", wrap: true, selectable: true)
+    private let planBlock = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
+    private let planHead = Gtk.label("", css: "agents-peek-section", selectable: false)
+    private let planBar = gtk_progress_bar_new()!
+    private let planList = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
+    private let saidBlock = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
+    private let said = Gtk.label("", css: "agents-said", wrap: true, selectable: true)
+    private let changedBlock = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
+    private let changedHead = Gtk.label("", css: "agents-peek-section", selectable: false)
+    private let changedList = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
+    private var planFor: WallPlan?
+    private var changedFor: [WallFile] = []
     private let touchedBlock = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
     private let touchedList = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
     private let meters = AgentsMeters()
@@ -74,6 +88,9 @@ final class AgentPeekView: @unchecked Sendable {
     var key: String? { subject?.key }
     var isListedOnly: Bool { gtk_widget_get_visible(listed) != 0 }
     var contentColumn: UnsafeMutablePointer<GtkWidget> { column }
+    var toldText: String? {
+        gtk_widget_get_visible(toldBlock) != 0 ? String(cString: gtk_label_get_text(op(toldSentence))) : nil
+    }
 
     init(actions: AgentsActions, select: @escaping @Sendable (String) -> Void) {
         self.actions = actions
@@ -105,6 +122,10 @@ final class AgentPeekView: @unchecked Sendable {
         gtk_box_append(ptr(column), head)
         gtk_box_append(ptr(column), facts)
         gtk_box_append(ptr(column), askHolder)
+        gtk_box_append(ptr(toldBlock), Gtk.label(NeuralGistWords.title.uppercased(), css: "agents-peek-section", selectable: false))
+        gtk_box_append(ptr(toldBlock), toldTitle)
+        gtk_box_append(ptr(toldBlock), toldSentence)
+        gtk_box_append(ptr(column), toldBlock)
 
         gtk_box_append(ptr(doingBlock), Gtk.label(Localized.text("DOING NOW"), css: "agents-peek-section", selectable: false))
         gtk_box_append(ptr(doingBlock), doing)
@@ -118,16 +139,29 @@ final class AgentPeekView: @unchecked Sendable {
         gtk_box_append(ptr(doingBlock), watchButton)
         gtk_widget_set_halign(watchButton, GTK_ALIGN_START)
         gtk_box_append(ptr(column), doingBlock)
+        gtk_box_append(ptr(planBlock), planHead)
+        gtk_widget_add_css_class(planBar, "agents-todos")
+        gtk_box_append(ptr(planBlock), planBar)
+        gtk_box_append(ptr(planBlock), planList)
+        gtk_box_append(ptr(column), planBlock)
 
         gtk_box_append(ptr(stepsBlock), Gtk.label(Localized.text("LAST STEPS"), css: "agents-peek-section", selectable: false))
         gtk_box_append(ptr(stepsBlock), stepsList)
         gtk_box_append(ptr(column), stepsBlock)
+        gtk_box_append(ptr(saidBlock), Gtk.label(Localized.text("LAST SAID"), css: "agents-peek-section", selectable: false))
+        gtk_label_set_lines(op(said), 8)
+        gtk_label_set_ellipsize(op(said), PANGO_ELLIPSIZE_END)
+        gtk_box_append(ptr(saidBlock), said)
+        gtk_box_append(ptr(column), saidBlock)
         gtk_box_append(ptr(agentsBlock), Gtk.label(Localized.text("AGENTS IN THIS CHAT"), css: "agents-peek-section", selectable: false))
         gtk_box_append(ptr(agentsBlock), agentsList)
         gtk_box_append(ptr(column), agentsBlock)
         gtk_box_append(ptr(touchedBlock), Gtk.label(Localized.text("FILES TOUCHED"), css: "agents-peek-section", selectable: false))
         gtk_box_append(ptr(touchedBlock), touchedList)
         gtk_box_append(ptr(column), touchedBlock)
+        gtk_box_append(ptr(changedBlock), changedHead)
+        gtk_box_append(ptr(changedBlock), changedList)
+        gtk_box_append(ptr(column), changedBlock)
         gtk_box_append(ptr(column), meters.widget)
         gtk_box_append(ptr(beatBlock), beat.widget)
         gtk_box_append(ptr(beatBlock), Gtk.label(Localized.text("last minute"), css: "agents-meta", selectable: false))
@@ -222,6 +256,8 @@ final class AgentPeekView: @unchecked Sendable {
             stepsFor = []
             childrenFor = []
             touchedFor = []
+            planFor = nil
+            changedFor = []
         }
         wear(subject, facts: facts)
         AgentsParts.setText(title, subject.title)
@@ -230,6 +266,7 @@ final class AgentPeekView: @unchecked Sendable {
         applyAsk(subject, now: now)
         applyDoing(subject, facts: facts)
         applyLists(facts, now: now)
+        applyBrief(facts)
         if let facts {
             meters.apply(facts)
             beat.show(beat: facts.beat, tone: subject.tone)
@@ -344,7 +381,7 @@ final class AgentPeekView: @unchecked Sendable {
                 gtk_box_append(ptr(agentsList), made.widget)
             }
         }
-        let touched = facts?.touched ?? []
+        let touched = facts?.edits.isEmpty == false ? [] : facts?.touched ?? []
         AgentsParts.setVisible(touchedBlock, !touched.isEmpty)
         if touched != touchedFor {
             touchedFor = touched
@@ -356,6 +393,68 @@ final class AgentPeekView: @unchecked Sendable {
                 return chip
             }
             gtk_box_append(ptr(touchedList), Gtk.wrapRow(chips, spacing: 6))
+        }
+    }
+
+    /// The turn in short (Megatron's In short, or its outline until a model has written one), the
+    /// agent's own plan, what it last said and the files it changed with their lines.
+    private func applyBrief(_ facts: AgentFacts?) {
+        let told = facts?.told
+        AgentsParts.setVisible(toldBlock, told != nil)
+        if let told {
+            let titled = told.isModelWritten && !told.title.isEmpty
+            AgentsParts.setText(toldTitle, titled ? "\(NeuralGistWords.mark) \(told.title)" : "")
+            AgentsParts.setVisible(toldTitle, titled)
+            AgentsParts.setText(toldSentence, told.sentence)
+        }
+        let brief = facts.map(WallBrief.read) ?? .empty
+        AgentsParts.setVisible(planBlock, brief.plan != nil)
+        if brief.plan != planFor {
+            planFor = brief.plan
+            AgentsParts.clearChildren(planList)
+            if let plan = brief.plan {
+                AgentsParts.setText(planHead, plan.headline.uppercased())
+                gtk_progress_bar_set_fraction(op(planBar), plan.fraction)
+                for (index, line) in plan.lines.prefix(6).enumerated() {
+                    let css = index == 0 && plan.current != nil ? "agents-plan-current" : "agents-meta"
+                    gtk_box_append(ptr(planList), Gtk.label(line, css: css, wrap: true, selectable: true))
+                }
+                if plan.lines.count > 6 {
+                    gtk_box_append(
+                        ptr(planList),
+                        Gtk.label(Localized.text("and %lld more", plan.lines.count - 6), css: "agents-meta", selectable: false))
+                }
+            }
+        }
+        let words = brief.said ?? ""
+        AgentsParts.setVisible(saidBlock, !words.isEmpty)
+        AgentsParts.setText(said, words)
+        AgentsParts.setVisible(changedBlock, !brief.files.isEmpty)
+        guard brief.files != changedFor else { return }
+        changedFor = brief.files
+        AgentsParts.clearChildren(changedList)
+        guard !brief.files.isEmpty else { return }
+        AgentsParts.setText(
+            changedHead,
+            (brief.files.count == 1
+                ? Localized.text("1 file changed") : Localized.text("%lld files changed", brief.files.count)).uppercased())
+        for file in brief.files.suffix(8).reversed() {
+            let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+            let name = Gtk.label(file.name, css: "agents-mono", selectable: true)
+            gtk_label_set_ellipsize(op(name), PANGO_ELLIPSIZE_MIDDLE)
+            gtk_widget_set_hexpand(name, 0)
+            gtk_box_append(ptr(row), name)
+            if file.added > 0 { gtk_box_append(ptr(row), Gtk.label("+\(file.added)", css: "agents-added", selectable: false)) }
+            if file.removed > 0 {
+                gtk_box_append(ptr(row), Gtk.label("\u{2212}\(file.removed)", css: "agents-removed", selectable: false))
+            }
+            tailscode_set_accessible_label(row, file.words)
+            gtk_box_append(ptr(changedList), row)
+        }
+        if brief.files.count > 8 {
+            gtk_box_append(
+                ptr(changedList),
+                Gtk.label(Localized.text("and %lld more", brief.files.count - 8), css: "agents-meta", selectable: false))
         }
     }
 

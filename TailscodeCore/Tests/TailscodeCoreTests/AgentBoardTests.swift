@@ -506,6 +506,60 @@ private final class TickingClock: @unchecked Sendable {
         #expect(hour.lanes.first?.spans.first?.phase == .working)
     }
 
+    @Test func aPeekedAgentCarriesItsTurnInShort() async throws {
+        let script = runningScript()
+        let messages = script.compactMap { step -> ChatMessage? in
+            if case .messageUpserted(let message, _) = step.event { return message }
+            return nil
+        }
+        let scratch = NeuralGistDesk(
+            transport: GistTransport(), clock: { Date() }, helper: { nil }, isOn: { false },
+            isReady: { _ in false })
+        let turn = try #require(NeuralGistLastTurn.want(messages: messages, settled: false, desk: scratch))
+        let model = try #require(
+            NeuralTurns.partition(messages: Array(messages.dropFirst()), running: true).last.map {
+                NeuralBrainModel(turn: $0)
+            })
+        let gist = NeuralGist(
+            title: "Steadying the backoff", now: "Editing the retry timer", stages: [], stepCount: 1,
+            running: true, writer: "qwen", place: "studio", writtenAt: Date())
+        let backend = MockBackend(agentType: .claudeCode, script: script, interactive: true)
+        let tower = AgentTower(setup: AgentTowerSetup(backend: { _ in backend }, catalog: { _ in [] }))
+        let session = AgentSession(
+            id: "s1", agentType: .claudeCode, title: "Fix the thing", createdAt: Date(),
+            updatedAt: Date(), isActive: true)
+        let entry = SessionEntry(
+            profileID: "p1", profileName: "studio", host: "studio", backendType: .claudeCode,
+            session: session)
+        await tower.update(entries: [entry], reachability: ["p1": true], unread: [])
+        await tower.open()
+        for _ in 0..<60 {
+            try await Task.sleep(for: .milliseconds(100))
+            if await tower.current.working.first?.line == "Editing Backoff.swift" { break }
+        }
+        let unpeeked = await tower.current.working.first
+        #expect(unpeeked?.isWatched == true)
+        var told: NeuralGistLine?
+        let peek = Task {
+            for await facts in await tower.facts(for: "p1/s1") {
+                if facts?.told?.isModelWritten == true { return facts?.told }
+            }
+            return nil
+        }
+        try await Task.sleep(for: .milliseconds(200))
+        NeuralGistDesk.shared.place(gist, for: turn, model: model)
+        defer { NeuralGistDesk.shared.forget(turn) }
+        let deadline = Task {
+            try await Task.sleep(for: .seconds(5))
+            peek.cancel()
+        }
+        told = await peek.value
+        deadline.cancel()
+        #expect(told?.title == "Steadying the backoff")
+        #expect(told?.sentence == "Editing the retry timer")
+        await tower.close()
+    }
+
     @Test func aQuietSessionsHeartbeatGoesFlatOnThePoll() async throws {
         let clock = TickingClock()
         let backend = MockBackend(agentType: .claudeCode, script: runningScript(), interactive: true)

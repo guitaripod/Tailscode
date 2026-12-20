@@ -52,45 +52,13 @@ final class CardTeller {
         reading[sessionID]?.cancel()
         reading[sessionID] = Task { @MainActor [weak self] in
             let turn = await Task.detached(priority: .utility) {
-                Self.want(messages: messages, settled: settled)
+                NeuralGistLastTurn.want(messages: messages, settled: settled)
             }.value
             guard let self, !Task.isCancelled else { return }
             self.reading[sessionID] = nil
             guard let turn else { return }
             self.follow(sessionID, key: turn, at: now, settled: settled)
         }
-    }
-
-    /// Shows the desk the conversation's last turn, with what it was asked and, once it ended, how
-    /// it answered, and names the turn. Nil for a conversation with no turn yet.
-    nonisolated private static func want(messages: [ChatMessage], settled: Bool) -> String? {
-        let start = messages.lastIndex { $0.role == .user }.map { $0 + 1 } ?? 0
-        let tail = Array(messages[start...])
-        guard let turn = NeuralTurns.partition(messages: tail, running: !settled).last else { return nil }
-        let model = NeuralBrainModel(turn: turn)
-        let prompt = start > 0 ? messages[start - 1].text : ""
-        let answer = settled ? answerText(turn, in: tail) : ""
-        NeuralGistDesk.shared.want(
-            key: turn.id, model: model, answer: answer.isEmpty ? nil : answer,
-            prompt: prompt.isEmpty ? nil : prompt, bringsWords: true)
-        return turn.id
-    }
-
-    /// The turn's answer, the trailing words after its last step, read the way a chat's card
-    /// reads it.
-    nonisolated private static func answerText(_ turn: NeuralTurn, in messages: [ChatMessage]) -> String {
-        let wanted = Set(turn.answerPartIDs)
-        guard !wanted.isEmpty else { return "" }
-        var words: [String] = []
-        for message in messages where message.role == .assistant {
-            for part in message.parts {
-                guard wanted.contains("\(message.id):\(part.id)"), case .text(let text) = part.kind else {
-                    continue
-                }
-                words.append(text)
-            }
-        }
-        return words.joined(separator: "\n")
     }
 
     /// Notes the turn the card now follows: a new turn takes the last one's telling off the card

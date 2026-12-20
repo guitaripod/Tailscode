@@ -103,6 +103,11 @@ extension MatrixStylesheet {
         .agents-peek-title { \(t(.cardTitle)) color: \(text); }
         .agents-peek-section { \(t(.sectionLabel)) color: \(textDim); }
         .agents-doing { \(t(.headline)) color: \(text); }
+        .agents-told-title { \(t(.rowTitle)) color: \(text); font-weight: 600; }
+        .agents-told { \(t(.rowDetail)) color: \(text); }
+        .agents-said { \(t(.rowDetail)) color: \(textDim); border-left: 3px solid \(rule); padding-left: 10px; }
+        .agents-plan-current { \(t(.rowDetail)) color: \(text); }
+        .agents-mono { \(t(.toolOutput)) color: \(text); }
         .agents-step { \(t(.rowDetail)) color: \(text); }
         .agents-chip {
             \(t(.rowMeta)) color: \(text);
