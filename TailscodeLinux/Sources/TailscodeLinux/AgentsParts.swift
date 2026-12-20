@@ -23,25 +23,6 @@ enum AgentsParts {
         return label
     }
 
-    /// The state's glyph in its tone, moving the way the state moves and standing still where it
-    /// is settled or the desk asked for less movement.
-    static func settleGlyph(
-        _ label: UnsafeMutablePointer<GtkWidget>, tone: ActivityTone, motion: ActivityMotion
-    ) {
-        Gtk.setTone(label, tone.glyphCSS, from: toneClasses)
-        guard motion.isAnimated else {
-            ActivityPulse.apply(nil, to: label)
-            gtk_label_set_text(op(label), "●")
-            return
-        }
-        var sweeps = false
-        if case .sweep = motion { sweeps = true }
-        let icon = ActivityIcon(
-            symbol: "circle.fill", glyph: sweeps ? ActivityIcon.sweepCycle[0] : "●",
-            cycle: sweeps ? ActivityIcon.sweepCycle : [], tone: tone, motion: motion)
-        ActivityPulse.apply(icon, to: label)
-    }
-
     /// A finished turn's mark: a tick, a cross, a stop or a dot, each its own shape so the outcome
     /// never rests on its colour.
     static func finishGlyph(_ outcome: AgentFinish.Outcome) -> (glyph: String, tone: ActivityTone) {

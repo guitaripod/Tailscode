@@ -285,7 +285,7 @@ final class AgentsAskCardView: NSView {
     ) {
         self.card = card
         since = card.ask.since
-        face.show(card.crest, icon: card.ask.icon)
+        face.show(card.crest, icon: card.ask.icon, seed: card.id)
         lead.stringValue = card.ask.lead
         subject.stringValue = [card.title, showsMachine ? card.machine : nil]
             .compactMap { $0 }.joined(separator: " · ")

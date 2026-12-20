@@ -457,7 +457,7 @@ final class AgentPeekViewController: NSViewController {
         face.show(
             subject.crest,
             icon: subject.doing ?? AgentsSection.working.icon(tone: subject.tone, motion: subject.motion),
-            settled: !subject.isRunning)
+            settled: !subject.isRunning, seed: subject.key)
         face.setAccessibilityElement(true)
         face.setAccessibilityRole(.image)
         face.setAccessibilityLabel(

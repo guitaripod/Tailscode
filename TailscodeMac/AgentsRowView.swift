@@ -232,13 +232,16 @@ final class AgentsRowView: NSView {
         addSubview(face)
         addSubview(content)
         let gutter = MacTheme.Spacing.l
+        let snug = bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: MacTheme.Spacing.m)
+        snug.priority = NSLayoutConstraint.Priority(1)
         NSLayoutConstraint.activate([
             face.leadingAnchor.constraint(equalTo: leadingAnchor, constant: gutter),
             face.topAnchor.constraint(equalTo: topAnchor, constant: MacTheme.Spacing.m - 2),
             content.leadingAnchor.constraint(equalTo: face.trailingAnchor, constant: MacTheme.Spacing.m),
             content.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -gutter),
             content.topAnchor.constraint(equalTo: topAnchor, constant: MacTheme.Spacing.m),
-            content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -MacTheme.Spacing.m),
+            content.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -MacTheme.Spacing.m),
+            snug,
             bottomAnchor.constraint(greaterThanOrEqualTo: face.bottomAnchor, constant: MacTheme.Spacing.m - 2),
         ])
     }
@@ -249,7 +252,8 @@ final class AgentsRowView: NSView {
         let now = context.now()
         face.show(
             row.crest,
-            icon: (section == .background ? nil : row.doingIcon) ?? section.icon(tone: row.tone, motion: row.motion))
+            icon: (section == .background ? nil : row.doingIcon) ?? section.icon(tone: row.tone, motion: row.motion),
+            seed: row.id)
         title.font = row.unread ? MacTheme.Ramp.font(.rowTitleStrong) : MacTheme.Ramp.font(.rowTitle)
         title.stringValue = row.title
         unread.isHidden = !row.unread

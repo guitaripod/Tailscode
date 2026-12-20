@@ -232,7 +232,7 @@ final class AgentPeekView: @unchecked Sendable {
     /// where the facts say, what it waits on where it asks, and its tone's glyph otherwise.
     private func wear(_ subject: AgentPeekSubject, facts: AgentFacts?) {
         if let finish = subject.finish {
-            face.show(subject.crest, outcome: finish.outcome)
+            face.show(subject.crest, outcome: finish.outcome, seed: subject.key, finishedAt: finish.endedAt)
             return
         }
         var icon: ActivityIcon?
@@ -243,7 +243,8 @@ final class AgentPeekView: @unchecked Sendable {
         default: icon = nil
         }
         face.show(
-            subject.crest, tone: subject.tone, motion: subject.motion, icon: icon, settled: facts?.phase == .idle)
+            subject.crest, tone: subject.tone, motion: subject.motion, icon: icon, settled: facts?.phase == .idle,
+            seed: subject.key)
         tailscode_set_accessible_label(face.widget, subject.crest?.spoken ?? "")
     }
 

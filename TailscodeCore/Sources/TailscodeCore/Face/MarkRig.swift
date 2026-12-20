@@ -1,0 +1,307 @@
+import Foundation
+
+/// Any company's mark brought to life by its `MarkCharacter`: the whole mark breathes, hops, leans
+/// and shivers by pose, its eyes blink and glance, its pieces move the way its character says,
+/// and its drawing bends. At rest it is the outline exactly.
+enum MarkRig {
+    struct Dials: FaceDials {
+        var x = 0.0, y = 0.0, rot = 0.0, sx = 1.0, sy = 1.0
+        var lx = 0.0, ly = 0.0, open = 1.0, wide = 1.0, happy = 0.0, cross = 0.0
+        var energy = 0.0, bend = 0.0, twitch = 0.0
+
+        static var dials: [WritableKeyPath<Dials, Double>] {
+            [\.x, \.y, \.rot, \.sx, \.sy, \.lx, \.ly, \.open, \.wide, \.happy, \.cross, \.energy, \.bend, \.twitch]
+        }
+    }
+
+    static func dials(_ scene: FaceScene) -> Dials {
+        scene.mix { pose in Dials.settled(pose, scene: scene, happy: \.happy) { one($0, scene) } }
+    }
+
+    private static func one(_ pose: FacePose, _ scene: FaceScene) -> Dials {
+        let t = scene.t
+        let breath = sin(2 * .pi * t / 3.5)
+        var d = Dials()
+        switch pose {
+        case .idle:
+            let look = scene.glance()
+            d.sx = 1 - 0.01 * breath
+            d.sy = 1 + 0.014 * breath
+            d.lx = look.x
+            d.ly = look.y
+            d.energy = 0.12
+            d.bend = 0.3
+            d.twitch = FaceScene.bump(scene.event(6, every: 4.5).age, 0, 0.35, 0.1)
+            let e = scene.event(3, every: 6.5)
+            let kind = e.r(0)
+            if kind < 0.4 {
+                let h = FaceScene.hop(e.age / 0.75, 1.6)
+                d.y = h.y
+                d.sx *= h.sx
+                d.sy *= h.sy
+            } else if kind < 0.7 {
+                let k = FaceScene.bump(e.age, 0, 1.1, 0.25)
+                d.rot = 0.06 * k * sin(e.age * 2 * .pi * 1.4)
+            } else {
+                d.energy += 0.9 * FaceScene.bump(e.age, 0, 1.6, 0.3)
+            }
+        case .thinking:
+            d.sx = 1 - 0.008 * breath
+            d.sy = 1 + 0.012 * breath
+            d.rot = 0.035 * sin(t * 1.2)
+            d.lx = 0.6 * sin(t * 0.6)
+            d.ly = -0.9
+            d.open = 0.88
+            d.energy = 0.4
+            d.bend = 0.55
+        case .working:
+            let s = sin(2 * .pi * t * 2.1)
+            d.y = -0.35 * abs(s)
+            d.sy = 1 + 0.02 * abs(s)
+            d.sx = 1 - 0.012 * abs(s)
+            d.rot = 0.02 * s
+            d.lx = 0.8 * sin(2 * .pi * t * 0.55)
+            d.ly = 0.25
+            d.energy = 1
+            d.bend = 1
+        case .waiting:
+            let h = FaceScene.hop(t.truncatingRemainder(dividingBy: 1.35) / 1.35 / 0.5, 1.2)
+            d.y = h.y
+            d.sx = h.sx
+            d.sy = h.sy
+            d.rot = 0.03 * sin(2 * .pi * t / 1.35)
+            d.wide = 1.15
+            d.ly = -0.1
+            d.energy = 0.35
+            d.bend = 0.5
+        case .done:
+            let h = FaceScene.hop(t.truncatingRemainder(dividingBy: 1.6) / 1.6 / 0.55, 2.6)
+            d.y = h.y
+            d.sx = h.sx
+            d.sy = h.sy
+            d.rot = 0.04 * sin(2 * .pi * t / 1.6)
+            d.happy = 1
+            d.energy = 0.85
+            d.bend = 0.9
+        case .error:
+            let e = scene.event(5, every: 1.9)
+            let k = e.age < 0.55 ? 1 - e.age / 0.55 : 0
+            d.x = 0.3 * sin(2 * .pi * t * 15) * k
+            d.rot = -0.04
+            d.cross = 1
+            d.sy = 0.98
+            d.energy = 0.08
+            d.bend = 0.12
+        case .asleep:
+            let b = sin(2 * .pi * t / 4.6)
+            d.sy = 0.96 + 0.025 * b
+            d.sx = 1.01 - 0.012 * b
+            d.open = 0.1
+            d.ly = 0.3
+            d.bend = 0.04
+        }
+        return d
+    }
+
+    /// Lays `mark` down posed by `d`, a corner mark at half the swing, and answers where its top
+    /// stands, for what floats above it.
+    static func draw(
+        _ mark: BrandMark, _ d: Dials, open: Double, scene: FaceScene, minor: Bool, into pen: inout FacePen
+    ) -> Double {
+        let anatomy = MarkAnatomy.of(mark)
+        let character = MarkCharacter.of(mark)
+        let scale = minor ? 0.5 : 1
+        let energy = d.energy * scale
+        let beat = 2 * .pi * scene.beat
+        let cx = anatomy.cx, cy = anatomy.cy
+        let pieceMaps = pieces(character.pieces, anatomy: anatomy, energy: energy, beat: beat, spin: scene.spin)
+        var local: [Int: FaceAffine] = [:]
+        for group in character.eyes {
+            let members = group.filter { anatomy.parts.indices.contains($0) }
+            guard !members.isEmpty else { continue }
+            let gx = members.map { anatomy.parts[$0].cx }.reduce(0, +) / Double(members.count)
+            let gy = members.map { anatomy.parts[$0].cy }.reduce(0, +) / Double(members.count)
+            let shut = max(0.1, open * d.wide * (1 - 0.55 * d.happy) * (1 - 0.5 * d.cross))
+            let map = FaceAffine.scale(d.wide * (1 + 0.1 * d.cross), shut, about: gx, gy)
+                .then(.move(d.lx * character.reach, d.ly * character.reach - 0.15 * d.happy))
+            for member in members { local[member] = map }
+        }
+        if let prompt = character.prompt {
+            let awake = 1 - scene.w(.asleep)
+            let step = floor((scene.beat * 2.5).truncatingRemainder(dividingBy: 3))
+            local[prompt.chevron] = .move(step * 0.3 * scene.w(.working) * scale, 0)
+            if anatomy.parts.indices.contains(prompt.cursor) {
+                let part = anatomy.parts[prompt.cursor]
+                let on = scene.t.truncatingRemainder(dividingBy: 1 / 1.4) * 1.4 < 0.55 ? 1.0 : 0.05
+                let typing = 0.4 + 0.6 * abs(sin(beat * 1.3))
+                let shown = (on * (1 - scene.w(.working)) + typing * scene.w(.working)) * awake + 0.05 * (1 - awake)
+                local[prompt.cursor] = .scale(max(0.05, shown), 1, about: part.minX, part.cy)
+            }
+        }
+        let spin = FaceAffine.turn(scene.spin * character.spin, about: cx, cy)
+        let warp = bend(character.warp, anatomy: anatomy, amount: d.bend * scale, twitch: d.twitch * scale, beat: beat)
+        let body = FaceRigs.body(
+            pivotX: cx, pivotY: anatomy.maxY, x: d.x * scale, y: d.y * scale, rot: d.rot * scale,
+            sx: 1 + (d.sx - 1) * scale, sy: 1 + (d.sy - 1) * scale
+        ).then(pen.map)
+        var steps: [BrandOutline.Step] = []
+        for (index, part) in anatomy.parts.enumerated() {
+            var map = local[index] ?? .identity
+            if let piece = pieceMaps[part.root] { map = map.then(piece) }
+            if let own = pieceMaps[index], index != part.root { map = map.then(own) }
+            map = map.then(spin)
+            func at(_ x: Double, _ y: Double) -> (x: Double, y: Double) {
+                let p = map.apply(x, y)
+                let w = warp.map { $0(p.x, p.y) } ?? (p.x, p.y)
+                return body.apply(w.0, w.1)
+            }
+            for step in part.steps {
+                switch step {
+                case .move(let x, let y):
+                    let p = at(x, y)
+                    steps.append(.move(x: p.x, y: p.y))
+                case .line(let x, let y):
+                    let p = at(x, y)
+                    steps.append(.line(x: p.x, y: p.y))
+                case .curve(let x1, let y1, let x2, let y2, let x, let y):
+                    let a = at(x1, y1), b = at(x2, y2), p = at(x, y)
+                    steps.append(.curve(x1: a.x, y1: a.y, x2: b.x, y2: b.y, x: p.x, y: p.y))
+                case .close:
+                    steps.append(.close)
+                }
+            }
+        }
+        pen.shapes.append(FaceShape(outline: BrandOutline(steps: steps), role: .ink, evenOdd: true))
+        return anatomy.minY + d.y * scale
+    }
+
+    private static func pieces(
+        _ motion: MarkCharacter.Pieces, anatomy: MarkAnatomy, energy: Double, beat: Double, spin: Double
+    ) -> [Int: FaceAffine] {
+        func chosen(_ list: [Int]?) -> [Int] {
+            (list ?? anatomy.pieces).filter { anatomy.parts.indices.contains($0) }
+        }
+        func byX(_ list: [Int]?) -> [Int] {
+            list ?? chosen(nil).sorted { anatomy.parts[$0].cx < anatomy.parts[$1].cx }
+        }
+        var maps: [Int: FaceAffine] = [:]
+        guard energy > 0.001 else { return maps }
+        switch motion {
+        case .none:
+            break
+        case .hop(let list):
+            for (order, index) in byX(list).enumerated() where anatomy.parts.indices.contains(index) {
+                maps[index] = .move(0, -1.3 * energy * max(0, sin(beat - Double(order) * 0.9)))
+            }
+        case .slide(let list):
+            let order = chosen(list).sorted { anatomy.parts[$0].cy < anatomy.parts[$1].cy }
+            for (rank, index) in order.enumerated() {
+                maps[index] = .move(0.7 * energy * sin(beat - Double(rank) * 0.7), 0)
+            }
+        case .levels(let list):
+            for (rank, index) in byX(list).enumerated() where anatomy.parts.indices.contains(index) {
+                let part = anatomy.parts[index]
+                let f = 1 + 0.37 * Double(rank)
+                let level = 1 - 0.45 * energy * (0.5 + 0.5 * sin(beat * f + Double(rank) * 1.7))
+                maps[index] = .scale(1, level, about: part.cx, part.maxY)
+            }
+        case .ripple(let list):
+            for index in chosen(list) {
+                let part = anatomy.parts[index]
+                let reach = hypot(part.cx - anatomy.cx, part.cy - anatomy.cy)
+                let k = 1 + 0.22 * energy * sin(beat - reach * 0.35)
+                maps[index] = .scale(k, k, about: part.cx, part.cy)
+            }
+        case .breathe(let list):
+            for (rank, index) in chosen(list).enumerated() {
+                let part = anatomy.parts[index]
+                let k = 1 + 0.08 * energy * sin(beat + Double(rank) * 2.1)
+                maps[index] = .scale(k, k, about: part.cx, part.cy)
+            }
+        case .spread(let list):
+            for index in chosen(list) {
+                let part = anatomy.parts[index]
+                let dx = part.cx - anatomy.cx, dy = part.cy - anatomy.cy
+                let length = max(0.001, hypot(dx, dy))
+                let out = 1.0 * energy * (0.5 + 0.5 * sin(beat))
+                maps[index] = .move(dx / length * out, dy / length * out)
+            }
+        case .spinEach(let list):
+            for (rank, index) in chosen(list).enumerated() {
+                let rate = (0.5 + 0.35 * Double(rank)) * (rank.isMultiple(of: 2) ? 1 : -1)
+                maps[index] = .turn(spin * rate * min(1, energy * 2), about: anatomy.cx, anatomy.cy)
+            }
+        case .orbit(let index):
+            guard anatomy.parts.indices.contains(index) else { break }
+            let r = 0.9 * max(energy, 0.3)
+            maps[index] = .move(r * cos(beat), r * sin(beat))
+        case .wave(let list):
+            for (rank, index) in list.enumerated() where anatomy.parts.indices.contains(index) {
+                let part = anatomy.parts[index]
+                let px = min(max(anatomy.cx, part.minX), part.maxX), py = min(max(anatomy.cy, part.minY), part.maxY)
+                let angle = 0.35 * energy * sin(beat * 1.3 + Double(rank) * .pi)
+                maps[index] = .turn(angle, about: px, py)
+            }
+        }
+        return maps
+    }
+
+    private static func bend(
+        _ warp: MarkCharacter.Warp, anatomy: MarkAnatomy, amount: Double, twitch: Double, beat: Double
+    ) -> ((Double, Double) -> (Double, Double))? {
+        let cx = anatomy.cx, cy = anatomy.cy
+        let radius = max(1, hypot(anatomy.maxX - anatomy.minX, anatomy.maxY - anatomy.minY) / 2)
+        guard amount > 0.001 || twitch > 0.001 else { return nil }
+        switch warp {
+        case .none:
+            return nil
+        case .rays(let count):
+            let n = Double(count)
+            return { x, y in
+                let dx = x - cx, dy = y - cy
+                let r = hypot(dx, dy)
+                let k = 1 + 0.13 * amount * sin(n * atan2(dy, dx) - beat) * FaceScene.smooth(r / (0.45 * radius))
+                return (cx + dx * k, cy + dy * k)
+            }
+        case .tail(let pivot, let toward, let span, let reach):
+            let angle = reach * amount * sin(beat * 0.8)
+            return { x, y in
+                let k = FaceScene.smooth(((x - pivot.0) * toward.0 + (y - pivot.1) * toward.1) / span)
+                guard k > 0 else { return (x, y) }
+                let a = angle * k, c = cos(a), s = sin(a)
+                let dx = x - pivot.0, dy = y - pivot.1
+                return (pivot.0 + dx * c - dy * s, pivot.1 + dx * s + dy * c)
+            }
+        case .flow(let k):
+            return { x, y in (x, y + 0.6 * amount * sin(k * x - beat)) }
+        case .wave(let k):
+            return { x, y in (x, cy + (y - cy) * (1 + 0.25 * amount * sin(k * x - beat))) }
+        case .jelly(let count):
+            let n = Double(count)
+            return { x, y in
+                let dx = x - cx, dy = y - cy
+                let k = 1 + 0.06 * amount * sin(n * atan2(dy, dx) - beat)
+                return (cx + dx * k, cy + dy * k)
+            }
+        case .ears(let left, let right, let above):
+            let swing = 0.16 * amount * sin(beat * 1.3) + 0.3 * twitch
+            return { x, y in
+                guard y < above else { return (x, y) }
+                let k = FaceScene.smooth((above - y) / 3)
+                let pivot = x < cx ? left : right
+                let a = (x < cx ? -swing : swing) * k, c = cos(a), s = sin(a)
+                let dx = x - pivot.0, dy = y - pivot.1
+                return (pivot.0 + dx * c - dy * s, pivot.1 + dx * s + dy * c)
+            }
+        case .sway(let from, let down):
+            return { x, y in
+                if down {
+                    let k = FaceScene.smooth((y - from) / 6)
+                    return (x + 0.7 * amount * sin(beat + y * 0.6) * k, y)
+                }
+                let k = FaceScene.smooth((from - y) / 10)
+                return (x + 0.5 * amount * sin(beat * 0.7) * k * k, y)
+            }
+        }
+    }
+}

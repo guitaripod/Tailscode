@@ -315,7 +315,7 @@ enum SidebarRow {
     private static func stateFace(_ model: SessionRowModel) -> UnsafeMutablePointer<GtkWidget> {
         let crest = AgentCrest.read(model.entry)
         let face = AgentsFace.held(size: .list)
-        face.show(crest, column: model.columnMark)
+        face.show(crest, column: model.columnMark, seed: model.entry.session.id)
         switch model.columnMark {
         case .activity(let activity): Tip.set(face.widget, "\(crest.spoken) · \(activity.spoken)")
         case .unread: Tip.set(face.widget, "\(crest.spoken) · \(Localized.text("Unread"))")

@@ -25,25 +25,37 @@ public struct AgentCrest: Sendable, Hashable {
         name.first(where: { $0.isLetter || $0.isNumber }).map { String($0).uppercased() } ?? "?"
     }
 
-    /// The maker's mark worth showing beside the program's: none when the program belongs to the
-    /// house whose model it runs (Claude Code thinking with Claude, Codex with GPT), because the
-    /// face already says so.
-    public var mind: BrandMark? {
-        guard let maker else { return nil }
+    /// The face's main character: the house whose model the agent thinks with, so an opencode
+    /// running DeepSeek is DeepSeek's whale; the program itself when it is that house's own
+    /// (Claude Code thinking with Claude, Codex with GPT) or no house is known.
+    public var hero: BrandMark? {
+        guard let maker else { return agent }
         guard let agent else { return maker }
-        return agent.isKin(of: maker) ? nil : maker
+        return agent.isKin(of: maker) ? agent : maker
     }
 
-    /// Whether the program's mark is drawn in the crest's colour; a mark that is one ink by design
-    /// (opencode, Goose) is drawn in the canvas's ink on a ground of the crest's colour.
-    public var inksAgent: Bool { agent?.hasOwnColour == true }
+    /// The program, standing in the corner of a face whose main character is another house's.
+    public var corner: BrandMark? {
+        guard let maker, let agent, !agent.isKin(of: maker) else { return nil }
+        return agent
+    }
 
-    /// The crest's colour on a canvas: the program's own, or, for a program whose mark is one ink,
-    /// the colour of the house whose model it thinks with, so an opencode running DeepSeek is
-    /// DeepSeek's blue and one running GPT is GPT's green. Nil leaves the canvas's ink.
+    /// The letter in the corner for a program with no mark of its own beside the house it thinks
+    /// with.
+    public var cornerInitial: String? { agent == nil && maker != nil ? initial : nil }
+
+    /// Whether the main character is drawn in its own colour; a mark that is one ink by design
+    /// (opencode, Goose, Ollama) is drawn in the canvas's ink on a ground of the face's colour.
+    public var inksHero: Bool { hero?.hasOwnColour == true }
+
+    /// The face's colour on a canvas: the main character's own, so an opencode running DeepSeek is
+    /// DeepSeek's blue and one running GPT is GPT's green, or, for a main character that is one
+    /// ink, the corner's, so Ollama's llama under Oh My Pi still wears Pi's mint. Nil leaves the
+    /// canvas's ink.
     public func hex(onCanvas canvas: String, isDark: Bool) -> String? {
-        if let agent, agent.hasOwnColour { return agent.hex(onCanvas: canvas, isDark: isDark) }
-        return maker?.hex(onCanvas: canvas, isDark: isDark)
+        if let hero, hero.hasOwnColour { return hero.hex(onCanvas: canvas, isDark: isDark) }
+        if let corner, corner.hasOwnColour { return corner.hex(onCanvas: canvas, isDark: isDark) }
+        return nil
     }
 
     public func hex(in palette: Palette) -> String? {
@@ -72,8 +84,8 @@ public struct AgentCrest: Sendable, Hashable {
     /// What a screen reader says for the crest: the program, and the house it thinks with where
     /// that is not the program's own.
     public var spoken: String {
-        guard let mind = mind?.company else { return name }
-        return name + ", " + mind
+        guard let maker, agent.map({ !$0.isKin(of: maker) }) ?? true else { return name }
+        return name + ", " + maker.company
     }
 }
 

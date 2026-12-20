@@ -1,13 +1,14 @@
 import TailscodeCore
 import UIKit
 
-/// An agent's face: its program's own mark on a tile of the agent's colour, the mark of the house
-/// it thinks with on the tile's upper corner where that is another house's, and what it is doing in
-/// a badge on the lower one, which moves in step with every other mark in the app. The board, an
-/// ask, an ending, a peek and every chat row wear it, so an agent looks like itself wherever it
-/// stands; two agents that are different programs, or think with different houses' models, never
-/// wear the same face. One that is settled dims its tile and keeps its badge. Each corner is cut out
-/// of the tile rather than painted over, so the face sits on a card, a list or glass alike.
+/// An agent's living face: the house whose model it thinks with as the main character on a tile
+/// lit by what it is doing, and the program itself standing in the tile's upper corner where that
+/// is another house's; a program thinking with its own house's model stands alone. It breathes,
+/// blinks and glances at rest, thinks, works, waves for the person, celebrates, sweats a failure
+/// and dozes once settled, every move decided by `FaceMotion` so it acts the same on every desk.
+/// The board, an ask, an ending, a peek and every chat row wear it, and the unread dot stands in a
+/// notch cut from the tile's lower corner. Each corner is cut out of the tile rather than painted
+/// over, so the face sits on a card, a list or glass alike.
 @MainActor
 final class AgentFaceView: UIView {
     enum Size {
@@ -17,9 +18,9 @@ final class AgentFaceView: UIView {
 
         var side: CGFloat {
             switch self {
-            case .row: return 38
-            case .card: return 42
-            case .peek: return 56
+            case .row: return 46
+            case .card: return 50
+            case .peek: return 72
             case .list(let side): return side
             }
         }
@@ -29,40 +30,29 @@ final class AgentFaceView: UIView {
 
         /// The face's whole width and height: the tile and the notch its corners stand out by.
         var whole: CGFloat { side + notch }
-
-        /// The badge's glyph against the tile's side: a row's face is small, and its badge is the
-        /// state a list is scanned for, so it keeps the glyph a row's state column always had.
-        var badgeShare: CGFloat {
-            if case .list = self { return 0.4 }
-            return 0.27
-        }
-
-        /// The disc the badge sits on, against the tile's side.
-        var discShare: CGFloat {
-            if case .list = self { return 0.58 }
-            return 0.5
-        }
     }
 
-    let badge: ActivityBadgeView
     private let size: Size
-    private let tile = UIView()
-    private let markView = UIImageView()
     private let initialLabel = UILabel()
-    private let mindDisc = UIView()
-    private let mindView = UIImageView()
-    private let badgeDisc = UIView()
+    private let cornerLabel = UILabel()
     private let unreadDot = UIView()
-    private let cut = CAShapeLayer()
     private var crest: AgentCrest?
-    private var shown: (crest: AgentCrest?, settled: Bool)?
+    private var pose = FacePose.idle
+    private var unread = false
+    private var seed: String?
+    private var motion = FaceMotion(seed: "")
+    private var current: FaceFrame?
+    private var inks: [FaceInk: CGColor] = [:]
+    private var lastDrawn = -Double.infinity
 
     init(size: Size) {
         self.size = size
-        badge = ActivityBadgeView(pointSize: (size.side * size.badgeShare).rounded())
         super.init(frame: .zero)
         isUserInteractionEnabled = false
         isAccessibilityElement = false
+        isOpaque = false
+        backgroundColor = .clear
+        contentMode = .redraw
         translatesAutoresizingMaskIntoConstraints = false
         build()
     }
@@ -71,133 +61,203 @@ final class AgentFaceView: UIView {
 
     private func build() {
         let side = size.side
-        tile.layer.cornerRadius = (side * 0.3).rounded()
-        tile.layer.cornerCurve = .continuous
-        tile.layer.borderWidth = 1
-        cut.fillRule = .evenOdd
-        tile.layer.mask = cut
-        markView.contentMode = .center
         initialLabel.font = .systemFont(ofSize: (side * 0.42).rounded(), weight: .bold)
         initialLabel.textAlignment = .center
-        let mindSide = (side * 0.44).rounded()
-        mindView.contentMode = .center
-        let badgeSide = (side * size.discShare).rounded()
-        let dotSide = max(7, (side * 0.26).rounded())
+        cornerLabel.font = .systemFont(ofSize: (side * 0.26).rounded(), weight: .bold)
+        cornerLabel.textAlignment = .center
+        let dot = FacePainter.dot(side: side, notch: size.notch)
         unreadDot.backgroundColor = Theme.Color.accent
-        unreadDot.layer.cornerRadius = dotSide / 2
-        unreadDot.isHidden = true
-        for view in [tile, markView, initialLabel, mindDisc, mindView, badgeDisc, badge, unreadDot] {
+        unreadDot.layer.cornerRadius = dot.dot / 2
+        for view in [initialLabel, cornerLabel, unreadDot] {
             view.translatesAutoresizingMaskIntoConstraints = false
+            view.isHidden = true
+            addSubview(view)
         }
-        addSubview(tile)
-        tile.addSubview(markView)
-        tile.addSubview(initialLabel)
-        addSubview(mindDisc)
-        mindDisc.addSubview(mindView)
-        addSubview(badgeDisc)
-        badgeDisc.addSubview(badge)
-        badgeDisc.addSubview(unreadDot)
-        let notch = size.notch
+        let disc = FacePainter.layout(side: side, notch: size.notch, corner: true).disc ?? .zero
         NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: side + notch),
-            heightAnchor.constraint(equalToConstant: side + notch),
-            tile.leadingAnchor.constraint(equalTo: leadingAnchor),
-            tile.topAnchor.constraint(equalTo: topAnchor, constant: notch),
-            tile.widthAnchor.constraint(equalToConstant: side),
-            tile.heightAnchor.constraint(equalToConstant: side),
-            markView.centerXAnchor.constraint(equalTo: tile.centerXAnchor),
-            markView.centerYAnchor.constraint(equalTo: tile.centerYAnchor),
-            initialLabel.centerXAnchor.constraint(equalTo: tile.centerXAnchor),
-            initialLabel.centerYAnchor.constraint(equalTo: tile.centerYAnchor),
-            mindDisc.widthAnchor.constraint(equalToConstant: mindSide),
-            mindDisc.heightAnchor.constraint(equalToConstant: mindSide),
-            mindDisc.trailingAnchor.constraint(equalTo: trailingAnchor),
-            mindDisc.topAnchor.constraint(equalTo: topAnchor),
-            mindView.centerXAnchor.constraint(equalTo: mindDisc.centerXAnchor),
-            mindView.centerYAnchor.constraint(equalTo: mindDisc.centerYAnchor),
-            badgeDisc.widthAnchor.constraint(equalToConstant: badgeSide),
-            badgeDisc.heightAnchor.constraint(equalToConstant: badgeSide),
-            badgeDisc.trailingAnchor.constraint(equalTo: trailingAnchor),
-            badgeDisc.bottomAnchor.constraint(equalTo: bottomAnchor),
-            badge.centerXAnchor.constraint(equalTo: badgeDisc.centerXAnchor),
-            badge.centerYAnchor.constraint(equalTo: badgeDisc.centerYAnchor),
-            unreadDot.widthAnchor.constraint(equalToConstant: dotSide),
-            unreadDot.heightAnchor.constraint(equalToConstant: dotSide),
-            unreadDot.centerXAnchor.constraint(equalTo: badgeDisc.centerXAnchor),
-            unreadDot.centerYAnchor.constraint(equalTo: badgeDisc.centerYAnchor),
+            widthAnchor.constraint(equalToConstant: size.whole),
+            heightAnchor.constraint(equalToConstant: size.whole),
+            initialLabel.centerXAnchor.constraint(equalTo: leadingAnchor, constant: side / 2),
+            initialLabel.centerYAnchor.constraint(equalTo: topAnchor, constant: size.notch + side / 2),
+            cornerLabel.centerXAnchor.constraint(equalTo: leadingAnchor, constant: disc.midX),
+            cornerLabel.centerYAnchor.constraint(equalTo: topAnchor, constant: disc.midY),
+            unreadDot.widthAnchor.constraint(equalToConstant: dot.dot),
+            unreadDot.heightAnchor.constraint(equalToConstant: dot.dot),
+            unreadDot.centerXAnchor.constraint(equalTo: leadingAnchor, constant: dot.disc.midX),
+            unreadDot.centerYAnchor.constraint(equalTo: topAnchor, constant: dot.disc.midY),
         ])
-        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (face: AgentFaceView, _) in
-            face.paint()
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
+            (face: AgentFaceView, _) in
+            face.resolveInks()
+            face.render(at: CACurrentMediaTime())
         }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(motionPreferenceChanged),
+            name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
     }
 
-    /// Wears `crest` with `icon` in the badge, or the unread dot there when nothing is going on
-    /// and something is new; a settled agent's tile goes quiet and its badge stays bright, because
-    /// the badge is what is news about it.
-    func show(_ crest: AgentCrest?, icon: ActivityIcon?, settled: Bool = false, unread: Bool = false) {
-        badge.show(icon, spoken: nil)
-        let dot = icon == nil && unread
-        unreadDot.isHidden = !dot
-        let corner = icon != nil || dot
-        if badgeDisc.isHidden == corner {
-            badgeDisc.isHidden = !corner
-            setNeedsLayout()
+    /// Wears `crest` acting out `icon`, or sitting at rest with the unread dot when nothing is
+    /// going on and something is new; a settled agent dozes. `seed` (a conversation's id) keeps two
+    /// faces side by side from moving in step, and `finishedAt` lets one first shown done celebrate
+    /// only if its agent has only just finished.
+    func show(
+        _ crest: AgentCrest?, icon: ActivityIcon?, settled: Bool = false, unread: Bool = false, seed: String? = nil,
+        finishedAt: Date? = nil
+    ) {
+        let pose = FacePose.read(icon, settled: settled)
+        let seed = seed ?? crest?.name ?? ""
+        if seed != self.seed {
+            self.seed = seed
+            motion = FaceMotion(seed: seed)
+            lastDrawn = -.infinity
         }
-        guard shown == nil || shown?.crest != crest || shown?.settled != settled else { return }
-        shown = (crest, settled)
-        self.crest = crest
-        tile.alpha = settled ? 0.55 : 1
-        mindDisc.alpha = settled ? 0.55 : 1
-        let side = size.side
-        if let mark = crest?.agent {
-            markView.image = BrandMarkImage.template(mark, side: (side * 0.56).rounded())
-            markView.isHidden = false
-            initialLabel.isHidden = true
-        } else {
-            markView.image = nil
-            markView.isHidden = true
-            initialLabel.text = crest?.initial ?? "·"
-            initialLabel.isHidden = false
+        if let finishedAt { motion.finished(ago: Date().timeIntervalSince(finishedAt)) }
+        let changed = crest != self.crest || pose != self.pose || unread != self.unread || current == nil
+        self.pose = pose
+        self.unread = unread
+        if crest != self.crest {
+            self.crest = crest
+            resolveInks()
         }
-        if let mind = crest?.mind {
-            mindView.image = BrandMarkImage.template(mind, side: (side * 0.28).rounded())
-            mindView.tintColor = Theme.Color.brandMark(mind)
-            mindDisc.isHidden = false
-        } else {
-            mindDisc.isHidden = true
-        }
-        setNeedsLayout()
-        paint()
+        unreadDot.isHidden = !unread
+        initialLabel.isHidden = crest?.hero != nil
+        initialLabel.text = crest?.initial ?? "·"
+        cornerLabel.isHidden = crest?.cornerInitial == nil
+        cornerLabel.text = crest?.cornerInitial
+        if changed { render(at: CACurrentMediaTime()) }
     }
 
     func prepareForReuse() {
-        badge.prepareForReuse()
         crest = nil
-        shown = nil
+        seed = nil
+        current = nil
+        unread = false
     }
 
-    /// Cuts the corner marks that are showing out of the tile, down to whatever the face sits on.
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        let path = UIBezierPath(rect: tile.bounds.insetBy(dx: -2, dy: -2))
-        for disc in [mindDisc, badgeDisc] where !disc.isHidden {
-            path.append(UIBezierPath(ovalIn: convert(disc.frame, to: tile)))
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil {
+            FaceClock.shared.remove(self)
+        } else {
+            resolveInks()
+            render(at: CACurrentMediaTime())
+            FaceClock.shared.add(self)
         }
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        cut.frame = tile.bounds
-        cut.path = path.cgPath
-        CATransaction.commit()
     }
 
-    private func paint() {
+    @objc private func motionPreferenceChanged() {
+        render(at: CACurrentMediaTime())
+    }
+
+    /// Draws the next frame when the face is on screen and its pose's tempo says one is due.
+    func tick(_ now: TimeInterval) {
+        guard !UIAccessibility.isReduceMotionEnabled, isOnScreen,
+            ActivityTuning.wantsFrame(at: now, lastDrawn: lastDrawn, rate: FaceMotion.frameRate(pose))
+        else { return }
+        render(at: now)
+    }
+
+    private var isOnScreen: Bool {
+        guard let window, !window.isHidden else { return false }
+        var view: UIView? = self
+        while let at = view, at !== window {
+            if at.isHidden || at.alpha < 0.01 { return false }
+            view = at.superview
+        }
+        return window.bounds.intersects(convert(bounds, to: window))
+    }
+
+    private var dark: Bool { traitCollection.userInterfaceStyle == .dark }
+
+    private func render(at now: TimeInterval) {
+        lastDrawn = now
+        current =
+            UIAccessibility.isReduceMotionEnabled
+            ? FaceMotion.still(pose, crest: crest, dark: dark)
+            : motion.frame(at: now, pose: pose, crest: crest, dark: dark)
+        let opacity = CGFloat(current?.tile.opacity ?? 1)
+        initialLabel.alpha = opacity
+        cornerLabel.alpha = opacity
+        setNeedsDisplay()
+    }
+
+    private func resolveInks() {
+        let traits = traitCollection
+        var resolved: [FaceInk: CGColor] = [:]
+        for ink in FaceInk.allCases { resolved[ink] = ink.color(crest: crest, traits: traits).cgColor }
+        inks = resolved
         let hue = crest.map(Theme.Color.crest) ?? Theme.Color.secondaryLabel
-        let resolved = hue.resolvedColor(with: traitCollection)
-        let dark = traitCollection.userInterfaceStyle == .dark
-        tile.backgroundColor = resolved.withAlphaComponent(dark ? 0.2 : 0.14)
-        tile.layer.borderColor = resolved.withAlphaComponent(dark ? 0.42 : 0.3).cgColor
-        let ink = crest?.inksAgent == true ? resolved : Theme.Color.label.resolvedColor(with: traitCollection)
-        markView.tintColor = ink
-        initialLabel.textColor = resolved
+        initialLabel.textColor = hue.resolvedColor(with: traits)
+        cornerLabel.textColor = Theme.Color.label.resolvedColor(with: traits)
+    }
+
+    override func draw(_ rect: CGRect) {
+        guard let frame = current, let context = UIGraphicsGetCurrentContext() else { return }
+        let corner = crest?.corner != nil || crest?.cornerInitial != nil
+        let layout = FacePainter.layout(side: size.side, notch: size.notch, corner: corner)
+        let painter = FacePainter(
+            tile: layout.tile, disc: layout.disc,
+            notches: unread ? [FacePainter.dot(side: size.side, notch: size.notch).disc] : [],
+            ink: { [inks] in inks[$0] ?? UIColor.label.cgColor }, dark: dark)
+        painter.paint(frame, in: context)
+    }
+}
+
+/// One display link for every living face on screen, at the tempo every mark in the app moves at,
+/// running only while a face is in a window.
+@MainActor
+final class FaceClock: NSObject {
+    static let shared = FaceClock()
+
+    private let faces = NSHashTable<AgentFaceView>.weakObjects()
+    private var link: CADisplayLink?
+
+    func add(_ face: AgentFaceView) {
+        faces.add(face)
+        guard link == nil else { return }
+        let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
+        link.runAtActivityTempo()
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    func remove(_ face: AgentFaceView) {
+        faces.remove(face)
+        guard faces.allObjects.isEmpty else { return }
+        link?.invalidate()
+        link = nil
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        let now = link.targetTimestamp
+        for face in faces.allObjects { face.tick(now) }
+    }
+}
+
+extension FaceInk {
+    /// What this ink is under `traits` for a face wearing `crest`: live work in the colour every
+    /// live mark in the app wears, the rest in the theme's own registers.
+    func color(crest: AgentCrest?, traits: UITraitCollection) -> UIColor {
+        switch self {
+        case .crest: return (crest.map(Theme.Color.crest) ?? Theme.Color.secondaryLabel).resolvedColor(with: traits)
+        case .hero:
+            guard let crest, crest.inksHero, let hero = crest.hero else { return Theme.Color.label.resolvedColor(with: traits) }
+            return Theme.Color.brandMark(hero).resolvedColor(with: traits)
+        case .corner:
+            guard let corner = crest?.corner else { return Theme.Color.label.resolvedColor(with: traits) }
+            return Theme.Color.brandMark(corner).resolvedColor(with: traits)
+        case .accent: return Theme.Color.success.resolvedColor(with: traits)
+        case .accentDim:
+            return traits.palette.flatMap { UIColor.cached(hex: $0.accentDim) } ?? UIColor.systemTeal.resolvedColor(with: traits)
+        case .warn: return Theme.Color.warning.resolvedColor(with: traits)
+        case .danger: return Theme.Color.danger.resolvedColor(with: traits)
+        case .text: return Theme.Color.label.resolvedColor(with: traits)
+        case .textDim: return Theme.Color.secondaryLabel.resolvedColor(with: traits)
+        case .info: return Theme.Color.info.resolvedColor(with: traits)
+        case .special: return Theme.Color.special.resolvedColor(with: traits)
+        case .sweat:
+            let canvas = traits.palette?.canvas ?? (traits.userInterfaceStyle == .dark ? "#1c1c1e" : "#ffffff")
+            return UIColor.cached(hex: FaceInk.sweat(onCanvas: canvas)) ?? .systemBlue
+        }
     }
 }

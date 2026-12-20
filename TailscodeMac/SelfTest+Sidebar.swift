@@ -80,15 +80,15 @@ extension SelfTest {
 
         try claim(unread.reading.showsDot && !read.reading.showsDot, "the dot is on the unread row only")
         try claim(
-            !read.reading.showsBadge && !read.reading.showsDot,
-            "a read row at rest leaves the state column empty")
+            !read.reading.actsState && !read.reading.showsDot,
+            "a read row at rest dozes and acts nothing out")
         try claim(
             unread.reading.dotFrame.maxX <= unread.reading.titleFrame.minX,
             "the dot stands in the state column, left of the title, not after it")
         try claim(
-            working.reading.showsBadge && !working.reading.showsDot,
+            working.reading.actsState && !working.reading.showsDot,
             "a state takes the column from the dot")
-        try claim(failed.reading.showsBadge, "a failed row nobody has seen still wears its state")
+        try claim(failed.reading.actsState, "a failed row nobody has seen still acts its state out")
 
         let long = entry("long", title: "Nordic Languages on the Lock Screen for the version after 1.83")
         let underPinned = cell(row(long, pinned: true), under: .pinned)

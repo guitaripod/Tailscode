@@ -53,13 +53,16 @@ final class AgentsFinishRowView: NSView {
         addSubview(words)
         addSubview(trailing)
         let gutter = MacTheme.Spacing.l
+        let snug = bottomAnchor.constraint(equalTo: words.bottomAnchor, constant: MacTheme.Spacing.s)
+        snug.priority = NSLayoutConstraint.Priority(1)
         NSLayoutConstraint.activate([
             face.leadingAnchor.constraint(equalTo: leadingAnchor, constant: gutter),
             face.topAnchor.constraint(equalTo: topAnchor, constant: MacTheme.Spacing.s),
             bottomAnchor.constraint(greaterThanOrEqualTo: face.bottomAnchor, constant: MacTheme.Spacing.s),
             words.leadingAnchor.constraint(equalTo: face.trailingAnchor, constant: MacTheme.Spacing.m),
             words.topAnchor.constraint(equalTo: topAnchor, constant: MacTheme.Spacing.s),
-            words.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -MacTheme.Spacing.s),
+            words.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -MacTheme.Spacing.s),
+            snug,
             words.trailingAnchor.constraint(
                 equalTo: trailing.leadingAnchor, constant: -MacTheme.Spacing.s),
             trailing.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -gutter),
@@ -82,7 +85,7 @@ final class AgentsFinishRowView: NSView {
         }
         face.show(
             finish.crest, icon: ActivityIcon(symbol: symbol, glyph: "●", tone: tone, motion: .still),
-            settled: true)
+            settled: true, seed: finish.id, finishedAt: finish.endedAt)
         title.font = finish.unread ? MacTheme.Ramp.font(.rowTitleStrong) : MacTheme.Ramp.font(.rowTitle)
         title.stringValue = showsMachine ? finish.title + " · " + finish.machine : finish.title
         line.stringValue = finish.line

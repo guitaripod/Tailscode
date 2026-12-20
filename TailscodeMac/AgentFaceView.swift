@@ -1,12 +1,13 @@
 import AppKit
 import TailscodeCore
 
-/// An agent's face: its program's own mark on a tile of the agent's colour, the mark of the house
-/// it thinks with on the tile's upper corner where that is another house's, and what it is doing in
-/// a badge on the lower one, which moves in step with every other mark in the app. The board, an
-/// ask, a peek and every chat row in the sidebar wear it, as the phone's face is drawn, so an agent
-/// looks like itself on every desk. Each corner is cut out of the tile rather than painted over, so
-/// the face sits on a card or on the sidebar's glass alike.
+/// An agent's living face, as the phone's is drawn: the house whose model it thinks with as the
+/// main character on a tile lit by what it is doing, and the program standing in the tile's upper
+/// corner where that is another house's; a program thinking with its own house's model stands
+/// alone. Every move is `FaceMotion`'s, so an agent acts the same on every desk. The board, an ask,
+/// a peek and every chat row in the sidebar wear it, and the unread dot stands in a notch cut from
+/// the tile's lower corner. Each corner is cut out of the tile rather than painted over, so the
+/// face sits on a card or on the sidebar's glass alike.
 @MainActor
 final class AgentFaceView: NSView {
     enum Size {
@@ -17,9 +18,9 @@ final class AgentFaceView: NSView {
         var side: CGFloat {
             let points: CGFloat
             switch self {
-            case .row: points = 30
-            case .card: points = 34
-            case .peek: points = 46
+            case .row: points = 36
+            case .card: points = 40
+            case .peek: points = 56
             case .list: points = 24
             }
             return (points * MacTheme.UIScale.factor).rounded()
@@ -30,44 +31,36 @@ final class AgentFaceView: NSView {
 
         /// The face's whole width and height.
         var whole: CGFloat { side + notch }
-
-        /// The badge's glyph against the tile's side: a row's face is small, and its badge is the
-        /// state a list is scanned for, so it keeps the glyph the state column always had.
-        var badgeShare: CGFloat { self == .list ? 0.42 : 0.3 }
-
-        /// The disc the badge sits on, against the tile's side.
-        var discShare: CGFloat { self == .list ? 0.6 : 0.52 }
     }
 
-    let badge: ActivityBadgeView
     private let size: Size
-    private let markView = NSImageView()
     private let initial = NSTextField(labelWithString: "")
-    private let mindView = NSImageView()
+    private let cornerInitial = NSTextField(labelWithString: "")
     private(set) var crest: AgentCrest?
-    private var settled = false
-    private var hasBadge = false
+    private(set) var pose = FacePose.idle
     private(set) var isUnread = false
+    private var seed: String?
+    private var motion = FaceMotion(seed: "")
+    private var current: FaceFrame?
+    private var inks: (key: String, colors: [FaceInk: CGColor])?
+    private var lastDrawn = -Double.infinity
 
     init(size: Size) {
         self.size = size
-        badge = ActivityBadgeView(pointSize: (size.side * size.badgeShare).rounded())
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         setAccessibilityElement(false)
-        for view in [markView, mindView] {
-            view.imageScaling = .scaleNone
-            view.setAccessibilityElement(false)
-            addSubview(view)
-        }
         initial.font = .systemFont(ofSize: (size.side * 0.42).rounded(), weight: .bold)
-        initial.alignment = .center
-        initial.setAccessibilityElement(false)
-        addSubview(initial)
-        addSubview(badge)
+        cornerInitial.font = .systemFont(ofSize: (size.side * 0.26).rounded(), weight: .bold)
+        for label in [initial, cornerInitial] {
+            label.alignment = .center
+            label.setAccessibilityElement(false)
+            label.isHidden = true
+            addSubview(label)
+        }
         NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: size.side + notch),
-            heightAnchor.constraint(equalToConstant: size.side + notch),
+            widthAnchor.constraint(equalToConstant: size.whole),
+            heightAnchor.constraint(equalToConstant: size.whole),
         ])
     }
 
@@ -76,96 +69,216 @@ final class AgentFaceView: NSView {
 
     override var isFlipped: Bool { true }
 
-    private var notch: CGFloat { size.notch }
-    private var tileRect: CGRect { CGRect(x: 0, y: notch, width: size.side, height: size.side) }
-    private var mindRect: CGRect {
-        let side = (size.side * 0.44).rounded()
-        return CGRect(x: bounds.width - side, y: 0, width: side, height: side)
-    }
-    private var badgeRect: CGRect {
-        let side = (size.side * size.discShare).rounded()
-        return CGRect(x: bounds.width - side, y: bounds.height - side, width: side, height: side)
-    }
-
-    /// Wears `crest` with `icon` in the badge, or the unread dot there when nothing is going on
-    /// and something is new; a settled agent's tile goes quiet and its badge stays bright, because
-    /// the badge is what is news about it.
-    func show(_ crest: AgentCrest?, icon: ActivityIcon?, settled: Bool = false, unread: Bool = false) {
+    /// Wears `crest` acting out `icon`, or sitting at rest with the unread dot when nothing is
+    /// going on and something is new; a settled agent dozes. `seed` (a conversation's id) keeps two
+    /// faces side by side from moving in step, and `finishedAt` lets one first shown done celebrate
+    /// only if its agent has only just finished.
+    func show(
+        _ crest: AgentCrest?, icon: ActivityIcon?, settled: Bool = false, unread: Bool = false, seed: String? = nil,
+        finishedAt: Date? = nil
+    ) {
+        let pose = FacePose.read(icon, settled: settled)
+        let seed = seed ?? crest?.name ?? ""
+        if seed != self.seed {
+            self.seed = seed
+            motion = FaceMotion(seed: seed)
+            lastDrawn = -.infinity
+        }
+        if let finishedAt { motion.finished(ago: Date().timeIntervalSince(finishedAt)) }
+        let changed = crest != self.crest || pose != self.pose || unread != isUnread || current == nil
+        if crest != self.crest { inks = nil }
         self.crest = crest
-        self.settled = settled
-        hasBadge = icon != nil
-        isUnread = icon == nil && unread
-        badge.show(icon, spoken: nil)
-        badge.isHidden = icon == nil
-        let side = size.side
-        if let mark = crest?.agent {
-            markView.image = BrandMarkImage.template(mark, side: (side * 0.56).rounded())
-            markView.isHidden = false
-            initial.isHidden = true
-        } else {
-            markView.isHidden = true
-            initial.stringValue = crest?.initial ?? "·"
-            initial.isHidden = false
-        }
-        if let mind = crest?.mind {
-            mindView.image = BrandMarkImage.template(mind, side: (side * 0.28).rounded())
-            mindView.contentTintColor = MacTheme.Color.brandMark(mind)
-            mindView.isHidden = false
-        } else {
-            mindView.isHidden = true
-        }
-        let hue = crest.map(MacTheme.Color.crest) ?? MacTheme.Color.secondaryLabel
-        markView.contentTintColor = crest?.inksAgent == true ? hue : MacTheme.Color.label
-        initial.textColor = hue
-        for view in [markView, initial, mindView] { view.alphaValue = settled ? 0.6 : 1 }
+        self.pose = pose
+        isUnread = unread
+        initial.isHidden = crest?.hero != nil
+        initial.stringValue = crest?.initial ?? "·"
+        cornerInitial.isHidden = crest?.cornerInitial == nil
+        cornerInitial.stringValue = crest?.cornerInitial ?? ""
         needsLayout = true
-        needsDisplay = true
+        if changed { render(at: CACurrentMediaTime()) }
     }
 
-    override func layout() {
-        super.layout()
-        let tile = tileRect
-        markView.frame = tile
-        let text = initial.fittingSize
-        initial.frame = CGRect(
-            x: tile.midX - text.width / 2, y: tile.midY - text.height / 2, width: text.width, height: text.height)
-        mindView.frame = mindRect
-        let room = badge.intrinsicContentSize
-        badge.frame = CGRect(
-            x: badgeRect.midX - room.width / 2, y: badgeRect.midY - room.height / 2, width: room.width,
-            height: room.height)
+    /// Whether the face is acting a state out rather than resting or dozing, for a harness that
+    /// reads a row's grammar.
+    var actsState: Bool { pose != .idle && pose != .asleep }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil {
+            FaceClock.shared.remove(self)
+        } else {
+            render(at: CACurrentMediaTime())
+            FaceClock.shared.add(self)
+        }
     }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
+        inks = nil
+        render(at: CACurrentMediaTime())
+    }
+
+    override func layout() {
+        super.layout()
+        let tile = CGRect(x: 0, y: size.notch, width: size.side, height: size.side)
+        let fit = initial.fittingSize
+        initial.frame = CGRect(x: tile.midX - fit.width / 2, y: tile.midY - fit.height / 2, width: fit.width, height: fit.height)
+        let disc = FacePainter.layout(side: size.side, notch: size.notch, corner: true).disc ?? .zero
+        let small = cornerInitial.fittingSize
+        cornerInitial.frame = CGRect(
+            x: disc.midX - small.width / 2, y: disc.midY - small.height / 2, width: small.width, height: small.height)
+    }
+
+    /// Draws the next frame when the face can be seen and its pose's tempo says one is due, and
+    /// answers whether it can be seen, so the clock rests when no face can.
+    func tick(_ now: TimeInterval) -> Bool {
+        guard ActivityPulse.motionAllowed, isSeen else { return false }
+        if ActivityTuning.wantsFrame(at: now, lastDrawn: lastDrawn, rate: FaceMotion.frameRate(pose)) {
+            render(at: now)
+        }
+        return true
+    }
+
+    private var isSeen: Bool {
+        guard let window, window.isVisible, window.occlusionState.contains(.visible), !isHiddenOrHasHiddenAncestor
+        else { return false }
+        return !visibleRect.isEmpty
+    }
+
+    private var dark: Bool { effectiveAppearance.isDark }
+
+    private func render(at now: TimeInterval) {
+        lastDrawn = now
+        current =
+            ActivityPulse.motionAllowed
+            ? motion.frame(at: now, pose: pose, crest: crest, dark: dark)
+            : FaceMotion.still(pose, crest: crest, dark: dark)
+        let opacity = CGFloat(current?.tile.opacity ?? 1)
+        initial.alphaValue = opacity
+        cornerInitial.alphaValue = opacity
         needsDisplay = true
     }
 
-    override func draw(_ dirtyRect: NSRect) {
-        let dark = effectiveAppearance.isDark
-        let hue = (crest.map(MacTheme.Color.crest) ?? MacTheme.Color.secondaryLabel).usingColorSpace(.sRGB)
-            ?? MacTheme.Color.secondaryLabel
-        let fade: CGFloat = settled ? 0.6 : 1
-        let radius = (size.side * 0.3).rounded()
-        NSGraphicsContext.saveGraphicsState()
-        let keep = NSBezierPath(rect: bounds)
-        if !mindView.isHidden { keep.append(NSBezierPath(ovalIn: mindRect)) }
-        if hasBadge || isUnread { keep.append(NSBezierPath(ovalIn: badgeRect)) }
-        keep.windingRule = .evenOdd
-        keep.addClip()
-        let tile = NSBezierPath(roundedRect: tileRect.insetBy(dx: 0.5, dy: 0.5), xRadius: radius, yRadius: radius)
-        hue.withAlphaComponent((dark ? 0.2 : 0.14) * fade).setFill()
-        tile.fill()
-        hue.withAlphaComponent((dark ? 0.42 : 0.3) * fade).setStroke()
-        tile.lineWidth = 1
-        tile.stroke()
-        NSGraphicsContext.restoreGraphicsState()
-        guard isUnread else { return }
-        let dot = max(6, (size.side * 0.28).rounded())
-        MacTheme.Color.accent.setFill()
-        NSBezierPath(ovalIn: CGRect(x: badgeRect.midX - dot / 2, y: badgeRect.midY - dot / 2, width: dot, height: dot)).fill()
+    private func resolvedInks() -> [FaceInk: CGColor] {
+        let key = "\(ThemeSelection.themeID)/\(dark)"
+        if let inks, inks.key == key { return inks.colors }
+        var colors: [FaceInk: CGColor] = [:]
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            for ink in FaceInk.allCases { colors[ink] = ink.color(crest: crest, dark: dark).cgColor }
+            let hue = crest.map(MacTheme.Color.crest) ?? MacTheme.Color.secondaryLabel
+            initial.textColor = NSColor(cgColor: hue.cgColor) ?? hue
+            cornerInitial.textColor = NSColor(cgColor: MacTheme.Color.label.cgColor) ?? MacTheme.Color.label
+        }
+        inks = (key, colors)
+        return colors
     }
 
-    /// Whether the face shows its state in the badge, for a harness that reads a row's grammar.
-    var showsBadge: Bool { hasBadge }
+    override func draw(_ dirtyRect: NSRect) {
+        guard let frame = current, let context = NSGraphicsContext.current?.cgContext else { return }
+        let colors = resolvedInks()
+        let corner = crest?.corner != nil || crest?.cornerInitial != nil
+        let layout = FacePainter.layout(side: size.side, notch: size.notch, corner: corner)
+        let dot = FacePainter.dot(side: size.side, notch: size.notch)
+        let painter = FacePainter(
+            tile: layout.tile, disc: layout.disc, notches: isUnread ? [dot.disc] : [],
+            ink: { colors[$0] ?? NSColor.labelColor.cgColor }, dark: dark)
+        painter.paint(frame, in: context)
+        guard isUnread else { return }
+        let spot = CGRect(
+            x: dot.disc.midX - dot.dot / 2, y: dot.disc.midY - dot.dot / 2, width: dot.dot, height: dot.dot)
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            context.setFillColor(MacTheme.Color.accent.cgColor)
+        }
+        context.fillEllipse(in: spot)
+    }
+}
+
+/// One display link for every living face that can be seen, at the tempo every mark in the app
+/// moves at; it rests whenever no face is in a window anybody can see and wakes when one can be.
+@MainActor
+final class FaceClock: NSObject {
+    static let shared = FaceClock()
+
+    private let faces = NSHashTable<AgentFaceView>.weakObjects()
+    private var link: CADisplayLink?
+
+    override private init() {
+        super.init()
+        let center = NotificationCenter.default
+        for name in [
+            NSApplication.didBecomeActiveNotification, NSApplication.didUnhideNotification,
+            NSWindow.didChangeOcclusionStateNotification, NSWindow.didDeminiaturizeNotification,
+        ] {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainThread.call { self?.wake() }
+            }
+        }
+    }
+
+    func add(_ face: AgentFaceView) {
+        faces.add(face)
+        wake()
+    }
+
+    func remove(_ face: AgentFaceView) {
+        faces.remove(face)
+        guard faces.allObjects.isEmpty else { return }
+        link?.invalidate()
+        link = nil
+    }
+
+    /// Whether the clock exists and is stepping, for the harness that proves a settled window owns
+    /// none.
+    var isRunning: Bool { link.map { !$0.isPaused } ?? false }
+
+    private func wake() {
+        guard !faces.allObjects.isEmpty else { return }
+        if let link {
+            link.isPaused = false
+            return
+        }
+        guard let screen = NSScreen.main else { return }
+        let made = screen.displayLink(target: self, selector: #selector(step(_:)))
+        made.runAtActivityTempo()
+        made.add(to: .main, forMode: .common)
+        link = made
+    }
+
+    @objc private func step(_ link: CADisplayLink) {
+        let all = faces.allObjects
+        guard !all.isEmpty else {
+            link.invalidate()
+            self.link = nil
+            return
+        }
+        var anySeen = false
+        for face in all where face.tick(link.timestamp) { anySeen = true }
+        if !anySeen { link.isPaused = true }
+    }
+}
+
+extension FaceInk {
+    /// What this ink is on this desk for a face wearing `crest`: live work in the colour every live
+    /// mark wears, the rest in the theme's own registers.
+    func color(crest: AgentCrest?, dark: Bool) -> NSColor {
+        switch self {
+        case .crest: return crest.map(MacTheme.Color.crest) ?? MacTheme.Color.secondaryLabel
+        case .hero:
+            guard let crest, crest.inksHero, let hero = crest.hero else { return MacTheme.Color.label }
+            return MacTheme.Color.brandMark(hero)
+        case .corner: return crest?.corner.map(MacTheme.Color.brandMark) ?? MacTheme.Color.label
+        case .accent: return MacTheme.Color.success
+        case .accentDim: return ThemePalette.color(\.accentDim, system: .systemTeal)
+        case .warn: return MacTheme.Color.warning
+        case .danger: return MacTheme.Color.danger
+        case .text: return MacTheme.Color.label
+        case .textDim: return MacTheme.Color.secondaryLabel
+        case .info: return MacTheme.Color.info
+        case .special: return MacTheme.Color.mark
+        case .sweat:
+            let canvas =
+                ThemePalette.palette(themeID: ThemeSelection.themeID, dark: dark)?.canvas ?? (dark ? "#1e1e1e" : "#ffffff")
+            return NSColor(hex: FaceInk.sweat(onCanvas: canvas)) ?? .systemBlue
+        }
+    }
 }

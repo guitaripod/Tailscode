@@ -268,7 +268,7 @@ final class SidebarSessionCell: NSView {
         let titleFrame: NSRect
         let showsDot: Bool
         let dotFrame: NSRect
-        let showsBadge: Bool
+        let actsState: Bool
         let marks: Int
         let news: NSAttributedString?
         let newsLines: Int
@@ -284,7 +284,7 @@ final class SidebarSessionCell: NSView {
             titleColor: title.textColor ?? MacTheme.Color.label,
             titleFrame: convert(title.bounds, from: title),
             showsDot: !face.isHidden && face.isUnread, dotFrame: face.frame,
-            showsBadge: !face.isHidden && face.showsBadge,
+            actsState: !face.isHidden && face.actsState,
             marks: markCount,
             news: news.isHidden ? nil : news.attributedStringValue,
             newsLines: news.maximumNumberOfLines, detail: detail.attributedStringValue,
@@ -304,10 +304,11 @@ final class SidebarSessionCell: NSView {
             marked
             ? MacTheme.Color.accent.withAlphaComponent(0.16).cgColor : NSColor.clear.cgColor
         let crest = AgentCrest.read(model.entry)
+        let seed = model.entry.session.id
         switch model.columnMark {
-        case .activity(let activity): face.show(crest, icon: activity.icon)
-        case .unread: face.show(crest, icon: nil, unread: true)
-        case .none: face.show(crest, icon: nil, settled: true)
+        case .activity(let activity): face.show(crest, icon: activity.icon, seed: seed)
+        case .unread: face.show(crest, icon: nil, unread: true, seed: seed)
+        case .none: face.show(crest, icon: nil, settled: true, seed: seed)
         }
         face.isHidden = marked
         glyph.stringValue = marked ? "✓" : ""

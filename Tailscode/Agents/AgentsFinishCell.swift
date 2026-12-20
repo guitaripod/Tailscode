@@ -114,7 +114,9 @@ final class AgentsFinishCell: UICollectionViewCell {
 
     func configure(_ finish: AgentFinish, showsMachines: Bool, now: Date) {
         endedAt = finish.endedAt
-        face.show(finish.crest, icon: AgentGlyph.icon(for: finish.outcome), settled: true)
+        face.show(
+            finish.crest, icon: AgentGlyph.icon(for: finish.outcome), settled: true, seed: finish.id,
+            finishedAt: finish.endedAt)
         titleLabel.text = finish.title
         lineLabel.text = finish.line
         machineLabel.text = finish.machine

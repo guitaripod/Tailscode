@@ -395,9 +395,9 @@ final class ChatRowContentView: UIView, UIContentView {
     /// nothing more.
     private func wearFace(_ facts: ChatRowFacts) {
         switch facts.mark {
-        case .activity: face?.show(facts.crest, icon: facts.icon)
-        case .unread: face?.show(facts.crest, icon: nil, unread: true)
-        case .none: face?.show(facts.crest, icon: nil, settled: true)
+        case .activity: face?.show(facts.crest, icon: facts.icon, seed: facts.title)
+        case .unread: face?.show(facts.crest, icon: nil, unread: true, seed: facts.title)
+        case .none: face?.show(facts.crest, icon: nil, settled: true, seed: facts.title)
         }
     }
 

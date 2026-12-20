@@ -22,57 +22,101 @@ private func entry(
         let claude = AgentCrest.read(entry(model: "claude-opus-5"))
         #expect(claude.agent == .claudeCode)
         #expect(claude.maker == .claude)
-        #expect(claude.mind == nil)
+        #expect(claude.hero == .claudeCode)
+        #expect(claude.corner == nil)
         #expect(claude.spoken == "Claude Code")
 
         let open = AgentCrest.read(entry(backend: .openCode, model: "deepseek-v4-pro"))
         #expect(open.agent == .openCode)
-        #expect(open.mind == .deepSeek)
+        #expect(open.hero == .deepSeek)
+        #expect(open.corner == .openCode)
         #expect(open.spoken == "opencode, DeepSeek")
 
         let pi = AgentCrest.read(entry(backend: .omp, model: "gpt-5.1-codex"))
         #expect(pi.agent == .ohMyPi)
-        #expect(pi.mind == .openAI)
+        #expect(pi.hero == .openAI)
+        #expect(pi.corner == .ohMyPi)
     }
 
     @Test func aHostedAgentIsItselfAndNotTheServer() {
         let codex = AgentCrest.read(entry(hosted: ("codex-acp", "Codex"), model: "gpt-5.1-codex"))
         #expect(codex.agent == .codex)
         #expect(codex.name == "Codex")
-        #expect(codex.mind == nil)
+        #expect(codex.hero == .codex)
+        #expect(codex.corner == nil)
 
         let hermes = AgentCrest.read(entry(hosted: ("hermes", "Hermes"), model: "kimi-k2"))
         #expect(hermes.agent == .hermes)
-        #expect(hermes.mind == .kimi)
+        #expect(hermes.hero == .kimi)
+        #expect(hermes.corner == .hermes)
 
         let gemini = AgentCrest.read(entry(hosted: ("gemini", nil), model: "gemini-3-pro"))
         #expect(gemini.agent == .gemini)
         #expect(gemini.name == "gemini")
-        #expect(gemini.mind == nil)
+        #expect(gemini.hero == .gemini)
+        #expect(gemini.corner == nil)
 
         let unknown = AgentCrest.read(entry(hosted: ("zorblax", "Zorblax"), model: "claude-sonnet-5"))
         #expect(unknown.agent == nil)
         #expect(unknown.initial == "Z")
-        #expect(unknown.mind == .claude)
+        #expect(unknown.hero == .claude)
+        #expect(unknown.corner == nil)
+        #expect(unknown.cornerInitial == "Z")
+        #expect(unknown.spoken == "Zorblax, Claude")
 
         let own = AgentCrest.read(entry(hosted: ("claude-code", "Claude Code")))
         #expect(own.agent == .claudeCode)
         #expect(own.maker == nil)
+        #expect(own.hero == .claudeCode)
+        #expect(own.corner == nil)
+        #expect(own.cornerInitial == nil)
     }
 
-    @Test func aOneInkAgentWearsItsModelsColourAndAColouredOneItsOwn() {
+    @Test func theFaceWearsItsMainCharactersColourAndAOneInkOneTheCornersOrNone() {
         let palette = AppTheme.rosePine.palette(dark: true).corrected()
         let deep = AgentCrest(agent: .openCode, name: "opencode", maker: .deepSeek)
         let gpt = AgentCrest(agent: .openCode, name: "opencode", maker: .openAI)
-        #expect(!deep.inksAgent)
+        #expect(deep.inksHero)
         #expect(deep.hex(in: palette) == BrandMark.deepSeek.hex(in: palette))
         #expect(deep.hex(in: palette) != gpt.hex(in: palette))
 
         let pi = AgentCrest(agent: .ohMyPi, name: "Oh My Pi", maker: .deepSeek)
-        #expect(pi.inksAgent)
-        #expect(pi.hex(in: palette) == BrandMark.ohMyPi.hex(in: palette))
+        #expect(pi.inksHero)
+        #expect(pi.hex(in: palette) == BrandMark.deepSeek.hex(in: palette))
 
-        #expect(AgentCrest(agent: .openCode, name: "opencode", maker: nil).hex(in: palette) == nil)
+        let llama = AgentCrest(agent: .ohMyPi, name: "Oh My Pi", maker: .ollama)
+        #expect(llama.hero == .ollama)
+        #expect(!llama.inksHero)
+        #expect(llama.hex(in: palette) == BrandMark.ohMyPi.hex(in: palette))
+
+        let lone = AgentCrest(agent: .openCode, name: "opencode", maker: nil)
+        #expect(lone.hero == .openCode)
+        #expect(!lone.inksHero)
+        #expect(lone.hex(in: palette) == nil)
+    }
+
+    @Test func theHouseIsTheMainCharacterAndAnotherHousesProgramStandsInItsCorner() {
+        let agents: [BrandMark] = [.claudeCode, .codex, .openCode, .ohMyPi, .hermes, .goose, .copilot, .cursor, .kiro]
+        for agent in agents {
+            for maker in BrandMark.allCases {
+                let crest = AgentCrest(agent: agent, name: agent.company, maker: maker)
+                if agent.isKin(of: maker) {
+                    #expect(crest.hero == agent, "\(agent) with \(maker)")
+                    #expect(crest.corner == nil, "\(agent) with \(maker)")
+                } else {
+                    #expect(crest.hero == maker, "\(agent) with \(maker)")
+                    #expect(crest.corner == agent, "\(agent) with \(maker)")
+                }
+                #expect(crest.cornerInitial == nil)
+            }
+            let alone = AgentCrest(agent: agent, name: agent.company, maker: nil)
+            #expect(alone.hero == agent)
+            #expect(alone.corner == nil)
+        }
+        let nobody = AgentCrest(agent: nil, name: "zorblax", maker: nil)
+        #expect(nobody.hero == nil)
+        #expect(nobody.corner == nil)
+        #expect(nobody.cornerInitial == nil)
     }
 
     @Test func kinIsOneHouse() {
@@ -99,8 +143,8 @@ private func entry(
         let crests = (board.needsYou.compactMap(\.crest) + board.working.compactMap(\.crest)
             + board.background.compactMap(\.crest) + board.finished.compactMap(\.crest))
         #expect(Set(crests.compactMap(\.agent)).count >= 4)
-        #expect(Set(crests.compactMap(\.mind)).count >= 2)
-        #expect(crests.contains { $0.agent != nil && $0.maker != nil && $0.mind == nil })
+        #expect(Set(crests.compactMap(\.corner)).count >= 2)
+        #expect(crests.contains { $0.agent != nil && $0.maker != nil && $0.corner == nil })
         #expect(board.needsYou.allSatisfy { $0.crest != nil })
         #expect(board.working.allSatisfy { $0.crest != nil })
     }

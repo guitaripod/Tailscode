@@ -104,7 +104,7 @@ final class AgentsAskCard: AgentsItemView, @unchecked Sendable {
     func apply(_ card: AgentAskCard, state: AgentsActionState, now: Date) {
         self.card = card
         self.state = state
-        face.show(card.crest, tone: .attention, motion: .attention, icon: card.ask.icon)
+        face.show(card.crest, tone: .attention, motion: .attention, icon: card.ask.icon, seed: card.id)
         AgentsParts.setText(lead, card.ask.lead)
         let object = card.ask.object ?? ""
         AgentsParts.setText(self.object, object)

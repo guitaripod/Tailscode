@@ -149,7 +149,7 @@ final class AgentsAskCell: ContentCardCell {
     func configure(
         _ card: AgentAskCard, state: AgentsActionState?, showsMachines: Bool, heard: Date?, now: Date
     ) {
-        face.show(card.crest, icon: card.ask.icon)
+        face.show(card.crest, icon: card.ask.icon, seed: card.id)
         titleLabel.text = card.title
         face.accessibilityLabel = card.crest?.spoken
         machine = showsMachines ? card.machine : nil

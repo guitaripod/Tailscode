@@ -108,7 +108,7 @@ final class AgentsRow: AgentsItemView, @unchecked Sendable {
 
     func apply(_ row: AgentRow, showsMachines: Bool, now: Date) {
         self.row = row
-        face.show(row.crest, tone: row.tone, motion: row.motion, icon: row.doingIcon)
+        face.show(row.crest, tone: row.tone, motion: row.motion, icon: row.doingIcon, seed: row.id)
         AgentsParts.setText(title, row.title)
         let line = row.line ?? ""
         AgentsParts.setText(self.line, line)
@@ -269,7 +269,7 @@ final class AgentsFinishRow: AgentsItemView, @unchecked Sendable {
 
     func apply(_ finish: AgentFinish, showsMachines: Bool, now: Date) {
         self.finish = finish
-        face.show(finish.crest, outcome: finish.outcome)
+        face.show(finish.crest, outcome: finish.outcome, seed: finish.id, finishedAt: finish.endedAt)
         AgentsParts.setText(title, finish.title)
         AgentsParts.setText(line, finish.line)
         AgentsParts.setText(machine, finish.machine)

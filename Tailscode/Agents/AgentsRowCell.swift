@@ -215,7 +215,7 @@ final class AgentsRowCell: UICollectionViewCell {
         startedAt = row.startedAt
         heardAt = heard
         let icon = AgentGlyph.icon(for: row, background: background)
-        face.show(row.crest, icon: icon)
+        face.show(row.crest, icon: icon, seed: row.id)
         titleLabel.text = row.title
         unreadDot.isHidden = !row.unread
         lineLabel.text = row.line

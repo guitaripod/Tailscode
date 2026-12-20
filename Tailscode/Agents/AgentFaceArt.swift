@@ -3,9 +3,9 @@ import UIKit
 
 /// An agent's face as a picture, for a place that shows pictures rather than views: the iPhone
 /// sidebar's shelf. The tile fills the whole picture, since the place rounds its own corners; the
-/// program's mark sits in the middle in the agent's colour, and the house it thinks with, where
-/// that is another house's, on a disc at the lower corner, which the shelf leaves clear (its own
-/// live mark takes the upper one).
+/// main character, the house whose model it thinks with, sits in the middle in its own colour, and
+/// the program, where it is another house's, on a disc at the lower corner, which the shelf leaves
+/// clear (its own live mark takes the upper one).
 @MainActor
 enum AgentFaceArt {
     /// The side the picture is drawn at; the shelf shrinks it to its place.
@@ -15,9 +15,9 @@ enum AgentFaceArt {
     /// its colours asks for a new one.
     static func look(_ crest: AgentCrest, traits: UITraitCollection) -> String {
         let hue = Theme.Color.crest(crest).resolvedColor(with: traits)
-        let mind = crest.mind.map { Theme.Color.brandMark($0).resolvedColor(with: traits) }
+        let corner = crest.corner.map { Theme.Color.brandMark($0).resolvedColor(with: traits) }
         let ink = Theme.Color.label.resolvedColor(with: traits)
-        return [hue, mind ?? .clear, ink].map(\.description).joined(separator: "|")
+        return [hue, corner ?? .clear, ink].map(\.description).joined(separator: "|")
             + (traits.userInterfaceStyle == .dark ? "·d" : "·l")
     }
 
@@ -25,7 +25,7 @@ enum AgentFaceArt {
         let side = side
         let hue = Theme.Color.crest(crest).resolvedColor(with: traits)
         let dark = traits.userInterfaceStyle == .dark
-        let ink = crest.inksAgent ? hue : Theme.Color.label.resolvedColor(with: traits)
+        let ink = crest.inksHero ? hue : Theme.Color.label.resolvedColor(with: traits)
         let format = UIGraphicsImageRendererFormat.preferred()
         format.scale = 3
         format.opaque = false
@@ -40,21 +40,23 @@ enum AgentFaceArt {
             edge.stroke()
             let markSide = (side * 0.5).rounded()
             let markRect = CGRect(x: (side - markSide) / 2, y: (side - markSide) / 2, width: markSide, height: markSide)
-            if let mark = crest.agent {
+            if let mark = crest.hero {
                 draw(mark, in: markRect, ink: ink, on: cg)
             } else {
                 drawInitial(crest.initial, in: bounds, size: side * 0.42, ink: hue)
             }
-            guard let mind = crest.mind else { return }
+            guard let corner = crest.corner else { return }
             let disc = (side * 0.36).rounded()
             let discRect = CGRect(x: side - disc - side * 0.06, y: side - disc - side * 0.06, width: disc, height: disc)
             cg.setFillColor((dark ? UIColor.black : UIColor.white).withAlphaComponent(dark ? 0.55 : 0.85).cgColor)
             cg.fillEllipse(in: discRect)
-            let mindSide = (disc * 0.62).rounded()
+            let cornerSide = (disc * 0.62).rounded()
             draw(
-                mind,
-                in: CGRect(x: discRect.midX - mindSide / 2, y: discRect.midY - mindSide / 2, width: mindSide, height: mindSide),
-                ink: Theme.Color.brandMark(mind).resolvedColor(with: traits), on: cg)
+                corner,
+                in: CGRect(
+                    x: discRect.midX - cornerSide / 2, y: discRect.midY - cornerSide / 2, width: cornerSide,
+                    height: cornerSide),
+                ink: Theme.Color.brandMark(corner).resolvedColor(with: traits), on: cg)
         }
     }
 

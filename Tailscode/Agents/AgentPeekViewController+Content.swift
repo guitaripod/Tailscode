@@ -139,7 +139,7 @@ extension AgentPeekViewController {
     private func renderHeader() {
         let icon = headerIcon()
         let crest = target.crest ?? row?.crest ?? board?.crest(target.key)
-        face.show(crest, icon: icon, settled: facts?.phase == .idle)
+        face.show(crest, icon: icon, settled: facts?.phase == .idle, seed: target.sessionID)
         face.isAccessibilityElement = true
         face.accessibilityLabel = ([crest?.spoken].compactMap { $0 }
             + [AgentGlyph.spoken(tone: icon.tone, motion: icon.motion, background: isBackground)])
