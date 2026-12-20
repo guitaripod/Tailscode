@@ -80,6 +80,7 @@ final class AppCoordinator: NSObject {
         }
         if ConnectionController.shared.isDemoMode { ModelIntelDesk.shared.plant(ModelIntelDemo.book()) }
         #if DEBUG
+            AwayProbe.armIfAsked()
             seedDebugConnectionIfNeeded()
             ProAccess.shared.stageProWeekIfAsked(
                 savedServers: ConnectionController.shared.savedProfiles.map(\.id).filter {
