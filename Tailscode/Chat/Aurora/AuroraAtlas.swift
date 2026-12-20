@@ -78,6 +78,7 @@ final class AuroraAtlas {
     private var fontIDs: [FontKey: UInt16] = [:]
     private var fonts: [(font: CTFont, skew: CGFloat, scale: CGFloat, colour: Bool)] = []
     private var entries: [UInt64: Entry] = [:]
+    private var pictures: [String: Entry] = [:]
     private var monoScratch: CGContext?
     private var colourScratch: CGContext?
 
@@ -135,6 +136,7 @@ final class AuroraAtlas {
     /// a script with more glyphs than a page of Latin.
     func reset(growing: Bool) {
         entries.removeAll()
+        pictures.removeAll()
         generation += 1
         if growing, mono.width < 4096, let bigger = Self.texture(device, format: .r8Unorm, side: 4096) {
             mono = bigger
@@ -146,7 +148,7 @@ final class AuroraAtlas {
     }
 
     private func relieve() {
-        guard !entries.isEmpty else { return }
+        guard !entries.isEmpty || !pictures.isEmpty else { return }
         if mono.width > 2048, let smaller = Self.texture(device, format: .r8Unorm, side: 2048) {
             mono = smaller
         }
@@ -195,6 +197,39 @@ final class AuroraAtlas {
         return Entry(
             texel: SIMD2(Float(spot.x), Float(spot.y)), size: SIMD2(Float(width), Float(height)),
             left: Float(left), top: Float(top), colour: made.colour)
+    }
+
+    /// The bitmap for a picture at the size it is shown, drawn into the colour texture the first time
+    /// it is asked for with a blank pixel on every side, like a glyph's. Nil only when the texture is
+    /// full, which the caller answers by starting again.
+    func picture(_ picture: AuroraPicture) -> Entry? {
+        if let known = pictures[picture.key] { return known }
+        let width = picture.width + 2
+        let height = picture.height + 2
+        guard width <= Self.largestGlyph, height <= Self.largestGlyph, let context = scratch(colour: true) else {
+            return .blank
+        }
+        let side = CGFloat(Self.largestGlyph)
+        context.clear(CGRect(x: 0, y: side - CGFloat(height), width: CGFloat(width), height: CGFloat(height)))
+        context.saveGState()
+        context.translateBy(x: 1, y: side - 1)
+        context.scaleBy(x: 1, y: -1)
+        UIGraphicsPushContext(context)
+        picture.traits.performAsCurrent {
+            picture.image.draw(in: CGRect(x: 0, y: 0, width: picture.width, height: picture.height))
+        }
+        UIGraphicsPopContext()
+        context.restoreGState()
+        guard let spot = colourShelves.place(width: width, height: height) else { return nil }
+        guard let data = context.data else { return .blank }
+        colour.replace(
+            region: MTLRegionMake2D(spot.x, spot.y, width, height), mipmapLevel: 0, withBytes: data,
+            bytesPerRow: context.bytesPerRow)
+        let entry = Entry(
+            texel: SIMD2(Float(spot.x), Float(spot.y)), size: SIMD2(Float(width), Float(height)), left: 0, top: 0,
+            colour: true)
+        pictures[picture.key] = entry
+        return entry
     }
 
     /// One bitmap context the size of the largest glyph, kept and drawn into at its top-left corner

@@ -158,7 +158,7 @@ extension TextBubbleCell {
             .withTintColor(ink, renderingMode: .alwaysOriginal)
         else { return words }
         let attachment = CleanMarkAttachment(
-            image: image, address: CleanMark.address(bar), toggleTitle: bar.toggleTitle,
+            image: image, tint: ink, address: CleanMark.address(bar), toggleTitle: bar.toggleTitle,
             symbol: CleanMark.symbol(bar), summary: CleanMark.spoken(bar))
         attachment.accessibilityLabel = CleanMark.spoken(bar)
         let lift = (font.capHeight - image.size.height) / 2
@@ -550,12 +550,14 @@ extension TextBubbleCell {
 /// The Clean mark's glyph, carrying the address its press is told by: an attachment rather than a
 /// link, so the answer's link ink and underline never reach it.
 final class CleanMarkAttachment: NSTextAttachment {
+    let tint: UIColor
     let address: URL
     let toggleTitle: String
     let symbol: String
     let summary: String
 
-    init(image: UIImage, address: URL, toggleTitle: String, symbol: String, summary: String) {
+    init(image: UIImage, tint: UIColor, address: URL, toggleTitle: String, symbol: String, summary: String) {
+        self.tint = tint
         self.address = address
         self.toggleTitle = toggleTitle
         self.symbol = symbol

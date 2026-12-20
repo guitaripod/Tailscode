@@ -29,6 +29,19 @@ struct AuroraInstance {
     static let solidFill: UInt32 = 2
 }
 
+/// A picture that sits in a line of text, a Clean mark above all: where it is on the canvas in whole
+/// pixels, which character it is, and the name of everything that changes how it looks.
+struct AuroraPicture {
+    let key: String
+    let image: UIImage
+    let traits: UITraitCollection
+    let origin: SIMD2<Float>
+    let width: Int
+    let height: Int
+    let index: Int32
+    let line: Float
+}
+
 /// What the layout manager hands over while a text view's glyphs are read rather than drawn.
 ///
 /// It is the text system's own drawing, intercepted: `NSLayoutManager.drawGlyphs` runs exactly as it
@@ -64,6 +77,7 @@ final class AuroraCapture {
     private let fontID: (CTFont, CGFloat) -> UInt16
     private(set) var records: [AuroraRecord] = []
     private(set) var fills: [AuroraInstance] = []
+    private(set) var pictures: [AuroraPicture] = []
     private var held: [HeldFill] = []
     unowned let manager: NSLayoutManager
     let container: NSTextContainer
@@ -210,6 +224,23 @@ final class AuroraCapture {
         add(rect, index: index, colour: Self.pack(colourOf(attributes), traits: traits), line: line)
     }
 
+    /// A Clean mark where the text system would draw it, kept under its symbol, tint and size so
+    /// every answer wearing the same mark shares one bitmap.
+    func picture(_ rect: CGRect, index: Int, attachment: CleanMarkAttachment, line: CGFloat) {
+        guard let image = attachment.image else { return }
+        let minX = (rect.minX * scale).rounded()
+        let minY = (rect.minY * scale).rounded()
+        let width = Int((rect.width * scale).rounded())
+        let height = Int((rect.height * scale).rounded())
+        guard width > 0, height > 0 else { return }
+        let tint = Self.pack(attachment.tint, traits: traits)
+        pictures.append(
+            AuroraPicture(
+                key: "\(attachment.symbol)|\(tint)|\(width)x\(height)", image: image, traits: traits,
+                origin: SIMD2(Float(minX), Float(minY)), width: width, height: height, index: Int32(index),
+                line: Float(line * scale)))
+    }
+
     private func add(_ rect: CGRect, index: Int, colour: UInt32, line: CGFloat) {
         let minX = (rect.minX * scale).rounded()
         let maxX = (rect.maxX * scale).rounded()
@@ -279,6 +310,7 @@ struct AuroraScene {
     private(set) var records: [AuroraRecord] = []
     private(set) var instances: [AuroraInstance] = []
     private(set) var fills: [AuroraInstance] = []
+    private(set) var pictures: [AuroraPicture] = []
     private(set) var generation = -1
     private(set) var tallest: Float = 0
     /// The first instance changed since the GPU last read the buffer.
@@ -286,10 +318,19 @@ struct AuroraScene {
 
     var isEmpty: Bool { instances.isEmpty && fills.isEmpty }
 
+    /// Why a text view's words go back to the text system.
+    enum Refusal: String {
+        case unreadable = "a layout it cannot read"
+        case rightToLeft = "a right-to-left run"
+        case attachment = "an attachment it cannot draw"
+        case atlasFull = "more glyphs than the atlas holds"
+    }
+
     mutating func clear() {
         records.removeAll(keepingCapacity: true)
         instances.removeAll(keepingCapacity: true)
         fills.removeAll(keepingCapacity: true)
+        pictures.removeAll(keepingCapacity: true)
         tallest = 0
         dirtyInstance = 0
     }
@@ -300,17 +341,16 @@ struct AuroraScene {
     }
 
     /// Reads the view's glyphs from the line before the one holding `character` to the end, and
-    /// keeps everything before it. Returns false when the text cannot be drawn this way, which today
-    /// means a right-to-left run, whose glyphs are not drawn in the order they are stored.
+    /// keeps everything before it. Returns why the text cannot be drawn this way, nil when it can.
     mutating func capture(
         _ textView: UITextView, from character: Int, scale: CGFloat, atlas: AuroraAtlas
-    ) -> Bool {
-        guard let manager = textView.layoutManager as? ColourLayoutManager else { return false }
+    ) -> Refusal? {
+        guard let manager = textView.layoutManager as? ColourLayoutManager else { return .unreadable }
         let container = textView.textContainer
         let total = manager.numberOfGlyphs
         guard total > 0 else {
             clear()
-            return true
+            return nil
         }
         let start = Self.startGlyph(manager, character: character, total: total)
         let firstCharacter = start == 0 ? 0 : manager.characterIndexForGlyph(at: start)
@@ -322,7 +362,7 @@ struct AuroraScene {
         _ = manager.getGlyphs(
             in: range, glyphs: &expected, properties: &properties, characterIndexes: &characters,
             bidiLevels: &bidi)
-        guard !bidi.contains(where: { $0 & 1 == 1 }) else { return false }
+        guard !bidi.contains(where: { $0 & 1 == 1 }) else { return .rightToLeft }
 
         let link = textView.linkTextAttributes?[.foregroundColor] as? UIColor
         let sink = AuroraCapture(
@@ -338,7 +378,7 @@ struct AuroraScene {
         manager.inkSink = nil
         sink.finishFills()
         guard Self.rules(manager, container: container, from: firstCharacter, origin: origin, into: sink) else {
-            return false
+            return .attachment
         }
 
         let keptRecords = Self.firstAtOrAfter(records, Int32(firstCharacter)) { $0.index }
@@ -346,13 +386,15 @@ struct AuroraScene {
         let keptInstances = Self.firstAtOrAfter(instances, Float(firstCharacter)) { $0.index }
         instances.removeSubrange(keptInstances...)
         fills.removeAll { Int($0.index) >= firstCharacter }
+        pictures.removeAll { Int($0.index) >= firstCharacter }
         dirtyInstance = min(dirtyInstance, keptInstances)
         let fresh = sink.records
         records.append(contentsOf: fresh)
         fills.append(contentsOf: sink.fills)
-        if generation == atlas.generation, resolve(fresh, atlas) { return true }
+        pictures.append(contentsOf: sink.pictures)
+        if generation == atlas.generation, resolve(fresh, sink.pictures, atlas) { return nil }
         if generation == atlas.generation { atlas.reset(growing: true) }
-        return resolveAll(atlas)
+        return resolveAll(atlas) ? nil : .atlasFull
     }
 
     /// Turns every record into an instance again, against an atlas that dropped its bitmaps.
@@ -362,15 +404,18 @@ struct AuroraScene {
             tallest = 0
             dirtyInstance = 0
             generation = atlas.generation
-            if resolve(records, atlas) { return true }
+            if resolve(records, pictures, atlas) { return true }
             atlas.reset(growing: attempt == 0)
         }
         return false
     }
 
-    /// Appends an instance for each record; false when the atlas filled part way, which leaves the
-    /// instances incomplete for the caller to start again from an emptied atlas.
-    private mutating func resolve(_ fresh: [AuroraRecord], _ atlas: AuroraAtlas) -> Bool {
+    /// Appends an instance for each record and places one for each picture among them in the order
+    /// of the text; false when the atlas filled part way, which leaves the instances incomplete for
+    /// the caller to start again from an emptied atlas.
+    private mutating func resolve(
+        _ fresh: [AuroraRecord], _ freshPictures: [AuroraPicture], _ atlas: AuroraAtlas
+    ) -> Bool {
         generation = atlas.generation
         for record in fresh {
             let pen = record.pen
@@ -392,6 +437,18 @@ struct AuroraScene {
                     origin: SIMD2(whole + entry.left, baseline - entry.top), size: entry.size,
                     texel: entry.texel, index: Float(record.index), line: line, colour: record.colour,
                     flags: entry.colour ? AuroraInstance.colourGlyph : 0))
+        }
+        for picture in freshPictures {
+            guard let entry = atlas.picture(picture) else { return false }
+            guard !entry.isBlank else { continue }
+            tallest = max(tallest, picture.line)
+            let at = Self.firstAtOrAfter(instances, Float(picture.index) + 0.5) { $0.index }
+            dirtyInstance = min(dirtyInstance, at)
+            instances.insert(
+                AuroraInstance(
+                    origin: picture.origin - 1, size: entry.size, texel: entry.texel, index: Float(picture.index),
+                    line: picture.line, colour: 0, flags: AuroraInstance.colourGlyph),
+                at: at)
         }
         return true
     }
@@ -465,8 +522,10 @@ struct AuroraScene {
         return previous.location
     }
 
-    /// Hands every attachment from `character` on to the capture as the rule it is. An attachment
-    /// that is not a rule is one the GPU cannot draw, and the text goes back to the text view.
+    /// Hands every attachment from `character` on to the capture as the rule or the Clean mark it
+    /// is. Any other attachment is one the GPU cannot draw, and the text goes back to the text view.
+    /// An attachment's glyph is a control glyph the text system never shows as a glyph, so only one
+    /// the glyph generator dropped is passed over.
     private static func rules(
         _ manager: NSLayoutManager, container: NSTextContainer, from character: Int, origin: CGPoint,
         into sink: AuroraCapture
@@ -476,14 +535,15 @@ struct AuroraScene {
         let range = NSRange(location: character, length: storage.length - character)
         storage.enumerateAttribute(.attachment, in: range) { value, run, stop in
             guard let attachment = value as? NSTextAttachment else { return }
-            guard attachment is HairlineAttachment else {
+            let mark = attachment as? CleanMarkAttachment
+            guard attachment is HairlineAttachment || mark != nil else {
                 drawable = false
                 stop.pointee = true
                 return
             }
             for index in run.location..<run.upperBound {
                 let glyph = manager.glyphIndexForCharacter(at: index)
-                guard glyph < manager.numberOfGlyphs, manager.notShownAttribute(forGlyphAt: glyph) == false else {
+                guard glyph < manager.numberOfGlyphs, !manager.propertyForGlyph(at: glyph).contains(.null) else {
                     continue
                 }
                 let line = manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
@@ -491,12 +551,16 @@ struct AuroraScene {
                 let bounds = attachment.attachmentBounds(
                     for: container, proposedLineFragment: line, glyphPosition: at, characterIndex: index)
                 let baseline = origin.y + line.minY + at.y
-                sink.rule(
-                    CGRect(
-                        x: origin.x + line.minX + at.x + bounds.minX, y: baseline - bounds.maxY,
-                        width: bounds.width, height: bounds.height),
-                    index: index, attributes: storage.attributes(at: index, effectiveRange: nil),
-                    line: line.height)
+                let rect = CGRect(
+                    x: origin.x + line.minX + at.x + bounds.minX, y: baseline - bounds.maxY,
+                    width: bounds.width, height: bounds.height)
+                if let mark {
+                    sink.picture(rect, index: index, attachment: mark, line: line.height)
+                } else {
+                    sink.rule(
+                        rect, index: index, attributes: storage.attributes(at: index, effectiveRange: nil),
+                        line: line.height)
+                }
             }
         }
         return drawable

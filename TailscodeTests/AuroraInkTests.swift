@@ -1,0 +1,103 @@
+import Testing
+import UIKit
+
+@testable import Tailscode
+
+@MainActor
+struct AuroraInkTests {
+    /// Clean's mark ends every tidied answer. An attachment the GPU could not draw handed the whole
+    /// answer back to the text system, and once it could, the glyph check passed over every
+    /// attachment, the mark and a rule between sections alike, because the text system never shows an
+    /// attachment's glyph as a glyph.
+    @Test func anAnswerWithARuleAndCleansMarkIsDrawnWholeByTheGPU() async throws {
+        try #require(AuroraInkView.isAvailable)
+        let font = UIFont.systemFont(ofSize: 28)
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.white]
+        let words = NSMutableAttributedString(string: "Above the rule\n", attributes: attributes)
+        words.append(
+            NSAttributedString(
+                attachment: HairlineAttachment(font: font),
+                attributes: [.font: font, .foregroundColor: UIColor(red: 0, green: 1, blue: 0, alpha: 1)]))
+        words.append(NSAttributedString(string: "\nEnds in its mark.\u{00A0}", attributes: attributes))
+        let tint = UIColor(red: 0.6, green: 0.2, blue: 1, alpha: 1)
+        let image = try #require(
+            UIImage(systemName: "arrow.up.right.circle.fill", withConfiguration: UIImage.SymbolConfiguration(font: font))?
+                .withTintColor(tint, renderingMode: .alwaysOriginal))
+        let mark = CleanMarkAttachment(
+            image: image, tint: tint, address: try #require(URL(string: "tailscode://clean")), toggleTitle: "",
+            symbol: "arrow.up.right.circle.fill", summary: "")
+        mark.bounds = CGRect(origin: CGPoint(x: 0, y: (font.capHeight - image.size.height) / 2), size: image.size)
+        let glyph = NSMutableAttributedString(attachment: mark)
+        glyph.addAttributes(attributes, range: NSRange(location: 0, length: glyph.length))
+        words.append(glyph)
+
+        let stage = try await Stage(words, height: 200)
+        defer { stage.close() }
+        let screen = Self.screenPixels(stage.window)
+
+        #expect(stage.text.ink?.isEngaged == true)
+        #expect(screen.count { $0.g > 200 && $0.r < 60 && $0.b < 60 } > 200)
+        #expect(screen.count { $0.b > 200 && $0.r > 100 && $0.g < 120 } > 200)
+    }
+
+    @MainActor
+    private struct Stage {
+        let window: UIWindow
+        let host = UIViewController()
+        let text = MeasuredTextView()
+
+        init(_ words: NSAttributedString, height: CGFloat = 120) async throws {
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 360, height: height)
+            window.windowLevel = .alert + 1
+            host.view.backgroundColor = .clear
+            window.rootViewController = host
+            window.isHidden = false
+            text.isScrollEnabled = false
+            text.isEditable = false
+            text.backgroundColor = .clear
+            text.frame = host.view.bounds
+            text.attributedText = words
+            host.view.addSubview(text)
+            #expect(text.inks(true))
+            window.layoutIfNeeded()
+            CATransaction.flush()
+            try await Task.sleep(for: .milliseconds(500))
+        }
+
+        func close() { window.isHidden = true }
+    }
+
+    /// What the screen shows of `window`, Metal layers and all.
+    private static func screenPixels(_ window: UIWindow) -> [Pixel] {
+        pixels(width: Int(window.bounds.width), height: Int(window.bounds.height)) { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+    }
+
+    private struct Pixel {
+        let r: UInt8
+        let g: UInt8
+        let b: UInt8
+        let a: UInt8
+    }
+
+    private static func pixels(width: Int, height: Int, _ draw: (CGContext) -> Void) -> [Pixel] {
+        guard
+            let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+            let data = context.data
+        else { return [] }
+        context.translateBy(x: 0, y: CGFloat(height))
+        context.scaleBy(x: 1, y: -1)
+        UIGraphicsPushContext(context)
+        draw(context)
+        UIGraphicsPopContext()
+        let bytes = data.assumingMemoryBound(to: UInt8.self)
+        return (0..<(width * height)).map {
+            Pixel(r: bytes[$0 * 4], g: bytes[$0 * 4 + 1], b: bytes[$0 * 4 + 2], a: bytes[$0 * 4 + 3])
+        }
+    }
+}

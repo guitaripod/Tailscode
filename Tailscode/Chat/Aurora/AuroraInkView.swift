@@ -1,4 +1,5 @@
 import Metal
+import MidgarCore
 import QuartzCore
 import TailscodeCore
 import UIKit
@@ -72,6 +73,7 @@ final class AuroraInkView: UIView {
     private var scrolling: NSKeyValueObservation?
     private var committing = false
     private var repaintsOnReturn = false
+    private var saidRefusal = false
     private(set) var isEngaged = false
 
     init?(textView: UITextView) {
@@ -259,8 +261,8 @@ final class AuroraInkView: UIView {
         guard let from = dirtyFrom else { return }
         dirtyFrom = nil
         let firstTop = scene.extent(from: from, to: from)?.lowerBound ?? 0
-        guard scene.capture(textView, from: from, scale: scale, atlas: atlas) else {
-            refuse()
+        if let refusal = scene.capture(textView, from: from, scale: scale, atlas: atlas) {
+            refuse(refusal)
             return
         }
         let changed = min(firstTop, scene.extent(from: from, to: from)?.lowerBound ?? 0) - 2
@@ -268,8 +270,13 @@ final class AuroraInkView: UIView {
         fillsStale = true
     }
 
-    /// Text the GPU cannot draw faithfully goes back to the text view whole.
-    private func refuse() {
+    /// Text the GPU cannot draw faithfully goes back to the text view whole, said once a view so a
+    /// row that stays with the text system can be traced to why.
+    private func refuse(_ refusal: AuroraScene.Refusal) {
+        if !saidRefusal {
+            saidRefusal = true
+            MidgarLog.info("aurora: \(refusal.rawValue) keeps a row with the text view", category: .ui)
+        }
         disengage()
     }
 
@@ -420,7 +427,7 @@ final class AuroraInkView: UIView {
         }
         if scene.generation != atlas.generation {
             guard scene.resolveAll(atlas) else {
-                refuse()
+                refuse(.atlasFull)
                 return
             }
             for tile in tiles { tile.drawn = false }
