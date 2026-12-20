@@ -414,6 +414,8 @@ enum Theme {
         static func stepAside() { HapticEngine.shared.play(.stepAside) }
         /// They settle back home at an end of the conversation: a crisp click into place.
         static func stepBack() { HapticEngine.shared.play(.stepBack) }
+        /// A page slid in from the edge comes to rest, as hard as it arrived: `strength` runs from 0 to 1.
+        static func land(strength: Double) { HapticEngine.shared.play(.land, share: strength) }
         static func success() { HapticEngine.shared.play(.success) }
         static func warning() { HapticEngine.shared.play(.warning) }
         static func error() { HapticEngine.shared.play(.error) }

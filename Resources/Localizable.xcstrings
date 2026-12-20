@@ -779659,6 +779659,309 @@
           }
         }
       }
+    },
+    "A screen you swiped in from the edge comes to rest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A screen you swiped in from the edge comes to rest"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Bildschirm, den du vom Rand hereingewischt hast, kommt zur Ruhe"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una pantalla que deslizaste desde el borde se detiene"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un écran que vous avez fait glisser depuis le bord s'immobilise"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uno schermo fatto scorrere dal bordo si ferma"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端からスワイプして出した画面が落ち着く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가장자리에서 스와이프해 들어온 화면이 자리를 잡는다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran wsunięty przesunięciem od krawędzi zatrzymuje się"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma tela deslizada a partir da borda para no lugar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从边缘滑入的屏幕停稳"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從邊緣滑入的螢幕停穩"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En skärm du sveper in från kanten kommer till ro"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En skærm, du swiper ind fra kanten, falder til ro"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En skjerm du sveiper inn fra kanten kommer til ro"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reunasta pyyhkäisemällä sisään tuleva näyttö asettuu paikalleen"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skjár sem þú strýkur inn frá brúninni stöðvast"
+          }
+        }
+      }
+    },
+    "Landing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landing"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aterrizaje"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atterrissage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atterraggio"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "着地"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "착지"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lądowanie"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pouso"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "落定"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "落定"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landning"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landing"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landing"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laskeutuminen"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lending"
+          }
+        }
+      }
+    },
+    "With this on, a swipe in from the trailing edge of a chat slides its terminal over the conversation, which falls back out of focus behind it, the way the Agents board comes over Home. The terminal follows your finger and can be pushed back before it lands; turn it off in Settings anytime.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With this on, a swipe in from the trailing edge of a chat slides its terminal over the conversation, which falls back out of focus behind it, the way the Agents board comes over Home. The terminal follows your finger and can be pushed back before it lands; turn it off in Settings anytime."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist dies eingeschaltet, schiebt ein Wischen vom hinteren Rand eines Chats dessen Terminal über die Unterhaltung; diese gerät dahinter unscharf, so wie das Agenten-Board über Home kommt. Das Terminal folgt deinem Finger und lässt sich zurückschieben, bevor es landet. Du kannst dies jederzeit in den Einstellungen ausschalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con esto activado, deslizar desde el borde final de un chat hace que su terminal se deslice sobre la conversación, que queda desenfocada detrás, igual que el panel de agentes aparece sobre Inicio. La terminal sigue tu dedo y puede devolverse antes de asentarse; desactívalo en Ajustes cuando quieras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une fois activé, un balayage depuis le bord de fin d'une discussion fait glisser son terminal par-dessus la conversation, qui recule hors focus derrière lui, comme le tableau des agents arrive sur Accueil. Le terminal suit votre doigt et peut être repoussé avant de s'immobiliser ; désactivez-le à tout moment dans Réglages."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con questa opzione attiva, uno scorrimento dal bordo finale di una chat fa scorrere il suo terminale sopra la conversazione, che sfoca dietro di esso, come la bacheca degli agenti arriva sopra Home. Il terminale segue il dito e può essere respinto prima di atterrare; disattivalo in Impostazioni in qualsiasi momento."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この設定をオンにすると、チャットの後端側の端から左にスワイプしたとき、ターミナルが会話の上にスライドし、会話は後ろでぼやけます。エージェントボードがホームの上に重なるのと同じ動きです。ターミナルは指に追従し、着地する前に押し戻せます。設定からいつでもオフにできます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기능을 켜면 대화의 끝 가장자리에서 스와이프할 때 터미널이 대화 위로 미끄러져 들어오고, 대화는 뒤에서 초점이 흐려집니다. 에이전트 보드가 홈 위로 올라오는 것과 같은 방식입니다. 터미널은 손가락을 따라 움직이며, 자리를 잡기 전에 다시 밀어낼 수 있습니다. 설정에서 언제든 끌 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po włączeniu tej opcji przesunięcie od końcowej krawędzi czatu wsuwa jego terminal nad rozmowę, która za nim traci ostrość, tak jak tablica agentów wjeżdża nad Start. Terminal podąża za palcem i można go odepchnąć, zanim się zatrzyma; wyłączysz to w Ustawieniach w dowolnym momencie."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Com isto ativado, um deslize a partir da borda final de um chat faz o terminal dele deslizar sobre a conversa, que perde o foco atrás dele, como o painel de agentes surge sobre o Início. O terminal segue o seu dedo e pode ser empurrado de volta antes de pousar; desative em Ajustes quando quiser."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启后,从对话的末端边缘滑动,终端会滑到对话上方,而对话在其后失焦,与智能体面板覆盖主页的方式相同。终端跟随你的手指移动,在落定前还可以推回去。你可以随时在设置中关闭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟後,從對話的末端邊緣滑動,終端機會滑到對話上方,而對話在其後失焦,與代理面板覆蓋主頁的方式相同。終端機跟隨你的手指移動,在落定前還可以推回去。你可以隨時在設定中關閉。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När detta är på glider ett svep in från chattens slutkant över konversationen med dess terminal, och konversationen faller tillbaka ur fokus bakom den, precis som agenttavlan kommer över Hem. Terminalen följer ditt finger och kan skjutas tillbaka innan den landar; stäng av det i Inställningar när du vill."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Når dette er slået til, skubber et swipe ind fra chattens slutkant dens terminal hen over samtalen, som falder ud af fokus bagved, ligesom agenttavlen kommer over Hjem. Terminalen følger din finger og kan skubbes tilbage, før den lander; slå det fra i Indstillinger når som helst."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Når dette er på, skyver et sveip inn fra chattens sluttkant terminalen over samtalen, som faller ut av fokus bak den, slik agenttavlen kommer over Hjem. Terminalen følger fingeren og kan skyves tilbake før den lander; slå det av i Innstillinger når som helst."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun tämä on päällä, keskustelun loppureunasta pyyhkäisy liu'uttaa sen päätteen keskustelun päälle, ja keskustelu jää sen taakse epätarkaksi, samoin kuin agenttitaulu tulee Kodin päälle. Pääte seuraa sormeasi, ja sitä voi työntää takaisin ennen laskeutumista; voit kytkeä sen pois Asetuksista milloin tahansa."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þegar þetta er kveikt rennur strok inn frá endabrún spjalls terminal þess yfir samtalið, sem fellur úr fókus á bak við hann, eins og agentatöflun kemur yfir Heim. Terminalið fylgir fingrinum og má ýta því til baka áður en það stöðvast; slökktu á því í Stillingum hvenær sem er."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

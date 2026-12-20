@@ -12,6 +12,7 @@ public enum HapticCue: String, Sendable, CaseIterable, Codable {
     case listenEnd
     case stepAside
     case stepBack
+    case land
     case step
     case send
     case received
@@ -39,7 +40,7 @@ public enum HapticCue: String, Sendable, CaseIterable, Codable {
         public var cues: [HapticCue] {
             switch self {
             case .waiting: return [.send, .step, .needsYou, .received]
-            case .everyday: return [.tap, .selection, .notch, .listen, .hold, .listenEnd, .stepAside, .stepBack]
+            case .everyday: return [.tap, .selection, .notch, .listen, .hold, .listenEnd, .stepAside, .stepBack, .land]
             case .outcome: return [.success, .warning, .error]
             }
         }
@@ -55,6 +56,7 @@ public enum HapticCue: String, Sendable, CaseIterable, Codable {
         case .listenEnd: return Localized.text("Listening ends")
         case .stepAside: return Localized.text("Making room")
         case .stepBack: return Localized.text("Controls back")
+        case .land: return Localized.text("Landing")
         case .step: return Localized.text("Progress")
         case .send: return Localized.text("Sent")
         case .received: return Localized.text("Turn finished")
@@ -75,6 +77,7 @@ public enum HapticCue: String, Sendable, CaseIterable, Codable {
         case .listenEnd: return Localized.text("Dictation stops and your words settle")
         case .stepAside: return Localized.text("The header and the message box step aside while you read")
         case .stepBack: return Localized.text("They settle back at either end of the conversation")
+        case .land: return Localized.text("A screen you swiped in from the edge comes to rest")
         case .step: return Localized.text("A step of the work lands while you wait")
         case .send: return Localized.text("Your message leaves and the wait begins")
         case .received: return Localized.text("The agent is done and it is your turn")
@@ -153,6 +156,11 @@ public enum HapticRecipe {
                 HapticBeat(intensity: 0.48, sharpness: 0.44),
                 HapticBeat(start: 0.01, duration: 0.03, intensity: 0.2, sharpness: 0.2, floor: 0.2),
             ]
+        case .land:
+            return [
+                HapticBeat(intensity: 0.62, sharpness: 0.2),
+                HapticBeat(start: 0.004, duration: 0.07, intensity: 0.42, sharpness: 0.06, floor: 0.2),
+            ]
         case .step:
             return [HapticBeat(intensity: 0.34, sharpness: 0.25)]
         case .send:
@@ -197,7 +205,7 @@ public enum HapticRecipe {
         case .step: return 0.5
         case .selection, .tap, .notch: return 0.03
         case .listen, .hold, .listenEnd: return 0.12
-        case .stepAside, .stepBack: return 0.25
+        case .stepAside, .stepBack, .land: return 0.25
         default: return 0.08
         }
     }
@@ -297,6 +305,7 @@ public enum HapticFallback: Sendable, Equatable {
         case .listenEnd: return .impact(style: .soft, intensity: drive * 0.8)
         case .stepAside: return .impact(style: .soft, intensity: drive * 0.45)
         case .stepBack: return .impact(style: .rigid, intensity: drive * 0.6)
+        case .land: return .impact(style: .soft, intensity: drive * 0.75)
         case .step: return .impact(style: .soft, intensity: drive * 0.5)
         case .send: return .impact(style: .medium, intensity: drive * 0.85)
         case .received: return .impact(style: .soft, intensity: drive)

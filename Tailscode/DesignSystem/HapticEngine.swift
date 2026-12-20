@@ -54,6 +54,16 @@ final class HapticEngine {
         play(cue, strength: AppPreferences.hapticIntensity)
     }
 
+    /// Plays a cue at a share of the person's own strength, for a cue whose weight is the event's:
+    /// a page that lands harder the harder it was thrown.
+    func play(_ cue: HapticCue, share: Double) {
+        guard AppPreferences.hapticsEnabled else { return }
+        let now = CACurrentMediaTime()
+        if let last = lastPlayed[cue], now - last < HapticRecipe.minimumGap(for: cue) { return }
+        lastPlayed[cue] = now
+        play(cue, strength: AppPreferences.hapticIntensity * min(max(share, 0), 1))
+    }
+
     /// Plays a cue at a strength the caller names, which the strength slider uses to let someone
     /// feel the setting they are dragging rather than read a number about it.
     ///
