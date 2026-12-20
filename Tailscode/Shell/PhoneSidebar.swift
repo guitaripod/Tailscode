@@ -4,7 +4,7 @@ import MidgarUI
 import TailscodeCore
 import UIKit
 
-/// The iPhone's sidebar over Home: the chat last touched, every place the iPad's sidebar lists from the same outline,
+/// The iPhone's sidebar over Home: the agents of the chats at work or touched last as a shelf of their faces, every place the iPad's sidebar lists from the same outline,
 /// and, while this copy has no Pro, Pro or its free week on the Pro sheet's own stage under the first of them. A swipe from the leading edge or Home's bar button opens it;
 /// a window wide enough for the workspace's own columns has those instead.
 @MainActor
@@ -12,23 +12,52 @@ final class PhoneSidebar: NSObject {
     enum Identifier {
         static let recent = "recent"
         static let recentPrefix = "recent."
+        static let faces = "faces"
+        static let facePrefix = "face."
         static let offer = "card.pro"
         static let cards = "cards"
     }
 
-    /// A chat touched lately and whether its turn is open now.
+    /// A chat at work or touched lately, whether its turn is open now, and what its agent's face looks like under the
+    /// theme in front.
     struct Recent {
         var entry: SessionEntry
         var isLive: Bool
+        var look = ""
+
+        var crest: AgentCrest { AgentCrest.read(entry) }
+
+        /// The picture of the agent's face, shared by every chat whose agent looks the same.
+        var art: MidgarSidebarArt {
+            var hasher = Hasher()
+            hasher.combine(crest)
+            hasher.combine(look)
+            return MidgarSidebarArt(Identifier.facePrefix + String(UInt(bitPattern: hasher.finalize()), radix: 36), shape: .icon)
+        }
     }
 
-    /// How many chats touched lately the drawer lists over its places.
+    /// How many faces stand on the shelf over the drawer's places: as many as the shelf has room for.
     static let recentCount = 3
+
+    /// The chats whose agents stand on the shelf: those at work first, then those touched last, as many as it holds.
+    static func faced(_ entries: [SessionEntry], isLive: (SessionEntry) -> Bool) -> [(entry: SessionEntry, isLive: Bool)] {
+        var live: [(entry: SessionEntry, isLive: Bool)] = []
+        var rest: [(entry: SessionEntry, isLive: Bool)] = []
+        for entry in entries {
+            if isLive(entry) {
+                live.append((entry, true))
+                if live.count == recentCount { break }
+            } else if rest.count < recentCount {
+                rest.append((entry, false))
+            }
+        }
+        return Array((live + rest).prefix(recentCount))
+    }
 
     /// Everything the drawer is made from.
     struct Facts {
         var digest = ChatListDigest()
-        /// The chats last touched, newest first, as many as `recentCount`.
+        /// The chats whose agents stand on the shelf, those at work first (`faced`), as many as `recentCount`.
         var recent: [Recent] = []
         var machine: String?
         var address: String?
@@ -47,6 +76,8 @@ final class PhoneSidebar: NSObject {
     private weak var workspace: WorkspaceSplitViewController?
     private var listed: MidgarSidebarContent?
     private var outline: [String: SidebarOutline.Item] = [:]
+    /// The face each picture key on the shelf is drawn from, with the traits it is drawn under.
+    private var faceArt: [String: (crest: AgentCrest, traits: UITraitCollection)] = [:]
     /// The colours and machines the Pro stage's cards were last listed with, which its pictures are painted from.
     private var stageDrawing: (inks: ProStage.Inks, machines: [ProStage.Machine])?
     private var isStale = true
@@ -126,6 +157,9 @@ final class PhoneSidebar: NSObject {
         let items = SidebarOutline.sections(SidebarReading(digest: facts.digest, place: .home)).flatMap(\.1)
         outline = Dictionary(items.map { (SidebarOutline.id($0), $0) }) { first, _ in first }
         let content = Self.content(facts)
+        if let traits = workspace?.home.traitCollection {
+            faceArt = Dictionary(facts.recent.map { ($0.art.key, ($0.crest, traits)) }) { first, _ in first }
+        }
         stageDrawing = facts.inks.map { ($0, facts.machines) }
         listed = content
         isStale = false
@@ -143,7 +177,10 @@ final class PhoneSidebar: NSObject {
         let servers = home.viewModel.servers
         let target = AppPreferences.lastComposeTarget?.profileID
         let machine = servers.first { $0.id == target } ?? servers.first
-        let recent = home.viewModel.entries.prefix(Self.recentCount).map { Recent(entry: $0, isLive: home.isLive($0)) }
+        let traits = home.traitCollection
+        let recent = Self.faced(home.viewModel.entries, isLive: home.isLive).map { chat in
+            Recent(entry: chat.entry, isLive: chat.isLive, look: AgentFaceArt.look(AgentCrest.read(chat.entry), traits: traits))
+        }
         return Facts(
             digest: ChatListDigest(listing: home.viewModel, isLive: home.isLive), recent: recent,
             machine: machine?.name, address: machine?.baseURL.host,
@@ -159,7 +196,8 @@ final class PhoneSidebar: NSObject {
         var sections: [MidgarSidebarSection] = []
         if !facts.recent.isEmpty {
             sections.append(MidgarSidebarSection(
-                id: Identifier.recent, title: String(localized: "Recent"), items: facts.recent.map(recentRow)))
+                id: Identifier.recent, title: String(localized: "Recent"),
+                items: [.shelf(Identifier.faces, title: String(localized: "Recent"), items: facts.recent.map(recentRow))]))
         }
         for (section, items) in outline {
             let title = SidebarOutline.title(of: section)
@@ -233,18 +271,20 @@ final class PhoneSidebar: NSObject {
         }
     }
 
-    /// A chat touched lately, on its agent's mark in the agent's colour, over what it is doing now while its turn is
-    /// open and where and when it was last touched otherwise.
+    /// A chat at work or touched lately as its agent's face, the face every chat row and the Agents board wear, with
+    /// its title under it and what it is doing now while its turn is open, or where and when it was last touched.
     static func recentRow(_ recent: Recent) -> MidgarSidebarItem {
         let entry = recent.entry
         let session = entry.session
         let when = ages.localizedString(for: session.updatedAt, relativeTo: Date())
         let task = session.agentTask?.trimmingCharacters(in: .whitespacesAndNewlines)
         let doing = task.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Working")
-        let subtitle = recent.isLive ? "\(doing) · \(entry.profileName)" : "\(entry.profileName) · \(when)"
+        let subtitle = recent.isLive ? doing : when
+        let title = SessionListViewController.displayTitle(session.title)
+        let spoken = [title, recent.crest.spoken, entry.profileName].joined(separator: ", ")
         return .row(
-            Identifier.recentPrefix + ChatSelection.key(entry), title: SessionListViewController.displayTitle(session.title),
-            symbol: entry.backendType.symbolName, tint: MidgarColor(entry.backendType.brandColor), symbolStyle: .tile,
+            Identifier.recentPrefix + ChatSelection.key(entry), title: title, symbol: entry.backendType.symbolName,
+            art: recent.art, spokenLabel: spoken, tint: MidgarColor(Theme.Color.crest(recent.crest)), symbolStyle: .tile,
             subtitle: subtitle, isLive: recent.isLive)
     }
 
@@ -334,8 +374,10 @@ extension PhoneSidebar: MidgarSidebarDelegate {
         workspace?.isShowingColumns ?? true
     }
 
-    /// A card of the Pro stage's tour, painted off the main thread as the Pro sheet paints it.
+    /// An agent's face on the shelf, or a card of the Pro stage's tour, painted off the main thread as the Pro sheet
+    /// paints it.
     func sidebar(_ sidebar: MidgarSidebar, imageFor art: MidgarSidebarArt) async -> UIImage? {
+        if let face = faceArt[art.key] { return AgentFaceArt.image(face.crest, traits: face.traits) }
         guard let benefit = ProStage.Benefit(cardID: art.key), let drawing = stageDrawing else { return nil }
         let image = await Task.detached(priority: .userInitiated) {
             ProTourCards.card(for: benefit, machines: drawing.machines, inks: drawing.inks)
