@@ -47,6 +47,7 @@ enum MeterShaders {
             float4 tickInk;
             float4 head;
             float4 extent;
+            float4 headColor;
             float4 sparks[\(maxSparks)];
         };
 
@@ -124,8 +125,6 @@ enum MeterShaders {
             float3 white = float3(1.0);
             bool hasFill = fill > 0.0005;
             float4 color = float4(0.0);
-            float reach = thick * (1.6 + 1.0 * heat);
-            if (s.dTrack > reach && length(s.p - u.head.xy) > reach * 1.4) return color;
 
             if (hasFill) {
                 float glow = u.style.x * breath;
@@ -214,6 +213,11 @@ enum MeterShaders {
             return color;
         }
 
+        static bool nearBody(float2 p, float dTrack, constant MeterUniforms& u) {
+            float reach = u.body.w * (1.6 + 1.0 * u.heat.x);
+            return dTrack <= reach || length(p - u.head.xy) <= reach * 1.4;
+        }
+
         static float4 shadeSparks(float4 color, MeterSample s, constant MeterUniforms& u) {
             int count = int(u.head.w);
             if (count <= 0) return color;
@@ -261,13 +265,19 @@ enum MeterShaders {
             s.across = y - p.y;
             s.length = span;
             s.dTrack = capsule(p, x0 + radius, x0 + span - radius, y, radius);
-            s.dFill = fill > 0.0005
-                ? capsule(p, x0 + radius, x0 + max(u.fill.y - radius, radius), y, radius) : 100000.0;
-            float at = clamp(min(s.along / span, fill), 0.0, 1.0);
-            s.local = walk.sample(smp, float2(at, 0.5)).rgb;
-            s.onward = walk.sample(smp, float2(clamp(s.along / span, 0.0, 1.0), 0.5)).rgb;
-            s.headColor = walk.sample(smp, float2(clamp(fill, 0.0, 1.0), 0.5)).rgb;
-            float4 color = shadeBody(s, u);
+            s.headColor = u.headColor.rgb;
+            float4 color = float4(0.0);
+            if (nearBody(p, s.dTrack, u)) {
+                s.dFill = fill > 0.0005
+                    ? capsule(p, x0 + radius, x0 + max(u.fill.y - radius, radius), y, radius) : 100000.0;
+                float at = clamp(min(s.along / span, fill), 0.0, 1.0);
+                s.local = walk.sample(smp, float2(at, 0.5)).rgb;
+                bool striped = u.tail.y > u.tail.x && s.dTrack < 1.0
+                    && s.along > u.tail.x - 1.0 && s.along < u.tail.y + 1.0;
+                s.onward = striped
+                    ? walk.sample(smp, float2(clamp(s.along / span, 0.0, 1.0), 0.5)).rgb : s.local;
+                color = shadeBody(s, u);
+            }
 
             if (u.tickMark.x >= 0.0) {
                 float aa = 0.9;
@@ -293,14 +303,16 @@ enum MeterShaders {
             float fill = u.fill.x;
             float2 d = p - centre;
             float rho = length(d);
-            float angle = atan2(d.x, -d.y);
-            float turn = angle < 0.0 ? angle / tau + 1.0 : angle / tau;
             MeterSample s;
             s.p = p;
-            s.along = turn * u.fill.w;
             s.across = rho - radius;
             s.length = u.fill.w;
             s.dTrack = abs(rho - radius) - thick * 0.5;
+            s.headColor = u.headColor.rgb;
+            if (!nearBody(p, s.dTrack, u)) return shadeSparks(float4(0.0), s, u);
+            float angle = atan2(d.x, -d.y);
+            float turn = angle < 0.0 ? angle / tau + 1.0 : angle / tau;
+            s.along = turn * u.fill.w;
             float at = turn;
             bool loop = u.fill.z > 0.5;
             if (fill <= 0.0005) {
@@ -323,7 +335,6 @@ enum MeterShaders {
                 s.local = walk.sample(smp, float2(clamp(at, 0.0, 1.0), 0.5)).rgb;
             }
             s.onward = s.local;
-            s.headColor = walk.sample(smp, float2(clamp(fill, 0.0, 1.0), 0.5)).rgb;
             float4 color = shadeBody(s, u);
             return shadeSparks(color, s, u);
         }

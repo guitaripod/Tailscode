@@ -41,7 +41,25 @@ import TailscodeCore
     }
 
     @Test func uniformsMatchTheShadersLayout() {
-        #expect(MemoryLayout<MeterUniforms>.stride == (14 + MeterShaders.maxSparks) * 16)
+        #expect(MemoryLayout<MeterUniforms>.stride == (15 + MeterShaders.maxSparks) * 16)
+    }
+
+    @Test func theHeadsColourIsReadOffTheWalkAsItsTextureIsFiltered() {
+        let walk = MeterWalk(spectrum: UsageSpectrum(canvas: "#1c1c1e"))
+        let count = walk.samples.count
+        #expect(walk.color(at: 0) == walk.samples[0])
+        #expect(walk.color(at: 1) == walk.samples[count - 1])
+        #expect(walk.color(at: .nan) == walk.samples[0])
+        for index in [3, 100, 200] {
+            #expect(walk.color(at: (Double(index) + 0.5) / Double(count)) == walk.samples[index])
+            let between = walk.color(at: (Double(index) + 1) / Double(count))
+            let low = walk.samples[index]
+            let high = walk.samples[index + 1]
+            #expect(abs(between.red - (low.red + high.red) / 2) < 1e-9)
+            #expect(abs(between.blue - (low.blue + high.blue) / 2) < 1e-9)
+        }
+        let ink = PresenceRGB(red: 0.2, green: 0.4, blue: 0.6)
+        #expect(MeterWalk(ink: ink).color(at: 0.37) == ink)
     }
 
     @Test func aBarWalksTheSpectrumUpToItsHeadAndShowsTheTrackBeyond() throws {

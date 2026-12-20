@@ -63,6 +63,9 @@ public final class MeterSurface {
     private var drawnSize: CGSize = .zero
     var dirty = true
     var lastTempo: MeterTempo = .rest
+    var lastDrawn: TimeInterval?
+    var sight: MeterVisibility = .hidden
+    var sightAsked: TimeInterval?
     var enlisted = false
 
     public init(shape: MeterShape) {
@@ -184,6 +187,16 @@ public final class MeterStage {
         /// GPU time of the batches that finished, in seconds.
         public var gpu: Double = 0
         public var gpuBatches = 0
+        /// Main-thread time spent asking meters whether they are seen and stepping their motion.
+        public var prepare: Double = 0
+        /// The part of ``prepare`` spent asking meters whether they are seen.
+        public var visibility: Double = 0
+        /// Main-thread time spent waiting for drawables.
+        public var acquire: Double = 0
+        /// Main-thread time spent encoding and committing.
+        public var encode: Double = 0
+        /// Pixels shaded, summed over every drawable drawn.
+        public var pixels = 0
     }
 
     public private(set) var stats = Stats()
@@ -195,7 +208,16 @@ public final class MeterStage {
     /// reading as it is.
     public var entrances = true
     /// A liveliness every meter takes instead of its own, for a bench or a picture.
-    public var forcedLiveliness: MeterLiveliness?
+    public var forcedLiveliness: MeterLiveliness? {
+        didSet {
+            guard forcedLiveliness != oldValue else { return }
+            for entry in entries.values { entry.surface?.dirty = true }
+            wake()
+        }
+    }
+    /// Whether each batch's GPU time is read back into ``stats``, for a bench: a handler on every
+    /// command buffer that nothing else needs.
+    public var measuresGPU = false
     /// Called after every tick with what the tick drew, for a bench.
     public var onTick: ((Int) -> Void)?
     /// Whether the app itself asks every meter to hold still, beside the system's reasons: a
@@ -217,6 +239,10 @@ public final class MeterStage {
     private let gpuTotals = GPUTotals()
 
     private static let watchRate = 2
+    /// How long a meter's answer to whether it is seen is trusted. Asking walks its view's
+    /// ancestors and cost more than drawing it did; a meter that scrolls out keeps moving a
+    /// quarter of a second unseen, and one that scrolls in shows its last frame as long.
+    private static let recheck: TimeInterval = 0.25
 
     private init() {
         holdsStill = Self.systemHoldsStill()
@@ -250,9 +276,12 @@ public final class MeterStage {
         if entries.isEmpty { setRate(0) }
     }
 
-    /// Starts the clock if it is stopped. Called whenever something a tick would draw changes.
+    /// Starts the clock if it is stopped, and forgets whether each meter was seen, so the next tick
+    /// asks again. Called whenever something a tick would draw changes, and by whatever hears that a
+    /// hidden meter may be seen again.
     public func wake() {
         guard !entries.isEmpty else { return }
+        for entry in entries.values { entry.surface?.sightAsked = nil }
         if rate < MeterTempo.ambient.framesPerSecond { setRate(MeterTempo.ambient.framesPerSecond) }
     }
 
@@ -270,8 +299,9 @@ public final class MeterStage {
     /// Draws one meter now, inside the current transaction: for a meter that has just been laid out
     /// or has just appeared, which must not show a stale or empty frame for even one refresh.
     func drawNow(_ surface: MeterSurface) {
-        guard surface.visibility() != .hidden, let renderer = MeterRenderer.shared,
-            let (draw, tempo) = surface.prepare(at: now(), liveliness: liveliness(for: surface)),
+        let time = now()
+        guard sight(of: surface, at: time, fresh: true) != .hidden, let renderer = MeterRenderer.shared,
+            let (draw, tempo) = surface.prepare(at: time, liveliness: liveliness(for: surface)),
             let commands = renderer.queue.makeCommandBuffer()
         else {
             surface.invalidate()
@@ -290,10 +320,27 @@ public final class MeterStage {
         stats.draws += 1
         surface.dirty = false
         surface.lastTempo = tempo
+        surface.lastDrawn = time
         if tempo != .rest { wake() }
     }
 
-    /// One tick of the clock.
+    /// Whether `surface` can be seen, asked again once its last answer is ``recheck`` old or when
+    /// `fresh` insists.
+    private func sight(of surface: MeterSurface, at time: TimeInterval, fresh: Bool = false)
+        -> MeterVisibility
+    {
+        if !fresh, let asked = surface.sightAsked, time >= asked, time - asked < Self.recheck {
+            return surface.sight
+        }
+        let asking = CACurrentMediaTime()
+        surface.sight = surface.visibility()
+        surface.sightAsked = time
+        stats.visibility += CACurrentMediaTime() - asking
+        return surface.sight
+    }
+
+    /// One tick of the clock. A seen meter is drawn when it changed or its own tempo owes a frame
+    /// at this tick; one that owes none keeps the clock at its tempo without being stepped.
     func tick() {
         let started = CACurrentMediaTime()
         let time = now()
@@ -305,7 +352,7 @@ public final class MeterStage {
                 entries[key] = nil
                 continue
             }
-            switch surface.visibility() {
+            switch sight(of: surface, at: time) {
             case .hidden:
                 continue
             case .away:
@@ -314,15 +361,22 @@ public final class MeterStage {
             case .seen:
                 break
             }
+            guard
+                surface.dirty
+                    || surface.lastTempo.owesFrame(
+                        at: time, lastDrawn: surface.lastDrawn, clockRate: rate)
+            else {
+                wanted = max(wanted, surface.lastTempo)
+                continue
+            }
             guard let (draw, tempo) = surface.prepare(at: time, liveliness: liveliness(for: surface))
             else { continue }
             wanted = max(wanted, tempo)
-            if surface.dirty || tempo != .rest || surface.lastTempo != .rest {
-                batch.append((surface, draw))
-            }
+            batch.append((surface, draw))
             surface.lastTempo = tempo
         }
-        draw(batch)
+        stats.prepare += CACurrentMediaTime() - started
+        draw(batch, at: time)
         stats.ticks += 1
         stats.busy += CACurrentMediaTime() - started
         let gpu = gpuTotals.read()
@@ -336,23 +390,34 @@ public final class MeterStage {
         onTick?(batch.count)
     }
 
-    private func draw(_ batch: [(MeterSurface, MeterDraw)]) {
+    private func draw(_ batch: [(MeterSurface, MeterDraw)], at time: TimeInterval) {
         guard !batch.isEmpty, let renderer = MeterRenderer.shared,
             let commands = renderer.queue.makeCommandBuffer()
         else { return }
         var drawn = 0
         for (surface, draw) in batch {
-            guard let drawable = surface.layer.nextDrawable() else { continue }
+            let asked = CACurrentMediaTime()
+            let drawable = surface.layer.nextDrawable()
+            let got = CACurrentMediaTime()
+            stats.acquire += got - asked
+            guard let drawable else { continue }
             renderer.encode(draw, into: drawable.texture, commandBuffer: commands)
             commands.present(drawable)
+            stats.encode += CACurrentMediaTime() - got
+            stats.pixels += drawable.texture.width * drawable.texture.height
             surface.dirty = false
+            surface.lastDrawn = time
             drawn += 1
         }
         guard drawn > 0 else { return }
-        let totals = gpuTotals
-        commands.addCompletedHandler { done in
-            if done.gpuEndTime > done.gpuStartTime {
-                totals.add(done.gpuEndTime - done.gpuStartTime)
+        let committing = CACurrentMediaTime()
+        defer { stats.encode += CACurrentMediaTime() - committing }
+        if measuresGPU {
+            let totals = gpuTotals
+            commands.addCompletedHandler { done in
+                if done.gpuEndTime > done.gpuStartTime {
+                    totals.add(done.gpuEndTime - done.gpuStartTime)
+                }
             }
         }
         commands.commit()

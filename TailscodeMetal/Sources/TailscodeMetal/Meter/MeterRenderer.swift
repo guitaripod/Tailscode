@@ -48,6 +48,21 @@ public struct MeterWalk: Sendable, Equatable {
     }
 
     public static func == (lhs: MeterWalk, rhs: MeterWalk) -> Bool { lhs.id == rhs.id }
+
+    /// The walk's colour at `fraction`, read as the GPU's linear filter reads the walk's texture.
+    func color(at fraction: Double) -> PresenceRGB {
+        let count = samples.count
+        guard count > 1 else { return samples.first ?? PresenceRGB(red: 0, green: 0, blue: 0) }
+        let x = (fraction.isFinite ? min(max(fraction, 0), 1) : 0) * Double(count) - 0.5
+        let low = min(max(Int(x.rounded(.down)), 0), count - 1)
+        let high = min(low + 1, count - 1)
+        let t = min(max(x - Double(low), 0), 1)
+        let a = samples[low]
+        let b = samples[high]
+        return PresenceRGB(
+            red: a.red + (b.red - a.red) * t, green: a.green + (b.green - a.green) * t,
+            blue: a.blue + (b.blue - a.blue) * t)
+    }
 }
 
 /// How a meter is dressed on the surface it sits on: its walk, the track behind it, the ground its
@@ -167,7 +182,7 @@ public struct MeterDraw: Sendable {
     }
 }
 
-/// The uniforms the meter shader reads, laid out as the MSL struct is: fourteen vectors and the
+/// The uniforms the meter shader reads, laid out as the MSL struct is: fifteen vectors and the
 /// sparks.
 struct MeterUniforms {
     var canvas = SIMD4<Float>()
@@ -184,6 +199,7 @@ struct MeterUniforms {
     var tickInk = SIMD4<Float>()
     var head = SIMD4<Float>()
     var extent = SIMD4<Float>()
+    var headColor = SIMD4<Float>()
     var sparks:
         (
             SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>,
@@ -286,6 +302,9 @@ struct MeterUniforms {
             Float(look.ground.red), Float(look.ground.green), Float(look.ground.blue), 1)
         uniforms.tickInk = SIMD4(
             Float(look.tickInk.red), Float(look.tickInk.green), Float(look.tickInk.blue), 1)
+        let headInk = look.walk.color(at: fill)
+        uniforms.headColor = SIMD4(
+            Float(headInk.red), Float(headInk.green), Float(headInk.blue), 1)
 
         var sparks: [SIMD4<Float>] = []
         if hasFill {
