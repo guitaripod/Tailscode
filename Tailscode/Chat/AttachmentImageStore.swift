@@ -21,6 +21,7 @@ final class AttachmentImageStore {
     /// viewer handed a thumbnail would zoom into a blur.
     private let thumbnails = NSCache<NSString, UIImage>()
     private var thumbnailsInFlight: [String: Task<UIImage?, Never>] = [:]
+    private var previewsInFlight: [String: Task<Data?, Never>] = [:]
     /// The sizes a picture has been cut down to, by its key, so a picture can be handed to the
     /// name the server gives it with every size already made.
     private var madeBoxes: [String: Set<ThumbnailBox>] = [:]
@@ -106,12 +107,41 @@ final class AttachmentImageStore {
         let data: Data
         if let held = cachedData(file) {
             data = held
+        } else if let preview = ServerFile.preview(of: file, fit: Self.fit(box)),
+            let bytes = await previewBytes(preview, using: backend)
+        {
+            data = bytes
         } else {
             guard let fetched = await Self.fetch(file, using: backend) else { return nil }
             store(fetched, key: key)
             data = fetched
         }
         return await thumbnail(for: file, data: data, box: box)
+    }
+
+    /// The longest side a tile in `box` can need, with room for a picture cropped to fill it.
+    private static func fit(_ box: ThumbnailBox) -> Int {
+        Int((max(box.extent, box.limit) * box.scale * 1.25).rounded(.up))
+    }
+
+    /// A tile's copy of a picture, cut down by the server to the tile's size (`ServerFile.preview`):
+    /// a fraction of the bytes on a phone's link, kept on disk so a chat opened again draws at once.
+    /// The viewer and the export still read the whole file.
+    private func previewBytes(_ preview: FileReference, using backend: any CodingAgentBackend) async
+        -> Data?
+    {
+        guard let url = preview.url else { return nil }
+        if let running = previewsInFlight[url] { return await running.value }
+        let task = Task<Data?, Never> {
+            if let kept = await PreviewDisk.read(url) { return kept }
+            guard let fetched = await Self.fetch(preview, using: backend) else { return nil }
+            await PreviewDisk.write(fetched, for: url)
+            return fetched
+        }
+        previewsInFlight[url] = task
+        let data = await task.value
+        previewsInFlight[url] = nil
+        return data
     }
 
     /// Decoded off the main thread:
@@ -201,5 +231,52 @@ extension FileReference {
     var displayName: String {
         filename ?? path.map { ($0 as NSString).lastPathComponent }
             ?? String(localized: "attachment")
+    }
+}
+
+/// Tile-sized pictures kept in Caches by the address they were asked for, which carries the
+/// revision of the file it names, so a picture made again is a new entry and never a stale one.
+/// The system may empty Caches whenever it likes; a miss is only a fetch.
+enum PreviewDisk {
+    private static let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("picture-previews", isDirectory: true)
+    private static let keep: TimeInterval = 14 * 86_400
+
+    static func read(_ address: String) async -> Data? {
+        await Task.detached(priority: .userInitiated) {
+            try? Data(contentsOf: file(address), options: .mappedIfSafe)
+        }.value
+    }
+
+    static func write(_ data: Data, for address: String) async {
+        await Task.detached(priority: .utility) {
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try? data.write(to: file(address), options: .atomic)
+            _ = pruned
+        }.value
+    }
+
+    private static func file(_ address: String) -> URL {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in address.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x100_0000_01b3
+        }
+        return folder.appendingPathComponent(String(hash, radix: 16))
+    }
+
+    /// Once a launch, pictures not written for two weeks go.
+    private static let pruned: Void = prune()
+
+    private static func prune() {
+        let cutoff = Date().addingTimeInterval(-keep)
+        let files =
+            (try? FileManager.default.contentsOfDirectory(
+                at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        for file in files {
+            let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?
+                .contentModificationDate
+            if let modified, modified < cutoff { try? FileManager.default.removeItem(at: file) }
+        }
     }
 }
