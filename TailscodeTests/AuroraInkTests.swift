@@ -96,9 +96,15 @@ struct AuroraInkTests {
             .count { $0.a > 0 }
     }
 
-    /// What the screen shows of `window`, Metal layers and all.
+    /// What the screen shows of `window`, Metal layers and all, a pixel for each of the screen's: at
+    /// one pixel a point, a rule a point tall that straddles two pixels on a 2x screen is averaged
+    /// into a faint line no colour test can find.
     private static func screenPixels(_ window: UIWindow) -> [Pixel] {
-        pixels(width: Int(window.bounds.width), height: Int(window.bounds.height)) { _ in
+        let scale = max(1, window.traitCollection.displayScale)
+        return pixels(
+            width: Int(window.bounds.width * scale), height: Int(window.bounds.height * scale)
+        ) { context in
+            context.scaleBy(x: scale, y: scale)
             window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
     }
