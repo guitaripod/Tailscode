@@ -2,8 +2,8 @@ import AppKit
 import CodingAgentKit
 import TailscodeCore
 
-/// One conversation, in the grammar `docs/session-list.md` sets for all three desks: a state
-/// column whose mark always means something, the title on a line of its own, a line of news only
+/// One conversation, in the grammar `docs/session-list.md` sets for all three desks: the agent's
+/// face in a state column whose badge always means something, the title on a line of its own, a line of news only
 /// when there is news, and who, where and with what last. Kept transparent: the system sidebar
 /// glass is the only background this row ever has.
 ///
@@ -12,12 +12,11 @@ import TailscodeCore
 /// disagree about how tall it is, and a row the list redraws costs no constraint solving.
 final class SidebarSessionCell: NSView {
     private let glyph = NSTextField(labelWithString: "")
-    /// The state's own symbol, breathing or knocking, in the column the glyph holds. The text
-    /// glyph stays for the one thing that is not a state: the check of a marked row.
-    private let badge = ActivityBadgeView(pointSize: 10)
-    /// The unread dot, in the state column rather than trailing the title, so it is found by
-    /// running an eye down one edge.
-    private let dot = NSView()
+    /// The agent's face, with the state's own symbol, breathing or knocking, in its badge, or the
+    /// unread dot there, in the state column rather than trailing the title, so either is found by
+    /// running an eye down one edge. The text glyph stays for the one thing that is not a state:
+    /// the check of a marked row.
+    private let face = AgentFaceView(size: .list)
     private let title = NSTextField(labelWithString: "")
     /// The small marks after the title, set as one run of symbols so a row with none of them
     /// has nothing there to lay out.
@@ -101,8 +100,7 @@ final class SidebarSessionCell: NSView {
         glyph.font = MacTheme.Ramp.font(.panelLabel)
         glyph.alignment = .center
 
-        dot.wantsLayer = true
-        dot.setAccessibilityElement(false)
+        face.translatesAutoresizingMaskIntoConstraints = true
 
         title.font = MacTheme.Ramp.font(.rowTitle)
         title.lineBreakMode = .byTruncatingTail
@@ -128,7 +126,7 @@ final class SidebarSessionCell: NSView {
         pullButton.isHidden = true
         pullButton.target = self
         pullButton.action = #selector(openPullRequest)
-        for view in [glyph, badge, dot, title, marks, pullButton, news, detail, age, actions] as [NSView] {
+        for view in [glyph, face, title, marks, pullButton, news, detail, age, actions] as [NSView] {
             addSubview(view)
         }
     }
@@ -257,11 +255,10 @@ final class SidebarSessionCell: NSView {
         }
     }
 
-    /// The width of the column the state is read in, held to the type scale: a well nailed to 16pt
-    /// clips the very glyphs it exists to show once the ramp is stepped up, and leaves the symbol
-    /// badge a speck beside a title twice its size.
+    /// The width of the column the state is read in: the agent's face, held to the type scale, so
+    /// its badge is never a speck beside a title twice its size once the ramp is stepped up.
     static func stateColumn() -> CGFloat {
-        (16 * MacTheme.UIScale.factor).rounded()
+        AgentFaceView.Size.list.whole
     }
 
     /// What the row is drawing, for a harness that proves the grammar without a screen.
@@ -286,17 +283,13 @@ final class SidebarSessionCell: NSView {
             titleFont: title.font ?? MacTheme.Ramp.font(.rowTitle),
             titleColor: title.textColor ?? MacTheme.Color.label,
             titleFrame: convert(title.bounds, from: title),
-            showsDot: !dot.isHidden, dotFrame: dot.frame, showsBadge: badge.activity != nil,
+            showsDot: !face.isHidden && face.isUnread, dotFrame: face.frame,
+            showsBadge: !face.isHidden && face.showsBadge,
             marks: markCount,
             news: news.isHidden ? nil : news.attributedStringValue,
             newsLines: news.maximumNumberOfLines, detail: detail.attributedStringValue,
             detailFrame: convert(detail.bounds, from: detail), age: age.stringValue,
             ageFrame: convert(age.bounds, from: age))
-    }
-
-    /// The side of the unread dot, held to the type scale like the column it sits in.
-    static func dotSide() -> CGFloat {
-        (7 * MacTheme.UIScale.factor).rounded()
     }
 
     /// - Parameter marked: a marked row wears the accent wash and lends its state column to the
@@ -310,13 +303,13 @@ final class SidebarSessionCell: NSView {
         layer?.backgroundColor =
             marked
             ? MacTheme.Color.accent.withAlphaComponent(0.16).cgColor : NSColor.clear.cgColor
-        dot.layer?.cornerRadius = Self.dotSide() / 2
-        dot.layer?.backgroundColor = MacTheme.Color.accent.cgColor
-        badge.pointSize = (10 * MacTheme.UIScale.factor).rounded()
-
-        let mark = marked ? ChatRowInk.ColumnMark.none : model.columnMark
-        if case .activity(let activity) = mark { badge.activity = activity } else { badge.activity = nil }
-        dot.isHidden = mark != .unread
+        let crest = AgentCrest.read(model.entry)
+        switch model.columnMark {
+        case .activity(let activity): face.show(crest, icon: activity.icon)
+        case .unread: face.show(crest, icon: nil, unread: true)
+        case .none: face.show(crest, icon: nil, settled: true)
+        }
+        face.isHidden = marked
         glyph.stringValue = marked ? "✓" : ""
         glyph.font = MacTheme.Ramp.font(.panelLabel)
         glyph.textColor = MacTheme.Color.accent
@@ -548,12 +541,9 @@ final class SidebarSessionCell: NSView {
         glyph.frame = NSRect(
             x: SidebarRowMetrics.leading, y: (middle - glyphHeight / 2).rounded(), width: state,
             height: glyphHeight)
-        badge.frame = NSRect(
-            x: SidebarRowMetrics.leading, y: (middle - state / 2).rounded(), width: state, height: state)
-        let side = Self.dotSide()
-        dot.frame = NSRect(
-            x: SidebarRowMetrics.leading + ((state - side) / 2).rounded(), y: (middle - side / 2).rounded(),
-            width: side, height: side)
+        face.frame = NSRect(
+            x: SidebarRowMetrics.leading, y: max(0, SidebarRowMetrics.inset - AgentFaceView.Size.list.notch / 2).rounded(),
+            width: state, height: state)
         y += titleHeight + SidebarRowMetrics.gap
 
         if let said, !news.isHidden {

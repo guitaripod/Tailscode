@@ -70,6 +70,7 @@ extension MatrixStylesheet {
         .agents-glyph { \(t(.rowTitle)) }
         .agents-face-badge { padding: 0; margin: 0; min-height: 0; font-size: 12px; font-weight: 700; line-height: 1; }
         .agents-face-badge-large { font-size: 16px; }
+        .agents-face-badge.face-unread { color: \(accent); font-size: 9px; }
         .agents-row {
             padding: 8px 10px;
             border-radius: 10px;

@@ -12,6 +12,8 @@ import UIKit
 /// decided by the view, on each layout pass, because a width is not a fact about a chat.
 struct ChatRowFacts: Equatable {
     var icon: ActivityIcon
+    /// Whose chat it is: the agent's face the row wears in its state column.
+    var crest: AgentCrest
     var title: String
     var unread: Bool
     /// What the tile draws: the state, the unread dot on a row at rest, or nothing.
@@ -48,6 +50,7 @@ struct ChatRowFacts: Equatable {
         let master =
             plan.master ? MasterDesk.shared.row(for: row.entry.session, profileID: row.entry.profileID) : nil
         self.icon = row.state.icon
+        self.crest = AgentCrest.read(row.entry)
         self.title = SessionListViewController.displayTitle(row.title)
         self.unread = row.unread
         self.mark = row.columnMark
@@ -62,6 +65,7 @@ struct ChatRowFacts: Equatable {
     /// weight, never a word standing in for what the agent said.
     init(saved chat: SavedChat, unread: Bool) {
         self.icon = .idle
+        self.crest = AgentCrest.read(chat)
         self.title = chat.displayTitle
         self.unread = unread
         self.mark = unread ? .unread : .none
@@ -83,6 +87,7 @@ struct ChatRowFacts: Equatable {
         var hasher = Hasher()
         hasher.combine(icon.symbol)
         hasher.combine(icon.tone.rawValue)
+        hasher.combine(crest)
         hasher.combine(title)
         hasher.combine(unread)
         hasher.combine(Self.code(mark))
@@ -155,13 +160,13 @@ struct ChatRowConfiguration: UIContentConfiguration, Equatable {
     func updated(for state: any UIConfigurationState) -> ChatRowConfiguration { self }
 }
 
-/// The row, in the grammar `docs/session-list.md` sets for all three clients: a tile that is lit
-/// only when there is something to know — the state's own mark, or the unread dot on a row at
-/// rest — the title on a line of its own with the marks it wears after it, a line of news only
-/// when there is some, and who, where and with what beneath it. The tile is the one place the
-/// activity vocabulary moves — working breathes, a question knocks, everything settled holds
-/// still — so a column of rows reads as a column of states before a word of it is read, and a
-/// clear tile says there is nothing to read.
+/// The row, in the grammar `docs/session-list.md` sets for all three clients: the agent's face,
+/// lit and badged only when there is something to know — the state's own mark, or the unread dot
+/// on a row at rest — the title on a line of its own with the marks it wears after it, a line of
+/// news only when there is some, and who, where and with what beneath it. The face's badge is the
+/// one place the activity vocabulary moves — working breathes, a question knocks, everything
+/// settled holds still — so a column of rows reads as a column of states before a word of it is
+/// read, and a dimmed face with no badge says there is nothing to read.
 ///
 /// A narrow row gives up whole facts in the order `SessionRowPlan` sets, never the ends of words:
 /// each layout pass measures the plan's ladders at the row's own width and draws the longest
@@ -172,10 +177,9 @@ final class ChatRowContentView: UIView, UIContentView {
         didSet { apply() }
     }
 
-    private let tile = UIView()
-    private let badge = ActivityBadgeView(pointSize: 16)
+    private var face: AgentFaceView?
+    private var facePlace: [NSLayoutConstraint] = []
     private let titleLabel = UILabel()
-    private let unreadDot = UIView()
     private let newsLabel = UILabel()
     private let metaLabel = UILabel()
     private let markViews: [ChatRowInk.TitleMark: UIImageView] = [
@@ -185,7 +189,6 @@ final class ChatRowContentView: UIView, UIContentView {
     private let ageLabel = UILabel()
     private let titleRow = UIStackView()
     private let text = UIStackView()
-    private var tileSide: [NSLayoutConstraint] = []
     private var leastHeight: NSLayoutConstraint?
     private var applied: ChatRowFacts?
     private var fittedFor: (width: CGFloat, fitted: SessionRowPlan.Fitted)?
@@ -205,20 +208,24 @@ final class ChatRowContentView: UIView, UIContentView {
 
     /// The tile's side at the default type size, which the cards that borrow the tile keep.
     static let tileSize: CGFloat = 30
-    static let dotSize: CGFloat = 9
     private static let masterSide: CGFloat = 14
     private static let markOrder: [ChatRowInk.TitleMark] = [.pinned, .saved, .scheduled, .pullRequest]
 
-    /// The tile grows with the type, from 30 to 44 points, so the state still reads beside a title
-    /// set at an accessibility size.
-    static func tileSide(for traits: UITraitCollection) -> CGFloat {
+    /// The face grows with the type, its tile from 30 to 44 points, so the agent and its state
+    /// still read beside a title set at an accessibility size.
+    static func faceSize(for traits: UITraitCollection) -> AgentFaceView.Size {
         let scaled = UIFontMetrics(forTextStyle: .body).scaledValue(for: tileSize, compatibleWith: traits)
-        return max(tileSize, min(44, scaled.rounded()))
+        return .list(max(tileSize, min(44, scaled.rounded())))
+    }
+
+    /// The width the face takes at the row's leading edge, its notch included.
+    static func faceWidth(for traits: UITraitCollection) -> CGFloat {
+        faceSize(for: traits).whole
     }
 
     /// Where a row's words begin, which is where a list's dividers and headings line up.
     static func textInset(for traits: UITraitCollection) -> CGFloat {
-        Theme.Spacing.m + tileSide(for: traits) + Theme.Spacing.m
+        Theme.Spacing.m + faceWidth(for: traits) + Theme.Spacing.m
     }
 
     init(configuration: ChatRowConfiguration) {
@@ -228,7 +235,7 @@ final class ChatRowContentView: UIView, UIContentView {
         apply()
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self, UITraitLegibilityWeight.self]) {
             (view: ChatRowContentView, _) in
-            view.sizeTile()
+            view.sizeFace()
             view.drawMarks()
             view.applied = nil
             view.fittedFor = nil
@@ -245,21 +252,9 @@ final class ChatRowContentView: UIView, UIContentView {
         isAccessibilityElement = true
         accessibilityTraits = .button
 
-        tile.layer.cornerRadius = Theme.Radius.control
-        tile.layer.cornerCurve = .continuous
-        tile.translatesAutoresizingMaskIntoConstraints = false
-        badge.translatesAutoresizingMaskIntoConstraints = false
-        tile.addSubview(badge)
-
         titleLabel.textColor = Theme.Color.label
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-
-        unreadDot.backgroundColor = Theme.Color.accent
-        unreadDot.layer.cornerRadius = Self.dotSize / 2
-        unreadDot.translatesAutoresizingMaskIntoConstraints = false
-        unreadDot.isHidden = true
-        tile.addSubview(unreadDot)
 
         titleRow.addArrangedSubview(titleLabel)
         for mark in Self.markOrder {
@@ -303,39 +298,48 @@ final class ChatRowContentView: UIView, UIContentView {
         text.spacing = 3
         text.translatesAutoresizingMaskIntoConstraints = false
 
-        addSubview(tile)
         addSubview(text)
-        let side = Self.tileSide(for: traitCollection)
-        tileSide = [
-            tile.widthAnchor.constraint(equalToConstant: side),
-            tile.heightAnchor.constraint(equalToConstant: side),
-        ]
-        let least = heightAnchor.constraint(greaterThanOrEqualToConstant: side + 2 * Theme.Spacing.m)
+        let inset = Self.textInset(for: traitCollection)
+        let least = heightAnchor.constraint(
+            greaterThanOrEqualToConstant: Self.faceWidth(for: traitCollection) + 2 * Theme.Spacing.m)
         leastHeight = least
-        NSLayoutConstraint.activate(
-            tileSide + [
-                least,
-                tile.leadingAnchor.constraint(equalTo: layoutMarginsGuide.leadingAnchor),
-                tile.topAnchor.constraint(equalTo: layoutMarginsGuide.topAnchor),
-                badge.centerXAnchor.constraint(equalTo: tile.centerXAnchor),
-                badge.centerYAnchor.constraint(equalTo: tile.centerYAnchor),
-                unreadDot.widthAnchor.constraint(equalToConstant: Self.dotSize),
-                unreadDot.heightAnchor.constraint(equalToConstant: Self.dotSize),
-                unreadDot.centerXAnchor.constraint(equalTo: tile.centerXAnchor),
-                unreadDot.centerYAnchor.constraint(equalTo: tile.centerYAnchor),
-                text.leadingAnchor.constraint(equalTo: tile.trailingAnchor, constant: Theme.Spacing.m),
-                text.trailingAnchor.constraint(equalTo: layoutMarginsGuide.trailingAnchor),
-                text.topAnchor.constraint(equalTo: layoutMarginsGuide.topAnchor),
-                text.bottomAnchor.constraint(equalTo: layoutMarginsGuide.bottomAnchor),
-            ])
+        let lead = text.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset)
+        textLead = lead
+        NSLayoutConstraint.activate([
+            least,
+            lead,
+            text.trailingAnchor.constraint(equalTo: layoutMarginsGuide.trailingAnchor),
+            text.topAnchor.constraint(equalTo: layoutMarginsGuide.topAnchor),
+            text.bottomAnchor.constraint(equalTo: layoutMarginsGuide.bottomAnchor),
+        ])
+        placeFace(AgentFaceView(size: Self.faceSize(for: traitCollection)))
     }
+
+    private var textLead: NSLayoutConstraint?
 
     private static let ageGap: CGFloat = Theme.Spacing.xs + 2
 
-    private func sizeTile() {
-        let side = Self.tileSide(for: traitCollection)
-        tileSide.forEach { $0.constant = side }
-        leastHeight?.constant = side + 2 * Theme.Spacing.m
+    /// Stands `made` at the row's leading edge, its tile's top on the title's line, in place of
+    /// the face that was there.
+    private func placeFace(_ made: AgentFaceView) {
+        NSLayoutConstraint.deactivate(facePlace)
+        face?.removeFromSuperview()
+        face = made
+        addSubview(made)
+        let notch = Self.faceSize(for: traitCollection).notch
+        facePlace = [
+            made.leadingAnchor.constraint(equalTo: layoutMarginsGuide.leadingAnchor),
+            made.topAnchor.constraint(equalTo: layoutMarginsGuide.topAnchor, constant: -notch),
+        ]
+        NSLayoutConstraint.activate(facePlace)
+    }
+
+    /// The type size moved: the face is made again at the side the new size asks for, and wears
+    /// what the row last said.
+    private func sizeFace() {
+        placeFace(AgentFaceView(size: Self.faceSize(for: traitCollection)))
+        leastHeight?.constant = Self.faceWidth(for: traitCollection) + 2 * Theme.Spacing.m
+        textLead?.constant = Self.textInset(for: traitCollection)
     }
 
     /// The marks in the type size the row is read at, a step under the title.
@@ -369,7 +373,7 @@ final class ChatRowContentView: UIView, UIContentView {
         #endif
         fit(width: targetSize.width)
         let margins = directionalLayoutMargins
-        let side = Self.tileSide(for: traitCollection)
+        let side = Self.faceWidth(for: traitCollection)
         let fitted = text.systemLayoutSizeFitting(
             CGSize(width: textWidth(in: targetSize.width), height: UIView.layoutFittingCompressedSize.height),
             withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
@@ -386,9 +390,20 @@ final class ChatRowContentView: UIView, UIContentView {
         super.layoutSubviews()
     }
 
+    /// The agent's face in the state column: its badge says what the turn is doing, the unread dot
+    /// stands there on a row at rest that has news, and a read row at rest dims the face and says
+    /// nothing more.
+    private func wearFace(_ facts: ChatRowFacts) {
+        switch facts.mark {
+        case .activity: face?.show(facts.crest, icon: facts.icon)
+        case .unread: face?.show(facts.crest, icon: nil, unread: true)
+        case .none: face?.show(facts.crest, icon: nil, settled: true)
+        }
+    }
+
     private func textWidth(in width: CGFloat) -> CGFloat {
         let margins = directionalLayoutMargins
-        return max(0, width - margins.leading - margins.trailing - Self.tileSide(for: traitCollection) - Theme.Spacing.m)
+        return max(0, width - margins.leading - margins.trailing - Self.faceWidth(for: traitCollection) - Theme.Spacing.m)
     }
 
     private func apply() {
@@ -403,21 +418,8 @@ final class ChatRowContentView: UIView, UIContentView {
         applied = facts
         let large = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
 
-        if before?.mark != facts.mark || before?.icon != facts.icon || before == nil {
-            switch facts.mark {
-            case .activity:
-                tile.backgroundColor = facts.icon.tone.color.withAlphaComponent(0.14)
-                badge.show(facts.icon, spoken: nil)
-                unreadDot.isHidden = true
-            case .unread:
-                tile.backgroundColor = Theme.Color.accent.withAlphaComponent(0.14)
-                badge.show(nil, spoken: nil)
-                unreadDot.isHidden = false
-            case .none:
-                tile.backgroundColor = .clear
-                badge.show(nil, spoken: nil)
-                unreadDot.isHidden = true
-            }
+        if before?.mark != facts.mark || before?.icon != facts.icon || before?.crest != facts.crest || before == nil {
+            wearFace(facts)
         }
 
         if before?.title != facts.title || before?.emphasis != facts.emphasis || before == nil {

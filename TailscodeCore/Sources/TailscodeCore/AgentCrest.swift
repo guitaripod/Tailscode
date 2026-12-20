@@ -63,6 +63,12 @@ public struct AgentCrest: Sendable, Hashable {
         return AgentCrest(agent: BrandMark.door(hosted), name: name, maker: maker)
     }
 
+    /// The crest of a bookmarked conversation, which keeps only the server's own agent: no model
+    /// was read with it, so no maker's mark is worn.
+    public static func read(_ saved: SavedChat) -> AgentCrest {
+        AgentCrest(agent: saved.backend.mark, name: saved.backend.displayName, maker: nil)
+    }
+
     /// What a screen reader says for the crest: the program, and the house it thinks with where
     /// that is not the program's own.
     public var spoken: String {

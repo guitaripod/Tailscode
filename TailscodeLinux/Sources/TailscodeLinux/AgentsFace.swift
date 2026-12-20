@@ -3,24 +3,29 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// An agent's face on the board: its program's own mark on a tile of the agent's colour, the mark
-/// of the house it thinks with on the tile's upper corner where that is another house's, and what
-/// it is doing as a glyph on the lower one, which moves the way the state moves. The Apple desks'
-/// face drawn with Cairo, so an agent looks like itself on every desk. Each corner is cut out of
-/// the tile rather than painted over in a ground colour, so the face sits on a row, a card, the
-/// inspector or the wall's sheet alike.
+/// An agent's face: its program's own mark on a tile of the agent's colour, the mark of the house
+/// it thinks with on the tile's upper corner where that is another house's, and what it is doing as
+/// a glyph on the lower one, which moves the way the state moves. The board, an ask, a peek and
+/// every chat row in the sidebar wear it, the Apple desks' face drawn with Cairo, so an agent looks
+/// like itself on every desk. Each corner is cut out of the tile rather than painted over in a
+/// ground colour, so the face sits on a row, a card, the inspector or the wall's sheet alike.
 final class AgentsFace: @unchecked Sendable {
     enum Size {
         case row, card, peek
+        /// A chat row's face in the sidebar's state column.
+        case list
 
         var side: Double {
             switch self {
             case .row: return 30
             case .card: return 34
             case .peek: return 46
+            case .list: return 24
             }
         }
     }
+
+    private static let unreadClass = "face-unread"
 
     let widget: UnsafeMutablePointer<GtkWidget> = gtk_overlay_new()!
     /// The state's glyph on the lower corner, on a disc of the board's own ground.
@@ -29,7 +34,9 @@ final class AgentsFace: @unchecked Sendable {
     private let canvas: AgentsCanvas
     private(set) var crest: AgentCrest?
     private var settled = false
-    private var shown: (crest: AgentCrest?, settled: Bool)?
+    /// Whether the lower corner holds a glyph and is cut out of the tile for it.
+    private var cornered = true
+    private var shown: (crest: AgentCrest?, settled: Bool, cornered: Bool)?
 
     init(size: Size) {
         self.size = size
@@ -65,10 +72,50 @@ final class AgentsFace: @unchecked Sendable {
         } else {
             AgentsParts.settleGlyph(glyph, tone: tone, motion: motion)
         }
-        guard shown == nil || shown?.crest != crest || shown?.settled != settled else { return }
-        shown = (crest, settled)
+        wear(crest, settled: settled, cornered: true)
+    }
+
+    /// A chat row's face: the state's own glyph on the corner, the unread dot there on a row at
+    /// rest with news, and nothing on a read row at rest, whose tile goes quiet.
+    func show(_ crest: AgentCrest, column: ChatRowInk.ColumnMark) {
+        Gtk.removeClass(glyph, Self.unreadClass)
+        switch column {
+        case .activity(let activity):
+            AgentsParts.wear(glyph, activity.icon)
+            wear(crest, settled: false, cornered: true)
+        case .unread:
+            Gtk.setTone(glyph, nil, from: AgentsParts.toneClasses)
+            ActivityPulse.apply(nil, to: glyph)
+            Gtk.addClass(glyph, Self.unreadClass)
+            gtk_label_set_text(op(glyph), "●")
+            wear(crest, settled: false, cornered: true)
+        case .none:
+            ActivityPulse.apply(nil, to: glyph)
+            gtk_label_set_text(op(glyph), "")
+            wear(crest, settled: true, cornered: false)
+        }
+    }
+
+    /// A face for a row that is built and handed over rather than kept: it lives as long as its
+    /// widget does, so its canvas can paint whenever the theme asks.
+    static func held(size: Size) -> AgentsFace {
+        let face = AgentsFace(size: size)
+        g_object_set_data_full(
+            ptr(face.widget), "agents-face", Unmanaged.passRetained(face).toOpaque(),
+            { raw in
+                guard let raw else { return }
+                Unmanaged<AgentsFace>.fromOpaque(raw).release()
+            })
+        return face
+    }
+
+    private func wear(_ crest: AgentCrest?, settled: Bool, cornered: Bool) {
+        guard shown == nil || shown?.crest != crest || shown?.settled != settled || shown?.cornered != cornered
+        else { return }
+        shown = (crest, settled, cornered)
         self.crest = crest
         self.settled = settled
+        self.cornered = cornered
         canvas.redraw()
     }
 
@@ -78,11 +125,7 @@ final class AgentsFace: @unchecked Sendable {
         Gtk.setTone(glyph, face.tone.glyphCSS, from: AgentsParts.toneClasses)
         ActivityPulse.apply(nil, to: glyph)
         gtk_label_set_text(op(glyph), face.glyph)
-        guard shown == nil || shown?.crest != crest || shown?.settled != true else { return }
-        shown = (crest, true)
-        self.crest = crest
-        settled = true
-        canvas.redraw()
+        wear(crest, settled: true, cornered: true)
     }
 
     private static func badgeSide(_ side: Double) -> Double { (side * 0.5).rounded() }
@@ -111,7 +154,7 @@ final class AgentsFace: @unchecked Sendable {
             Self.letter(crest?.initial ?? "·", in: cr, at: tileMid, size: side * 0.42, ink: hue, alpha: fade)
         }
         let badge = Self.badgeSide(side)
-        Self.cut(cr, x: width - badge / 2, y: height - badge / 2, radius: badge / 2)
+        if cornered { Self.cut(cr, x: width - badge / 2, y: height - badge / 2, radius: badge / 2) }
         guard let mind = crest?.mind else { return }
         let disc = (side * 0.44).rounded()
         Self.cut(cr, x: width - disc / 2, y: disc / 2, radius: disc / 2)

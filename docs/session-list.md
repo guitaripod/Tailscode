@@ -20,20 +20,20 @@ Ranked by what it costs a person looking for the chat that needs them.
 
 ## Principles
 
-- **The chat-list column is where the eye runs, and a mark in it always means something.** A state (waiting, working, failed, offline) or the unread dot. A read row at rest has nothing there. The dot never trails a title again.
+- **The chat-list column is where the eye runs, and a mark in it always means something.** Every row wears its agent's face there (`AgentCrest`, the face the Agents board wears), and the face's badge corner holds the state (waiting, working, failed, offline) or the unread dot. A read row at rest has a dimmed face and an empty corner. The dot never trails a title again.
 - **Three rungs of ink.** Waiting on you and unread are semibold at full strength. Working is regular at full strength. Read is regular one step back (84% title, 62% chip). Read must still pass for body text: the mocks tried 68% and it greys the nine rows in ten a person scans to resume something.
 - **A row with news says it, in words, on its own line.** What a waiting turn wants, what a working one is on, that it failed, that its machine went quiet, and for a finished turn nobody has seen: the first words of the answer. A read row at rest says nothing and stays two lines, so height itself is a signal.
 - **The title has its line to itself.** No pills. State is the mark in the column plus the news line. Pinned and saved are a small glyph, drawn only where the heading does not already say it (a pinned chat listed under WORKING).
 - **Who and where, then with what.** The last line leads with the project a person recognises the chat by, then the machine, then the model chip, then the age in its column. The chip keeps its hues and steps back with the row.
 - **Time has landmarks.** RECENT becomes Today, Yesterday, Previous 7 days, Previous 30 days, then months, then years.
 - **A heading counts only what is acted on.** NEEDS YOU and WORKING keep their totals. Every other heading says how many of its rows are new, and nothing when none are.
-- **One grammar on three desks.** The phone keeps its tile, lit only when there is something to know.
+- **One grammar on three desks.** The face is lit and badged only when there is something to know, on the phone and the desktops alike.
 
 ## The row
 
 | | Desktop | Phone |
 |---|---|---|
-| State column | 16 pt. Activity badge, else the accent dot when unread, else empty | The 30 pt tile. Tinted and drawn for a state or the unread dot, clear otherwise |
+| State column | The agent's face, a 24 pt tile (`AgentFaceView.Size.list`, `AgentsFace.Size.list`). Its corner: activity badge, else the accent dot when unread, else empty and the face dimmed | The face, a 30 pt tile that grows to 44 with the type. Same corner, same dimming |
 | Line 1 | Title, then pin / bookmark / clock glyphs | Same |
 | Line 2, only with news | One line; an unread answer may take two | Up to two lines |
 | Last line | project · machine, chip, age right-aligned (hover verbs replace the age on the Mac) | Same |
@@ -65,7 +65,7 @@ News, in the order it is decided (`ChatRowNews.reading`):
 - **An unread answer gets two lines on the desktops too.** One line cut "Dark mode is in for Settings: every row reads from the pal…" at exactly the word that mattered. Unread rows are few; the second line is the payload.
 - **Needs-you is semibold.** In the first pass a waiting row was regular weight under an amber heading and read as quieter than the unread row below it.
 - **The failed line is red, not grey.** It was drawn in the unread ink and looked like an excerpt.
-- **The phone keeps its gutter.** Dropping the tile on a read row and pulling the title left was tried on paper and rejected: the titles of one list would start at two edges. The tile is cleared instead.
+- **The phone keeps its gutter.** Dropping the tile on a read row and pulling the title left was tried on paper and rejected: the titles of one list would start at two edges. The tile was cleared instead, and is now the agent's face, dimmed (2026-12-20).
 - **The list is about a fifth taller for the same chats.** Headings in time and three-line rows cost height; the titles gained the width the pills had.
 
 ## What the real clients changed
@@ -73,7 +73,8 @@ News, in the order it is decided (`ChatRowNews.reading`):
 - **The last line sheds whole facts.** At a 240 pt Mac sidebar the first build cut the chip mid-word ("ult…"). Every client now holds every length the row can be said in (`SessionRowPlan`) and draws the longest that fits: the master's mark, saved, scheduled, the effort, the model, the agent and the machine go in that order, then the project is cut; the age never goes.
 - **The last line is written tight.** Dense rows name an agent by its short brand (`ServerLabel.compactHosted`: "DeepSeek", "Gemini", "Copilot", "Claude", "omp") and drop a brand the model chip already begins with, so DeepSeek Harness on DeepSeek-V4.1-Flash reads "DeepSeek  V4.1-Flash" rather than repeating it. A project every row in the list shares is left off when the machine or agent already says where, as the server and agent already are; search, voice, tooltips and agent screens keep the full names.
 - **A turn in flight is never weighted for being unread.** Its clock moves with every token, so it is unread for as long as it runs; weighting it weighted the whole WORKING section.
-- **The phone's working words take the tile's tone.** A green tile over blue words read as two states.
+- **The phone's working words take the badge's tone.** A green tile over blue words read as two states.
+- **Every row wears its agent's face (2026-12-20).** The Agents board's faces said which program and which house's model a chat runs on at a glance, where the rows said it only in the last line's small type. The face carries the identity and stays quiet; its badge corner carries the state, so the column still scans for what is doing something. A face's corners are cut out of its tile rather than painted in a ground colour, so it sits on a card, a list or the sidebar's glass alike.
 - **The figure beside a phone heading is two thirds its size.** At the prominent heading's own size "1 new" read as part of the name.
 - **Linux says pinned in a word.** A text client has no symbol set, and `⌃` after a title was a mark somebody had to learn; the clock glyph the list already used stays.
 - **A heading never gives up its own letters.** The first GTK build let the count beside it take the width and drew "NEEDS Y…".

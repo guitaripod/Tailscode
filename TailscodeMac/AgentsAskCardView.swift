@@ -230,7 +230,6 @@ final class AgentsAskCardView: NSView {
     var leadText: String { lead.stringValue }
 
     private func build() {
-        face.ground = MacTheme.Color.canvasRaised
         face.setContentHuggingPriority(.required, for: .horizontal)
         lead.font = MacTheme.Ramp.font(.cardTitle)
         lead.textColor = MacTheme.Color.warning

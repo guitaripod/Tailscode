@@ -42,7 +42,6 @@ extension AgentPeekViewController {
     }
 
     private func buildHeader() {
-        face.ground = Theme.Color.groupedBackground
         titleLabel.font = Theme.Ramp.font(.paneHeadline)
         titleLabel.textColor = Theme.Color.label
         titleLabel.numberOfLines = 0

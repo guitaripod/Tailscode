@@ -226,9 +226,9 @@ enum SidebarRow {
             model, preset: preset, vocabulary: vocabulary, section: section, news: news,
             chip: ModelBadge.chip(for: model.entry))
 
-        let glyph = stateMark(model)
+        let glyph = stateFace(model)
         gtk_widget_set_valign(glyph, GTK_ALIGN_START)
-        Gtk.margins(glyph, top: 3)
+        Gtk.margins(glyph, top: 1)
 
         let titleRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
         let title = Gtk.label(model.title, css: titleClass(model.emphasis), selectable: false)
@@ -309,26 +309,20 @@ enum SidebarRow {
         return flag
     }
 
-    /// What the state column draws: the state's own glyph, the unread dot on a row at rest, and
-    /// nothing at all on a row that has been read, in a column that keeps its width either way so
-    /// every title starts on one edge.
-    private static func stateMark(_ model: SessionRowModel) -> UnsafeMutablePointer<GtkWidget> {
-        let glyph: UnsafeMutablePointer<GtkWidget>
+    /// What the state column draws: the agent's face, with the state's own glyph on its corner,
+    /// the unread dot there on a row at rest, and nothing on a row that has been read, whose face
+    /// goes quiet. The face is one width whatever it says, so every title starts on one edge.
+    private static func stateFace(_ model: SessionRowModel) -> UnsafeMutablePointer<GtkWidget> {
+        let crest = AgentCrest.read(model.entry)
+        let face = AgentsFace.held(size: .list)
+        face.show(crest, column: model.columnMark)
         switch model.columnMark {
-        case .activity(let activity):
-            glyph = Gtk.label(model.state.glyph.text, css: model.state.glyph.css, selectable: false)
-            ActivityPulse.apply(activity.icon, to: glyph)
-            Tip.set(glyph, activity.spoken)
-        case .unread:
-            glyph = Gtk.label("●", css: "unread-dot", selectable: false)
-            Tip.set(glyph, Localized.text("Unread"))
-        case .none:
-            glyph = Gtk.label("", css: "glyph-pending", selectable: false)
+        case .activity(let activity): Tip.set(face.widget, "\(crest.spoken) · \(activity.spoken)")
+        case .unread: Tip.set(face.widget, "\(crest.spoken) · \(Localized.text("Unread"))")
+        case .none: Tip.set(face.widget, crest.spoken)
         }
-        Gtk.addClass(glyph, "row-state")
-        gtk_label_set_ellipsize(op(glyph), PANGO_ELLIPSIZE_NONE)
-        gtk_label_set_xalign(op(glyph), 0.5)
-        return glyph
+        Gtk.addClass(face.widget, "row-state")
+        return face.widget
     }
 
     /// The title's face on the three rungs of ink.
@@ -381,6 +375,8 @@ enum SidebarRow {
     struct Face: Equatable {
         let state: SessionRowState
         let column: ChatRowInk.ColumnMark
+        /// Whose chat it is, which the face in the state column wears.
+        let crest: AgentCrest
         let title: String
         let emphasis: ChatRowInk.Emphasis
         let expert: String?
@@ -408,7 +404,7 @@ enum SidebarRow {
             age: "")
         let count = model.entry.session.activeAgents ?? 0
         return Face(
-            state: model.state, column: model.columnMark, title: model.title, emphasis: model.emphasis,
+            state: model.state, column: model.columnMark, crest: AgentCrest.read(model.entry), title: model.title, emphasis: model.emphasis,
             expert: model.entry.session.expertID, news: news?.voice,
             newsObject: !(news?.object ?? "").isEmpty, plan: plan,
             agents: count > 0 && (model.state == .live || model.state == .awaitingApproval)

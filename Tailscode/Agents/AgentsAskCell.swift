@@ -45,7 +45,6 @@ final class AgentsAskCell: ContentCardCell {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     private func build() {
-        face.ground = surface.backgroundColor ?? Theme.Color.groupedSurface
 
         titleLabel.font = Theme.Ramp.font(.cardTitle)
         titleLabel.textColor = Theme.Color.label
