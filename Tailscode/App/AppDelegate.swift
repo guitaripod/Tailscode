@@ -51,6 +51,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             GistDeviceBench.runIfRequested()
             CleanDeviceBench.runIfRequested()
             HoldingMotesBench.runIfRequested()
+            MeterBench.runIfRequested()
         #endif
         NotificationCenter.default.addObserver(
             forName: ActivityInbox.didChange, object: nil, queue: .main

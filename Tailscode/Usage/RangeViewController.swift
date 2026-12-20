@@ -632,7 +632,7 @@ final class FootprintChartView: UIView {
             case .projected:
                 let height = max(1, plot.height * CGFloat(bar.height))
                 let frame = CGRect(x: x, y: plot.maxY - height, width: width, height: height)
-                HatchView.stripes(in: context, rect: frame, color: warning.withAlphaComponent(0.8))
+                Hatch.stripes(in: context, rect: frame, color: warning.withAlphaComponent(0.8))
             case .refill:
                 context.saveGState()
                 context.setStrokeColor(rule.cgColor)

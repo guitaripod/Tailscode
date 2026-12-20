@@ -39,6 +39,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         coordinator.start()
         Task { @MainActor in BrainPictures.prewarm() }
         WallRenderer.prewarm()
+        MeterRenderer.prewarm()
         LockedBoot.whenOpen { [weak coordinator] in
             guard let coordinator else { return }
             Self.route(connectionOptions, session: session, to: coordinator)

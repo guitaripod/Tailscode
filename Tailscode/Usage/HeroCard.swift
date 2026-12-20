@@ -53,7 +53,9 @@ final class HeroCard: UIView {
             gauge.pace.flatMap { _ in paced.map { Self.pacedColor($0.tone, accent: accent) } }
             ?? rampColor(for: gauge.fraction, accent: accent)
         ring.calm = calm
-        ring.configure(fraction: gauge.fraction, percentText: gauge.percentText)
+        ring.configure(
+            fraction: gauge.fraction, percentText: gauge.percentText,
+            id: gauge.pace?.id ?? "hero.\(provider).\(gauge.name)")
         titleLabel.text = "\(provider) · \(gauge.name)"
         captionLabel.text = gauge.caption
         verdictHost.subviews.forEach { $0.removeFromSuperview() }

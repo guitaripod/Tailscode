@@ -26,9 +26,10 @@ final class ProviderCard: UIView {
         let rows = UIStackView()
         rows.axis = .vertical
         rows.spacing = Theme.Spacing.m
+        let owner = "\(quota.providerName).\(holding.accountID ?? "")"
         for gauge in gauges {
             rows.addArrangedSubview(
-                gauge.isBalance ? balanceRow(gauge) : gaugeRow(gauge))
+                gauge.isBalance ? balanceRow(gauge) : gaugeRow(gauge, owner: owner))
         }
         if quota.error != nil {
             rows.addArrangedSubview(errorRow(quota, holding: holding))
@@ -110,7 +111,7 @@ final class ProviderCard: UIView {
 
     /// A label with its reset beside it, the value at the far edge and the bar under both: one
     /// idea in two lines, where the reset used to be a second line of fine print of its own.
-    private func gaugeRow(_ gauge: GaugeVM) -> UIView {
+    private func gaugeRow(_ gauge: GaugeVM, owner: String) -> UIView {
         let line = UIStackView(arrangedSubviews: [
             Self.nameLabel(gauge.name, clause: gauge.caption),
             Self.valueLabel(gauge.amountText, fraction: gauge.fraction, pace: gauge.pace),
@@ -131,7 +132,7 @@ final class ProviderCard: UIView {
             let bar = PaceBar()
             bar.speaks = false
             bar.calm = calm
-            bar.configure(level: gauge.fraction)
+            bar.configure(level: gauge.fraction, id: "level.\(owner).\(gauge.name)")
             views.append(bar)
         }
         let row = UIStackView(arrangedSubviews: views)

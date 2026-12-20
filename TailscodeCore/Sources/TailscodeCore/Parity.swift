@@ -169,6 +169,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case stopTurn
     case statusBand
     case usagePanel
+    case liveMeters
     case usageAnalytics
     case deepseekBalance
     case ollamaCloudUsage

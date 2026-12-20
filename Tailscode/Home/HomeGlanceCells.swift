@@ -1,5 +1,6 @@
 import CodingAgentKit
 import TailscodeCore
+import TailscodeMetal
 import UIKit
 
 /// The quota strip as the card the shelf bar opens: a row a line, with the countdowns, the
@@ -184,6 +185,7 @@ final class GlanceMarkView: UIView {
         let gauge = !sentence && line.fraction != nil
         let tint = GlanceInk.mark(line.tone)
         ring.isHidden = !gauge
+        ring.meterID = line.row?.id ?? "glance.\(line.slug ?? line.text)"
         ring.spectral = gauge
         ring.fraction = line.fraction
         ring.tint = tint
@@ -322,15 +324,17 @@ final class CapsuleView: UIView {
     }
 }
 
-/// A small ring that fills from twelve o'clock. A quota's ring is `spectral`: its arc walks
-/// ``UsageSpectrum`` as far round as the window is spent, over a track washed in the head's
-/// colour, with the head glowing as the window tightens, the same dress the usage bars wear.
+/// A small ring that fills from twelve o'clock. A quota's ring is `spectral`: a game's gauge on the
+/// GPU (``MeterSurface``) whose arc walks ``UsageSpectrum`` as far round as the window is spent,
+/// over a track washed in the head's colour, with light flowing round it and the head burning
+/// hotter as the window tightens, the same dress and motion the usage bars wear. A plain ring
+/// strokes its fill in the tint and never moves.
 final class MiniRingView: UIView {
     private static let lineWidth: CGFloat = 3
+    private static let reach: CGFloat = 6
     private let track = CAShapeLayer()
-    private let halo = CAShapeLayer()
     private let fill = CAShapeLayer()
-    private let walk = CAGradientLayer()
+    private var surface: MeterSurface?
 
     var fraction: Double? {
         didSet {
@@ -343,6 +347,12 @@ final class MiniRingView: UIView {
         didSet { refreshColors() }
     }
 
+    /// The window a spectral ring stands for, so a ring rebuilt for it springs from where the last
+    /// one stood.
+    var meterID = "glance" {
+        didSet { if meterID != oldValue { refreshColors() } }
+    }
+
     var spectral = false {
         didSet {
             guard spectral != oldValue else { return }
@@ -353,17 +363,14 @@ final class MiniRingView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        for stroke in [track, halo, fill] {
+        layer.masksToBounds = false
+        for stroke in [track, fill] {
             stroke.fillColor = UIColor.clear.cgColor
             stroke.lineWidth = Self.lineWidth
         }
-        halo.lineCap = .round
         fill.lineCap = .round
-        halo.shadowOffset = .zero
-        halo.shadowRadius = 3
-        walk.type = .conic
         layer.addSublayer(track)
-        arrange()
+        layer.addSublayer(fill)
         refreshColors()
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
             (view: MiniRingView, _: UITraitCollection) in
@@ -379,75 +386,76 @@ final class MiniRingView: UIView {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// A plain ring strokes its fill in the tint; a spectral one uses the fill as the stencil
-    /// of a conic walk, with the halo under it.
+    /// A spectral ring is the meter alone; a plain one is the two strokes.
     private func arrange() {
-        fill.removeFromSuperlayer()
-        walk.removeFromSuperlayer()
-        halo.removeFromSuperlayer()
-        walk.mask = nil
-        if spectral {
-            fill.strokeColor = UIColor.black.cgColor
-            walk.mask = fill
-            layer.addSublayer(halo)
-            layer.addSublayer(walk)
-        } else {
-            layer.addSublayer(fill)
+        track.isHidden = spectral
+        fill.isHidden = spectral
+        if spectral, surface == nil {
+            let made = MeterSurface(shape: .ring)
+            made.ringThickness = Double(Self.lineWidth)
+            made.visibility = { [weak self] in self?.meterVisibility ?? .hidden }
+            layer.addSublayer(made.layer)
+            surface = made
+            if window != nil { made.setInWindow(true) }
         }
+        surface?.layer.isHidden = !spectral
+        surface?.setInWindow(spectral && window != nil)
         setNeedsLayout()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        surface?.setInWindow(spectral && window != nil)
     }
 
     private func refreshColors() {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
-        guard spectral else {
+        guard spectral, let surface else {
             track.strokeColor = Theme.Color.separator.resolvedColor(with: traitCollection).cgColor
             fill.strokeColor = tint.resolvedColor(with: traitCollection).cgColor
             return
         }
-        let canvas = Theme.Color.groupedSurface.resolvedColor(with: traitCollection).hexString
+        let traits = traitCollection
+        let ground = Theme.Color.groupedSurface.resolvedColor(with: traits)
         let spectrum = UsageSpectrum(
-            canvas: canvas, theme: QuotaBoardStore.current.meterTheme)
+            canvas: ground.hexString, theme: QuotaBoardStore.current.meterTheme)
         let level = min(max(fraction ?? 0, 0), 1)
         let style = UsageBarStyle(fill: level, tone: .quiet)
-        let head = UIColor(spectrum.color(at: level))
-        track.strokeColor = head.withAlphaComponent(style.trackTint + 0.08).cgColor
-        let stops =
-            level >= QuotaSurface.exhaustedFloor ? spectrum.loop() : spectrum.stops
-        walk.colors = stops.map { UIColor($0.rgb).cgColor }
-        walk.locations = stops.map { NSNumber(value: $0.position) }
-        halo.strokeColor = head.cgColor
-        halo.shadowColor = head.cgColor
-        halo.shadowOpacity = Float(style.glow(isDark: spectrum.isDark) * 0.9)
+        var look = MeterLook(
+            spectrum: spectrum, style: style, track: spectrum.color(at: level),
+            trackAlpha: style.trackTint + 0.08, ground: MeterInk(ground, traits).rgb,
+            tickInk: MeterInk(Theme.Color.label, traits).rgb)
+        look.trackTint = 0
+        look.glow *= 0.9
+        surface.look = look
+        surface.show(MeterReading(fill: level, state: style.state), id: meterID)
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        if let surface, spectral {
+            let side = min(bounds.width, bounds.height)
+            let reach = Self.reach
+            surface.place(
+                frame: bounds.insetBy(dx: -reach, dy: -reach),
+                body: CGRect(
+                    x: reach + (bounds.width - side) / 2, y: reach + (bounds.height - side) / 2,
+                    width: side, height: side),
+                scale: meterScale)
+            return
+        }
         let radius = max((min(bounds.width, bounds.height) - Self.lineWidth) / 2, 0)
         let path = UIBezierPath(
             arcCenter: CGPoint(x: bounds.midX, y: bounds.midY), radius: radius,
             startAngle: -.pi / 2, endAngle: 1.5 * .pi, clockwise: true)
-        let end = CGFloat(min(max(fraction ?? 0, 0), 1))
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         track.path = path.cgPath
-        for stroke in [fill, halo] {
-            stroke.frame = bounds
-            stroke.path = path.cgPath
-            stroke.strokeEnd = end
-        }
-        walk.frame = bounds
-        walk.startPoint = CGPoint(x: 0.5, y: 0.5)
-        walk.endPoint = Self.walkStart(radius: radius)
+        fill.frame = bounds
+        fill.path = path.cgPath
+        fill.strokeEnd = CGFloat(min(max(fraction ?? 0, 0), 1))
         CATransaction.commit()
-    }
-
-    /// Where the conic walk begins: just behind twelve o'clock by the round cap's width, so the
-    /// cap poking back past the top wears the walk's first colour rather than its last.
-    private static func walkStart(radius: CGFloat) -> CGPoint {
-        guard radius > 0 else { return CGPoint(x: 0.5, y: 0) }
-        let back = Double(lineWidth / 2 / radius)
-        return CGPoint(x: 0.5 - 0.5 * sin(back), y: 0.5 - 0.5 * cos(back))
     }
 }

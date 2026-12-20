@@ -163,6 +163,7 @@ enum ParityManifest {
         case .stopTurn: return .implemented("composerDidTapStop")
         case .statusBand: return .implemented("StatusFacts.from")
         case .usagePanel: return .implemented("UsageViewController")
+        case .liveMeters: return .implemented("MeterSurface")
         case .usageAnalytics: return .implemented("ShareSelectionStore.save")
         case .deepseekBalance: return .implemented("DeepSeekBalance")
         case .ollamaCloudUsage: return .implemented("OllamaUsage")
