@@ -364,6 +364,7 @@ final class TextBubbleCell: UICollectionViewCell {
         actions: [UIAccessibilityCustomAction]
     ) {
         configure(text: text, role: .user, reasoning: false)
+        textView.inks(false)
         let ink = editing ? Theme.Color.tertiaryLabel : Theme.Color.secondaryLabel
         bubble.backgroundColor = Theme.Color.secondaryBackground
         bubble.layer.borderWidth = 1
