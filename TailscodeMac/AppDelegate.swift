@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MidgarLog.info("launch: Tailscode \(MacCLI.version)", category: .lifecycle)
         NeuralMetalContext.warm()
         MeterRenderer.prewarm()
+        MacAuraSpeaker.shared.warmIfOn()
         MeterStage.shared.stillWhen = { !MotionBudget.animationAllowed }
         ReviewPromptPolicy.migrateIfNeeded()
         Self.typeWhatIsTyped()

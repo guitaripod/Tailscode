@@ -15,6 +15,7 @@ extension PreferencesWindow {
         case conversation
         case clean
         case notifications
+        case sounds
         case accounts
         case keyboard
         case yourModel
@@ -28,6 +29,7 @@ extension PreferencesWindow {
             case .conversation: return Localized.text("Conversation")
             case .clean: return CleanSetting.title
             case .notifications: return Localized.text("Notifications")
+            case .sounds: return AuraSoundWords.title
             case .accounts: return Localized.text("Accounts")
             case .keyboard: return Localized.text("Keyboard")
             case .yourModel: return YourModelWords.title
@@ -43,6 +45,7 @@ extension PreferencesWindow {
             case .conversation: return "text.bubble"
             case .clean: return "text.line.last.and.arrowtriangle.forward"
             case .notifications: return "bell"
+            case .sounds: return "speaker.wave.2"
             case .accounts: return "person.crop.circle"
             case .keyboard: return "keyboard"
             case .yourModel: return "sparkles"
@@ -100,6 +103,7 @@ extension PreferencesWindow {
         case .conversation: return conversationPane()
         case .clean: return cleanPane()
         case .notifications: return notificationsPane()
+        case .sounds: return soundsPane()
         case .accounts: return accountsPane()
         case .keyboard: return keyboardPane()
         case .yourModel: return yourModelPane()
@@ -115,6 +119,12 @@ extension PreferencesWindow {
     private func cleanPane() -> NSView {
         let column = newColumn()
         CleanPane.fill(column)
+        return scrolled(column)
+    }
+
+    private func soundsPane() -> NSView {
+        let column = newColumn()
+        SoundsPane.fill(column)
         return scrolled(column)
     }
 

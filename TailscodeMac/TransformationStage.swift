@@ -1,15 +1,16 @@
 import AppKit
 import TailscodeCore
 
-/// Plays a transformation: the trackpad knocks under a hand resting on it, the agent is lifted out
-/// of the window's title to power up over the pane (`TransformationLift`), the prompt box throws
-/// its bolts at the impact and shudders for the form that shakes the ground, for the god forms
-/// streaks of polished metal race round the window's edge and slam together on the blow, and from
-/// the third form up the window's content takes it. Every frame of the edge is the render
-/// server's: the streaks, the ring, the sparks and the shudder are keyframe animations sampled once
-/// from Core's timeline when the moment starts, so the app spends a moment setting it up and
-/// nothing while it runs, and the run is drawn at the display's own rate rather than the activity
-/// tempo, because a streak this fast stutters at anything less.
+/// Plays a transformation: the trackpad knocks under a hand resting on it, the sound plays when it
+/// is on (`MacAuraSpeaker`), the agent is lifted out of the window's title to power up over the
+/// pane (`TransformationLift`), the prompt box throws its bolts at the impact and shudders for the
+/// form that shakes the ground, for the god forms streaks of polished metal race round the
+/// window's edge and slam together on the blow, and from the third form up the window's content
+/// takes it. Every frame of the edge is the render server's: the streaks, the ring, the sparks and
+/// the shudder are keyframe animations sampled once from Core's timeline when the moment starts,
+/// so the app spends a moment setting it up and nothing while it runs, and the run is drawn at the
+/// display's own rate rather than the activity tempo, because a streak this fast stutters at
+/// anything less.
 @MainActor
 enum TransformationStage {
     /// `TAILSCODE_TRANSFORM_PACE=0.08` slows the lifted face so a screenshot can catch its show.
@@ -19,6 +20,7 @@ enum TransformationStage {
         _ move: AuraTransformation, in window: NSWindow?, box: NSView?, aura: ComposerAura?, from old: AuraForm = .plain
     ) {
         MacHaptics.shared.play(move)
+        MacAuraSpeaker.shared.play(move)
         aura?.flare(after: move.impact)
         guard ActivityPulse.motionAllowed else { return }
         if let window, let face = (window.windowController as? MainWindowController)?.liftedFace(from: old, to: move.form) {
