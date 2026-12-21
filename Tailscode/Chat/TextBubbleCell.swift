@@ -179,10 +179,18 @@ final class TextBubbleCell: UICollectionViewCell {
         cascadeBase = nil
     }
 
-    /// A cell the list has put aside keeps no GPU tiles: they are drawn again if it comes back.
+    /// A cell the list has put aside keeps no GPU tiles, and they are drawn again when it comes
+    /// back. The list leaves a put-aside cell where it last stood, so its tiles can also have been
+    /// let go for standing far off; given back for the same words, only where it stands changes,
+    /// which lays nothing out, and its prompt stayed empty until the next scroll.
     override var isHidden: Bool {
         didSet {
-            if isHidden, !oldValue { textView.ink?.releaseTiles() }
+            guard isHidden != oldValue else { return }
+            if isHidden {
+                textView.ink?.releaseTiles()
+            } else {
+                textView.ink?.setNeedsLayout()
+            }
         }
     }
 

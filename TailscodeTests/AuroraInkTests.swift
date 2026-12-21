@@ -1,3 +1,4 @@
+import TailscodeCore
 import Testing
 import UIKit
 
@@ -88,6 +89,57 @@ struct AuroraInkTests {
             #expect(abs(tile.frame.width - ink.bounds.width) < 1)
             #expect(abs(tile.drawableSize.width - (ink.bounds.width * scale).rounded(.up)) < 1)
         }
+    }
+
+    /// A list keeps a row it has put aside where it last stood, and a row that stands more than a
+    /// screen from the window lets go of its tiles. Given back for the same words, nothing about it
+    /// changed but where it stands, so nothing laid it out again and a prompt sat empty until the
+    /// next scroll or until the chat was opened again.
+    @Test func aRowPutAsideAndGivenBackWithTheSameWordsIsDrawnAgain() async throws {
+        try #require(AuroraInkView.isAvailable)
+        let kept = StreamRendererSetting.choice
+        StreamRendererSetting.set(.aurora)
+        defer { StreamRendererSetting.set(kept) }
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 360, height: 300)
+        window.windowLevel = .alert + 1
+        let list = UIScrollView(frame: window.bounds)
+        list.contentSize = CGSize(width: 360, height: 10000)
+        window.addSubview(list)
+        window.isHidden = false
+        defer { window.isHidden = true }
+        let cell = TextBubbleCell(frame: CGRect(x: 0, y: 20, width: 360, height: 80))
+        list.addSubview(cell)
+        let words = "hows it going"
+        cell.configure(text: words, role: .user, reasoning: false)
+        try await Self.settle(window)
+        let ink = try #require(cell.textView.ink)
+        #expect(ink.isEngaged)
+        #expect(Self.shownTiles(ink) > 0)
+
+        cell.isHidden = true
+        list.contentOffset.y = 4000
+        try await Self.settle(window)
+        #expect(Self.shownTiles(ink) == 0)
+
+        cell.frame.origin.y = 4020
+        cell.configure(text: words, role: .user, reasoning: false)
+        cell.isHidden = false
+        try await Self.settle(window)
+        #expect(Self.shownTiles(ink) > 0)
+    }
+
+    private static func settle(_ window: UIWindow) async throws {
+        window.layoutIfNeeded()
+        CATransaction.flush()
+        try await Task.sleep(for: .milliseconds(300))
+        window.layoutIfNeeded()
+        CATransaction.flush()
+    }
+
+    private static func shownTiles(_ ink: AuroraInkView) -> Int {
+        (ink.layer.sublayers ?? []).count { $0 is CAMetalLayer && !$0.isHidden }
     }
 
     @MainActor
