@@ -186,33 +186,68 @@ public enum NeuralReceipts {
     }
 
     /// The ledger of the messages before turn `turnID`, read once per turn: the history before a
-    /// turn does not change, so it is kept by the turn's id. O(messages before it) the first time.
+    /// turn does not change, so it is kept by the turn's id. It is laid together from what each
+    /// message ran (`runs(of:)`), read once per settled message, so the turns of a long
+    /// conversation cost one pass over its shell runs between them, never one pass from the start
+    /// each.
     public static func ledger(before turnID: String, in messages: [ChatMessage]) -> Ledger {
         if let held = ledgers.held(turnID) { return held }
+        guard let end = messages.firstIndex(where: { $0.id == turnID }) else {
+            return Ledger(runs: messages.reduce(into: [:]) { $0.merge(runs(of: $1)) { _, newer in newer } })
+        }
+        var start = 0
         var runs: [Kind: Ledger.Run] = [:]
-        var reached = false
-        for message in messages {
-            if message.id == turnID {
-                reached = true
+        for index in stride(from: end - 1, through: 0, by: -1) {
+            if let earlier = ledgers.held(messages[index].id) {
+                start = index
+                runs = earlier.runs
                 break
             }
-            for part in message.parts {
-                guard case .tool(let call) = part.kind, call.cachedKind == .shell,
-                    call.status == .completed || call.status == .error
-                else { continue }
-                let command = call.input?["command"]?.stringValue ?? call.input?["cmd"]?.stringValue ?? ""
-                let found = kinds(of: command)
-                guard !found.isEmpty else { continue }
-                let ok = call.status == .completed
-                let run = Ledger.Run(
-                    command: NeuralReadoutText.oneLine(command, limit: 160), ok: ok,
-                    evidence: call.output.flatMap { lastLine(of: $0) })
-                for kind in found { runs[kind] = run }
-            }
+        }
+        for message in messages[start..<end] {
+            runs.merge(Self.runs(of: message)) { _, newer in newer }
         }
         let ledger = Ledger(runs: runs)
-        if reached { ledgers.hold(ledger, for: turnID) }
+        ledgers.hold(ledger, for: turnID)
         return ledger
+    }
+
+    /// The last shell run of each kind in one message, kept by its id once the message has
+    /// settled. Only a winner's command is trimmed and its output read for evidence.
+    private static func runs(of message: ChatMessage) -> [Kind: Ledger.Run] {
+        var finished: [ToolCall] = []
+        for part in message.parts {
+            guard case .tool(let call) = part.kind, call.cachedKind == .shell,
+                call.status == .completed || call.status == .error
+            else { continue }
+            finished.append(call)
+        }
+        var hasher = Hasher()
+        hasher.combine(message.parts.count)
+        hasher.combine(finished.count)
+        hasher.combine(finished.last?.id)
+        let stamp = hasher.finalize()
+        let settled = !message.isStreaming
+        if settled, let held = ledgers.runs(of: message.id, stamp: stamp) { return held }
+        var winners: [Kind: ToolCall] = [:]
+        for call in finished {
+            for kind in kinds(of: command(of: call)) { winners[kind] = call }
+        }
+        var made: [String: Ledger.Run] = [:]
+        let runs = winners.mapValues { call in
+            if let run = made[call.id] { return run }
+            let run = Ledger.Run(
+                command: NeuralReadoutText.oneLine(command(of: call), limit: 160), ok: call.status == .completed,
+                evidence: call.output.flatMap { lastLine(of: $0) })
+            made[call.id] = run
+            return run
+        }
+        if settled { ledgers.hold(runs, of: message.id, stamp: stamp) }
+        return runs
+    }
+
+    private static func command(of call: ToolCall) -> String {
+        call.input?["command"]?.stringValue ?? call.input?["cmd"]?.stringValue ?? ""
     }
 
     private static let ledgers = LedgerCache()
@@ -232,6 +267,22 @@ public enum NeuralReceipts {
             defer { lock.unlock() }
             if held.count >= 512 { held.removeAll(keepingCapacity: true) }
             held[turnID] = ledger
+        }
+
+        private var messageRuns: [String: (stamp: Int, runs: [Kind: Ledger.Run])] = [:]
+
+        func runs(of messageID: String, stamp: Int) -> [Kind: Ledger.Run]? {
+            lock.lock()
+            defer { lock.unlock() }
+            guard let held = messageRuns[messageID], held.stamp == stamp else { return nil }
+            return held.runs
+        }
+
+        func hold(_ runs: [Kind: Ledger.Run], of messageID: String, stamp: Int) {
+            lock.lock()
+            defer { lock.unlock() }
+            if messageRuns.count >= 8192 { messageRuns.removeAll(keepingCapacity: true) }
+            messageRuns[messageID] = (stamp, runs)
         }
     }
 
@@ -371,7 +422,7 @@ public enum NeuralReceipts {
         return lastLine(of: output)
     }
 
-    private static func lastLine(of output: String) -> String? {
+    static func lastLine(of output: String) -> String? {
         var end = output.endIndex
         while end > output.startIndex {
             let lineStart = output[..<end].lastIndex(of: "\n").map { output.index(after: $0) } ?? output.startIndex
