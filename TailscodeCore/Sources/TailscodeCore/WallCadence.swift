@@ -50,6 +50,15 @@ public enum WallCadence {
         return Int((refreshHz / Double(stride(refreshHz: refreshHz))).rounded())
     }
 
+    /// The frames a second a game on the display may draw at, the arena among them: every refresh
+    /// up to 165 Hz, so the fight moves at the display's own pace, and every second refresh above
+    /// that, so a 240 Hz panel runs it at 120 rather than at a rate no frame needs.
+    public static func gameRate(refreshHz: Double) -> Int {
+        guard refreshHz.isFinite, refreshHz > 0 else { return 60 }
+        let every = refreshHz > 165 ? max(2, Int((refreshHz / 165).rounded(.up))) : 1
+        return Int((refreshHz / Double(every)).rounded())
+    }
+
     private static func wantedRate(effectsLive: Bool, breathing: Bool, proMotion: Bool) -> Int {
         if effectsLive { return proMotion ? 60 : 30 }
         return breathing ? 30 : 1

@@ -12,6 +12,17 @@ private func cap(
 }
 
 @Suite struct WallCadenceTests {
+    @Test func aGameRunsAtTheDisplaysOwnPaceUpTo165() {
+        #expect(WallCadence.gameRate(refreshHz: 60) == 60)
+        #expect(WallCadence.gameRate(refreshHz: 120) == 120)
+        #expect(WallCadence.gameRate(refreshHz: 144) == 144)
+        #expect(WallCadence.gameRate(refreshHz: 165) == 165)
+        #expect(WallCadence.gameRate(refreshHz: 240) == 120)
+        #expect(WallCadence.gameRate(refreshHz: 360) == 120)
+        #expect(WallCadence.gameRate(refreshHz: .nan) == 60)
+        #expect(WallCadence.gameRate(refreshHz: 0) == 60)
+    }
+
     @Test func hiddenAndCriticalDrawNothing() {
         #expect(cap(live: true, hidden: true, proMotion: true) == 0)
         #expect(cap(live: true, thermal: .critical) == 0)
