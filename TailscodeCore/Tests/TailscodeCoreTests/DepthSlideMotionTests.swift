@@ -45,9 +45,9 @@ import Testing
         #expect(motion.arrival(from: 0.999, to: 1, velocity: 2000) == 0.02)
     }
 
-    @Test func aThrowLandsHarderThanASetDown() {
-        #expect(DepthSlideMotion.landing(velocity: 0) == DepthSlideMotion.landBase)
-        #expect(DepthSlideMotion.landing(velocity: 1200) > DepthSlideMotion.landBase)
-        #expect(DepthSlideMotion.landing(velocity: -99_999) == 1)
+    @Test func aPageLeavingIsFeltLighterThanOneSnappingIn() {
+        #expect(DepthSlideMotion.uncoverFeel < DepthSlideMotion.coverFeel)
+        #expect(DepthSlideMotion.uncoverFeel > 0)
+        #expect(HapticRecipe.beats(for: .land).count == 1)
     }
 }

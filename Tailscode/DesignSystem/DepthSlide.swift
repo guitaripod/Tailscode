@@ -42,10 +42,10 @@ extension DepthSlideRoute {
 /// screen edge, and how it goes again. The page slides in under the finger, point for point, its
 /// leading corners rounded and its shadow on the screen it covers, which falls back out of focus
 /// (smaller, blurred, shaded and drawn a little toward the leading edge, its corners rounding like a
-/// card's). The drag drives a paused property animator, so it can be reversed before it lands; it
-/// ticks once as it passes the point where letting go would land it, and letting go hands the page
-/// to a spring that starts at the finger's own speed and gives a little as it lands, with a thud as
-/// hard as it was thrown (`DepthSlideMotion`). A swipe the other way anywhere on the page, or a
+/// card's). The drag drives a paused property animator, so it can be reversed before it lands, and
+/// is felt nowhere along the way; letting go hands the page to a spring that starts at the finger's
+/// own speed and gives a little as it lands. Only the end is felt: one soft thud as the page snaps
+/// into place, a lighter one as it leaves (`DepthSlideMotion.coverFeel`, `uncoverFeel`). A swipe the other way anywhere on the page, or a
 /// button, plays the same frames backwards.
 ///
 /// It owns the gestures, the frames and the feel; a `DepthSlideRoute` says when a slide may start
@@ -64,7 +64,6 @@ final class DepthSlide: NSObject {
     private var drivesInteractively = false
     private var isDragging = false
     private var isEnding = false
-    private var crossedCommit = false
     private var progress: CGFloat = 0
     private var pendingProgress: CGFloat?
     private var pendingRelease: (velocity: CGFloat, forcedCancel: Bool)?
@@ -80,7 +79,7 @@ final class DepthSlide: NSObject {
     private static let restDuration: TimeInterval = 0.42
     /// How springy a page is as it lands on its place; everything else comes to rest without a bounce.
     private static let landingDamping: CGFloat = 0.84
-    /// When a page sent by a button is felt to land, a little before its spring settles.
+    /// When a page sent by a button is felt to arrive, a little before its spring settles.
     private static let buttonArrival: TimeInterval = 0.26
     private static let edgeWidth: CGFloat = 24
 
@@ -144,7 +143,6 @@ final class DepthSlide: NSObject {
         progress = 0
         pendingProgress = nil
         pendingRelease = nil
-        crossedCommit = false
         settledFinished = nil
         landing?.cancel()
         if interactive { HapticEngine.shared.prepare() }
@@ -205,15 +203,7 @@ final class DepthSlide: NSObject {
     }
 
     private func follow(_ distance: CGFloat) {
-        let next = CGFloat(motion.progress(translation: Double(distance)))
-        let commit = CGFloat(DepthSlideMotion.commitShare)
-        if !crossedCommit, next >= commit {
-            crossedCommit = true
-            Theme.Haptics.selection()
-        } else if crossedCommit, next < commit * 0.6 {
-            crossedCommit = false
-        }
-        apply(next)
+        apply(CGFloat(motion.progress(translation: Double(distance))))
     }
 
     private func apply(_ next: CGFloat) {
@@ -254,17 +244,16 @@ final class DepthSlide: NSObject {
         let seconds = (landsOnPage ? Self.coverDuration : Self.restDuration) * (0.45 + 0.55 * left)
         animator.continueAnimation(
             withTimingParameters: spring, durationFactor: CGFloat(seconds / max(animator.duration, 0.01)))
-        if landsOnPage {
-            feelLanding(
-                after: motion.arrival(from: Double(progress), to: 1, velocity: Double(velocity)),
-                velocity: Double(velocity))
+        if lands {
+            feelLanding(after: motion.arrival(from: Double(progress), to: 1, velocity: Double(velocity)))
         }
     }
 
-    /// The thud of the page reaching its place, when it gets there, harder the faster it was thrown.
-    private func feelLanding(after delay: TimeInterval, velocity: Double) {
+    /// The one thud of the slide reaching its end, when it gets there: soft as the page snaps into
+    /// place, lighter as it leaves, the same however it was thrown.
+    private func feelLanding(after delay: TimeInterval) {
         landing?.cancel()
-        let strength = DepthSlideMotion.landing(velocity: velocity)
+        let strength = way == .cover ? DepthSlideMotion.coverFeel : DepthSlideMotion.uncoverFeel
         landing = Task {
             try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled else { return }
@@ -403,7 +392,7 @@ extension DepthSlide: UIViewControllerAnimatedTransitioning, UIViewControllerInt
             return
         }
         property.startAnimation()
-        if way == .cover { feelLanding(after: Self.buttonArrival, velocity: 0) }
+        feelLanding(after: Self.buttonArrival)
     }
 
     func interruptibleAnimator(

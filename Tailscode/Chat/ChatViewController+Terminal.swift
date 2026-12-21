@@ -38,10 +38,10 @@ extension ChatViewController {
     /// like any other screen.
     func presentTerminal() {
         guard SteerGate.steer(from: self, { [weak self] in self?.presentTerminal() }) else { return }
-        Theme.Haptics.tap()
         if TerminalRevealSetting.isEnabled {
             terminalReveal.open()
         } else {
+            Theme.Haptics.tap()
             navigationController?.pushViewController(terminalScreen(), animated: true)
         }
     }

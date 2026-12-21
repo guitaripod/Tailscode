@@ -157,10 +157,7 @@ public enum HapticRecipe {
                 HapticBeat(start: 0.01, duration: 0.03, intensity: 0.2, sharpness: 0.2, floor: 0.2),
             ]
         case .land:
-            return [
-                HapticBeat(intensity: 0.62, sharpness: 0.2),
-                HapticBeat(start: 0.004, duration: 0.07, intensity: 0.42, sharpness: 0.06, floor: 0.2),
-            ]
+            return [HapticBeat(intensity: 0.7, sharpness: 0.12)]
         case .step:
             return [HapticBeat(intensity: 0.34, sharpness: 0.25)]
         case .send:

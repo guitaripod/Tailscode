@@ -18,10 +18,10 @@ public struct DepthSlideMotion: Sendable, Equatable {
     /// The most the spring may start with, as a multiple of the distance left per second, so a hard flick near
     /// the end lands firmly instead of flying past.
     public static let fastestStart = 28.0
-    /// How hard a page set down lands, and how much a throw adds to it, all of it at `fullSpeed` points a second.
-    public static let landBase = 0.55
-    public static let landExtra = 0.45
-    public static let fullSpeed = 2400.0
+    /// How hard the one thud is felt, as a share of the person's haptic strength: a page snapping into place,
+    /// and a lighter one for a page leaving. Neither depends on the throw, so every slide feels the same.
+    public static let coverFeel = 1.0
+    public static let uncoverFeel = 0.5
 
     public init(width: Double) {
         travel = max(width, 1)
@@ -56,10 +56,5 @@ public struct DepthSlideMotion: Sendable, Equatable {
         let left = abs(target - progress) * travel
         let toward = (target - progress) * velocity > 0 ? abs(velocity) : 0
         return min(max(left / max(toward, 1), 0.02), 0.2)
-    }
-
-    /// How hard a page arriving at `velocity` points a second lands, from 0 to 1.
-    public static func landing(velocity: Double) -> Double {
-        landBase + min(abs(velocity) / fullSpeed, 1) * landExtra
     }
 }

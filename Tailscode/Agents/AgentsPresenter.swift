@@ -17,7 +17,6 @@ enum AgentsPresenter {
         let chain = presented(from: presenter)
         guard board(in: chain) == nil, let top = chain.last, !top.isBeingDismissed else { return nil }
         if let drawer = drawer(for: presenter), drawer.opensBoard {
-            Theme.Haptics.tap()
             return drawer.open(animated: animated)
         }
         let board = AgentsBoardViewController()
