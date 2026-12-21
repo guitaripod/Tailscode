@@ -25,13 +25,12 @@ final class AuraSpeaker {
     /// The sound of `move` in a chat, when the person has turned the sounds on.
     func play(_ move: AuraTransformation) {
         let setting = AppPreferences.auraSound
-        guard setting.enabled, setting.gain > 0, Self.microphoneIsFree else { return }
+        guard setting.enabled, setting.gain > 0 else { return }
         sound(move.form, from: 0, gain: setting.gain, category: .ambient)
     }
 
     /// `form`'s sound from `start` seconds at `volume`, asked for in Settings.
     func audition(_ form: AuraForm, from start: Double = 0, volume: Double) {
-        guard Self.microphoneIsFree else { return }
         sound(form, from: start, gain: AuraSound.gain(volume: volume), category: .playback)
     }
 
@@ -56,31 +55,40 @@ final class AuraSpeaker {
             let (made, seconds) = AuraSoundBank.shared.warm()
             guard made > 0 else { return }
             MidgarLog.info(
-                "aura sounds: \(made) made in \(Int(seconds * 1000)) ms", category: .performance)
+                "aura sounds: \(made) made in \(Int(seconds * 1000)) ms",
+                category: .performance)
         }
     }
 
     /// Starts `form`'s clip so it keeps time with the moment it belongs to: a clip still being made
     /// when it is wanted starts as far in as the moment has gone, so the blow is still heard on the
-    /// frame it is seen.
+    /// frame it is seen. The session and the player are made off the interface's thread, since the
+    /// first touch of the audio session costs more than a frame and lands on the climb's first.
     private func sound(_ form: AuraForm, from start: Double, gain: Double, category: AVAudioSession.Category) {
         stop()
         asked += 1
         let ticket = asked
         let wanted = CACurrentMediaTime()
         Task.detached(priority: .userInitiated) {
-            guard let wav = AuraSoundBank.shared.clip(form)?.wav() else { return }
+            guard Self.microphoneIsFree, let wav = AuraSoundBank.shared.clip(form)?.wav(),
+                let ready = Self.prepare(wav, gain: gain, category: category)
+            else { return }
             await MainActor.run {
                 guard ticket == self.asked else { return }
-                self.start(
-                    wav, of: form, from: start + CACurrentMediaTime() - wanted, gain: gain, category: category)
+                self.start(ready.player, of: form, from: start + CACurrentMediaTime() - wanted, gain: gain)
             }
         }
     }
 
-    private func start(
-        _ wav: Data, of form: AuraForm, from start: Double, gain: Double, category: AVAudioSession.Category
-    ) {
+    /// A player made on one thread and started on another, which AVAudioPlayer allows.
+    private final class Prepared: @unchecked Sendable {
+        let player: AVAudioPlayer
+        init(_ player: AVAudioPlayer) { self.player = player }
+    }
+
+    private nonisolated static func prepare(
+        _ wav: Data, gain: Double, category: AVAudioSession.Category
+    ) -> Prepared? {
         do {
             let session = AVAudioSession.sharedInstance()
             if session.category != category || !session.categoryOptions.contains(.mixWithOthers) {
@@ -89,21 +97,26 @@ final class AuraSpeaker {
             let made = try AVAudioPlayer(data: wav)
             made.volume = Float(gain)
             made.prepareToPlay()
-            guard start < made.duration - 0.05 else { return }
-            made.currentTime = max(0, start)
-            made.play()
-            player = made
-            MidgarLog.info(
-                "aura sound \(form) from \(String(format: "%.2f", start))s at gain \(String(format: "%.2f", gain))",
-                category: .ui)
+            return Prepared(made)
         } catch {
             MidgarLog.error("aura sound refused: \(error)", category: .ui)
+            return nil
         }
+    }
+
+    private func start(_ made: AVAudioPlayer, of form: AuraForm, from start: Double, gain: Double) {
+        guard start < made.duration - 0.05 else { return }
+        made.currentTime = max(0, start)
+        made.play()
+        player = made
+        MidgarLog.info(
+            "aura sound \(form) from \(String(format: "%.2f", start))s at gain \(String(format: "%.2f", gain))",
+            category: .ui)
     }
 
     /// Whether nothing is listening: a dictation or a call holds a recording category, and a sound
     /// played then would be heard by the microphone.
-    private static var microphoneIsFree: Bool {
+    private nonisolated static var microphoneIsFree: Bool {
         let category = AVAudioSession.sharedInstance().category
         return category != .playAndRecord && category != .record
     }

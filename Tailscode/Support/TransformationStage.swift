@@ -17,8 +17,12 @@ enum TransformationStage {
         _ move: AuraTransformation, in window: UIWindow?, box: UIView?, aura: ComposerAura?,
         lift: TransformationLift.Face? = nil, over pane: UIView? = nil
     ) {
-        MidgarLog.info(
-            "transform to \(move.form) edge=\(move.edge != nil) lift=\(lift != nil) window=\(window != nil)", category: .ui)
+        let began = CACurrentMediaTime()
+        defer {
+            MidgarLog.info(
+                "transform to \(move.form) edge=\(move.edge != nil) lift=\(lift != nil) window=\(window != nil) "
+                    + "set up in \(Int((CACurrentMediaTime() - began) * 1000)) ms", category: .ui)
+        }
         HapticEngine.shared.play(move)
         AuraSpeaker.shared.play(move)
         aura?.flare(after: move.impact)
