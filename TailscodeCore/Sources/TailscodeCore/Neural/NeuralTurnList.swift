@@ -49,20 +49,28 @@ public final class NeuralTurnSlot: @unchecked Sendable {
     /// Whether the turn has been read into steps.
     public var isRead: Bool { Self.lock.withLock { held != nil } }
 
-    /// The turn read into steps, which reads them now if nothing has.
+    /// The turn read into steps, which reads them now if nothing has. The reading is done
+    /// outside the lock every slot shares, so a turn read off the main thread never holds up the
+    /// main thread asking for another; two threads reading the same turn at once keep the first.
     public var turn: NeuralTurn {
-        Self.lock.lock()
-        defer { Self.lock.unlock() }
-        if let held { return held }
-        guard let source else { return NeuralTurn(id: outline.id) }
+        let pending: Source? = Self.lock.withLock {
+            if held != nil { return nil }
+            return source
+        }
+        guard let pending else {
+            return Self.lock.withLock { held } ?? NeuralTurn(id: outline.id)
+        }
         let read =
             NeuralTurns.partition(
-                messages: source.messages, running: source.running, awaiting: source.awaiting
+                messages: pending.messages, running: pending.running, awaiting: pending.awaiting
             ).first ?? NeuralTurn(id: outline.id)
-        source.counter?.noteRead()
-        held = read
-        self.source = nil
-        return read
+        return Self.lock.withLock {
+            if let held { return held }
+            pending.counter?.noteRead()
+            held = read
+            source = nil
+            return read
+        }
     }
 }
 
