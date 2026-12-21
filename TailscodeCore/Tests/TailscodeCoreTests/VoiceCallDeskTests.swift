@@ -274,7 +274,7 @@ struct VoiceCallDeskTests {
         _ = try #require(await rig.open(chat: "a"))
         rig.gateway.say(.busy)
         let starting = Task { await rig.start(chat: "b") }
-        #expect(await eventually { rig.wires.all.count == 2 && rig.clock.sleepers >= 1 })
+        #expect(await eventually { rig.wires.all.count == 2 && rig.clock.sleepers(lasting: VoiceCallDesk.releasePoll) == 1 })
         #expect(rig.wires.all[1].connects == 0)
         #expect(!rig.devices.capture[0].running)
         await rig.clock.advance(by: VoiceCallDesk.releasePoll * 2)

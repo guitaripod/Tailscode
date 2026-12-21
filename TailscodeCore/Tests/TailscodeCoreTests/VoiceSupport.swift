@@ -7,6 +7,7 @@ final class ManualVoiceClock: VoiceClock, @unchecked Sendable {
     private struct Waiter {
         let id: Int
         let deadline: TimeInterval
+        let length: TimeInterval
         let continuation: CheckedContinuation<Void, Error>
     }
 
@@ -19,6 +20,12 @@ final class ManualVoiceClock: VoiceClock, @unchecked Sendable {
 
     var sleepers: Int { lock.withLock { waiters.count } }
 
+    /// The sleeps asked for exactly this long, so a check can wait for one loop's sleep while
+    /// others sleep too.
+    func sleepers(lasting seconds: TimeInterval) -> Int {
+        lock.withLock { waiters.filter { $0.length == seconds }.count }
+    }
+
     func sleep(for seconds: TimeInterval) async throws {
         let id = lock.withLock { () -> Int in
             counter += 1
@@ -28,7 +35,8 @@ final class ManualVoiceClock: VoiceClock, @unchecked Sendable {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                 let cancelled = lock.withLock { () -> Bool in
                     if Task.isCancelled { return true }
-                    waiters.append(Waiter(id: id, deadline: time + max(0, seconds), continuation: continuation))
+                    waiters.append(
+                        Waiter(id: id, deadline: time + max(0, seconds), length: seconds, continuation: continuation))
                     return false
                 }
                 if cancelled { continuation.resume(throwing: CancellationError()) }
