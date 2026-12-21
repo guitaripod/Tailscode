@@ -429,11 +429,8 @@ private final class MovingClock: @unchecked Sendable {
         return desk
     }
 
-    /// Waits for what the test expects of the desk, which answers on tasks a loaded machine may
-    /// starve for seconds: the wait gives up only long after a healthy run has answered.
     private func settle(_ desk: CleanDesk, until done: () -> Bool) async {
-        let giveUp = ContinuousClock.now + .seconds(30)
-        while !done(), ContinuousClock.now < giveUp { try? await Task.sleep(for: .milliseconds(10)) }
+        _ = await waitUntil { done() }
     }
 
     @Test func theRulesAnswerAtOnceAndTheModelsVersionLandsChecked() async {
@@ -481,7 +478,7 @@ private final class MovingClock: @unchecked Sendable {
         #expect(waiting.holding?.since == arriving?.since)
         #expect(waiting.holding?.spoken.hasPrefix("Apple Intelligence") == true)
         gate.withLock { open = true }
-        await settle(desk) { desk.cost.accepted == 1 }
+        await settle(desk) { shown(reply, sealed: true).bar != nil }
         let landed = shown(reply, sealed: true)
         #expect(landed.bar?.writer == "Apple Intelligence")
         #expect(landed.holding == nil)

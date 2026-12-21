@@ -631,9 +631,9 @@ struct DictationEarsTests {
 
     @Test("Aborting ends the take without waiting for the server")
     func aborts() async throws {
-        let remote = ScriptedRemote(text: "late", delay: 30)
+        let remote = ScriptedRemote(text: "late", delay: 3_600)
         let ears = DictationEarsRecognizer(
-            live: ScriptedLiveRecognizer(), remote: remote, budget: 30)
+            live: ScriptedLiveRecognizer(), remote: remote, budget: 3_600)
         let stream = try await ears.begin(language: "en-US", vocabulary: [])
         let collector = Task { () -> [DictationHeard] in
             var out: [DictationHeard] = []

@@ -26,18 +26,22 @@ struct Patience {
     }
 }
 
-/// Waits until `done` holds or `seconds` of wall time have passed, and answers whether it held.
-/// The runner keeps every core busy with other tests, so work a test waits on can sit queued for
-/// many seconds before it runs at all: a count of rests runs out first. The limit is far past
-/// anything a healthy run needs, a passing wait never reaches it, and `done` is asked once more
-/// after the last rest however late that rest ends.
+/// Waits until `done` holds, and answers whether it did. The runner keeps every core busy with
+/// other tests, so the work a test waits on can sit queued for many seconds, and so can the
+/// test's own wake-ups: a limit on the wall clock alone runs out while the work is still queued,
+/// and a count of rests alone runs out when the rests are quick but the work is not. The wait
+/// gives up only once both `seconds` of wall time and `rests` rests have passed, far beyond
+/// anything a healthy run needs, and asks `done` once more after the last rest.
 func waitUntil(
-    seconds: Double = 30, isolation: isolated (any Actor)? = #isolation, _ done: () async -> Bool
+    seconds: Double = 30, rests: Int = 400, isolation: isolated (any Actor)? = #isolation,
+    _ done: () async -> Bool
 ) async -> Bool {
     let giveUp = ContinuousClock.now + .seconds(seconds)
-    while ContinuousClock.now < giveUp {
+    var rested = 0
+    while rested < rests || ContinuousClock.now < giveUp {
         if await done() { return true }
-        try? await Task.sleep(for: .milliseconds(5))
+        try? await Task.sleep(for: .milliseconds(10))
+        rested += 1
     }
     return await done()
 }

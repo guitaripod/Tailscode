@@ -356,6 +356,7 @@ struct ShippedSpotlightTests {
         defer { NotificationCenter.default.removeObserver(token) }
         _ = await desk.index(sources: source)
         _ = await desk.index(sources: source)
+        _ = await waitUntil { heard.value >= 1 }
         try? await Task.sleep(for: .milliseconds(200))
         #expect(heard.value == 1)
     }

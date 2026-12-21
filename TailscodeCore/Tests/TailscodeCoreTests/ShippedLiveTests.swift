@@ -122,14 +122,8 @@ private func type(_ words: String, into live: ShippedLive) async {
     }.value
 }
 
-/// Waits for a face that shows what the test expects. The pause and the model's reading run on
-/// the wall clock in tasks a loaded machine may starve for seconds, so the wait gives up only
-/// long after any healthy run has answered, and a passing run never waits out the limit.
 private func settle(_ faces: Faces, until done: (ShippedLive.Face) -> Bool) async {
-    let giveUp = ContinuousClock.now + .seconds(30)
-    while !(faces.last.map(done) ?? false), ContinuousClock.now < giveUp {
-        try? await Task.sleep(for: .milliseconds(10))
-    }
+    _ = await waitUntil { faces.last.map(done) ?? false }
 }
 
 @Suite("Shipped rows follow the typing, and a model reads them once it settles", .serialized)
