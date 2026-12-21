@@ -109,6 +109,15 @@ public struct HostAddress: Equatable, Sendable {
         return false
     }
 
+    /// Whether this device can reach the address with no tailnet at all: this computer itself, a private-range
+    /// address on the network it is on, or a name that network answers for (`.local`). The phone can pair with a
+    /// machine on its own Wi-Fi before Tailscale is on either of them.
+    public var isReachableOffTailnet: Bool {
+        guard let host = url.host?.lowercased() else { return false }
+        if isPrivateRange || host.hasSuffix(".local") { return true }
+        return host == "localhost" || host == "::1" || host.hasPrefix("127.")
+    }
+
     public var isTailnetRange: Bool {
         guard let host = url.host else { return false }
         let octets = host.split(separator: ".").compactMap { Int($0) }

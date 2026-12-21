@@ -219,6 +219,73 @@ struct FirstRunFlowTests {
         #expect(isFound(state))
     }
 
+    @Test("with Tailscale off, a machine on this device's own network is still reached")
+    func homeNetworkWithoutTailscale() async {
+        let recorder = FirstRunRecorder()
+        await recorder.answer("http://192.168.1.20:4098", with: .ok(agentType: .claudeCode, version: "1"))
+        let flow = await flow(recorder: recorder, tailscale: .daemonDown)
+        await flow.paste(link(host: "192.168.1.20"))
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(await recorder.probes.isEmpty)
+        await flow.confirmOffTailnet()
+        let state = await settle(flow) { isFound($0) }
+        #expect(isFound(state))
+        #expect(state.tailnetWasMissing)
+        #expect(await flow.plan.milestones == [.tailnetMissing, .found])
+    }
+
+    @Test("with Tailscale off, an address typed on the home network is probed and a tailnet one is not")
+    func typedAddressesWithoutTailscale() async {
+        let recorder = FirstRunRecorder()
+        await recorder.answer("http://studio.local:4098", with: .ok(agentType: .claudeCode, version: "1"))
+        let flow = await flow(recorder: recorder, tailscale: .daemonDown)
+        await flow.paste("studio.local")
+        let state = await settle(flow) { isFound($0) }
+        #expect(isFound(state))
+        await flow.back()
+        await flow.paste("100.64.1.2")
+        await flow.retry()
+        let blocked = await settle(flow) {
+            if case .failed = $0.machine { return true }
+            return false
+        }
+        guard case .failed(let diagnosis) = blocked.machine else {
+            Issue.record("a tailnet address with Tailscale off is the tailnet's failure")
+            return
+        }
+        #expect(diagnosis.cause == .offTailnet)
+        #expect(await recorder.probes.map(\.url.host) == ["studio.local"])
+    }
+
+    @Test("a computer without Tailscale reaches the server running on itself")
+    func loopbackWithoutTailscale() async {
+        let recorder = FirstRunRecorder()
+        await recorder.answer("http://localhost:4098", with: .ok(agentType: .claudeCode, version: "1"))
+        let flow = await flow(.linux, recorder: recorder, tailscale: .notInstalled)
+        await flow.paste("localhost")
+        let state = await settle(flow) { isFound($0) }
+        #expect(isFound(state))
+    }
+
+    @Test("a machine on the home network that never replies is not blamed on Tailscale")
+    func homeNetworkSilence() async {
+        let recorder = FirstRunRecorder()
+        await recorder.setReachability(.timedOut)
+        let flow = await flow(.linux, recorder: recorder, tailscale: .loggedOut)
+        await flow.paste("192.168.1.20")
+        let state = await settle(flow) {
+            if case .failed = $0.machine { return true }
+            return false
+        }
+        guard case .failed(let diagnosis) = state.machine else {
+            Issue.record("expected a failure")
+            return
+        }
+        #expect(diagnosis.cause == .noAnswer)
+        #expect(diagnosis.fix == .retry)
+        #expect(await flow.plan.failure == .noAnswer)
+    }
+
     @Test("an address typed or pasted is read as it always was, and the failure names the machine")
     func addressFailure() async {
         let recorder = FirstRunRecorder()

@@ -780063,6 +780063,107 @@
           }
         }
       }
+    },
+    "That machine never replied on this network. It may be asleep, or on another network.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That machine never replied on this network. It may be asleep, or on another network."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den maskine svarede aldrig på dette netværk. Den sover måske, eller er på et andet netværk."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Rechner hat in diesem Netzwerk nie geantwortet. Vielleicht schläft er oder ist in einem anderen Netzwerk."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa máquina nunca respondió en esta red. Puede que esté en reposo o en otra red."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kone ei vastannut tässä verkossa. Se voi olla lepotilassa tai toisessa verkossa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette machine n’a jamais répondu sur ce réseau. Elle est peut-être en veille, ou sur un autre réseau."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sú vél svaraði aldrei á þessu neti. Hún gæti verið í dvala eða á öðru neti."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quella macchina non ha mai risposto su questa rete. Forse è in stop, o su un’altra rete."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このネットワークでそのマシンから応答がありませんでした。スリープ中か、別のネットワークにある可能性があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 네트워크에서 그 컴퓨터가 응답하지 않았습니다. 잠자기 상태이거나 다른 네트워크에 있을 수 있습니다."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den maskinen svarte aldri på dette nettverket. Den sover kanskje, eller er på et annet nettverk."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta maszyna nie odpowiedziała w tej sieci. Może jest uśpiona albo w innej sieci."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essa máquina nunca respondeu nesta rede. Ela pode estar em repouso ou em outra rede."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den datorn svarade aldrig på det här nätverket. Den kanske sover, eller är på ett annat nätverk."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "那台机器在此网络上一直没有回应。它可能处于睡眠状态，或在另一个网络上。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "那台機器在此網路上一直沒有回應。它可能處於睡眠狀態，或在另一個網路上。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

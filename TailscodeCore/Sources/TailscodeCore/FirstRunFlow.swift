@@ -489,7 +489,7 @@ public actor FirstRunFlow {
         {
             return
         }
-        if let reading = state.tailscale, reading.blocksReaching {
+        if let reading = state.tailscale, reading.blocksReaching, !address.isReachableOffTailnet {
             state.machineFailureIsSettled = true
             state.machine = userInitiated ? .failed(offTailnet) : .idle
             publish()

@@ -113,7 +113,9 @@ public struct ConnectDiagnosis: Equatable, Sendable {
             if address.url.scheme == "https", let plain = plainHTTP(for: address.url) {
                 return httpsDiagnosis(plain: plain)
             }
-            if tailnetAddress == nil { return offTailnet(deviceName: deviceName) }
+            if tailnetAddress == nil, !address.isReachableOffTailnet {
+                return offTailnet(deviceName: deviceName)
+            }
             switch reachability {
             case .refused:
                 return ConnectDiagnosis(
@@ -151,6 +153,9 @@ public struct ConnectDiagnosis: Equatable, Sendable {
                         fix: .openAppSettings,
                         actionTitle: Localized.text("Open Settings"),
                         cause: .localNetwork)
+                }
+                if tailnetAddress == nil {
+                    return noAnswerOnThisNetwork(displayHost: address.displayHost)
                 }
                 return noAnswer(deviceName: deviceName, displayHost: address.displayHost)
             }
@@ -195,6 +200,19 @@ public struct ConnectDiagnosis: Equatable, Sendable {
             detail: Localized.text(
                 "%@ is on the tailnet but that machine never replied. It may be asleep, offline, or signed into a different tailnet.",
                 deviceName),
+            fix: .retry,
+            actionTitle: Localized.text("Try again"),
+            cause: .noAnswer)
+    }
+
+    /// A machine on this device's own network that never replied while the tailnet is off here, which is no
+    /// reason to send the person to Tailscale.
+    static func noAnswerOnThisNetwork(displayHost: String) -> ConnectDiagnosis {
+        ConnectDiagnosis(
+            symbol: "moon.zzz",
+            title: Localized.text("No answer from %@", displayHost),
+            detail: Localized.text(
+                "That machine never replied on this network. It may be asleep, or on another network."),
             fix: .retry,
             actionTitle: Localized.text("Try again"),
             cause: .noAnswer)
