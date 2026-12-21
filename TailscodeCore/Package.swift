@@ -195,8 +195,9 @@ enum Kit {
     /// a spent free allowance included. 0.101.0 registers a chat as a row on its server's Live
     /// Activity board. 0.102.0 reads how many phones a bridge heard from. 0.103.0 carries the media
     /// a tool call made and asks for pictures cut to a tile's size. 0.104.0 carries a model's
-    /// family, so a codenamed local model can wear its maker's face.
-    static let version = Version(0, 104, 0)
+    /// family, so a codenamed local model can wear its maker's face. 0.105.0 re-reads a chat as what
+    /// changed since the copy it holds, and shows the end of one it holds none of before the rest.
+    static let version = Version(0, 105, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""
