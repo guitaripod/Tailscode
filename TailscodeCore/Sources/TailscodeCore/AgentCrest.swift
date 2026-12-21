@@ -69,17 +69,28 @@ public struct AgentCrest: Sendable, Hashable {
         return read(entry.session, agent: entry.backendType, model: pick.model, providerID: pick.providerID)
     }
 
-    /// The crest of an open conversation: an agent its server hosts by its id, else the server's
-    /// own agent, and the model it answers with now.
+    /// The crest of an open conversation: an agent its server hosts by its id, else the agent the
+    /// model it answers with now belongs to, else the server's own agent.
     public static func read(
         _ session: AgentSession, agent type: AgentType, model: String?, providerID: String?
     ) -> AgentCrest {
         let maker = model.flatMap { BrandMark.maker(id: $0, providerID: providerID) }
-        guard let hosted = session.agentID, !hosted.isEmpty, hosted != type.hostedID else {
-            return AgentCrest(agent: type.mark, name: type.displayName, maker: maker)
+        if let hosted = session.agentID, !hosted.isEmpty, hosted != type.hostedID {
+            let name = session.agentName.flatMap { $0.isEmpty ? nil : $0 } ?? hosted
+            return AgentCrest(agent: BrandMark.door(hosted), name: name, maker: maker)
         }
-        let name = session.agentName.flatMap { $0.isEmpty ? nil : $0 } ?? hosted
-        return AgentCrest(agent: BrandMark.door(hosted), name: name, maker: maker)
+        if session.agentID == nil, let moved = hostedAgent(providerID: providerID), moved != type {
+            return AgentCrest(agent: moved.mark, name: moved.displayName, maker: maker)
+        }
+        return AgentCrest(agent: type.mark, name: type.displayName, maker: maker)
+    }
+
+    /// The agent a server hosts beside its own that a model is filed under: a chat begun with the
+    /// server's agent moves to that agent when one of its models is chosen, before the chat itself
+    /// has been listed again with the agent it now runs.
+    private static func hostedAgent(providerID: String?) -> AgentType? {
+        guard let providerID, !providerID.isEmpty else { return nil }
+        return AgentType.allCases.first { $0.hostedID == providerID }
     }
 
     /// The crest of a bookmarked conversation, which keeps only the server's own agent: no model

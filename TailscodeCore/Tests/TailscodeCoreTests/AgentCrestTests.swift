@@ -18,6 +18,17 @@ private func entry(
 }
 
 @Suite struct AgentCrestTests {
+    @Test func aChatMovedToAHostedAgentByItsModelWearsThatAgent() {
+        let session = entry(model: "claude-opus-5").session
+        let moved = AgentCrest.read(
+            session, agent: .claudeCode, model: "llama-swap/optimus-crime", providerID: "omp")
+        #expect(moved.agent == .ohMyPi && moved.name == "Oh My Pi" && moved.hero == .ohMyPi)
+        let own = AgentCrest.read(session, agent: .claudeCode, model: "claude-opus-5", providerID: "anthropic")
+        #expect(own.agent == .claudeCode)
+        let piOnPi = AgentCrest.read(session, agent: .omp, model: "gpt-5.1-codex", providerID: "omp")
+        #expect(piOnPi.agent == .ohMyPi)
+    }
+
     @Test func theServersOwnAgentWearsItsOwnMarkAndItsModelsHouseOnlyWhenItIsAnothers() {
         let claude = AgentCrest.read(entry(model: "claude-opus-5"))
         #expect(claude.agent == .claudeCode)
