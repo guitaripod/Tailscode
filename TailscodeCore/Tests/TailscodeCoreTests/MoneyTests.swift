@@ -22,11 +22,7 @@ struct MoneyTests {
     }
 
     private func eventually(_ what: @escaping @Sendable () -> Bool) async -> Bool {
-        for _ in 0..<300 {
-            if what() { return true }
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        return what()
+        await waitUntil { what() }
     }
 
     @Test func dollarsAreWrittenAsTheyAlwaysWere() {

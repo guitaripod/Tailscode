@@ -110,11 +110,7 @@ struct NeuralGistTests {
     typealias G = GistFixtures
 
     private func eventually(_ what: @escaping @Sendable () -> Bool) async -> Bool {
-        for _ in 0..<400 {
-            if what() { return true }
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        return what()
+        await waitUntil { what() }
     }
 
     private func desk(_ transport: GistTransport, _ clock: GistClock, ready: Bool = true, on: Bool = true) -> NeuralGistDesk {
@@ -601,7 +597,7 @@ struct NeuralGistTests {
         #expect(await eventually { desk.pane(for: "a", model: grown)?.stepCount == 24 })
         _ = grown.account(answer: "Read.", prompt: nil)
         desk.want(key: "b", model: grown, answer: "Read.", prompt: nil)
-        #expect(desk.reading(for: "b").phase == .told)
+        #expect(await eventually { desk.reading(for: "b").phase == .told })
     }
 
     @Test func aRunningTurnsOutlineIsNotReadAgainForEveryStep() async {
