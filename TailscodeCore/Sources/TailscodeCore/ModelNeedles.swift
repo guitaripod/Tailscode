@@ -69,7 +69,7 @@ enum ModelNeedles {
     /// CLI's aliases with nothing but a version after it (`opus`, `sonnet-5`, `opus-4-8[1m]`).
     static func isClaude(_ raw: String, providerID: String? = nil) -> Bool {
         if let providerID, isAnthropicDoor(providerID) { return true }
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let trimmed = Self.trimmed(raw).lowercased()
         guard !trimmed.isEmpty else { return false }
         let segments = trimmed.split(separator: "/").map(String.init)
         if segments.dropLast().contains(where: isAnthropicDoor) { return true }
@@ -91,23 +91,35 @@ enum ModelNeedles {
     }
 
     static func lastSegment(_ raw: String) -> String {
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = Self.trimmed(raw)
         if let tuple = tuple(trimmed) { return tuple.model }
         let segment = String(trimmed.split(separator: "/").last ?? Substring(trimmed))
         return tuple(segment)?.model ?? segment
     }
 
+    /// The text without the white space and line breaks around it, as `trimmingCharacters(in:
+    /// .whitespacesAndNewlines)` gives it, answered without copying when there is none: ids and
+    /// names almost never carry any, and every badge, chip and list row trims several of them.
+    static func trimmed(_ raw: String) -> String {
+        let scalars = raw.unicodeScalars
+        guard let first = scalars.first, let last = scalars.last,
+            !CharacterSet.whitespacesAndNewlines.contains(first),
+            !CharacterSet.whitespacesAndNewlines.contains(last)
+        else { return raw.trimmingCharacters(in: .whitespacesAndNewlines) }
+        return raw
+    }
+
     /// The provider and model an agent files together as a JSON tuple, as DeepSeek Harness does
     /// (`["deepseek-official","deepseek-flash"]`), or nil for any other id.
     static func tuple(_ raw: String) -> (provider: String, model: String)? {
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = Self.trimmed(raw)
         guard trimmed.hasPrefix("["), trimmed.hasSuffix("]"),
             let data = trimmed.data(using: .utf8),
             let parts = try? JSONDecoder().decode([String].self, from: data),
-            let model = parts.last?.trimmingCharacters(in: .whitespacesAndNewlines), !model.isEmpty
+            let model = parts.last.map(Self.trimmed), !model.isEmpty
         else { return nil }
         let provider =
-            parts.dropLast().last?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            parts.dropLast().last.map(Self.trimmed) ?? ""
         return (provider, model)
     }
 

@@ -30,7 +30,7 @@ public enum ModelBadge {
     /// `default`, which is opencode's word for a model left at whatever level it starts on and
     /// reads beside a model's name as if it named something.
     static func shownEffort(_ effort: String?) -> String? {
-        guard let trimmed = effort?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty,
+        guard let trimmed = effort.map(ModelNeedles.trimmed), !trimmed.isEmpty,
             trimmed.lowercased() != unsetEffort
         else { return nil }
         return trimmed
@@ -65,16 +65,16 @@ public enum ModelBadge {
     public static func shortName(
         _ id: String, catalogName: String?, providerID: String? = nil
     ) -> String {
-        let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = ModelNeedles.trimmed(id)
         if let word = claudeWord(trimmed, providerID: providerID) { return word }
         let identity = trimmed.isEmpty ? "" : identityName(trimmed)
-        if let name = catalogName?.trimmingCharacters(in: .whitespacesAndNewlines),
+        if let name = catalogName.map(ModelNeedles.trimmed),
             !name.isEmpty, name.count <= catalogNameLimit,
             !isOnlyTheID(name, id: trimmed, identity: identity)
         {
             return name
         }
-        let name = catalogName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let name = catalogName.map(ModelNeedles.trimmed) ?? ""
         if !identity.isEmpty {
             return !name.isEmpty && name.count < identity.count && !isOnlyTheID(name, id: trimmed, identity: identity)
                 ? name : identity
@@ -115,11 +115,11 @@ public enum ModelBadge {
     /// word.
     public static func fullName(for selection: ModelSelection, in models: [ModelInfo]) -> String {
         let word = word(for: selection, in: models, namingAgent: true)
-        let id = selection.modelID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let id = ModelNeedles.trimmed(selection.modelID)
         guard let row = catalogRow(selection.modelID, providerID: selection.providerID, in: models),
             row.agentName == nil, claudeWord(id, providerID: selection.providerID) == nil
         else { return word }
-        let name = row.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = ModelNeedles.trimmed(row.name)
         guard !name.isEmpty, name.count <= fullNameLimit,
             !isOnlyTheID(name, id: id, identity: identityName(id))
         else { return word }
@@ -215,7 +215,7 @@ public enum ModelBadge {
     private static func familyName(
         _ raw: String, providerID: String?, lookup: CatalogLookup, agent: String? = nil
     ) -> String? {
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = ModelNeedles.trimmed(raw)
         guard !trimmed.isEmpty else { return nil }
         let row = lookup.row(trimmed, providerID: providerID)
         if let row, let agent = row.agentName {
@@ -277,8 +277,7 @@ public enum ModelBadge {
     ) -> String {
         guard model.id != unnamedAgentModel else { return agent }
         let bare = model.id.hasPrefix("custom:") ? String(model.id.dropFirst("custom:".count)) : model.id
-        let name = ModelNeedles.lastSegment(model.name.trimmingCharacters(in: .whitespacesAndNewlines))
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = ModelNeedles.trimmed(ModelNeedles.lastSegment(ModelNeedles.trimmed(model.name)))
         let spelledAsTheID = name == bare || name == ModelNeedles.lastSegment(bare)
         let named = !name.isEmpty && name.count <= catalogNameLimit && !spelledAsTheID
         let own = named ? name : identityName(bare)
@@ -295,7 +294,7 @@ public enum ModelBadge {
     public static func agentWord(
         agent: String, unlisted id: String, namingAgent: Bool = ModelNaming.namesAgent
     ) -> String {
-        let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = ModelNeedles.trimmed(id)
         guard !trimmed.isEmpty, trimmed != unnamedAgentModel else { return agent }
         let word = claudeWord(trimmed, providerID: nil) ?? identityName(trimmed)
         return namingAgent ? Localized.text("%@ · %@", agent, word) : word
@@ -304,7 +303,7 @@ public enum ModelBadge {
     /// The catalog's own name for an id when it is short enough for a chip and says more than the
     /// id does, so a codename shows on a session row the way it does in the picker.
     private static func catalogWord(_ id: String, row: ModelInfo?) -> String? {
-        guard let name = row?.name.trimmingCharacters(in: .whitespacesAndNewlines),
+        guard let name = row.map({ ModelNeedles.trimmed($0.name) }),
             !name.isEmpty, name.count <= catalogNameLimit,
             !isOnlyTheID(name, id: id, identity: identityName(id))
         else { return nil }
