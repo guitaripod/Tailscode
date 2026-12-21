@@ -90,7 +90,7 @@ final class ThemeSwatchGrid: @unchecked Sendable {
 
         let railWidth = width * 0.27
         if let scenery = palette.scenery {
-            paintSky(scenery.sky, cr, left: 7 + railWidth, width: width, height: height)
+            paintSky(scenery, cr, left: 7 + railWidth, width: width, height: height)
         }
         agentsRoundedRect(cr, x: 7, y: 7, width: railWidth, height: height - 14, radius: 6)
         ink(palette.canvasRaised).set(cr)
@@ -127,45 +127,125 @@ final class ThemeSwatchGrid: @unchecked Sendable {
     }
 
     /// A theme that is a place shows the place on its card: a few of its own stars, taken from
-    /// each layer in the order it draws them and scaled down, or its two suns going down behind
-    /// the card's lower edge, which is the only horizon a card has. A card is looked at rather
-    /// than read, so the sky is drawn a little brighter than it is behind a conversation, where
-    /// it has to stay out of the way.
+    /// each layer in the order it draws them and scaled down, and what stands on its horizon,
+    /// going down behind the card's lower edge, which is the only horizon a card has. A card is
+    /// looked at rather than read, so the sky is drawn a little brighter than it is behind a
+    /// conversation, where it has to stay out of the way.
     private static func paintSky(
-        _ sky: Scenery.Sky, _ cr: OpaquePointer, left: Double, width: Double, height: Double
+        _ scenery: Scenery, _ cr: OpaquePointer, left: Double, width: Double, height: Double
     ) {
         cairo_save(cr)
         agentsRoundedRect(cr, x: 1, y: 1, width: width - 2, height: height - 2, radius: 9)
         cairo_clip(cr)
-        switch sky {
-        case .stars(let field):
+        if let field = scenery.field {
             let room = width - left - 6
-            let shown = [5, 5, 3]
+            let shown = [5, 5, 3, 2]
             for (index, layer) in field.layers.enumerated() {
                 let side = Double(layer.tile)
                 let count = index < shown.count ? shown[index] : 2
                 for star in field.stars(in: layer).prefix(count) {
                     let x = left + 3 + star.x / side * room
                     let y = 5 + star.y / side * (height - 10)
-                    cairo_arc(cr, x, y, max(0.6, star.radius * 0.85), 0, 2 * .pi)
+                    trace(layer.glint, cr, x: x, y: y, radius: max(0.6, star.radius * 0.85))
                     PartyInk(hex: star.tint).set(cr, alpha: min(1, star.alpha * 1.8))
                     cairo_fill(cr)
                 }
             }
-        case .suns(let suns):
-            let widest = max(suns.suns.map(\.radius).max() ?? 1, 1)
-            for (index, sun) in suns.suns.enumerated() {
-                let radius = 8 * sun.radius / widest
-                let x = width - 22 - Double(index) * 20
-                let y = height - 1 - sun.rise * 0.6
-                cairo_arc(cr, x, y, radius * 1.8, 0, 2 * .pi)
-                PartyInk(hex: sun.corona).set(cr, alpha: 0.32)
-                cairo_fill(cr)
+        }
+        if !scenery.horizon.isEmpty {
+            let scale = 0.62
+            let span = HorizonBody.span(of: scenery.horizon)
+            paintHorizon(
+                scenery.horizon, cr, horizon: height - 1,
+                leading: width - 10 - span.upperBound * scale, scale: scale)
+        }
+        cairo_restore(cr)
+    }
+
+    /// The horizon's bodies at `scale`, standing on the line `horizon` with nothing below it,
+    /// drawn as the Apple painter draws them: a sun in its corona, a moon in its glow with the
+    /// night taking its trailing part, a glint in its own light, a bow band by band.
+    private static func paintHorizon(
+        _ bodies: [HorizonBody], _ cr: OpaquePointer, horizon: Double, leading: Double,
+        scale: Double
+    ) {
+        cairo_save(cr)
+        cairo_rectangle(cr, 0, 0, leading + 400, horizon)
+        cairo_clip(cr)
+        for body in bodies {
+            let x = leading + body.x * scale
+            let y = horizon - body.rise * scale
+            let radius = body.radius * scale
+            let reach = body.reach * scale
+            switch body.form {
+            case .sun(let core, let corona):
+                radiate(
+                    cr, x: x, y: y, reach: reach,
+                    stops: body.sunStops(core: core, corona: corona).map { ($0.at, $0.color, $0.alpha) })
+            case .crescent(let face, let glow, _):
+                radiate(cr, x: x, y: y, reach: reach, stops: body.glowStops.map { ($0.at, glow, $0.alpha) })
+                let shadow = body.shadowOffset
+                cairo_save(cr)
                 cairo_arc(cr, x, y, radius, 0, 2 * .pi)
-                PartyInk(hex: sun.core).set(cr, alpha: sun.alpha)
+                cairo_clip(cr)
+                cairo_set_fill_rule(cr, CAIRO_FILL_RULE_EVEN_ODD)
+                cairo_rectangle(cr, x - radius - 2, y - radius - 2, radius * 2 + 4, radius * 2 + 4)
+                cairo_new_sub_path(cr)
+                cairo_arc(cr, x + shadow.x * scale, y + shadow.y * scale, radius, 0, 2 * .pi)
+                PartyInk(hex: face).set(cr, alpha: body.alpha)
                 cairo_fill(cr)
+                cairo_restore(cr)
+            case .glint(let glint, let face, let glow):
+                radiate(cr, x: x, y: y, reach: reach, stops: body.glowStops.map { ($0.at, glow, $0.alpha) })
+                trace(glint, cr, x: x, y: y, radius: radius)
+                PartyInk(hex: face).set(cr, alpha: body.alpha)
+                cairo_fill(cr)
+            case .bow(let bands, let band):
+                cairo_push_group(cr)
+                cairo_set_line_width(cr, band * scale + 0.4)
+                for (index, hex) in bands.enumerated() {
+                    let arc = radius - band * scale * (Double(index) + 0.5)
+                    guard arc > 0 else { break }
+                    cairo_new_path(cr)
+                    cairo_arc(cr, x, y, arc, 0, 2 * .pi)
+                    PartyInk(hex: hex).set(cr)
+                    cairo_stroke(cr)
+                }
+                cairo_pop_group_to_source(cr)
+                cairo_paint_with_alpha(cr, body.alpha)
             }
         }
         cairo_restore(cr)
+    }
+
+    private static func radiate(
+        _ cr: OpaquePointer, x: Double, y: Double, reach: Double,
+        stops: [(Double, String, Double)]
+    ) {
+        guard !stops.isEmpty, let light = cairo_pattern_create_radial(x, y, 0, x, y, reach) else {
+            return
+        }
+        for (offset, hex, alpha) in stops {
+            let ink = PartyInk(hex: hex)
+            cairo_pattern_add_color_stop_rgba(light, offset, ink.red, ink.green, ink.blue, alpha)
+        }
+        cairo_arc(cr, x, y, reach, 0, 2 * .pi)
+        cairo_set_source(cr, light)
+        cairo_fill(cr)
+        cairo_pattern_destroy(light)
+    }
+
+    /// A glint's outline as the current path, or a disc for one that has none.
+    private static func trace(_ glint: Glint, _ cr: OpaquePointer, x: Double, y: Double, radius: Double) {
+        cairo_new_path(cr)
+        guard let outline = glint.outline, let first = outline.first else {
+            cairo_arc(cr, x, y, radius, 0, 2 * .pi)
+            return
+        }
+        cairo_move_to(cr, x + first.x * radius, y + first.y * radius)
+        for point in outline.dropFirst() {
+            cairo_line_to(cr, x + point.x * radius, y + point.y * radius)
+        }
+        cairo_close_path(cr)
     }
 }

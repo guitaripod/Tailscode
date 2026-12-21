@@ -53,52 +53,51 @@ extension Scenery {
     /// under two washes so faint they are only missed when they are gone. The blades are lit and
     /// what the agent delegated is a projection.
     public static let deepSpace = Scenery(
-        sky: .stars(
-            StarField(
-                layers: [
-                    StarField.Layer(
-                        tile: 389, count: 52, radius: 0.45...0.7, alpha: 0.12...0.3, halo: 0,
-                        seed: 0x0B17),
-                    StarField.Layer(
-                        tile: 631, count: 38, radius: 0.55...0.95, alpha: 0.25...0.6, halo: 0,
-                        seed: 0x5EC7),
-                    StarField.Layer(
-                        tile: 977, count: 14, radius: 0.9...1.5, alpha: 0.5...0.72, halo: 0.4,
-                        seed: 0xFA12),
-                ],
-                tints: ["#dfe8ff", "#dfe8ff", "#dfe8ff", "#dfe8ff", "#bcd4ff", "#fff1d6"],
-                washes: [
-                    SkyWash(x: 0.84, y: 0.06, reach: 0.55, color: "#2a5bd0", alpha: 0.12),
-                    SkyWash(x: 0.08, y: 0.96, reach: 0.5, color: "#5a2bb0", alpha: 0.085),
-                ])),
-        bladeGlow: 8.5, scanLines: 0.05, castShadow: 0)
+        field: StarField(
+            layers: [
+                StarField.Layer(
+                    tile: 389, count: 52, radius: 0.45...0.7, alpha: 0.12...0.3, halo: 0,
+                    seed: 0x0B17),
+                StarField.Layer(
+                    tile: 631, count: 38, radius: 0.55...0.95, alpha: 0.25...0.6, halo: 0,
+                    seed: 0x5EC7),
+                StarField.Layer(
+                    tile: 977, count: 14, radius: 0.9...1.5, alpha: 0.5...0.72, halo: 0.4,
+                    seed: 0xFA12),
+            ],
+            tints: ["#dfe8ff", "#dfe8ff", "#dfe8ff", "#dfe8ff", "#bcd4ff", "#fff1d6"]),
+        washes: [
+            SkyWash(x: 0.84, y: 0.06, reach: 0.55, color: "#2a5bd0", alpha: 0.12),
+            SkyWash(x: 0.08, y: 0.96, reach: 0.5, color: "#5a2bb0", alpha: 0.085),
+        ],
+        bladeGlow: 8.5, projection: Projection(.scanLines, share: 0.05), castShadow: 0)
 
     /// Noon on the dunes: the larger sun high and its smaller, redder companion going down
     /// behind the horizon, their light falling warm across the canvas from that side, two dunes
     /// standing at its foot, and every wall casting the short hard shadow a high sun gives. The
     /// blades are ink, and nothing is projected in daylight.
     public static let twinSuns = Scenery(
-        sky: .suns(
-            TwinSuns(
-                suns: [
-                    TwinSuns.Sun(
-                        x: 126, rise: 15, radius: 12, core: "#fffdf2", corona: "#ffbf66",
-                        alpha: 0.98),
-                    TwinSuns.Sun(
-                        x: 82, rise: 5, radius: 8.5, core: "#ffd9b8", corona: "#ff8f52",
-                        alpha: 0.95),
-                ],
-                washes: [
-                    SkyWash(x: 0.1, y: 0, reach: 0.62, color: "#fff6dc", alpha: 0.55),
-                    SkyWash(x: 0.5, y: 0, reach: 1.0, color: "#ffb86b", alpha: 0.07),
-                ],
-                dunes: [
-                    TwinSuns.Dune(
-                        x: 0.9, reach: 0.72, height: 250, color: "#b98a52", alpha: 0.05,
-                        crest: "#fff8e6"),
-                    TwinSuns.Dune(
-                        x: 0.16, reach: 0.86, height: 330, color: "#a8743a", alpha: 0.085,
-                        crest: "#fff8e6"),
-                ])),
-        bladeGlow: 0, scanLines: 0, castShadow: 0.07)
+        washes: [
+            SkyWash(x: 0.1, y: 0, reach: 0.62, color: "#fff6dc", alpha: 0.55),
+            SkyWash(x: 0.5, y: 0, reach: 1.0, color: "#ffb86b", alpha: 0.07),
+        ],
+        horizon: [
+            HorizonBody(
+                .sun(core: "#fffdf2", corona: "#ffbf66"), x: 126, rise: 15, radius: 12,
+                alpha: 0.98),
+            HorizonBody(
+                .sun(core: "#ffd9b8", corona: "#ff8f52"), x: 82, rise: 5, radius: 8.5,
+                alpha: 0.95),
+        ],
+        ground: [
+            .dune(
+                Dune(
+                    x: 0.9, reach: 0.72, height: 250, color: "#b98a52", alpha: 0.05,
+                    crest: "#fff8e6")),
+            .dune(
+                Dune(
+                    x: 0.16, reach: 0.86, height: 330, color: "#a8743a", alpha: 0.085,
+                    crest: "#fff8e6")),
+        ],
+        bladeGlow: 0, castShadow: 0.07)
 }

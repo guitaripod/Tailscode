@@ -11,7 +11,7 @@ extension NSView {
     }
 }
 
-/// The sky behind a conversation: the canvas, and on it the stars or the dunes of the theme the
+/// The sky behind a conversation: the canvas, and on it the stars and the ground of the theme the
 /// window is wearing.
 ///
 /// It is the transcript's own ground rather than a picture over it, so it sits under the scroll
@@ -81,19 +81,20 @@ final class SkyView: NSView {
     }
 }
 
-/// The two suns of a theme whose day has them, standing on the lower edge of the toolbar.
+/// What stands on the horizon of a theme whose sky has one (Outer Rim's two suns by day, Cloud
+/// Nine's moon by night and its rainbow by day), standing on the lower edge of the toolbar.
 ///
 /// The toolbar is glass and takes no paint, so they are drawn in the content beneath it, in the
-/// band the toolbar covers, over whatever scrolls through that band: a sun there is whole whatever
-/// the transcript is doing, where one behind the rows would be seen in slivers. The title holds
-/// the bar's leading end and the buttons its trailing one, so the pair stands between them,
-/// counted in from the trailing side.
+/// band the toolbar covers, over whatever scrolls through that band: a body there is whole
+/// whatever the transcript is doing, where one behind the rows would be seen in slivers. The
+/// title holds the bar's leading end and the buttons its trailing one, so the bodies stand
+/// between them, counted in from the trailing side.
 @MainActor
 final class HorizonSunsView: NSView {
-    /// How far in from the bar's trailing edge the pair's own leading edge stands, which clears
+    /// How far in from the bar's trailing edge the bodies' own leading edge stands, which clears
     /// the buttons packed there.
     private static let trailingClearance: CGFloat = 470
-    /// The least the pair keeps to its leading side, so a narrow window's title still has its
+    /// The least the bodies keep to their leading side, so a narrow window's title still has its
     /// first words to itself.
     private static let leadingClearance: CGFloat = 150
 
@@ -123,25 +124,23 @@ final class HorizonSunsView: NSView {
         needsDisplay = true
     }
 
-    private var suns: TwinSuns? {
-        guard case .suns(let suns) = scenery?.sky else { return nil }
-        return suns
-    }
+    private var bodies: [HorizonBody] { scenery?.horizon ?? [] }
 
     @objc private func refresh() {
-        isHidden = suns == nil
+        isHidden = bodies.isEmpty
         needsDisplay = true
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        guard let suns, let context = NSGraphicsContext.current?.cgContext else { return }
+        let bodies = bodies
+        guard !bodies.isEmpty, let context = NSGraphicsContext.current?.cgContext else { return }
         let leading = max(
             bounds.maxX - Self.trailingClearance, bounds.minX + Self.leadingClearance)
-        SceneryPainter.drawSuns(
-            suns, in: context, horizon: bounds.maxY, leading: leading, width: bounds.width)
+        SceneryPainter.drawHorizon(
+            bodies, in: context, horizon: bounds.maxY, leading: leading, width: bounds.width)
     }
 
-    /// Stands the suns in the band of `host` the toolbar covers.
+    /// Stands the bodies in the band of `host` the toolbar covers.
     func install(over host: NSView) {
         host.addSubview(self, positioned: .above, relativeTo: nil)
         NSLayoutConstraint.activate([
@@ -153,11 +152,11 @@ final class HorizonSunsView: NSView {
     }
 }
 
-/// The scan lines over what the agent delegated: its card is work happening somewhere else,
-/// projected here, in the colour the card's own edge wears. Drawn only under a theme that asks
-/// for them, and never in daylight.
+/// What lies over a card the agent delegated: its card is work happening somewhere else, shown
+/// here in the colour the card's own edge wears, as a projection's scan lines or a present's
+/// polka dots. Drawn only under a theme that dresses delegated work.
 @MainActor
-final class ScanLinesView: NSView {
+final class ProjectionView: NSView {
     private let slot: KeyPath<Palette, String> & Sendable
 
     init(slot: KeyPath<Palette, String> & Sendable, cornerRadius: CGFloat) {
@@ -168,7 +167,7 @@ final class ScanLinesView: NSView {
         layer?.cornerRadius = cornerRadius
         layer?.masksToBounds = true
         setAccessibilityElement(false)
-        isHidden = (scenery?.scanLines ?? 0) <= 0
+        isHidden = scenery?.projection == nil
     }
 
     @available(*, unavailable)
@@ -180,30 +179,30 @@ final class ScanLinesView: NSView {
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        isHidden = (scenery?.scanLines ?? 0) <= 0
+        isHidden = scenery?.projection == nil
         needsDisplay = true
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        guard let palette = sceneryPalette, let scenery = palette.scenery,
+        guard let palette = sceneryPalette, let projection = palette.scenery?.projection,
             let context = NSGraphicsContext.current?.cgContext
         else { return }
-        SceneryPainter.drawScanLines(
-            tone: SceneryPainter.color(palette[keyPath: slot]), share: scenery.scanLines,
-            in: context, rect: bounds)
+        SceneryPainter.drawProjection(
+            projection, tone: SceneryPainter.color(palette[keyPath: slot]), in: context,
+            rect: bounds)
     }
 
-    /// Lays the lines over a card's ground and under everything it says.
+    /// Lays the pattern over a card's ground and under everything it says.
     static func install(
         in card: NSView, slot: KeyPath<Palette, String> & Sendable, cornerRadius: CGFloat
     ) {
-        let lines = ScanLinesView(slot: slot, cornerRadius: cornerRadius)
-        card.addSubview(lines, positioned: .below, relativeTo: nil)
+        let pattern = ProjectionView(slot: slot, cornerRadius: cornerRadius)
+        card.addSubview(pattern, positioned: .below, relativeTo: nil)
         NSLayoutConstraint.activate([
-            lines.topAnchor.constraint(equalTo: card.topAnchor),
-            lines.bottomAnchor.constraint(equalTo: card.bottomAnchor),
-            lines.leadingAnchor.constraint(equalTo: card.leadingAnchor),
-            lines.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            pattern.topAnchor.constraint(equalTo: card.topAnchor),
+            pattern.bottomAnchor.constraint(equalTo: card.bottomAnchor),
+            pattern.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            pattern.trailingAnchor.constraint(equalTo: card.trailingAnchor),
         ])
     }
 }

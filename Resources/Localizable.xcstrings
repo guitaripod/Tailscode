@@ -780164,6 +780164,107 @@
           }
         }
       }
+    },
+    "A glitter night above the clouds, and candy floss under a rainbow by day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A glitter night above the clouds, and candy floss under a rainbow by day"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Glitzernacht über den Wolken, und bei Tag Zuckerwatte unter einem Regenbogen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una noche de purpurina sobre las nubes, y de día algodón de azúcar bajo un arcoíris"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une nuit pailletée au-dessus des nuages, et le jour de la barbe à papa sous un arc-en-ciel"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una notte di glitter sopra le nuvole, e di giorno zucchero filato sotto un arcobaleno"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲の上のきらめく夜、昼は虹の下のわたあめ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "구름 위 반짝이는 밤, 낮에는 무지개 아래 솜사탕"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brokatowa noc nad chmurami, a za dnia wata cukrowa pod tęczą"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma noite de glitter acima das nuvens, e de dia algodão-doce sob um arco-íris"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云端之上的闪亮夜空，白天是彩虹下的棉花糖"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端之上的閃亮夜空，白天是彩虹下的棉花糖"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En glittrande natt ovanför molnen, och om dagen sockervadd under en regnbåge"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En glitrende nat over skyerne, og om dagen candyfloss under en regnbue"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En glitrende natt over skyene, og om dagen sukkerspinn under en regnbue"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kimalteleva yö pilvien yllä, ja päivällä hattaraa sateenkaaren alla"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glitrandi nótt yfir skýjunum, og á daginn kandíflos undir regnboga"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

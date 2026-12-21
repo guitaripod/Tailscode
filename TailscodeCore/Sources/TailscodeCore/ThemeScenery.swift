@@ -7,34 +7,61 @@ import Foundation
 /// sky sits behind the transcript and never on a surface that is read, it holds perfectly still,
 /// and nothing in it wears a signal colour, because a star in the accent would be saying that
 /// something is running. The two things that do take a signal's colour take it for the signal's
-/// own meaning: a lit blade is the rule that was already the accent, and the scan lines lie on
-/// the cards that were already the identity colour.
+/// own meaning: a lit blade is the rule that was already the accent, and the pattern laid over a
+/// delegated card is in the colour that card's edge already wears.
+///
+/// A place is made of the same few parts whichever place it is: points of light behind the
+/// transcript, faint washes of light across it, what stands on the horizon (the lower edge of the
+/// bar over the conversation), and what stands on the ground (the canvas's lower edge). Outer
+/// Rim's night is a field and two washes; its day is two suns on the horizon and two dunes on the
+/// ground; Cloud Nine's night has all four.
 ///
 /// A theme with scenery is only whole where its scenery is drawn, so it joins `AppTheme.all` when
 /// every client draws it and not before.
 public struct Scenery: Equatable, Sendable {
-    public enum Sky: Equatable, Sendable {
-        case stars(StarField)
-        case suns(TwinSuns)
-    }
-
-    public let sky: Sky
+    /// Points of light behind the transcript, or nil for a sky that holds none.
+    public let field: StarField?
+    /// Wide, faint lights across the canvas, drawn first.
+    public let washes: [SkyWash]
+    /// What stands on the horizon, which is the lower edge of the bar over the conversation.
+    public let horizon: [HorizonBody]
+    /// What stands on the canvas's lower edge, farthest first, so a nearer ridge is drawn over
+    /// the one behind it.
+    public let ground: [Ridge]
     /// How far, in points, a signal drawn as a bar spills its light: the rule beside a prompt, the
     /// edge of the chosen chat, the edge of the box being typed in. Zero keeps them ink, which is
     /// what a blade is in daylight.
     public let bladeGlow: Double
-    /// The share of the identity colour laid as scan lines over what the agent delegated: a
-    /// subagent's card is work happening somewhere else, projected here. Zero draws none.
-    public let scanLines: Double
+    /// How what the agent delegated is dressed, or nil for a face that leaves its cards plain.
+    public let projection: Projection?
     /// The share of the text colour the chrome casts onto the canvas as a hard, unblurred shadow,
     /// which is what a wall does under a high sun. Zero casts none.
     public let castShadow: Double
 
-    public init(sky: Sky, bladeGlow: Double, scanLines: Double, castShadow: Double) {
-        self.sky = sky
+    public init(
+        field: StarField? = nil, washes: [SkyWash] = [], horizon: [HorizonBody] = [],
+        ground: [Ridge] = [], bladeGlow: Double, projection: Projection? = nil,
+        castShadow: Double
+    ) {
+        self.field = field
+        self.washes = washes
+        self.horizon = horizon
+        self.ground = ground
         self.bladeGlow = bladeGlow
-        self.scanLines = scanLines
+        self.projection = projection
         self.castShadow = castShadow
+    }
+
+    /// Every colour the place itself wears, which is what is held to wearing no signal's.
+    public var colours: [String] {
+        var worn: [String] = []
+        if let field {
+            for layer in field.layers { worn += field.tints(of: layer) }
+        }
+        worn += washes.map(\.color)
+        worn += horizon.flatMap(\.colours)
+        worn += ground.flatMap(\.colours)
+        return worn
     }
 
     /// The most a single star may add to the canvas, and the most of a tile that may be lit at
@@ -42,6 +69,110 @@ public struct Scenery: Equatable, Sendable {
     /// punctuation, which is the one thing it must never be mistaken for.
     public static let starAlphaCeiling = 0.72
     public static let litShareCeiling = 0.0015
+}
+
+/// What the agent delegated is work happening somewhere else, shown here. Its card is dressed in
+/// the colour its own edge already wears, with a light in the corner that edge starts from, in a
+/// pattern that says how the work arrived.
+public struct Projection: Equatable, Sendable {
+    public enum Pattern: String, Equatable, Sendable {
+        /// A line a point tall every three: a hologram of somewhere else, projected.
+        case scanLines
+        /// A staggered grid of small dots: the paper a present comes wrapped in.
+        case polkaDots
+    }
+
+    public let pattern: Pattern
+    /// The share of the edge's colour the pattern is laid in; the corner's light is a little over
+    /// twice it.
+    public let share: Double
+
+    public init(_ pattern: Pattern, share: Double) {
+        self.pattern = pattern
+        self.share = share
+    }
+
+    /// The corner's light, as a share of the edge's colour.
+    public var lamp: Double { share * 2.2 }
+
+    /// The spacing of the pattern, in points: a scan line every `pitch`, a dot every `pitch`
+    /// along a row and the next row's dots between them.
+    public var pitch: Double {
+        switch pattern {
+        case .scanLines: return 3
+        case .polkaDots: return 8
+        }
+    }
+
+    /// A polka dot's radius, in points.
+    public static let dotRadius = 1.3
+}
+
+/// The shape a point of light takes. A disc is a star; a sparkle is the four-pointed glint
+/// light makes off something polished; a heart is a heart.
+public enum Glint: String, Equatable, Sendable, CaseIterable {
+    case disc
+    case sparkle
+    case heart
+
+    /// A point of the outline, at unit radius around the glint's centre, with y running down.
+    public struct Point: Equatable, Sendable {
+        public let x: Double
+        public let y: Double
+    }
+
+    /// The outline at unit radius around its centre with y running down, or nil for a disc, which
+    /// every client draws as its own primitive. One outline is what every client fills, so a
+    /// heart is the same heart on the phone, the Mac and the desk.
+    public var outline: [Point]? {
+        switch self {
+        case .disc: return nil
+        case .sparkle: return Self.sparkleOutline
+        case .heart: return Self.heartOutline
+        }
+    }
+
+    /// Four points joined by inward curves, a little fuller than an astroid so the glint has a
+    /// body at the size it is drawn.
+    private static let sparkleOutline: [Point] = (0..<64).map { step in
+        let angle = Double(step) / 64 * 2 * .pi
+        func lobe(_ value: Double) -> Double {
+            (value < 0 ? -1 : 1) * pow(abs(value), 2.5)
+        }
+        return Point(x: lobe(cos(angle)), y: lobe(sin(angle)))
+    }
+
+    /// The classic parametric heart, centred on its own box and scaled so its widest reach is
+    /// one.
+    private static let heartOutline: [Point] = (0..<72).map { step in
+        let angle = Double(step) / 72 * 2 * .pi
+        let x = 16 * pow(sin(angle), 3)
+        let up = 13 * cos(angle) - 5 * cos(2 * angle) - 2 * cos(3 * angle) - cos(4 * angle)
+        return Point(x: x / 16, y: -(up + 2.7) / 16)
+    }
+
+    /// How far the outline reaches from its centre, in radii: a heart's lobes stand a little
+    /// past the circle its width fits.
+    public var extent: Double {
+        outline.map { points in points.map { ($0.x * $0.x + $0.y * $0.y).squareRoot() }.max() ?? 1 }
+            ?? 1
+    }
+
+    /// Whether a point, in unit radii from the glint's centre, is inside its outline.
+    public func contains(x: Double, y: Double) -> Bool {
+        guard let outline else { return x * x + y * y <= 1 }
+        var inside = false
+        var previous = outline[outline.count - 1]
+        for point in outline {
+            if (point.y > y) != (previous.y > y),
+                x < (previous.x - point.x) * (y - point.y) / (previous.y - point.y) + point.x
+            {
+                inside.toggle()
+            }
+            previous = point
+        }
+        return inside
+    }
 }
 
 /// A night sky as data: a few layers of stars, each a seamless tile of its own size.
@@ -60,10 +191,15 @@ public struct StarField: Equatable, Sendable {
         /// The share of a star's own light it spills as a halo; zero is a hard point.
         public let halo: Double
         public let seed: UInt64
+        /// The shape every star of the layer takes.
+        public let glint: Glint
+        /// The colours this layer's stars may be, in place of the field's, for a layer that is
+        /// not the colour of the rest of the sky.
+        public let tints: [String]?
 
         public init(
             tile: Int, count: Int, radius: ClosedRange<Double>, alpha: ClosedRange<Double>,
-            halo: Double, seed: UInt64
+            halo: Double, seed: UInt64, glint: Glint = .disc, tints: [String]? = nil
         ) {
             self.tile = tile
             self.count = count
@@ -71,7 +207,13 @@ public struct StarField: Equatable, Sendable {
             self.alpha = alpha
             self.halo = halo
             self.seed = seed
+            self.glint = glint
+            self.tints = tints
         }
+
+        /// How many device pixels a point is in the layer's picture. A disc is a point of light
+        /// and reads at one; a shape needs the pixels to be a shape.
+        public var pictureScale: Int { glint == .disc ? 1 : 2 }
     }
 
     public struct Star: Equatable, Sendable {
@@ -86,12 +228,15 @@ public struct StarField: Equatable, Sendable {
     /// What colour a star may be. Most of a sky is the first one; the rest are the few that are
     /// not, drawn in proportion to how often they are listed.
     public let tints: [String]
-    public let washes: [SkyWash]
 
-    public init(layers: [Layer], tints: [String], washes: [SkyWash]) {
+    public init(layers: [Layer], tints: [String]) {
         self.layers = layers
         self.tints = tints
-        self.washes = washes
+    }
+
+    /// The colours one layer's stars are drawn from.
+    public func tints(of layer: Layer) -> [String] {
+        layer.tints ?? tints
     }
 
     /// The stars of one layer, in the order they are drawn. Faint ones are common and bright ones
@@ -99,6 +244,7 @@ public struct StarField: Equatable, Sendable {
     public func stars(in layer: Layer) -> [Star] {
         var generator = SceneryGenerator(seed: layer.seed)
         let side = Double(layer.tile)
+        let tints = tints(of: layer)
         return (0..<layer.count).map { _ in
             let x = generator.unit() * side
             let y = generator.unit() * side
@@ -116,14 +262,24 @@ public struct StarField: Equatable, Sendable {
         }
     }
 
-    /// One layer as a picture a client lays as a repeating background. A star that crosses the
-    /// tile's edge is drawn again on the far side, so the tile meets itself without a seam. A
-    /// client that draws for itself takes `stars(in:)` instead and lights each one as its own
-    /// disc, which needs no picture kept and is sharp at any density.
-    public func bitmap(_ layer: Layer) -> SceneryBitmap {
-        var canvas = SceneryCanvas(side: layer.tile)
+    /// How far a star of this layer reaches from its centre, halo and all, in points.
+    public static func reach(of layer: Layer) -> Double {
+        layer.radius.upperBound * max(layer.halo > 0 ? 3.2 : 1, layer.glint.extent) + 1
+    }
+
+    /// One layer as a picture a client lays as a repeating background, `scale` pixels to the
+    /// point. A star that crosses the tile's edge is drawn again on the far side, so the tile
+    /// meets itself without a seam. A client that draws for itself takes `stars(in:)` instead and
+    /// lights each one as its own shape, which needs no picture kept and is sharp at any density.
+    public func bitmap(_ layer: Layer, scale: Int = 1) -> SceneryBitmap {
+        var canvas = SceneryCanvas(side: layer.tile * max(scale, 1))
+        let factor = Double(max(scale, 1))
         for star in stars(in: layer) {
-            canvas.light(star, halo: layer.halo)
+            canvas.light(
+                Star(
+                    x: star.x * factor, y: star.y * factor, radius: star.radius * factor,
+                    alpha: star.alpha, tint: star.tint),
+                halo: layer.halo, glint: layer.glint)
         }
         return canvas.bitmap
     }
@@ -145,196 +301,7 @@ public struct SkyWash: Equatable, Sendable {
         self.color = color
         self.alpha = alpha
     }
-}
 
-/// Two suns standing on a horizon, and the light they throw on the canvas beneath it.
-///
-/// The horizon is the lower edge of the bar over the conversation, because that is the one line
-/// in the window nothing is ever drawn across: a sun on the canvas itself is behind every card
-/// and code block that scrolls past it, and a sun seen in slivers is a rendering fault to the
-/// eye, not a sun. The canvas takes only their light, which has no edge to break.
-public struct TwinSuns: Equatable, Sendable {
-    public struct Sun: Equatable, Sendable {
-        /// The centre: how many points in from the bar's leading edge, which is the one stretch
-        /// of it that holds nothing (the title is centred and everything that comes and goes
-        /// is packed at the trailing end), and how many points it stands above the horizon. A
-        /// sun whose rise is less than its radius is setting.
-        public let x: Double
-        public let rise: Double
-        public let radius: Double
-        public let core: String
-        public let corona: String
-        public let alpha: Double
-
-        public init(
-            x: Double, rise: Double, radius: Double, core: String, corona: String, alpha: Double
-        ) {
-            self.x = x
-            self.rise = rise
-            self.radius = radius
-            self.core = core
-            self.corona = corona
-            self.alpha = alpha
-        }
-    }
-
-    /// A dune standing on the canvas's lower edge, seen as a silhouette a shade deeper than the
-    /// sand: where its crest stands as a share of the canvas's width, how far its foot reaches to
-    /// either side as a share of that width, and how many points it rises. Its fill is one flat
-    /// tint, because a slope shaded by a gradient this faint shows its steps, and its crest
-    /// takes a line of light from the suns.
-    public struct Dune: Equatable, Sendable {
-        public let x: Double
-        public let reach: Double
-        public let height: Double
-        public let color: String
-        public let alpha: Double
-        public let crest: String
-
-        public init(
-            x: Double, reach: Double, height: Double, color: String, alpha: Double, crest: String
-        ) {
-            self.x = x
-            self.reach = reach
-            self.height = height
-            self.color = color
-            self.alpha = alpha
-            self.crest = crest
-        }
-    }
-
-    public let suns: [Sun]
-    public let washes: [SkyWash]
-    /// Farthest first, so a nearer dune is drawn over the one behind it.
-    public let dunes: [Dune]
-
-    public init(suns: [Sun], washes: [SkyWash], dunes: [Dune]) {
-        self.suns = suns
-        self.washes = washes
-        self.dunes = dunes
-    }
-
-    /// The most a dune may deepen the sand under words set on it.
-    public static let duneAlphaCeiling = 0.1
-}
-
-/// A square picture in straight (not premultiplied) RGBA, a row at a time.
-public struct SceneryBitmap: Equatable, Sendable {
-    public let side: Int
-    public let rgba: [UInt8]
-
-    /// How much of the picture is lit at all, which is what the sky's density is held to.
-    public var litShare: Double {
-        guard side > 0 else { return 0 }
-        var lit = 0
-        var index = 3
-        while index < rgba.count {
-            if rgba[index] > 24 { lit += 1 }
-            index += 4
-        }
-        return Double(lit) / Double(side * side)
-    }
-
-    public var peakAlpha: Double {
-        var peak: UInt8 = 0
-        var index = 3
-        while index < rgba.count {
-            peak = max(peak, rgba[index])
-            index += 4
-        }
-        return Double(peak) / 255
-    }
-}
-
-/// SplitMix64: the same numbers on every machine, which a sky that must not move depends on.
-struct SceneryGenerator {
-    private var state: UInt64
-
-    init(seed: UInt64) { state = seed }
-
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var mixed = state
-        mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
-        return mixed ^ (mixed >> 31)
-    }
-
-    mutating func unit() -> Double {
-        Double(next() >> 11) * (1.0 / 9_007_199_254_740_992.0)
-    }
-}
-
-/// The tile a layer's stars are lit onto. A sky is almost all dark, so only the lit pixels are
-/// kept while it is being painted, as premultiplied light, wrapped at the edges; the whole tile
-/// exists once, as the straight RGBA it is handed back in. Where two stars share a pixel the
-/// light they add up to is kept whole and only its opacity is held to the ceiling on the way
-/// out, so the pixel stays the colour of its stars rather than burning toward white.
-struct SceneryCanvas {
-    private struct Light {
-        var red = 0.0
-        var green = 0.0
-        var blue = 0.0
-        var alpha = 0.0
-    }
-
-    private let side: Int
-    private var lit: [Int: Light] = [:]
-
-    init(side: Int) {
-        self.side = side
-    }
-
-    mutating func light(_ star: StarField.Star, halo: Double) {
-        guard let tint = Contrast.channels(star.tint), side > 0 else { return }
-        let haloReach = halo > 0 ? star.radius * 3.2 : 0
-        let reach = Int((max(star.radius + 1, haloReach)).rounded(.up))
-        let centreX = Int(star.x.rounded(.down))
-        let centreY = Int(star.y.rounded(.down))
-        for row in (centreY - reach)...(centreY + reach) {
-            for column in (centreX - reach)...(centreX + reach) {
-                let dx = Double(column) + 0.5 - star.x
-                let dy = Double(row) + 0.5 - star.y
-                let distance = (dx * dx + dy * dy).squareRoot()
-                let core = min(max(star.radius + 0.5 - distance, 0), 1)
-                let spill =
-                    halo > 0 ? halo * exp(-pow(distance / max(star.radius * 1.6, 0.5), 2)) : 0
-                let alpha = star.alpha * max(core, spill)
-                guard alpha > 0.004 else { continue }
-                add(tint, alpha: alpha, column: wrapped(column), row: wrapped(row))
-            }
-        }
-    }
-
-    private func wrapped(_ value: Int) -> Int {
-        ((value % side) + side) % side
-    }
-
-    private mutating func add(
-        _ tint: (red: Double, green: Double, blue: Double), alpha: Double, column: Int, row: Int
-    ) {
-        let under = 1 - alpha
-        var light = lit[row * side + column] ?? Light()
-        light.red = tint.red * alpha + light.red * under
-        light.green = tint.green * alpha + light.green * under
-        light.blue = tint.blue * alpha + light.blue * under
-        light.alpha = alpha + light.alpha * under
-        lit[row * side + column] = light
-    }
-
-    var bitmap: SceneryBitmap {
-        var bytes = [UInt8](repeating: 0, count: side * side * 4)
-        for (pixel, light) in lit where light.alpha > 0 {
-            let index = pixel * 4
-            bytes[index] = Self.byte(light.red / light.alpha)
-            bytes[index + 1] = Self.byte(light.green / light.alpha)
-            bytes[index + 2] = Self.byte(light.blue / light.alpha)
-            bytes[index + 3] = Self.byte(min(light.alpha, Scenery.starAlphaCeiling))
-        }
-        return SceneryBitmap(side: side, rgba: bytes)
-    }
-
-    private static func byte(_ value: Double) -> UInt8 {
-        UInt8(min(max(value, 0), 1) * 255 + 0.5)
-    }
+    /// The most a wash may lay over a night canvas: past it the sky is a colour, not a light.
+    public static let nightAlphaCeiling = 0.12
 }

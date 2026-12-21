@@ -4,57 +4,90 @@ import TailscodeCore
 extension SelfTest {
     /// Core proves a sky as numbers; what this checks is the half Core cannot see, which is that
     /// the painter the Mac and the phone share turns those numbers into a picture: a sky that is
-    /// a whole opaque ground and not one flat fill, stars lit on it, and suns that stand on
-    /// their horizon with nothing of them below it.
+    /// a whole opaque ground and not one flat fill, stars lit on it, ground standing on its lower
+    /// edge and nowhere above its peak, bodies that stand on their horizon with nothing of them
+    /// below it, and each pattern a delegated card wears drawn as that pattern.
     static func checkScenery() throws -> Int {
         func expect(_ condition: Bool, _ label: String) throws {
             if !condition { throw SelfTestFailure(label) }
         }
         var checks = 0
-        for palette in [AppTheme.outerRim.dark.corrected(), AppTheme.outerRim.light.corrected()] {
+        let places = AppTheme.all.filter { $0.dark.scenery != nil || $0.light.scenery != nil }
+        try expect(places.count >= 2, "the catalog has \(places.count) places")
+        for palette in places.flatMap({ [$0.dark.corrected(), $0.light.corrected()] }) {
             guard let scenery = palette.scenery else {
                 throw SelfTestFailure("\(palette.name) reached AppKit without its scenery")
             }
             let side = 480
+            let square = CGRect(x: 0, y: 0, width: side, height: side)
             let sky = try picture(side: side) { context in
-                SceneryPainter.drawSky(
-                    scenery, canvas: palette.canvas, in: context,
-                    sky: CGRect(x: 0, y: 0, width: side, height: side))
+                SceneryPainter.drawSky(scenery, canvas: palette.canvas, in: context, sky: square)
             }
             try expect(sky.allSatisfy { $0 >> 24 == 0xff }, "\(palette.name): its sky is not a whole ground")
             try expect(Set(sky).count > 12, "\(palette.name): its sky is one flat fill")
-            switch scenery.sky {
-            case .stars(let field):
-                let ground = try picture(side: side) { context in
+            if scenery.field != nil {
+                let unlit = try picture(side: side) { context in
                     SceneryPainter.drawSky(
                         Scenery(
-                            sky: .stars(StarField(layers: [], tints: field.tints, washes: [])),
-                            bladeGlow: 0, scanLines: 0, castShadow: 0),
-                        canvas: palette.canvas, in: context,
-                        sky: CGRect(x: 0, y: 0, width: side, height: side))
+                            washes: scenery.washes, ground: scenery.ground,
+                            bladeGlow: 0, castShadow: 0),
+                        canvas: palette.canvas, in: context, sky: square)
                 }
-                let lit = zip(sky, ground).filter { $0 != $1 }.count
+                let lit = zip(sky, unlit).filter { $0 != $1 }.count
                 try expect(lit > 40, "\(palette.name): no star is lit on its sky")
-            case .suns(let suns):
+            }
+            if !scenery.ground.isEmpty {
+                let bare = try picture(side: side) { context in
+                    SceneryPainter.drawSky(
+                        Scenery(field: scenery.field, washes: scenery.washes, bladeGlow: 0, castShadow: 0),
+                        canvas: palette.canvas, in: context, sky: square)
+                }
+                let changed = zip(sky, bare).enumerated().filter { $0.element.0 != $0.element.1 }
+                    .map { $0.offset / side }
+                try expect(changed.count > side * 20, "\(palette.name): its ground is not drawn")
+                let tallest = scenery.ground.map { ridge -> Double in
+                    switch ridge {
+                    case .dune(let dune): return dune.height
+                    case .clouds(let bank): return bank.peak + Ridge.crestWidth
+                    }
+                }.max() ?? 0
+                let highest = changed.min() ?? side
+                try expect(
+                    Double(side - highest) <= tallest + 2,
+                    "\(palette.name): its ground stands \(side - highest) high, above its peak")
+            }
+            if !scenery.horizon.isEmpty {
                 let horizon = 200
                 let stood = try picture(side: side) { context in
-                    SceneryPainter.drawSuns(
-                        suns, in: context, horizon: CGFloat(horizon), leading: 120,
+                    SceneryPainter.drawHorizon(
+                        scenery.horizon, in: context, horizon: CGFloat(horizon), leading: 120,
                         width: CGFloat(side))
                 }
                 let above = stood.prefix(horizon * side).contains { $0 >> 24 > 0x80 }
                 let below = stood.dropFirst(horizon * side).contains { $0 >> 24 != 0 }
-                try expect(above, "\(palette.name): its suns are not drawn")
-                try expect(!below, "\(palette.name): a sun is drawn under its horizon")
+                try expect(above, "\(palette.name): what stands on its horizon is not drawn")
+                try expect(!below, "\(palette.name): something is drawn under its horizon")
             }
             checks += 1
         }
         let lines = try picture(side: 60) { context in
-            SceneryPainter.drawScanLines(
-                tone: SceneryPainter.color("#5fe08a"), share: 0.05, in: context,
-                rect: CGRect(x: 0, y: 0, width: 60, height: 60))
+            SceneryPainter.drawProjection(
+                Projection(.scanLines, share: 0.05), tone: SceneryPainter.color("#5fe08a"),
+                in: context, rect: CGRect(x: 0, y: 0, width: 60, height: 60))
         }
         try expect(lines[30] >> 24 > lines[60 + 30] >> 24, "the scan lines are not lines")
+        let dotted = Projection(.polkaDots, share: 0.07)
+        let dots = try picture(side: 64) { context in
+            SceneryPainter.drawProjection(
+                dotted, tone: SceneryPainter.color("#74e6c3"), in: context,
+                rect: CGRect(x: 0, y: 0, width: 64, height: 64))
+        }
+        let quarter = Int(dotted.pitch / 4)
+        let onDot = dots[(32 + quarter) * 64 + 40 + quarter] >> 24
+        let betweenDots = dots[(32 + quarter) * 64 + 40 + quarter + Int(dotted.pitch / 2)] >> 24
+        let nextRow = dots[(32 + quarter + Int(dotted.pitch / 2)) * 64 + 40 + quarter + Int(dotted.pitch / 2)] >> 24
+        try expect(onDot > betweenDots, "the polka dots are not dots")
+        try expect(nextRow > betweenDots, "the polka dots are not staggered")
         checks += 1
         return checks
     }

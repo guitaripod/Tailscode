@@ -207,7 +207,7 @@ final class SubagentCardCell: UICollectionViewCell {
 
     private let container = UIView()
     private let rail = BladeRailView()
-    private let scanLines = ScanLinesView()
+    private let projection = ProjectionView()
     private let iconView = UIImageView()
     private let titleLabel = UILabel()
     private let typeBadge = PaddedLabel()
@@ -237,10 +237,10 @@ final class SubagentCardCell: UICollectionViewCell {
         glass.isUserInteractionEnabled = false
         glass.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(glass)
-        scanLines.install(in: container, above: glass)
+        projection.install(in: container, above: glass)
 
         rail.tone = Theme.Color.accent
-        scanLines.tone = rail.tone
+        projection.tone = rail.tone
         rail.translatesAutoresizingMaskIntoConstraints = false
 
         iconView.image = UIImage(
@@ -366,7 +366,7 @@ final class SubagentCardCell: UICollectionViewCell {
         statusLabel.textColor = card.statusColor
         statusDot.backgroundColor = card.statusColor
         rail.tone = card.isActive ? Theme.Color.success : Theme.Color.accent
-        scanLines.tone = rail.tone
+        projection.tone = rail.tone
         iconView.tintColor = card.isActive ? Theme.Color.success : Theme.Color.accent
         if let type = card.agentType, !type.isEmpty {
             typeBadge.text = type

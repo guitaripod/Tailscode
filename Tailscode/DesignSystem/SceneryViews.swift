@@ -7,7 +7,7 @@ extension UITraitCollection {
     var scenery: Scenery? { palette?.scenery }
 }
 
-/// The sky behind a conversation: the canvas, and on it the stars or the dunes of the theme the
+/// The sky behind a conversation: the canvas, and on it the stars and the ground of the theme the
 /// window is wearing.
 ///
 /// It is the transcript's own ground rather than a picture over it, so it sits under the list,
@@ -41,10 +41,11 @@ final class SkyView: UIView {
     }
 }
 
-/// The two suns of a theme whose day has them, standing on the lower edge of whatever holds this
-/// view. In a chat that is the conversation's own title in the bar: the bar is glass and takes
-/// no paint, but a title is content, and a sun beside it is never behind a card that scrolls
-/// past.
+/// What stands on the horizon of a theme whose sky has one (Outer Rim's two suns by day, Cloud
+/// Nine's moon by night and its rainbow by day), standing on the lower edge of whatever holds
+/// this view. In a chat that is the conversation's own title in the bar: the bar is glass and
+/// takes no paint, but a title is content, and a body beside it is never behind a card that
+/// scrolls past.
 @MainActor
 final class HorizonSunsView: UIView {
     override init(frame: CGRect) {
@@ -62,31 +63,30 @@ final class HorizonSunsView: UIView {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    private var suns: TwinSuns? {
-        guard case .suns(let suns) = traitCollection.scenery?.sky else { return nil }
-        return suns
-    }
+    private var bodies: [HorizonBody] { traitCollection.scenery?.horizon ?? [] }
 
     private func refresh() {
-        isHidden = suns == nil
+        isHidden = bodies.isEmpty
         invalidateIntrinsicContentSize()
         setNeedsDisplay()
     }
 
-    /// As wide as the pair with its coronas and as tall as the highest corona stands above the
-    /// horizon, so no sun's light is cut by the view that draws it.
+    /// As wide as the bodies with their light and as tall as the highest light stands above the
+    /// horizon, so nothing is cut by the view that draws it.
     override var intrinsicContentSize: CGSize {
-        guard let suns else { return .zero }
-        let room = SceneryPainter.span(of: suns)
-        let height = suns.suns.map { $0.rise + $0.radius * 3.4 }.max() ?? 0
+        let bodies = bodies
+        guard !bodies.isEmpty else { return .zero }
+        let room = SceneryPainter.span(of: bodies)
+        let height = HorizonBody.height(of: bodies)
         return CGSize(width: room.upperBound - room.lowerBound, height: CGFloat(height.rounded(.up)))
     }
 
     override func draw(_ rect: CGRect) {
-        guard let suns, let context = UIGraphicsGetCurrentContext() else { return }
-        let room = SceneryPainter.span(of: suns)
-        SceneryPainter.drawSuns(
-            suns, in: context, horizon: bounds.maxY, leading: bounds.minX - room.lowerBound,
+        let bodies = bodies
+        guard !bodies.isEmpty, let context = UIGraphicsGetCurrentContext() else { return }
+        let room = SceneryPainter.span(of: bodies)
+        SceneryPainter.drawHorizon(
+            bodies, in: context, horizon: bounds.maxY, leading: bounds.minX - room.lowerBound,
             width: bounds.width)
     }
 }
@@ -127,11 +127,11 @@ final class BladeRailView: UIView {
     }
 }
 
-/// The scan lines over what the agent delegated: its card is work happening somewhere else,
-/// projected here, in the colour the card's own edge is wearing. Drawn only under a theme that
-/// asks for them, and never in daylight.
+/// What lies over a card the agent delegated: its card is work happening somewhere else, shown
+/// here in the colour the card's own edge is wearing, as a projection's scan lines or a present's
+/// polka dots. Drawn only under a theme that dresses delegated work.
 @MainActor
-final class ScanLinesView: UIView {
+final class ProjectionView: UIView {
     /// The colour of the card's edge, told again whenever the edge changes its own.
     var tone: UIColor = Theme.Color.accent {
         didSet { setNeedsDisplay() }
@@ -145,7 +145,7 @@ final class ScanLinesView: UIView {
         contentMode = .redraw
         isAccessibilityElement = false
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
-            (view: ScanLinesView, _) in view.refresh()
+            (view: ProjectionView, _) in view.refresh()
         }
         refresh()
     }
@@ -153,19 +153,20 @@ final class ScanLinesView: UIView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     private func refresh() {
-        isHidden = (traitCollection.scenery?.scanLines ?? 0) <= 0
+        isHidden = traitCollection.scenery?.projection == nil
         setNeedsDisplay()
     }
 
     override func draw(_ rect: CGRect) {
-        guard let scenery = traitCollection.scenery, let context = UIGraphicsGetCurrentContext()
+        guard let projection = traitCollection.scenery?.projection,
+            let context = UIGraphicsGetCurrentContext()
         else { return }
-        SceneryPainter.drawScanLines(
-            tone: tone.resolvedColor(with: traitCollection).cgColor, share: scenery.scanLines,
-            in: context, rect: bounds)
+        SceneryPainter.drawProjection(
+            projection, tone: tone.resolvedColor(with: traitCollection).cgColor, in: context,
+            rect: bounds)
     }
 
-    /// Lays the lines over a card's ground and under everything it says.
+    /// Lays the pattern over a card's ground and under everything it says.
     func install(in container: UIView, above ground: UIView) {
         translatesAutoresizingMaskIntoConstraints = false
         container.insertSubview(self, aboveSubview: ground)
@@ -178,11 +179,11 @@ final class ScanLinesView: UIView {
     }
 }
 
-/// The place a theme is, on its card in the picker: a few of its stars, or its two suns going
-/// down behind a horizon that clears the card's row of signals, in the face the card is showing.
+/// The place a theme is, on its card in the picker: a few of its stars and what stands on its
+/// horizon, on a line that clears the card's row of signals, in the face the card is showing.
 @MainActor
 final class SkyCardView: UIView {
-    /// The card's inset and its row of signals, which the suns' horizon stands above.
+    /// The card's inset and its row of signals, which the horizon stands above.
     private static let footing: CGFloat = 34
 
     var scenery: Scenery? {

@@ -16,36 +16,35 @@ extension MatrixStylesheet {
     func sceneryRules() -> String {
         guard let scenery = palette.scenery else { return "" }
         return [
-            skyRules(scenery.sky),
+            skyRules(scenery),
             bladeRules(glow: scenery.bladeGlow),
             settingsSceneryRules(glow: scenery.bladeGlow),
             horizonRules(),
-            projectionRules(share: scenery.scanLines),
+            projectionRules(scenery.projection),
             shadowRules(share: scenery.castShadow),
         ].joined(separator: "\n")
     }
 
-    private func skyRules(_ sky: Scenery.Sky) -> String {
-        let layers: [SceneryCSS.Layer]
-        var horizon = ""
-        switch sky {
-        case .stars(let field):
-            layers = SceneryCSS.stars(field) + field.washes.map(SceneryCSS.wash)
-        case .suns(let suns):
-            layers = suns.dunes.reversed().map(SceneryCSS.dune) + suns.washes.map(SceneryCSS.wash)
-            let discs = suns.suns.map(SceneryCSS.sun)
-            horizon = """
-                headerbar.content-header, headerbar.settings-content-header {
-                    background-image: \(discs.map(\.image).joined(separator: ", "));
-                    background-repeat: \(discs.map(\.repeats).joined(separator: ", "));
-                }
-                """
-        }
+    /// The canvas's layers top first, which is the reverse of the order the Apple painter lays
+    /// them down: the nearest ridge, the farther ones, the stars, the washes. What stands on the
+    /// horizon is the background of the bar over the conversation and of Settings' page header.
+    private func skyRules(_ scenery: Scenery) -> String {
+        let layers =
+            scenery.ground.reversed().compactMap(SceneryCSS.ridge)
+            + (scenery.field.map(SceneryCSS.stars) ?? []) + scenery.washes.map(SceneryCSS.wash)
+        let bodies = scenery.horizon.compactMap(SceneryCSS.body)
+        let horizon =
+            bodies.isEmpty
+            ? ""
+            : """
+            headerbar.content-header, headerbar.settings-content-header {
+                \(SceneryCSS.declarations(bodies))
+            }
+            """
         return """
         tile-canvas.pane-canvas, .settings-content {
             background-color: \(canvas);
-            background-image: \(layers.map(\.image).joined(separator: ", "));
-            background-repeat: \(layers.map(\.repeats).joined(separator: ", "));
+            \(SceneryCSS.declarations(layers))
         }
         .tile-shell, .chat-pane.canvas, .chat-pane .transcript { background-color: transparent; }
         \(horizon)
@@ -105,26 +104,14 @@ extension MatrixStylesheet {
         """
     }
 
-    /// What the agent delegated is work happening somewhere else, shown here: its card is scanned
-    /// in the colour its own edge already wears, with the light of the projector in the corner
-    /// the edge starts from.
-    private func projectionRules(share: Double) -> String {
-        guard share > 0 else { return "" }
-        func projected(_ hex: String) -> String {
-            let line = SceneryCSS.share(share)
-            let lamp = SceneryCSS.share(share * 2.2)
-            return """
-            background-image:
-                    repeating-linear-gradient(
-                        to bottom, alpha(\(hex), \(line)) 0px, alpha(\(hex), \(line)) 1px,
-                        alpha(\(hex), 0) 1px, alpha(\(hex), 0) 3px),
-                    radial-gradient(
-                        ellipse farthest-corner at 0% 0%, alpha(\(hex), \(lamp)), alpha(\(hex), 0) 62%);
-            """
-        }
+    /// What the agent delegated is work happening somewhere else, shown here: its card is laid
+    /// with the face's pattern in the colour its own edge already wears, with a light in the
+    /// corner the edge starts from.
+    private func projectionRules(_ projection: Projection?) -> String {
+        guard let projection, projection.share > 0 else { return "" }
         return """
-        .subagent-card { \(projected(info)) }
-        .workflow-card { \(projected(accent)) }
+        .subagent-card { \(SceneryCSS.projected(projection, info)) }
+        .workflow-card { \(SceneryCSS.projected(projection, accent)) }
         """
     }
 
@@ -140,18 +127,34 @@ extension MatrixStylesheet {
     }
 }
 
-/// Core's scenery as the stylesheet's own words: a star layer is a picture painted once and named
-/// by a `data:` address, a wash and a sun are gradients. Nothing here is a file on disk.
+/// Core's scenery as the stylesheet's own words: a star layer, a bank of cloud, a moon and a glint
+/// are pictures painted once and named by `data:` addresses; a wash, a dune, a sun and a bow are
+/// gradients. Nothing here is a file on disk.
 enum SceneryCSS {
     struct Layer {
         let image: String
         let repeats: String
+        var position = "0 0"
+        var size = "auto"
     }
 
+    /// One background's four lists, each in the layers' order.
+    static func declarations(_ layers: [Layer]) -> String {
+        """
+        background-image: \(layers.map(\.image).joined(separator: ", "));
+            background-repeat: \(layers.map(\.repeats).joined(separator: ", "));
+            background-position: \(layers.map(\.position).joined(separator: ", "));
+            background-size: \(layers.map(\.size).joined(separator: ", "));
+        """
+    }
+
+    /// A star layer is laid at its own size in points whatever density its picture was painted
+    /// at, so a heart painted at twice the density is a sharp heart and not a large one.
     static func stars(_ field: StarField) -> [Layer] {
         field.layers.compactMap { layer in
             guard let address = SceneryPictures.address(of: layer, in: field) else { return nil }
-            return Layer(image: "url(\"\(address)\")", repeats: "repeat")
+            let side = points(Double(layer.tile))
+            return Layer(image: "url(\"\(address)\")", repeats: "repeat", size: "\(side) \(side)")
         }
     }
 
@@ -165,44 +168,136 @@ enum SceneryCSS {
             repeats: "no-repeat")
     }
 
+    static func ridge(_ ridge: Ridge) -> Layer? {
+        switch ridge {
+        case .dune(let dune): return self.dune(dune)
+        case .clouds(let bank): return clouds(bank)
+        }
+    }
+
     /// A dune is the upper arc of a wide ellipse resting on the canvas's lower edge: one flat
     /// tint up to a crest that takes a line of light, then nothing.
-    static func dune(_ dune: TwinSuns.Dune) -> Layer {
+    static func dune(_ dune: Dune) -> Layer {
         Layer(
             image: """
                 radial-gradient(ellipse \(percent(dune.reach)) \(points(dune.height)) at \
                 \(percent(dune.x)) 100%, \
                 alpha(\(dune.color), \(share(dune.alpha))) 0%, \
                 alpha(\(dune.color), \(share(dune.alpha))) 98.7%, \
-                alpha(\(dune.crest), 0.55) 99.2%, \
-                alpha(\(dune.crest), 0.55) 99.6%, \
+                alpha(\(dune.crest), \(share(Ridge.crestAlpha))) 99.2%, \
+                alpha(\(dune.crest), \(share(Ridge.crestAlpha))) 99.6%, \
                 alpha(\(dune.crest), 0) 100%)
                 """,
             repeats: "no-repeat")
     }
 
-    /// A sun is a disc with a soft rim inside a corona that is gone by a little over three radii,
-    /// placed from the bar's lower edge, which is the horizon it stands on.
-    static func sun(_ sun: TwinSuns.Sun) -> Layer {
-        let reach = sun.radius * 3.4
-        let rim = sun.radius / reach
+    /// A bank of cloud is one strip of it, repeated along the canvas's lower edge.
+    static func clouds(_ bank: CloudBank) -> Layer? {
+        guard let picture = SceneryPictures.picture(of: bank) else { return nil }
+        return Layer(
+            image: "url(\"\(picture.address)\")", repeats: "repeat-x", position: "0 100%",
+            size: "\(points(picture.width)) \(points(picture.height))")
+    }
+
+    /// What stands on the horizon, placed from the bar's lower edge.
+    static func body(_ body: HorizonBody) -> Layer? {
+        switch body.form {
+        case .sun(let core, let corona): return sun(body, core: core, corona: corona)
+        case .bow(let bands, let band): return bow(body, bands: bands, band: band)
+        case .crescent, .glint:
+            guard let picture = SceneryPictures.picture(of: body) else { return nil }
+            return Layer(
+                image: "url(\"\(picture.address)\")", repeats: "no-repeat",
+                position: "\(points(body.x - body.reach)) 100%",
+                size: "\(points(picture.width)) \(points(picture.height))")
+        }
+    }
+
+    /// A sun is a disc with a soft rim inside a corona that is gone by a little over three radii.
+    static func sun(_ sun: HorizonBody, core: String, corona: String) -> Layer {
+        let stops = sun.sunStops(core: core, corona: corona).map { stop in
+            "alpha(\(stop.color), \(share(stop.alpha))) \(percent(stop.at))"
+        }
         return Layer(
             image: """
-                radial-gradient(circle \(points(reach)) at \(points(sun.x)) \
-                calc(100% - \(points(sun.rise))), \
-                alpha(\(sun.core), \(share(sun.alpha))) 0%, \
-                alpha(\(sun.core), \(share(sun.alpha))) \(percent(rim * 0.9)), \
-                alpha(\(sun.corona), \(share(sun.alpha * 0.72))) \(percent(rim * 1.08)), \
-                alpha(\(sun.corona), \(share(sun.alpha * 0.26))) \(percent(rim * 1.8)), \
-                alpha(\(sun.corona), 0) 100%)
+                radial-gradient(circle \(points(sun.reach)) at \(points(sun.x)) \
+                \(fromBottom(sun.rise)), \(stops.joined(separator: ", ")))
                 """,
             repeats: "no-repeat")
+    }
+
+    /// A bow is its bands as hard stops of one gradient round its centre, innermost first, with
+    /// nothing inside the innermost and nothing past the outermost.
+    static func bow(_ bow: HorizonBody, bands: [String], band: Double) -> Layer? {
+        guard bow.radius > 0, let outermost = bands.first, let innermost = bands.last else {
+            return nil
+        }
+        let alpha = share(bow.alpha)
+        var stops = [
+            "alpha(\(innermost), 0) \(percent(1 - Double(bands.count) * band / bow.radius))"
+        ]
+        for (index, hex) in bands.enumerated().reversed() {
+            let inner = 1 - Double(index + 1) * band / bow.radius
+            let outer = 1 - Double(index) * band / bow.radius
+            stops.append("alpha(\(hex), \(alpha)) \(percent(inner))")
+            stops.append("alpha(\(hex), \(alpha)) \(percent(index == 0 ? outer - 0.012 : outer))")
+        }
+        stops.append("alpha(\(outermost), 0) 100%")
+        return Layer(
+            image: """
+                radial-gradient(circle \(points(bow.radius)) at \(points(bow.x)) \
+                \(fromBottom(bow.rise)), \(stops.joined(separator: ", ")))
+                """,
+            repeats: "no-repeat")
+    }
+
+    /// A delegated card's pattern and its corner's light, as one background.
+    static func projected(_ projection: Projection, _ hex: String) -> String {
+        let ink = share(projection.share)
+        let lamp = """
+            radial-gradient(
+                    ellipse farthest-corner at 0% 0%, alpha(\(hex), \(share(projection.lamp))), \
+            alpha(\(hex), 0) 62%)
+            """
+        switch projection.pattern {
+        case .scanLines:
+            return declarations([
+                Layer(
+                    image: """
+                        repeating-linear-gradient(
+                                to bottom, alpha(\(hex), \(ink)) 0px, alpha(\(hex), \(ink)) 1px,
+                                alpha(\(hex), 0) 1px, alpha(\(hex), 0) \(points(projection.pitch)))
+                        """,
+                    repeats: "repeat"),
+                Layer(image: lamp, repeats: "no-repeat"),
+            ])
+        case .polkaDots:
+            let pitch = projection.pitch
+            let dot = """
+                radial-gradient(circle \(points(Projection.dotRadius)) at \(points(pitch / 4)) \
+                \(points(pitch / 4)), alpha(\(hex), \(ink)) 0%, alpha(\(hex), \(ink)) 70%, \
+                alpha(\(hex), 0) 100%)
+                """
+            let tile = "\(points(pitch)) \(points(pitch))"
+            return declarations([
+                Layer(image: dot, repeats: "repeat", size: tile),
+                Layer(
+                    image: dot, repeats: "repeat", position: "\(points(pitch / 2)) \(points(pitch / 2))",
+                    size: tile),
+                Layer(image: lamp, repeats: "no-repeat"),
+            ])
+        }
     }
 
     /// A blade's core: its own colour most of the way to white, which is what a lit bar looks
     /// like at the centre of its own light.
     static func core(of hex: String) -> String {
         Contrast.blend(hex, "#ffffff", 0.55) ?? hex
+    }
+
+    /// A height above the box's lower edge, as a position from its top.
+    static func fromBottom(_ rise: Double) -> String {
+        rise >= 0 ? "calc(100% - \(points(rise)))" : "calc(100% + \(points(-rise)))"
     }
 
     static func percent(_ unit: Double) -> String { String(format: "%.2f%%", unit * 100) }
@@ -212,24 +307,51 @@ enum SceneryCSS {
     static func share(_ value: Double) -> String { String(format: "%.3f", value) }
 }
 
-/// The pictures a sky is tiled from, painted once per process: a layer's stars never change, so
-/// neither does its picture, and a type-size change that rewrites the sheet finds it made.
+/// The pictures a sky is laid from, painted once per process: a layer's stars, a bank's billows
+/// and a moon never change, so neither do their pictures, and a type-size change that rewrites
+/// the sheet finds them made. A shape is painted at twice the density it is laid at, so it is
+/// sharp on a dense display; a disc is a point and is painted at one.
 enum SceneryPictures {
-    private nonisolated(unsafe) static var made: [String: String] = [:]
+    struct Picture {
+        let address: String
+        /// Its size in points, which is what the sheet lays it at.
+        let width: Double
+        let height: Double
+    }
+
+    private static let scale = 2
+    private nonisolated(unsafe) static var made: [String: Picture] = [:]
     private static let lock = NSLock()
 
     static func address(of layer: StarField.Layer, in field: StarField) -> String? {
-        let key = "\(layer.tile)/\(layer.seed)/\(layer.count)/\(layer.radius)/\(layer.alpha)/"
-            + "\(layer.halo)/\(field.tints.joined(separator: ","))"
+        let key = "stars/\(layer)/\(field.tints(of: layer).joined(separator: ","))"
+        return picture(key, scale: layer.pictureScale) {
+            field.bitmap(layer, scale: layer.pictureScale)
+        }?.address
+    }
+
+    static func picture(of bank: CloudBank) -> Picture? {
+        picture("clouds/\(bank)", scale: scale) { bank.picture(scale: scale) }
+    }
+
+    static func picture(of body: HorizonBody) -> Picture? {
+        picture("body/\(body)", scale: scale) { body.picture(scale: scale) }
+    }
+
+    private static func picture(
+        _ key: String, scale: Int, paint: () -> SceneryBitmap?
+    ) -> Picture? {
         lock.lock()
         defer { lock.unlock() }
-        if let address = made[key] { return address }
-        let picture = field.bitmap(layer)
-        guard let text = tailscode_rgba_data_url(picture.rgba, Int32(picture.side), Int32(picture.side))
+        if let picture = made[key] { return picture }
+        guard let bitmap = paint(), bitmap.width > 0, bitmap.height > 0,
+            let text = tailscode_rgba_data_url(bitmap.rgba, Int32(bitmap.width), Int32(bitmap.height))
         else { return nil }
-        let address = String(cString: text)
+        let picture = Picture(
+            address: String(cString: text), width: Double(bitmap.width) / Double(scale),
+            height: Double(bitmap.height) / Double(scale))
         g_free(text)
-        made[key] = address
-        return address
+        made[key] = picture
+        return picture
     }
 }

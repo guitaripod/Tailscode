@@ -103,20 +103,31 @@ extension SelfTest {
             throw SelfTestFailure(
                 "\(palette.name): its sky is not the pane canvas's and Settings' own, or the panes do not clear")
         }
-        switch scenery.sky {
-        case .stars(let field):
-            let pictures = css.components(separatedBy: "url(\"data:image/png;base64,").count - 1
-            guard pictures == field.layers.count, !field.layers.isEmpty else {
-                throw SelfTestFailure(
-                    "\(palette.name): \(pictures) star pictures for \(field.layers.count) layers")
-            }
-        case .suns(let suns):
-            let horizon = css.range(of: "headerbar.content-header, headerbar.settings-content-header {")
-                .flatMap { start in css[start.upperBound...].range(of: "}").map { css[start.upperBound..<$0.lowerBound] } }
-            let discs = horizon.map { $0.components(separatedBy: "radial-gradient(circle ").count - 1 } ?? 0
-            guard horizon != nil, discs == suns.suns.count else {
-                throw SelfTestFailure(
-                    "\(palette.name): its suns are not on the horizon (\(discs) discs for \(suns.suns.count) suns)")
+        let banks = scenery.ground.filter { if case .clouds = $0 { true } else { false } }.count
+        let layers = scenery.field?.layers.count ?? 0
+        let canvasRule = css.range(of: "tile-canvas.pane-canvas, .settings-content {")
+            .flatMap { start in css[start.upperBound...].range(of: "}").map { css[start.upperBound..<$0.lowerBound] } }
+        let pictures = canvasRule.map { $0.components(separatedBy: "url(\"data:image/png;base64,").count - 1 } ?? 0
+        guard pictures == layers + banks else {
+            throw SelfTestFailure(
+                "\(palette.name): \(pictures) pictures for \(layers) star layers and \(banks) banks of cloud")
+        }
+        let horizon = css.range(of: "headerbar.content-header, headerbar.settings-content-header {")
+            .flatMap { start in css[start.upperBound...].range(of: "}").map { css[start.upperBound..<$0.lowerBound] } }
+        let bodies = horizon.map {
+            $0.components(separatedBy: "radial-gradient(circle ").count - 1
+                + $0.components(separatedBy: "url(\"data:image/png;base64,").count - 1
+        } ?? 0
+        guard bodies == scenery.horizon.count else {
+            throw SelfTestFailure(
+                "\(palette.name): \(bodies) bodies on the horizon for \(scenery.horizon.count)")
+        }
+        if let projection = scenery.projection {
+            let marker = projection.pattern == .polkaDots ? "radial-gradient(circle " : "repeating-linear-gradient("
+            guard let card = css.range(of: ".subagent-card { background-image: "),
+                css[card.upperBound...].hasPrefix(marker)
+            else {
+                throw SelfTestFailure("\(palette.name): a delegated card is not laid in \(projection.pattern)")
             }
         }
         guard css.contains(".composer:focus-within { background-size: 100% 2px;") else {

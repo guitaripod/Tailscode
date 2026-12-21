@@ -17,7 +17,7 @@ final class WorkflowCardCell: UICollectionViewCell {
 
     private let container = UIView()
     private let rail = BladeRailView()
-    private let scanLines = ScanLinesView()
+    private let projection = ProjectionView()
     private let iconView = UIImageView()
     private let titleLabel = UILabel()
     private let headlineLabel = UILabel()
@@ -81,10 +81,10 @@ final class WorkflowCardCell: UICollectionViewCell {
         glass.isUserInteractionEnabled = false
         glass.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(glass)
-        scanLines.install(in: container, above: glass)
+        projection.install(in: container, above: glass)
 
         rail.tone = Theme.Color.accent
-        scanLines.tone = rail.tone
+        projection.tone = rail.tone
         rail.translatesAutoresizingMaskIntoConstraints = false
 
         iconView.image = UIImage(
@@ -314,7 +314,7 @@ final class WorkflowCardCell: UICollectionViewCell {
         let icon = run.activityIcon
         mark.show(icon, spoken: nil)
         rail.tone = run.isLive ? Theme.Color.accent : icon.tone.color
-        scanLines.tone = rail.tone
+        projection.tone = rail.tone
         let ended = icon.tone == .danger ? Theme.Color.danger : Theme.Color.secondaryLabel
         headlineLabel.textColor = run.isLive ? Theme.Color.accent : ended
     }

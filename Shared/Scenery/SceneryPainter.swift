@@ -8,19 +8,20 @@ import TailscodeCore
 /// down, which is UIKit's own and what a flipped AppKit view gives. A sky is drawn for the whole
 /// window and seen through whichever view asked, so two panes side by side show one sky rather
 /// than the same stars twice: the caller says where the window's sky lies in its own
-/// coordinates and the context's clip does the rest. Nothing is kept between draws: a sky is a
-/// few hundred discs and a handful of gradients, and a view that draws it does so once for a
-/// size.
+/// coordinates and the context's clip does the rest. Nothing is kept between draws but inks and
+/// outlines: a sky is a few hundred shapes and a handful of gradients, and a view that draws it
+/// does so once for a size.
 enum SceneryPainter {
-    /// The colours and halos a sky draws, kept from one draw to the next: a sky is a thousand stars
-    /// in a handful of tints, and re-parsing a hex and building a gradient per star is most of what
-    /// a resize tick spends. The lock is the only state the painter has, and every entry is a pure
-    /// function of the tint it was made for, so two draws racing make the same value.
+    /// The colours, halos and outlines a sky draws, kept from one draw to the next: a sky is a
+    /// thousand stars in a handful of tints, and re-parsing a hex and building a gradient per star
+    /// is most of what a resize tick spends. The lock is the only state the painter has, and every
+    /// entry is a pure function of what it was made for, so two draws racing make the same value.
     private final class Ink: @unchecked Sendable {
         static let shared = Ink()
         private let lock = NSLock()
         private var colors: [String: CGColor] = [:]
         private var halos: [String: CGGradient] = [:]
+        private var outlines: [Glint: CGPath] = [:]
 
         func color(_ hex: String, alpha: Double) -> CGColor {
             lock.lock()
@@ -45,6 +46,19 @@ enum SceneryPainter {
             return made
         }
 
+        /// A glint's outline at unit radius around the origin, as Core draws it.
+        func outline(_ glint: Glint) -> CGPath? {
+            guard let points = glint.outline else { return nil }
+            lock.lock()
+            defer { lock.unlock() }
+            if let made = outlines[glint] { return made }
+            let path = CGMutablePath()
+            path.addLines(between: points.map { CGPoint(x: $0.x, y: $0.y) })
+            path.closeSubpath()
+            outlines[glint] = path
+            return path
+        }
+
         private func cachedColor(_ hex: String, alpha: Double) -> CGColor {
             let key = "\(hex)@\(alpha)"
             if let made = colors[key] { return made }
@@ -57,24 +71,27 @@ enum SceneryPainter {
         }
     }
 
-    /// The ground and everything on it: the canvas colour, the washes, and then the stars or the
-    /// dunes. Opaque, so the view that draws it needs nothing behind it.
+    /// The ground and everything on it: the canvas colour, the washes, the stars, and what
+    /// stands on the canvas's lower edge in front of them. Opaque, so the view that draws it
+    /// needs nothing behind it.
     static func drawSky(_ scenery: Scenery, canvas: String, in context: CGContext, sky: CGRect) {
         context.saveGState()
         context.setFillColor(color(canvas))
         context.fill(context.boundingBoxOfClipPath)
-        switch scenery.sky {
-        case .stars(let field):
-            for wash in field.washes { draw(wash, in: context, sky: sky) }
+        for wash in scenery.washes { draw(wash, in: context, sky: sky) }
+        if let field = scenery.field {
             for layer in field.layers { draw(layer, of: field, in: context, sky: sky) }
-        case .suns(let suns):
-            for wash in suns.washes { draw(wash, in: context, sky: sky) }
-            for dune in suns.dunes { draw(dune, in: context, sky: sky) }
+        }
+        for ridge in scenery.ground {
+            switch ridge {
+            case .dune(let dune): draw(dune, in: context, sky: sky)
+            case .clouds(let bank): draw(bank, in: context, sky: sky)
+            }
         }
         context.restoreGState()
     }
 
-    /// One layer of stars, each lit as its own disc wherever its tile repeats inside what is
+    /// One layer of stars, each lit as its own shape wherever its tile repeats inside what is
     /// being drawn. Core's tile is a picture for a client that can only lay pictures; here a
     /// star is a few points of geometry, so nothing is kept between draws and a star is as
     /// sharp as the display it is on. A star with a halo spills the share of its light Core
@@ -85,13 +102,14 @@ enum SceneryPainter {
         let side = CGFloat(layer.tile)
         guard side > 0 else { return }
         let stars = field.stars(in: layer)
-        let reach = CGFloat(layer.radius.upperBound) * (layer.halo > 0 ? 3.2 : 1) + 1
+        let reach = CGFloat(StarField.reach(of: layer))
         let seen = context.boundingBoxOfClipPath.intersection(sky).insetBy(dx: -reach, dy: -reach)
         guard !seen.isNull, !seen.isEmpty else { return }
         let columns = Int(((seen.minX - sky.minX) / side).rounded(.down))...Int(
             ((seen.maxX - sky.minX) / side).rounded(.down))
         let rows = Int(((seen.minY - sky.minY) / side).rounded(.down))...Int(
             ((seen.maxY - sky.minY) / side).rounded(.down))
+        let outline = Ink.shared.outline(layer.glint)
         for row in rows {
             for column in columns {
                 let origin = CGPoint(
@@ -99,14 +117,15 @@ enum SceneryPainter {
                 for star in stars {
                     let centre = CGPoint(x: origin.x + CGFloat(star.x), y: origin.y + CGFloat(star.y))
                     guard seen.contains(centre) else { continue }
-                    light(star, halo: layer.halo, at: centre, in: context)
+                    light(star, halo: layer.halo, outline: outline, at: centre, in: context)
                 }
             }
         }
     }
 
     private static func light(
-        _ star: StarField.Star, halo: Double, at centre: CGPoint, in context: CGContext
+        _ star: StarField.Star, halo: Double, outline: CGPath?, at centre: CGPoint,
+        in context: CGContext
     ) {
         let radius = CGFloat(star.radius)
         if halo > 0, let spill = Ink.shared.halo(star.tint, share: halo) {
@@ -119,9 +138,26 @@ enum SceneryPainter {
         }
         context.setFillColor(
             Ink.shared.color(star.tint, alpha: min(star.alpha, Scenery.starAlphaCeiling)))
-        context.fillEllipse(
-            in: CGRect(
-                x: centre.x - radius, y: centre.y - radius, width: radius * 2, height: radius * 2))
+        fill(outline, radius: radius, at: centre, in: context)
+    }
+
+    /// A glint's outline, or a disc where it has none, filled at `radius` around `centre` in
+    /// whatever fill the context holds.
+    private static func fill(
+        _ outline: CGPath?, radius: CGFloat, at centre: CGPoint, in context: CGContext
+    ) {
+        guard let outline else {
+            context.fillEllipse(
+                in: CGRect(
+                    x: centre.x - radius, y: centre.y - radius, width: radius * 2,
+                    height: radius * 2))
+            return
+        }
+        var placed = CGAffineTransform(translationX: centre.x, y: centre.y)
+            .scaledBy(x: radius, y: radius)
+        guard let shape = outline.copy(using: &placed) else { return }
+        context.addPath(shape)
+        context.fillPath()
     }
 
     /// A wash is a circle of light in the sky's own unit square, which makes it the ellipse a
@@ -144,7 +180,7 @@ enum SceneryPainter {
 
     /// A dune is the upper arc of a wide ellipse resting on the sky's lower edge: one flat tint,
     /// and a line of light along its crest.
-    private static func draw(_ dune: TwinSuns.Dune, in context: CGContext, sky: CGRect) {
+    private static func draw(_ dune: Dune, in context: CGContext, sky: CGRect) {
         let radiusX = CGFloat(dune.reach) * sky.width
         let radiusY = CGFloat(dune.height)
         let bounds = CGRect(
@@ -154,59 +190,160 @@ enum SceneryPainter {
         context.clip(to: sky)
         context.setFillColor(color(dune.color, alpha: dune.alpha))
         context.fillEllipse(in: bounds)
-        context.setStrokeColor(color(dune.crest, alpha: 0.55))
-        context.setLineWidth(1.25)
+        context.setStrokeColor(color(dune.crest, alpha: Ridge.crestAlpha))
+        context.setLineWidth(CGFloat(Ridge.crestWidth))
         context.strokeEllipse(in: bounds.insetBy(dx: 0.6, dy: 0.6))
         context.restoreGState()
     }
 
-    /// The suns, standing on a horizon: nothing of them is drawn below it, so a sun whose rise is
+    /// A bank of cloud is its top traced every half point across what is being drawn, counted
+    /// along the window's sky so the strip is one strip under every pane: one flat tint below the
+    /// line, and the line itself in light.
+    private static func draw(_ bank: CloudBank, in context: CGContext, sky: CGRect) {
+        let seen = context.boundingBoxOfClipPath.intersection(sky)
+        guard !seen.isNull, seen.width > 0, sky.maxY - CGFloat(bank.peak) - 2 < seen.maxY else {
+            return
+        }
+        let puffs = bank.puffs
+        let start = (seen.minX - 1).rounded(.down)
+        let end = (seen.maxX + 1).rounded(.up)
+        let top = CGMutablePath()
+        var x = start
+        while x <= end {
+            let point = CGPoint(
+                x: x, y: sky.maxY - CGFloat(bank.top(at: Double(x - sky.minX), puffs: puffs)))
+            if x == start { top.move(to: point) } else { top.addLine(to: point) }
+            x += 0.5
+        }
+        let body = top.mutableCopy() ?? CGMutablePath()
+        body.addLine(to: CGPoint(x: end, y: sky.maxY + 1))
+        body.addLine(to: CGPoint(x: start, y: sky.maxY + 1))
+        body.closeSubpath()
+        context.saveGState()
+        context.clip(to: sky)
+        context.setFillColor(color(bank.color, alpha: bank.alpha))
+        context.addPath(body)
+        context.fillPath()
+        context.setStrokeColor(color(bank.crest, alpha: Ridge.crestAlpha))
+        context.setLineWidth(CGFloat(Ridge.crestWidth))
+        context.setLineJoin(.round)
+        context.addPath(top)
+        context.strokePath()
+        context.restoreGState()
+    }
+
+    /// What stands on a horizon: nothing of it is drawn below the line, so a body whose rise is
     /// less than its radius is going down. `leading` is where their own distances are counted
     /// from.
-    static func drawSuns(
-        _ suns: TwinSuns, in context: CGContext, horizon: CGFloat, leading: CGFloat, width: CGFloat
+    static func drawHorizon(
+        _ bodies: [HorizonBody], in context: CGContext, horizon: CGFloat, leading: CGFloat,
+        width: CGFloat
     ) {
         context.saveGState()
         context.clip(to: CGRect(x: leading - 400, y: horizon - 400, width: width + 800, height: 400))
-        for sun in suns.suns {
-            let reach = sun.radius * 3.4
-            let rim = sun.radius / reach
-            guard
-                let gradient = gradient([
-                    (0, sun.core, sun.alpha), (rim * 0.9, sun.core, sun.alpha),
-                    (rim * 1.08, sun.corona, sun.alpha * 0.72),
-                    (rim * 1.8, sun.corona, sun.alpha * 0.26), (1, sun.corona, 0),
-                ])
-            else { continue }
-            let centre = CGPoint(x: leading + CGFloat(sun.x), y: horizon - CGFloat(sun.rise))
-            context.drawRadialGradient(
-                gradient, startCenter: centre, startRadius: 0, endCenter: centre,
-                endRadius: CGFloat(reach), options: [])
+        for body in bodies {
+            let centre = CGPoint(x: leading + CGFloat(body.x), y: horizon - CGFloat(body.rise))
+            draw(body, at: centre, in: context)
         }
         context.restoreGState()
     }
 
-    /// How wide the pair stands, from the leading sun's corona to the trailing one's, for a client
-    /// that has to make room for them rather than being handed a bar's whole width.
-    static func span(of suns: TwinSuns) -> ClosedRange<CGFloat> {
-        let edges = suns.suns.flatMap { [$0.x - $0.radius * 3.4, $0.x + $0.radius * 3.4] }
-        return CGFloat(edges.min() ?? 0)...CGFloat(edges.max() ?? 0)
+    private static func draw(_ body: HorizonBody, at centre: CGPoint, in context: CGContext) {
+        let radius = CGFloat(body.radius)
+        switch body.form {
+        case .sun(let core, let corona):
+            let stops = body.sunStops(core: core, corona: corona)
+            guard let light = gradient(stops.map { ($0.at, $0.color, $0.alpha) }) else { return }
+            context.drawRadialGradient(
+                light, startCenter: centre, startRadius: 0, endCenter: centre,
+                endRadius: CGFloat(body.reach), options: [])
+        case .crescent(let face, let glow, _):
+            drawGlow(of: body, glow: glow, at: centre, in: context)
+            let shadow = body.shadowOffset
+            let moon = CGRect(
+                x: centre.x - radius, y: centre.y - radius, width: radius * 2, height: radius * 2)
+            context.saveGState()
+            context.addEllipse(in: moon)
+            context.clip()
+            context.addRect(moon.insetBy(dx: -2, dy: -2))
+            context.addEllipse(in: moon.offsetBy(dx: CGFloat(shadow.x), dy: CGFloat(shadow.y)))
+            context.clip(using: .evenOdd)
+            context.setFillColor(color(face, alpha: body.alpha))
+            context.fill(moon)
+            context.restoreGState()
+        case .glint(let glint, let face, let glow):
+            drawGlow(of: body, glow: glow, at: centre, in: context)
+            context.setFillColor(color(face, alpha: body.alpha))
+            fill(Ink.shared.outline(glint), radius: radius, at: centre, in: context)
+        case .bow(let bands, let band):
+            context.saveGState()
+            context.setAlpha(CGFloat(body.alpha))
+            context.beginTransparencyLayer(auxiliaryInfo: nil)
+            context.setLineWidth(CGFloat(band) + 0.4)
+            for (index, hex) in bands.enumerated() {
+                let arc = radius - CGFloat(band) * (CGFloat(index) + 0.5)
+                guard arc > 0 else { break }
+                context.setStrokeColor(color(hex))
+                context.addArc(
+                    center: centre, radius: arc, startAngle: 0, endAngle: .pi * 2,
+                    clockwise: false)
+                context.strokePath()
+            }
+            context.endTransparencyLayer()
+            context.restoreGState()
+        }
     }
 
-    /// The scan lines over what the agent delegated: a line a point tall every three, and the
-    /// projector's light in the corner the card's edge starts from, in the colour that edge is
-    /// wearing now.
-    static func drawScanLines(tone: CGColor, share: Double, in context: CGContext, rect: CGRect) {
-        guard share > 0, let line = tone.copy(alpha: CGFloat(share)),
-            let bright = tone.copy(alpha: CGFloat(share * 2.2)), let clear = tone.copy(alpha: 0)
+    private static func drawGlow(
+        of body: HorizonBody, glow: String, at centre: CGPoint, in context: CGContext
+    ) {
+        guard let light = gradient(body.glowStops.map { ($0.at, glow, $0.alpha) }) else { return }
+        context.drawRadialGradient(
+            light, startCenter: centre, startRadius: 0, endCenter: centre,
+            endRadius: CGFloat(body.reach), options: [])
+    }
+
+    /// How wide the bodies stand, from the leading one's light to the trailing one's, for a
+    /// client that has to make room for them rather than being handed a bar's whole width.
+    static func span(of bodies: [HorizonBody]) -> ClosedRange<CGFloat> {
+        let span = HorizonBody.span(of: bodies)
+        return CGFloat(span.lowerBound)...CGFloat(span.upperBound)
+    }
+
+    /// What lies over a delegated card, in the colour its edge is wearing now: the projector's
+    /// scan lines or a present's polka dots, and the light in the corner the edge starts from.
+    static func drawProjection(
+        _ projection: Projection, tone: CGColor, in context: CGContext, rect: CGRect
+    ) {
+        guard projection.share > 0, let ink = tone.copy(alpha: CGFloat(projection.share)),
+            let bright = tone.copy(alpha: CGFloat(projection.lamp)), let clear = tone.copy(alpha: 0)
         else { return }
+        let pitch = CGFloat(projection.pitch)
         context.saveGState()
         context.clip(to: rect)
-        context.setFillColor(line)
-        var y = rect.minY
-        while y < rect.maxY {
-            context.fill(CGRect(x: rect.minX, y: y, width: rect.width, height: 1))
-            y += 3
+        context.setFillColor(ink)
+        switch projection.pattern {
+        case .scanLines:
+            var y = rect.minY
+            while y < rect.maxY {
+                context.fill(CGRect(x: rect.minX, y: y, width: rect.width, height: 1))
+                y += pitch
+            }
+        case .polkaDots:
+            let dot = CGFloat(Projection.dotRadius)
+            var row = 0
+            var y = rect.minY + pitch / 4
+            while y < rect.maxY + dot {
+                var x = rect.minX + pitch / 4 + (row % 2 == 0 ? 0 : pitch / 2)
+                while x < rect.maxX + dot {
+                    context.addEllipse(
+                        in: CGRect(x: x - dot, y: y - dot, width: dot * 2, height: dot * 2))
+                    x += pitch
+                }
+                y += pitch / 2
+                row += 1
+            }
+            context.fillPath()
         }
         if let lamp = CGGradient(
             colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: [bright, clear] as CFArray,
@@ -220,20 +357,21 @@ enum SceneryPainter {
     }
 
     /// A theme's card in a picker: a few of its own stars, taken from each layer in the order it
-    /// draws them, or its suns going down behind a horizon near the card's foot. `footing` is
-    /// how far above the card's lower edge that horizon lies: a card keeps its row of signals
-    /// along its foot, and a sun behind that row is a sun nobody sees. A card is looked at
-    /// rather than read, so the sky is a little brighter here than it is behind a conversation.
+    /// draws them, and what stands on its horizon, standing on a line near the card's foot.
+    /// `footing` is how far above the card's lower edge that line lies: a card keeps its row of
+    /// signals along its foot, and a sun behind that row is a sun nobody sees. A card is looked
+    /// at rather than read, so the sky is a little brighter here than it is behind a
+    /// conversation.
     static func drawCard(
         _ scenery: Scenery, in context: CGContext, rect: CGRect, footing: CGFloat
     ) {
         context.saveGState()
         context.clip(to: rect)
-        switch scenery.sky {
-        case .stars(let field):
-            let shown = [9, 8, 4]
+        if let field = scenery.field {
+            let shown = [9, 8, 4, 3]
             for (index, layer) in field.layers.enumerated() {
                 let side = CGFloat(layer.tile)
+                let outline = Ink.shared.outline(layer.glint)
                 for star in field.stars(in: layer).prefix(index < shown.count ? shown[index] : 3) {
                     let centre = CGPoint(
                         x: rect.minX + CGFloat(star.x) / side * rect.width,
@@ -241,16 +379,14 @@ enum SceneryPainter {
                     let radius = max(0.7, CGFloat(star.radius) * 0.95)
                     context.setFillColor(
                         color(star.tint, alpha: min(Scenery.starAlphaCeiling, star.alpha * 1.5)))
-                    context.fillEllipse(
-                        in: CGRect(
-                            x: centre.x - radius, y: centre.y - radius, width: radius * 2,
-                            height: radius * 2))
+                    fill(outline, radius: radius, at: centre, in: context)
                 }
             }
-        case .suns(let suns):
-            let room = span(of: suns)
-            drawSuns(
-                suns, in: context, horizon: rect.maxY - footing,
+        }
+        if !scenery.horizon.isEmpty {
+            let room = span(of: scenery.horizon)
+            drawHorizon(
+                scenery.horizon, in: context, horizon: rect.maxY - footing,
                 leading: rect.maxX - room.upperBound - 26, width: room.upperBound)
         }
         context.restoreGState()

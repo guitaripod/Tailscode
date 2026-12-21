@@ -166,7 +166,7 @@ public struct AppTheme: Equatable, Sendable {
 
     public static let all: [AppTheme] = [
         .rosePine, .tokyoNight, .everforest, .gruvbox, .nord, .solarized, .suomi, .phosphor,
-        .outerRim,
+        .outerRim, .cloudNine,
     ]
 
     public static let fallback = AppTheme.rosePine
@@ -474,16 +474,41 @@ public enum ThemeReport {
 
     /// What a face draws besides its colours, in the numbers its sky is held to.
     private static func place(_ scenery: Scenery) -> String {
-        switch scenery.sky {
-        case .stars(let field):
-            let tiles = field.layers.map { "\($0.count) in \($0.tile)" }.joined(separator: ", ")
+        var parts: [String] = []
+        if let field = scenery.field {
+            let tiles = field.layers.map { layer in
+                "\(layer.count) \(layer.glint == .disc ? "" : layer.glint.rawValue + " ")in \(layer.tile)"
+            }
             let lit = field.layers.map { field.bitmap($0).litShare }.max() ?? 0
-            return String(
-                format: "stars (%@)  most lit tile %.2f%%  (ceiling %.2f%%)", tiles, lit * 100,
-                Scenery.litShareCeiling * 100)
-        case .suns(let suns):
-            return "\(suns.suns.count) suns on the horizon"
+            parts.append(
+                String(
+                    format: "stars (%@)  most lit tile %.2f%%  (ceiling %.2f%%)",
+                    tiles.joined(separator: ", "), lit * 100, Scenery.litShareCeiling * 100))
         }
+        if !scenery.horizon.isEmpty {
+            let bodies = scenery.horizon.map { body -> String in
+                switch body.form {
+                case .sun: return "sun"
+                case .crescent: return "moon"
+                case .glint(let glint, _, _): return glint.rawValue
+                case .bow: return "rainbow"
+                }
+            }
+            parts.append(bodies.joined(separator: ", ") + " on the horizon")
+        }
+        if !scenery.ground.isEmpty {
+            let ridges = scenery.ground.map { ridge -> String in
+                switch ridge {
+                case .dune: return "dune"
+                case .clouds: return "cloud bank"
+                }
+            }
+            parts.append(ridges.joined(separator: ", ") + " on the ground")
+        }
+        if let projection = scenery.projection {
+            parts.append("delegated cards in \(projection.pattern.rawValue)")
+        }
+        return parts.joined(separator: "; ")
     }
 
     private static func slots(authored: Palette, corrected: Palette) -> [String] {
