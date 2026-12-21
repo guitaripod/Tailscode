@@ -183,7 +183,7 @@ extension BrainOpenView {
         refreshGist(model: model)
         var wanted: Int
         if showsShort, let pane = gistPane {
-            let fallback = Self.gistFallback(model)
+            let fallback = Self.gistFallback(model, pane: pane)
             gistView.show(pane: pane, fallback: fallback)
             wanted = Self.gistSlots(pane: pane, fallback: fallback, width: bounds.width, rowHeight: CGFloat(metrics.listRowHeight))
         } else {
@@ -248,8 +248,11 @@ extension BrainOpenView {
             focus: browseModel?.firstVisibleStep(in: row.numbers) ?? row.firstStepID, stage: row, of: pane.rows.count)
     }
 
-    static func gistFallback(_ model: NeuralBrainModel) -> String {
-        model.account().vitals(now: Date()).counts
+    /// The counts a telling stands on while it is being written; nothing otherwise, so a row laid
+    /// out for a told turn never builds the turn's account.
+    static func gistFallback(_ model: NeuralBrainModel, pane: NeuralGistPane) -> String {
+        guard pane.isWriting else { return "" }
+        return model.account().vitals(now: Date()).counts
     }
 
     /// How many of the list's rows the telling is as tall as: what the row lays itself out for.
@@ -272,7 +275,7 @@ extension BrainOpenView {
         let list = model.stepList
         let pane = NeuralGistDesk.shared.pane(for: model.turn.id, model: model)
         if let pane, !told, !list.isNarrowed, !model.browseState.searchOpen {
-            return gistSlots(pane: pane, fallback: gistFallback(model), width: width, rowHeight: rowHeight)
+            return gistSlots(pane: pane, fallback: gistFallback(model, pane: pane), width: width, rowHeight: rowHeight)
         }
         let grown = expanded && list.visibleCount > NeuralStageMetrics.phoneRowSlots
             && NeuralStageMetrics.phoneExpandsInPlace(visibleCount: list.visibleCount)
