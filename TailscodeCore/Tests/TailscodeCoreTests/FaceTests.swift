@@ -107,17 +107,33 @@ private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
         #expect(FacePose.read(.idle, settled: true) == .asleep)
     }
 
-    @Test func everyMarkAtRestIsItsOwnOutlineExactly() {
+    @Test func everyMarkAtRestIsItsOwnOutlineExactlyWithAnyDrawnEyesBesideIt() {
         let scene = FaceScene(t: 0, weights: [1, 0, 0, 0, 0, 0, 0], seed: 1, spin: 0, beat: 0, doneAge: 9)
         for mark in BrandMark.allCases {
             for minor in [false, true] {
                 var pen = FacePen()
                 _ = MarkRig.draw(mark, MarkRig.Dials(), open: 1, scene: scene, minor: minor, into: &pen)
-                let drawn = pen.shapes.flatMap { points($0.outline) }, outline = points(mark.outline)
+                let drawn = points(pen.shapes[0].outline), outline = points(mark.outline)
+                let drawnEyes = !minor && MarkCharacter.of(mark).spot(on: MarkAnatomy.of(mark)) != nil
+                #expect(pen.shapes.count == (drawnEyes ? 7 : 1), "\(mark)")
                 #expect(drawn.count == outline.count, "\(mark)")
                 let worst = zip(drawn, outline).map { max(abs($0.0 - $1.0), abs($0.1 - $1.1)) }.max() ?? 0
                 #expect(worst < 1e-9, "\(mark) strays \(worst)")
             }
+        }
+    }
+
+    @Test func everyMainCharacterWithoutEyesOfItsOwnWearsDrawnOnesAndNoCornerDoes() {
+        for mark in [BrandMark.qwen, .claude, .gemini, .openAI, .meta, .mistral, .grok] {
+            #expect(MarkCharacter.of(mark).spot(on: MarkAnatomy.of(mark)) != nil, "\(mark)")
+            let crest = AgentCrest(agent: .ohMyPi, name: "Oh My Pi", maker: mark)
+            var motion = FaceMotion(seed: "eyes")
+            let frame = motion.frame(at: 0, pose: .idle, crest: crest, dark: true)
+            #expect(frame.hero.contains { $0.role == .cut }, "\(mark)")
+            #expect(frame.corner.allSatisfy { $0.role == .ink })
+        }
+        for mark in [BrandMark.claudeCode, .deepSeek, .ohMyPi, .openCode, .codex, .nvidia, .ollama] {
+            #expect(MarkCharacter.of(mark).spot(on: MarkAnatomy.of(mark)) == nil, "\(mark)")
         }
     }
 

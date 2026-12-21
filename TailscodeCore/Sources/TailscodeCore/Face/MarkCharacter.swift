@@ -58,6 +58,33 @@ struct MarkCharacter: Sendable {
     var spout: (Double, Double)?
     /// Whether little stars twinkle round it.
     var twinkle = false
+    /// Where a mark with no eyes in its own drawing wears a drawn pair, when the place its
+    /// bounds suggest is wrong for it; `.none` for a mark that keeps a face of its own.
+    var gaze: Gaze = .drawn(nil)
+
+    /// How a mark looks out at the person.
+    enum Gaze: Sendable {
+        /// Through the eyes its outline already has, or its prompt.
+        case none
+        /// Through a pair of eyes drawn on its body, at `spot` or where its bounds put them.
+        case drawn(EyeSpot?)
+    }
+
+    /// Where drawn eyes stand, in the mark's own units: the point between them, how far apart
+    /// their middles are, and each eye's radius.
+    struct EyeSpot: Sendable {
+        var x: Double, y: Double, gap: Double, size: Double
+    }
+
+    /// The drawn eyes a mark wears, or nil for one that looks out through its own.
+    func spot(on anatomy: MarkAnatomy) -> EyeSpot? {
+        guard eyes.isEmpty, prompt == nil, case .drawn(let tuned) = gaze else { return nil }
+        if let tuned { return tuned }
+        let w = anatomy.maxX - anatomy.minX, h = anatomy.maxY - anatomy.minY
+        let size = min(2.6, max(1.7, 0.13 * min(w, h)))
+        return EyeSpot(
+            x: anatomy.cx, y: anatomy.cy - 0.06 * h, gap: min(6.6, max(4.6, 0.3 * w)), size: size)
+    }
 
     static func of(_ mark: BrandMark) -> MarkCharacter {
         var c = MarkCharacter()
@@ -99,8 +126,10 @@ struct MarkCharacter: Sendable {
             c.pieces = .slide(nil)
         case .meta:
             c.warp = .wave(0.55)
+            c.gaze = .drawn(EyeSpot(x: 11.6, y: 11.6, gap: 11, size: 2.5))
         case .mistral:
             c.warp = .flow(0.7)
+            c.gaze = .drawn(EyeSpot(x: 12, y: 10.4, gap: 7, size: 2.3))
         case .cohere:
             c.pieces = .breathe(nil)
         case .microsoft:
@@ -110,7 +139,11 @@ struct MarkCharacter: Sendable {
             c.spin = 0.5
         case .miniMax:
             c.warp = .wave(0.9)
-        case .nvidia, .novita, .groq:
+        case .nvidia:
+            c.eyes = [[0]]
+            c.reach = 0.4
+            c.warp = .jelly(2)
+        case .novita, .groq:
             c.warp = .jelly(2)
         case .perplexity:
             c.spin = 0.7

@@ -172,7 +172,66 @@ enum MarkRig {
             }
         }
         pen.shapes.append(FaceShape(outline: BrandOutline(steps: steps), role: .ink, evenOdd: true))
+        if !minor, let spot = character.spot(on: anatomy) {
+            let kept = pen.map
+            pen.map = body
+            drawnEyes(spot, d, open: open, into: &pen)
+            pen.map = kept
+        }
         return anatomy.minY + d.y * scale
+    }
+
+    /// A pair of eyes for a mark whose drawing has none: each a ball of the mark's own ink, ringed
+    /// off from the body behind it by a thin cut so it reads on a solid shape and on an open one
+    /// alike, with a pupil cut through it that glances inside the ball, shuts to a slit to blink,
+    /// squints into an arch when glad and crosses on a failure, the way the critter's eyes do.
+    private static func drawnEyes(_ spot: MarkCharacter.EyeSpot, _ d: Dials, open: Double, into pen: inout FacePen) {
+        let r = spot.size * (0.94 + 0.06 * d.wide)
+        let shut = max(0.14, open * (1 - 0.5 * d.happy) * (1 - 0.35 * d.cross))
+        let gap = 0.42
+        let drift = (x: 0.18 * d.lx, y: 0.14 * d.ly - 0.2 * d.happy)
+        for side in [-1.0, 1.0] {
+            let ex = spot.x + side * spot.gap / 2 + drift.x, ey = spot.y + drift.y
+            pen.outline(
+                ellipse(ex, ey, r + gap, (r + gap) * shut) + ellipse(ex, ey, r, r * shut), .cut, evenOdd: true)
+            pen.outline(ellipse(ex, ey, r, r * shut), .ink, evenOdd: false)
+            pupil(at: ex, ey, radius: r, shut: shut, d, into: &pen)
+        }
+    }
+
+    /// The pupil cut through one drawn eye: a dot that follows the glance while the eye is plain,
+    /// turning into an arch as gladness rises or a cross as a failure does.
+    private static func pupil(
+        at ex: Double, _ ey: Double, radius r: Double, shut: Double, _ d: Dials, into pen: inout FacePen
+    ) {
+        let k = max(d.happy, d.cross)
+        if k < 0.5 {
+            let s = 1 - 2 * k
+            let p = 0.52 * r * s
+            let px = ex + 0.38 * r * max(-1, min(1, d.lx)), py = ey + 0.3 * r * shut * max(-1, min(1, d.ly))
+            pen.outline(ellipse(px, py, p, p * shut), .cut, evenOdd: false)
+            return
+        }
+        let s = (k - 0.5) * 2 * r * 0.62
+        if d.happy >= d.cross {
+            pen.stroke([(ex - s, ey + 0.45 * s), (ex, ey - 0.45 * s), (ex + s, ey + 0.45 * s)], width: 0.34 * r, .cut)
+        } else {
+            pen.stroke([(ex - 0.8 * s, ey - 0.8 * s), (ex + 0.8 * s, ey + 0.8 * s)], width: 0.3 * r, .cut)
+            pen.stroke([(ex + 0.8 * s, ey - 0.8 * s), (ex - 0.8 * s, ey + 0.8 * s)], width: 0.3 * r, .cut)
+        }
+    }
+
+    /// An ellipse about (`x`, `y`) as four quarter curves, ready to lay under the pen's map.
+    private static func ellipse(_ x: Double, _ y: Double, _ rx: Double, _ ry: Double) -> [BrandOutline.Step] {
+        let k = 0.5523, ox = rx * k, oy = ry * k
+        return [
+            .move(x: x + rx, y: y),
+            .curve(x1: x + rx, y1: y + oy, x2: x + ox, y2: y + ry, x: x, y: y + ry),
+            .curve(x1: x - ox, y1: y + ry, x2: x - rx, y2: y + oy, x: x - rx, y: y),
+            .curve(x1: x - rx, y1: y - oy, x2: x - ox, y2: y - ry, x: x, y: y - ry),
+            .curve(x1: x + ox, y1: y - ry, x2: x + rx, y2: y - oy, x: x + rx, y: y),
+            .close,
+        ]
     }
 
     private static func pieces(
