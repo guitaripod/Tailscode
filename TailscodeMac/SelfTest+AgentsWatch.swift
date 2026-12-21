@@ -215,7 +215,7 @@ extension AgentsChecks {
         try expect(controller.selectedKey == key && controller.wall.isPeeking, "a press on a tile peeks at it, with the inspector open")
         controller.closeWallPeek()
         try expect(controller.selectedKey == nil && !controller.wall.isPeeking, "Esc closes the peek")
-        controller.setMode(.now)
+        controller.setMode(.arena)
         try expect(!controller.wall.isActive && controller.wall.ticker == nil, "the wall stops its clock when another lens is up")
         controller.setMode(.watch)
         try expect(controller.wall.isActive && controller.wall.ticker != nil, "and starts it again when it returns")

@@ -1,30 +1,27 @@
 import UIKit
 
-/// Where the board opens from: any screen, over whatever is on top of its window, and closed again
+/// Where the arena opens from: any screen, over whatever is on top of its window, and closed again
 /// by the same road. In a window that holds the phone's one stack with nothing over it, it is
-/// Home's trailing drawer (`AgentsDrawer`), whose swipe back closes it; anywhere else it is a sheet
-/// like Settings and the other panels, so a swipe down closes it as it closes them. The peek rises
-/// over it as a sheet either way.
+/// Home's trailing drawer (`AgentsDrawer`), whose swipe back closes it; anywhere else it covers the
+/// window, closed by its button or Escape. The peek rises over it either way.
 @MainActor
 enum AgentsPresenter {
-    /// The board's mark wherever a button opens it.
+    /// The arena's mark wherever a button opens it.
     static let symbol = "person.2"
 
     @discardableResult
-    static func present(from presenter: UIViewController, animated: Bool = true)
-        -> AgentsBoardViewController?
-    {
+    static func present(from presenter: UIViewController, animated: Bool = true) -> ArenaViewController? {
         let chain = presented(from: presenter)
         guard board(in: chain) == nil, let top = chain.last, !top.isBeingDismissed else { return nil }
         if let drawer = drawer(for: presenter), drawer.opensBoard {
             return drawer.open(animated: animated)
         }
-        let board = AgentsBoardViewController()
-        let navigation = AgentsBoardNavigation(rootViewController: board)
-        navigation.configureBoardSheet()
+        let arena = ArenaViewController()
+        let navigation = AgentsBoardNavigation(rootViewController: arena)
+        navigation.configureCover()
         Theme.Haptics.tap()
         top.present(navigation, animated: animated)
-        return board
+        return arena
     }
 
     /// The wall, full screen over whatever is on top of the window: what Home's orb opens. A wall
@@ -62,12 +59,12 @@ enum AgentsPresenter {
     static let boardCoverDidChange = Notification.Name("tailscode.agents.boardCover")
 
     private static func board(in chain: [UIViewController]) -> UIViewController? {
-        chain.first { ($0 as? UINavigationController)?.viewControllers.first is AgentsBoardViewController }
+        chain.first { ($0 as? UINavigationController)?.viewControllers.first is ArenaViewController }
     }
 }
 
-/// The board's sheet or drawer, which says when it covers the window it rose over, so what is drawn
-/// under it can rest the way it rests under Settings. A wall opened over the board leaves it
+/// The arena's cover or drawer, which says when it covers the window it rose over, so what is drawn
+/// under it can rest the way it rests under Settings. A wall opened over the arena leaves it
 /// covering.
 @MainActor
 final class AgentsBoardNavigation: UINavigationController {
@@ -75,16 +72,10 @@ final class AgentsBoardNavigation: UINavigationController {
     /// transitioning delegate weakly.
     private var drawer: AgentsDrawer?
 
-    /// A form sheet is centred in whatever window presents it and leaves every edge clear, so a
-    /// board opened on one display and unfolded onto another can never hang off the bottom of the
-    /// new one; on a compact iPhone the system draws the same form as its full-height sheet.
-    func configureBoardSheet() {
-        modalPresentationStyle = .formSheet
-        if let sheet = sheetPresentationController {
-            sheet.prefersGrabberVisible = true
-            sheet.prefersEdgeAttachedInCompactHeight = true
-            sheet.largestUndimmedDetentIdentifier = nil
-        }
+    /// The whole window, which a fight needs, closed by the arena's own button.
+    func configureCover() {
+        modalPresentationStyle = .fullScreen
+        modalPresentationCapturesStatusBarAppearance = true
     }
 
     /// Over the whole window, which it covers, with Home left live in its window under it; the
@@ -98,8 +89,13 @@ final class AgentsBoardNavigation: UINavigationController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        if drawer != nil { view.accessibilityViewIsModal = true }
+        setNavigationBarHidden(true, animated: false)
+        view.accessibilityViewIsModal = true
     }
+
+    override var childForStatusBarHidden: UIViewController? { topViewController }
+
+    override var childForHomeIndicatorAutoHidden: UIViewController? { topViewController }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
@@ -114,12 +110,6 @@ final class AgentsBoardNavigation: UINavigationController {
         post(covered: false)
     }
 
-    /// VoiceOver's escape, which a sheet answers by itself and a drawer has to.
-    override func accessibilityPerformEscape() -> Bool {
-        guard drawer != nil, presentedViewController == nil else { return false }
-        dismiss(animated: true)
-        return true
-    }
 
     private func post(covered: Bool) {
         guard let scene = presentingViewController?.view.window?.windowScene else { return }

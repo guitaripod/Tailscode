@@ -81,15 +81,15 @@ extension SelfTest {
         _ = window.handleKey(keyval: 0x64, state: 0)
         try check.expect(check.log.opened.count == opened, "no key opened a chat")
 
-        window.show(.now)
+        window.show(.arena)
         let before = view.dim.amount
         _ = window.handleKey(keyval: 0x64, state: 0)
         _ = window.handleKey(keyval: 0x31, state: 0)
         try check.expect(
             window.selectedKey == nil && view.dim.amount == before && !controls.isFullscreen,
-            "the wall's letters do nothing in Now")
+            "the wall's letters do nothing in the Arena")
         _ = window.handleKey(keyval: Keymap.functionKey(11), state: 0)
-        try check.expect(controls.isFullscreen && !controls.wantsQuietChrome, "but F11 does, and Now keeps its header")
+        try check.expect(controls.isFullscreen && !controls.wantsQuietChrome, "but F11 does, and the Arena keeps its header")
         _ = window.handleKey(keyval: Keymap.functionKey(11), state: 0)
         window.show(.watch)
 

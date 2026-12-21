@@ -152,10 +152,9 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case modelNewsAlert
     case modelIntel
     case partySpoken
-    case agentsBoard
+    case agentsArena
     case agentsDrawer
     case agentPeek
-    case agentsHour
     case agentsWatch
     case agentsLocalWords
     case yourModel

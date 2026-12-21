@@ -2,10 +2,10 @@ import AppKit
 import CodingAgentKit
 import TailscodeCore
 
-/// What `--selftest` holds the Agents window to with no server: the demo board draws every section,
-/// a verb in flight is off and never sent twice, Stop asks first, the tower opens and closes
-/// without leaving a watch behind, the longest title and command a person can make wrap whole and
-/// leave nothing ambiguous, and a machine that stopped answering is dimmed with its buttons off.
+/// What `--selftest` holds the Agents window to with no server: the arena reads the demo board and
+/// gives every fighter its card, a verb in flight is off and never sent twice, Stop asks first, the
+/// tower opens and closes without leaving a watch behind, the longest title and command a person can
+/// make wrap whole and leave nothing ambiguous, and a machine that stopped answering offers no answer.
 /// Run in a child under a running application, as the world clock's audit is, because AppKit lays
 /// views out on the real main thread there and a suspension resumes on it.
 @MainActor
@@ -94,10 +94,10 @@ enum AgentsChecks {
             checks += 1
         }
         func step(_ name: String) { trace(name) }
-        step("demoBoardDraws")
-        try await demoBoardDraws(expect)
-        step("anEmptyBoardSaysWhatItIsFor")
-        try await anEmptyBoardSaysWhatItIsFor(expect)
+        step("theArenaReadsTheBoard")
+        try await theArenaReadsTheBoard(expect)
+        step("anEmptyArenaHasNoCards")
+        try await anEmptyArenaHasNoCards(expect)
         step("aVerbInFlightIsOffAndSentOnce")
         try await aVerbInFlightIsOffAndSentOnce(expect)
         step("aFailureStaysInlineAndKeepsTheButtonsLive")
@@ -110,16 +110,14 @@ enum AgentsChecks {
         try await aMultiLineCommandShowsEveryLine(expect)
         step("theLongestWordsWrapWhole")
         try await theLongestWordsWrapWhole(expect)
-        step("anAwayMachineIsDimmedAndOff")
-        try await anAwayMachineIsDimmedAndOff(expect)
+        step("anAwayMachineOffersNoAnswer")
+        try await anAwayMachineOffersNoAnswer(expect)
         step("theTowerOpensAndClosesWithTheWindow")
         try await theTowerOpensAndClosesWithTheWindow(expect)
         step("theRealPathApproves")
         try await theRealPathApproves(expect)
-        step("theHourDrawsLanesAndSelects")
-        try await theHourDrawsLanesAndSelects(expect)
-        step("theKeyboardAndTheMenuWork")
-        try await theKeyboardAndTheMenuWork(expect)
+        step("theKeyboardWalksTheRoster")
+        try await theKeyboardWalksTheRoster(expect)
         step("theObjectSitsUnderWhatItIsDoing")
         try await theObjectSitsUnderWhatItIsDoing(expect)
         step("aListedAgentSaysSo")
@@ -141,46 +139,49 @@ enum AgentsChecks {
         return "\(checks) agents claims"
     }
 
-    private static func demoBoardDraws(_ expect: (Bool, String) throws -> Void) async throws {
+    private static func theArenaReadsTheBoard(_ expect: (Bool, String) throws -> Void) async throws {
         let feed = DemoFeed()
         let controller = AgentsFixtures.controller(feed)
         controller.startWatching()
         await AgentsFixtures.settle(controller)
         let board = feed.board
-        try expect(controller.board.items.count == 10, "the demo board is ten lines: the head, four headings, a card, three rows and a finish")
-        try expect(AgentsFixtures.allCells(AgentsAskCardView.self, in: controller).count == board.needsYou.count, "a card per ask")
-        try expect(AgentsFixtures.allCells(AgentsRowView.self, in: controller).count == board.working.count + board.background.count, "a row per agent")
-        try expect(AgentsFixtures.allCells(AgentsFinishRowView.self, in: controller).count == board.finished.count, "a line per ending")
-        let summary = AgentsFixtures.cell(AgentsSummaryView.self, in: controller)
-        try expect(summary?.sentenceText == board.sentence, "the sentence is Core's, word for word")
-        try expect(summary?.watchText == board.watchLine, "the watch line is Core's, word for word")
-        try expect(summary?.machineCount == board.machines.count, "a chip for each machine when there is more than one")
-        let card = AgentsFixtures.cell(AgentsAskCardView.self, in: controller)
-        try expect(card?.block.commandText == board.needsYou.first?.ask.object, "the command is shown word for word")
-        try expect(card?.leadText == board.needsYou.first?.ask.lead, "the ask leads with Core's words")
-        let rows = AgentsFixtures.allCells(AgentsRowView.self, in: controller)
-        try expect(rows.first?.showsStrip == true && rows.first?.childLines == 2, "a watched row has its pulse and its two agents hanging under it")
-        try expect(rows.last?.showsStrip == false, "a background row draws no pulse")
-        try expect(!(rows.first?.elapsedText ?? "").isEmpty, "a row says how long it has been going")
-        let faults = AgentsFixtures.allCells(AgentsRowView.self, in: controller).flatMap {
-            AgentsFixtures.problems(in: $0, label: "row")
-        }
-        try expect(faults.isEmpty, "the demo rows are whole: \(faults.prefix(3))")
+        let agents = board.needsYou.count + board.working.count + board.background.count
+        let watched = board.needsYou.count
+            + (board.working + board.background).filter { $0.isWatched || $0.isAway }.count
+        let fighters = controller.arena.wall.tiles.count
+        try expect(fighters == min(watched, AgentWall.maxTiles), "the arena reads every agent it watches as a fighter (\(fighters) of \(watched))")
+        let stands = ArenaStands.seats(controller.arena.wall)
+        try expect(fighters + stands.seats.count + stands.more == agents, "and every other running agent has a seat in the stands (\(fighters) + \(stands.seats.count) + \(stands.more) of \(agents))")
+        try expect(controller.arena.roster.seatViews.count == stands.seats.count && !stands.seats.isEmpty, "a seat for each, after the fighters")
+        let roster = await AgentsFixtures.roster(controller)
+        let cards = AgentsFixtures.cards(in: controller)
+        try expect(cards.count == roster.count && !cards.isEmpty, "a card for every fighter")
+        try expect(cards.first?.isAsking == true, "the fighter waiting on the person stands first, asking")
+        try expect(cards.first?.block.commandText == (board.needsYou.first?.ask.object ?? ""), "the command is shown word for word")
+        try expect(cards.dropFirst().allSatisfy { !$0.isAsking }, "and only it asks")
+        let faults = cards.flatMap { AgentsFixtures.problems(in: $0, label: "card") }
+        try expect(faults.isEmpty, "the demo cards are whole: \(faults.prefix(3))")
         controller.stopWatching()
     }
 
-    private static func anEmptyBoardSaysWhatItIsFor(_ expect: (Bool, String) throws -> Void) async throws {
+    private static func anEmptyArenaHasNoCards(_ expect: (Bool, String) throws -> Void) async throws {
         let feed = DemoFeed()
         let controller = AgentsFixtures.controller(feed)
         controller.startWatching()
         feed.replace(.empty)
         await AgentsFixtures.settle(controller)
-        try expect(controller.board.items.count == 2, "an empty board is its head and one calm line")
-        try expect(AgentsFixtures.cell(AgentsEmptyView.self, in: controller) != nil, "the calm line is drawn")
-        try expect(
-            AgentsFixtures.cell(AgentsSummaryView.self, in: controller)?.sentenceText == AgentBoard.empty.sentence,
-            "the head says that nothing is running")
+        try expect(controller.arena.wall.tiles.isEmpty, "with nothing running the arena is empty")
+        await AgentsFixtures.roster(controller)
+        try expect(AgentsFixtures.cards(in: controller).isEmpty && controller.arena.roster.isHidden, "and its roster is gone")
         controller.stopWatching()
+    }
+
+    private static func askingCard(_ controller: AgentsWindowController) async throws -> AgentsArenaCard {
+        await AgentsFixtures.roster(controller)
+        guard let card = AgentsFixtures.cards(in: controller).first(where: \.isAsking) else {
+            throw SelfTestFailure("agents: the arena has a card that asks")
+        }
+        return card
     }
 
     private static func aVerbInFlightIsOffAndSentOnce(_ expect: (Bool, String) throws -> Void) async throws {
@@ -189,21 +190,19 @@ enum AgentsChecks {
         let controller = AgentsFixtures.controller(feed)
         controller.startWatching()
         await AgentsFixtures.settle(controller)
-        guard let board = Optional(feed.board), let card = board.needsYou.first else {
-            throw SelfTestFailure("agents: the demo board has a card")
-        }
-        var block = AgentsFixtures.cell(AgentsAskCardView.self, in: controller)?.block
-        try expect(block?.buttons.allSatisfy(\.isEnabled) == true, "a fresh card can be answered")
-        (block?.buttons.last as? NSButton)?.performClick(nil)
+        guard let card = feed.board.needsYou.first else { throw SelfTestFailure("agents: the demo board has a card") }
+        var block = try await askingCard(controller).block
+        try expect(block.buttons.allSatisfy(\.isEnabled), "a fresh card can be answered")
+        (block.buttons.last as? NSButton)?.performClick(nil)
         controller.actions.decide(card.id, ask: card.ask, allow: true)
-        block = AgentsFixtures.cell(AgentsAskCardView.self, in: controller)?.block
-        try expect(block?.buttons.allSatisfy { !$0.isEnabled } == true, "Approve and Deny are off while the answer is out")
-        try expect((block?.buttons.last as? NSButton)?.title == Localized.text("Approving…"), "and the button says what it is doing")
+        block = try await askingCard(controller).block
+        try expect(block.buttons.allSatisfy { !$0.isEnabled }, "Approve and Deny are off while the answer is out")
+        try expect((block.buttons.last as? NSButton)?.title == Localized.text("Approving…"), "and the button says what it is doing")
         try await Task.sleep(for: .milliseconds(450))
         try expect(feed.asked.filter { $0.hasPrefix("approve") }.count == 1, "a double press sends one answer")
-        block = AgentsFixtures.cell(AgentsAskCardView.self, in: controller)?.block
-        try expect((block?.buttons.last as? NSButton)?.title == Localized.text("Approved"), "a sent answer shows as done, and the card stays until the board takes it away")
-        try expect(block?.buttons.allSatisfy { !$0.isEnabled } == true, "and cannot be sent again")
+        block = try await askingCard(controller).block
+        try expect((block.buttons.last as? NSButton)?.title == Localized.text("Approved"), "a sent answer shows as done, and the card stays until the board takes it away")
+        try expect(block.buttons.allSatisfy { !$0.isEnabled }, "and cannot be sent again")
         controller.stopWatching()
     }
 
@@ -217,9 +216,9 @@ enum AgentsChecks {
         guard let card = feed.board.needsYou.first else { throw SelfTestFailure("agents: a card") }
         controller.actions.decide(card.id, ask: card.ask, allow: false)
         try await Task.sleep(for: .milliseconds(250))
-        let block = AgentsFixtures.cell(AgentsAskCardView.self, in: controller)?.block
-        try expect(block?.statusText.contains("the machine did not answer") == true, "a failure says why, on the card")
-        try expect(block?.buttons.allSatisfy(\.isEnabled) == true, "and the buttons stay live")
+        let block = try await askingCard(controller).block
+        try expect(block.statusText.contains("the machine did not answer"), "a failure says why, on the card")
+        try expect(block.buttons.allSatisfy(\.isEnabled), "and the buttons stay live")
         controller.stopWatching()
     }
 
@@ -273,19 +272,14 @@ enum AgentsChecks {
             controller.startWatching()
             feed.replace(AgentsFixtures.longBoard(title: String(title), command: String(command)))
             await AgentsFixtures.settle(controller)
-            let cards = AgentsFixtures.allCells(AgentsAskCardView.self, in: controller)
-            let shown = cards.first?.block.commandText ?? ""
+            let card = try await askingCard(controller)
+            let shown = card.block.commandText
             try expect(shown == feed.board.needsYou.first?.ask.object, "the card shows the whole ask, word for word, at \(Int(width))")
             try expect(shown.count >= 400, "the command is long enough to wrap (\(shown.count) characters)")
-            let rowViews = (0..<controller.board.table.numberOfRows).compactMap {
-                controller.board.table.rowView(atRow: $0, makeIfNecessary: true)
+            let faults = AgentsFixtures.cards(in: controller).flatMap {
+                AgentsFixtures.problems(in: $0, label: "card at \(Int(width))")
             }
-            for rowView in rowViews {
-                guard let cell = rowView.view(atColumn: 0) as? NSView else { continue }
-                let faults = AgentsFixtures.problems(in: cell, label: "\(type(of: cell)) at \(Int(width))")
-                try expect(faults.isEmpty, "a 200-character title and a 600-character command wrap without clipping or ambiguity: \(faults.prefix(2))")
-                try expect(rowView.frame.height + 1 >= cell.fittingSize.height, "the row is as tall as its words at \(Int(width))")
-            }
+            try expect(faults.isEmpty, "a 200-character title and a 600-character command sit on their cards without clipping or ambiguity: \(faults.prefix(2))")
             controller.select(key: feed.board.needsYou[0].id, from: .code)
             await AgentsFixtures.settle(controller)
             controller.peek.view.layoutSubtreeIfNeeded()
@@ -296,32 +290,21 @@ enum AgentsChecks {
         }
     }
 
-    private static func anAwayMachineIsDimmedAndOff(_ expect: (Bool, String) throws -> Void) async throws {
+    private static func anAwayMachineOffersNoAnswer(_ expect: (Bool, String) throws -> Void) async throws {
         let feed = DemoFeed()
         let controller = AgentsFixtures.controller(feed)
         controller.context.lastHeard = { profile in profile == "p-away" ? Date().addingTimeInterval(-180) : nil }
         controller.startWatching()
         feed.replace(AgentsFixtures.awayBoard())
         await AgentsFixtures.settle(controller)
-        let cards = AgentsFixtures.allCells(AgentsAskCardView.self, in: controller)
-        try expect(cards.count == 3, "three machines ask")
-        let byName = Dictionary(uniqueKeysWithValues: cards.compactMap { card in card.card.map { ($0.machine, card) } })
-        let up = byName["machine up"]
-        let unknown = byName["machine unknown"]
-        let away = byName["machine away"]
-        try expect(up?.block.buttons.allSatisfy(\.isEnabled) == true && up?.alphaValue == 1, "a machine that answers is live")
-        try expect(unknown?.block.buttons.allSatisfy(\.isEnabled) == true && unknown?.block.statusText.isEmpty == true, "a machine nobody has asked yet is live and says nothing")
-        try expect(away?.block.buttons.allSatisfy { !$0.isEnabled } == true, "a machine that stopped answering has its buttons off")
-        try expect(away?.block.statusText.hasPrefix(Localized.text("Not answering")) == true && away?.block.statusText.contains("last seen") == true, "and says when it was last seen")
-        let awayRow = AgentsFixtures.allCells(AgentsRowView.self, in: controller).first
-        try expect(awayRow?.row?.isAway == true && awayRow?.noteText.isEmpty == false, "a row of an away machine says so")
-        controller.context.lastHeard = { _ in nil }
-        controller.board.refresh()
-        controller.startWatching()
-        feed.replace(AgentsFixtures.awayBoard())
-        await AgentsFixtures.settle(controller)
-        let again = AgentsFixtures.allCells(AgentsAskCardView.self, in: controller).first { $0.card?.machine == "machine away" }
-        try expect(again?.block.statusText == Localized.text("Not answering"), "never heard from at all, it says only that it is not answering")
+        let away = controller.arena.wall.tiles.filter { $0.machine == "machine away" }
+        try expect(!away.isEmpty && away.allSatisfy { !$0.state.isNeedsYou }, "a machine that stopped answering is away on the wall, never waiting: \(away.map(\.state))")
+        let roster = await AgentsFixtures.roster(controller)
+        let cards = AgentsFixtures.cards(in: controller)
+        let awayIDs = Set(away.map(\.id))
+        for (card, view) in zip(roster, cards) where awayIDs.contains(card.id) {
+            try expect(!view.isAsking, "and its card offers no answer to press")
+        }
         controller.stopWatching()
     }
 }

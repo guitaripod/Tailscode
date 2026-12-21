@@ -975,6 +975,7 @@ void tailscode_preferences_page_insert_placing(
 #include "stage.h"
 #include "frames.h"
 #include "wallpaint.h"
+#include "arena.h"
 #include "desk.h"
 #include "termview.h"
 #include "hovertip.h"

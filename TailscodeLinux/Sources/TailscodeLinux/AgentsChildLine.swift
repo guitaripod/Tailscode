@@ -43,3 +43,39 @@ enum AgentsChildLine {
         return (line, age)
     }
 }
+
+extension AgentsParts {
+    /// A child's mark: breathing while it runs, held still when it is not, and never the green of a
+    /// whole session's turn for a task that merely sits in the background.
+    static func settleChildGlyph(
+        _ label: UnsafeMutablePointer<GtkWidget>, active: Bool, background: Bool
+    ) {
+        let tone: ActivityTone = active ? .live : .quiet
+        Gtk.setTone(label, tone.glyphCSS, from: ["glyph-running", "glyph-needs", "glyph-error", "glyph-pending"])
+        let text = background ? "◔" : "○"
+        guard active else {
+            ActivityPulse.apply(nil, to: label)
+            gtk_label_set_text(op(label), text)
+            return
+        }
+        gtk_label_set_text(op(label), text)
+        ActivityPulse.apply(
+            ActivityIcon(symbol: "circle", glyph: text, tone: .live, motion: .working), to: label)
+    }
+}
+
+/// Todos done of total, as a bar a person reads in a glance and a figure a screen reader reads.
+enum AgentsTodoBar {
+    static func make(done: Int, total: Int) -> UnsafeMutablePointer<GtkWidget> {
+        let box = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+        gtk_widget_set_valign(box, GTK_ALIGN_CENTER)
+        let bar = gtk_progress_bar_new()!
+        Gtk.addClass(bar, "agents-todos")
+        gtk_progress_bar_set_fraction(op(bar), total > 0 ? Double(done) / Double(total) : 0)
+        gtk_widget_set_valign(bar, GTK_ALIGN_CENTER)
+        gtk_widget_set_size_request(bar, 44, -1)
+        tailscode_set_accessible_hidden(bar, 1)
+        gtk_box_append(ptr(box), bar)
+        return box
+    }
+}

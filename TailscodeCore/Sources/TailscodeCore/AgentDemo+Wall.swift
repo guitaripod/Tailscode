@@ -25,7 +25,7 @@ extension AgentDemo {
     /// The wall with the most going wrong: the alarm scene.
     public static func wall(now: Date) -> AgentWall { alarmWall(now: now) }
 
-    private static func read(
+    static func read(
         _ sources: [AgentSource], finished: [AgentFinish] = [], hour: AgentHour? = nil, now: Date,
         previous: AgentWall? = nil
     ) -> AgentWall {
@@ -39,7 +39,7 @@ extension AgentDemo {
         (0..<40).map { now.addingTimeInterval(-Double($0) * 1.4) }
     }
 
-    private static func conversation(
+    static func conversation(
         _ ask: String, _ calls: [ToolCall], status: BackendStatus = .running, now: Date,
         permissions: [PermissionRequest] = [], retry: TurnRetry? = nil, fill: Double = 0.4,
         saying words: String? = nil
@@ -57,7 +57,7 @@ extension AgentDemo {
 
     /// Who drives each fictional session and how hard, so a scene shows the wall's figures for
     /// several makers, weights and efforts at once.
-    private static let cast: [String: (model: String, effort: String?)] = [
+    static let cast: [String: (model: String, effort: String?)] = [
         "w": ("claude-fable-5", "max"), "a": ("claude-fable-5", "max"),
         "l": ("gpt-5.1-codex", "high"), "b": ("gpt-5.1-codex", "high"),
         "t": ("claude-haiku-5", "low"), "e": ("claude-haiku-5", "low"),
@@ -70,16 +70,16 @@ extension AgentDemo {
         "m4": ("kimi-k2", "low"), "m5": ("grok-4", "xhigh"), "m6": ("hunyuan-turbo", "none"),
     ]
 
-    private static func source(
+    static func source(
         _ id: String, _ title: String, profile: String = studio, machine: String = "studio",
         state: ConversationState, agents: [SubagentSummary] = [], beating: Bool = true,
         seen: [String: Date] = [:], reachable: Bool = true, unread: Bool = false, idleFor: TimeInterval = 0,
-        effort: String? = nil, now: Date, anchor: Date? = nil
+        effort: String? = nil, model: String? = nil, now: Date, anchor: Date? = nil
     ) -> AgentSource {
         let part = cast[id]
         let entry = entry(
             id, title, profile: profile, machine: machine, now: anchor ?? now,
-            active: state.status == .running, updated: idleFor, model: part?.model ?? "claude-opus-5",
+            active: state.status == .running, updated: idleFor, model: model ?? part?.model ?? "claude-opus-5",
             effort: effort ?? part?.effort)
         var facts = AgentFacts.read(
             state: state, agents: agents, seen: seen, stamps: beating ? pulse(now) : [], now: now)
@@ -117,7 +117,7 @@ extension AgentDemo {
             now: now, anchor: anchor)
     }
 
-    private static func asking(
+    static func asking(
         _ id: String, _ title: String, command: String, waited: TimeInterval, now: Date, anchor: Date
     ) -> AgentSource {
         let bash = call("b-" + id, "Bash", ["command": .string(command)], .pending)
@@ -138,7 +138,7 @@ extension AgentDemo {
             beating: beating, now: now, anchor: anchor)
     }
 
-    private static func ended(
+    static func ended(
         _ id: String, _ title: String, machine: String = "studio", _ outcome: AgentFinish.Outcome,
         at: Date, tools: Int = 9, reason: String? = nil
     ) -> AgentFinish {
@@ -160,15 +160,15 @@ extension AgentDemo {
         return finish
     }
 
-    private static func reading(_ path: String, _ id: String) -> ToolCall {
+    static func reading(_ path: String, _ id: String) -> ToolCall {
         call(id, "Read", ["file_path": .string(path)], .completed)
     }
 
-    private static func editing(_ path: String, _ id: String) -> ToolCall {
+    static func editing(_ path: String, _ id: String) -> ToolCall {
         call(id, "Edit", ["file_path": .string(path), "old_string": .string("a"), "new_string": .string("b\nc")], .running)
     }
 
-    private static func running(_ command: String, _ id: String) -> ToolCall {
+    static func running(_ command: String, _ id: String) -> ToolCall {
         call(id, "Bash", ["command": .string(command)], .running)
     }
 

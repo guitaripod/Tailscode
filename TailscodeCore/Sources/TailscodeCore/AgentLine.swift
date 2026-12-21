@@ -19,15 +19,27 @@ public struct AgentStep: Sendable, Hashable, Identifiable {
     /// When this device first saw the step. A tool call carries no duration of its own, so this
     /// is the only age there is, and it is said as that: "seen", never "took".
     public var seen: Date?
+    /// What kind of call the step was, which the arena turns into a move; nil when not known.
+    public var kind: ToolCallSummary.Kind?
+    /// The thing the step worked on in a word or two: a file's name, a command, a host.
+    public var object: String?
+    /// The lines a finished edit or write added and removed, when the call says.
+    public var added: Int?
+    public var removed: Int?
 
     public init(
-        id: String, words: String, outcome: AgentOutcome, seen: Date? = nil, plain: String? = nil
+        id: String, words: String, outcome: AgentOutcome, seen: Date? = nil, plain: String? = nil,
+        kind: ToolCallSummary.Kind? = nil, object: String? = nil, added: Int? = nil, removed: Int? = nil
     ) {
         self.id = id
         self.words = words
         self.plain = plain
         self.outcome = outcome
         self.seen = seen
+        self.kind = kind
+        self.object = object
+        self.added = added
+        self.removed = removed
     }
 }
 
@@ -62,7 +74,10 @@ public enum AgentLine {
     static let longest = 72
 
     public static func words(for call: ToolCall) -> String {
-        let summary = call.summary
+        words(for: call, summary: call.summary)
+    }
+
+    static func words(for call: ToolCall, summary: ToolCallSummary) -> String {
         let outcome = Self.outcome(of: call)
         let object = object(of: summary, call: call)
         let template: (running: String, done: String)
@@ -204,9 +219,13 @@ public enum AgentLine {
     /// building a call's reading parses its input, which is not a price to pay for a whole turn.
     public static func steps(in state: ConversationState, limit: Int = 5) -> [AgentStep] {
         LiveActivityReading.turnCalls(in: state).suffix(limit).reversed().map { call in
-            AgentStep(
-                id: call.id, words: words(for: call), outcome: outcome(of: call),
-                plain: AgentPlain.words(for: call).text)
+            let summary = call.summary
+            let object = object(of: summary, call: call)
+            return AgentStep(
+                id: call.id, words: words(for: call, summary: summary), outcome: outcome(of: call),
+                plain: AgentPlain.words(for: call).text, kind: summary.kind,
+                object: object.isEmpty ? nil : bounded(object, to: 24),
+                added: summary.diffStats?.added, removed: summary.diffStats?.removed)
         }
     }
 

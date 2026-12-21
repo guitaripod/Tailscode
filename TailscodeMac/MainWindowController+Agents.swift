@@ -51,19 +51,14 @@ extension MainWindowController {
         }
     }
 
-    /// `--open agents`, `agents-watch`, `agents-hour` and `agent-peek`: the wall and the board on the
-    /// fictional world, so a window nobody is sitting at can be drawn and measured with no server
-    /// behind it.
+    /// `--open agents`, `agents-watch`, `agent-peek`, `agents-long` and `agents-away`: the arena and
+    /// the wall on the fictional world, so a window nobody is sitting at can be drawn and measured
+    /// with no server behind it. `agents` alone fights the scripted cast.
     func openAgentsFixture(_ name: String) {
         let controller = presentAgents(fixture: true)
-        controller.setMode(name == "agents-watch" ? .watch : .now)
+        controller.arena.isScripted = name == "agents"
+        controller.setMode(name == "agents-watch" ? .watch : .arena)
         switch name {
-        case "agents-hour":
-            controller.setMode(.hour)
-            Task { @MainActor [weak controller] in
-                try? await Task.sleep(for: .milliseconds(500))
-                controller?.select(key: AgentDemo.homelab + "/ask", from: .code)
-            }
         case "agents-watch":
             break
         case "agent-peek":

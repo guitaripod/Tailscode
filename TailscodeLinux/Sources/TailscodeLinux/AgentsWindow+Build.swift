@@ -56,12 +56,10 @@ extension AgentsWindow {
         let bar = adw_header_bar_new()!
         let switcher = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         Gtk.addClass(switcher, "linked")
-        gtk_toggle_button_set_group(ptr(nowButton), ptr(watchButton))
-        gtk_toggle_button_set_group(ptr(hourButton), ptr(watchButton))
+        gtk_toggle_button_set_group(ptr(arenaButton), ptr(watchButton))
         gtk_toggle_button_set_active(ptr(watchButton), 1)
         for (button, words, lens) in [
-            (watchButton, Localized.text("Watch"), Mode.watch), (nowButton, Localized.text("Now"), .now),
-            (hourButton, Localized.text("Hour"), .hour),
+            (watchButton, Localized.text("Watch"), Mode.watch), (arenaButton, Localized.text("Arena"), .arena),
         ] {
             gtk_box_append(ptr(switcher), button)
             tailscode_set_accessible_label(button, words)
@@ -77,13 +75,8 @@ extension AgentsWindow {
     }
 
     private func buildBody() -> UnsafeMutablePointer<GtkWidget> {
-        let hourPage = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
-        Gtk.margins(hourHeader, top: 14, bottom: 0, leading: 22, trailing: 22)
-        gtk_box_append(ptr(hourPage), hourHeader)
-        gtk_box_append(ptr(hourPage), hourView.widget)
         gtk_stack_add_named(op(stack), watchView.widget, "watch")
-        gtk_stack_add_named(op(stack), boardView.widget, "now")
-        gtk_stack_add_named(op(stack), hourPage, "hour")
+        gtk_stack_add_named(op(stack), arena.widget, "arena")
         gtk_widget_set_hexpand(stack, 1)
         gtk_widget_set_vexpand(stack, 1)
 
@@ -136,6 +129,7 @@ extension AgentsWindow {
     func visibilityChanged() {
         guard !isDestroyed else { return }
         watchView.setVisible(tailscode_window_is_visible(window) != 0)
+        arena.setVisible(tailscode_window_is_visible(window) != 0)
         controls.syncInhibit()
     }
 
@@ -150,28 +144,23 @@ extension AgentsWindow {
             mode = next
         }
         applyLens()
-        if next != .now { fetchHour() }
+        if next == .watch { fetchHour() }
     }
 
     func lensButton(_ lens: Mode) -> UnsafeMutablePointer<GtkWidget> {
         switch lens {
         case .watch: return watchButton
-        case .now: return nowButton
-        case .hour: return hourButton
+        case .arena: return arenaButton
         }
     }
 
     func applyLens() {
-        let name: String
-        switch mode {
-        case .watch: name = "watch"
-        case .now: name = "now"
-        case .hour: name = "hour"
-        }
-        gtk_stack_set_visible_child_name(op(stack), name)
+        gtk_stack_set_visible_child_name(op(stack), mode == .watch ? "watch" : "arena")
+        arena.setLive(isLive && mode == .arena)
         gtk_toggle_button_set_active(ptr(lensButton(mode)), 1)
         let wall = mode == .watch
         gtk_widget_set_visible(styleButton, wall ? 1 : 0)
+        if !wall { arena.paint() }
         gtk_widget_set_visible(revealer, !wall && selectedKey != nil ? 1 : 0)
         AgentsParts.setClass(window, "agents-wall-window", wall)
         if let header { AgentsParts.setClass(header, "agents-wall-bar", wall) }

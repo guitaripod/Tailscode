@@ -17,8 +17,8 @@ final class AgentsWindow: NSWindow {
     }
 }
 
-/// The content column: the wall, the Now face and the Hour face, one showing at a time, under the
-/// one gate that says whether anybody can see them.
+/// The content column: the wall and the arena, one showing at a time, under the one gate that says
+/// whether anybody can see them.
 @MainActor
 final class AgentsContentViewController: NSViewController {
     private final class Root: NSView {
@@ -44,8 +44,7 @@ final class AgentsContentViewController: NSViewController {
 
     private let root = Root()
     let wall: WatchWallViewController
-    let board: AgentsBoardViewController
-    let hour: AgentsHourViewController
+    let arena: AgentsArenaViewController
     private let initial: AgentsWindowController.Mode
     var onGate: (() -> Void)? {
         get { root.onGate }
@@ -58,13 +57,9 @@ final class AgentsContentViewController: NSViewController {
     /// not have to be in front, since a wall is left up on a screen while somebody works elsewhere.
     var isWatchable: Bool { DisplayGate.allowsWall(root) }
 
-    init(
-        wall: WatchWallViewController, board: AgentsBoardViewController, hour: AgentsHourViewController,
-        mode: AgentsWindowController.Mode
-    ) {
+    init(wall: WatchWallViewController, arena: AgentsArenaViewController, mode: AgentsWindowController.Mode) {
         self.wall = wall
-        self.board = board
-        self.hour = hour
+        self.arena = arena
         initial = mode
         super.init(nibName: nil, bundle: nil)
     }
@@ -78,7 +73,7 @@ final class AgentsContentViewController: NSViewController {
         wall.view.frame = root.bounds
         wall.view.autoresizingMask = [.width, .height]
         root.addSubview(wall.view)
-        for child in [board, hour] {
+        for child in [arena] as [NSViewController] {
             addChild(child)
             child.view.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(child.view)
@@ -94,7 +89,6 @@ final class AgentsContentViewController: NSViewController {
 
     func show(_ mode: AgentsWindowController.Mode) {
         wall.view.isHidden = mode != .watch
-        board.view.isHidden = mode != .now
-        hour.view.isHidden = mode != .hour
+        arena.view.isHidden = mode != .arena
     }
 }

@@ -234,7 +234,7 @@ extension SelfTest {
         _ = gtk_widget_activate(window.styleButton)
         check.pump(0.6)
         try check.expect(check.log.styleOpened == pressed + 1, "which asks for Preferences on the Watch group")
-        window.show(.now)
+        window.show(.arena)
         try check.expect(gtk_widget_get_visible(window.styleButton) == 0, "and is not offered on the other lenses")
         window.show(.watch)
 

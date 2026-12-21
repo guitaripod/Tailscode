@@ -19,8 +19,8 @@ extension AgentsChecks {
         }
         try expect(watched, "an open window watches the running session and reads what it is doing")
         await AgentsFixtures.settle(controller)
-        let drawn = AgentsFixtures.allCells(AgentsRowView.self, in: controller).first
-        try expect(drawn?.row?.line == "Editing Backoff.swift", "and the row shows it")
+        let fighter = controller.arena.wall.tiles.first
+        try expect(fighter?.steps.first?.kind == .fileEdit, "and the arena reads the edit it is making as its move")
         controller.stopWatching()
         let released = await AgentsFixtures.wait(timeout: 5) {
             await tower.current.working.first?.isWatched == false
@@ -54,8 +54,9 @@ extension AgentsChecks {
         }
         try expect(asked, "a session that asks becomes a card with the command word for word")
         await AgentsFixtures.settle(controller)
-        let card = AgentsFixtures.cell(AgentsAskCardView.self, in: controller)
-        try expect(card?.block.commandText == "rm -rf build", "and the window draws it")
+        await AgentsFixtures.roster(controller)
+        let card = AgentsFixtures.cards(in: controller).first(where: \.isAsking)
+        try expect(card?.block.commandText == "rm -rf build", "and the arena's roster draws it")
         guard let key = await tower.current.needsYou.first?.id, let ask = await tower.current.needsYou.first?.ask
         else { throw SelfTestFailure("agents: the real card has a key") }
         controller.actions.decide(key, ask: ask, allow: true)
@@ -76,7 +77,7 @@ extension AgentsChecks {
         if let chord, case .run(let found) = set.resolve(chord, context: .normal, pending: [], awaitingApproval: false) {
             resolved = found
         }
-        try expect(resolved == .toggleAgents, "Control-Shift-A is the registry's chord for the board")
+        try expect(resolved == .toggleAgents, "Control-Shift-A is the registry's chord for the Agents window")
         let bound = MainWindowController.boundChord(for: .toggleAgents, in: set)
         try expect(bound?.control == true && bound?.shift == true, "and the menu wears the same chord")
         let feed = DemoFeed()

@@ -1,5 +1,7 @@
 # Agents — what they are doing
 
+Superseded in part (2026-12-21): the board's Now and Hour lenses became the arena, `docs/agents-arena.md`. The tower, the peek, the asking cards and the actions below stand.
+
 Asked for: a great UX to view what agents are doing. Same order as the other design docs: **look** (§1), **think** (§2–§3), **design** (§4–§5, mocks in `docs/agents-board-mocks/`), then **implement** (§8). The canvas version is a private Claude artifact: https://claude.ai/artifact/8eL2EZbKiuF3saJBMWHgHm.
 
 ## 1. What I looked at
@@ -74,7 +76,7 @@ Core, toolkit-free, so three clients agree (TailscodeCore, all tested):
 - Its actions answer in the chat's own paths: `approve(_:allow:)` is the shared `PermissionAnswer` a notification's button uses, `answer(_:option:)` goes through the conversation where the backend has a side channel for questions, `stop(_:)` is the conversation's own cancel, `nudge(_:text:)` the server queue where there is one. Each returns `.sent`, `.failed(why)` or `.needsChat`: a Claude `AskUserQuestion` and a server with no queue are the chat's own (`ChatViewModel.send`), so the client opens the chat, never going round it.
 - Pure readings: `AgentBoard.read` (needs-you cards, working and background rows, the finished ledger, machines, the headline sentence and the watch line), `AgentFacts.read` (doing now, steps with when they were first seen, files touched, children, context fill, tokens, an API-equivalent cost, the heartbeat), `AgentLine` (a tool call said as a sentence), `AgentBeat`, `AgentWatch`, `AgentHourLog` (lanes, marks, unseen spans), `AgentFinish.line`.
 
-Per client: a board, a peek, and on the wide desks the hour lanes, each only wired to a tower the app owns. Parity: `agentsBoard`, `agentPeek` and `agentsHour`; the iPhone has no lane view and the iPad does.
+Per client: the arena and a peek, each only wired to a tower the app owns. Parity: `agentsArena` and `agentPeek`.
 
 Cost rules: the tower holds nothing while the board is closed; the board rebuilds on state changes, coalesced to one a second, never per streamed token; the heartbeat is counters; motion is arithmetic on absolute time.
 

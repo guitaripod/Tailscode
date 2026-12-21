@@ -4,8 +4,9 @@ import CodingAgentKit
 import Foundation
 import TailscodeCore
 
-/// The agents as a window of its own, in three lenses: Watch, the wall left up on a monitor; Now,
-/// the board with the peek of what is selected beside it; and Hour, the last hour as lanes.
+/// The agents as a window of its own, in two lenses: Watch, the wall left up on a monitor, and
+/// Arena, every agent as a fighter whose moves are the work it is doing, with the peek of what is
+/// selected beside it.
 ///
 /// One window for the process — raising it twice raises it, never builds a second — and it is the
 /// only thing that keeps the tower open: it opens the source when it is shown, and closes it when
@@ -15,8 +16,7 @@ import TailscodeCore
 final class AgentsWindow: @unchecked Sendable {
     enum Mode: Equatable {
         case watch
-        case now
-        case hour
+        case arena
     }
 
     nonisolated(unsafe) static var shared: AgentsWindow?
@@ -62,27 +62,23 @@ final class AgentsWindow: @unchecked Sendable {
     let window: UnsafeMutablePointer<GtkWidget>
     let source: any AgentsSource
     let actions: AgentsActions
-    let boardView: AgentsBoardView
+    let arena: AgentsArenaLens
     let peek: AgentPeekView
     let overlayPeek: AgentPeekView
-    let hourView = AgentHourView()
     let watchView: AgentsWatchView
     let hooks: AgentsHooks
     let onHeadline: @Sendable () -> Void
     let stack = gtk_stack_new()!
     let revealer = gtk_revealer_new()!
-    let hourHeader = Gtk.label("", css: "agents-watch", wrap: true, selectable: false)
     let styleButton = gtk_button_new_with_label(Localized.text("Style"))!
     let watchButton = gtk_toggle_button_new_with_label(Localized.text("Watch"))!
-    let nowButton = gtk_toggle_button_new_with_label(Localized.text("Now"))!
-    let hourButton = gtk_toggle_button_new_with_label(Localized.text("Hour"))!
+    let arenaButton = gtk_toggle_button_new_with_label(Localized.text("Arena"))!
     let toasts = adw_toast_overlay_new()!
     var header: UnsafeMutablePointer<GtkWidget>?
     var controls: WatchControls!
     var openedSize = (width: Int32(0), height: Int32(0))
     var mode: Mode = .watch
     var selectedKey: String?
-    var selectedLane: String?
     private(set) var board: AgentBoard = .empty
     private(set) var isLive = false
     var isDestroyed = false
@@ -112,17 +108,15 @@ final class AgentsWindow: @unchecked Sendable {
         let select: @Sendable (String) -> Void = { key in
             Gtk.onMain { AgentsWindow.shared?.toggleSelection(key) }
         }
-        let open: @Sendable (String) -> Void = { key in hooks.openChat(key, nil) }
-        boardView = AgentsBoardView(
-            actions: actions, hooks: .init(select: select, openChat: open))
+        arena = AgentsArenaLens(actions: actions, select: select)
         peek = AgentPeekView(actions: actions, select: select)
         overlayPeek = AgentPeekView(actions: actions, select: select)
         watchView = AgentsWatchView(context: WatchContext(actions: actions), peek: overlayPeek)
         build(parent: parent)
         actions.changed = { [weak self] key in self?.actionChanged(key) }
-        hourView.onSelect = { [weak self] lane in
-            Gtk.onMain { [weak self] in self?.select(lane: lane) }
-        }
+        arena.isScripted = DemoMode.isActive
+        arena.onSelect = { [weak self] key in self?.select(key: key) }
+        arena.onOpenChat = { key in hooks.openChat(key, nil) }
         peek.onClose = { [weak self] in
             Gtk.onMain { [weak self] in self?.deselect() }
         }
@@ -201,6 +195,11 @@ final class AgentsWindow: @unchecked Sendable {
             close()
             return true
         }
+        if mode == .arena, state & (Keymap.control | Keymap.shift) == 0, !Gtk.focusTakesText(window),
+            arena.handleKey(keyval: keyval)
+        {
+            return true
+        }
         return controls.handle(keyval: keyval, state: state, watch: watchView)
     }
 
@@ -229,7 +228,8 @@ final class AgentsWindow: @unchecked Sendable {
             }
         }
         if let key = selectedKey { watchFacts(key) }
-        if mode != .now { fetchHour() }
+        if mode == .watch { fetchHour() }
+        arena.setLive(mode == .arena)
         watchView.start()
         controls.syncInhibit()
         scheduleTick()
@@ -249,6 +249,7 @@ final class AgentsWindow: @unchecked Sendable {
         factsTask = nil
         pendingFacts = nil
         watchView.stop()
+        arena.setLive(false)
         controls?.syncInhibit()
         let source = source
         Task { await source.close() }
@@ -262,19 +263,18 @@ final class AgentsWindow: @unchecked Sendable {
         board = next
         boardsApplied += 1
         let now = Date()
-        boardView.apply(next, now: now)
+        arena.apply(board: next)
         watchView.apply(board: next)
         var live = Set(next.needsYou.map(\.id))
         live.formUnion(next.working.map(\.id))
         live.formUnion(next.background.map(\.id))
         actions.reconcile(live: live, now: now)
-        AgentsParts.setText(hourHeader, next.sentence + " · " + next.watchLine)
         AgentsRuntime.shared.openHeadline = next.headline
         AgentsRuntime.shared.openBoard = next
         onHeadline()
-        if let index = wantedIndex, mode == .now, boardView.orderedKeys.indices.contains(index) {
+        if let index = wantedIndex, mode == .arena, arena.order.indices.contains(index) {
             wantedIndex = nil
-            select(key: boardView.orderedKeys[index])
+            select(key: arena.order[index])
         }
         if let index = wantedIndex, mode == .watch, watchView.orderedKeys.indices.contains(index) {
             wantedIndex = nil
@@ -282,7 +282,7 @@ final class AgentsWindow: @unchecked Sendable {
         }
         if let key = selectedKey {
             if AgentPeekSubject.find(key, in: next) != nil { selectionSeen = true }
-            if selectionSeen, AgentPeekSubject.find(key, in: next) == nil, selectedLane == nil {
+            if selectionSeen, AgentPeekSubject.find(key, in: next) == nil {
                 deselect()
             } else {
                 refreshPeek(now: now)
@@ -293,7 +293,6 @@ final class AgentsWindow: @unchecked Sendable {
     private func applyHour(_ next: AgentHour) {
         guard isLive else { return }
         hoursApplied += 1
-        hourView.apply(next, now: Date())
         watchView.apply(hour: next)
     }
 
@@ -328,14 +327,10 @@ final class AgentsWindow: @unchecked Sendable {
         let started = g_get_monotonic_time()
         defer { AgentsBench.noteTick(microseconds: g_get_monotonic_time() - started) }
         let now = Date()
-        boardView.tick(now: now)
+        arena.tick(now: now)
         peek.tick(now: now)
         overlayPeek.tick(now: now)
-        actions.reconcile(live: Set(boardView.orderedKeys), now: now)
-        if mode == .hour {
-            fetchHour()
-            hourView.tick()
-        }
+        actions.reconcile(live: Set(board.needsYou.map(\.id) + board.working.map(\.id) + board.background.map(\.id)), now: now)
         watchView.tickSecond()
         controls.evaluateIdle(now: watchView.context.clock.now)
         rememberSize()

@@ -903,6 +903,8 @@ public enum Keymap {
     public static let shiftTab: UInt32 = 0xFE20
     public static let up: UInt32 = 0xFF52
     public static let down: UInt32 = 0xFF54
+    public static let left: UInt32 = 0xFF51
+    public static let right: UInt32 = 0xFF53
     public static let backspace: UInt32 = 0xFF08
     public static let home: UInt32 = 0xFF50
     public static let pageUp: UInt32 = 0xFF55

@@ -31,7 +31,7 @@ extension AgentsWindowController {
             return
         }
         selectedKey = key
-        board.select(key: key)
+        arena.select(key: key)
         following?.cancel()
         following = nil
         wallPeek.show(subject, beside: rect, of: wall.root, now: context.now())

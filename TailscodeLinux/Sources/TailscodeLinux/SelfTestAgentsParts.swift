@@ -9,13 +9,12 @@ extension SelfTest {
         _ window: AgentsWindow, expect: (Bool, String) throws -> Void, pump: (Double) -> Void
     ) throws {
         let now = Date()
-        let long = AgentsStress.board(now: now)
-        window.apply(board: long)
+        window.apply(board: AgentsStress.board(now: now))
         pump(0.45)
-        let key = AgentDemo.homelab + "/ask"
-        guard let card = window.boardView.askCard(key), let row = window.boardView.row(AgentDemo.homelab + "/busy")
-        else { throw SelfTestFailure("agents: the long board lost a card or a row") }
-        let column = window.boardView.contentColumn
+        let arena = window.arena
+        guard let asking = arena.cardViews.first, asking.isAsking, let card = asking.ask else {
+            throw SelfTestFailure("agents: the long board lost its asking card")
+        }
         func fits(_ widget: UnsafeMutablePointer<GtkWidget>, _ label: String) throws {
             guard let box = Gtk.bounds(of: widget, in: window.window) else {
                 throw SelfTestFailure("agents: \(label) has no place in the window")
@@ -42,32 +41,27 @@ extension SelfTest {
         try expect(
             gtk_widget_get_height(object) >= lineNatural * 3,
             "the command wraps onto several lines: \(gtk_widget_get_height(object)) against \(lineNatural)")
-        if let inside = Gtk.bounds(of: object, in: column) {
+        if let inside = Gtk.bounds(of: object, in: asking.widget) {
             try expect(
-                inside.x >= 0 && inside.x + inside.width <= Double(gtk_widget_get_width(column)) + 1,
-                "and stays inside the column: \(inside.x)+\(inside.width) of \(gtk_widget_get_width(column))")
+                inside.x >= 0 && inside.x + inside.width <= Double(gtk_widget_get_width(asking.widget)) + 1,
+                "and stays inside its card: \(inside.x)+\(inside.width) of \(gtk_widget_get_width(asking.widget))")
         }
-        try fits(card.widget, "the whole card")
-        try fits(card.leadLabel, "its lead")
-        try fits(row.titleLabel, "a title two hundred characters long")
-        try fits(row.widget, "its row")
-        let lineHeight = gtk_widget_get_height(row.lineLabel)
-        var oneLine: Int32 = 0
-        let probeLine = Gtk.label("x", css: "agents-line", selectable: false)
-        gtk_widget_measure(probeLine, GTK_ORIENTATION_VERTICAL, -1, &lineLeast, &oneLine, &ignoredA, &ignoredB)
+        try fits(asking.widget, "the whole card")
         try expect(
-            lineHeight <= oneLine * 2 + 4,
-            "a row's line stops at two lines: \(lineHeight) against \(oneLine)")
-        var oneTitle: Int32 = 0
-        let probeTitle = Gtk.label("x", css: "agents-title", selectable: false)
-        gtk_widget_measure(probeTitle, GTK_ORIENTATION_VERTICAL, -1, &lineLeast, &oneTitle, &ignoredA, &ignoredB)
+            gtk_widget_get_width(asking.widget) <= AgentsArenaCard.askWidth + 2,
+            "an asking card keeps its width: \(gtk_widget_get_width(asking.widget))")
+        for other in arena.cardViews.dropFirst() {
+            try expect(
+                gtk_widget_get_width(other.widget) <= AgentsArenaCard.width + 2,
+                "a fighter's card keeps its width however long its chat's title: \(gtk_widget_get_width(other.widget))")
+        }
         try expect(
-            gtk_widget_get_height(row.titleLabel) >= oneTitle * 2 - 2 && gtk_label_get_ellipsize(op(row.titleLabel)) == PANGO_ELLIPSIZE_NONE,
-            "while its title wraps whole: \(gtk_widget_get_height(row.titleLabel)) against \(oneTitle)")
+            arena.stage.chromeTop >= arena.chromeHeight,
+            "the ground stays below the roster: \(arena.stage.chromeTop) under \(arena.chromeHeight)")
         let five = "ls\ncd /tmp/build\nrm -rf ./cache ./derived\ngit clean -fdx\necho finished all of it, every last line"
         window.apply(board: AgentsStress.board(now: now, askCommand: five))
         pump(0.45)
-        guard let multi = window.boardView.askCard(key) else {
+        guard let multi = arena.cardViews.first?.ask else {
             throw SelfTestFailure("agents: the five-line ask has no card")
         }
         let shown = gtk_label_get_text(op(multi.objectLabel)).map { String(cString: $0) } ?? ""
@@ -83,7 +77,7 @@ extension SelfTest {
         let forty = (0..<40).map { "step \($0): swift build --configuration release" }.joined(separator: "\n")
         window.apply(board: AgentsStress.board(now: now, askCommand: forty))
         pump(0.45)
-        guard let tall = window.boardView.askCard(key),
+        guard let tall = arena.cardViews.first?.ask,
             let tallHolder = Gtk.bounds(of: tall.objectBox, in: window.window)
         else { throw SelfTestFailure("agents: the forty-line ask has no card") }
         var tallLeast: Int32 = 0
@@ -98,71 +92,13 @@ extension SelfTest {
         try expect(
             (gtk_label_get_text(op(tall.objectLabel)).map { String(cString: $0) } ?? "") == forty,
             "all forty lines are in the box")
+        pump(0.2)
+        try expect(
+            arena.stage.chromeTop >= arena.chromeHeight,
+            "and the ground makes room under it: \(arena.stage.chromeTop) under \(arena.chromeHeight)")
+        try expect(arena.stage.wordsHeld <= 96, "the stage keeps at most 96 lines of words: \(arena.stage.wordsHeld)")
         window.apply(board: AgentDemo.board(now: now))
         pump(0.4)
-    }
-
-    static func checkAgentsHour(
-        _ window: AgentsWindow, source: ScriptedAgentsSource, now: Date,
-        expect: (Bool, String) throws -> Void, pump: (Double) -> Void
-    ) throws {
-        window.show(.hour)
-        pump(1.0)
-        let core = AgentDemo.hour(now: now)
-        try expect(
-            window.hourView.laneCount == core.lanes.count && window.hourView.laneIDs == core.lanes.map(\.id),
-            "the hour has Core's lanes, in Core's order: \(window.hourView.laneCount) of \(core.lanes.count)")
-        let layout = window.hourView.layout
-        for (index, lane) in layout.lanes.enumerated() {
-            let middle = layout.top(ofLane: index) + layout.height(of: lane) / 2
-            try expect(layout.lane(atY: middle) == index, "the middle of lane \(index) is lane \(index)")
-        }
-        try expect(layout.lane(atY: 2) == nil, "the ruler is no lane")
-        let tops = layout.lanes.indices.map { layout.top(ofLane: $0) }
-        try expect(tops == tops.sorted() && Set(tops).count == tops.count, "no lane sits on another")
-        try expect(
-            layout.x(of: Date(), now: Date()) >= layout.trackRight - 1
-                && layout.x(of: Date().addingTimeInterval(-3600), now: Date()) <= layout.trackLeft + 1,
-            "now is the right edge and an hour ago the left")
-        var minimum: Int32 = 0
-        var natural: Int32 = 0
-        var ignoredA: Int32 = 0
-        var ignoredB: Int32 = 0
-        gtk_widget_measure(
-            window.hourView.area, GTK_ORIENTATION_VERTICAL, -1, &minimum, &natural, &ignoredA, &ignoredB)
-        try expect(
-            Double(minimum) >= layout.contentHeight,
-            "the area is tall enough for every lane: \(minimum) for \(layout.contentHeight)")
-        let before = window.hourView.draws
-        pump(1.2)
-        let drawn = window.hourView.draws - before
-        try expect(drawn >= 1 && drawn <= 3, "the hour draws about once a second and no faster: \(drawn) in 1.5 seconds")
-        window.hourView.chooseLane(at: 3)
-        pump(0.45)
-        let lane = layout.lanes[3]
-        try expect(
-            window.selectedKey == "demo-homelab/ask" && window.peek.key == "demo-homelab/ask"
-                && window.peek.askCard != nil,
-            "a demo lane opens the peek of the board's own session, by exact key: \(window.selectedKey ?? "nil")")
-        window.hourView.chooseLane(at: 1)
-        pump(0.4)
-        try expect(
-            window.selectedKey == "demo-studio/w" && window.selectedLane == "demo-studio/w#x",
-            "and an agent's lane opens its session's peek: \(window.selectedKey ?? "nil")")
-        window.hourView.chooseLane(at: 3)
-        pump(0.4)
-        try expect(
-            window.selectedKey == lane.profileID + "/" + lane.sessionID && window.selectedLane == lane.id
-                && window.peekRevealed,
-            "selecting a lane fills the inspector with its peek: \(window.selectedKey ?? "nil")")
-        window.show(.now)
-        pump(0.3)
-        let hidden = window.hourView.draws
-        pump(1.2)
-        try expect(
-            window.hourView.draws - hidden <= 1,
-            "a hidden hour draws nothing: \(window.hourView.draws - hidden)")
-        window.deselect()
     }
 
     /// The real tower over Core's scripted demo servers: opened by the window it holds a watch on a

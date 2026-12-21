@@ -153,9 +153,8 @@ final class AppCoordinator: NSObject {
                 openAnalyticsForDebug()
             }
             let wantsAgentPeek = CommandLine.arguments.contains("--agent-peek")
-            let wantsAgentHour = CommandLine.arguments.contains("--agent-hour")
-            if CommandLine.arguments.contains("--agents") || wantsAgentPeek || wantsAgentHour {
-                openAgentsForDebug(peek: wantsAgentPeek, hour: wantsAgentHour)
+            if CommandLine.arguments.contains("--agents") || wantsAgentPeek {
+                openAgentsForDebug(peek: wantsAgentPeek)
             }
             if let scene = WatchViewController.demoScene { openWatchForDebug(scene: scene) }
             if CommandLine.arguments.contains("--car") { openCarForDebug() }
@@ -367,14 +366,14 @@ final class AppCoordinator: NSObject {
             }
         }
 
-        /// `--agents` opens the board, `--agent-peek` the peek of its working row, `--agent-hour`
-        /// the hour; with `--demo` they read the fictional board and need no server.
-        private func openAgentsForDebug(peek: Bool, hour: Bool) {
+        /// `--agents` opens the arena and `--agent-peek` the peek of a working fighter; with `--demo`
+        /// they watch the fictional cast and need no server.
+        private func openAgentsForDebug(peek: Bool) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
                 guard let home = self?.home,
-                    let board = AgentsPresenter.present(from: home)
+                    let arena = AgentsPresenter.present(from: home)
                 else { return }
-                board.openForDebug(peek: peek, hour: hour)
+                arena.openForDebug(peek: peek)
             }
         }
 

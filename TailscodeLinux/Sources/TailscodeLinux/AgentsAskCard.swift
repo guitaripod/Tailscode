@@ -30,6 +30,12 @@ final class AgentsAskCard: AgentsItemView, @unchecked Sendable {
     private var builtFor: String?
     private var state: AgentsActionState = .idle
 
+    /// Whether the card wears its own head, the face, the lead and the chat: a card set inside
+    /// another that already says whose ask it is goes without.
+    var showsHeader = true {
+        didSet { gtk_widget_set_visible(headerButton, showsHeader ? 1 : 0) }
+    }
+
     var objectBox: UnsafeMutablePointer<GtkWidget> { objectHolder }
     var objectScrolls: Bool { scrolls }
     static let objectCeiling: Int32 = 320

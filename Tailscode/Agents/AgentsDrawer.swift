@@ -2,15 +2,14 @@ import MidgarCore
 import TailscodeCore
 import UIKit
 
-/// The Agents board as Home's other drawer on a phone: the sidebar comes from the leading edge and
-/// the board from the trailing one, by a finger in from that edge or by any button that opens the
-/// board, and a swipe back toward the edge anywhere on it, Done or Escape sends it away. It comes
+/// The Agents arena as Home's other drawer on a phone: the sidebar comes from the leading edge and
+/// the arena from the trailing one, by a finger in from that edge or by any button that opens the
+/// arena, and a swipe back toward the edge anywhere on it, its close button or Escape sends it away. It comes
 /// over the whole window with `DepthSlide`, the motion the chat's terminal comes with, Home falling
-/// back out of focus behind it, and Home is left in its window under it, live, as it was under the
-/// board's sheet.
+/// back out of focus behind it, and Home is left in its window under it, live.
 ///
 /// Only a window that holds the phone's one stack has it: where the window shows columns, or
-/// something already stands over it, the board opens as its sheet.
+/// something already stands over it, the arena covers the window instead.
 @MainActor
 final class AgentsDrawer: NSObject {
     private weak var home: HomeViewController?
@@ -30,7 +29,7 @@ final class AgentsDrawer: NSObject {
         slide.installEntry(on: view)
     }
 
-    /// Whether a button's board opens here rather than as a sheet: the window holds one stack and
+    /// Whether a button's arena opens here rather than as a cover: the window holds one stack and
     /// nothing stands over it.
     var opensBoard: Bool {
         guard let workspace, !workspace.isShowingColumns, workspace.presentedViewController == nil,
@@ -39,9 +38,9 @@ final class AgentsDrawer: NSObject {
         return true
     }
 
-    /// Opens the board as the drawer, as a button does.
+    /// Opens the arena as the drawer, as a button does.
     @discardableResult
-    func open(animated: Bool = true) -> AgentsBoardViewController? {
+    func open(animated: Bool = true) -> ArenaViewController? {
         guard opensBoard, let workspace else { return nil }
         let (navigation, board) = makeBoard()
         workspace.present(navigation, animated: animated)
@@ -53,8 +52,8 @@ final class AgentsDrawer: NSObject {
         home?.splitViewController as? WorkspaceSplitViewController
     }
 
-    private func makeBoard() -> (AgentsBoardNavigation, AgentsBoardViewController) {
-        let board = AgentsBoardViewController()
+    private func makeBoard() -> (AgentsBoardNavigation, ArenaViewController) {
+        let board = ArenaViewController()
         let navigation = AgentsBoardNavigation(rootViewController: board)
         navigation.configureDrawer(self)
         self.board = navigation
@@ -77,7 +76,7 @@ final class AgentsDrawer: NSObject {
         /// `TAILSCODE_AGENTS_DRAWER` drives the drawer without a finger once Home stands: `0.5` holds
         /// it paused at that share, `land@0.5` or `return@0.5` carries it to an end, and `open` opens
         /// it by its button; `TAILSCODE_AGENTS_DRAWER_BACK` does the same for the way back two seconds
-        /// after it has landed, `done` as Done does.
+        /// after it has landed, `done` as the close button does.
         func stageIfAsked() {
             let environment = ProcessInfo.processInfo.environment
             guard let spec = environment["TAILSCODE_AGENTS_DRAWER"] else { return }
@@ -139,7 +138,9 @@ extension AgentsDrawer: DepthSlideRoute {
         workspace?.view
     }
 
-    func slidePageColor(_ slide: DepthSlide) -> UIColor { Theme.Color.groupedBackground }
+    func slidePageColor(_ slide: DepthSlide) -> UIColor {
+        WallPalette.current(theme: ThemeSelection.theme).deep.color()
+    }
 
     func slide(_ slide: DepthSlide, restedOnPage onPage: Bool) {
         guard onPage, let board else { return }

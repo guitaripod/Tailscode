@@ -123,12 +123,11 @@ extension MainWindow {
             onConfirm: proceed)
     }
 
-    /// `agents`, `agents-hour`, `agent-peek=N`, `agents-close` and the harness's own readings of
-    /// the board, for the film rig and a headless look at each state.
+    /// `agents` (the arena), `agent-peek=N`, `agents-close` and the harness's own readings of the
+    /// window, for the film rig and a headless look at each state.
     func driveAgents(_ verb: String, _ argument: String) {
         switch verb {
-        case "agents": presentAgents(mode: .now)
-        case "agents-hour": presentAgents(mode: .hour)
+        case "agents": presentAgents(mode: .arena)
         case "agent-peek":
             guard let board = AgentsWindow.current ?? Optional(presentAgents()) else { return }
             board.peek(at: Int(argument) ?? 0)

@@ -138,12 +138,13 @@ final class AgentsHookLog: @unchecked Sendable {
 }
 
 extension SelfTest {
-    /// The agents board, built over Core's demo fiction in a real window: its four sections and the
-    /// sentence over them, an Approve that is dead while it travels and counted once however many
-    /// times it is pressed, a Stop that asks first and a nudge that says why it failed, text that
-    /// wraps instead of clipping at a command and a title far longer than any real one, the hour
-    /// with as many lanes as Core has, the shortcut that toggles one window, and a tower that is
-    /// opened and closed with nothing left watching.
+    /// The agents arena, built over Core's demo fiction in a real window: a fighter and a card for
+    /// every agent it watches and a seat in the stands for every other running one, a stage that
+    /// draws, an Approve on the asking card that is dead while it travels and counted once however
+    /// many times it is pressed, the arrows that walk the roster and Return that opens a chat, a
+    /// Stop that asks first and a nudge that says why it failed, a command laid out whole however
+    /// long, the shortcut that toggles one window, and a tower that is opened and closed with
+    /// nothing left watching.
     static func checkAgentsBoard() throws -> Int {
         guard gtk_init_check() != 0 else { return 0 }
         var claims = 0
@@ -163,63 +164,40 @@ extension SelfTest {
         let source = ScriptedAgentsSource(now: now)
         let log = AgentsHookLog()
         let builtBefore = AgentsWindow.built
-        let window = AgentsWindow.present(parent: nil, source: source, hooks: log.hooks, mode: .now)
+        let window = AgentsWindow.present(parent: nil, source: source, hooks: log.hooks, mode: .arena)
         pump(0.45)
         defer {
             window.close()
             pump(0.2)
         }
 
-        let counts = window.boardView.counts()
+        let board = AgentDemo.board(now: now)
+        let arena = window.arena
+        let watched = board.needsYou.count
+            + (board.working + board.background).filter { $0.isWatched || $0.isAway }.count
+        let running = board.needsYou.count + board.working.count + board.background.count
+        let fighters = arena.wall.tiles.count
+        try expect(fighters == min(watched, AgentWall.maxTiles), "the arena reads every agent it watches as a fighter: \(window.stateLine)")
+        try expect(arena.cardViews.count == fighters && fighters > 0, "with a card for each: \(window.stateLine)")
+        let stands = ArenaStands.seats(arena.wall)
         try expect(
-            counts[.needsYou] == 1 && counts[.working] == 2 && counts[.background] == 1
-                && counts[.finished] == 1,
-            "the demo board shows its four sections with their counts: \(window.stateLine)")
-        let sentence = gtk_label_get_text(op(window.boardView.sentenceLabel)).map { String(cString: $0) } ?? ""
-        try expect(
-            sentence == AgentDemo.board(now: now).sentence && sentence.contains("2"),
-            "the sentence is Core's: \(sentence)")
-        try expect(source.opens == 1 && window.isLive, "the board opened its source once and is live")
+            fighters + stands.seats.count + stands.more == running && arena.seatViews.count == stands.seats.count,
+            "and every other running agent has a seat in the stands: \(window.stateLine)")
+        try expect(arena.stage.framesDrawn > 0 && !arena.headlineText.isEmpty, "the stage draws and the headline reads it: \(arena.headlineText)")
+        try expect(source.opens == 1 && window.isLive, "the window opened its source once and is live")
         try expect(
             AgentsRuntime.shared.openHeadline?.needsYou == 1,
             "the sidebar's chip reads the board while it is open")
 
         let askKey = AgentDemo.homelab + "/ask"
-        guard let card = window.boardView.askCard(askKey), let approve = card.approveButton,
-            let deny = card.denyButton
-        else { throw SelfTestFailure("agents: the ask has no card with Approve and Deny") }
-        let objectText = gtk_label_get_text(op(card.objectLabel)).map { String(cString: $0) } ?? ""
-        try expect(
-            objectText == "rm -rf build && swift build -c release",
-            "the command is shown word for word: \(objectText)")
-        try expect(gtk_label_get_selectable(op(card.objectLabel)) != 0, "and can be selected")
-        try expect(
-            gtk_widget_get_sensitive(approve) != 0 && gtk_widget_get_sensitive(deny) != 0,
-            "Approve and Deny start live")
-
-        source.hold(true)
-        tailscode_emit_clicked(approve)
-        pump(0.2)
-        tailscode_emit_clicked(approve)
-        pump(0.3)
-        try expect(
-            gtk_widget_get_sensitive(approve) == 0 && gtk_widget_get_sensitive(deny) == 0,
-            "Approve is dead while it is in flight, and so is Deny")
-        try expect(
-            AgentsParts.buttonTitle(approve) == Localized.text("Approving…"),
-            "and says it is going: \(AgentsParts.buttonTitle(approve))")
-        try expect(source.approves.count == 1 && source.approves[0].1, "two presses are one send: \(source.approves.count)")
-        source.hold(false)
-        pump(0.4)
-        try expect(
-            AgentsParts.buttonTitle(approve) == Localized.text("Sent")
-                && gtk_widget_get_sensitive(approve) == 0 && window.boardView.askCard(askKey) != nil,
-            "a sent answer says so and the card stays until the board takes it away")
-
+        guard let first = arena.cardViews.first, first.isAsking, let card = first.ask,
+            let approve = card.approveButton, let deny = card.denyButton
+        else { throw SelfTestFailure("agents: the asking fighter's card stands first with Approve and Deny") }
+        try expect(arena.cardViews.dropFirst().allSatisfy { !$0.isAsking }, "and only it asks")
         let working = AgentDemo.studio + "/w"
         window.select(key: working)
         pump(0.45)
-        try expect(window.peekRevealed && window.peek.key == working, "a row opens its peek in the inspector")
+        try expect(window.peekRevealed && window.peek.key == working, "a fighter opens its peek in the inspector")
         let doing = gtk_label_get_text(op(window.peek.doingLabel)).map { String(cString: $0) } ?? ""
         try expect(doing.contains("Backoff"), "the peek says what it is doing in large type: \(doing)")
         let path = gtk_label_get_text(op(window.peek.objectLabel)).map { String(cString: $0) } ?? ""
@@ -270,7 +248,6 @@ extension SelfTest {
         try expect(!window.peekRevealed, "the inspector collapses with nothing selected")
 
         try checkAgentsWrapping(window, expect: expect, pump: pump)
-        try checkAgentsHour(window, source: source, now: now, expect: expect, pump: pump)
 
         let again = AgentsWindow.present(parent: nil, source: source, hooks: log.hooks)
         try expect(again === window && AgentsWindow.built == builtBefore + 1, "raising the board twice never builds a second window")

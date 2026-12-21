@@ -76,7 +76,7 @@ enum AgentsFixtures {
     }
 
     static func controller(
-        _ feed: any AgentsFeed, width: CGFloat = 1180, mode: AgentsWindowController.Mode = .now
+        _ feed: any AgentsFeed, width: CGFloat = 1180, mode: AgentsWindowController.Mode = .arena
     ) -> AgentsWindowController {
         let controller = keep(AgentsWindowController(feed: feed, mode: mode))
         controller.visibilityOverride = true
@@ -87,27 +87,29 @@ enum AgentsFixtures {
     static func settle(_ controller: AgentsWindowController) async {
         for _ in 0..<3 {
             controller.window?.contentView?.layoutSubtreeIfNeeded()
-            controller.board.table.layoutSubtreeIfNeeded()
+            controller.arena.view.layoutSubtreeIfNeeded()
             try? await Task.sleep(for: .milliseconds(40))
         }
     }
 
-    static func cell<T: NSView>(_ type: T.Type, in controller: AgentsWindowController, nth: Int = 0) -> T? {
-        let table = controller.board.table
-        var seen = 0
-        for row in 0..<table.numberOfRows {
-            guard let found = table.view(atColumn: 0, row: row, makeIfNecessary: true) as? T else { continue }
-            if seen == nth { return found }
-            seen += 1
-        }
-        return nil
+    /// The roster the arena's fight makes of the wall it last read, put on its cards the way the
+    /// engine's thread would, so a check never waits on a display link a hidden window has not got.
+    @discardableResult
+    static func roster(_ controller: AgentsWindowController) async -> [ArenaCard] {
+        let size = controller.arena.view.bounds.size
+        let stage = ArenaStage(width: Double(max(size.width, 1)), height: Double(max(size.height, 1)))
+        var rumble = ArenaRumble()
+        rumble.still = true
+        rumble.read(controller.arena.wall, at: 0, stage: stage)
+        let cards = rumble.frame(at: 0.5, stage: stage, palette: WallPalette.current(theme: ThemeSelection.theme)).roster
+        controller.arena.roster.show(cards)
+        controller.arena.actionsChanged()
+        await settle(controller)
+        return cards
     }
 
-    static func allCells<T: NSView>(_ type: T.Type, in controller: AgentsWindowController) -> [T] {
-        let table = controller.board.table
-        return (0..<table.numberOfRows).compactMap {
-            table.view(atColumn: 0, row: $0, makeIfNecessary: true) as? T
-        }
+    static func cards(in controller: AgentsWindowController) -> [AgentsArenaCard] {
+        controller.arena.roster.cardViews
     }
 
     static func descendants(of view: NSView) -> [NSView] {

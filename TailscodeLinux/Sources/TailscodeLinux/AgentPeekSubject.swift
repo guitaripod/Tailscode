@@ -15,14 +15,12 @@ struct AgentPeekSubject {
     let row: AgentRow?
     let card: AgentAskCard?
     let finish: AgentFinish?
-    let laneNote: String?
 
     init(
         key: String, title: String, machine: String, profileID: String, chip: ModelChip?,
         tone: ActivityTone, motion: ActivityMotion, isAway: Bool, row: AgentRow? = nil,
-        card: AgentAskCard? = nil, finish: AgentFinish? = nil, laneNote: String? = nil
+        card: AgentAskCard? = nil, finish: AgentFinish? = nil
     ) {
-        self.laneNote = laneNote
         self.key = key
         self.title = title
         self.machine = machine
@@ -38,15 +36,6 @@ struct AgentPeekSubject {
 
     /// Whose face the peek wears: the agent and the mind it thinks with, as the board read them.
     var crest: AgentCrest? { card?.crest ?? row?.crest ?? finish?.crest }
-
-    /// A session the hour remembers and the board no longer lists: all that is known of it is the
-    /// lane's own words, and the chat.
-    static func lane(_ lane: AgentHourLane, now: Date = Date()) -> AgentPeekSubject {
-        AgentPeekSubject(
-            key: lane.profileID + "/" + lane.sessionID, title: lane.title, machine: lane.machine,
-            profileID: lane.profileID, chip: nil, tone: .quiet, motion: .still, isAway: false,
-            laneNote: AgentHourWords.state(lane, now: now))
-    }
 
     static func find(_ key: String, in board: AgentBoard) -> AgentPeekSubject? {
         if let card = board.needsYou.first(where: { $0.id == key }) {

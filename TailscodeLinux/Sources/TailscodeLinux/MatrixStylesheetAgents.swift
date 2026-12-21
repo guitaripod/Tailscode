@@ -121,7 +121,23 @@ extension MatrixStylesheet {
         }
         .agents-meter-value { \(t(.cardTitle)) color: \(text); }
         .agents-meter-caption { \(t(.rowMeta)) color: \(textDim); }
-        .agents-hour { \(t(.rowDetail)) }
+        .agents-arena-headline { \(t(.rowTitle)) color: alpha(white, 0.8); font-weight: 600; }
+        .agents-arena-card {
+            padding: 9px 12px;
+            border-radius: 12px;
+            border: 1px solid alpha(white, 0.16);
+            background-color: alpha(black, 0.62);
+            color: white;
+        }
+        .agents-arena-card.agents-arena-asking { border: 2px solid \(warn); }
+        .agents-arena-card.agents-selected { border: 2px solid \(accent); }
+        .agents-arena-card.agents-arena-seat { background-color: alpha(black, 0.45); }
+        .agents-arena-name { \(t(.rowTitle)) color: white; font-weight: 600; }
+        .agents-arena-move { \(t(.rowStamp)) font-weight: 800; color: alpha(white, 0.5); }
+        .agents-arena-title { \(t(.rowMeta)) color: alpha(white, 0.7); }
+        .agents-arena-left { \(t(.rowStamp)) color: alpha(white, 0.7); font-feature-settings: "tnum"; }
+        .agents-arena-more { \(t(.rowMeta)) color: alpha(white, 0.6); font-weight: 600; padding: 0 6px; }
+        .agents-arena-card .agents-lead { color: white; }
         \(agentsEntryRules())
         """
     }

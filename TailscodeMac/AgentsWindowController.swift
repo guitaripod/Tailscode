@@ -3,17 +3,16 @@ import CodingAgentKit
 import MidgarCore
 import TailscodeCore
 
-/// The Agents window: the wall of what every agent is doing, and the board of it in Now or Hour,
+/// The Agents window: the wall of what every agent is doing and the arena where they fight it out,
 /// with the peek of the one selected in an inspector beside it. It watches only while somebody can
-/// see it: the tower is opened when the window is on screen and, for the board, the app in front,
+/// see it: the tower is opened when the window is on screen and, for the arena, the app in front,
 /// and closed when it closes, hides or miniaturizes. The wall is for a screen that stays up while
 /// somebody works in another app, so a wall keeps watching when the app steps back.
 @MainActor
 final class AgentsWindowController: NSWindowController {
     enum Mode: Int {
         case watch
-        case now
-        case hour
+        case arena
     }
 
     static let toolbarID = NSToolbar.Identifier("tailscode.agents.toolbar")
@@ -24,8 +23,7 @@ final class AgentsWindowController: NSWindowController {
     let feed: any AgentsFeed
     let actions: AgentsActions
     let context: AgentsContext
-    let board: AgentsBoardViewController
-    let hour: AgentsHourViewController
+    let arena: AgentsArenaViewController
     let peek: AgentPeekViewController
     let wall: WatchWallViewController
     let wallPeek: WatchPeekPopover
@@ -50,12 +48,11 @@ final class AgentsWindowController: NSWindowController {
         self.actions = actions
         let context = AgentsContext(actions: actions)
         self.context = context
-        board = AgentsBoardViewController(context: context)
-        hour = AgentsHourViewController(context: context)
+        arena = AgentsArenaViewController(actions: actions)
         peek = AgentPeekViewController(context: context)
         wall = WatchWallViewController()
         wallPeek = WatchPeekPopover(context: context)
-        content = AgentsContentViewController(wall: wall, board: board, hour: hour, mode: mode)
+        content = AgentsContentViewController(wall: wall, arena: arena, mode: mode)
         let splitController = NSSplitViewController()
         let main = NSSplitViewItem(viewController: content)
         main.minimumThickness = 440
@@ -106,20 +103,16 @@ final class AgentsWindowController: NSWindowController {
         actions.openChat = { [weak self] key in self?.openChat(key) }
         actions.confirmStop = { [weak self] title, proceed in self?.confirmStop(title, proceed: proceed) }
         actions.observe { [weak self] _ in
-            self?.board.refresh()
+            self?.arena.actionsChanged()
             self?.peek.refreshActions()
             self?.wallPeek.peek.refreshActions()
             self?.wall.actionsChanged()
         }
-        board.onSelect = { [weak self] key in self?.select(key: key, from: .board) }
-        board.onOpenChat = { [weak self] key in self?.openChat(key) }
-        board.onPeek = { [weak self] key in self?.select(key: key, from: .menu) }
-        board.onStop = { [weak self] key in self?.requestStop(key) }
-        board.onToggleInspector = { [weak self] in self?.toggleInspector() }
-        hour.lanes.onSelect = { [weak self] key in self?.select(key: key, from: .hour) }
-        hour.lanes.onOpenChat = { [weak self] key in self?.openChat(key) }
-        hour.lanes.onToggleInspector = { [weak self] in self?.toggleInspector() }
-        hour.fetch = { [feed] in await feed.hour() }
+        arena.onSelect = { [weak self] key in self?.select(key: key, from: .arena) }
+        arena.onOpenChat = { [weak self] in
+            guard let key = self?.selectedKey else { return }
+            self?.openChat(key)
+        }
         peek.onOpenChat = { [weak self] key in self?.openChat(key) }
         peek.onWatch = { [weak self] key in self?.feed.watch(key) }
         content.onGate = { [weak self] in self?.reconcile() }
@@ -143,11 +136,6 @@ final class AgentsWindowController: NSWindowController {
                     }
                 })
         }
-        observers.append(
-            center.addObserver(forName: MacTheme.Chrome.didRepaint, object: nil, queue: .main) {
-                [weak self] _ in
-                MainThread.call { self?.board.refresh() }
-            })
     }
 
     func present() {
@@ -176,18 +164,15 @@ final class AgentsWindowController: NSWindowController {
         styleButton?.isEnabled = mode == .watch
         wall.setActive(mode == .watch)
         wall.setLive(isWatching && mode == .watch)
-        window?.appearance = mode == .watch ? NSAppearance(named: .darkAqua) : nil
+        arena.setLive(isWatching && mode == .arena)
+        window?.appearance = NSAppearance(named: .darkAqua)
         if mode != .watch { wallPeek.close() }
         switch mode {
         case .watch:
             window?.makeFirstResponder(wall.root)
-        case .hour:
-            if isWatching { hour.reload() }
-            window?.makeFirstResponder(hour.lanes)
-        case .now:
-            window?.makeFirstResponder(board.table)
+        case .arena:
+            window?.makeFirstResponder(arena.view)
         }
-        hour.lanes.select(key: selectedKey)
     }
 
     func reconcile() {
@@ -204,6 +189,7 @@ final class AgentsWindowController: NSWindowController {
         guard !isWatching else { return }
         isWatching = true
         wall.setLive(mode == .watch)
+        arena.setLive(mode == .arena)
         MidgarLog.info("agents: board open", category: .lifecycle)
         feed.open { [weak self] board in self?.received(board) }
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
@@ -213,13 +199,13 @@ final class AgentsWindowController: NSWindowController {
         RunLoop.main.add(timer, forMode: .common)
         ticker = timer
         if let selectedKey { follow(selectedKey) }
-        if mode == .hour { hour.reload() }
     }
 
     func stopWatching() {
         guard isWatching else { return }
         isWatching = false
         wall.setLive(false)
+        arena.setLive(false)
         MidgarLog.info("agents: board closed", category: .lifecycle)
         ticker?.invalidate()
         ticker = nil
@@ -230,44 +216,40 @@ final class AgentsWindowController: NSWindowController {
     }
 
     private func received(_ next: AgentBoard) {
-        board.apply(next)
+        arena.apply(board: next)
         wall.apply(board: next)
         window?.subtitle = next.sentence
         AgentsCenter.shared.note(board: next)
         if let key = selectedKey {
-            if let subject = AgentsSubject.resolve(key: key, in: next, lane: lane(forBoard: key)) {
+            if let subject = AgentsSubject.resolve(key: key, in: next, lane: nil) {
                 peek.show(subject)
                 if wallPeek.key == key { wallPeek.peek.show(subject) }
             } else {
-                select(key: nil, from: .board)
+                select(key: nil, from: .code)
                 closeWallPeek()
             }
         }
-        if mode == .hour { hour.tick(now: context.now()) }
     }
 
     private func tick() {
         let now = context.now()
-        board.tick()
+        arena.tick()
         peek.tick(now: now)
         if wallPeek.isShown {
             wallPeek.peek.tick(now: now)
             if wallPeek.expire(at: now) { closeWallPeek() }
         }
-        if mode == .hour { hour.tick(now: now) }
     }
 
     enum Source {
-        case board
-        case hour
+        case arena
         case menu
         case code
     }
 
     func select(key: String?, from source: Source) {
         selectedKey = key
-        if source != .board { board.select(key: key) }
-        if source != .hour { hour.lanes.select(key: key) }
+        arena.select(key: key)
         following?.cancel()
         following = nil
         guard let key else {
@@ -275,7 +257,7 @@ final class AgentsWindowController: NSWindowController {
             setInspector(collapsed: true)
             return
         }
-        let subject = AgentsSubject.resolve(key: key, in: feed.board, lane: lane(forBoard: key))
+        let subject = AgentsSubject.resolve(key: key, in: feed.board, lane: nil)
         peek.show(subject)
         setInspector(collapsed: subject == nil)
         if isWatching { follow(key) }
@@ -308,7 +290,7 @@ final class AgentsWindowController: NSWindowController {
     }
 
     private func requestStop(_ key: String) {
-        guard let subject = AgentsSubject.resolve(key: key, in: feed.board, lane: lane(forBoard: key)),
+        guard let subject = AgentsSubject.resolve(key: key, in: feed.board, lane: nil),
             subject.isRunning
         else {
             NSSound.beep()
@@ -343,9 +325,5 @@ final class AgentsWindowController: NSWindowController {
         alert.beginSheetModal(for: window) { response in
             if response == .alertFirstButtonReturn { proceed() }
         }
-    }
-
-    private func lane(forBoard key: String) -> AgentHourLane? {
-        hour.lanes.lanes.first { AgentHourView.key(of: $0) == key }
     }
 }

@@ -25,7 +25,7 @@ extension AgentsWindowController: NSToolbarDelegate {
     ) -> NSToolbarItem? {
         switch itemIdentifier {
         case Self.modeItem:
-            let titles = [Localized.text("Watch"), Localized.text("Now"), Localized.text("Hour")]
+            let titles = [Localized.text("Watch"), Localized.text("Arena")]
             let group = NSToolbarItemGroup(
                 itemIdentifier: itemIdentifier, titles: titles, selectionMode: .selectOne,
                 labels: titles, target: self, action: #selector(modeChanged(_:)))

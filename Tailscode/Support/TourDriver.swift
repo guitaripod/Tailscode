@@ -244,12 +244,12 @@ import MidgarCore
             MidgarLog.info("preview: end", category: .ui)
         }
 
-        private var agentsBoard: AgentsBoardViewController? {
-            presentedNav?.viewControllers.first as? AgentsBoardViewController
+        private var arena: ArenaViewController? {
+            presentedNav?.viewControllers.first as? ArenaViewController
         }
 
-        /// About 30 seconds from the board's first frame with its data, which is what the cut keeps:
-        /// the Agents board, the peek of a working agent, Home, a task sent to a local chat and
+        /// About 30 seconds from the arena's first frame with its cast, which is what the cut keeps:
+        /// the Agents arena, the peek of a working agent, Home, a task sent to a local chat and
         /// answered, the party and its local slot, the GPU chat, the month in numbers.
         private func fleet() async {
             MidgarLog.info("fleet: begin", category: .ui)
@@ -269,11 +269,11 @@ import MidgarCore
         }
 
         private func fleetPeek() async {
-            agentsBoard?.tourOpenPeek(titled: "Fix reconnect test")
+            arena?.tourOpenPeek(titled: "Fix reconnect test")
             await hold(2.2)
-            await glide(agentsBoard?.tourPeekScrollView, by: 260, duration: 1.6)
+            await glide(arena?.tourPeekScrollView, by: 260, duration: 1.6)
             await hold(1.0)
-            await agentsBoard?.tourDismissPeek()
+            await arena?.tourDismissPeek()
             await hold(0.2)
             await dismissPresented()
             await hold(0.6)

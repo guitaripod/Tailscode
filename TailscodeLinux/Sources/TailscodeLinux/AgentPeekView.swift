@@ -322,8 +322,7 @@ final class AgentPeekView: @unchecked Sendable {
         guard subject.row != nil || subject.card != nil else {
             AgentsParts.setText(doing, Localized.text("Not running now"))
             showObject(nil)
-            AgentsParts.setText(listed, subject.laneNote ?? "")
-            AgentsParts.setVisible(listed, subject.laneNote != nil)
+            AgentsParts.setVisible(listed, false)
             AgentsParts.setVisible(watchButton, false)
             return
         }

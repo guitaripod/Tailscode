@@ -28,7 +28,7 @@ extension SelfTest {
         let now = Date()
         for parts in [40, 14] {
             window.apply(board: AgentsStress.board(now: now, askCommand: AgentsStress.command(parts: parts)))
-            for lens in [AgentsWindow.Mode.watch, .now, .hour] {
+            for lens in [AgentsWindow.Mode.watch, .arena] {
                 window.show(lens)
                 check.pump(0.3)
                 try check.expect(
@@ -36,13 +36,13 @@ extension SelfTest {
                     "a \(parts)-part command in \(lens) leaves the window at \(window.windowSize), no taller than its parent's \(reference) or the monitor's \(ceiling)")
             }
         }
-        report("agents watch window: parent \(gtk_widget_get_width(parent))x\(gtk_widget_get_height(parent)), window \(window.windowSize) after a 40-part command in Watch, Now and Hour, the monitor's room \(ceiling) high")
-        window.show(.now)
+        report("agents watch window: parent \(gtk_widget_get_width(parent))x\(gtk_widget_get_height(parent)), window \(window.windowSize) after a 40-part command in Watch and Arena, the monitor's room \(ceiling) high")
+        window.show(.arena)
         window.select(key: AgentDemo.homelab + "/ask")
         check.pump(0.6)
         try check.expect(
             height() <= reference && window.peekRevealed,
-            "an open inspector over the tall board does not grow it either: \(window.windowSize)")
+            "an open inspector over the tall arena does not grow it either: \(window.windowSize)")
         window.deselect()
         window.show(.watch)
         window.select(key: AgentDemo.homelab + "/ask")

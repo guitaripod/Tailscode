@@ -26,6 +26,7 @@ enum AgentsBench {
         let snapshots = WallLayer.snapshotsEverywhere
         let paints = WallPicture.paintsEverywhere
         let allocations = board.watchView.stage.allocations
+        _ = board.arena.stage.takeCosts()
         ticks.removeAll()
         _ = tailscode_tile_canvas_take_worst_allocate_us()
         Gtk.after(UInt32(min(600, max(0.1, seconds)) * 1000)) {
@@ -40,7 +41,7 @@ enum AgentsBench {
                 tailscode_frame_meter_stop(&gaps, &cycles, &layouts, Int32(capacity), &cpu, &elapsed, &refresh))
             var line = summary(
                 gaps: Array(gaps.prefix(count)), cycles: Array(cycles.prefix(count)), cpu: cpu,
-                seconds: elapsed, refresh: refresh, target: board.watchView.frameTarget * 1000,
+                seconds: elapsed, refresh: refresh, target: (board.mode == .arena ? board.arena.stage.frameTarget : board.watchView.frameTarget) * 1000,
                 draws: AgentsCanvas.drawsEverywhere - draws,
                 megapixels: (AgentsCanvas.pixelsEverywhere - pixels) / 1e6, lens: board.mode)
             let span = max(elapsed, 0.001)
@@ -56,6 +57,12 @@ enum AgentsBench {
                 Double(WallPicture.paintsEverywhere - paints) / span,
                 Double(board.watchView.stage.allocations - allocations) / span,
                 ticks.isEmpty ? 0 : ticks.reduce(0, +) / Double(ticks.count), ticks.max() ?? 0)
+            if board.mode == .arena {
+                let costs = board.arena.stage.takeCosts()
+                line += String(
+                    format: " arena step=%.2f record=%.2f atlas=%.1fMB", costs.step, costs.record,
+                    Double(board.arena.stage.atlasBytes) / 1_048_576)
+            }
             FileHandle.standardOutput.write(Data((line + "\n").utf8))
             AppLog.write(.ui, line)
         }
