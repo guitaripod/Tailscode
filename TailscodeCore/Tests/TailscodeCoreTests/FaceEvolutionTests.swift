@@ -53,6 +53,16 @@ import Testing
         #expect(!Self.frame(&held, at: 10.1, .towering).evolving)
     }
 
+    @Test("a display tick stamped a hair before the frame that began a climb carries the show on, and a clock run far back starts afresh")
+    func aLateTickKeepsTheShow() {
+        var lifted = FaceMotion(seed: "lifted")
+        _ = Self.frame(&lifted, at: 100.010, .plain)
+        #expect(Self.frame(&lifted, at: 100.0101, .crimson).evolving)
+        #expect(Self.frame(&lifted, at: 100.004, .crimson).evolving, "the tick due before the lift was drawn")
+        #expect(Self.frame(&lifted, at: 100.3, .crimson).evolving)
+        #expect(!Self.frame(&lifted, at: 50, .crimson).evolving)
+    }
+
     @Test("letting the power down mid-show ends it at once")
     func aFallEndsTheShow() {
         var motion = Self.climbing(from: .plain, to: .crimson)

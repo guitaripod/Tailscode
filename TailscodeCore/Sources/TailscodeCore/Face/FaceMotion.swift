@@ -79,6 +79,7 @@ public struct FaceMotion: Sendable {
     ) -> FaceFrame {
         let crest = cast.crest
         let megatron = cast == .megatron
+        let time = FaceMotion.steady(time, after: last)
         var dt = last.map { time - $0 } ?? 0
         let landing = last == nil || dt < 0
         if landing {
@@ -162,6 +163,14 @@ public struct FaceMotion: Sendable {
             frame.evolving = true
         }
         return frame
+    }
+
+    /// `time`, or the last frame's when it comes a hair before it: a frame drawn at once from the
+    /// clock and the display's next tick, stamped when it was due, can disagree by a few
+    /// milliseconds, and that is no new start that would land a transformation the moment it began.
+    private static func steady(_ time: Double, after last: Double?) -> Double {
+        guard let last, time < last, last - time < 0.05 else { return time }
+        return last
     }
 
     /// Starts, steers or ends the show of the face transforming toward `wanted`: a climb past the
