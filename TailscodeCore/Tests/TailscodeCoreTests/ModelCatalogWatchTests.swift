@@ -35,10 +35,12 @@ struct ModelCatalogWatchTests {
                 return seen
             }
             group.addTask {
-                try? await Task.sleep(for: .seconds(5))
+                try? await Task.sleep(for: .seconds(60))
                 return nil
             }
-            return await group.next() ?? nil
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
         }
         #expect(answer == 2)
     }

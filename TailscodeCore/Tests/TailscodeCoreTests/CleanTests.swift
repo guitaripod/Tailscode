@@ -478,7 +478,7 @@ private final class MovingClock: @unchecked Sendable {
         #expect(waiting.holding?.since == arriving?.since)
         #expect(waiting.holding?.spoken.hasPrefix("Apple Intelligence") == true)
         gate.withLock { open = true }
-        await settle(desk) { shown(reply, sealed: true).bar?.writer == "Apple Intelligence" }
+        await settle(desk) { shown(reply, sealed: true).text.hasPrefix("Yes, the iPad shares most of it") }
         let landed = shown(reply, sealed: true)
         #expect(landed.bar?.writer == "Apple Intelligence")
         #expect(landed.holding == nil)
