@@ -8,10 +8,10 @@ enum FaceSparks {
     /// The hero's posed top and middle, and `away`, the side free of a corner mark: `1` right, `-1`
     /// left.
     static func make(
-        _ scene: FaceScene, hero: BrandMark?, top: Double, x cx: Double, away: Double
+        _ scene: FaceScene, hero: BrandMark?, top: Double, x cx: Double, away: Double, thinkingDots: Bool = true
     ) -> [FaceSpark] {
         var sparks: [FaceSpark] = []
-        thinking(scene, hero: hero, top: top, x: cx, away: away, into: &sparks)
+        if thinkingDots { thinking(scene, hero: hero, top: top, x: cx, away: away, into: &sparks) }
         working(scene, top: top, into: &sparks)
         waiting(scene, hero: hero, top: top, away: away, into: &sparks)
         done(scene, top: top, x: cx, into: &sparks)
@@ -36,7 +36,7 @@ enum FaceSparks {
         add(pen, ink, alpha, into: &sparks)
     }
 
-    private static func add(_ pen: FacePen, _ ink: FaceInk, _ alpha: Double, into sparks: inout [FaceSpark]) {
+    static func add(_ pen: FacePen, _ ink: FaceInk, _ alpha: Double, into sparks: inout [FaceSpark]) {
         guard alpha > 0.01 else { return }
         for drawn in pen.shapes { sparks.append(FaceSpark(outline: drawn.outline, ink: ink, alpha: min(1, alpha))) }
     }

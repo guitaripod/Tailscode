@@ -135,7 +135,7 @@ struct FacePainter {
         context.saveGState()
         context.setAlpha(CGFloat(frame.tile.opacity * frame.heroAlpha))
         context.beginTransparencyLayer(auxiliaryInfo: nil)
-        let heroInk = ink(.hero)
+        let heroInk = ink(frame.heroInk)
         for role in [FaceShape.Role.ink, .cut, .over] {
             context.setBlendMode(role == .cut ? .destinationOut : .normal)
             context.setFillColor(role == .cut ? CGColor(gray: 0, alpha: 1) : heroInk)

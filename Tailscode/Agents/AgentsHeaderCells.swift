@@ -162,16 +162,13 @@ private final class AgentsMachineChip: UIView {
 /// empty board is the usual one.
 @MainActor
 final class AgentsEmptyCell: UICollectionViewCell {
-    private let imageView = UIImageView()
+    private let keeper = AgentFaceView(size: .keeper)
     private let label = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        imageView.image = UIImage(
-            systemName: "waveform.path.ecg",
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 28, weight: .light))
-        imageView.tintColor = Theme.Color.tertiaryLabel
-        imageView.contentMode = .scaleAspectFit
+        keeper.showMegatron(.asleep)
+        keeper.isAccessibilityElement = false
 
         label.font = Theme.Ramp.font(.panelDetail)
         label.textColor = Theme.Color.secondaryLabel
@@ -182,7 +179,7 @@ final class AgentsEmptyCell: UICollectionViewCell {
             localized:
                 "Agents that are working, waiting on you or have just finished show up here, across every machine you have connected.")
 
-        let column = UIStackView(arrangedSubviews: [imageView, label])
+        let column = UIStackView(arrangedSubviews: [keeper, label])
         column.axis = .vertical
         column.alignment = .center
         column.spacing = Theme.Spacing.m
@@ -195,7 +192,7 @@ final class AgentsEmptyCell: UICollectionViewCell {
             column.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -Theme.Spacing.l),
         ])
         isAccessibilityElement = true
-        accessibilityLabel = label.text
+        accessibilityLabel = FaceCast.keeperSpoken + " " + (label.text ?? "")
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }

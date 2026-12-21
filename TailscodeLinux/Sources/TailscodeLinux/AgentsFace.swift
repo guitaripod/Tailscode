@@ -16,6 +16,10 @@ final class AgentsFace: @unchecked Sendable {
         case row, card, peek
         /// A chat row's face in the sidebar's state column.
         case list
+        /// The open chat's face leading the header bar's title.
+        case header
+        /// Megatron keeping watch over an empty board.
+        case keeper
 
         var side: Double {
             switch self {
@@ -23,6 +27,8 @@ final class AgentsFace: @unchecked Sendable {
             case .card: return 40
             case .peek: return 56
             case .list: return 24
+            case .header: return 26
+            case .keeper: return 72
             }
         }
 
@@ -35,6 +41,7 @@ final class AgentsFace: @unchecked Sendable {
     private(set) var crest: AgentCrest?
     private(set) var pose = FacePose.idle
     private var unread = false
+    private(set) var isMegatron = false
     private var seed: String?
     private var motion = FaceMotion(seed: "")
     private var current: FaceFrame?
@@ -65,6 +72,13 @@ final class AgentsFace: @unchecked Sendable {
         wear(crest, pose: FacePose.read(shown, settled: settled), unread: false, seed: seed)
     }
 
+    /// Wears `crest` acting out `icon`, or at rest with nothing to act out; a settled agent dozes,
+    /// and `finishedAt` lets a face first shown done celebrate only if its agent has only just
+    /// finished.
+    func show(_ crest: AgentCrest?, icon: ActivityIcon?, settled: Bool, seed: String?, finishedAt: Date?) {
+        wear(crest, pose: FacePose.read(icon, settled: settled), unread: false, seed: seed, finishedAt: finishedAt)
+    }
+
     /// A chat row's face: acting out the state the row is in, at rest with the unread dot on a row
     /// with news, and dozing on a read row at rest.
     func show(_ crest: AgentCrest, column: ChatRowInk.ColumnMark, seed: String? = nil) {
@@ -85,6 +99,11 @@ final class AgentsFace: @unchecked Sendable {
         case .stopped, .unknown: pose = .asleep
         }
         wear(crest, pose: pose, unread: false, seed: seed, finishedAt: finishedAt)
+    }
+
+    /// Wears Megatron, nobody's mark, acting out `pose`.
+    func showMegatron(_ pose: FacePose, seed: String = "megatron") {
+        wear(nil, megatron: true, pose: pose, unread: false, seed: seed)
     }
 
     /// A face for a row that is built and handed over rather than kept: it lives as long as its
@@ -109,7 +128,8 @@ final class AgentsFace: @unchecked Sendable {
     var isMoving: Bool { lap.isTurning }
 
     private func wear(
-        _ crest: AgentCrest?, pose: FacePose, unread: Bool, seed: String?, finishedAt: Date? = nil
+        _ crest: AgentCrest?, megatron: Bool = false, pose: FacePose, unread: Bool, seed: String?,
+        finishedAt: Date? = nil
     ) {
         let seed = seed ?? crest?.name ?? ""
         if seed != self.seed {
@@ -118,8 +138,12 @@ final class AgentsFace: @unchecked Sendable {
             lastDrawn = -.infinity
         }
         if let finishedAt { motion.finished(ago: Date().timeIntervalSince(finishedAt)) }
-        guard crest != self.crest || pose != self.pose || unread != self.unread || current == nil else { return }
+        guard
+            crest != self.crest || megatron != isMegatron || pose != self.pose || unread != self.unread
+                || current == nil
+        else { return }
         self.crest = crest
+        isMegatron = megatron
         self.pose = pose
         self.unread = unread
         relay()
@@ -144,10 +168,11 @@ final class AgentsFace: @unchecked Sendable {
     private func render(at time: Double, still: Bool) {
         lastDrawn = time
         let dark = MatrixTheme.palette.isDark
+        let cast: FaceCast = isMegatron ? .megatron : .agent(crest)
         current =
             still
-            ? FaceMotion.still(pose, crest: crest, dark: dark)
-            : motion.frame(at: time, pose: pose, crest: crest, dark: dark)
+            ? FaceMotion.still(pose, cast: cast, dark: dark)
+            : motion.frame(at: time, pose: pose, cast: cast, dark: dark)
         canvas.redraw()
     }
 
@@ -158,7 +183,7 @@ final class AgentsFace: @unchecked Sendable {
         let side = size.side, notch = size.notch
         let radius = side * 0.3
         let tile = (x: 0.0, y: notch)
-        let cornered = crest?.corner != nil || crest?.cornerInitial != nil
+        let cornered = !isMegatron && (crest?.corner != nil || crest?.cornerInitial != nil)
         let disc = (side * 0.44).rounded()
         let dot = max(7, (side * 0.26).rounded())
         let dotDisc = dot + 2 * max(2, (side * 0.06).rounded())
@@ -213,7 +238,7 @@ final class AgentsFace: @unchecked Sendable {
         let heroAt = (x: tile.x + side / 2 - 12 * unit, y: tile.y + side / 2 - 12 * unit, unit: unit)
         if !frame.hero.isEmpty {
             cairo_push_group(cr)
-            let heroInk = ink(.hero)
+            let heroInk = ink(frame.heroInk)
             for role in [FaceShape.Role.ink, .cut, .over] {
                 cairo_set_operator(cr, role == .cut ? CAIRO_OPERATOR_DEST_OUT : CAIRO_OPERATOR_OVER)
                 for shape in frame.hero where shape.role == role {
@@ -251,7 +276,7 @@ final class AgentsFace: @unchecked Sendable {
                 ink(.corner).set(cr, alpha: frame.tile.opacity)
                 cairo_fill(cr)
             }
-        } else if let letter = crest?.cornerInitial {
+        } else if !isMegatron, let letter = crest?.cornerInitial {
             Self.letter(letter, in: cr, at: discMid, size: side * 0.26, ink: ink(.text), alpha: frame.tile.opacity)
         }
         guard unread else { return }

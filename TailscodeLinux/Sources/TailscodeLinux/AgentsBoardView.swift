@@ -54,6 +54,9 @@ final class AgentsBoardView: @unchecked Sendable {
     private let watch = Gtk.label("", css: "agents-watch", wrap: true, selectable: false)
     private let machines = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
     private let empty = Gtk.label("", css: "agents-empty", wrap: true, selectable: false)
+    /// Megatron dozing beside the empty board's words.
+    private let keeper = AgentsFace(size: .keeper)
+    private let emptyRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 14)
     private var sections: [Kind: Section] = [:]
     private let actions: AgentsActions
     private let hooks: Hooks
@@ -79,7 +82,14 @@ final class AgentsBoardView: @unchecked Sendable {
         gtk_box_append(ptr(head), watch)
         gtk_box_append(ptr(head), machines)
         gtk_box_append(ptr(column), head)
-        gtk_box_append(ptr(column), empty)
+        keeper.showMegatron(.asleep)
+        gtk_widget_set_valign(keeper.widget, GTK_ALIGN_CENTER)
+        tailscode_set_accessible_label(keeper.widget, FaceCast.keeperSpoken)
+        gtk_widget_set_valign(empty, GTK_ALIGN_CENTER)
+        gtk_widget_set_hexpand(empty, 1)
+        gtk_box_append(ptr(emptyRow), keeper.widget)
+        gtk_box_append(ptr(emptyRow), empty)
+        gtk_box_append(ptr(column), emptyRow)
         for kind in Kind.allCases {
             let section = Section(kind: kind)
             sections[kind] = section
@@ -93,7 +103,7 @@ final class AgentsBoardView: @unchecked Sendable {
         adw_clamp_set_child(op(UnsafeMutableRawPointer(clamp)), column)
         gtk_scrolled_window_set_child(op(scroller), clamp)
         gtk_label_set_text(op(empty), Self.emptyWords)
-        gtk_widget_set_visible(empty, 0)
+        gtk_widget_set_visible(emptyRow, 0)
         gtk_widget_set_margin_top(sentence, 0)
     }
 
@@ -157,7 +167,7 @@ final class AgentsBoardView: @unchecked Sendable {
             AgentsParts.setVisible(section.side, board.headline.unread > 0)
         }
         let nothing = board.isEmpty
-        AgentsParts.setVisible(empty, nothing)
+        AgentsParts.setVisible(emptyRow, nothing)
         applySelection(selected)
     }
 

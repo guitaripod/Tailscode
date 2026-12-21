@@ -66,6 +66,8 @@ public enum FaceInk: Int, Sendable, CaseIterable, Hashable {
     case accent, accentDim, warn, danger, text, textDim, info, special
     /// A bead of sweat, the one blue every theme agrees a drop of water is.
     case sweat
+    /// Megatron's gunmetal, and the red of his visor, which are his in every theme.
+    case steel, visor
 }
 
 extension FaceInk {
@@ -87,12 +89,28 @@ extension FaceInk {
         case .textDim: return palette.textDim
         case .info: return palette.info
         case .special: return palette.special
-        case .sweat: return FaceInk.sweat(onCanvas: palette.canvas)
+        case .sweat, .steel, .visor: return held(onCanvas: palette.canvas) ?? palette.text
         }
     }
 
     /// The sweat's blue held readable on `canvas`.
     public static func sweat(onCanvas canvas: String) -> String {
-        Contrast.adjusted(sweatHex, on: canvas, ratio: Contrast.readable) ?? sweatHex
+        FaceInk.sweat.held(onCanvas: canvas) ?? sweatHex
+    }
+
+    /// The hue an ink keeps in every theme: water's blue, Megatron's gunmetal and his visor's red.
+    public var fixedHex: String? {
+        switch self {
+        case .sweat: return FaceInk.sweatHex
+        case .steel: return "#8d97a5"
+        case .visor: return "#ff3b30"
+        default: return nil
+        }
+    }
+
+    /// An ink that keeps its own hue, held readable on `canvas`.
+    public func held(onCanvas canvas: String) -> String? {
+        guard let hex = fixedHex else { return nil }
+        return Contrast.adjusted(hex, on: canvas, ratio: Contrast.readable) ?? hex
     }
 }

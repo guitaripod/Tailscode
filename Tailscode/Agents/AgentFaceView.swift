@@ -13,15 +13,26 @@ import UIKit
 final class AgentFaceView: UIView {
     enum Size {
         case row, card, peek
+        /// The face in an open chat's header.
+        case header
+        /// Megatron keeping watch over an empty board.
+        case keeper
         /// A chat row's face, its tile as wide as the row's type asks for.
         case list(CGFloat)
+        /// A face filling a place on the iPhone sidebar's shelf, whatever its size: the tile is the
+        /// whole place and the corner mark sits at its lower corner, the shelf's own live mark
+        /// taking the upper one.
+        case shelf
 
         var side: CGFloat {
             switch self {
             case .row: return 46
             case .card: return 50
             case .peek: return 72
+            case .header: return 34
+            case .keeper: return 88
             case .list(let side): return side
+            case .shelf: return 0
             }
         }
 
@@ -30,6 +41,12 @@ final class AgentFaceView: UIView {
 
         /// The face's whole width and height: the tile and the notch its corners stand out by.
         var whole: CGFloat { side + notch }
+
+        /// Whether the face fills whatever place it is given rather than standing at a size of its own.
+        var fills: Bool {
+            if case .shelf = self { return true }
+            return false
+        }
     }
 
     private let size: Size
@@ -37,6 +54,7 @@ final class AgentFaceView: UIView {
     private let cornerLabel = UILabel()
     private let unreadDot = UIView()
     private var crest: AgentCrest?
+    private var megatron = false
     private var pose = FacePose.idle
     private var unread = false
     private var seed: String?
@@ -60,32 +78,19 @@ final class AgentFaceView: UIView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     private func build() {
-        let side = size.side
-        initialLabel.font = .systemFont(ofSize: (side * 0.42).rounded(), weight: .bold)
         initialLabel.textAlignment = .center
-        cornerLabel.font = .systemFont(ofSize: (side * 0.26).rounded(), weight: .bold)
         cornerLabel.textAlignment = .center
-        let dot = FacePainter.dot(side: side, notch: size.notch)
         unreadDot.backgroundColor = Theme.Color.accent
-        unreadDot.layer.cornerRadius = dot.dot / 2
         for view in [initialLabel, cornerLabel, unreadDot] {
-            view.translatesAutoresizingMaskIntoConstraints = false
             view.isHidden = true
             addSubview(view)
         }
-        let disc = FacePainter.layout(side: side, notch: size.notch, corner: true).disc ?? .zero
-        NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: size.whole),
-            heightAnchor.constraint(equalToConstant: size.whole),
-            initialLabel.centerXAnchor.constraint(equalTo: leadingAnchor, constant: side / 2),
-            initialLabel.centerYAnchor.constraint(equalTo: topAnchor, constant: size.notch + side / 2),
-            cornerLabel.centerXAnchor.constraint(equalTo: leadingAnchor, constant: disc.midX),
-            cornerLabel.centerYAnchor.constraint(equalTo: topAnchor, constant: disc.midY),
-            unreadDot.widthAnchor.constraint(equalToConstant: dot.dot),
-            unreadDot.heightAnchor.constraint(equalToConstant: dot.dot),
-            unreadDot.centerXAnchor.constraint(equalTo: leadingAnchor, constant: dot.disc.midX),
-            unreadDot.centerYAnchor.constraint(equalTo: topAnchor, constant: dot.disc.midY),
-        ])
+        if !size.fills {
+            NSLayoutConstraint.activate([
+                widthAnchor.constraint(equalToConstant: size.whole),
+                heightAnchor.constraint(equalToConstant: size.whole),
+            ])
+        }
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
             (face: AgentFaceView, _) in
             face.resolveInks()
@@ -104,7 +109,19 @@ final class AgentFaceView: UIView {
         _ crest: AgentCrest?, icon: ActivityIcon?, settled: Bool = false, unread: Bool = false, seed: String? = nil,
         finishedAt: Date? = nil
     ) {
-        let pose = FacePose.read(icon, settled: settled)
+        wear(
+            crest, megatron: false, pose: FacePose.read(icon, settled: settled), unread: unread, seed: seed,
+            finishedAt: finishedAt)
+    }
+
+    /// Wears Megatron, who keeps watch over the board, acting out `pose`.
+    func showMegatron(_ pose: FacePose, seed: String = "megatron") {
+        wear(nil, megatron: true, pose: pose, unread: false, seed: seed, finishedAt: nil)
+    }
+
+    private func wear(
+        _ crest: AgentCrest?, megatron: Bool, pose: FacePose, unread: Bool, seed: String?, finishedAt: Date?
+    ) {
         let seed = seed ?? crest?.name ?? ""
         if seed != self.seed {
             self.seed = seed
@@ -112,23 +129,28 @@ final class AgentFaceView: UIView {
             lastDrawn = -.infinity
         }
         if let finishedAt { motion.finished(ago: Date().timeIntervalSince(finishedAt)) }
-        let changed = crest != self.crest || pose != self.pose || unread != self.unread || current == nil
+        let changed =
+            crest != self.crest || megatron != self.megatron || pose != self.pose || unread != self.unread
+            || current == nil
         self.pose = pose
         self.unread = unread
+        self.megatron = megatron
         if crest != self.crest {
             self.crest = crest
             resolveInks()
         }
         unreadDot.isHidden = !unread
-        initialLabel.isHidden = crest?.hero != nil
+        initialLabel.isHidden = megatron || crest?.hero != nil
         initialLabel.text = crest?.initial ?? "·"
-        cornerLabel.isHidden = crest?.cornerInitial == nil
+        cornerLabel.isHidden = megatron || crest?.cornerInitial == nil
         cornerLabel.text = crest?.cornerInitial
+        setNeedsLayout()
         if changed { render(at: CACurrentMediaTime()) }
     }
 
     func prepareForReuse() {
         crest = nil
+        megatron = false
         seed = nil
         current = nil
         unread = false
@@ -169,12 +191,53 @@ final class AgentFaceView: UIView {
 
     private var dark: Bool { traitCollection.userInterfaceStyle == .dark }
 
+    private var hasCorner: Bool { !megatron && (crest?.corner != nil || crest?.cornerInitial != nil) }
+
+    /// Where the tile, the corner mark's disc and the unread dot's disc stand: fixed for every
+    /// size but the shelf's, whose tile is the place it is given with the corner disc at its lower
+    /// corner.
+    private var geometry: (tile: CGRect, disc: CGRect?, dot: (side: CGFloat, disc: CGRect)) {
+        guard size.fills else {
+            let layout = FacePainter.layout(side: size.side, notch: size.notch, corner: hasCorner)
+            let dot = FacePainter.dot(side: size.side, notch: size.notch)
+            return (layout.tile, layout.disc, (dot.dot, dot.disc))
+        }
+        let side = min(bounds.width, bounds.height)
+        let tile = CGRect(x: (bounds.width - side) / 2, y: (bounds.height - side) / 2, width: side, height: side)
+        let d = (side * 0.38).rounded()
+        let inset = (side * 0.05).rounded()
+        let disc = CGRect(x: tile.maxX - d - inset, y: tile.maxY - d - inset, width: d, height: d)
+        return (tile, hasCorner ? disc : nil, (0, .zero))
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let geometry = geometry
+        let side = geometry.tile.width
+        guard side > 0 else { return }
+        let big = UIFont.systemFont(ofSize: (side * 0.42).rounded(), weight: .bold)
+        if initialLabel.font != big { initialLabel.font = big }
+        let small = UIFont.systemFont(ofSize: max(6, (side * 0.26).rounded()), weight: .bold)
+        if cornerLabel.font != small { cornerLabel.font = small }
+        initialLabel.sizeToFit()
+        initialLabel.center = CGPoint(x: geometry.tile.midX, y: geometry.tile.midY)
+        let disc = geometry.disc ?? FacePainter.layout(side: side, notch: size.notch, corner: true).disc ?? .zero
+        cornerLabel.sizeToFit()
+        cornerLabel.center = CGPoint(x: disc.midX, y: disc.midY)
+        let dot = geometry.dot
+        unreadDot.bounds = CGRect(x: 0, y: 0, width: dot.side, height: dot.side)
+        unreadDot.center = CGPoint(x: dot.disc.midX, y: dot.disc.midY)
+        unreadDot.layer.cornerRadius = dot.side / 2
+    }
+
+    private var cast: FaceCast { megatron ? .megatron : .agent(crest) }
+
     private func render(at now: TimeInterval) {
         lastDrawn = now
         current =
             UIAccessibility.isReduceMotionEnabled
-            ? FaceMotion.still(pose, crest: crest, dark: dark)
-            : motion.frame(at: now, pose: pose, crest: crest, dark: dark)
+            ? FaceMotion.still(pose, cast: cast, dark: dark)
+            : motion.frame(at: now, pose: pose, cast: cast, dark: dark)
         let opacity = CGFloat(current?.tile.opacity ?? 1)
         initialLabel.alpha = opacity
         cornerLabel.alpha = opacity
@@ -193,11 +256,11 @@ final class AgentFaceView: UIView {
 
     override func draw(_ rect: CGRect) {
         guard let frame = current, let context = UIGraphicsGetCurrentContext() else { return }
-        let corner = crest?.corner != nil || crest?.cornerInitial != nil
-        let layout = FacePainter.layout(side: size.side, notch: size.notch, corner: corner)
+        let geometry = geometry
+        guard geometry.tile.width > 0 else { return }
         let painter = FacePainter(
-            tile: layout.tile, disc: layout.disc,
-            notches: unread ? [FacePainter.dot(side: size.side, notch: size.notch).disc] : [],
+            tile: geometry.tile, disc: geometry.disc,
+            notches: unread ? [geometry.dot.disc] : [],
             ink: { [inks] in inks[$0] ?? UIColor.label.cgColor }, dark: dark)
         painter.paint(frame, in: context)
     }
@@ -255,9 +318,9 @@ extension FaceInk {
         case .textDim: return Theme.Color.secondaryLabel.resolvedColor(with: traits)
         case .info: return Theme.Color.info.resolvedColor(with: traits)
         case .special: return Theme.Color.special.resolvedColor(with: traits)
-        case .sweat:
+        case .sweat, .steel, .visor:
             let canvas = traits.palette?.canvas ?? (traits.userInterfaceStyle == .dark ? "#1c1c1e" : "#ffffff")
-            return UIColor.cached(hex: FaceInk.sweat(onCanvas: canvas)) ?? .systemBlue
+            return held(onCanvas: canvas).flatMap(UIColor.cached(hex:)) ?? .systemBlue
         }
     }
 }

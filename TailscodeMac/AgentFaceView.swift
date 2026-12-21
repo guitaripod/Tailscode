@@ -14,6 +14,10 @@ final class AgentFaceView: NSView {
         case row, card, peek
         /// A chat row's face in the sidebar's state column.
         case list
+        /// The focused chat's face at the head of the window's title.
+        case header
+        /// Megatron keeping watch over an empty board.
+        case keeper
 
         var side: CGFloat {
             let points: CGFloat
@@ -22,6 +26,8 @@ final class AgentFaceView: NSView {
             case .card: points = 40
             case .peek: points = 56
             case .list: points = 24
+            case .header: points = 26
+            case .keeper: points = 72
             }
             return (points * MacTheme.UIScale.factor).rounded()
         }
@@ -39,6 +45,7 @@ final class AgentFaceView: NSView {
     private(set) var crest: AgentCrest?
     private(set) var pose = FacePose.idle
     private(set) var isUnread = false
+    private(set) var isMegatron = false
     private var seed: String?
     private var motion = FaceMotion(seed: "")
     private var current: FaceFrame?
@@ -77,26 +84,41 @@ final class AgentFaceView: NSView {
         _ crest: AgentCrest?, icon: ActivityIcon?, settled: Bool = false, unread: Bool = false, seed: String? = nil,
         finishedAt: Date? = nil
     ) {
-        let pose = FacePose.read(icon, settled: settled)
-        let seed = seed ?? crest?.name ?? ""
+        wear(
+            crest, megatron: false, pose: FacePose.read(icon, settled: settled), unread: unread,
+            seed: seed ?? crest?.name ?? "", finishedAt: finishedAt)
+    }
+
+    /// Wears Megatron, nobody's mark, acting out `pose`.
+    func showMegatron(_ pose: FacePose, seed: String = "megatron") {
+        wear(nil, megatron: true, pose: pose, unread: false, seed: seed, finishedAt: nil)
+    }
+
+    private func wear(
+        _ crest: AgentCrest?, megatron: Bool, pose: FacePose, unread: Bool, seed: String, finishedAt: Date?
+    ) {
         if seed != self.seed {
             self.seed = seed
             motion = FaceMotion(seed: seed)
             lastDrawn = -.infinity
         }
         if let finishedAt { motion.finished(ago: Date().timeIntervalSince(finishedAt)) }
-        let changed = crest != self.crest || pose != self.pose || unread != isUnread || current == nil
-        if crest != self.crest { inks = nil }
+        let changed =
+            crest != self.crest || megatron != isMegatron || pose != self.pose || unread != isUnread || current == nil
+        if crest != self.crest || megatron != isMegatron { inks = nil }
         self.crest = crest
+        isMegatron = megatron
         self.pose = pose
         isUnread = unread
-        initial.isHidden = crest?.hero != nil
+        initial.isHidden = megatron || crest?.hero != nil
         initial.stringValue = crest?.initial ?? "·"
-        cornerInitial.isHidden = crest?.cornerInitial == nil
+        cornerInitial.isHidden = megatron || crest?.cornerInitial == nil
         cornerInitial.stringValue = crest?.cornerInitial ?? ""
         needsLayout = true
         if changed { render(at: CACurrentMediaTime()) }
     }
+
+    private var cast: FaceCast { isMegatron ? .megatron : .agent(crest) }
 
     /// Whether the face is acting a state out rather than resting or dozing, for a harness that
     /// reads a row's grammar.
@@ -151,8 +173,8 @@ final class AgentFaceView: NSView {
         lastDrawn = now
         current =
             ActivityPulse.motionAllowed
-            ? motion.frame(at: now, pose: pose, crest: crest, dark: dark)
-            : FaceMotion.still(pose, crest: crest, dark: dark)
+            ? motion.frame(at: now, pose: pose, cast: cast, dark: dark)
+            : FaceMotion.still(pose, cast: cast, dark: dark)
         let opacity = CGFloat(current?.tile.opacity ?? 1)
         initial.alphaValue = opacity
         cornerInitial.alphaValue = opacity
@@ -176,7 +198,7 @@ final class AgentFaceView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         guard let frame = current, let context = NSGraphicsContext.current?.cgContext else { return }
         let colors = resolvedInks()
-        let corner = crest?.corner != nil || crest?.cornerInitial != nil
+        let corner = !isMegatron && (crest?.corner != nil || crest?.cornerInitial != nil)
         let layout = FacePainter.layout(side: size.side, notch: size.notch, corner: corner)
         let dot = FacePainter.dot(side: size.side, notch: size.notch)
         let painter = FacePainter(
@@ -275,10 +297,10 @@ extension FaceInk {
         case .textDim: return MacTheme.Color.secondaryLabel
         case .info: return MacTheme.Color.info
         case .special: return MacTheme.Color.mark
-        case .sweat:
+        case .sweat, .steel, .visor:
             let canvas =
                 ThemePalette.palette(themeID: ThemeSelection.themeID, dark: dark)?.canvas ?? (dark ? "#1e1e1e" : "#ffffff")
-            return NSColor(hex: FaceInk.sweat(onCanvas: canvas)) ?? .systemBlue
+            return held(onCanvas: canvas).flatMap { NSColor(hex: $0) } ?? MacTheme.Color.label
         }
     }
 }

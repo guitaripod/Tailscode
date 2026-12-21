@@ -320,9 +320,11 @@ final class AgentsSummaryView: NSView {
     }
 }
 
-/// What the board says when nothing is running: what it is for, in words, rather than a spinner.
+/// What the board says when nothing is running: what it is for, in words, rather than a spinner,
+/// beside Megatron dozing over it.
 @MainActor
 final class AgentsEmptyView: NSView {
+    let keeper = AgentFaceView(size: .keeper)
     private let title = NSTextField(wrappingLabelWithString: AgentsWords.emptyTitle)
     private let detail = NSTextField(wrappingLabelWithString: AgentsWords.emptyDetail)
 
@@ -337,20 +339,29 @@ final class AgentsEmptyView: NSView {
             label.translatesAutoresizingMaskIntoConstraints = false
             label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         }
+        keeper.showMegatron(.asleep)
+        keeper.setContentHuggingPriority(.required, for: .horizontal)
+        keeper.setContentCompressionResistancePriority(.required, for: .horizontal)
         let column = FillingStack(topDown: false, stretches: true)
         column.spacing = MacTheme.Spacing.xs
         column.addArrangedSubview(title)
         column.addArrangedSubview(detail)
-        addSubview(column)
+        let row = NSStackView(views: [keeper, column])
+        row.orientation = .horizontal
+        row.alignment = .centerY
+        row.spacing = MacTheme.Spacing.m
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
         let gutter = MacTheme.Spacing.l
         NSLayoutConstraint.activate([
-            column.leadingAnchor.constraint(equalTo: leadingAnchor, constant: gutter),
-            column.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -gutter),
-            column.topAnchor.constraint(equalTo: topAnchor, constant: MacTheme.Spacing.l),
-            column.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -MacTheme.Spacing.l),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: gutter),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -gutter),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: MacTheme.Spacing.l),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -MacTheme.Spacing.l),
         ])
         setAccessibilityElement(true)
-        setAccessibilityLabel(AgentsWords.emptyTitle + ". " + AgentsWords.emptyDetail)
+        setAccessibilityLabel(
+            FaceCast.keeperSpoken + " " + AgentsWords.emptyTitle + ". " + AgentsWords.emptyDetail)
     }
 
     @available(*, unavailable)
