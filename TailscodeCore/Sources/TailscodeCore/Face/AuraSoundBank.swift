@@ -82,6 +82,8 @@ public enum AuraSoundWords {
             "Every sound is made on this device as it plays, from the same timeline the animation runs on, so the blow lands on the frame you see and the app carries no audio files."
         )
     }
+    /// What a form's row says to a screen reader while its sound plays.
+    public static var playing: String { Localized.text("Playing") }
     public static var ringSwitch: String {
         Localized.text("In a chat they follow the ring switch and play under your music.")
     }

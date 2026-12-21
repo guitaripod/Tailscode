@@ -95,6 +95,7 @@ final class SoundsPageLive: @unchecked Sendable {
         Gtk.addClass(play, "form-name-\(form)")
         gtk_widget_set_valign(play, GTK_ALIGN_CENTER)
         tailscode_set_accessible_label(play, form.title ?? "")
+        tailscode_set_accessible_description(play, AuraSoundWords.character(form))
         Gtk.connect(UnsafeMutableRawPointer(play), "clicked") { [weak self] in
             self?.audition(form)
         }
@@ -192,6 +193,8 @@ final class SoundsPageLive: @unchecked Sendable {
             })
     }
 
+    /// Handed to GTK's draw callback, which runs only on the GTK thread that made it, and holds the
+    /// page weakly so a closed page is never drawn.
     private final class WaveBox: @unchecked Sendable {
         weak var page: SoundsPageLive?
         init(_ page: SoundsPageLive) { self.page = page }

@@ -15,9 +15,10 @@ final class SoundsViewController: UIViewController {
     private let enabledSwitch = UISwitch()
     private let slider = UISlider()
     private var volumeCard = UIView()
-    private var rows: [(form: AuraForm, glyph: UIImageView)] = []
+    private var rows: [(form: AuraForm, glyph: UIImageView, button: UIControl)] = []
     private var chosen: AuraForm = .gold
     private var settle: DispatchWorkItem?
+    private var volumeSettle: DispatchWorkItem?
 
     private static let forms: [AuraForm] = [.gold, .charged, .towering, .crimson, .azure]
 
@@ -92,6 +93,7 @@ final class SoundsViewController: UIViewController {
         let hint = UILabel()
         hint.text = AuraSoundWords.hint
         hint.font = Theme.Ramp.font(.panelFootnote)
+        hint.adjustsFontForContentSizeCategory = true
         hint.textColor = Theme.Color.secondaryLabel
         hint.textAlignment = .center
         hint.numberOfLines = 0
@@ -108,9 +110,11 @@ final class SoundsViewController: UIViewController {
         let title = UILabel()
         title.text = AuraSoundWords.switchTitle
         title.font = Theme.Ramp.font(.cardTitle)
+        title.adjustsFontForContentSizeCategory = true
         let subtitle = UILabel()
         subtitle.text = AuraSoundWords.switchDetail
         subtitle.font = Theme.Ramp.font(.panelDetail)
+        subtitle.adjustsFontForContentSizeCategory = true
         subtitle.textColor = Theme.Color.secondaryLabel
         subtitle.numberOfLines = 0
         let text = UIStackView(arrangedSubviews: [title, subtitle])
@@ -130,6 +134,7 @@ final class SoundsViewController: UIViewController {
         let label = UILabel()
         label.text = AuraSoundWords.volume
         label.font = Theme.Ramp.font(.panelLabel)
+        label.adjustsFontForContentSizeCategory = true
         slider.minimumValueImage = UIImage(systemName: "speaker.fill")
         slider.maximumValueImage = UIImage(systemName: "speaker.wave.3.fill")
         slider.tintColor = Theme.Color.accent
@@ -165,9 +170,12 @@ final class SoundsViewController: UIViewController {
         let title = UILabel()
         title.text = form.title
         title.font = Theme.Ramp.font(.panelLabel)
+        title.adjustsFontForContentSizeCategory = true
+        title.numberOfLines = 0
         let detail = UILabel()
         detail.text = AuraSoundWords.character(form)
         detail.font = Theme.Ramp.font(.panelFootnote)
+        detail.adjustsFontForContentSizeCategory = true
         detail.textColor = Theme.Color.secondaryLabel
         detail.numberOfLines = 0
         let text = UIStackView(arrangedSubviews: [title, detail])
@@ -177,7 +185,6 @@ final class SoundsViewController: UIViewController {
         glyph.tintColor = ComposerAura.ui(colors.glow)
         glyph.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 24, weight: .regular)
         glyph.setContentHuggingPriority(.required, for: .horizontal)
-        rows.append((form, glyph))
         let row = UIStackView(arrangedSubviews: [dot, text, glyph])
         row.axis = .horizontal
         row.alignment = .center
@@ -200,12 +207,14 @@ final class SoundsViewController: UIViewController {
         button.accessibilityLabel = form.title
         button.accessibilityHint = AuraSoundWords.character(form)
         button.addAction(UIAction { [weak self] _ in self?.audition(form) }, for: .touchUpInside)
+        rows.append((form, glyph, button))
         return button
     }
 
     private func footnote() -> UIView {
         let label = UILabel()
         label.font = Theme.Ramp.font(.panelFootnote)
+        label.adjustsFontForContentSizeCategory = true
         label.textColor = Theme.Color.secondaryLabel
         label.numberOfLines = 0
         label.textAlignment = .center
@@ -217,6 +226,7 @@ final class SoundsViewController: UIViewController {
         let label = UILabel()
         label.text = text
         label.font = Theme.Ramp.font(.panelDetail)
+        label.adjustsFontForContentSizeCategory = true
         label.textColor = Theme.Color.secondaryLabel
         return label
     }
@@ -317,6 +327,7 @@ final class SoundsViewController: UIViewController {
     private func mark(playing form: AuraForm?) {
         for row in rows {
             let on = row.form == form
+            row.button.accessibilityValue = on ? AuraSoundWords.playing : nil
             row.glyph.image = UIImage(systemName: on ? "speaker.wave.2.circle.fill" : "play.circle.fill")
             if on {
                 row.glyph.addSymbolEffect(.variableColor.iterative, options: .repeating)
@@ -344,11 +355,24 @@ final class SoundsViewController: UIViewController {
         var setting = AppPreferences.auraSound
         setting.volume = Double(slider.value)
         AppPreferences.auraSound = setting
+        if !slider.isTracking { hearSettledVolume() }
+    }
+
+    /// A step that came without a finger on the slider, from VoiceOver's swipe or a keyboard, is
+    /// heard once the steps stop, as a let-go slider is.
+    private func hearSettledVolume() {
+        volumeSettle?.cancel()
+        let hear = DispatchWorkItem { [weak self] in self?.volumeChosen() }
+        volumeSettle = hear
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: hear)
     }
 
     /// The slider let go: the blow is heard at the new loudness, from a beat before it lands.
     private func volumeChosen() {
-        volumeMoved()
+        volumeSettle?.cancel()
+        var setting = AppPreferences.auraSound
+        setting.volume = Double(slider.value)
+        AppPreferences.auraSound = setting
         guard let clip = AuraSoundBank.shared.ready(chosen) else { return audition(chosen) }
         audition(chosen, from: clip.blowStart)
     }

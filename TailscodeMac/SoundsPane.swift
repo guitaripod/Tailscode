@@ -19,6 +19,7 @@ final class SoundsPane: NSObject {
     private var buttons: [(form: AuraForm, button: NSButton)] = []
     private var chosen: AuraForm = .gold
     private var settle: DispatchWorkItem?
+    private var volumeSettle: DispatchWorkItem?
 
     /// Fills `column` with the page and ties this pane's life to it.
     static func fill(_ column: NSStackView) {
@@ -172,7 +173,22 @@ final class SoundsPane: NSObject {
         var setting = MacAuraSpeaker.setting
         setting.volume = slider.doubleValue
         MacAuraSpeaker.setting = setting
-        guard let event = NSApp.currentEvent, event.type == .leftMouseUp else { return }
+        volumeSettle?.cancel()
+        switch NSApp.currentEvent?.type {
+        case .leftMouseUp: hearVolume()
+        case .leftMouseDown, .leftMouseDragged: return
+        default: hearVolumeOnceSettled()
+        }
+    }
+
+    /// A step from the keyboard or VoiceOver is heard once the steps stop, as a let-go slider is.
+    private func hearVolumeOnceSettled() {
+        let hear = DispatchWorkItem { [weak self] in self?.hearVolume() }
+        volumeSettle = hear
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: hear)
+    }
+
+    private func hearVolume() {
         guard let clip = AuraSoundBank.shared.ready(chosen) else { return audition(chosen) }
         audition(chosen, from: clip.blowStart)
     }
@@ -228,6 +244,7 @@ final class SoundsPane: NSObject {
     private func mark(playing form: AuraForm?) {
         for entry in buttons {
             let on = entry.form == form
+            entry.button.setAccessibilityValue(on ? AuraSoundWords.playing : nil)
             entry.button.contentTintColor = on ? .controlAccentColor : ComposerAura.color(entry.form.callout(dark: true).glow)
             entry.button.image = NSImage(
                 systemSymbolName: on ? "speaker.wave.2.circle.fill" : "play.circle.fill",
