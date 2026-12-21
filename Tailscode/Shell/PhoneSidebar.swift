@@ -299,7 +299,8 @@ final class PhoneSidebar: NSObject {
     }
 
     /// A chat at work or touched lately as its agent's face, the face every chat row and the Agents board wear, with
-    /// its title under it and what it is doing now while its turn is open, or where and when it was last touched.
+    /// its title under it and what it is doing now while its turn is open, or where and when it was last touched. The
+    /// shelf's live mark stays off it, since the face already acts out the work and the line under it names it.
     static func recentRow(_ recent: Recent) -> MidgarSidebarItem {
         let entry = recent.entry
         let session = entry.session
@@ -312,7 +313,7 @@ final class PhoneSidebar: NSObject {
         return .row(
             Identifier.recentPrefix + ChatSelection.key(entry), title: title, symbol: entry.backendType.symbolName,
             art: recent.art, spokenLabel: spoken, tint: MidgarColor(Theme.Color.crest(recent.crest)), symbolStyle: .tile,
-            subtitle: subtitle, isLive: recent.isLive)
+            subtitle: subtitle, isLive: false)
     }
 
     /// Pro's free week while it can be started, Pro itself after it, and nothing for a copy that has Pro or sells none,
