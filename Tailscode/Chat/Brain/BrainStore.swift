@@ -155,7 +155,10 @@ final class BrainStore {
 
     /// The model of a turn, made now if nothing has asked for it yet.
     func model(for turnID: String) -> NeuralBrainModel? {
-        if let made = models[turnID] { return made }
+        if let made = models[turnID] {
+            warm(around: turnID)
+            return made
+        }
         return realise(turnID)
     }
 
@@ -333,6 +336,7 @@ final class BrainStore {
         memories = [:]
         interactions = [:]
         promptCache = [:]
+        warming = []
         contextFor = nil
     }
 
@@ -506,20 +510,31 @@ final class BrainStore {
         guard let turn = turn(for: turnID), !turn.answerPartIDs.isEmpty else { return "" }
         let key = turn.answerPartIDs.hashValue
         if let hit = answerCache[turnID], hit.key == key { return hit.text }
-        let wanted = Set(turn.answerPartIDs)
-        var words: [String] = []
-        for message in messages.reversed() {
-            guard message.role == .assistant else { continue }
-            for part in message.parts {
-                guard wanted.contains("\(message.id):\(part.id)"), case .text(let text) = part.kind
-                else { continue }
-                words.append(text)
-            }
-            if message.id == turn.id { break }
-        }
-        let text = words.reversed().joined(separator: "\n\n")
+        let text = Self.answerText(of: turn, in: messages)
         answerCache[turnID] = (key, text)
         return text
+    }
+
+    /// The answer's words read from the messages the turn covers, never the rest of the
+    /// conversation.
+    nonisolated private static func answerText(of turn: NeuralTurn, in messages: [ChatMessage]) -> String {
+        guard !turn.answerPartIDs.isEmpty, let start = messages.firstIndex(where: { $0.id == turn.id })
+        else { return "" }
+        let wanted = Set(turn.answerPartIDs)
+        var words: [String] = []
+        var met = 0
+        for message in messages[start...] where turn.memberMessageIDs.contains(message.id) {
+            met += 1
+            if message.role == .assistant {
+                for part in message.parts {
+                    guard case .text(let text) = part.kind, wanted.contains("\(message.id):\(part.id)")
+                    else { continue }
+                    words.append(text)
+                }
+            }
+            if met == turn.memberMessageIDs.count { break }
+        }
+        return words.joined(separator: "\n\n")
     }
 
     /// Holds the claims of a settled turn's answer against the runs of the conversation.
@@ -527,6 +542,57 @@ final class BrainStore {
         let turnID = model.turn.id
         model.vouch(answer: self.answerText(for: turnID), messages: self.messages)
     }
+
+    /// Reads the turns on either side of one a row just asked for into models off the main
+    /// thread, so a scroll meets them made: a turn read on the main thread (its steps, its model,
+    /// its answer's claims) costs a frame and more on an older phone.
+    private func warm(around turnID: String) {
+        guard let index = turnIndex[turnID] else { return }
+        var jobs: [Warming] = []
+        for offset in 1...Self.warmReach {
+            for near in [index - offset, index + offset] where near >= 0 && near < min(turns.count, turnIDs.count) {
+                let id = turnIDs[near]
+                guard models[id] == nil, !warming.contains(id), let entry = held[id],
+                    turns.outline(at: near).id == id
+                else { continue }
+                warming.insert(id)
+                jobs.append(Warming(id: id, slot: turns.slot(at: near), generation: entry.generation, context: entry.context))
+            }
+        }
+        guard !jobs.isEmpty else { return }
+        let messages = self.messages
+        Self.warmQueue.async { [weak self] in
+            for job in jobs {
+                var model = NeuralBrainModel(turn: job.slot.turn, context: job.context)
+                let answer = Self.answerText(of: model.turn, in: messages)
+                model.vouch(answer: answer, messages: messages)
+                let made = model
+                Task { @MainActor [weak self] in self?.adopt(made, for: job) }
+            }
+        }
+    }
+
+    /// A model read off the main thread, kept only while its turn is still the turn it was read
+    /// from and no row has made one meanwhile.
+    private func adopt(_ model: NeuralBrainModel, for job: Warming) {
+        warming.remove(job.id)
+        guard models[job.id] == nil, let entry = held[job.id], entry.generation == job.generation,
+            entry.context == job.context
+        else { return }
+        models[job.id] = model
+        if memories[job.id] == nil { memory(for: job.id).note(model: model) }
+    }
+
+    private struct Warming: Sendable {
+        let id: String
+        let slot: NeuralTurnSlot
+        let generation: Int
+        let context: NeuralBrainContext
+    }
+
+    private var warming: Set<String> = []
+    private static let warmReach = 8
+    private static let warmQueue = DispatchQueue(label: "com.guitaripod.tailscode.brain.warm", qos: .userInitiated)
 
     /// Makes the model of a turn nobody has asked for yet, against the context its row was last
     /// stamped with.
@@ -538,6 +604,7 @@ final class BrainStore {
         vouch(&made)
         models[turnID] = made
         if memories[turnID] == nil { memory(for: turnID).note(model: made) }
+        warm(around: turnID)
         return made
     }
 
