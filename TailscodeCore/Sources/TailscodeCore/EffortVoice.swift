@@ -18,11 +18,18 @@ public struct EffortNotch: Sendable, Equatable {
     /// The words a screen reader hears: the level a step landed on, or that it is already the
     /// hottest or the coldest the model takes.
     public var spoken: String {
-        let landed = ModelDial.stepped(to: level)
+        let landed = named(ModelDial.stepped(to: level))
         guard !moved, level != nil else { return landed }
         return direction > 0
             ? Localized.text("%@, the highest level", landed)
             : Localized.text("%@, the lowest level", landed)
+    }
+
+    /// The level with the form the agent takes at it, so a reader who cannot see the face hears
+    /// what everyone else sees it become.
+    private func named(_ landed: String) -> String {
+        guard let form = AuraForm.read(effort: level).title else { return landed }
+        return Localized.text("%@, %@", landed, form)
     }
 }
 
