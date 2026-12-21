@@ -194,9 +194,6 @@ extension UsageAnalytics {
     }
 
     static func count(_ value: Int) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.groupingSeparator = ","
-        return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
+        Money.grouped(value)
     }
 }

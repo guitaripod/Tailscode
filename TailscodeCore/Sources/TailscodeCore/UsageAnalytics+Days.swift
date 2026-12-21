@@ -28,15 +28,6 @@ extension UsageAnalytics {
             streakDays: max(lhs.streakDays, rhs.streakDays))
     }
 
-    static func dayFormatter(_ calendar: Calendar) -> DateFormatter {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter
-    }
-
     /// One bar's worth of days, with the words that name it. A day names itself by weekday and
     /// date with its month — thirty days always straddle two, and a `Sun 9` is one of two Sundays
     /// — a week by the dates it spans, a month by its own name; a reader should never have to
@@ -51,17 +42,14 @@ extension UsageAnalytics {
     static func group(
         days: [String], grain: UsageWindow.Grain, now: Date, calendar: Calendar
     ) -> [Group] {
-        let formatter = dayFormatter(calendar)
+        let formatter = DayKey(calendar)
         let todayKey = formatter.string(from: now)
+        let titles = Titles(calendar)
         guard grain != .day else {
-            let display = DateFormatter()
-            display.calendar = calendar
-            display.timeZone = calendar.timeZone
-            display.dateFormat = "MMM d"
             return days.map { key in
                 let date = formatter.date(from: key)
                 let title =
-                    date.map { "\(weekdayName($0, calendar: calendar)) \(display.string(from: $0))" }
+                    date.map { "\(weekdayName($0, calendar: calendar)) \(titles.date.string(from: $0))" }
                     ?? key
                 return Group(key: key, title: title, days: [key], holdsToday: key == todayKey)
             }
@@ -85,41 +73,51 @@ extension UsageAnalytics {
             let held = members[bucket] ?? []
             return Group(
                 key: bucket,
-                title: title(
-                    grain: grain, start: starts[bucket], days: held, calendar: calendar),
+                title: titles.title(grain: grain, start: starts[bucket], days: held, keys: formatter),
                 days: held, holdsToday: held.contains(todayKey))
         }
     }
 
-    private static func title(
-        grain: UsageWindow.Grain, start: Date?, days: [String], calendar: Calendar
-    ) -> String {
-        let formatter = dayFormatter(calendar)
-        let display = DateFormatter()
-        display.calendar = calendar
-        display.timeZone = calendar.timeZone
-        guard grain == .week else {
-            display.dateFormat = "LLLL"
-            return start.map(display.string(from:)) ?? days.first ?? ""
+    /// The formatters that name a window's bars, made once for the whole window rather than once
+    /// for each bar.
+    private struct Titles {
+        let calendar: Calendar
+        let month: DateFormatter
+        let date: DateFormatter
+        let day: DateFormatter
+
+        init(_ calendar: Calendar) {
+            self.calendar = calendar
+            month = Self.formatter(calendar, "LLLL")
+            date = Self.formatter(calendar, "MMM d")
+            day = Self.formatter(calendar, "d")
         }
-        display.dateFormat = "MMM d"
-        // A week that the window only partly holds is named by the days it actually covers, not by
-        // the calendar week it belongs to: a bar cannot claim a Monday nobody counted.
-        guard let first = days.first.flatMap(formatter.date(from:)),
-            let last = days.last.flatMap(formatter.date(from:))
-        else { return start.map(display.string(from:)) ?? "" }
-        guard first != last else { return display.string(from: first) }
-        let tail = DateFormatter()
-        tail.calendar = calendar
-        tail.timeZone = calendar.timeZone
-        tail.dateFormat =
-            calendar.component(.month, from: first) == calendar.component(.month, from: last)
-            ? "d" : "MMM d"
-        return "\(display.string(from: first))–\(tail.string(from: last))"
+
+        private static func formatter(_ calendar: Calendar, _ format: String) -> DateFormatter {
+            let formatter = DateFormatter()
+            formatter.calendar = calendar
+            formatter.timeZone = calendar.timeZone
+            formatter.dateFormat = format
+            return formatter
+        }
+
+        /// A week that the window only partly holds is named by the days it actually covers, not
+        /// by the calendar week it belongs to: a bar cannot claim a Monday nobody counted.
+        func title(grain: UsageWindow.Grain, start: Date?, days: [String], keys: DayKey) -> String {
+            guard grain == .week else {
+                return start.map(month.string(from:)) ?? days.first ?? ""
+            }
+            guard let first = days.first.flatMap(keys.date(from:)),
+                let last = days.last.flatMap(keys.date(from:))
+            else { return start.map(date.string(from:)) ?? "" }
+            guard first != last else { return date.string(from: first) }
+            let sameMonth = calendar.component(.month, from: first) == calendar.component(.month, from: last)
+            return "\(date.string(from: first))–\((sameMonth ? day : date).string(from: last))"
+        }
     }
 
     static func windowKeys(window: Int, now: Date, calendar: Calendar) -> [String] {
-        let formatter = dayFormatter(calendar)
+        let formatter = DayKey(calendar)
         let today = calendar.startOfDay(for: now)
         return (0..<window).reversed().compactMap { offset in
             calendar.date(byAdding: .day, value: -offset, to: today).map(formatter.string(from:))
@@ -157,7 +155,7 @@ extension UsageAnalytics {
         dayCost: [String: Double], dayTokens: [String: Int], priced: Bool, prefix: String,
         calendar: Calendar
     ) -> [Meter] {
-        let formatter = dayFormatter(calendar)
+        let formatter = DayKey(calendar)
         var weight = [Double](repeating: 0, count: 7)
         var cost = [Double](repeating: 0, count: 7)
         var tokens = [Int](repeating: 0, count: 7)
@@ -216,7 +214,7 @@ extension UsageAnalytics {
     }
 
     static func weekendTurns(dayTurns: [String: Int], calendar: Calendar) -> Int {
-        let formatter = dayFormatter(calendar)
+        let formatter = DayKey(calendar)
         return dayTurns.reduce(0) { sum, entry in
             guard let date = formatter.date(from: entry.key), calendar.isDateInWeekend(date)
             else { return sum }
@@ -225,7 +223,7 @@ extension UsageAnalytics {
     }
 
     static func streak(days: Set<String>, calendar: Calendar) -> Int {
-        let formatter = dayFormatter(calendar)
+        let formatter = DayKey(calendar)
         guard let latest = days.max(), var cursor = formatter.date(from: latest) else { return 0 }
         var run = 0
         while days.contains(formatter.string(from: cursor)) {

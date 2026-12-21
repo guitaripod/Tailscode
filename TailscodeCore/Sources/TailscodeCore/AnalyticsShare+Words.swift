@@ -6,11 +6,7 @@ extension AnalyticsShare {
     static func filename(
         window: UsageWindow, work: String, now: Date, calendar: Calendar
     ) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
-        let day = formatter.string(from: now)
+        let day = DayKey(calendar).string(from: now)
         let safeWork = work
             .replacingOccurrences(of: "~", with: "")
             .replacingOccurrences(of: "$", with: "")

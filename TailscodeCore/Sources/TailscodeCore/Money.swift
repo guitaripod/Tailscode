@@ -57,11 +57,21 @@ public enum Money {
         if value <= 0 { return "$0" }
         if value < 0.01 { return "<$0.01" }
         if value < 100 { return String(format: "$%.2f", value) }
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.groupingSeparator = ","
-        formatter.maximumFractionDigits = 0
-        return "$" + (formatter.string(from: NSNumber(value: value.rounded())) ?? String(format: "%.0f", value))
+        guard value < 1e15 else { return String(format: "$%.0f", value) }
+        return "$" + grouped(Int(value.rounded()))
+    }
+
+    /// A whole number with a comma between each three digits, as `dollars` and the usage counts
+    /// write it, worked out by hand because a number formatter costs an ICU object each time and
+    /// a shared lock to use.
+    static func grouped(_ value: Int) -> String {
+        let digits = String(value.magnitude)
+        var out = value < 0 ? "-" : ""
+        for (index, digit) in digits.enumerated() {
+            if index > 0, (digits.count - index) % 3 == 0 { out.append(",") }
+            out.append(digit)
+        }
+        return out
     }
 
     /// An amount already in `code`, written as `locale` writes money. A currency with no minor

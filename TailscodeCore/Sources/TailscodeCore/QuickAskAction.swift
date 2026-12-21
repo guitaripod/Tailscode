@@ -404,11 +404,7 @@ public enum QuickAskTemplate {
     }
 
     private static func day(_ date: Date) -> String {
-        let format = DateFormatter()
-        format.calendar = Calendar(identifier: .gregorian)
-        format.locale = Locale(identifier: "en_US_POSIX")
-        format.dateFormat = "yyyy-MM-dd"
-        return format.string(from: date)
+        DayKey(timeZone: .current).string(from: date)
     }
 }
 

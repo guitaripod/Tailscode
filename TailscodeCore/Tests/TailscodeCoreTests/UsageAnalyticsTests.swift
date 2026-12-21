@@ -11,17 +11,10 @@ struct UsageAnalyticsTests {
         return calendar
     }
 
-    private var now: Date {
-        let formatter = ISO8601DateFormatter()
-        return formatter.date(from: "2026-08-07T15:00:00+03:00") ?? Date()
-    }
+    private var now: Date { Date(timeIntervalSince1970: 1_786_104_000) }
 
     private func key(daysAgo: Int) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
+        let formatter = DayKey(calendar)
         let day = calendar.date(
             byAdding: .day, value: -daysAgo, to: calendar.startOfDay(for: now)) ?? now
         return formatter.string(from: day)
@@ -80,6 +73,20 @@ struct UsageAnalyticsTests {
         let peak = try #require(analytics.peakDay)
         #expect(peak.key == key(daysAgo: 1))
         #expect(peak.share == 1)
+    }
+
+    @Test(
+        "Someone who reads a Buddhist, Japanese, Hebrew, Islamic or Persian calendar sees the same days the servers counted",
+        arguments: [Calendar.Identifier.buddhist, .japanese, .hebrew, .islamicUmmAlQura, .persian])
+    func otherCalendarsMeetTheServersDays(identifier: Calendar.Identifier) throws {
+        var theirs = Calendar(identifier: identifier)
+        theirs.timeZone = calendar.timeZone
+        let servers = [("studio", report(daily: [day(1, cost: 40), day(3, cost: 10)]))]
+        let analytics = try #require(UsageAnalytics(servers: servers, now: now, calendar: theirs))
+        #expect(analytics.days.count == 30)
+        #expect(analytics.days.last?.isToday == true)
+        #expect(analytics.days.filter { $0.costUSD > 0 }.count == 2)
+        #expect(analytics.peakDay?.key == key(daysAgo: 1))
     }
 
     @Test("Two servers merge into one account: days add, models add, records take the max")

@@ -10,11 +10,7 @@ extension DemoWorld {
     public static func demoAnalytics(now: Date = Date()) -> UsageAnalyticsReport {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone.current
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
+        let formatter = DayKey(calendar)
         let today = calendar.startOfDay(for: now)
         let window = 30
         var seed: UInt64 = 0x5EED
@@ -149,11 +145,7 @@ extension DemoWorld {
     public static func demoLocalAnalytics(now: Date = Date()) -> UsageAnalyticsReport {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone.current
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
+        let formatter = DayKey(calendar)
         let today = calendar.startOfDay(for: now)
         let window = 30
         var seed: UInt64 = 0xB017

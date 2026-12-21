@@ -10,7 +10,7 @@ extension UsageAnalytics {
     ) -> [Record] {
         var rows: [Record] = []
         if let busiest = records.busiestDay {
-            let formatter = dayFormatter(calendar)
+            let formatter = DayKey(calendar)
             let display = DateFormatter()
             display.calendar = calendar
             display.dateFormat = "MMM d"

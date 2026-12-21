@@ -16,16 +16,10 @@ struct UsageAnalyticsCoverageTests {
         return calendar
     }
 
-    private var now: Date {
-        ISO8601DateFormatter().date(from: "2026-08-07T15:00:00+03:00") ?? Date()
-    }
+    private var now: Date { Date(timeIntervalSince1970: 1_786_104_000) }
 
     private func key(daysAgo: Int) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
+        let formatter = DayKey(calendar)
         return formatter.string(
             from: calendar.date(byAdding: .day, value: -daysAgo, to: calendar.startOfDay(for: now))
                 ?? now)
