@@ -18,7 +18,7 @@ older. A video studio's render is answered with the same picture; there is no en
 
 Environment:
     MOCK_OUTPUT            the output folder to serve (default: ./output beside this script).
-    MOCK_PORT              port to listen on (default 8190).
+    MOCK_PORT              port to listen on (default 8190; 0 takes a free one, named in the first line).
     MOCK_RENDER_SECONDS    how long the sampler's steps take in all (default 30).
     MOCK_PAUSE_AT_STEP     hold a job at this sampler step until it is interrupted (default off).
     MOCK_PAUSE_FROM_JOB    the first job number MOCK_PAUSE_AT_STEP applies to (default 1).
@@ -455,8 +455,11 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     results, missing = choose_results()
-    banner(missing)
     if not results and os.environ.get("MOCK_DOCTOR_ONLY") != "1":
+        banner(missing)
         sys.exit("mock-comfyui: no pictures to serve; put a .png in MOCK_OUTPUT/studio or fix MOCK_RESULTS")
     ThreadingHTTPServer.daemon_threads = True
-    ThreadingHTTPServer((BIND, PORT), H).serve_forever()
+    server = ThreadingHTTPServer((BIND, PORT), H)
+    PORT = server.server_address[1]
+    banner(missing)
+    server.serve_forever()

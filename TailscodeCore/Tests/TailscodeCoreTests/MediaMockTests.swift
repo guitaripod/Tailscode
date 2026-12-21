@@ -115,28 +115,55 @@ enum MockComfy {
     static func run<T: Sendable>(
         _ environment: [String: String], _ body: @Sendable (ForgeEndpoint) async throws -> T
     ) async throws -> T {
-        let port = Int.random(in: 30_000...60_000)
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = ["python3", script]
         var env = ProcessInfo.processInfo.environment
-        env["MOCK_PORT"] = "\(port)"
+        env["MOCK_PORT"] = "0"
         env["MOCK_DOCTOR_ONLY"] = "1"
-        env["MOCK_OUTPUT"] = NSTemporaryDirectory() + "mock-comfy-\(port)"
+        env["MOCK_OUTPUT"] = NSTemporaryDirectory() + "mock-comfy-\(UUID().uuidString)"
         for (key, value) in environment { env[key] = value }
         process.environment = env
-        process.standardOutput = FileHandle.nullDevice
+        let out = Pipe()
+        process.standardOutput = out
         process.standardError = FileHandle.nullDevice
         try process.run()
         defer {
             process.terminate()
             kill(process.processIdentifier, SIGKILL)
         }
+        let port = try #require(await announcedPort(out.fileHandleForReading))
         let endpoint = ForgeEndpoint(host: "127.0.0.1", port: port)
         for _ in 0..<50 {
             if await endpoint.reach(timeout: .seconds(1)) == .listening { break }
             try await Task.sleep(nanoseconds: 100_000_000)
         }
         return try await body(endpoint)
+    }
+
+    /// The port the mock took, from the first line it prints, read off the test pool; the rest of
+    /// what it prints is drained until it exits so it never blocks on a full pipe. A port the
+    /// kernel hands out cannot be one a client socket of the full run already holds, which a port
+    /// picked at random inside the ephemeral range could be.
+    private static func announcedPort(_ handle: FileHandle) async -> Int? {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                var seen = Data()
+                var answered = false
+                while true {
+                    let chunk = handle.availableData
+                    if chunk.isEmpty { break }
+                    guard !answered else { continue }
+                    seen.append(chunk)
+                    guard let end = seen.firstIndex(of: UInt8(ascii: "\n")) else { continue }
+                    let line = String(decoding: seen[..<end], as: UTF8.self)
+                    let port = line.split(separator: " ").first { $0.hasPrefix("http://") }?
+                        .split(separator: ":").last.flatMap { Int($0) }
+                    answered = true
+                    continuation.resume(returning: port)
+                }
+                if !answered { continuation.resume(returning: nil) }
+            }
+        }
     }
 }
