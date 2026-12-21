@@ -153,13 +153,18 @@ extension ChatViewController {
     /// The header's face in the aura of the chat's effort, ultracode's the moment the draft
     /// summons it.
     func showHeaderFace() {
+        headerFace.show(
+            headerCrest, icon: headerFaceState.icon, settled: headerFaceState.settled, seed: viewModel.session.id,
+            finishedAt: headerFaceState.finishedAt)
+    }
+
+    /// Who the header's face is: the chat's agent, thinking with the model it answers with now, in
+    /// the aura of its effort.
+    var headerCrest: AgentCrest {
         let model = viewModel.displayedModel
-        let crest = AgentCrest.read(
+        return AgentCrest.read(
             viewModel.sessionSnapshot, agent: viewModel.backend.agentType, model: model?.modelID,
             providerID: model?.providerID, effort: composer.auraLit ? Ultracode.effortLevel : viewModel.currentEffort)
-        headerFace.show(
-            crest, icon: headerFaceState.icon, settled: headerFaceState.settled, seed: viewModel.session.id,
-            finishedAt: headerFaceState.finishedAt)
     }
 
     func refreshNavAccessibility() {

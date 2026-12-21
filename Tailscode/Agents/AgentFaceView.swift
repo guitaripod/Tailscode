@@ -25,6 +25,8 @@ final class AgentFaceView: UIView {
         /// inside the place and the corner mark at its lower corner, the shelf's own live mark
         /// taking the upper one.
         case shelf
+        /// The face a transformation lifts out of the chat's header and powers up at this size.
+        case stage(CGFloat)
 
         var side: CGFloat {
             switch self {
@@ -33,7 +35,7 @@ final class AgentFaceView: UIView {
             case .peek: return 72
             case .header: return 34
             case .keeper: return 88
-            case .list(let side): return side
+            case .list(let side), .stage(let side): return side
             case .shelf: return 0
             }
         }
@@ -72,6 +74,12 @@ final class AgentFaceView: UIView {
     private var paintedAura: Int?
     private var inks: [FaceInk: CGColor] = [:]
     private var lastDrawn = -Double.infinity
+    /// Whether the face is transforming, which paints the character across the aura's whole reach
+    /// and at the display's own rate until it is done.
+    private(set) var evolving = false
+    /// How fast the face's clock runs against the display's, below one only to slow a
+    /// transformation down for a screenshot.
+    var pace = 1.0
 
     init(size: Size) {
         self.size = size
@@ -189,10 +197,12 @@ final class AgentFaceView: UIView {
         render(at: CACurrentMediaTime())
     }
 
-    /// Draws the next frame when the face is on screen and its pose's tempo says one is due.
+    /// Draws the next frame when the face is on screen and its pose's tempo says one is due, every
+    /// frame the display offers while it transforms.
     func tick(_ now: TimeInterval) {
+        let rate = evolving ? FaceFrame.evolutionFrameRate : FaceMotion.frameRate(pose)
         guard !UIAccessibility.isReduceMotionEnabled, isOnScreen,
-            ActivityTuning.wantsFrame(at: now, lastDrawn: lastDrawn, rate: FaceMotion.frameRate(pose))
+            ActivityTuning.wantsFrame(at: now, lastDrawn: lastDrawn, rate: rate)
         else { return }
         render(at: now)
     }
@@ -234,8 +244,12 @@ final class AgentFaceView: UIView {
         let side = geometry.box.width
         guard side > 0 else { return }
         let canvas = geometry.box.insetBy(dx: -size.bleed, dy: -size.bleed)
-        if auraLayer.frame != canvas || faceCanvas.frame != faceRect {
-            faceCanvas.frame = faceRect
+        let painted = evolving ? canvas : faceRect
+        if faceCanvas.frame != painted {
+            faceCanvas.frame = painted
+            faceCanvas.setNeedsDisplay()
+        }
+        if auraLayer.frame != canvas {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             glow.layer.frame = canvas
@@ -267,7 +281,12 @@ final class AgentFaceView: UIView {
         current =
             UIAccessibility.isReduceMotionEnabled
             ? FaceMotion.still(pose, cast: cast, dark: dark)
-            : motion.frame(at: now, pose: pose, cast: cast, dark: dark)
+            : motion.frame(at: now * pace, pose: pose, cast: cast, dark: dark)
+        if (current?.evolving ?? false) != evolving {
+            evolving.toggle()
+            setNeedsLayout()
+            layoutIfNeeded()
+        }
         let opacity = CGFloat(current?.opacity ?? 1)
         initialLabel.alpha = opacity
         cornerLabel.alpha = opacity
@@ -412,6 +431,7 @@ final class FaceClock: NSObject {
 
     private let faces = NSHashTable<AgentFaceView>.weakObjects()
     private var link: CADisplayLink?
+    private var hurried = false
 
     func add(_ face: AgentFaceView) {
         faces.add(face)
@@ -427,11 +447,24 @@ final class FaceClock: NSObject {
         guard faces.allObjects.isEmpty else { return }
         link?.invalidate()
         link = nil
+        hurried = false
     }
 
+    /// Ticks every face, and runs at the display's own rate only while one of them transforms.
     @objc private func tick(_ link: CADisplayLink) {
         let now = link.targetTimestamp
-        for face in faces.allObjects { face.tick(now) }
+        var transforming = false
+        for face in faces.allObjects {
+            face.tick(now)
+            transforming = transforming || face.evolving
+        }
+        guard transforming != hurried else { return }
+        hurried = transforming
+        link.preferredFrameRateRange =
+            transforming
+            ? CAFrameRateRange(
+                minimum: 30, maximum: Float(FaceFrame.evolutionFrameRate), preferred: Float(FaceFrame.evolutionFrameRate))
+            : .activityTempo
     }
 }
 

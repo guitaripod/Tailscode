@@ -65,17 +65,41 @@ struct FacePainter {
     }
 
     /// The character, what flies around it, the lightning or glitter over it unless a layer of its
-    /// own carries that, and the corner mark: everything that moves with every frame.
+    /// own carries that, a transformation's light round it and its silhouette lit while one plays,
+    /// and the corner mark: everything that moves with every frame.
     func paintFace(_ frame: FaceFrame, front: Bool = true, in context: CGContext) {
         context.saveGState()
         cutCorners(in: context)
         context.setAlpha(CGFloat(frame.opacity))
         let map = heroMap
+        glows(frame.burst.glows, map: map, in: context)
+        lights(frame.burst.behind, map: map, in: context)
         hero(frame, map: map, in: context)
+        if let flash = frame.flash { silhouette(frame, lit: flash, map: map, in: context) }
         sparks(frame.sparks, map: map, in: context)
         if front { lights(frame.aura.front, map: map, in: context) }
+        lights(frame.burst.front, map: map, in: context)
         context.restoreGState()
         corner(frame, in: context)
+    }
+
+    /// The character's whole silhouette, eyes and windows filled, in `flash`'s light over its own
+    /// inks, faded as one.
+    private func silhouette(_ frame: FaceFrame, lit flash: FaceFlash, map: CGAffineTransform, in context: CGContext) {
+        let shapes = frame.hero.filter { $0.role != .cut }
+        guard flash.alpha > 0.005, !shapes.isEmpty else { return }
+        let paths = shapes.map { FacePainter.path($0.outline, map) }
+        let bounds = paths.reduce(CGRect.null) { $0.union($1.boundingBoxOfPath) }.insetBy(dx: -1, dy: -1).integral
+        context.saveGState()
+        context.setAlpha(CGFloat(flash.alpha * frame.heroAlpha))
+        context.beginTransparencyLayer(in: bounds, auxiliaryInfo: nil)
+        context.setFillColor(FacePainter.color(flash.color, 1))
+        for (shape, path) in zip(shapes, paths) {
+            context.addPath(path)
+            context.fillPath(using: shape.evenOdd ? .evenOdd : .winding)
+        }
+        context.endTransparencyLayer()
+        context.restoreGState()
     }
 
     /// The lightning, embers or glitter over the character, for a layer painted with the aura.

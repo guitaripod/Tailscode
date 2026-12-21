@@ -246,6 +246,8 @@ extension ChatViewController {
         func tourDial(_ verb: String) async {
             let parts = verb.split(separator: ":", maxSplits: 1).map(String.init)
             switch parts[0] {
+            case "wait":
+                try? await Task.sleep(for: .seconds(parts.count > 1 ? Double(parts[1]) ?? 1 : 1))
             case "charge":
                 let seconds = parts.count > 1 ? Double(parts[1]) ?? 1 : 1
                 await dialPill.holdEffort(for: seconds)

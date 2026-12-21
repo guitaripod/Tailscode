@@ -2,21 +2,27 @@ import MidgarCore
 import TailscodeCore
 import UIKit
 
-/// Plays a transformation: the hand feels it, the prompt box throws its bolts at the impact and
-/// shudders for the form that shakes the ground, for the god forms streaks of polished metal race
-/// round the window's edge and slam together, and from the third form up the window takes the
-/// blow. Every frame of it is the compositor's: the streaks, the ring, the
+/// Plays a transformation: the hand feels it, the agent is lifted out of the chat's header to power
+/// up where it can be seen (`TransformationLift`), the prompt box throws its bolts at the impact
+/// and shudders for the form that shakes the ground, for the god forms streaks of polished metal
+/// race round the window's edge and slam together on the blow, and from the third form up the
+/// window takes it. Every frame of the edge is the compositor's: the streaks, the ring, the
 /// sparks and the shudder are keyframe animations sampled once from Core's timeline when the moment
 /// starts, so the interface's thread spends a moment setting it up and nothing while it runs, and
 /// the run is drawn at the display's own rate rather than the activity tempo, because a streak this
 /// fast stutters at anything less.
 @MainActor
 enum TransformationStage {
-    static func play(_ move: AuraTransformation, in window: UIWindow?, box: UIView?, aura: ComposerAura?) {
-        MidgarLog.info("transform to \(move.form) edge=\(move.edge != nil) window=\(window != nil)", category: .ui)
+    static func play(
+        _ move: AuraTransformation, in window: UIWindow?, box: UIView?, aura: ComposerAura?,
+        lift: TransformationLift.Face? = nil, over pane: UIView? = nil
+    ) {
+        MidgarLog.info(
+            "transform to \(move.form) edge=\(move.edge != nil) lift=\(lift != nil) window=\(window != nil)", category: .ui)
         HapticEngine.shared.play(move)
         aura?.flare(after: move.impact)
         guard !UIAccessibility.isReduceMotionEnabled else { return }
+        if let lift, let pane { TransformationLift.play(lift, move: move, over: pane) }
         if let quake = move.quake, let box { shake(box, quake) }
         if let edge = move.edge, let window { run(edge, of: move, round: window) }
         if let jolt = move.jolt, let view = window?.rootViewController?.view { knock(view, jolt, after: move.impact) }
@@ -65,7 +71,7 @@ enum TransformationStage {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         window.layer.addSublayer(stage)
-        let now = stage.convertTime(CACurrentMediaTime(), from: nil)
+        let now = stage.convertTime(CACurrentMediaTime(), from: nil) + move.edgeStart
         let times = (0...samples).map { edge.run * Double($0) / Double(samples) }
         let spans = times.enumerated().map { index, time in
             edge.span(at: time) ?? (index == 0 ? (0, 0) : (edge.reach, edge.reach))
@@ -78,7 +84,7 @@ enum TransformationStage {
             glow.shadowOpacity = 0.6
             glow.shadowOffset = .zero
             stage.addSublayer(glow)
-            let metal = metal(edge, bounds: bounds, mask: streak(path, width: edge.line, color: .white))
+            let metal = metal(edge, bounds: bounds, mask: streak(path, width: edge.line, color: .white), from: now)
             stage.addSublayer(metal)
             let hot = streak(path, width: edge.line * 1.3, color: ComposerAura.ui(edge.hot))
             hot.shadowColor = UIColor.white.cgColor
@@ -87,16 +93,16 @@ enum TransformationStage {
             hot.shadowOffset = .zero
             stage.addSublayer(hot)
             for layer in [glow, metal.mask as? CAShapeLayer].compactMap({ $0 }) {
-                follow(layer, spans: spans.map { ($0.0, $0.1) }, run: edge.run)
+                follow(layer, spans: spans.map { ($0.0, $0.1) }, run: edge.run, from: now)
             }
-            follow(hot, spans: spans.map { (max($0.0, $0.1 - 0.012), $0.1) }, run: edge.run)
+            follow(hot, spans: spans.map { (max($0.0, $0.1 - 0.012), $0.1) }, run: edge.run, from: now)
             for spark in move.sparks {
                 stage.addSublayer(glint(spark, at: now, loop: loop, inset: inset, clockwise: clockwise))
             }
         }
         let edgePath = path(loop, inset: inset, clockwise: true)
         let ringGlow = streak(edgePath, width: edge.glowLine, color: ComposerAura.ui(edge.glow, alpha: 0.35))
-        let ring = metal(edge, bounds: bounds, mask: streak(edgePath, width: edge.line, color: .white))
+        let ring = metal(edge, bounds: bounds, mask: streak(edgePath, width: edge.line, color: .white), from: now)
         (ring.mask as? CAShapeLayer)?.strokeEnd = 1
         ringGlow.strokeEnd = 1
         let ringing = CAKeyframeAnimation(keyPath: "opacity")
@@ -129,7 +135,9 @@ enum TransformationStage {
     /// The form's metal, bands of its colours turning about the window's middle, seen only through
     /// `mask`, so the streak shines and darkens as it passes them. The bands turn inside a frame the
     /// mask holds still, since a mask turns with the layer it masks.
-    private static func metal(_ edge: AuraTransformation.EdgeRun, bounds: CGRect, mask: CAShapeLayer) -> CALayer {
+    private static func metal(
+        _ edge: AuraTransformation.EdgeRun, bounds: CGRect, mask: CAShapeLayer, from start: CFTimeInterval
+    ) -> CALayer {
         let frame = CALayer()
         frame.frame = bounds
         let metal = CAGradientLayer()
@@ -146,17 +154,19 @@ enum TransformationStage {
         let sheen = CABasicAnimation(keyPath: "transform.rotation.z")
         sheen.fromValue = 0
         sheen.toValue = Double.pi / 2
+        sheen.beginTime = start
         sheen.duration = edge.run + edge.ring
         metal.add(sheen, forKey: "sheen")
         return frame
     }
 
-    private static func follow(_ line: CAShapeLayer, spans: [(Double, Double)], run: Double) {
+    private static func follow(_ line: CAShapeLayer, spans: [(Double, Double)], run: Double, from start: CFTimeInterval) {
         let keyTimes = (0...samples).map { NSNumber(value: Double($0) / Double(samples)) }
         for (key, values) in [("strokeStart", spans.map(\.0)), ("strokeEnd", spans.map(\.1))] {
             let move = CAKeyframeAnimation(keyPath: key)
             move.values = values
             move.keyTimes = keyTimes
+            move.beginTime = start
             move.duration = run
             line.add(move, forKey: key)
         }
