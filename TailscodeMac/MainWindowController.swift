@@ -262,7 +262,11 @@ extension MainWindowController: PaneHost {
     func paneOpenChat(_ sessionID: String) { openSession(withID: sessionID) }
     func paneAuraChanged() {
         sidebar.refreshOrb()
+    }
+    func pane(_ pane: TranscriptViewController, sent up: SentEffort.PowerUp?) {
+        guard pane === transcript else { return }
         wearHeaderFace()
+        if let up { pane.composer.editor.transform(up.move, from: up.from) }
     }
     func paneStateChanged(_ pane: TranscriptViewController) {
         sidebar.notePresenceChanged()

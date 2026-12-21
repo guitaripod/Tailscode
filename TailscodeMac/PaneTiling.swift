@@ -13,6 +13,7 @@ protocol PaneHost: AnyObject {
     func paneDialToast(_ text: String)
     func paneOpenChat(_ sessionID: String)
     func paneAuraChanged()
+    func pane(_ pane: TranscriptViewController, sent up: SentEffort.PowerUp?)
     func paneStateChanged(_ pane: TranscriptViewController)
     func paneFactsChanged(_ pane: TranscriptViewController)
     func paneSlotChanged(_ pane: TranscriptViewController)
@@ -29,6 +30,10 @@ extension TranscriptViewController {
     /// alive, and a window gone is a pane talking to nobody.
     func connect(to host: PaneHost) {
         composer.onAuraChanged = { [weak host] in host?.paneAuraChanged() }
+        onEffortSent = { [weak host, weak self] up in
+            guard let self else { return }
+            host?.pane(self, sent: up)
+        }
         onBackgroundWatch = { [weak host] entry, backend in
             host?.paneWatchInBackground(entry, backend: backend)
         }

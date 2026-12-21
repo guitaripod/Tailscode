@@ -102,6 +102,14 @@ extension TranscriptViewController {
     /// through would overtake them. The queue handing out its own head is not a new prompt.
     private var somethingWaitsAhead: Bool { !draining && !queueDisplay.isEmpty }
 
+    /// Records the power a message went out at, which the agent wears everywhere from now on.
+    private func noteSent(at effort: String?) {
+        guard let entry else { return }
+        onEffortSent?(
+            SentEffort.record(
+                effort, forKey: ComposerView.preferenceKey(entry), fallback: entry.session.reasoningEffort))
+    }
+
     func sendPrompt(
         _ text: String, model: ModelSelection?, effort: String?,
         attachments: [PromptAttachment], reusing: UUID? = nil, spoken: Bool = false,
@@ -146,6 +154,7 @@ extension TranscriptViewController {
             return
         }
         MacHaptics.shared.play(.send)
+        if reusing == nil { noteSent(at: SentEffort.carried(by: text, at: send.effort)) }
         openHandoff()
         let loaded = lastState?.hasLoadedTranscript == true
         let userMessages = loaded ? (lastState?.messages.count { $0.role == .user } ?? 0) : Int.max

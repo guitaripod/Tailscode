@@ -42,10 +42,10 @@ extension AgentCrest {
         AgentCrest(agent: agent, name: name, maker: maker, form: form)
     }
 
-    /// The effort a listed conversation runs at, read the way its chip reads it: this device's
-    /// pick first, since the server's record lags a pick until the next turn and files ultracode
-    /// under the tier beneath it.
-    static func effort(of entry: SessionEntry) -> String? {
-        EffortPreferenceStore.effort(forKey: "\(entry.profileID)/\(entry.session.id)") ?? entry.session.reasoningEffort
+    /// The effort a listed conversation's agent wears: the one its last message went out at
+    /// (`SentEffort`), never a level picked and not yet sent.
+    public static func effort(of entry: SessionEntry) -> String? {
+        SentEffort.effort(forKey: SentEffort.key(profileID: entry.profileID, sessionID: entry.session.id))
+            ?? entry.session.reasoningEffort
     }
 }

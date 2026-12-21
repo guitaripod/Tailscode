@@ -55,6 +55,7 @@ enum TransformationLift {
         lifted.translatesAutoresizingMaskIntoConstraints = true
         lifted.frame = stage.bounds
         lifted.pace = pace
+        lifted.transforms = true
         lifted.show(face.before, icon: face.icon, seed: face.seed)
         stage.addSubview(lifted)
         let name = callout(move, below: size, dark: window.traitCollection.userInterfaceStyle == .dark)

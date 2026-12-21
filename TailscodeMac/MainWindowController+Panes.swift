@@ -241,7 +241,7 @@ extension MainWindowController {
         let crest = AgentCrest.read(
             entry.session, agent: entry.backendType, model: pane.composer.activeModelID,
             providerID: pane.composer.activeSelection?.providerID,
-            effort: pane.composer.auraActive ? Ultracode.effortLevel : pane.composer.chosenEffort)
+            effort: AgentCrest.effort(of: entry))
         headerFace.show(
             crest, icon: headerFaceState.icon, settled: headerFaceState.settled, seed: entry.session.id,
             finishedAt: headerFaceState.finishedAt)

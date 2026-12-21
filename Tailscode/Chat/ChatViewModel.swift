@@ -53,6 +53,8 @@ final class ChatViewModel {
     /// answering this redraws only what it is itself holding.
     var onPending: (() -> Void)?
     var onModelChange: (() -> Void)?
+    /// A message went out, with the power-up it set off when it climbed past the one before it.
+    var onEffortSent: ((SentEffort.PowerUp?) -> Void)?
     var onError: ((String) -> Void)?
     var onQuestionFailed: ((String) -> Void)?
     /// A press on the cut-off card began or ended. It changes only that one row, and it changes it

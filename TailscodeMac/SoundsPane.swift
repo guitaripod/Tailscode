@@ -50,6 +50,7 @@ final class SoundsPane: NSObject {
     private func stage() -> NSView {
         face.translatesAutoresizingMaskIntoConstraints = false
         face.setAccessibilityElement(false)
+        face.transforms = true
         formName.font = MacTheme.Ramp.font(.formName)
         formName.alignment = .center
         let hint = MacDialogs.detailLabel(AuraSoundWords.hint, wraps: true)

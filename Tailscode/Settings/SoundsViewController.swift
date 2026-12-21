@@ -77,6 +77,7 @@ final class SoundsViewController: UIViewController {
     private func heroCard() -> UIView {
         face.translatesAutoresizingMaskIntoConstraints = false
         face.isAccessibilityElement = false
+        face.transforms = true
         let stage = UIView()
         stage.translatesAutoresizingMaskIntoConstraints = false
         stage.addSubview(face)

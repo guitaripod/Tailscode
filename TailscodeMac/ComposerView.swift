@@ -181,13 +181,9 @@ final class ComposerView: NSView {
     /// typed — a 10-second listing poll is no clock for a power turning on under the caret.
     var onAuraChanged: (() -> Void)?
     private var auraWasActive = false
-    /// Words put back into the box (a kept draft, a message taken back from the queue) were typed
-    /// long ago, so lighting a power on their way in is no transformation.
-    var openingKept = false
-
-    func refreshAura(byPerson: Bool = false) {
+    func refreshAura() {
         let active = auraActive
-        editor.wearAura(active ? .azure : AuraForm.read(effort: displayedEffort()), byPerson: byPerson)
+        editor.wearAura(active ? .azure : AuraForm.read(effort: displayedEffort()))
         if active != auraWasActive {
             auraWasActive = active
             onAuraChanged?()

@@ -4,9 +4,9 @@ import Foundation
 import TailscodeCore
 
 extension SelfTest {
-    /// A climb transforms every face that sees it and lifts the title's out over the chat, in a
-    /// real window so the bounds are the ones GTK draws: the face transforms at the display's rate
-    /// and stops when the show does, the title's face hides while its double is out, the double
+    /// A climb transforms only the face lifted out of the title over the chat, every other face
+    /// wearing the new form without a show, in a real window so the bounds are the ones GTK draws:
+    /// the double transforms at the display's rate and stops when the show does, the title's face hides while its double is out, the double
     /// springs out of the title past the size it holds and stands over the chat, the form's name is
     /// unseen until the blow, and both are home again once the form has settled; a desk asking for
     /// less lifts nothing and leaves no clock behind.
@@ -59,7 +59,7 @@ extension SelfTest {
         pump(0.6)
 
         title.show(crest(.charged), icon: nil, settled: false, seed: "lift", finishedAt: nil)
-        try expect(title.evolving, "a climb the face sees transforms it")
+        try expect(!title.evolving, "a face that is not lifted wears the climb without transforming")
         let home = bounds(title.widget, in: overlay)
         TransformationLift.play(
             TransformationLift.Face(

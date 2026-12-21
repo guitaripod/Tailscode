@@ -53,6 +53,7 @@ final class SoundsPageLive: @unchecked Sendable {
         gtk_widget_set_margin_top(column, 28)
         gtk_widget_set_margin_bottom(column, 12)
         gtk_widget_set_halign(face.widget, GTK_ALIGN_CENTER)
+        face.transforms = true
         gtk_widget_set_overflow(column, GTK_OVERFLOW_VISIBLE)
         gtk_label_set_ellipsize(op(name), PANGO_ELLIPSIZE_NONE)
         gtk_widget_set_halign(name, GTK_ALIGN_CENTER)

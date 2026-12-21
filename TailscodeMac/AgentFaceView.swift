@@ -67,6 +67,9 @@ final class AgentFaceView: NSView {
     /// How fast the face's clock runs against the display's, below one only to slow a
     /// transformation down for a screenshot.
     var pace = 1.0
+    /// Whether this face plays a transformation when its form climbs; only the lifted face and
+    /// the Sounds page's do, and every other face wears the new form with a crossfade.
+    var transforms = false
 
     init(size: Size) {
         self.size = size
@@ -199,7 +202,7 @@ final class AgentFaceView: NSView {
         lastDrawn = now
         current =
             ActivityPulse.motionAllowed
-            ? motion.frame(at: now * pace, pose: pose, cast: cast, dark: dark)
+            ? motion.frame(at: now * pace, pose: pose, cast: cast, dark: dark, transforms: transforms)
             : FaceMotion.still(pose, cast: cast, dark: dark)
         evolving = current?.evolving ?? false
         let opacity = CGFloat(current?.opacity ?? 1)

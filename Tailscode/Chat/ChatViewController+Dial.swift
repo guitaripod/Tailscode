@@ -18,14 +18,9 @@ extension ChatViewController {
             dialPill.railHost = view
             dialPill.railBelow = composer
             dialPill.onEffort = { [weak self] level in self?.setEffortFromDial(level) }
-            var chargedFrom = AuraForm.plain
             dialPill.onCharge = { [weak self] moment in
-                guard let self else { return }
-                switch moment {
-                case .began: chargedFrom = composer.aura.form
-                case .rung(let level): chargeRung(level)
-                case .landed: chargeLanded(from: chargedFrom)
-                }
+                guard let self, case .rung(let level) = moment else { return }
+                chargeRung(level)
             }
             dialPill.onCycle = { [weak self] delta in self?.cyclePreset(by: delta) }
             dialPill.onOpenModels = { [weak self] in self?.presentParty() }
@@ -56,21 +51,15 @@ extension ChatViewController {
 
     func chooseModel(_ selection: ModelSelection?) {
         Theme.Haptics.selection()
-        let carry = transforming {
-            let carry = viewModel.selectModel(selection)
-            updateNavControls()
-            return carry
-        }
+        let carry = viewModel.selectModel(selection)
+        updateNavControls()
         saySwitch(carry, selection: selection)
     }
 
     func choose(_ preset: ModelPreset) {
         Theme.Haptics.selection()
-        let carry = transforming {
-            let carry = viewModel.apply(preset)
-            updateNavControls()
-            return carry
-        }
+        let carry = viewModel.apply(preset)
+        updateNavControls()
         saySwitch(carry, selection: preset.selection)
     }
 
@@ -84,10 +73,8 @@ extension ChatViewController {
     }
 
     private func setEffortFromDial(_ level: String?) {
-        transforming {
-            viewModel.setEffort(level)
-            updateNavControls()
-        }
+        viewModel.setEffort(level)
+        updateNavControls()
     }
 
     private func railFooter(for rung: EffortRung) -> String? {
@@ -111,11 +98,8 @@ extension ChatViewController {
     }
 
     func applyPreset(_ preset: ModelPreset) {
-        let carry = transforming {
-            let carry = viewModel.apply(preset)
-            updateNavControls()
-            return carry
-        }
+        let carry = viewModel.apply(preset)
+        updateNavControls()
         let name = ModelBadge.word(for: preset.selection, in: availableModels)
         presentToast(carry.notice(modelName: name) ?? ModelPresetCycle.said(preset, modelName: name))
     }

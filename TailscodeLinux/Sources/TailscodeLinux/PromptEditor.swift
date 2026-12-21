@@ -339,7 +339,7 @@ final class PromptEditor: @unchecked Sendable {
 
     func setText(_ text: String, caretAtEnd: Bool = true) {
         let buffer = gtk_text_view_get_buffer(ptr(textView))
-        placing { gtk_text_buffer_set_text(buffer, text, -1) }
+        gtk_text_buffer_set_text(buffer, text, -1)
         guard caretAtEnd else { return }
         var end = GtkTextIter()
         gtk_text_buffer_get_end_iter(buffer, &end)
@@ -359,7 +359,7 @@ final class PromptEditor: @unchecked Sendable {
         let buffer = gtk_text_view_get_buffer(ptr(textView))
         var end = GtkTextIter()
         gtk_text_buffer_get_end_iter(buffer, &end)
-        placing { gtk_text_buffer_insert(buffer, &end, text, -1) }
+        gtk_text_buffer_insert(buffer, &end, text, -1)
         focus()
     }
 
@@ -463,19 +463,17 @@ final class PromptEditor: @unchecked Sendable {
             ? .azure : AuraForm.read(effort: effort)
     }
 
-    /// Wears `form`; a climb the person made by their own hand is played out as a transformation.
-    func wearAura(_ form: AuraForm, byPerson: Bool) {
-        let old = aura.form
+    /// Wears `form` with a crossfade; the box never transforms, since the agent powers up only
+    /// when a message goes out at a higher level.
+    func wearAura(_ form: AuraForm) {
         aura.wear(form)
-        if byPerson { transform(from: old) }
     }
 
-    /// Plays the climb from `old` to the form the box now wears, if it climbed at all, on the frame
-    /// that wears the ring, with the agent lifted out of the title where the box has one.
-    func transform(from old: AuraForm) {
-        guard let move = AuraTransformation.climb(from: old, to: aura.form) else { return }
+    /// Plays `move`, the climb a message just sent from `old` made, on the frame that wears the
+    /// ring, with the agent lifted out of the title where the box has one.
+    func transform(_ move: AuraTransformation, from old: AuraForm) {
         TransformationStage.play(
-            move, from: gtk_widget_get_parent(aura.widget) ?? widget, aura: aura, lift: lifting?(old, aura.form))
+            move, from: gtk_widget_get_parent(aura.widget) ?? widget, aura: aura, lift: lifting?(old, move.form))
     }
 
     /// The title's face to lift out for a climb from one form to another, where the box has a
@@ -486,17 +484,6 @@ final class PromptEditor: @unchecked Sendable {
     /// the words are about to stop being anybody's.
     func stopAura() {
         aura.wear(.plain)
-    }
-
-    /// Whether the words changing right now were put in by the app — a draft handed back, words
-    /// offered to the box — rather than typed, so a power they light is no transformation.
-    private(set) var placingWords = false
-
-    func placing(_ write: () -> Void) {
-        let was = placingWords
-        placingWords = true
-        write()
-        placingWords = was
     }
 
     /// The box is as tall as what is in it, and it stops growing at the height the settings

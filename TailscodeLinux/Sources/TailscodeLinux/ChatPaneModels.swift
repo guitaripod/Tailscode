@@ -404,7 +404,7 @@ extension ChatPane {
             SettingsFile.capture()
         }
         refreshPills()
-        refreshUltracodeAura(byPerson: true)
+        refreshUltracodeAura()
         updateStatus()
         EffortCostTipDialog.offer(
             model: (chosenModel ?? activeSelection)?.modelID, from: old, to: level,
@@ -418,15 +418,14 @@ extension ChatPane {
     /// The light the box wears: lit by the level the chat runs at, by the word in a draft, and by
     /// a turn already sent with it — the aura is Core's, so every client agrees on what counts as
     /// ultracode happening.
-    func refreshUltracodeAura(byPerson: Bool = false) {
+    func refreshUltracodeAura() {
         let was = editor.auraActive
         let form = editor.auraForm(
             effort: chosenEffort ?? entry?.session.reasoningEffort,
             inFlight: ultracodeInFlight && chosenEffort == Ultracode.effortLevel)
-        editor.wearAura(form, byPerson: byPerson)
+        editor.wearAura(form)
         guard editor.auraActive != was else { return }
         host?.refreshOrb()
-        host?.wearHeaderFace(self, facts: nil)
     }
 
     /// Which agent this chat is with, so a pick of another one carries the conversation rather

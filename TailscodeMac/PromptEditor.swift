@@ -599,16 +599,14 @@ final class PromptEditor: NSView {
 
     var auraForm: AuraForm { aura.form }
 
-    /// Wears `form`; a climb the person made by their own hand is played out as a transformation.
-    func wearAura(_ form: AuraForm, byPerson: Bool) {
-        let old = aura.form
+    /// Wears `form` with a crossfade; the box never transforms, since the agent powers up only
+    /// when a message goes out at a higher level.
+    func wearAura(_ form: AuraForm) {
         aura.wear(form)
-        if byPerson { transform(from: old) }
     }
 
-    /// Plays the climb from `old` to the form the box now wears, if it climbed at all.
-    func transform(from old: AuraForm) {
-        guard let move = AuraTransformation.climb(from: old, to: aura.form) else { return }
+    /// Plays `move`, the climb a message just sent from `old` made, round this box.
+    func transform(_ move: AuraTransformation, from old: AuraForm) {
         TransformationStage.play(move, in: window, box: fieldContainer, aura: aura, from: old)
     }
 

@@ -14,14 +14,37 @@ import Testing
     /// A face that has worn `from` for a moment and climbs to `to` at `start`.
     private static func climbing(from: AuraForm, to: AuraForm, at start: Double = 10) -> FaceMotion {
         var motion = FaceMotion(seed: "evolution")
-        _ = motion.frame(at: start - 0.5, pose: .working, crest: crest(from), dark: true)
-        _ = motion.frame(at: start - 0.02, pose: .working, crest: crest(from), dark: true)
-        _ = motion.frame(at: start, pose: .working, crest: crest(to), dark: true)
+        _ = motion.frame(at: start - 0.5, pose: .working, crest: crest(from), dark: true, transforms: true)
+        _ = motion.frame(at: start - 0.02, pose: .working, crest: crest(from), dark: true, transforms: true)
+        _ = motion.frame(at: start, pose: .working, crest: crest(to), dark: true, transforms: true)
         return motion
     }
 
-    private static func frame(_ motion: inout FaceMotion, at time: Double, _ form: AuraForm, dark: Bool = true) -> FaceFrame {
-        motion.frame(at: time, pose: .working, crest: crest(form), dark: dark)
+    private static func frame(
+        _ motion: inout FaceMotion, at time: Double, _ form: AuraForm, dark: Bool = true, transforms: Bool = true
+    ) -> FaceFrame {
+        motion.frame(at: time, pose: .working, crest: crest(form), dark: dark, transforms: transforms)
+    }
+
+    @Test("a face not told it transforms takes a climb's fire without a show, and one long undrawn just wears it")
+    func onlyTheLiftedFaceTransforms() {
+        var row = FaceMotion(seed: "row")
+        _ = Self.frame(&row, at: 10, .gold, transforms: false)
+        _ = Self.frame(&row, at: 10.05, .gold, transforms: false)
+        var time = 10.1
+        var frames: [FaceFrame] = []
+        while time < 13 {
+            frames.append(Self.frame(&row, at: time, .azure, transforms: false))
+            time += 1.0 / 30
+        }
+        #expect(frames.allSatisfy { !$0.evolving && $0.burst.isEmpty && $0.flash == nil })
+        var away = FaceMotion(seed: "away")
+        _ = Self.frame(&away, at: 10, .gold, transforms: false)
+        let back = Self.frame(&away, at: 40, .azure, transforms: false)
+        var settled = FaceMotion(seed: "away")
+        _ = Self.frame(&settled, at: 10, .azure, transforms: false)
+        let worn = Self.frame(&settled, at: 40, .azure, transforms: false)
+        #expect(back.aura == worn.aura, "a face back on screen wears the new form at once")
     }
 
     @Test("a climb the face sees transforms it, lit and bursting, and the show is over when the moment is")

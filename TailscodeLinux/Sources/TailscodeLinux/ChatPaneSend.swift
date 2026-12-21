@@ -191,6 +191,15 @@ extension ChatPane {
         feed.update { $0.echoBaseline = pending.echoBaseline }
     }
 
+    /// Records the power a message went out at, which the agent wears everywhere from now on, and
+    /// has the title's agent transform when it climbed.
+    private func noteSent(at effort: String?) {
+        guard let entry else { return }
+        let up = SentEffort.record(effort, forKey: Self.preferenceKey(entry), fallback: entry.session.reasoningEffort)
+        host?.wearHeaderFace(self, facts: nil)
+        if let up { editor.transform(up.move, from: up.from) }
+    }
+
     /// Writes a message into the conversation: drawn at once from memory, risen to the top, and
     /// handed to Core's courier, whose answer decides what the row becomes.
     func deliver(
@@ -218,6 +227,7 @@ extension ChatPane {
                 text: send.text, attachments: send.attachments, model: send.model,
                 effort: send.effort, peers: send.peers, userMessages: users
             ).id
+            noteSent(at: SentEffort.carried(by: send.text, at: send.effort))
         }
         sendWaits[id] = nil
         HeldSends.release(id)

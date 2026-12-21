@@ -59,6 +59,7 @@ enum TransformationLift {
         let lifted = AgentFaceView(size: size)
         lifted.translatesAutoresizingMaskIntoConstraints = true
         lifted.pace = pace
+        lifted.transforms = true
         lifted.show(face.before, icon: face.icon, seed: face.seed)
         let spot = CGPoint(x: area.midX, y: min(max(from.maxY, area.minY) + 24 + size.whole / 2 + size.bleed / 2, area.midY))
         let box = CGRect(x: spot.x - size.whole / 2, y: spot.y - size.whole / 2, width: size.whole, height: size.whole)

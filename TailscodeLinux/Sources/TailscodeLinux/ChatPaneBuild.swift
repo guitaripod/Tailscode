@@ -184,7 +184,7 @@ extension ChatPane {
         editor.onChanged = { [weak self] in
             self?.updateSlashCompletion()
             self?.peerBoxEdited()
-            self.map { $0.refreshUltracodeAura(byPerson: !$0.editor.placingWords) }
+            self?.refreshUltracodeAura()
             self?.recordDraft()
             self?.predictionBoxChanged()
         }

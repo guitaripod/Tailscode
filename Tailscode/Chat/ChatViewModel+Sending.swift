@@ -60,6 +60,16 @@ extension ChatViewModel {
         deliver(text, model: model, effort: effort, attachments: attachments, peers: peers)
     }
 
+    /// The effort this chat's last message went out at, which its agent wears everywhere.
+    var sentEffort: String? {
+        SentEffort.effort(forKey: persistKey) ?? session.reasoningEffort
+    }
+
+    /// Records the power a message went out at, and has the agent transform when it climbed.
+    private func noteSent(at effort: String?) {
+        onEffortSent?(SentEffort.record(effort, forKey: persistKey, fallback: session.reasoningEffort))
+    }
+
     /// Re-sends the most recent user prompt (regenerate).
     func regenerate() {
         guard let last = lastSent, !isBusy, SteerGate.steer({ [weak self] in self?.regenerate() }) else { return }
@@ -147,6 +157,7 @@ extension ChatViewModel {
             ultracodeInFlight = true
             onModelChange?()
         }
+        noteSent(at: SentEffort.carried(by: text, at: resolvedEffort))
         let conversation = self.conversation
         let base = SendCourier.through(
             conversation, text: text, model: resolvedModel, effort: resolvedEffort,

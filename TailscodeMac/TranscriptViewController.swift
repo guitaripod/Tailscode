@@ -20,6 +20,8 @@ final class TranscriptViewController: NSViewController {
     var onState: ((ConversationState) -> Void)?
     /// Every time the status facts are read again, for the window's header face.
     var onFacts: (() -> Void)?
+    /// A message went out, with the power-up it set off when it climbed past the one before it.
+    var onEffortSent: ((SentEffort.PowerUp?) -> Void)?
     /// A floating confirmation, presented by the hub so it clears toasts app-wide.
     var onToast: ((String) -> Void)?
     var onDialToast: ((String) -> Void)?

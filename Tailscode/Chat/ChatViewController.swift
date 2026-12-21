@@ -373,7 +373,7 @@ final class ChatViewController: UIViewController {
         configureDataSource()
         callController.attach()
         composer.delegate = self
-        composer.onAuraChange = { [weak self] old, new, byPerson in self?.auraChanged(from: old, to: new, byPerson: byPerson) }
+        viewModel.onEffortSent = { [weak self] in self?.effortSent($0) }
         composer.dictation.vocabulary = { [weak self] in self?.dictationVocabulary() ?? .empty }
         callController.onLiveChanged = { [weak self] live in self?.composer.dictation.callLive = live }
         composer.showsAttach = canAttachAnything

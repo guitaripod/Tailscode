@@ -181,7 +181,6 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         didSet { refreshAura() }
     }
 
-    var onAuraChange: ((_ from: AuraForm, _ to: AuraForm, _ byPerson: Bool) -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -696,7 +695,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         paintInk()
         updateHeight(animated: true)
         updateSendButton()
-        refreshAura(byPerson: true)
+        refreshAura()
         delegate?.composerTextDidChange(textView.text)
         noticeChipsTaken()
     }

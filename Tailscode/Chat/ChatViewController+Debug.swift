@@ -242,7 +242,7 @@ extension ChatViewController {
 #if DEBUG
     extension ChatViewController {
         /// One step of a scripted walk through the model dial, for the headless screenshot run:
-        /// `pins`, `pinscycle`, `star:<id>`, `auto`, `pick:<id>`, `level:<l>`, `rail[:<l>]`, `step`, `cycle`, `menu`, `party`, `partyedit`, `fleetparty`, `fleetpartykeep`, `model:<id>`, `charge:<seconds>`.
+        /// `pins`, `pinscycle`, `star:<id>`, `auto`, `pick:<id>`, `level:<l>`, `send:<l>` (a message sent at that level), `rail[:<l>]`, `step`, `cycle`, `menu`, `party`, `partyedit`, `fleetparty`, `fleetpartykeep`, `model:<id>`, `charge:<seconds>`.
         func tourDial(_ verb: String) async {
             let parts = verb.split(separator: ":", maxSplits: 1).map(String.init)
             switch parts[0] {
@@ -268,12 +268,15 @@ extension ChatViewController {
                 guard parts.count > 1 else { return }
                 _ = viewModel.selectModel(DialTour.selection(parts[1]))
                 updateNavControls()
+            case "send":
+                guard parts.count > 1 else { return }
+                viewModel.setEffort(parts[1])
+                updateNavControls()
+                viewModel.send(DialTour.sentWords, effort: parts[1])
             case "level", "rail":
                 if parts.count > 1 {
-                    transforming {
-                        viewModel.setEffort(parts[1])
-                        updateNavControls()
-                    }
+                    viewModel.setEffort(parts[1])
+                    updateNavControls()
                     try? await Task.sleep(for: .seconds(0.6))
                 }
                 if parts[0] == "rail" { dialPill.openRail() }

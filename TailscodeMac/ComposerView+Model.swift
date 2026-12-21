@@ -323,7 +323,7 @@ extension ComposerView {
             return
         }
         refreshPills()
-        refreshAura(byPerson: true)
+        refreshAura()
         onModelChanged?()
     }
 
@@ -547,7 +547,7 @@ extension ComposerView {
                 level, sessionKey: Self.preferenceKey(entry), contextID: entry.profileID)
         }
         refreshPills()
-        refreshAura(byPerson: true)
+        refreshAura()
         onModelChanged?()
         EffortCostTipAlert.offer(
             model: chosenModel?.modelID ?? observedModelID(), from: old, to: level, in: window)

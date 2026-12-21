@@ -61,6 +61,9 @@ final class AgentsFace: @unchecked Sendable {
     /// How fast the face's clock runs against the desk's, below one only to slow a transformation
     /// down for a screenshot.
     var pace = 1.0
+    /// Whether this face plays a transformation when its form climbs; only the lifted face and
+    /// the Sounds page's do, and every other face wears the new form with a crossfade.
+    var transforms = false
     private lazy var lap = RepeatingMotion(holding: false) { [weak self] in self?.step() }
 
     init(size: Size) {
@@ -193,7 +196,7 @@ final class AgentsFace: @unchecked Sendable {
         current =
             still
             ? FaceMotion.still(pose, cast: cast, dark: dark)
-            : motion.frame(at: time * pace, pose: pose, cast: cast, dark: dark)
+            : motion.frame(at: time * pace, pose: pose, cast: cast, dark: dark, transforms: transforms)
         canvas.redraw()
     }
 

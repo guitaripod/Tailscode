@@ -30,6 +30,7 @@ public struct FaceMotion: Sendable {
         var charge = 0.0
         var drawn = FaceAura.none
         var drawnFor: AuraKey?
+        var flashes = false
     }
 
     /// Everything a drawing of the aura is made from but the motion inside one: the drawing's place
@@ -66,22 +67,28 @@ public struct FaceMotion: Sendable {
     /// The frame at `time` seconds on any steady clock for a face that should be doing `pose`.
     /// The face eases into a new pose over about a fifth of a second; a clock that runs backwards,
     /// or a first frame, lands it there at once. Under Reduce Motion the mark and its aura hold
-    /// still, the aura still saying the effort.
+    /// still, the aura still saying the effort. Only a face told it `transforms` plays a climb as
+    /// a transformation, since a power-up is shown once, on the face lifted out for it; every other
+    /// face takes the new form's fire without a show, and one that has not been drawn for a while
+    /// simply wears it.
     public mutating func frame(
-        at time: Double, pose: FacePose, crest: AgentCrest?, dark: Bool, reduceMotion: Bool = false
+        at time: Double, pose: FacePose, crest: AgentCrest?, dark: Bool, reduceMotion: Bool = false,
+        transforms: Bool = false
     ) -> FaceFrame {
-        frame(at: time, pose: pose, cast: .agent(crest), dark: dark, reduceMotion: reduceMotion)
+        frame(at: time, pose: pose, cast: .agent(crest), dark: dark, reduceMotion: reduceMotion, transforms: transforms)
     }
 
     /// The frame at `time` for whoever `cast` puts on the face: an agent's crest, or Megatron.
     public mutating func frame(
-        at time: Double, pose: FacePose, cast: FaceCast, dark: Bool, reduceMotion: Bool = false
+        at time: Double, pose: FacePose, cast: FaceCast, dark: Bool, reduceMotion: Bool = false,
+        transforms: Bool = false
     ) -> FaceFrame {
         let crest = cast.crest
         let megatron = cast == .megatron
         let time = FaceMotion.steady(time, after: last)
         var dt = last.map { time - $0 } ?? 0
         let landing = last == nil || dt < 0
+        let unseen = dt > FaceMotion.unseen
         if landing {
             weights = FacePose.allCases.map { $0 == pose ? 1 : 0 }
             spin = 0
@@ -109,11 +116,12 @@ public struct FaceMotion: Sendable {
         who = now
         let charge = blend { $0.charge + ($0 == .done ? 0.6 * glee : 0) } / total
         let wanted: AuraForm? = megatron ? nil : crest?.form ?? .plain
-        evolve(toward: wanted, at: time, landing: landing || reduceMotion)
+        evolve(toward: wanted, at: time, landing: landing || reduceMotion || !transforms)
         let show = evolution
         stepAura(
             to: show.map { time < $0.landsAt ? $0.from : $0.to } ?? wanted, charge: charge, at: time, dt: dt,
-            landing: landing || reduceMotion)
+            landing: landing || reduceMotion || unseen)
+        aura.flashes = transforms
         aura.rise += dt * (blend { $0.pace + ($0 == .done ? 0.6 * glee : 0) } / total + (show?.heat(at: time) ?? 0))
         let opacity = 1 - 0.42 * weights[FacePose.asleep.rawValue] / total
         let heroAlpha = 1 - 0.12 * weights[FacePose.asleep.rawValue] / total
@@ -217,6 +225,10 @@ public struct FaceMotion: Sendable {
         if time - aura.changedAt > FaceMotion.auraChange { aura.leaving = nil }
     }
 
+    /// How long a face may go undrawn before a change of form it missed is simply worn when it is
+    /// drawn again, rather than played late where nobody asked for it.
+    static let unseen = 1.0
+
     /// How long one form takes to give way to a lesser one, the power ebbing.
     static let auraChange = 0.7
     /// How long a greater form takes to burst through the one it replaces, under its flash.
@@ -247,7 +259,7 @@ public struct FaceMotion: Sendable {
     private func drawAura(body: AuraBody, scene: FaceScene, time: Double, cel: Int, dark: Bool, still: Bool) -> FaceAura {
         guard let form = aura.form else { return .none }
         let age = time - aura.changedAt
-        let climbed = aura.leaving.map { form > $0 } ?? false
+        let climbed = aura.flashes && aura.leaving.map { form > $0 } ?? false
         let k = aura.leaving == nil ? 1 : FaceScene.smooth(age / (climbed ? FaceMotion.auraBurst : FaceMotion.auraChange))
         let flash = climbed && age >= 0 ? exp(-age / 0.12) * FaceScene.smooth(age / 0.04) : 0
         let charge = still ? aura.charge : evolution?.power(aura.charge, at: time) ?? aura.charge

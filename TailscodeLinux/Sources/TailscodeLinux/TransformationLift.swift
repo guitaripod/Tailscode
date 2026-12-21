@@ -104,6 +104,7 @@ final class TransformationLift {
             nameSize.height = Double(natural)
         }
         lifted.pace = TransformationStage.pace
+        lifted.transforms = true
         lifted.show(face.before, icon: face.icon, settled: false, seed: face.seed, finishedAt: nil)
         gtk_overlay_add_overlay(op(overlay), glass)
         lifted.show(face.after, icon: face.icon, settled: false, seed: face.seed, finishedAt: nil)

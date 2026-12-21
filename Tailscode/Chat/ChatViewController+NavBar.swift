@@ -159,12 +159,12 @@ extension ChatViewController {
     }
 
     /// Who the header's face is: the chat's agent, thinking with the model it answers with now, in
-    /// the aura of its effort.
+    /// the aura of the effort its last message went out at.
     var headerCrest: AgentCrest {
         let model = viewModel.displayedModel
         return AgentCrest.read(
             viewModel.sessionSnapshot, agent: viewModel.backend.agentType, model: model?.modelID,
-            providerID: model?.providerID, effort: composer.auraLit ? Ultracode.effortLevel : viewModel.currentEffort)
+            providerID: model?.providerID, effort: viewModel.sentEffort)
     }
 
     func refreshNavAccessibility() {

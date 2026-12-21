@@ -119,27 +119,27 @@ private func crownHeight(_ form: AuraForm) -> Double {
     @Test func climbingToAHigherFormFlashesAndThrowsARing() {
         var motion = FaceMotion(seed: "climb")
         var before = FaceAura.none
-        for step in 0...30 { before = motion.frame(at: Double(step) / 30, pose: .working, crest: crest(.gold), dark: true).aura }
+        for step in 0...30 { before = motion.frame(at: Double(step) / 30, pose: .working, crest: crest(.gold), dark: true, transforms: true).aura }
         let climb = 1 + 1.0 / 30
         let impact = AuraTransformation.of(.towering)?.impact ?? 0
         let duration = AuraTransformation.of(.towering)?.duration ?? 0
         var time = climb
         while time < climb + impact {
-            _ = motion.frame(at: time, pose: .working, crest: crest(.towering), dark: true)
+            _ = motion.frame(at: time, pose: .working, crest: crest(.towering), dark: true, transforms: true)
             time += 1.0 / 30
         }
-        let flash = motion.frame(at: climb + impact + 0.05, pose: .working, crest: crest(.towering), dark: true).aura
+        let flash = motion.frame(at: climb + impact + 0.05, pose: .working, crest: crest(.towering), dark: true, transforms: true).aura
         let brightest = { (aura: FaceAura) in aura.glows.map(\.alpha).max() ?? 0 }
         #expect(brightest(flash) > brightest(before) + 0.2)
         #expect(flash.behind.count > before.behind.count)
         var settled = flash
         time = climb + impact + 0.1
         while time < climb + duration + 0.6 {
-            settled = motion.frame(at: time, pose: .working, crest: crest(.towering), dark: true).aura
+            settled = motion.frame(at: time, pose: .working, crest: crest(.towering), dark: true, transforms: true).aura
             time += 1.0 / 30
         }
         #expect(settled.glows.count == 1)
-        let falling = motion.frame(at: 3, pose: .working, crest: crest(.gold), dark: true).aura
+        let falling = motion.frame(at: 3, pose: .working, crest: crest(.gold), dark: true, transforms: true).aura
         #expect(brightest(falling) <= brightest(settled) + 1e-9)
     }
 

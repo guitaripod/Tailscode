@@ -5,6 +5,9 @@
     /// The state a scripted walk through the model dial leans on, shared by the chat and Home.
     @MainActor
     enum DialTour {
+        /// What the `send:<level>` step says, a message short enough for the demo to answer at once.
+        static let sentWords = "Power up and check the build."
+
         static func pinPairs() {
             for preset in [
                 ModelPreset(
