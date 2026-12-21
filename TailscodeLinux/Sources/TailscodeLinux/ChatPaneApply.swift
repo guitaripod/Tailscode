@@ -419,6 +419,7 @@ extension ChatPane {
             queued: queueDisplay.count, spend: spend, git: git, model: activeModelID,
             selection: activeSelection, trail: RangeStore.trail)
         facts.compactions = compactionTally.marks(in: state.messages).count
+        host?.wearHeaderFace(self, facts: facts)
         RangePanel.transcriptChanged()
         if identityActivity != facts.activity {
             identityActivity = facts.activity

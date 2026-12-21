@@ -24,6 +24,10 @@ final class MainWindow: @unchecked Sendable {
     let sidebarList = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
     let sidebarBanner = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
     let titleLabel = Gtk.label("", css: "mono", selectable: false)
+    /// The focused chat's agent leading the header bar's title, alive with what its turn is doing.
+    let headerFace = AgentsFace(size: .header)
+    var headerFaceState = ChatHeaderFace()
+    var headerFaceChat: String?
     let terminal = TerminalPane()
 
     let searchEntry = gtk_search_entry_new()!

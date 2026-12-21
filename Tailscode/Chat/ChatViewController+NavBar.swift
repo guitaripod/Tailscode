@@ -120,6 +120,11 @@ extension ChatViewController {
         navTitleStack.spacing = 0
         navTitleStack.isAccessibilityElement = true
         navTitleStack.accessibilityTraits = .header
+        navTitleRow.addArrangedSubview(navTitleStack)
+        navTitleRow.axis = .horizontal
+        navTitleRow.alignment = .center
+        navTitleRow.spacing = Theme.Spacing.s
+        headerFace.accessibilityElementsHidden = true
         installHorizonSuns()
         placeTitle(spoken: UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning)
         refreshNavAccessibility()
@@ -136,6 +141,19 @@ extension ChatViewController {
             horizonSuns.centerXAnchor.constraint(equalTo: navTitleStack.centerXAnchor),
             horizonSuns.bottomAnchor.constraint(equalTo: navTitleStack.centerYAnchor, constant: 22),
         ])
+    }
+
+    /// The header's face acts out what the status line says: the turn's work while it runs, a
+    /// celebration or a wince as it ends, and a doze once the chat has nothing to say.
+    func wearHeaderFace(_ facts: StatusFacts) {
+        headerFaceState.read(facts, now: Date())
+        let model = viewModel.displayedModel
+        let crest = AgentCrest.read(
+            viewModel.sessionSnapshot, agent: viewModel.backend.agentType, model: model?.modelID,
+            providerID: model?.providerID)
+        headerFace.show(
+            crest, icon: headerFaceState.icon, settled: headerFaceState.settled, seed: viewModel.session.id,
+            finishedAt: headerFaceState.finishedAt)
     }
 
     func refreshNavAccessibility() {
@@ -207,6 +225,7 @@ extension ChatViewController {
         turnStartedAt = StatusFacts.turnStart(in: state)
         if messagesMoved, given == nil { refreshTranscriptFill(state) }
         let facts = given ?? makeFacts(state)
+        wearHeaderFace(facts)
         updateContextChip(range: facts.range)
         updateRangeChips(facts.range)
         rangeSheet?.refresh()

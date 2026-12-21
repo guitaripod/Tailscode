@@ -50,6 +50,7 @@ enum ParityManifest {
         case .rowContextActions: return .implemented("sessionMenu")
         case .rowSnippet: return .implemented("ChatRowNews.reading")
         case .rowAgentFace: return .implemented("wearFace")
+        case .chatHeaderFace: return .implemented("wearHeaderFace")
         case .rowQuotedAnswer: return .implemented("ChatRowInk.newsLines(news.voice")
         case .rowFacets: return .implemented("ChatRowFacts")
         case .modelIdentityTint: return .implemented("ModelChipText")

@@ -65,11 +65,18 @@ public struct AgentCrest: Sendable, Hashable {
     /// The crest of a listed conversation: an agent a server hosts by its id, else the server's own
     /// agent, and the model the conversation's chip names.
     public static func read(_ entry: SessionEntry) -> AgentCrest {
-        let session = entry.session
         let pick = ModelBadge.pick(for: entry)
-        let maker = pick.model.flatMap { BrandMark.maker(id: $0, providerID: pick.providerID) }
-        guard let hosted = session.agentID, !hosted.isEmpty, hosted != entry.backendType.hostedID else {
-            return AgentCrest(agent: entry.backendType.mark, name: entry.backendType.displayName, maker: maker)
+        return read(entry.session, agent: entry.backendType, model: pick.model, providerID: pick.providerID)
+    }
+
+    /// The crest of an open conversation: an agent its server hosts by its id, else the server's
+    /// own agent, and the model it answers with now.
+    public static func read(
+        _ session: AgentSession, agent type: AgentType, model: String?, providerID: String?
+    ) -> AgentCrest {
+        let maker = model.flatMap { BrandMark.maker(id: $0, providerID: providerID) }
+        guard let hosted = session.agentID, !hosted.isEmpty, hosted != type.hostedID else {
+            return AgentCrest(agent: type.mark, name: type.displayName, maker: maker)
         }
         let name = session.agentName.flatMap { $0.isEmpty ? nil : $0 } ?? hosted
         return AgentCrest(agent: BrandMark.door(hosted), name: name, maker: maker)

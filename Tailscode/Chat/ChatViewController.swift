@@ -243,7 +243,14 @@ final class ChatViewController: UIViewController {
     let peerLinesView = PeerLinesView()
     let askedByButton = UIButton(configuration: .plain())
     let navTitleStack = UIStackView()
+    /// The title as the bar shows it where it has a middle to give: the agent's face leading the
+    /// title and its status line.
+    let navTitleRow = UIStackView()
     let floatingTitle = UIView()
+    /// The chat's agent in its header, alive with what the turn is doing: alone in the middle of the
+    /// phone's floating bar, leading the title wherever the bar shows one.
+    let headerFace = AgentFaceView(size: .header)
+    var headerFaceState = ChatHeaderFace()
     let horizonSuns = HorizonSunsView()
     /// What the turn is doing, in the same symbol and the same motion the desks use — a terminal
     /// while a shell runs, a raised hand while it waits on you. A bare spinner said only that

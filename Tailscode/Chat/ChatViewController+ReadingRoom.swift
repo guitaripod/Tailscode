@@ -64,11 +64,32 @@ extension ChatViewController {
 
     func placeTitle(spoken: Bool) {
         let floating = headerFloats && !spoken
-        let wanted: UIView = floating ? floatingTitle : navTitleStack
+        seatHeaderFace(floating: floating)
+        let wanted: UIView = floating ? floatingTitle : navTitleRow
         if navigationItem.titleView !== wanted { navigationItem.titleView = wanted }
         if #available(iOS 26.0, *) {
             let edge: UIScrollEdgeEffect.Style = floating ? .soft : .hard
             if collectionView.topEdgeEffect.style != edge { collectionView.topEdgeEffect.style = edge }
+        }
+    }
+
+    /// The face stands alone in the floating bar's empty middle, which it sizes, and leads the
+    /// title wherever the bar shows one.
+    private func seatHeaderFace(floating: Bool) {
+        let home: UIView = floating ? floatingTitle : navTitleRow
+        guard headerFace.superview !== home else { return }
+        headerFace.removeFromSuperview()
+        if floating {
+            headerFace.translatesAutoresizingMaskIntoConstraints = false
+            floatingTitle.addSubview(headerFace)
+            NSLayoutConstraint.activate([
+                headerFace.topAnchor.constraint(equalTo: floatingTitle.topAnchor),
+                headerFace.bottomAnchor.constraint(equalTo: floatingTitle.bottomAnchor),
+                headerFace.leadingAnchor.constraint(equalTo: floatingTitle.leadingAnchor),
+                headerFace.trailingAnchor.constraint(equalTo: floatingTitle.trailingAnchor),
+            ])
+        } else {
+            navTitleRow.insertArrangedSubview(headerFace, at: 0)
         }
     }
 

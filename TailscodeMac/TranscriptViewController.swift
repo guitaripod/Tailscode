@@ -18,6 +18,8 @@ final class TranscriptViewController: NSViewController {
     /// Every state the stream delivers, surfaced to the hub: the shortcut engine needs to know
     /// whether an approval is waiting without owning the conversation itself.
     var onState: ((ConversationState) -> Void)?
+    /// Every time the status facts are read again, for the window's header face.
+    var onFacts: (() -> Void)?
     /// A floating confirmation, presented by the hub so it clears toasts app-wide.
     var onToast: ((String) -> Void)?
     var onDialToast: ((String) -> Void)?

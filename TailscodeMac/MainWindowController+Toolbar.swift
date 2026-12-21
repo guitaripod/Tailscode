@@ -14,11 +14,12 @@ extension MainWindowController: NSToolbarDelegate {
         static let servers = NSToolbarItem.Identifier("tailscode.toolbar.servers")
         static let settings = NSToolbarItem.Identifier("tailscode.toolbar.settings")
         static let live = NSToolbarItem.Identifier("tailscode.toolbar.live")
+        static let face = NSToolbarItem.Identifier("tailscode.toolbar.face")
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         [
-            ToolbarID.sidebar, ToolbarID.newChat, .sidebarTrackingSeparator, .flexibleSpace,
+            ToolbarID.sidebar, ToolbarID.newChat, .sidebarTrackingSeparator, ToolbarID.face, .flexibleSpace,
             ToolbarID.live, ToolbarID.actions,
             ToolbarID.terminal, ToolbarID.video, ToolbarID.usage, ToolbarID.servers, ToolbarID.settings,
         ]
@@ -33,6 +34,15 @@ extension MainWindowController: NSToolbarDelegate {
         willBeInsertedIntoToolbar flag: Bool
     ) -> NSToolbarItem? {
         switch itemIdentifier {
+        case ToolbarID.face:
+            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+            item.label = Localized.text("Agent")
+            item.paletteLabel = Localized.text("Agent")
+            item.isNavigational = true
+            item.view = headerFace
+            item.isHidden = currentEntry == nil
+            headerFaceItem = item
+            return item
         case ToolbarID.live:
             let item = NSToolbarItem(itemIdentifier: itemIdentifier)
             item.label = Localized.text("Live")

@@ -214,11 +214,37 @@ extension MainWindowController {
         guard let entry = pane.currentEntry else {
             window?.title = "Tailscode"
             window?.subtitle = ""
+            wearHeaderFace()
             return
         }
         UserDefaults.standard.set(entry.session.id, forKey: "tailscode.lastSession")
         showTitle(of: entry)
+        wearHeaderFace()
         retargetTerminal(to: entry, backend: pane.currentBackend)
+    }
+
+    /// The face at the head of the title acts out the focused chat's turn from the facts its status
+    /// band reads; another chat taking focus starts its own reading, so it never celebrates the
+    /// last one's ending.
+    func wearHeaderFace() {
+        let pane = transcript
+        guard let entry = pane.currentEntry else {
+            headerFaceChat = nil
+            headerFaceItem?.isHidden = true
+            return
+        }
+        if headerFaceChat != entry.session.id {
+            headerFaceChat = entry.session.id
+            headerFaceState = ChatHeaderFace()
+        }
+        if let facts = pane.lastFacts { headerFaceState.read(facts, now: Date()) }
+        let crest = AgentCrest.read(
+            entry.session, agent: entry.backendType, model: pane.composer.activeModelID,
+            providerID: pane.composer.activeSelection?.providerID)
+        headerFace.show(
+            crest, icon: headerFaceState.icon, settled: headerFaceState.settled, seed: entry.session.id,
+            finishedAt: headerFaceState.finishedAt)
+        headerFaceItem?.isHidden = false
     }
 
     /// The window wears the focused chat's name and server.

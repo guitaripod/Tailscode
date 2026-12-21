@@ -18,6 +18,11 @@ final class MainWindowController: NSWindowController {
     /// The toolbar's `Live 2 of 5`.
     let liveChip = LiveChip()
     var liveChipItem: NSToolbarItem?
+    /// The focused chat's agent at the head of the window's title, alive with what its turn is doing.
+    let headerFace = AgentFaceView(size: .header)
+    var headerFaceItem: NSToolbarItem?
+    var headerFaceState = ChatHeaderFace()
+    var headerFaceChat: String?
     let terminalPane = TerminalPane()
 
     /// The focused pane's conversation — every single-chat verb in the app lands here, so the
@@ -259,6 +264,9 @@ extension MainWindowController: PaneHost {
     func paneStateChanged(_ pane: TranscriptViewController) {
         sidebar.notePresenceChanged()
         if rangePane === pane { rangePanel?.stateChanged() }
+    }
+    func paneFactsChanged(_ pane: TranscriptViewController) {
+        if pane === transcript { wearHeaderFace() }
     }
     func paneSlotChanged(_ pane: TranscriptViewController) { splitPanes.persist() }
 

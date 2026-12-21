@@ -374,7 +374,7 @@ extension MainWindow {
         let toolbar = adw_toolbar_view_new()!
         let header = adw_header_bar_new()!
         adw_header_bar_set_show_start_title_buttons(op(header), 0)
-        adw_header_bar_set_title_widget(op(header), titleLabel)
+        adw_header_bar_set_title_widget(op(header), makeTitleRow())
         let sidebarToggle = Gtk.button("☰", css: ["flat"]) { [weak self] in self?.togglePane(.sidebar) }
         Tip.set(sidebarToggle, Localized.text("Show or hide the chat list"))
         adw_header_bar_pack_start(op(header), sidebarToggle)
@@ -665,7 +665,42 @@ extension MainWindow {
         } else {
             gtk_label_set_text(op(titleLabel), "")
         }
+        wearHeaderFace(pane, facts: nil)
         workspaceSync(pane)
+    }
+
+    /// The header's title as the bar shows it: the focused chat's face leading its words.
+    private func makeTitleRow() -> UnsafeMutablePointer<GtkWidget> {
+        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+        gtk_widget_set_valign(headerFace.widget, GTK_ALIGN_CENTER)
+        gtk_widget_set_visible(headerFace.widget, 0)
+        gtk_box_append(ptr(row), headerFace.widget)
+        gtk_box_append(ptr(row), titleLabel)
+        return row
+    }
+
+    /// The face leading the title acts out the focused chat's turn from the facts its status band
+    /// reads; another chat taking focus starts its own reading, so it never celebrates the last
+    /// one's ending, and a preview or an empty pane shows no face.
+    func wearHeaderFace(_ pane: ChatPane, facts: StatusFacts?) {
+        guard pane === activePane else { return }
+        guard pane.previewHeaderTitle == nil, let entry = pane.entry else {
+            headerFaceChat = nil
+            gtk_widget_set_visible(headerFace.widget, 0)
+            return
+        }
+        if headerFaceChat != entry.session.id {
+            headerFaceChat = entry.session.id
+            headerFaceState = ChatHeaderFace()
+        }
+        if let facts { headerFaceState.read(facts, now: Date()) }
+        let crest = AgentCrest.read(
+            entry.session, agent: entry.backendType, model: pane.activeModelID,
+            providerID: pane.activeSelection?.providerID)
+        headerFace.show(
+            crest, icon: headerFaceState.icon, settled: headerFaceState.settled, seed: entry.session.id,
+            finishedAt: headerFaceState.finishedAt)
+        gtk_widget_set_visible(headerFace.widget, 1)
     }
 
     /// The file tree and the terminal are workspace chrome, not pane chrome: they point at the

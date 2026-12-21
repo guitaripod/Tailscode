@@ -455,7 +455,8 @@ extension ChatViewController {
 
     private func adaptToBook(_ fold: FoldReading?) {
         guard keepToPageBeforeFold(fold), let fold else {
-            navTitleStack.transform = .identity
+            navTitleRow.transform = .identity
+            floatingTitle.transform = .identity
             return
         }
         centerStatusOnPage(ending: fold.frame.minX)
@@ -464,12 +465,12 @@ extension ChatViewController {
     /// The status the bar centres over the whole window is moved to the middle of the page the
     /// transcript is on, so it neither lands on the fold nor runs under the second page.
     private func centerStatusOnPage(ending edge: CGFloat) {
-        guard navTitleStack.window != nil else { return }
-        let resting = navTitleStack.transform.tx
-        let current = view.convert(navTitleStack.bounds, from: navTitleStack).midX
+        guard let title = navigationItem.titleView, title.window != nil else { return }
+        let resting = title.transform.tx
+        let current = view.convert(title.bounds, from: title).midX
         let wanted = edge / 2 - (current - resting)
         guard abs(wanted - resting) > 0.5 else { return }
-        navTitleStack.transform = CGAffineTransform(translationX: wanted, y: 0)
+        title.transform = CGAffineTransform(translationX: wanted, y: 0)
     }
 
     /// What the second page shows when a conversation opens beside it: the repository's state

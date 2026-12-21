@@ -80,6 +80,7 @@ extension TranscriptViewController {
             lastFacts = nil
             statusBand.render(facts: nil, notice: notice)
             showBand(statusBand.hasContent)
+            onFacts?()
             return
         }
         let quotas = quotasForStatus?() ?? []
@@ -98,6 +99,7 @@ extension TranscriptViewController {
         statusBand.peersSpend = PeerReading.peersSpend(agents.compactMap(\.peer))
         statusBand.render(facts: facts, notice: bandNotice)
         showBand(statusBand.hasContent)
+        onFacts?()
     }
 
     /// The band floats over the transcript, whose inset follows the composer alone, so it arriving

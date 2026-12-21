@@ -14,6 +14,7 @@ protocol PaneHost: AnyObject {
     func paneOpenChat(_ sessionID: String)
     func paneAuraChanged()
     func paneStateChanged(_ pane: TranscriptViewController)
+    func paneFactsChanged(_ pane: TranscriptViewController)
     func paneSlotChanged(_ pane: TranscriptViewController)
     func pane(_ pane: TranscriptViewController, pressedBand action: StatusFacts.Action)
     func pane(_ pane: TranscriptViewController, answeredChooser action: PaneChooserAction)
@@ -35,6 +36,10 @@ extension TranscriptViewController {
         onState = { [weak host, weak self] _ in
             guard let self else { return }
             host?.paneStateChanged(self)
+        }
+        onFacts = { [weak host, weak self] in
+            guard let self else { return }
+            host?.paneFactsChanged(self)
         }
         onToast = { [weak host] text in host?.paneToast(text) }
         onDialToast = { [weak host] text in host?.paneDialToast(text) }
