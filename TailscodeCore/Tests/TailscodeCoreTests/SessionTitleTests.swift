@@ -52,7 +52,7 @@ struct SessionTitleTests {
         }
         print("SESSION_TITLE_10K \(elapsed)")
         #expect(kept == titles.count)
-        #expect(elapsed < .milliseconds(20))
+        #expect(elapsed < .milliseconds(20) * Bench.hostScale)
         #expect(SessionTitle.plain("  ULTRACODE — ship it") == "Ship it")
         #expect(SessionTitle.plain("ultracod") == "ultracod")
     }
