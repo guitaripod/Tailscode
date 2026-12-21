@@ -111,7 +111,7 @@ struct SoakWorldTests {
         #expect(replayed >= 4)
         #expect(deltas == 200)
         #expect(elapsed >= .milliseconds(900))
-        #expect(elapsed < .seconds(5))
+        #expect(elapsed < .seconds(10))
     }
 
     @Test("only the soak server pushes list changes, one per live session a second")

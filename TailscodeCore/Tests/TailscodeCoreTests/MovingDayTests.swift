@@ -174,8 +174,9 @@ extension DeviceStores {
             await move.run()
             #expect(await move.board.stalled.map(\.wait) == [.busy])
 
-            for _ in 0..<400 where world.profiles.count > 1 {
-                try await Task.sleep(for: .milliseconds(10))
+            _ = await waitUntil {
+                guard world.profiles.count == 1 else { return false }
+                return await move.board.stalled.isEmpty
             }
             #expect(world.profiles.map(\.id) == ["bridge"])
             #expect(await move.board.stalled.isEmpty)
@@ -217,9 +218,7 @@ extension DeviceStores {
             let move = world.engine()
             await move.run()
 
-            for _ in 0..<400 where world.profiles.count > 1 {
-                try await Task.sleep(for: .milliseconds(10))
-            }
+            _ = await waitUntil { world.profiles.count == 1 }
             #expect(world.profiles.map(\.id) == ["bridge"])
             #expect(asked.withLock { $0 } == ["bridge"])
             #expect(!world.boards.contains { $0.offers.contains { $0.phase == .offered } })
@@ -236,12 +235,10 @@ extension DeviceStores {
             }
             let move = world.engine()
             await move.run()
-            for _ in 0..<400 where asked.withLock({ $0 }) == 0 {
-                try await Task.sleep(for: .milliseconds(10))
-            }
-            for _ in 0..<400 {
-                if case .failed = await move.board.offers.first?.phase { break }
-                try await Task.sleep(for: .milliseconds(10))
+            _ = await waitUntil { asked.withLock { $0 } > 0 }
+            _ = await waitUntil {
+                if case .failed = await move.board.offers.first?.phase { return true }
+                return false
             }
             let refused = try #require(await move.board.offers.first)
             #expect(refused.way == .update)

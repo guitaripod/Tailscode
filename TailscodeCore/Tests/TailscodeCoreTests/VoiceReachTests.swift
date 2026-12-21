@@ -1,5 +1,6 @@
 import CodingAgentKit
 import Foundation
+import Synchronization
 import Testing
 
 @testable import TailscodeCore
@@ -111,13 +112,14 @@ struct VoiceReachTests {
 
     @Test("A gateway that never answers is given up on at the deadline")
     func deadline() async {
-        let began = Date()
+        let answered = Mutex(false)
         let reach = await probe({ _, _ in
             try await Task.sleep(nanoseconds: 30_000_000_000)
+            answered.withLock { $0 = true }
             return VoiceHTTPAnswer(status: 200, body: Data())
         }, timeout: 0.05).read(endpoint)
         #expect(reach == .unreachable(VoiceCallReading.timedOut))
-        #expect(Date().timeIntervalSince(began) < 20)
+        #expect(!answered.withLock { $0 }, "the read ended before the gateway's answer, not after it")
         #expect(VoiceReachProbe.timeout == 2)
     }
 

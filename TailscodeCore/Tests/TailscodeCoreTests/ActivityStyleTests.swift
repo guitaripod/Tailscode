@@ -53,7 +53,7 @@ import Testing
         ) { _ in seen.mark() }
         defer { NotificationCenter.default.removeObserver(token) }
         preserving { ActivityStyleSetting.set(.lines) }
-        #expect(seen.count >= 1)
+        #expect(await eventually { seen.count >= 1 })
     }
 
     private final class Seen: @unchecked Sendable {

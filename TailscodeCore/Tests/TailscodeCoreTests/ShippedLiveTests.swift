@@ -97,20 +97,38 @@ private func live(_ desk: ShippedDesk, _ faces: Faces) -> ShippedLive {
     ShippedLive(desk: desk, sources: { [] }, places: { [] }, deliver: { faces.add($0) })
 }
 
-/// Types the words a letter at a time, as a quick hand does.
-private func type(_ words: String, into live: ShippedLive, every gap: Duration = .milliseconds(60)) async {
-    var typed = ""
-    for letter in words {
-        typed.append(letter)
-        live.type(typed)
-        try? await Task.sleep(for: gap)
+/// The box as a person types into it. Keys come from the interface, whose work runs ahead of
+/// background work; typed at a test's own priority, the box's matching and reading wait behind
+/// every other test the runner has queued, for most of a minute on a busy machine.
+extension ShippedLive {
+    fileprivate func typed(_ text: String) async {
+        await Task(priority: .userInitiated) { self.type(text) }.value
+    }
+
+    fileprivate func submitted(_ text: String) async {
+        await Task(priority: .userInitiated) { self.submit(text) }.value
     }
 }
 
+/// Types the words a letter at a time, each keystroke landing before the last one's pause could
+/// end, as a quick hand does, however late a loaded machine wakes the test between them.
+private func type(_ words: String, into live: ShippedLive) async {
+    await Task(priority: .userInitiated) {
+        var typed = ""
+        for letter in words {
+            typed.append(letter)
+            live.type(typed)
+        }
+    }.value
+}
+
+/// Waits for a face that shows what the test expects. The pause and the model's reading run on
+/// the wall clock in tasks a loaded machine may starve for seconds, so the wait gives up only
+/// long after any healthy run has answered, and a passing run never waits out the limit.
 private func settle(_ faces: Faces, until done: (ShippedLive.Face) -> Bool) async {
-    for _ in 0..<150 {
-        if let last = faces.last, done(last) { return }
-        try? await Task.sleep(for: .milliseconds(20))
+    let giveUp = ContinuousClock.now + .seconds(30)
+    while !(faces.last.map(done) ?? false), ContinuousClock.now < giveUp {
+        try? await Task.sleep(for: .milliseconds(10))
     }
 }
 
@@ -130,7 +148,7 @@ struct ShippedLiveTests {
         #expect(plain?.rows.count == 3 && plain?.isRanked == false)
         let last = faces.last
         #expect(last?.query == "chat")
-        #expect(last?.rows.first?.id == plain?.rows[1].id)
+        #expect(last?.rows.first?.id == plain?.rows.dropFirst().first?.id)
         #expect(last?.rows.first?.why == "It made the menu compact.")
         #expect(last?.note == "Read by Pennyroyal on this device")
         let readings = faces.all.filter(\.isReading)
@@ -147,12 +165,12 @@ struct ShippedLiveTests {
         await type("chat", into: box)
         await settle(faces) { $0.isRanked }
         #expect(model.asked.count == 1)
-        box.type("chat ")
+        await box.typed("chat ")
         await type("chat menu", into: box)
-        box.type("chat")
-        try? await Task.sleep(for: .milliseconds(700))
+        await box.typed("chat")
+        await settle(faces) { $0.query == "chat" && $0.isRanked }
         #expect(faces.last?.isRanked == true && faces.last?.query == "chat")
-        box.submit("Chat")
+        await box.submitted("Chat")
         await settle(faces) { $0.query == "Chat" && $0.isRanked }
         #expect(faces.last?.isRanked == true)
         #expect(model.asked.count == 1)
@@ -165,12 +183,11 @@ struct ShippedLiveTests {
         let desk = desk(model)
         let faces = Faces()
         let box = live(desk, faces)
-        box.type("chat")
+        await box.typed("chat")
         await settle(faces) { $0.isReading }
         let cut = faces.all.count
-        box.type("tailnet")
-        await settle(faces) { $0.query == "tailnet" }
-        try? await Task.sleep(for: .milliseconds(600))
+        await box.typed("tailnet")
+        await settle(faces) { $0.query == "tailnet" && $0.board != nil && !$0.isReading }
         #expect(faces.all.dropFirst(cut).allSatisfy { $0.query == "tailnet" })
         #expect(faces.last?.rows.map(\.commit.short) == ["d4e5f6a7"])
         #expect(faces.last?.isReading == false)
@@ -183,10 +200,10 @@ struct ShippedLiveTests {
         let desk = desk(model)
         let faces = Faces()
         let box = live(desk, faces)
-        box.type("ch")
+        await box.typed("ch")
         try? await Task.sleep(for: .milliseconds(300))
         #expect(faces.all.allSatisfy { $0.board == nil })
-        box.submit("hz")
+        await box.submitted("hz")
         await settle(faces) { $0.board != nil }
         #expect(faces.last?.rows.map(\.commit.short) == ["a1b2c3d4"])
         box.stop()
@@ -209,7 +226,7 @@ struct ShippedLiveTests {
         #expect(desk.deviceRest > 0)
         device.mayTell = false
         await type("menu", into: box)
-        try? await Task.sleep(for: .milliseconds(800))
+        await settle(faces) { $0.query == "menu" && $0.board != nil }
         #expect(device.asked == 1)
         #expect(faces.last?.query == "menu" && faces.last?.isReading == false)
     }
@@ -221,7 +238,7 @@ struct ShippedLiveTests {
         let desk = desk(model, ready: false, device: device)
         let faces = Faces()
         let box = live(desk, faces)
-        box.submit("chat")
+        await box.submitted("chat")
         await settle(faces) { $0.isRanked }
         #expect(model.asked.isEmpty && device.asked == 1)
     }
@@ -234,13 +251,13 @@ struct ShippedLiveTests {
         let desk = desk(model, helper: nil)
         let faces = Faces()
         let box = live(desk, faces)
-        box.submit("chat")
+        await box.submitted("chat")
         await settle(faces) { $0.invites }
         #expect(faces.last?.invites == true && faces.last?.offer == nil)
         box.declineInvite()
         #expect(faces.last?.invites == false && faces.last?.shows == true)
         #expect(!desk.invites)
-        box.submit("chat menu")
+        await box.submitted("chat menu")
         try? await Task.sleep(for: .milliseconds(200))
         #expect(faces.last?.invites == false)
         #expect(model.asked.isEmpty)

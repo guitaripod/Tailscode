@@ -345,61 +345,62 @@ struct RiseSpringTests {
     }
 }
 
-@Suite("Held sends", .serialized)
-struct HeldSendStoreTests {
-    private let epoch = Date(timeIntervalSince1970: 1_760_000_000)
+extension DeviceStores {
+    @Suite("Held sends", .serialized)
+    struct HeldSendStoreTests {
+        private let epoch = Date(timeIntervalSince1970: 1_760_000_000)
 
-    @Test("A held send survives a restart and comes back as the row it was")
-    func survivesRestart() {
-        HeldSendStore.removeAll()
-        defer { HeldSendStore.removeAll() }
-        var ledger = PendingSendLedger()
-        let send = ledger.begin(text: "offline words", userMessages: 2, now: epoch)
-        HeldSendStore.hold(
-            HeldSend(
-                send, profileID: "p", sessionID: "s", heldSince: epoch,
-                reason: "This device is offline."))
-        HeldSendStore.hold(
-            HeldSend(
-                send, profileID: "p", sessionID: "s", heldSince: epoch.addingTimeInterval(30),
-                reason: "This device is offline."))
-        HeldSendStore.forgetMemo()
-        let held = HeldSendStore.records(profileID: "p", sessionID: "s")
-        #expect(held.count == 1)
-        #expect(held.first?.heldSince == epoch)
-        #expect(HeldSendStore.records(profileID: "p", sessionID: "other").isEmpty)
-        guard let record = held.first else { return }
-        var restored = PendingSendLedger()
-        let row = restored.restore(record, userMessages: 5)
-        #expect(row?.id == send.id)
-        #expect(row?.isWaiting == true)
-        #expect(row?.baselineUserCount == 2)
-        let again = restored.restore(record, userMessages: 5)
-        #expect(again == nil)
-        HeldSendStore.release(send.id)
-        HeldSendStore.forgetMemo()
-        #expect(HeldSendStore.records(profileID: "p", sessionID: "s").isEmpty)
-    }
+        @Test("A held send survives a restart and comes back as the row it was")
+        func survivesRestart() {
+            HeldSendStore.removeAll()
+            defer { HeldSendStore.removeAll() }
+            var ledger = PendingSendLedger()
+            let send = ledger.begin(text: "offline words", userMessages: 2, now: epoch)
+            HeldSendStore.hold(
+                HeldSend(
+                    send, profileID: "p", sessionID: "s", heldSince: epoch,
+                    reason: "This device is offline."))
+            HeldSendStore.hold(
+                HeldSend(
+                    send, profileID: "p", sessionID: "s", heldSince: epoch.addingTimeInterval(30),
+                    reason: "This device is offline."))
+            HeldSendStore.forgetMemo()
+            let held = HeldSendStore.records(profileID: "p", sessionID: "s")
+            #expect(held.count == 1)
+            #expect(held.first?.heldSince == epoch)
+            #expect(HeldSendStore.records(profileID: "p", sessionID: "other").isEmpty)
+            guard let record = held.first else { return }
+            var restored = PendingSendLedger()
+            let row = restored.restore(record, userMessages: 5)
+            #expect(row?.id == send.id)
+            #expect(row?.isWaiting == true)
+            #expect(row?.baselineUserCount == 2)
+            let again = restored.restore(record, userMessages: 5)
+            #expect(again == nil)
+            HeldSendStore.release(send.id)
+            HeldSendStore.forgetMemo()
+            #expect(HeldSendStore.records(profileID: "p", sessionID: "s").isEmpty)
+        }
 
-    @Test("A send retired while its attempt was out comes back when the answer says it never went")
-    func reinstates() {
-        var ledger = PendingSendLedger()
-        let send = ledger.begin(text: "slow", userMessages: 4, now: epoch)
-        ledger.reconcile(userMessages: 5)
-        #expect(ledger.isEmpty)
-        let first = ledger.reinstate(send, as: .failed(reason: "dropped"))
-        #expect(first)
-        #expect(ledger.send(id: send.id)?.isFailed == true)
-        #expect(ledger.send(id: send.id)?.baselineUserCount == 4)
-        let second = ledger.reinstate(send, as: .failed(reason: "dropped"))
-        #expect(!second)
-    }
+        @Test("A send retired while its attempt was out comes back when the answer says it never went")
+        func reinstates() {
+            var ledger = PendingSendLedger()
+            let send = ledger.begin(text: "slow", userMessages: 4, now: epoch)
+            ledger.reconcile(userMessages: 5)
+            #expect(ledger.isEmpty)
+            let first = ledger.reinstate(send, as: .failed(reason: "dropped"))
+            #expect(first)
+            #expect(ledger.send(id: send.id)?.isFailed == true)
+            #expect(ledger.send(id: send.id)?.baselineUserCount == 4)
+            let second = ledger.reinstate(send, as: .failed(reason: "dropped"))
+            #expect(!second)
+        }
 
-    @Test("A send waiting behind a running turn says so whole")
-    func behindTurnReads() {
-        var send = PendingSend(text: "a", startedAt: epoch, baselineUserCount: 0)
-        send.phase = .waiting(reason: SendWait.behindTurn)
-        #expect(PendingSendReading.caption(send, now: epoch) == SendWait.behindTurn)
+        @Test("A send waiting behind a running turn says so whole")
+        func behindTurnReads() {
+            var send = PendingSend(text: "a", startedAt: epoch, baselineUserCount: 0)
+            send.phase = .waiting(reason: SendWait.behindTurn)
+            #expect(PendingSendReading.caption(send, now: epoch) == SendWait.behindTurn)
+        }
     }
 }
-

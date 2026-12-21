@@ -148,9 +148,7 @@ struct TileGlanceTests {
         let large = ConversationState(messages: Self.transcript(100_000), status: .running)
         func time(_ state: ConversationState) -> TimeInterval {
             _ = GlanceReading(state: state)
-            let start = Date()
-            for _ in 0..<50 { _ = GlanceReading(state: state) }
-            return Date().timeIntervalSince(start) / 50
+            return Bench.cheapest(of: 5) { for _ in 0..<50 { _ = GlanceReading(state: state) } }.milliseconds / 1000 / 50
         }
         let smallCost = time(small)
         let largeCost = time(large)

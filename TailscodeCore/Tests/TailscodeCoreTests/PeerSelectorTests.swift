@@ -164,18 +164,15 @@ private func fleet(refused: Bool = true) -> [PeerServerCatalog] {
     /// debug build to a bound a phone in release clears many times over.
     @Test func theListOfSixHundredModelsIsBuiltAndAnsweredFast() {
         let servers = fleet()
-        let clock = ContinuousClock()
-        var builds: [Duration] = []
         var list: [PeerCandidate] = []
-        for _ in 0..<5 {
-            builds.append(clock.measure { list = PeerCandidates.list(party: [], servers: servers, lead: nil, recents: [:], now: heard) })
+        let build = Bench.cheapest(of: 5) {
+            list = PeerCandidates.list(party: [], servers: servers, lead: nil, recents: [:], now: heard)
         }
         #expect(list.count == 662)
         var keys: [Duration] = []
         for query in ["g", "gl", "glm", "q", "qw", "qwe", "qwen", "k", "ki", "kim", "kimi", "d", "de", "dee", "deep", "o", "op", "opu", "opus"] {
-            keys.append(clock.measure { _ = PeerMention.answer(query, in: list) })
+            keys.append(Bench.cheapest(of: 3) { _ = PeerMention.answer(query, in: list) })
         }
-        let build = builds.sorted()[builds.count / 2]
         let key = keys.sorted()[keys.count / 2]
         let worst = keys.max() ?? .zero
         print("peer-selector-bench build=\(build) keystroke median=\(key) worst=\(worst)")

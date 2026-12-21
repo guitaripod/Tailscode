@@ -50,7 +50,7 @@ extension DeviceStores {
                 defer { ModelCatalogStore.forget(profile) }
                 let models = [ModelInfo(id: "m", name: "M", providerID: "p")]
                 await Task.detached { ModelCatalogStore.store(models, for: profile) }.value
-                for _ in 0..<100 where witness.heard == 0 { await Task.yield() }
+                _ = await waitUntil { witness.heard > 0 }
                 #expect(witness.heard == 1)
             }
 
@@ -74,7 +74,7 @@ extension DeviceStores {
                     selection: ModelSelection(providerID: "p", modelID: "store-notice-" + UUID().uuidString),
                     effort: .server)
                 await Task.detached { ModelParty.place(preset) }.value
-                for _ in 0..<100 where witness.heard == 0 { await Task.yield() }
+                _ = await waitUntil { witness.heard > 0 }
                 #expect(witness.heard >= 1)
             }
         #endif

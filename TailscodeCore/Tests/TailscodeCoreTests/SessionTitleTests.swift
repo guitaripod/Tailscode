@@ -45,10 +45,11 @@ struct SessionTitleTests {
     @Test("a list of titles that do not open with the word costs next to nothing")
     func aTitleWithoutTheWordIsReadFromItsFirstBytes() {
         let titles = (0..<10_000).map { "Fix the login flow on screen \($0) before the ultracode review" }
-        let start = ContinuousClock.now
         var kept = 0
-        for title in titles where SessionTitle.plain(title) == title { kept += 1 }
-        let elapsed = ContinuousClock.now - start
+        let elapsed = Bench.cheapest(of: 3) {
+            kept = 0
+            for title in titles where SessionTitle.plain(title) == title { kept += 1 }
+        }
         print("SESSION_TITLE_10K \(elapsed)")
         #expect(kept == titles.count)
         #expect(elapsed < .milliseconds(20))

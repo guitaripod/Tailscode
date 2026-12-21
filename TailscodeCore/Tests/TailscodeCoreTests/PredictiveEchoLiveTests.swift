@@ -19,11 +19,10 @@ struct PredictiveEchoLiveTests {
     }
 
     private func wait(_ seconds: Double = 10, until done: @escaping () -> Bool) async -> Bool {
-        let deadline = Date().addingTimeInterval(seconds)
-        while Date() < deadline {
+        var patience = Patience(seconds: seconds, rest: .milliseconds(5))
+        repeat {
             if done() { return true }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
+        } while await patience.wait()
         return done()
     }
 

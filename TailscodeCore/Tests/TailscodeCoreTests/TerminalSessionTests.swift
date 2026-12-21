@@ -24,11 +24,10 @@ import Testing
     }
 
     private func wait(_ seconds: Double = 5, until done: @escaping () -> Bool) async -> Bool {
-        let deadline = Date().addingTimeInterval(seconds)
-        while Date() < deadline {
+        var patience = Patience(seconds: seconds, rest: .milliseconds(10))
+        repeat {
             if done() { return true }
-            try? await Task.sleep(for: .milliseconds(10))
-        }
+        } while await patience.wait()
         return done()
     }
 

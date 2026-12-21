@@ -143,9 +143,8 @@ import Testing
 
     @Test func liveFramesAreCheapEnoughToRunEveryMeterEveryFrame() {
         var motion = MeterMotion(id: "bench", reading: reading(1))
-        let clock = ContinuousClock()
         let frames = 30 * 60
-        let spent = clock.measure {
+        let spent = Bench.cheapest(of: 3) {
             for index in 0..<frames {
                 _ = motion.frame(at: Double(index) / 30, liveliness: .live)
             }

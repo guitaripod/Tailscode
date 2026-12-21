@@ -372,7 +372,7 @@ struct ModelIntelTests {
     }
 
     @Test("A fleet of 600 models against a 5000-model book opens in well under a frame budget")
-    func scales() {
+    func scales() throws {
         let models = (0..<600).map { index in
             ModelInfo(id: "vendor\(index % 40)/line\(index)-\(index % 7).\(index % 3)", name: "Line \(index)", providerID: "p\(index % 6)")
         }
@@ -383,9 +383,9 @@ struct ModelIntelTests {
                       tokens: Double(5000 - index) * 1e9, change: Double(index % 9) / 3, rank: index + 1))
         }
         let week = book(rows)
-        let started = Date()
-        let chooser = chooser(models, book: week)
-        let elapsed = Date().timeIntervalSince(started)
+        var built: ModelChooser?
+        let elapsed = Bench.cheapest(of: 2) { built = self.chooser(models, book: week) }.milliseconds / 1000
+        let chooser = try #require(built)
         #expect(chooser.intelReading.pulses.count <= 3)
         #expect(chooser.rows.filter { $0.pulse != nil }.count == chooser.intelReading.pulses.count)
         #expect(chooser.sections.contains { $0.id == ModelChooser.lookID })

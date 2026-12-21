@@ -308,8 +308,7 @@ import Testing
         let long = String(repeating: "Nothing to see in Sources/App.swift. ", count: 2000)
         let messages = [prompt("u1"), answer("a1", [words("t", long + " /tmp/x.png")])]
         _ = MediaMentions.expanded(messages)
-        let clock = ContinuousClock()
-        let elapsed = clock.measure {
+        let elapsed = Bench.cheapest(of: 2) {
             for _ in 0..<2000 { _ = MediaMentions.expanded(messages) }
         }
         #expect(elapsed < .milliseconds(500))

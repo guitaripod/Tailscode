@@ -297,16 +297,18 @@ private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
         let crests = BrandMark.allCases.map { AgentCrest(agent: .openCode, name: "opencode", maker: $0) }
         var motions = crests.map { FaceMotion(seed: $0.hero.map { "\($0)" } ?? "") }
         var frames = 0
-        let start = Date()
-        for step in 0..<12 {
-            for pose in FacePose.allCases {
-                for index in motions.indices {
-                    _ = motions[index].frame(at: Double(step) / 30, pose: pose, crest: crests[index], dark: true)
-                    frames += 1
+        let spent = Bench.cheapest(of: 3) {
+            frames = 0
+            for step in 0..<12 {
+                for pose in FacePose.allCases {
+                    for index in motions.indices {
+                        _ = motions[index].frame(at: Double(step) / 30, pose: pose, crest: crests[index], dark: true)
+                        frames += 1
+                    }
                 }
             }
         }
-        let each = Date().timeIntervalSince(start) / Double(frames)
+        let each = spent.milliseconds / 1000 / Double(frames)
         #expect(each < 0.0005, "a frame takes \(each * 1e6) µs")
     }
 }

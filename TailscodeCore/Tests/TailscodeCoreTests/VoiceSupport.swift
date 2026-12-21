@@ -70,12 +70,12 @@ final class ManualVoiceClock: VoiceClock, @unchecked Sendable {
     }
 }
 
+/// Polls `condition` until it holds or `timeout` of `Patience` is spent.
 func eventually(timeout: TimeInterval = 20, _ condition: @Sendable () async -> Bool) async -> Bool {
-    let deadline = Date().addingTimeInterval(timeout)
-    while Date() < deadline {
+    var patience = Patience(seconds: timeout, rest: .milliseconds(1))
+    repeat {
         if await condition() { return true }
-        try? await Task.sleep(nanoseconds: 1_000_000)
-    }
+    } while await patience.wait()
     return await condition()
 }
 

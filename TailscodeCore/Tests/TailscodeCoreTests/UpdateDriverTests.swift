@@ -575,7 +575,7 @@ extension DeviceStores {
             let bridge = FakeBridge(polls: [.success(landed)], remote: landed)
             let driver = driver(bridge, id: id)
             await driver.resume()
-            for _ in 0..<200 where card(id)?.stage == .updating { await Task.yield() }
+            _ = await waitUntil { card(id)?.stage != .updating }
             #expect(card(id)?.stage == .updated)
             #expect(bridge.presses == 0)
         }
@@ -591,7 +591,7 @@ extension DeviceStores {
                 polls: [.success(running(.building, automatic)), .success(landed)], remote: landed)
             let driver = driver(bridge, id: id)
             await driver.check(.server(profileID: id))
-            for _ in 0..<200 where card(id)?.stage != .updated { await Task.yield() }
+            _ = await waitUntil { card(id)?.stage == .updated }
             #expect(card(id)?.stage == .updated)
         }
     }

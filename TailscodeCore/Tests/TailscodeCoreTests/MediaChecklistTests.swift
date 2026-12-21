@@ -221,7 +221,8 @@ struct MediaChecklistTests {
     @Test("The source answers from the doctor, reuses a fresh look, and calls an unused silent machine absent")
     func source() async {
         let fake = FakeComfy()
-        let held = MediaReadiness(doctor: { _ in MediaDoctor(transport: fake.transport()) })
+        let moment = Date(timeIntervalSince1970: 1_800_000_000)
+        let held = MediaReadiness(doctor: { _ in MediaDoctor(transport: fake.transport()) }, now: { moment })
         let target = SetupTarget.media(arch)
         let source = MediaSetupSource(readiness: held, used: { _ in false })
         guard case .report(let report) = await source.report(for: target) else {

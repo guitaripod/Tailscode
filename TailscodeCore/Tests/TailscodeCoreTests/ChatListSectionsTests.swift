@@ -60,14 +60,21 @@ struct ChatListSectionsTests {
         #expect(bucket(-5 * hour) == .today, "a chat stamped into this device's future reads as today")
     }
 
+    /// The first moment of today and of each of the thirty days before it, walked back one
+    /// calendar day at a time, worked out once for every date filed against the same now.
+    private static func walk(now: Date, calendar: Calendar) -> [Date] {
+        let today = calendar.startOfDay(for: now)
+        return [today] + (1...30).map { back in
+            calendar.startOfDay(for: calendar.date(byAdding: .day, value: -back, to: today)!)
+        }
+    }
+
     /// The landmark spelled out the slow way: walk back one calendar day at a time until the day
     /// the chat moved in, then ask the calendar for its month and year.
-    private static func landmark(of date: Date, now: Date, calendar: Calendar) -> RecentBucket {
+    private static func landmark(of date: Date, now: Date, walked: [Date], calendar: Calendar) -> RecentBucket {
         let day = calendar.startOfDay(for: date)
-        if day >= calendar.startOfDay(for: now) { return .today }
-        for back in 1...30 {
-            let walked = calendar.date(byAdding: .day, value: -back, to: calendar.startOfDay(for: now))!
-            guard calendar.startOfDay(for: walked) <= day else { continue }
+        if day >= walked[0] { return .today }
+        for back in 1...30 where walked[back] <= day {
             return back == 1 ? .yesterday : back <= 7 ? .week : .month
         }
         let then = calendar.dateComponents([.era, .year, .month], from: date)
@@ -97,11 +104,12 @@ struct ChatListSectionsTests {
             gregorian.timeZone = calendar.timeZone
             let now = gregorian.date(from: components)!
             var filer = RecentBucket.Filer(now: now, calendar: calendar)
+            let walked = Self.walk(now: now, calendar: calendar)
             var offset: TimeInterval = -2 * hour
             while offset < 4 * 365 * day {
                 let date = now.addingTimeInterval(-offset)
                 #expect(
-                    filer.bucket(of: date) == Self.landmark(of: date, now: now, calendar: calendar),
+                    filer.bucket(of: date) == Self.landmark(of: date, now: now, walked: walked, calendar: calendar),
                     "\(identifier) \(zone) now=\(now) date=\(date)")
                 offset += offset < 40 * day ? 1_733 : 37_337
             }

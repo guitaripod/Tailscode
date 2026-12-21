@@ -153,7 +153,7 @@ private func conversation(_ server: QueueServer) -> AgentConversation {
 
 private func later() -> Date { Date().addingTimeInterval(ConversationQueue.retryDelay + 1) }
 
-extension SendQueueStoreTests {
+extension DeviceStores.SendQueueStoreTests {
     @Test("A message written behind a running turn is handed to the server under its own id")
     func handedOverUnderItsOwnId() async {
         let queue = fresh("hand")
@@ -220,8 +220,8 @@ extension SendQueueStoreTests {
         await queue.submit(QueuedSend(text: "later"), through: conversation(server), routing: routingToServer)
         #expect(!queue.isEmpty)
 
-        let deadline = Date().addingTimeInterval(ConversationQueue.retryDelay + 3)
-        while !queue.isEmpty, Date() < deadline { try? await Task.sleep(for: .milliseconds(50)) }
+        var patience = Patience(seconds: ConversationQueue.retryDelay + 3, rest: .milliseconds(50))
+        while !queue.isEmpty, await patience.wait() {}
 
         #expect(queue.isEmpty)
         #expect(server.held.items.map(\.text) == ["later"])

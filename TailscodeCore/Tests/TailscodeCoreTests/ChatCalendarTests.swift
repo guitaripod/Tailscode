@@ -235,8 +235,7 @@ struct ChatCalendarTests {
             let began = now.addingTimeInterval(-Double(index) * 4_000 - 7_200)
             rows.append(row("c\(index)", began: began, moved: began.addingTimeInterval(Double(index % 5) * 30_000)))
         }
-        let clock = ContinuousClock()
-        let spent = clock.measure {
+        let spent = Bench.cheapest(of: 3) {
             let tally = ChatCalendarFiling.tally(rows, now: now, calendar: calendar)
             _ = ChatCalendarFiling.sections(
                 rows, focus: ChatCalendarFocus(month: tally.bounds.last), now: now, calendar: calendar)

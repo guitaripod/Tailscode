@@ -62,12 +62,12 @@ final class Tally<Value: Sendable>: @unchecked Sendable {
     var count: Int { all.count }
 }
 
-/// Polls `condition` until it holds or `timeout` passes, for work that lands on another thread.
+/// Polls `condition` until it holds or `timeout` of `Patience` is spent, for work that lands on
+/// another thread.
 func eventually(timeout: TimeInterval = 5, _ condition: () -> Bool) async -> Bool {
-    let end = Date().addingTimeInterval(timeout)
-    while Date() < end {
+    var patience = Patience(seconds: timeout)
+    repeat {
         if condition() { return true }
-        try? await Task.sleep(for: .milliseconds(2))
-    }
+    } while await patience.wait()
     return condition()
 }

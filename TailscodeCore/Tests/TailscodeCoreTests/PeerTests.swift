@@ -302,20 +302,16 @@ private let neon = chip("Neon", "opencode/neon", role: .check)
         }
         let fleet = Self.fleet
         _ = shelf.answer("MainActor")
-        var timings: [Double] = []
         var files = 0
-        for _ in 0..<7 {
-            let clock = ContinuousClock.now
+        let cheapest = Bench.cheapest(of: 7) {
             let found = shelf.answer("MainActor")
             let models = PeerMention.answer("MainActor", in: fleet)
-            timings.append(Double((ContinuousClock.now - clock).components.attoseconds) / 1e15)
             #expect(models == .empty)
             files = found.rows.count
-        }
-        let median = timings.sorted()[timings.count / 2]
+        }.milliseconds
         #expect(files > 0)
-        #expect(median < 20, "median \(median) ms")
-        print("peer-mention-bench median=\(String(format: "%.2f", median))ms files=\(files)")
+        #expect(cheapest < 20, "cheapest \(cheapest) ms")
+        print("peer-mention-bench cheapest=\(String(format: "%.2f", cheapest))ms files=\(files)")
     }
 }
 

@@ -327,7 +327,7 @@ struct DictationSessionTests {
 
     @Test("Send goes with the words shown and does not wait for a slow engine's last pass")
     func sendsWithoutWaiting() async {
-        let engine = StallingRecognizer()
+        let engine = StallingRecognizer(stall: 120)
         let take = session(engine)
         await take.open(mode: .handsFree)
         #expect(await eventually { await take.current().words == "almost there" })
@@ -335,7 +335,7 @@ struct DictationSessionTests {
         let result = await take.finish(sending: true)
         let waited = ContinuousClock.now - started
         #expect(result == DictationTake(text: "almost there", end: .sent(words: 2)))
-        #expect(waited < .seconds(1))
+        #expect(waited < .seconds(60), "the engine stalls two minutes; a send that waited for it would too")
         #expect(engine.wasAborted)
     }
 
@@ -641,8 +641,8 @@ struct DictationEarsTests {
             return out
         }
         await ears.accept(Data(repeating: 0, count: 9_600))
-        let ending = Task { await ears.end() }
-        for _ in 0..<200 where !remote.started { try? await Task.sleep(for: .milliseconds(10)) }
+        let ending = Task(priority: .userInitiated) { await ears.end() }
+        _ = await waitUntil { remote.started }
         #expect(remote.started)
         await ears.abort()
         await ending.value

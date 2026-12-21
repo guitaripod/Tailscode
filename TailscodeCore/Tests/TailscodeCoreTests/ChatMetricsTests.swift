@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 
 @testable import TailscodeCore
@@ -154,19 +155,25 @@ import Testing
         }
     }
 
-    @Test func setIsReadBackAndAnnounced() {
-        preserving {
-            nonisolated(unsafe) var heard = 0
-            let token = NotificationCenter.default.addObserver(
-                forName: ChatDensitySetting.didChange, object: nil, queue: nil
-            ) { _ in heard += 1 }
-            defer { NotificationCenter.default.removeObserver(token) }
-            ChatDensitySetting.set(.comfortable)
-            #expect(ChatDensitySetting.current == .comfortable)
-            ChatDensitySetting.set(.compact)
-            #expect(ChatDensitySetting.current == .compact)
-            #expect(heard == 2)
+    /// A change set off the main thread is announced on it a moment later, so the count is waited
+    /// for rather than read at once.
+    @Test func setIsReadBackAndAnnounced() async {
+        let key = ChatDensitySetting.key
+        let kept = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let kept { UserDefaults.standard.set(kept, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
         }
+        let heard = Mutex(0)
+        let token = NotificationCenter.default.addObserver(
+            forName: ChatDensitySetting.didChange, object: nil, queue: nil
+        ) { _ in heard.withLock { $0 += 1 } }
+        defer { NotificationCenter.default.removeObserver(token) }
+        ChatDensitySetting.set(.comfortable)
+        #expect(ChatDensitySetting.current == .comfortable)
+        ChatDensitySetting.set(.compact)
+        #expect(ChatDensitySetting.current == .compact)
+        #expect(await eventually { heard.withLock { $0 } >= 2 })
+        #expect(heard.withLock { $0 } == 2)
     }
 
     @Test func theLegacyDenseSwitchOnlyEverMeantTighter() {

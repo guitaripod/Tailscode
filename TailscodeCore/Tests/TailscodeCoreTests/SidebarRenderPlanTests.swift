@@ -4,6 +4,7 @@ import Testing
 
 @testable import TailscodeCore
 
+extension DeviceStores {
 @Suite("Sidebar render plan", .serialized)
 struct SidebarRenderPlanTests {
     private func entry(
@@ -232,6 +233,7 @@ struct SidebarRenderPlanTests {
         #expect(cache.hits == 1_290)
         print("sidebar model pass over 1290 chats: cold \(cold * 1000) ms, warm \(warm * 1000) ms")
     }
+}
 }
 
 extension Tag {
