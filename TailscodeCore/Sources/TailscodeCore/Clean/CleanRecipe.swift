@@ -100,25 +100,33 @@ public enum CleanSetting {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var memo: CleanRecipe?
 
-    public static var current: CleanRecipe {
-        if let held = lock.withLock({ memo }) { return held }
+    public static var current: CleanRecipe { lock.withLock { currentLocked() } }
+
+    /// The saved recipe, read once per process. Called with the lock held.
+    private static func currentLocked() -> CleanRecipe {
+        if let memo { return memo }
         let read = UserDefaults.standard.data(forKey: key)
             .flatMap { try? JSONDecoder().decode(CleanRecipe.self, from: $0) } ?? .standard
-        lock.withLock { memo = read }
+        memo = read
         return read
     }
 
     public static func set(_ recipe: CleanRecipe) {
-        guard recipe != current else { return }
-        if let data = try? JSONEncoder().encode(recipe) { UserDefaults.standard.set(data, forKey: key) }
-        lock.withLock { memo = recipe }
-        CleanState.bump()
+        update { $0 = recipe }
     }
 
+    /// Changes the recipe as one step with the read it starts from, so two changes made at once
+    /// never drop each other's.
     public static func update(_ change: (inout CleanRecipe) -> Void) {
-        var recipe = current
-        change(&recipe)
-        set(recipe)
+        let changed = lock.withLock {
+            var recipe = currentLocked()
+            change(&recipe)
+            guard recipe != currentLocked() else { return false }
+            if let data = try? JSONEncoder().encode(recipe) { UserDefaults.standard.set(data, forKey: key) }
+            memo = recipe
+            return true
+        }
+        if changed { CleanState.bump() }
     }
 
     /// Reads the stored recipe again: another window or a settings file changed it.
@@ -144,10 +152,13 @@ public enum CleanChatLevels {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var memo: [String: [Double]]?
 
-    private static var all: [String: [Double]] {
-        if let held = lock.withLock({ memo }) { return held }
+    private static var all: [String: [Double]] { lock.withLock { allLocked() } }
+
+    /// The saved stops, read once per process. Called with the lock held.
+    private static func allLocked() -> [String: [Double]] {
+        if let memo { return memo }
         let read = UserDefaults.standard.dictionary(forKey: key) as? [String: [Double]] ?? [:]
-        lock.withLock { memo = read }
+        memo = read
         return read
     }
 
@@ -157,7 +168,14 @@ public enum CleanChatLevels {
     }
 
     public static func set(_ level: CleanLevel?, for chat: String, at date: Date = Date()) {
-        var next = all
+        lock.withLock { setLocked(level, for: chat, at: date) }
+        CleanState.bump()
+    }
+
+    /// Writes one chat's stop as one step with the read it starts from, so two chats pinched at
+    /// once never drop each other's. Called with the lock held.
+    private static func setLocked(_ level: CleanLevel?, for chat: String, at date: Date) {
+        var next = allLocked()
         if let level {
             next[chat] = [Double(level.rawValue), date.timeIntervalSince1970]
         } else {
@@ -168,8 +186,7 @@ public enum CleanChatLevels {
             for (id, _) in oldest { next[id] = nil }
         }
         UserDefaults.standard.set(next, forKey: key)
-        lock.withLock { memo = next }
-        CleanState.bump()
+        memo = next
     }
 
     /// One stop shorter (positive) or fuller (negative) for one chat, starting from the stop the
@@ -177,11 +194,16 @@ public enum CleanChatLevels {
     @discardableResult
     public static func nudge(_ chat: String, by steps: Int, surface: CleanSurface) -> CleanLevel? {
         let recipe = CleanSetting.current
-        let now = recipe.level(chat: level(for: chat), surface: surface)
-        let next = now.shorter(steps)
-        guard next != now else { return nil }
-        set(next == recipe.level ? nil : next, for: chat)
-        return next
+        let landed: CleanLevel? = lock.withLock {
+            let saved = allLocked()[chat]?.first.flatMap { CleanLevel(rawValue: Int($0)) }
+            let now = recipe.level(chat: saved, surface: surface)
+            let next = now.shorter(steps)
+            guard next != now else { return nil }
+            setLocked(next == recipe.level ? nil : next, for: chat, at: Date())
+            return next
+        }
+        if landed != nil { CleanState.bump() }
+        return landed
     }
 
     public static func reload() {
