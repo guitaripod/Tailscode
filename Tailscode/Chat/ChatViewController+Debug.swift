@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 import UniformTypeIdentifiers
@@ -241,10 +242,14 @@ extension ChatViewController {
 #if DEBUG
     extension ChatViewController {
         /// One step of a scripted walk through the model dial, for the headless screenshot run:
-        /// `pins`, `pinscycle`, `star:<id>`, `auto`, `pick:<id>`, `level:<l>`, `rail[:<l>]`, `step`, `cycle`, `menu`, `party`, `partyedit`, `fleetparty`, `fleetpartykeep`, `model:<id>`.
+        /// `pins`, `pinscycle`, `star:<id>`, `auto`, `pick:<id>`, `level:<l>`, `rail[:<l>]`, `step`, `cycle`, `menu`, `party`, `partyedit`, `fleetparty`, `fleetpartykeep`, `model:<id>`, `charge:<seconds>`.
         func tourDial(_ verb: String) async {
             let parts = verb.split(separator: ":", maxSplits: 1).map(String.init)
             switch parts[0] {
+            case "charge":
+                let seconds = parts.count > 1 ? Double(parts[1]) ?? 1 : 1
+                await dialPill.holdEffort(for: seconds)
+                MidgarLog.info("charged to \(composer.aura.form)", category: .ui)
             case "pins", "pinscycle":
                 DialTour.pinPairs()
                 updateNavControls()

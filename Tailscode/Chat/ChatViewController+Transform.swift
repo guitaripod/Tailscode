@@ -21,4 +21,18 @@ extension ChatViewController {
         }
         return result
     }
+
+    /// A rung a hold on the level reached: worn at once, the box crackling round with the form it
+    /// climbed into, the full transformation saved for when the finger lifts.
+    func chargeRung(_ level: String?) {
+        viewModel.setEffort(level)
+        updateNavControls()
+        composer.aura.flare(after: 0)
+    }
+
+    /// The finger lifts off a charge: the agent transforms into the form it climbed to, once.
+    func chargeLanded(from old: AuraForm) {
+        guard let move = AuraTransformation.climb(from: old, to: composer.aura.form) else { return }
+        TransformationStage.play(move, in: view.window, box: composer, aura: composer.aura)
+    }
 }

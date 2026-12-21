@@ -325,3 +325,28 @@ struct AuraTransformationTests {
         #expect(abs(bottom.y - 1) < 1e-6 && abs(left.x + 1) < 1e-6, "out of the box, whichever side")
     }
 }
+
+@Suite("Charging the effort")
+struct EffortChargeTests {
+    @Test("a hold climbs a rung at once and then faster and faster, never quicker than the floor")
+    func aHoldBuilds() {
+        #expect(EffortCharge.rungs(after: -0.1) == 0)
+        #expect(EffortCharge.rungs(after: 0) == 1)
+        #expect(EffortCharge.rungs(after: EffortCharge.firstPause - 0.001) == 1)
+        #expect(EffortCharge.rungs(after: EffortCharge.firstPause) == 2)
+        var changes: [Double] = []
+        var last = 1
+        for step in 0...400 {
+            let time = Double(step) * 0.005
+            let now = EffortCharge.rungs(after: time)
+            #expect(now >= last && now - last <= 1)
+            if now > last { changes.append(time) }
+            last = now
+        }
+        let pauses = zip(changes, changes.dropFirst()).map { $1 - $0 }
+        #expect(zip(pauses, pauses.dropFirst()).allSatisfy { $1 <= $0 + 0.006 }, "each pause no longer than the last")
+        #expect(pauses.allSatisfy { $0 >= EffortCharge.quickestPause - 0.006 })
+        #expect(EffortCharge.rungs(after: 1.5) >= 5, "the whole ladder from the bottom in a second and a half")
+        #expect(EffortCharge.weight(of: 0) < EffortCharge.weight(of: 3) && EffortCharge.weight(of: 9) == 1)
+    }
+}

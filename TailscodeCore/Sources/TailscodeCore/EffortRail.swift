@@ -101,3 +101,33 @@ public struct EffortScrub: Sendable, Equatable {
         return reached
     }
 }
+
+/// Holding the effort half down: the level climbs a rung the moment the hold is felt, then another
+/// after every pause, each pause shorter than the last, so the power builds faster the longer it
+/// is held, and letting go keeps the rung it reached. A charge only ever climbs; the rail and the
+/// slide are the ways down.
+public enum EffortCharge {
+    /// The pause before the second rung, and the shortest any pause becomes.
+    public static let firstPause = 0.45
+    public static let quickestPause = 0.2
+    /// How much shorter each pause is than the one before.
+    public static let quickening = 0.85
+
+    /// How many rungs a hold has climbed `held` seconds after it was felt, the first at once.
+    public static func rungs(after held: Double) -> Int {
+        guard held >= 0 else { return 0 }
+        var climbed = 1, at = 0.0, pause = firstPause
+        while at + pause <= held {
+            at += pause
+            climbed += 1
+            pause = max(quickestPause, pause * quickening)
+        }
+        return climbed
+    }
+
+    /// How firmly the hand feels rung `index` of a charge, counted from zero: firmer as the power
+    /// builds, as hard as the setting allows by the fifth.
+    public static func weight(of index: Int) -> Double {
+        min(1, 0.45 + 0.14 * Double(max(0, index)))
+    }
+}

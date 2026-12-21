@@ -6,8 +6,9 @@ import UIKit
 ///
 /// The model half is a button that opens the party, and swiping along it steps through the
 /// pinned pairs without opening anything. The effort half is the control for the level: one tap
-/// lifts the ladder out as a rail (`EffortRailPresenter`) to tap a level on or slide along, and to
-/// a screen reader it is an adjustable element that steps one level at a time. Hue is who answers and heat is how hard, so colour sits on the dot and on the bars and
+/// lifts the ladder out as a rail (`EffortRailPresenter`) to tap a level on or slide along,
+/// holding it charges the power up a rung at a time (`EffortCharge`), and to a screen reader it
+/// is an adjustable element that steps one level at a time. Hue is who answers and heat is how hard, so colour sits on the dot and on the bars and
 /// the words stay in ink.
 @MainActor
 final class ModelDialPill: UIView {
@@ -66,6 +67,18 @@ final class ModelDialPill: UIView {
     var onScrub: ((String?) -> Void)?
     var footer: ((EffortRung) -> String?)?
 
+    /// A hold on the effort half charging the power: it begins, climbs a rung at a time, and lands
+    /// when the finger lifts.
+    enum ChargeMoment {
+        case began
+        case rung(String?)
+        case landed
+    }
+
+    /// A charge as it happens, for a host that wears each rung at once and transforms only when
+    /// the charge lands; without it each rung is set like a level reached by sliding.
+    var onCharge: ((ChargeMoment) -> Void)?
+
     /// The screen the rail opens over, and the view it must stay beneath so the thing being aimed
     /// is never covered. Held weakly because the pill lives inside that very view, so a strong
     /// reference would keep a popped chat's whole view tree alive.
@@ -96,6 +109,8 @@ final class ModelDialPill: UIView {
     private var presenter: EffortRailPresenter?
     private var scrub: EffortScrub?
     private var scrubFrom: String?
+    private var charge: (began: CFTimeInterval, climbed: Int, level: String?, from: String?)?
+    private var chargeLink: CADisplayLink?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -204,8 +219,12 @@ final class ModelDialPill: UIView {
         effortZone.onIncrement = { [weak self] in self?.step(by: 1) }
         effortZone.onDecrement = { [weak self] in self?.step(by: -1) }
 
-        effortZone.addGestureRecognizer(
-            UITapGestureRecognizer(target: self, action: #selector(effortTapped)))
+        let hold = UILongPressGestureRecognizer(target: self, action: #selector(held(_:)))
+        hold.minimumPressDuration = 0.3
+        let tap = UITapGestureRecognizer(target: self, action: #selector(effortTapped))
+        tap.require(toFail: hold)
+        effortZone.addGestureRecognizer(tap)
+        effortZone.addGestureRecognizer(hold)
         effortZone.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(slid(_:))))
         effortZone.answersPointer(cornerRadius: CGFloat(metrics.height) / 2)
         effortZone.allowsSlide = { [weak self] pan in
@@ -320,7 +339,8 @@ final class ModelDialPill: UIView {
         effortZone.accessibilityValue =
             ModelEffort.surviving(content.effort, options: content.options) == nil
             ? String(localized: "server decides") : face.effortWord
-        effortZone.accessibilityHint = String(localized: "Opens the levels, or swipe up or down to change")
+        effortZone.accessibilityHint = String(
+            localized: "Opens the levels. Hold to charge up, or swipe up or down to change")
     }
 
     static func effortWord(_ word: String, isPower: Bool, font: UIFont) -> NSAttributedString {
@@ -397,6 +417,87 @@ final class ModelDialPill: UIView {
             if scrub != nil { offerCostTip(from: scrubFrom, to: content.effort) }
             scrub = nil
         }
+    }
+
+    /// Holding the effort half charges the power: a rung the moment the hold is felt, then rung
+    /// after rung, each sooner and felt harder than the last, the pill swelling with each, until
+    /// the finger lifts or the ladder runs out. It only climbs, and it never lands on the server's
+    /// own stop.
+    @objc private func held(_ press: UILongPressGestureRecognizer) {
+        switch press.state {
+        case .began: beginCharge()
+        case .ended, .cancelled, .failed: endCharge()
+        default: break
+        }
+    }
+
+    private func beginCharge() {
+        guard isEnabled, ModelEffort.isOffered(options: content.options) else { return }
+        presenter?.dismiss(committing: false)
+        let level = ModelEffort.surviving(content.effort, options: content.options)
+        charge = (CACurrentMediaTime(), 0, level, content.effort)
+        onCharge?(.began)
+        let link = CADisplayLink(target: self, selector: #selector(charging))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 20, maximum: 30, preferred: 30)
+        link.add(to: .main, forMode: .common)
+        chargeLink = link
+        charging()
+    }
+
+    private func endCharge() {
+        chargeLink?.invalidate()
+        chargeLink = nil
+        guard let held = charge else { return }
+        charge = nil
+        onCharge?(.landed)
+        offerCostTip(from: held.from, to: content.effort)
+    }
+
+    #if DEBUG
+        /// A hold of `seconds` on the effort half, for a scripted walk that has no finger.
+        func holdEffort(for seconds: Double) async {
+            beginCharge()
+            try? await Task.sleep(for: .seconds(seconds))
+            endCharge()
+        }
+    #endif
+
+    @objc private func charging() {
+        guard var held = charge else { return }
+        let due = EffortCharge.rungs(after: CACurrentMediaTime() - held.began)
+        while held.climbed < due {
+            let next = ModelDial.step(held.level, by: 1, options: content.options)
+            guard next != held.level else {
+                chargeLink?.invalidate()
+                chargeLink = nil
+                break
+            }
+            HapticEngine.shared.play(.hold, share: EffortCharge.weight(of: held.climbed))
+            held.climbed += 1
+            held.level = next
+            charge = held
+            if let onCharge { onCharge(.rung(next)) } else { (onScrub ?? onEffort)?(next) }
+            swell()
+        }
+        charge = held
+    }
+
+    /// The effort half swelling for a rung it climbs and springing back.
+    private func swell() {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        effortZone.transform = CGAffineTransform(scaleX: 1.12, y: 1.12)
+        UIView.animate(
+            withDuration: 0.28, delay: 0, usingSpringWithDamping: 0.55, initialSpringVelocity: 0.8,
+            options: [.allowUserInteraction]
+        ) { self.effortZone.transform = .identity }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window == nil else { return }
+        chargeLink?.invalidate()
+        chargeLink = nil
+        charge = nil
     }
 
     @objc private func swiped(_ gesture: UISwipeGestureRecognizer) {

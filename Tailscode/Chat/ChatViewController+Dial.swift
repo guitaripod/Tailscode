@@ -18,6 +18,15 @@ extension ChatViewController {
             dialPill.railHost = view
             dialPill.railBelow = composer
             dialPill.onEffort = { [weak self] level in self?.setEffortFromDial(level) }
+            var chargedFrom = AuraForm.plain
+            dialPill.onCharge = { [weak self] moment in
+                guard let self else { return }
+                switch moment {
+                case .began: chargedFrom = composer.aura.form
+                case .rung(let level): chargeRung(level)
+                case .landed: chargeLanded(from: chargedFrom)
+                }
+            }
             dialPill.onCycle = { [weak self] delta in self?.cyclePreset(by: delta) }
             dialPill.onOpenModels = { [weak self] in self?.presentParty() }
             dialPill.onRestate = { [weak self] in self?.refreshDial() }
