@@ -23,7 +23,7 @@ final class TableCell: UICollectionViewCell {
     private let masker = UIView()
     private let scroll = UIScrollView()
     private let card = UIView()
-    private let grid = UIStackView()
+    private var grid = TableCell.emptyGrid()
     private let fade = CAGradientLayer()
     private var gridTop: NSLayoutConstraint!
     private var table: MarkdownTable?
@@ -43,14 +43,9 @@ final class TableCell: UICollectionViewCell {
         masker.translatesAutoresizingMaskIntoConstraints = false
         Self.dress(card)
         card.translatesAutoresizingMaskIntoConstraints = false
-        grid.axis = .vertical
-        grid.alignment = .fill
-        grid.spacing = 0
-        grid.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(masker)
         masker.addSubview(scroll)
         scroll.addSubview(card)
-        card.addSubview(grid)
         fade.startPoint = CGPoint(x: 0, y: 0.5)
         fade.endPoint = CGPoint(x: 1, y: 0.5)
         fade.colors = [UIColor.white.cgColor, UIColor.white.cgColor, UIColor.clear.cgColor]
@@ -76,11 +71,61 @@ final class TableCell: UICollectionViewCell {
             card.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             card.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             card.trailingAnchor.constraint(lessThanOrEqualTo: content.trailingAnchor),
-            grid.topAnchor.constraint(equalTo: card.topAnchor),
-            grid.bottomAnchor.constraint(equalTo: card.bottomAnchor),
-            grid.leadingAnchor.constraint(equalTo: card.leadingAnchor),
-            grid.trailingAnchor.constraint(equalTo: card.trailingAnchor),
         ])
+        install(grid)
+    }
+
+    private static func emptyGrid() -> UIStackView {
+        let grid = UIStackView()
+        grid.axis = .vertical
+        grid.alignment = .fill
+        grid.spacing = 0
+        grid.translatesAutoresizingMaskIntoConstraints = false
+        return grid
+    }
+
+    private func install(_ next: UIStackView) {
+        grid.removeFromSuperview()
+        grid = next
+        card.addSubview(next)
+        NSLayoutConstraint.activate([
+            next.topAnchor.constraint(equalTo: card.topAnchor),
+            next.bottomAnchor.constraint(equalTo: card.bottomAnchor),
+            next.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            next.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+        ])
+    }
+
+    /// A table's grid as it was last built, kept when its cell is handed to another row so the
+    /// table scrolling back in stands up at once: building one renders every cell's words and
+    /// lays out a label for each, about twenty milliseconds on an iPhone XS.
+    private struct Built {
+        let grid: UIStackView
+        let table: MarkdownTable
+        let width: CGFloat
+        let widths: [CGFloat]
+        let columns: [[NSLayoutConstraint]]
+    }
+
+    /// The last few grids put down, the most recent last; a grid is on the shelf or in one cell,
+    /// never both.
+    @MainActor
+    private enum Shelf {
+        static let capacity = 8
+        static var kept: [(key: String, built: Built)] = []
+
+        static func put(_ built: Built, for key: String) {
+            kept.removeAll { $0.key == key }
+            kept.append((key, built))
+            if kept.count > capacity { kept.removeFirst(kept.count - capacity) }
+        }
+
+        static func take(_ key: String, table: MarkdownTable, width: CGFloat) -> Built? {
+            guard let index = kept.firstIndex(where: { $0.key == key }) else { return nil }
+            let built = kept.remove(at: index).built
+            guard built.table == table, abs(built.width - width) <= 0.5 else { return nil }
+            return built
+        }
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -105,7 +150,13 @@ final class TableCell: UICollectionViewCell {
             return
         }
         scroll.setContentOffset(.zero, animated: false)
-        build(table, fitting: available)
+        if !cellKey.isEmpty, let built = Shelf.take(cellKey, table: table, width: available) {
+            install(built.grid)
+            widths = built.widths
+            columnConstraints = built.columns
+        } else {
+            build(table, fitting: available)
+        }
         if Wash.owed(cellKey) { wash() }
     }
 
@@ -159,6 +210,12 @@ final class TableCell: UICollectionViewCell {
 
     override func prepareForReuse() {
         super.prepareForReuse()
+        if let table, !cellKey.isEmpty, !grid.arrangedSubviews.isEmpty {
+            Shelf.put(
+                Built(grid: grid, table: table, width: builtWidth, widths: widths, columns: columnConstraints),
+                for: cellKey)
+            install(Self.emptyGrid())
+        }
         table = nil
         cellKey = ""
         builtWidth = 0
