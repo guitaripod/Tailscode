@@ -211,11 +211,14 @@ final class ChatRowContentView: UIView, UIContentView {
     private static let masterSide: CGFloat = 14
     private static let markOrder: [ChatRowInk.TitleMark] = [.pinned, .saved, .scheduled, .pullRequest]
 
-    /// The face grows with the type, its tile from 30 to 44 points, so the agent and its state
-    /// still read beside a title set at an accessibility size.
+    /// The face's side at the default type size, its character about as tall as the row's lines.
+    private static let faceSide: CGFloat = 44
+
+    /// The face grows with the type, from 44 to 60 points, so the agent and its state still read
+    /// beside a title set at an accessibility size.
     static func faceSize(for traits: UITraitCollection) -> AgentFaceView.Size {
-        let scaled = UIFontMetrics(forTextStyle: .body).scaledValue(for: tileSize, compatibleWith: traits)
-        return .list(max(tileSize, min(44, scaled.rounded())))
+        let scaled = UIFontMetrics(forTextStyle: .body).scaledValue(for: faceSide, compatibleWith: traits)
+        return .list(max(faceSide, min(60, scaled.rounded())))
     }
 
     /// The width the face takes at the row's leading edge, its notch included.
@@ -223,9 +226,18 @@ final class ChatRowContentView: UIView, UIContentView {
         faceSize(for: traits).whole
     }
 
-    /// Where a row's words begin, which is where a list's dividers and headings line up.
+    /// Where a row's words begin, which is where a list's dividers and headings line up: the face
+    /// close to the card's edge and closer to the words, since the square already holds a margin
+    /// round the character.
     static func textInset(for traits: UITraitCollection) -> CGFloat {
-        Theme.Spacing.m + faceWidth(for: traits) + Theme.Spacing.m
+        faceLead + faceWidth(for: traits) + Theme.Spacing.xs
+    }
+
+    private static let faceLead = Theme.Spacing.s
+
+    /// The least a row stands, the face's square with a little room above and below.
+    private static func leastRowHeight(for traits: UITraitCollection) -> CGFloat {
+        faceWidth(for: traits) + 2 * Theme.Spacing.s
     }
 
     init(configuration: ChatRowConfiguration) {
@@ -300,8 +312,7 @@ final class ChatRowContentView: UIView, UIContentView {
 
         addSubview(text)
         let inset = Self.textInset(for: traitCollection)
-        let least = heightAnchor.constraint(
-            greaterThanOrEqualToConstant: Self.faceWidth(for: traitCollection) + 2 * Theme.Spacing.m)
+        let least = heightAnchor.constraint(greaterThanOrEqualToConstant: Self.leastRowHeight(for: traitCollection))
         leastHeight = least
         let lead = text.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset)
         textLead = lead
@@ -328,7 +339,7 @@ final class ChatRowContentView: UIView, UIContentView {
         face = made
         addSubview(made)
         facePlace = [
-            made.leadingAnchor.constraint(equalTo: layoutMarginsGuide.leadingAnchor),
+            made.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.faceLead),
             made.centerYAnchor.constraint(equalTo: text.centerYAnchor),
         ]
         NSLayoutConstraint.activate(facePlace)
@@ -338,7 +349,7 @@ final class ChatRowContentView: UIView, UIContentView {
     /// what the row last said.
     private func sizeFace() {
         placeFace(AgentFaceView(size: Self.faceSize(for: traitCollection)))
-        leastHeight?.constant = Self.faceWidth(for: traitCollection) + 2 * Theme.Spacing.m
+        leastHeight?.constant = Self.leastRowHeight(for: traitCollection)
         textLead?.constant = Self.textInset(for: traitCollection)
     }
 
