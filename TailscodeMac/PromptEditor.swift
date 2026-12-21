@@ -609,7 +609,7 @@ final class PromptEditor: NSView {
     /// Plays the climb from `old` to the form the box now wears, if it climbed at all.
     func transform(from old: AuraForm) {
         guard let move = AuraTransformation.climb(from: old, to: aura.form) else { return }
-        TransformationStage.play(move, in: window, box: fieldContainer, aura: aura)
+        TransformationStage.play(move, in: window, box: fieldContainer, aura: aura, from: old)
     }
 
     func setAuraParked(_ parked: Bool) {

@@ -248,6 +248,16 @@ extension MainWindowController {
         headerFaceItem?.isHidden = false
     }
 
+    /// The title's face lifted out for a climb from `old` to `new`, wearing the focused chat's
+    /// agent, or none when the title shows no chat.
+    func liftedFace(from old: AuraForm, to new: AuraForm) -> TransformationLift.Face? {
+        guard let crest = headerFace.crest, let seed = headerFaceChat, headerFaceItem?.isHidden == false else { return nil }
+        return TransformationLift.Face(
+            view: headerFace, before: AgentCrest(agent: crest.agent, name: crest.name, maker: crest.maker, form: old),
+            after: AgentCrest(agent: crest.agent, name: crest.name, maker: crest.maker, form: new),
+            icon: headerFaceState.settled ? nil : headerFaceState.icon, seed: seed, pane: transcript.view)
+    }
+
     /// The window wears the focused chat's name and server.
     func showTitle(of entry: SessionEntry) {
         window?.title =

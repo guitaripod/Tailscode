@@ -7,7 +7,8 @@ extension SelfTest {
     /// crackles, a climb throws a burst of bolts round the box, lays the edge run over the whole
     /// window above everything and out of the way of every click, setting off from the foot, the
     /// third form shakes the box, the window's content takes the blow while the run's light stays
-    /// on the edge, and the run is gone once it has rung.
+    /// on the edge, the run is gone once it has rung, and the agent is lifted out of the title to
+    /// power up over the window and flown home.
     static func checkTransformation() async throws -> Int {
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
@@ -81,8 +82,58 @@ extension SelfTest {
             try await Task.sleep(for: .seconds(run.duration + 0.4))
             try expect(stage.superview == nil, "and gone once the ring has rung")
         }
+        if moving { try await checkLift(in: window, expect: expect) }
         host.removeFromSuperview()
         return checks
+    }
+
+    /// The title's face lifted out for a climb: on glass over the window that never takes a click,
+    /// the title's own face hidden meanwhile, the double transforming from the form it wore, rising
+    /// out of the title, and home again with the title's face back once the form has settled.
+    private static func checkLift(in window: NSWindow, expect: (Bool, String) throws -> Void) async throws {
+        guard let content = window.contentView, let climb = AuraTransformation.climb(from: .gold, to: .charged) else {
+            throw SelfTestFailure("transformation: no lift to play")
+        }
+        let whole = AgentFaceView.Size.header.whole
+        let source = AgentFaceView(size: .header)
+        source.translatesAutoresizingMaskIntoConstraints = true
+        source.frame = NSRect(
+            x: 300, y: content.isFlipped ? 8 : content.bounds.height - whole - 8, width: whole, height: whole)
+        content.addSubview(source)
+        let crest = AgentCrest(agent: .claudeCode, name: "Claude Code", maker: nil, form: .charged)
+        source.show(crest, icon: nil, seed: "lift")
+        TransformationLift.play(
+            TransformationLift.Face(
+                view: source, before: AgentCrest(agent: .claudeCode, name: "Claude Code", maker: nil, form: .gold),
+                after: crest, icon: nil, seed: "lift", pane: content),
+            move: climb, in: window)
+        let glass = content.subviews.last
+        try expect(
+            TransformationLift.isLifted && glass.map(TransformationLift.isStage) == true
+                && glass?.hitTest(NSPoint(x: 320, y: 210)) == nil,
+            "a climb lifts the agent out of the title onto glass over the window, never in the way of a click")
+        try expect(source.alphaValue == 0, "the title's own face hides while its double is out")
+        let stage = glass?.subviews.first
+        let lifted = stage?.subviews.first as? AgentFaceView
+        try expect(lifted?.evolving == true, "the double transforms from the form the title wore into the one it climbed to")
+        guard let stage, let glass, let lifted,
+            let first = ((stage.layer?.animation(forKey: "lift") as? CAKeyframeAnimation)?.values?.first as? NSValue)?
+                .caTransform3DValue
+        else { throw SelfTestFailure("transformation case failed: the lifted face has no flight on the render server") }
+        let middle = CGPoint(x: stage.bounds.midX, y: stage.bounds.midY)
+        let setsOut = CGPoint(
+            x: stage.frame.minX + middle.x * first.m11 + first.m41,
+            y: stage.frame.minY + middle.y * first.m22 + first.m42)
+        let title = glass.convert(source.bounds, from: source)
+        try expect(
+            hypot(setsOut.x - title.midX, setsOut.y - title.midY) < 2
+                && abs(first.m11 - source.frame.width / lifted.frame.width) < 0.01,
+            "springing out of the title at the title's size, on the render server's clock")
+        try await Task.sleep(for: .seconds(climb.duration + 0.2))
+        try expect(
+            !TransformationLift.isLifted && glass.superview == nil && source.alphaValue == 1,
+            "and home again, the title's face back, once the form has settled")
+        source.removeFromSuperview()
     }
 
     private static func firstPoint(of path: CGPath) -> CGPoint? {

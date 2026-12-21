@@ -19,10 +19,13 @@ final class AgentFaceView: NSView {
         case header
         /// Megatron keeping watch over an empty board.
         case keeper
+        /// The face a transformation lifts out of the title and powers up at this size.
+        case stage(CGFloat)
 
         var side: CGFloat {
             let points: CGFloat
             switch self {
+            case .stage(let side): return side
             case .row: points = 36
             case .card: points = 40
             case .peek: points = 56
@@ -59,6 +62,11 @@ final class AgentFaceView: NSView {
     private var current: FaceFrame?
     private var inks: (key: String, colors: [FaceInk: CGColor])?
     private var lastDrawn = -Double.infinity
+    /// Whether the face is transforming, which draws it at the display's own rate until it is done.
+    private(set) var evolving = false
+    /// How fast the face's clock runs against the display's, below one only to slow a
+    /// transformation down for a screenshot.
+    var pace = 1.0
 
     init(size: Size) {
         self.size = size
@@ -172,7 +180,8 @@ final class AgentFaceView: NSView {
     /// answers whether it can be seen, so the clock rests when no face can.
     func tick(_ now: TimeInterval) -> Bool {
         guard ActivityPulse.motionAllowed, isSeen else { return false }
-        if ActivityTuning.wantsFrame(at: now, lastDrawn: lastDrawn, rate: FaceMotion.frameRate(pose)) {
+        let rate = evolving ? FaceFrame.evolutionFrameRate : FaceMotion.frameRate(pose)
+        if ActivityTuning.wantsFrame(at: now, lastDrawn: lastDrawn, rate: rate) {
             render(at: now)
         }
         return true
@@ -190,8 +199,9 @@ final class AgentFaceView: NSView {
         lastDrawn = now
         current =
             ActivityPulse.motionAllowed
-            ? motion.frame(at: now, pose: pose, cast: cast, dark: dark)
+            ? motion.frame(at: now * pace, pose: pose, cast: cast, dark: dark)
             : FaceMotion.still(pose, cast: cast, dark: dark)
+        evolving = current?.evolving ?? false
         let opacity = CGFloat(current?.opacity ?? 1)
         initial.alphaValue = opacity
         cornerInitial.alphaValue = opacity
@@ -290,6 +300,7 @@ final class FaceClock: NSObject {
 
     private let faces = NSHashTable<AgentFaceView>.weakObjects()
     private var link: CADisplayLink?
+    private var hurried = false
 
     override private init() {
         super.init()
@@ -314,6 +325,7 @@ final class FaceClock: NSObject {
         guard faces.allObjects.isEmpty else { return }
         link?.invalidate()
         link = nil
+        hurried = false
     }
 
     /// Whether the clock exists and is stepping, for the harness that proves a settled window owns
@@ -331,6 +343,7 @@ final class FaceClock: NSObject {
         made.runAtActivityTempo()
         made.add(to: .main, forMode: .common)
         link = made
+        hurried = false
     }
 
     @objc private func step(_ link: CADisplayLink) {
@@ -338,11 +351,23 @@ final class FaceClock: NSObject {
         guard !all.isEmpty else {
             link.invalidate()
             self.link = nil
+            hurried = false
             return
         }
         var anySeen = false
-        for face in all where face.tick(link.timestamp) { anySeen = true }
+        var transforming = false
+        for face in all where face.tick(link.timestamp) {
+            anySeen = true
+            transforming = transforming || face.evolving
+        }
         if !anySeen { link.isPaused = true }
+        guard transforming != hurried else { return }
+        hurried = transforming
+        link.preferredFrameRateRange =
+            transforming
+            ? CAFrameRateRange(
+                minimum: 30, maximum: Float(FaceFrame.evolutionFrameRate), preferred: Float(FaceFrame.evolutionFrameRate))
+            : .activityTempo
     }
 }
 
