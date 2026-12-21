@@ -2,9 +2,10 @@ import Foundation
 
 /// One living face's motion: the pose it is easing into, the clocks that run at each pose's pace,
 /// a pop when the face changes who it is, and the aura its effort gives off, powering up and down
-/// with the pose and flaring through a transformation when the effort climbs. A client keeps one per face, asks it for a frame each
-/// tick with the time and what the face should be doing, and draws the frame; everything that
-/// moves is decided here, so a face acts the same on every desk.
+/// with the pose and transforming the character when the effort climbs (`FaceEvolution`). A
+/// client keeps one per face, asks it for a frame each tick with the time and what the face should
+/// be doing, and draws the frame; everything that moves is decided here, so a face acts the same on
+/// every desk.
 public struct FaceMotion: Sendable {
     private let seed: UInt64
     private let offset: Double
@@ -17,6 +18,7 @@ public struct FaceMotion: Sendable {
     private var poppedAt = -9.0
     private var finishedAgo: Double?
     private var aura = AuraState()
+    private var evolution: FaceEvolution?
 
     /// The aura's own clocks: the form drawn now, the one giving way to it and when it began to,
     /// how far its flames have climbed, and the power it burns at, which rises faster than it falls.
@@ -105,8 +107,13 @@ public struct FaceMotion: Sendable {
         }
         who = now
         let charge = blend { $0.charge + ($0 == .done ? 0.6 * glee : 0) } / total
-        stepAura(to: megatron ? nil : crest?.form ?? .plain, charge: charge, at: time, dt: dt, landing: landing || reduceMotion)
-        aura.rise += dt * blend { $0.pace + ($0 == .done ? 0.6 * glee : 0) } / total
+        let wanted: AuraForm? = megatron ? nil : crest?.form ?? .plain
+        evolve(toward: wanted, at: time, landing: landing || reduceMotion)
+        let show = evolution
+        stepAura(
+            to: show.map { time < $0.landsAt ? $0.from : $0.to } ?? wanted, charge: charge, at: time, dt: dt,
+            landing: landing || reduceMotion)
+        aura.rise += dt * (blend { $0.pace + ($0 == .done ? 0.6 * glee : 0) } / total + (show?.heat(at: time) ?? 0))
         let opacity = 1 - 0.42 * weights[FacePose.asleep.rawValue] / total
         let heroAlpha = 1 - 0.12 * weights[FacePose.asleep.rawValue] / total
         let heroInk: FaceInk = megatron ? .steel : .hero
@@ -126,25 +133,59 @@ public struct FaceMotion: Sendable {
         let scene = FaceScene(
             t: t, weights: weights.map { $0 / total }, seed: seed, spin: spin, beat: beat, doneAge: doneAge)
         let pop = pop(age: time - poppedAt)
-        let start = FaceAffine.scale(pop, pop, about: 12, 20)
+        var start = FaceAffine.scale(pop, pop, about: 12, 20)
         if megatron {
             return FaceMotion.megatron(scene, start: start, rest: false, opacity: opacity, heroAlpha: heroAlpha)
         }
+        if let show { start = start.then(show.hero(at: time, x: hero.map { MarkAnatomy.of($0).cx } ?? 12)) }
         let posed = hero.map { FaceRigs.pose($0, scene: scene, minor: false, start: start) }
         let away = corner != nil || crest?.cornerInitial != nil ? -1.0 : 1.0
-        let sparks = FaceSparks.make(scene, hero: hero, top: posed?.top ?? 5, x: posed?.x ?? 12, away: away)
+        let sparks =
+            show?.hidesSparks(at: time) == true
+            ? [] : FaceSparks.make(scene, hero: hero, top: posed?.top ?? 5, x: posed?.x ?? 12, away: away)
         let cornerShapes = corner.map { mark in
             let other = FaceScene(
                 t: t + 3.3, weights: scene.weights, seed: seed ^ 0x5DEE_CE66_D1CE_4E5B, spin: spin * 0.8, beat: beat,
                 doneAge: doneAge)
             return FaceRigs.pose(mark, scene: other, minor: true).shapes
         }
-        return FaceFrame(
+        var frame = FaceFrame(
             hero: posed?.shapes ?? [], corner: cornerShapes ?? [], sparks: sparks,
             aura: auraFrame(
                 body: { AuraBody.of(hero, x: posed?.x ?? 12, top: posed?.top ?? 4.5) }, scene: scene, time: time,
                 dark: dark, hero: hero, still: false), opacity: opacity,
             heroAlpha: heroAlpha, heroInk: heroInk)
+        if let show {
+            frame.burst = show.burst(
+                at: time, body: AuraBody.of(hero, x: posed?.x ?? 12, top: posed?.top ?? 4.5), seed: seed, dark: dark)
+            frame.flash = hero == nil ? nil : show.flash(at: time, dark: dark)
+            frame.evolving = true
+        }
+        return frame
+    }
+
+    /// Starts, steers or ends the show of the face transforming toward `wanted`: a climb past the
+    /// form the face wears or is changing into begins one, a further climb while it still gathers
+    /// carries the same gather on to the higher form, one after the blow starts another from the
+    /// form just reached, and a fall, a first frame or a still face ends it.
+    private mutating func evolve(toward wanted: AuraForm?, at time: Double, landing: Bool) {
+        if let show = evolution, time >= show.endsAt || time < show.began { evolution = nil }
+        guard !landing, let wanted, let worn = evolution?.to ?? aura.form else {
+            evolution = nil
+            return
+        }
+        if wanted < worn {
+            evolution = nil
+            return
+        }
+        guard let move = AuraTransformation.climb(from: worn, to: wanted) else { return }
+        if var show = evolution, time < show.landsAt {
+            show.to = wanted
+            show.move = move
+            evolution = show
+            return
+        }
+        evolution = FaceEvolution(from: worn, to: wanted, began: time, move: move)
     }
 
     /// Carries the aura toward `form` at `charge`: a new form takes over from the one drawn and
@@ -160,7 +201,7 @@ public struct FaceMotion: Sendable {
         if form != aura.form {
             aura.leaving = aura.form
             aura.form = form
-            aura.changedAt = time
+            aura.changedAt = evolution.map { $0.to == form ? min(time, $0.landsAt) : time } ?? time
         }
         let settle = charge > aura.charge ? 0.25 : 0.55
         aura.charge += (charge - aura.charge) * (1 - exp(-dt / settle))
@@ -200,15 +241,16 @@ public struct FaceMotion: Sendable {
         let climbed = aura.leaving.map { form > $0 } ?? false
         let k = aura.leaving == nil ? 1 : FaceScene.smooth(age / (climbed ? FaceMotion.auraBurst : FaceMotion.auraChange))
         let flash = climbed && age >= 0 ? exp(-age / 0.12) * FaceScene.smooth(age / 0.04) : 0
+        let charge = still ? aura.charge : evolution?.power(aura.charge, at: time) ?? aura.charge
         var drawn = FaceAura.none
         if let leaving = aura.leaving, k < 1 {
             drawn = AuraFlames.make(
-                leaving, body: body, scene: scene, rise: aura.rise, cel: cel, charge: aura.charge, alpha: 1 - k, flash: 0,
+                leaving, body: body, scene: scene, rise: aura.rise, cel: cel, charge: charge, alpha: 1 - k, flash: 0,
                 flashAge: nil, dark: dark, still: still)
         }
         return drawn
             + AuraFlames.make(
-                form, body: body, scene: scene, rise: aura.rise, cel: cel, charge: aura.charge, alpha: k, flash: flash,
+                form, body: body, scene: scene, rise: aura.rise, cel: cel, charge: charge, alpha: k, flash: flash,
                 flashAge: climbed ? age : nil, dark: dark, still: still)
     }
 

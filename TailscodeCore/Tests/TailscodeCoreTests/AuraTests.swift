@@ -158,6 +158,8 @@ struct AuraTransformationTests {
         for form in AuraForm.allCases where form != .plain {
             let move = AuraTransformation.of(form)
             #expect(move != nil && move!.impact < move!.duration, "\(form)")
+            #expect(move.map { $0.impact >= 0.3 && $0.impact <= 0.65 } == true, "\(form) gathers briefly, then hits")
+            #expect(move.map { $0.duration >= 1.5 && $0.duration <= 1.8 } == true, "\(form) blazes long enough to enjoy")
         }
     }
 
@@ -169,8 +171,11 @@ struct AuraTransformationTests {
         let blue = AuraTransformation.of(.azure)?.edge
         #expect(god?.reach == 0.5 && god?.glitters == false)
         #expect(blue?.reach == 1 && blue?.glitters == true)
-        #expect(AuraTransformation.of(.crimson)?.impact == god?.run, "the blow lands where the light meets")
-        #expect(AuraTransformation.of(.azure)?.impact == blue?.run)
+        for form in [AuraForm.crimson, .azure] {
+            let move = AuraTransformation.of(form)
+            let run = move?.edge?.run ?? 0
+            #expect(move.map { $0.edgeStart > 0 && abs($0.edgeStart + run - $0.impact) < 1e-9 } == true, "the blow lands where the light meets")
+        }
         #expect(blue?.metal.first == blue?.metal.last && god?.metal.first == god?.metal.last)
     }
 
@@ -191,7 +196,7 @@ struct AuraTransformationTests {
         #expect(late.to - late.from > edge.tail * 0.99, "the whole tail is there when it lands")
         for form in [AuraForm.crimson, .azure] {
             let move = try #require(AuraTransformation.of(form))
-            #expect(move.impact <= 0.3 && move.duration <= 0.7, "\(form) lands like a blow, not a ritual")
+            #expect((move.edge?.run ?? 1) <= 0.3, "\(form)'s light slams round rather than crawls")
         }
         #expect(edge.ringing(at: edge.run) == 1 && edge.ringing(at: edge.run + edge.ring + 1e-9) == 0)
         let god = try #require(AuraTransformation.of(.crimson))

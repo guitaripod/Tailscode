@@ -1,19 +1,20 @@
 import Foundation
 
 /// What happens the moment a person raises a chat's power into a form, each told the way its
-/// transformation goes on screen: the first a burst of gold sparks, the second the same blow with
-/// lightning crackling off it, the third a long gathering while the ground shakes before it lands,
-/// the god form crimson light slamming round to the top of the world in a quarter of a second, and
-/// the blue one the fastest and sharpest of all, light racing all the way round and glittering as
-/// it goes. Every form from the third up lands as a blow the whole window takes. Only a climb
-/// transforms: a power let down fades as the face's aura does, and a chat opened at a power it
-/// already had is not a transformation either.
+/// transformation goes on screen: a short gather the agent's face spins up through, the blow, and
+/// a long blaze after it while the new form settles in. The first lands as a burst of gold sparks,
+/// the second the same blow with lightning crackling off it, the third after a long gathering
+/// while the ground shakes, the god form as crimson light slamming round to the top of the world in
+/// a quarter of a second, and the blue one the sharpest of all, light racing all the way round and
+/// glittering as it goes. Every form from the third up lands as a blow the whole window takes.
+/// Only a climb transforms: a power let down fades as the face's aura does, and a chat opened at a
+/// power it already had is not a transformation either.
 public struct AuraTransformation: Sendable, Equatable {
     public let form: AuraForm
-    /// When the power lands, in seconds from the start: the prompt box flares, the hand feels the
-    /// blow, and the metal running round the edge meets.
+    /// When the power lands, in seconds from the start: the face bursts into its new form, the
+    /// prompt box flares, the hand feels the blow, and the metal running round the edge meets.
     public let impact: Double
-    /// When the last of it is gone.
+    /// When the last of it is gone, the new form settled and the face back in its place.
     public let duration: Double
     /// The prompt box shuddering, for the form whose climb shakes the ground.
     public let quake: Quake?
@@ -23,6 +24,10 @@ public struct AuraTransformation: Sendable, Equatable {
     /// The window taking the blow on the impact, for the forms strong enough to be felt by the
     /// whole world around the box.
     public let jolt: Jolt?
+
+    /// When the metal leaves the bottom of the edge, so it races round in its own short run and
+    /// meets on the impact rather than crawling through the whole gather.
+    public var edgeStart: Double { impact - (edge?.run ?? 0) }
 
     /// One sharp knock, measured from the impact: the window is thrown down, rebounds once and is
     /// still again before the eye has finished taking it in.
@@ -125,17 +130,17 @@ public struct AuraTransformation: Sendable, Equatable {
         case .plain:
             return nil
         case .gold:
-            return AuraTransformation(form: form, impact: 0.04, duration: 0.6, quake: nil, edge: nil, jolt: nil)
+            return AuraTransformation(form: form, impact: 0.36, duration: 1.5, quake: nil, edge: nil, jolt: nil)
         case .charged:
-            return AuraTransformation(form: form, impact: 0.04, duration: 0.7, quake: nil, edge: nil, jolt: nil)
+            return AuraTransformation(form: form, impact: 0.4, duration: 1.55, quake: nil, edge: nil, jolt: nil)
         case .towering:
             return AuraTransformation(
-                form: form, impact: 0.55, duration: 1.1,
-                quake: Quake(amplitude: 2.5, duration: 0.55, shakes: 9), edge: nil,
+                form: form, impact: 0.6, duration: 1.75,
+                quake: Quake(amplitude: 2.5, duration: 0.6, shakes: 10), edge: nil,
                 jolt: Jolt(amplitude: 2, duration: 0.18, shakes: 2.5))
         case .crimson:
             return AuraTransformation(
-                form: form, impact: 0.24, duration: 0.7, quake: nil,
+                form: form, impact: 0.42, duration: 1.6, quake: nil,
                 edge: EdgeRun(
                     run: 0.24, reach: 0.5, tail: 0.26,
                     metal: [
@@ -148,7 +153,7 @@ public struct AuraTransformation: Sendable, Equatable {
                 jolt: Jolt(amplitude: 3, duration: 0.2, shakes: 2.5))
         case .azure:
             return AuraTransformation(
-                form: form, impact: 0.3, duration: 0.7, quake: nil,
+                form: form, impact: 0.46, duration: 1.7, quake: nil,
                 edge: EdgeRun(
                     run: 0.3, reach: 1, tail: 0.22,
                     metal: [
@@ -197,6 +202,13 @@ public struct AuraTransformation: Sendable, Equatable {
 }
 
 extension AuraForm {
+    /// The colours the form's name is called out in when a transformation lands in it: the name in
+    /// the form's own light, deep enough to read on a light canvas, and the glow it throws.
+    public func callout(dark: Bool) -> (ink: FaceRGB, glow: FaceRGB) {
+        let look = AuraLook.of(self)
+        return (dark ? look.glow.mixed(with: .white, 0.35) : look.edge.light, look.glow)
+    }
+
     /// The name the form goes by where a power is chosen, or nil for the plain one, which is no
     /// form at all.
     public var title: String? {

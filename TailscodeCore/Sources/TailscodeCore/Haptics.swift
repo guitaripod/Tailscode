@@ -214,14 +214,15 @@ public enum HapticRecipe {
         case .plain:
             return []
         case .gold:
-            return [
-                HapticBeat(intensity: 0.9, sharpness: 0.55),
-                HapticBeat(start: 0.02, duration: 0.3, intensity: 0.55, sharpness: 0.18),
-                HapticBeat(start: 0.12, intensity: 0.5, sharpness: 0.3, floor: 0.2),
+            return gathered(until: impact) + [
+                HapticBeat(start: impact, intensity: 0.95, sharpness: 0.55),
+                HapticBeat(start: impact + 0.02, duration: 0.3, intensity: 0.55, sharpness: 0.18),
+                HapticBeat(start: impact + 0.12, intensity: 0.5, sharpness: 0.3, floor: 0.2),
             ]
         case .charged:
-            return transformation(.gold) + [0.07, 0.13, 0.2, 0.31].enumerated().map { index, start in
-                HapticBeat(start: start, intensity: index.isMultiple(of: 2) ? 0.6 : 0.42, sharpness: 0.95, floor: 0.2)
+            return transformation(.gold) + [0.05, 0.11, 0.18, 0.29].enumerated().map { index, start in
+                HapticBeat(
+                    start: impact + start, intensity: index.isMultiple(of: 2) ? 0.6 : 0.42, sharpness: 0.95, floor: 0.2)
             }
         case .towering:
             let rumble = [(0.0, 0.25), (0.18, 0.42), (0.36, 0.62)].map { start, intensity in
@@ -253,6 +254,18 @@ public enum HapticRecipe {
                 HapticBeat(start: impact + 0.1, intensity: 0.6, sharpness: 0.7, floor: 0.25),
             ]
         }
+    }
+
+    /// The press that sets a gold form off and the hum that swells under the face spinning up,
+    /// rising in three steps so the blow lands on a hand already braced for it.
+    private static func gathered(until impact: Double) -> [HapticBeat] {
+        let step = (impact - 0.03) / 3
+        return [HapticBeat(intensity: 0.55, sharpness: 0.5)]
+            + [0.22, 0.32, 0.45].enumerated().map { index, intensity in
+                HapticBeat(
+                    start: 0.03 + Double(index) * step, duration: step, intensity: intensity, sharpness: 0.08,
+                    floor: 0.2)
+            }
     }
 
     /// The shortest gap between two of the same cue. A turn can complete a dozen tool calls in a

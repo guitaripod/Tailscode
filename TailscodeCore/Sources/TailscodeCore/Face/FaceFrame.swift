@@ -19,6 +19,26 @@ public struct FaceFrame: Sendable, Equatable {
     public var heroAlpha: Double
     /// The ink the main character is drawn in: an agent's `hero`, Megatron's `steel`.
     public var heroInk: FaceInk = .hero
+    /// A transformation's light round the character while one plays, drawn with the character on
+    /// every frame rather than with the aura: its glows and what stands behind before the
+    /// character, the rest over it.
+    public var burst: FaceAura = .none
+    /// The light the character's whole silhouette is lit with over its own inks, eyes and windows
+    /// too, while a transformation strobes it and on the blow.
+    public var flash: FaceFlash?
+    /// Whether a transformation is playing, for a client that draws it at the display's own rate
+    /// and widens what it paints the character on to the aura's reach meanwhile.
+    public var evolving = false
+
+    /// How often a face is worth drawing while it transforms: a spin and a strobe this quick
+    /// stutter at the tempo the rest of the app moves at.
+    public static let evolutionFrameRate = 60.0
+}
+
+/// A colour a whole silhouette is lit with, at `alpha`.
+public struct FaceFlash: Sendable, Equatable {
+    public var color: FaceRGB
+    public var alpha: Double
 }
 
 /// A filled outline of a face, and what it does to the layer it is drawn into: ink adds, a cut
