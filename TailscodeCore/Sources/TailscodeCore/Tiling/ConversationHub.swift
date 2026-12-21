@@ -105,7 +105,7 @@ public final class ConversationHub: @unchecked Sendable {
         var redials = 0
         var refreshPriority: RefreshPriority?
         var revision: UInt64 = 0
-        var seeded = false
+        var seed: [ChatMessage]?
     }
 
     private struct Shelved {
@@ -164,7 +164,7 @@ public final class ConversationHub: @unchecked Sendable {
             entry.latest = LiveFrame(state: shelved.state, sequence: shelved.sequence)
             entry.latestAt = shelved.at
             entry.sequence = shelved.sequence
-            entry.seeded = true
+            entry.seed = shelved.state.messages
         }
         entries[key] = entry
         if entry.opening == nil {
@@ -420,8 +420,9 @@ public final class ConversationHub: @unchecked Sendable {
 
     /// Whether a state from a conversation that has only just been rebuilt says anything the
     /// shelved transcript does not: words, or a connection that has stopped being a first try.
-    /// The empty state a conversation opens with is neither, and posting it over a transcript
-    /// that is already on screen is a page going blank to be filled in again.
+    /// The empty state a conversation opens with is neither and is not posted, and one that says
+    /// something before its transcript has loaded (connected, or failed) is posted over the
+    /// shelved words rather than none, so the page never goes blank to be filled in again.
     private static func isMoreThanBlank(_ state: ConversationState) -> Bool {
         state.hasLoadedTranscript || state.lastFailure != nil || state.connection != .connecting
     }
@@ -504,12 +505,17 @@ public final class ConversationHub: @unchecked Sendable {
             lock.unlock()
             return
         }
-        if entry.seeded {
+        var state = state
+        if let seed = entry.seed {
             guard Self.isMoreThanBlank(state) else {
                 lock.unlock()
                 return
             }
-            entry.seeded = false
+            if state.hasLoadedTranscript {
+                entry.seed = nil
+            } else {
+                state.messages = seed
+            }
         }
         entry.sequence &+= 1
         if state.connection == .live { entry.redials = 0 }

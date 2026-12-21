@@ -66,6 +66,11 @@ struct HubTests {
         private let lock = NSLock()
         private var made: [AgentConversation] = []
         private var backends: [MockBackend] = []
+        private var transcriptDelay: Duration = .zero
+
+        func delayTranscripts(by delay: Duration) {
+            lock.withLock { transcriptDelay = delay }
+        }
 
         func open(_ key: LiveKey) -> AgentConversation {
             opens.add(key)
@@ -80,6 +85,7 @@ struct HubTests {
                     delay: .milliseconds(5))
             }
             let backend = MockBackend(agentType: .claudeCode, script: script, interactive: true)
+            backend.delayTranscript(by: lock.withLock { transcriptDelay })
             let conversation = AgentConversation(backend: backend, sessionID: key.sessionID)
             lock.lock()
             made.append(conversation)
@@ -393,6 +399,30 @@ struct HubTests {
         }
         #expect(!sawBlank)
         #expect(world.opener.opens.count == 2)
+        second.cancel()
+    }
+
+    @Test("A chat visited again keeps its words while its server answers before its transcript")
+    func shelvedTranscriptOutlastsASlowRead() async {
+        let world = World()
+        let first = world.hub.lease(key, interest: .full) {}
+        #expect(await eventually { world.hub.latest(key)?.state.messages.count == 6 })
+        first.cancel()
+        world.clock.advance(6)
+        world.scheduled.runAll()
+        world.opener.delayTranscripts(by: .seconds(2))
+
+        let second = world.hub.lease(key, interest: .full) {}
+        var frames: [ConversationState] = []
+        var patience = Patience(seconds: 1.5)
+        while await patience.wait() {
+            if let frame = second.take() { frames.append(frame.state) }
+            if frames.contains(where: { $0.connection != .connecting }) { break }
+        }
+        #expect(frames.allSatisfy { $0.messages.count == 6 })
+        #expect(frames.contains { $0.connection != .connecting && !$0.hasLoadedTranscript })
+        #expect(await eventually { world.hub.latest(key)?.state.hasLoadedTranscript == true })
+        #expect(world.hub.latest(key)?.state.messages.count == 6)
         second.cancel()
     }
 
