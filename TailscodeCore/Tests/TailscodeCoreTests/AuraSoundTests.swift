@@ -70,6 +70,19 @@ import Testing
         #expect(Set(clips.map { $0.hashValue }).count == Self.forms.count)
     }
 
+    @Test("a waveform read from the clip's kept envelope is the one read from every sample")
+    func envelopePeaks() throws {
+        let clip = AuraSound.clip(try #require(AuraTransformation.of(.azure)))
+        let columns = 128
+        let exact = (0..<columns).map { column -> Double in
+            let from = clip.frames * column / columns, to = clip.frames * (column + 1) / columns
+            let loudest = (from..<to).map { max(abs(Int32(clip.samples[2 * $0])), abs(Int32(clip.samples[2 * $0 + 1]))) }.max() ?? 0
+            return Double(loudest) / 32767
+        }
+        #expect(clip.peaks(columns) == exact)
+        #expect(clip.peaks(4096).count == 4096)
+    }
+
     @Test("a WAV in memory carries the clip whole behind a forty-four byte header")
     func wavHeader() throws {
         let clip = AuraSound.clip(try #require(AuraTransformation.of(.gold)))

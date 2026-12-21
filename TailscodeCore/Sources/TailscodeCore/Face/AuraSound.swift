@@ -91,6 +91,10 @@ struct AuraMix {
         random = AuraRandom(seed: 0x5EED_0000 &+ UInt64(move.form.rawValue))
     }
 
+    /// How many samples a slow-moving control (a pitch, a cutoff, a level) holds before it is
+    /// worked out again: a third of a millisecond, finer than any ear follows.
+    static let controlEvery = 16
+
     private var impact: Double { move.impact }
     private var crush: Double { FaceEvolution.crush }
 
@@ -102,30 +106,33 @@ struct AuraMix {
         var low = 0.0, middle = 0.33, high = 0.67, subPhase = 0.0
         var filterL = AuraFilter(), filterR = AuraFilter()
         var windL = AuraFilter(), windR = AuraFilter()
+        var pitch = 0.0, level = 0.0, cutoff = 0.0, rush = 0.0, centre = 0.0
         for index in 0..<min(end, left.count) {
-            let t = Double(index) / rate
-            let u = t / impact
-            let crushed = max(0, (t - (impact - crush)) / crush)
-            let pitch = voice.root * pow(2, 2 * pow(u, 1.6)) * (1 + 0.5 * crushed * crushed)
-            let beat = 0.5 + 0.5 * sin(2 * .pi * (1.2 * t + 3.4 * t * t / impact))
-            let fadeIn = min(1, t / 0.08)
-            let cut = t > impact - 0.014 ? 0.0 : 1.0
-            let duck = pow(1 - crushed, 2)
-            let level = fadeIn * cut * duck * (0.12 + 0.4 * pow(u, 1.3)) * (0.7 + 0.3 * beat)
+            if index % AuraMix.controlEvery == 0 {
+                let t = Double(index) / rate
+                let u = t / impact
+                let crushed = max(0, (t - (impact - crush)) / crush)
+                pitch = voice.root * pow(2, 2 * pow(u, 1.6)) * (1 + 0.5 * crushed * crushed)
+                let beat = 0.5 + 0.5 * sin(2 * .pi * (1.2 * t + 3.4 * t * t / impact))
+                let fadeIn = min(1, t / 0.08)
+                let cut = t > impact - 0.014 ? 0.0 : 1.0
+                let duck = pow(1 - crushed, 2)
+                level = fadeIn * cut * duck * (0.12 + 0.4 * pow(u, 1.3)) * (0.7 + 0.3 * beat)
+                cutoff = 120 * pow(voice.bright / 120, pow(u, 1.2))
+                rush = fadeIn * cut * (0.04 + 0.2 * u * u) * (1 + 2.4 * crushed * crushed)
+                centre = 300 * pow(30, u)
+            }
             let step = pitch / rate
             let flat = AuraOsc.saw(low, step: step * 0.994)
             let unison = AuraOsc.saw(middle, step: step)
             let sharp = AuraOsc.saw(high, step: step * 1.006)
-            low = (low + step * 0.994).truncatingRemainder(dividingBy: 1)
-            middle = (middle + step).truncatingRemainder(dividingBy: 1)
-            high = (high + step * 1.006).truncatingRemainder(dividingBy: 1)
+            low = (low + step * 0.994).phaseWrapped
+            middle = (middle + step).phaseWrapped
+            high = (high + step * 1.006).phaseWrapped
             let sub = sin(2 * .pi * subPhase)
-            subPhase = (subPhase + step * 0.5).truncatingRemainder(dividingBy: 1)
-            let cutoff = 120 * pow(voice.bright / 120, pow(u, 1.2))
+            subPhase = (subPhase + step * 0.5).phaseWrapped
             let l = filterL.low(flat + 0.7 * unison, cutoff: cutoff, q: 1.1, rate: rate)
             let r = filterR.low(sharp + 0.7 * unison, cutoff: cutoff, q: 1.1, rate: rate)
-            let rush = fadeIn * cut * (0.04 + 0.2 * u * u) * (1 + 2.4 * crushed * crushed)
-            let centre = 300 * pow(30, u)
             let windLeft = windL.band(random.bipolar(), cutoff: centre, q: 1.6, rate: rate)
             let windRight = windR.band(random.bipolar(), cutoff: centre * 1.07, q: 1.6, rate: rate)
             left[index] += Float(level * (0.5 * l + 0.45 * sub) + rush * windLeft)
@@ -168,23 +175,33 @@ struct AuraMix {
         guard length > 0 else { return }
         var phase = 0.0, thumpPhase = 0.25
         var crackL = AuraFilter(), crackR = AuraFilter(), bodyL = AuraFilter(), bodyR = AuraFilter()
+        let rate = self.rate
+        func fall(_ seconds: Double) -> Double { exp(-1 / (seconds * rate)) }
+        let drops = fall(0.05), booms = fall(voice.boomDecay), thumpDrops = fall(0.03), thumps = fall(0.12)
+        let cracks = fall(0.025), bodies = fall(0.3), closes = fall(0.25)
+        var drop = 1.0, boomLevel = 0.9, thumpDrop = 1.0, thumpLevel = 0.5
+        var crackLevel = 0.6, bodyLevel = 0.5, closing = 1.0
+        let crackEnds = Int(0.35 * rate)
         for offset in 0..<length {
-            let a = Double(offset) / rate
-            let attack = min(1, a / 0.002)
-            let frequency = 36 + 110 * exp(-a / 0.05)
-            phase = (phase + frequency / rate).truncatingRemainder(dividingBy: 1)
-            let boom = attack * exp(-a / voice.boomDecay) * tanh(1.6 * sin(2 * .pi * phase)) * 0.9
-            thumpPhase = (thumpPhase + (55 + 45 * exp(-a / 0.03)) / rate).truncatingRemainder(dividingBy: 1)
-            let thump = attack * exp(-a / 0.12) * tanh(2.2 * sin(2 * .pi * thumpPhase)) * 0.5
-            let crackLevel = 0.6 * exp(-a / 0.025)
-            let bodyLevel = 0.5 * exp(-a / 0.3)
-            let bodyCutoff = 3000 * exp(-a / 0.25) + 150
-            let l =
-                crackLevel * crackL.high(random.bipolar(), cutoff: 2000, q: 0.7, rate: rate)
-                + bodyLevel * bodyL.low(random.bipolar(), cutoff: bodyCutoff, q: 0.8, rate: rate)
-            let r =
-                crackLevel * crackR.high(random.bipolar(), cutoff: 2000, q: 0.7, rate: rate)
-                + bodyLevel * bodyR.low(random.bipolar(), cutoff: bodyCutoff, q: 0.8, rate: rate)
+            let attack = min(1, Double(offset) / (0.002 * rate))
+            phase = (phase + (36 + 110 * drop) / rate).phaseWrapped
+            let boom = attack * boomLevel * tanh(1.6 * sin(2 * .pi * phase))
+            thumpPhase = (thumpPhase + (55 + 45 * thumpDrop) / rate).phaseWrapped
+            let thump = thumpLevel > 1e-5 ? attack * thumpLevel * tanh(2.2 * sin(2 * .pi * thumpPhase)) : 0
+            let bodyCutoff = 3000 * closing + 150
+            var l = bodyLevel * bodyL.low(random.bipolar(), cutoff: bodyCutoff, q: 0.8, rate: rate)
+            var r = bodyLevel * bodyR.low(random.bipolar(), cutoff: bodyCutoff, q: 0.8, rate: rate)
+            if offset < crackEnds {
+                l += crackLevel * crackL.high(random.bipolar(), cutoff: 2000, q: 0.7, rate: rate)
+                r += crackLevel * crackR.high(random.bipolar(), cutoff: 2000, q: 0.7, rate: rate)
+            }
+            drop *= drops
+            boomLevel *= booms
+            thumpDrop *= thumpDrops
+            thumpLevel *= thumps
+            crackLevel *= cracks
+            bodyLevel *= bodies
+            closing *= closes
             left[start + offset] += Float(boom + thump + l)
             right[start + offset] += Float(boom + thump + r)
         }
@@ -214,15 +231,22 @@ struct AuraMix {
             var phase = Double(index) * 0.21
             var filter = AuraFilter()
             let pan = index.isMultiple(of: 2) ? -0.35 : 0.35
+            let step = frequency / rate
+            let dies = exp(-1 / (0.3 * span * rate)), closes = exp(-1 / (0.2 * span * rate))
+            let wobble = 2 * .pi * (5.5 + Double(index) * 0.4) / rate
+            let turn = (cos: cos(wobble), sin: sin(wobble))
+            var swellDecay = 1.0, opening = 1.0, wave = (cos: 1.0, sin: 0.0)
             for offset in 0..<length {
                 let a = Double(offset) / rate
-                let swell = min(1, a / 0.012) * exp(-a / (0.3 * span))
+                let swell = min(1, a / 0.012) * swellDecay
                 let fadeOut = min(1, max(0, (Double(length - offset) / rate) / 0.3))
-                let shimmer = 1 + 0.12 * sin(2 * .pi * (5.5 + Double(index) * 0.4) * a)
-                let step = frequency / rate
+                let shimmer = 1 + 0.12 * wave.sin
                 let saw = AuraOsc.saw(phase, step: step)
-                phase = (phase + step).truncatingRemainder(dividingBy: 1)
-                let cutoff = 300 + voice.bright * 0.6 * exp(-a / (0.2 * span))
+                phase = (phase + step).phaseWrapped
+                let cutoff = 300 + voice.bright * 0.6 * opening
+                swellDecay *= dies
+                opening *= closes
+                wave = (wave.cos * turn.cos - wave.sin * turn.sin, wave.sin * turn.cos + wave.cos * turn.sin)
                 let tone = filter.low(saw, cutoff: cutoff, q: 0.9, rate: rate)
                 let level = 0.034 * swell * fadeOut * shimmer * tone
                 left[start + offset] += Float(level * (1 - pan))
@@ -281,11 +305,15 @@ struct AuraMix {
         let length = min(left.count - start, Int(decay * 6 * rate))
         guard start >= 0, length > 0 else { return }
         let step = 2 * .pi * pitch / rate
+        let turn = (cos: cos(step), sin: sin(step)), fall = exp(-1 / (decay * rate))
+        var wave = (cos: 1.0, sin: 0.0), envelope = level
+        let toLeft = 1 - 0.7 * pan, toRight = 1 + 0.7 * pan
         for offset in 0..<length {
-            let a = Double(offset) / rate
-            let value = level * min(1, a / 0.001) * exp(-a / decay) * sin(step * Double(offset))
-            left[start + offset] += Float(value * (1 - 0.7 * pan))
-            right[start + offset] += Float(value * (1 + 0.7 * pan))
+            let value = envelope * min(1, Double(offset) / (0.001 * rate)) * wave.sin
+            left[start + offset] += Float(value * toLeft)
+            right[start + offset] += Float(value * toRight)
+            wave = (wave.cos * turn.cos - wave.sin * turn.sin, wave.sin * turn.cos + wave.cos * turn.sin)
+            envelope *= fall
         }
     }
 
@@ -314,12 +342,14 @@ struct AuraMix {
         let span = quake?.duration ?? impact
         let shakes = Double(quake?.shakes ?? 9)
         var filter = AuraFilter()
+        var strength = 0.0
         for index in 0..<min(left.count, Int(span * rate)) {
-            let t = Double(index) / rate
-            let share = t / span
-            let envelope = pow(share, 0.7) * (1 - pow(share, 6))
-            let throb = 0.6 + 0.4 * abs(sin(share * shakes * .pi))
-            let value = 0.55 * envelope * throb * filter.low(random.bipolar(), cutoff: 75, q: 1.2, rate: rate)
+            if index % AuraMix.controlEvery == 0 {
+                let share = Double(index) / rate / span
+                let envelope = pow(share, 0.7) * (1 - pow(share, 6))
+                strength = 0.55 * envelope * (0.6 + 0.4 * abs(sin(share * shakes * .pi)))
+            }
+            let value = strength * filter.low(random.bipolar(), cutoff: 75, q: 1.2, rate: rate)
             left[index] += Float(value)
             right[index] += Float(value)
         }
@@ -338,7 +368,7 @@ struct AuraMix {
             let frequency = voice.root * 4 * (1 + 0.004 * sin(2 * .pi * 5 * t))
             let step = frequency / rate
             let saw = AuraOsc.saw(phase, step: step)
-            phase = (phase + step).truncatingRemainder(dividingBy: 1)
+            phase = (phase + step).phaseWrapped
             let sung = first.band(saw, cutoff: 730, q: 6, rate: rate) + 0.7 * second.band(saw, cutoff: 1090, q: 7, rate: rate)
             let value = 0.22 * rise * rise * after * sung
             left[index] += Float(value)
@@ -353,11 +383,13 @@ struct AuraMix {
         let length = min(left.count - start, Int(edge.run * rate))
         guard start >= 0, length > 0 else { return }
         var filterL = AuraFilter(), filterR = AuraFilter()
+        var centre = 0.0, level = 0.0
         for offset in 0..<length {
-            let t = Double(offset) / rate
-            let share = edge.head(at: t) / edge.reach
-            let centre = 400 * pow(25, share)
-            let level = 0.45 * pow(share, 1.5)
+            if offset % AuraMix.controlEvery == 0 {
+                let share = edge.head(at: Double(offset) / rate) / edge.reach
+                centre = 400 * pow(25, share)
+                level = 0.45 * pow(share, 1.5)
+            }
             left[start + offset] += Float(level * filterL.band(random.bipolar(), cutoff: centre, q: 2.2, rate: rate))
             right[start + offset] += Float(
                 level * filterR.band(random.bipolar(), cutoff: centre * 1.05, q: 2.2, rate: rate))
@@ -385,6 +417,18 @@ public struct AuraSoundClip: Sendable, Equatable {
     public let impact: Double
     /// Left and right in turn.
     public let samples: [Int16]
+    /// The loudest sample in each of `envelopeSlices` even slices of the clip, read once when it is
+    /// made, so a waveform drawn on every frame of its playhead never walks the samples again.
+    private let envelope: [Int16]
+    static let envelopeSlices = 1024
+
+    public init(form: AuraForm, sampleRate: Int, impact: Double, samples: [Int16]) {
+        self.form = form
+        self.sampleRate = sampleRate
+        self.impact = impact
+        self.samples = samples
+        envelope = Self.loudest(samples, columns: Self.envelopeSlices)
+    }
 
     public var frames: Int { samples.count / 2 }
     public var duration: Double { Double(frames) / Double(sampleRate) }
@@ -435,111 +479,29 @@ public struct AuraSoundClip: Sendable, Equatable {
     /// it.
     public func peaks(_ columns: Int) -> [Double] {
         guard columns > 0, frames > 0 else { return [] }
+        guard columns <= envelope.count, envelope.count < frames else {
+            return Self.loudest(samples, columns: columns).map { Double($0) / 32767 }
+        }
         return (0..<columns).map { column in
-            let from = frames * column / columns, to = max(from + 1, frames * (column + 1) / columns)
-            var loudest: Int32 = 0
-            for frame in from..<min(to, frames) {
-                loudest = max(loudest, abs(Int32(samples[2 * frame])), abs(Int32(samples[2 * frame + 1])))
+            let from = envelope.count * column / columns
+            let to = max(from + 1, envelope.count * (column + 1) / columns)
+            return Double(envelope[from..<min(to, envelope.count)].max() ?? 0) / 32767
+        }
+    }
+
+    /// The loudest of either channel in each of `columns` even slices of interleaved `samples`.
+    private static func loudest(_ samples: [Int16], columns: Int) -> [Int16] {
+        let frames = samples.count / 2
+        guard columns > 0, frames > 0 else { return [] }
+        return samples.withUnsafeBufferPointer { buffer in
+            (0..<columns).map { column in
+                let from = frames * column / columns, to = max(from + 1, frames * (column + 1) / columns)
+                var loudest: Int32 = 0
+                for frame in from..<min(to, frames) {
+                    loudest = max(loudest, abs(Int32(buffer[2 * frame])), abs(Int32(buffer[2 * frame + 1])))
+                }
+                return Int16(min(32767, loudest))
             }
-            return Double(loudest) / 32767
         }
-    }
-}
-
-/// Noise and choices that come out the same every time for the same seed.
-struct AuraRandom {
-    private var state: UInt64
-
-    init(seed: UInt64) { state = seed }
-
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var z = state
-        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-        return z ^ (z >> 31)
-    }
-
-    mutating func unit() -> Double { Double(next() >> 11) / Double(1 << 53) }
-    mutating func bipolar() -> Double { unit() * 2 - 1 }
-    mutating func between(_ low: Double, _ high: Double) -> Double { low + (high - low) * unit() }
-}
-
-enum AuraOsc {
-    /// A sawtooth at `phase` with its jump smoothed over a sample, so its overtones do not fold back
-    /// as a whistle.
-    static func saw(_ phase: Double, step: Double) -> Double {
-        var value = 2 * phase - 1
-        if phase < step {
-            let t = phase / step
-            value -= t + t - t * t - 1
-        } else if phase > 1 - step {
-            let t = (phase - 1) / step
-            value -= t * t + t + t + 1
-        }
-        return value
-    }
-}
-
-/// A state-variable filter, stable however fast its cutoff moves.
-struct AuraFilter {
-    private var low = 0.0, band = 0.0
-
-    private mutating func step(_ input: Double, cutoff: Double, q: Double, rate: Double) -> (Double, Double, Double) {
-        let g = tan(.pi * min(cutoff, rate * 0.45) / rate)
-        let k = 1 / q
-        let a1 = 1 / (1 + g * (g + k))
-        let v3 = input - low
-        let v1 = a1 * band + g * a1 * v3
-        let v2 = low + g * v1
-        band = 2 * v1 - band
-        low = 2 * v2 - low
-        return (v2, v1, input - k * v1 - v2)
-    }
-
-    mutating func low(_ input: Double, cutoff: Double, q: Double, rate: Double) -> Double {
-        step(input, cutoff: cutoff, q: q, rate: rate).0
-    }
-
-    mutating func band(_ input: Double, cutoff: Double, q: Double, rate: Double) -> Double {
-        step(input, cutoff: cutoff, q: q, rate: rate).1
-    }
-
-    mutating func high(_ input: Double, cutoff: Double, q: Double, rate: Double) -> Double {
-        step(input, cutoff: cutoff, q: q, rate: rate).2
-    }
-}
-
-/// A small room: four damped combs into two allpasses, each ear's lengths set apart by `spread`
-/// so the two sides ring differently.
-struct AuraRoom {
-    private var combs: [(buffer: [Float], index: Int, store: Float)]
-    private var passes: [(buffer: [Float], index: Int)]
-
-    init(rate: Double, spread: Int) {
-        let scale = rate / 44_100
-        combs = [1116, 1188, 1277, 1356].map {
-            ([Float](repeating: 0, count: Int(Double($0 + spread) * scale)), 0, 0)
-        }
-        passes = [556, 441].map { ([Float](repeating: 0, count: Int(Double($0 + spread) * scale)), 0) }
-    }
-
-    mutating func process(_ input: Float) -> Float {
-        var out: Float = 0
-        for index in combs.indices {
-            let held = combs[index].buffer[combs[index].index]
-            combs[index].store = held * 0.7 + combs[index].store * 0.3
-            combs[index].buffer[combs[index].index] = input + combs[index].store * 0.78
-            combs[index].index = (combs[index].index + 1) % combs[index].buffer.count
-            out += held
-        }
-        out *= 0.25
-        for index in passes.indices {
-            let held = passes[index].buffer[passes[index].index]
-            passes[index].buffer[passes[index].index] = out + held * 0.5
-            passes[index].index = (passes[index].index + 1) % passes[index].buffer.count
-            out = held - out
-        }
-        return out
     }
 }
