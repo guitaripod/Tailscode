@@ -54,6 +54,8 @@ extension ChatPane {
 
     /// A pinch on the touchpad or the screen over the transcript reads this chat one stop shorter
     /// (in) or fuller (out), once per gesture, as the same pinch does on the phone and the Mac.
+    /// Each of its two signals releases the box once when the gesture goes, so each holds its own
+    /// reference to it.
     func installCleanPinch(on widget: UnsafeMutablePointer<GtkWidget>) {
         guard let zoom = gtk_gesture_zoom_new() else { return }
         gtk_widget_add_controller(widget, zoom)
@@ -70,7 +72,9 @@ extension ChatPane {
         }
         tailscode_connect(
             UnsafeMutableRawPointer(zoom), "scale-changed", unsafeBitCast(changed, to: GCallback.self), box)
-        tailscode_connect(UnsafeMutableRawPointer(zoom), "end", unsafeBitCast(ended, to: GCallback.self), box)
+        tailscode_connect(
+            UnsafeMutableRawPointer(zoom), "end", unsafeBitCast(ended, to: GCallback.self),
+            Unmanaged<CleanPinchBox>.fromOpaque(box).retain().toOpaque())
     }
 
     private func cleanPinched(_ phase: CleanPinchBox.Phase, scale: Double) {
