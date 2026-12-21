@@ -149,7 +149,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     private let strike = StrikeLine()
     private var lastMeasuredWidth: CGFloat = 0
     let auraHost = UIView()
-    private lazy var aura = UltracodeAura(around: auraHost, cornerRadius: 23)
+    lazy var aura = UltracodeAura(around: auraHost, cornerRadius: 23)
     private(set) lazy var dictation = DictationController(host: self, key: "chat-\(ObjectIdentifier(self).hashValue)")
     var restingPlaceholder = String(localized: "Message your agent…")
     /// The lead's model, once the chat has peers: the empty box then says who the words go to.
@@ -181,18 +181,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         didSet { refreshAura() }
     }
 
-    /// Whether ultracode's aura is lit, which the chat's header face transforms with.
-    private(set) var auraLit = false
     var onAuraChange: (() -> Void)?
-
-    private func refreshAura() {
-        let lit = Ultracode.auraActive(
-            effort: ultracodeEffort, draft: textView.text ?? "", inFlightInvoked: ultracodeInFlight)
-        aura.setActive(lit)
-        guard lit != auraLit else { return }
-        auraLit = lit
-        onAuraChange?()
-    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)

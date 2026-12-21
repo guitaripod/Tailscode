@@ -1,6 +1,20 @@
+import TailscodeCore
 import UIKit
 
 extension ComposerView {
+    /// Whether ultracode's aura is lit, which the chat's header face transforms with.
+    var auraLit: Bool { aura.isActive }
+
+    /// Lights or puts out ultracode's aura for the effort, the draft and the turn in flight, and
+    /// tells the chat when it changed.
+    func refreshAura() {
+        let lit = Ultracode.auraActive(
+            effort: ultracodeEffort, draft: textView.text ?? "", inFlightInvoked: ultracodeInFlight)
+        guard lit != aura.isActive else { return }
+        aura.setActive(lit)
+        onAuraChange?()
+    }
+
     /// Programmatic `text` mutations while the keyboard is up leave its
     /// autocorrect/prediction context pointing at stale content, which shows up
     /// as auto-correction silently stopping. Reloading the input views makes
