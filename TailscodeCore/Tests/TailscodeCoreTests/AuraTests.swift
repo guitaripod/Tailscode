@@ -120,13 +120,24 @@ private func crownHeight(_ form: AuraForm) -> Double {
         var motion = FaceMotion(seed: "climb")
         var before = FaceAura.none
         for step in 0...30 { before = motion.frame(at: Double(step) / 30, pose: .working, crest: crest(.gold), dark: true).aura }
-        _ = motion.frame(at: 1 + 1.0 / 30, pose: .working, crest: crest(.towering), dark: true)
-        let flash = motion.frame(at: 1 + 1.0 / 30 + 0.05, pose: .working, crest: crest(.towering), dark: true).aura
+        let climb = 1 + 1.0 / 30
+        let impact = AuraTransformation.of(.towering)?.impact ?? 0
+        let duration = AuraTransformation.of(.towering)?.duration ?? 0
+        var time = climb
+        while time < climb + impact {
+            _ = motion.frame(at: time, pose: .working, crest: crest(.towering), dark: true)
+            time += 1.0 / 30
+        }
+        let flash = motion.frame(at: climb + impact + 0.05, pose: .working, crest: crest(.towering), dark: true).aura
         let brightest = { (aura: FaceAura) in aura.glows.map(\.alpha).max() ?? 0 }
         #expect(brightest(flash) > brightest(before) + 0.2)
         #expect(flash.behind.count > before.behind.count)
         var settled = flash
-        for step in 3...45 { settled = motion.frame(at: 1 + Double(step) / 30, pose: .working, crest: crest(.towering), dark: true).aura }
+        time = climb + impact + 0.1
+        while time < climb + duration + 0.6 {
+            settled = motion.frame(at: time, pose: .working, crest: crest(.towering), dark: true).aura
+            time += 1.0 / 30
+        }
         #expect(settled.glows.count == 1)
         let falling = motion.frame(at: 3, pose: .working, crest: crest(.gold), dark: true).aura
         #expect(brightest(falling) <= brightest(settled) + 1e-9)
@@ -158,8 +169,8 @@ struct AuraTransformationTests {
         for form in AuraForm.allCases where form != .plain {
             let move = AuraTransformation.of(form)
             #expect(move != nil && move!.impact < move!.duration, "\(form)")
-            #expect(move.map { $0.impact >= 0.3 && $0.impact <= 0.65 } == true, "\(form) gathers briefly, then hits")
-            #expect(move.map { $0.duration >= 1.5 && $0.duration <= 1.8 } == true, "\(form) blazes long enough to enjoy")
+            #expect(move.map { $0.impact >= 0.8 && $0.impact <= 1.15 } == true, "\(form) charges for about a second, then hits")
+            #expect(move.map { $0.duration >= 2.1 && $0.duration <= 2.6 } == true, "\(form) blazes long enough to enjoy")
         }
     }
 

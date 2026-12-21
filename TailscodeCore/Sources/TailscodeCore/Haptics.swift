@@ -214,19 +214,15 @@ public enum HapticRecipe {
         case .plain:
             return []
         case .gold:
-            return gathered(until: impact) + [
-                HapticBeat(start: impact, intensity: 0.95, sharpness: 0.55),
-                HapticBeat(start: impact + 0.02, duration: 0.3, intensity: 0.55, sharpness: 0.18),
-                HapticBeat(start: impact + 0.12, intensity: 0.5, sharpness: 0.3, floor: 0.2),
-            ]
+            return golden(landing: impact)
         case .charged:
-            return transformation(.gold) + [0.05, 0.11, 0.18, 0.29].enumerated().map { index, start in
+            return golden(landing: impact) + [0.05, 0.11, 0.18, 0.29].enumerated().map { index, start in
                 HapticBeat(
                     start: impact + start, intensity: index.isMultiple(of: 2) ? 0.6 : 0.42, sharpness: 0.95, floor: 0.2)
             }
         case .towering:
-            let rumble = [(0.0, 0.25), (0.18, 0.42), (0.36, 0.62)].map { start, intensity in
-                HapticBeat(start: start, duration: 0.19, intensity: intensity, sharpness: 0.06)
+            let rumble = [0.25, 0.42, 0.62].enumerated().map { index, intensity in
+                HapticBeat(start: impact * Double(index) / 3, duration: impact / 3, intensity: intensity, sharpness: 0.06)
             }
             let crackle = [0.08, 0.16, 0.27].map { HapticBeat(start: impact + $0, intensity: 0.55, sharpness: 0.95, floor: 0.2) }
             return rumble + [
@@ -242,7 +238,7 @@ public enum HapticRecipe {
                 HapticBeat(start: impact + 0.11, intensity: 0.55, sharpness: 0.12, floor: 0.25),
             ]
         case .azure:
-            let glitter = stride(from: 0.03, to: impact - 0.02, by: 0.04).map {
+            let glitter = stride(from: 0.03, to: impact - 0.02, by: 0.07).map {
                 HapticBeat(start: $0, intensity: 0.34, sharpness: 1, floor: 0.3)
             }
             return [
@@ -256,7 +252,17 @@ public enum HapticRecipe {
         }
     }
 
-    /// The press that sets a gold form off and the hum that swells under the face spinning up,
+    /// The gold forms' charge and blow, landing at `impact`: a hum swelling under the face, then a
+    /// crack and a swelling burst.
+    private static func golden(landing impact: Double) -> [HapticBeat] {
+        gathered(until: impact) + [
+            HapticBeat(start: impact, intensity: 0.95, sharpness: 0.55),
+            HapticBeat(start: impact + 0.02, duration: 0.3, intensity: 0.55, sharpness: 0.18),
+            HapticBeat(start: impact + 0.12, intensity: 0.5, sharpness: 0.3, floor: 0.2),
+        ]
+    }
+
+    /// The press that sets a gold form off and the hum that swells under the face powering up,
     /// rising in three steps so the blow lands on a hand already braced for it.
     private static func gathered(until impact: Double) -> [HapticBeat] {
         let step = (impact - 0.03) / 3

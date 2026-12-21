@@ -1,8 +1,9 @@
 import Foundation
 
 /// What happens the moment a person raises a chat's power into a form, each told the way its
-/// transformation goes on screen: a short gather the agent's face spins up through, the blow, and
-/// a long blaze after it while the new form settles in. The first lands as a burst of gold sparks,
+/// transformation goes on screen: a charge of about a second the agent's face swells and shakes
+/// through, the blow it bursts apart and back out of, and a long blaze after it while the new form
+/// settles in. The first lands as a burst of gold sparks,
 /// the second the same blow with lightning crackling off it, the third after a long gathering
 /// while the ground shakes, the god form as crimson light slamming round to the top of the world in
 /// a quarter of a second, and the blue one the sharpest of all, light racing all the way round and
@@ -130,17 +131,17 @@ public struct AuraTransformation: Sendable, Equatable {
         case .plain:
             return nil
         case .gold:
-            return AuraTransformation(form: form, impact: 0.36, duration: 1.5, quake: nil, edge: nil, jolt: nil)
+            return AuraTransformation(form: form, impact: 0.85, duration: 2.2, quake: nil, edge: nil, jolt: nil)
         case .charged:
-            return AuraTransformation(form: form, impact: 0.4, duration: 1.55, quake: nil, edge: nil, jolt: nil)
+            return AuraTransformation(form: form, impact: 0.9, duration: 2.3, quake: nil, edge: nil, jolt: nil)
         case .towering:
             return AuraTransformation(
-                form: form, impact: 0.6, duration: 1.75,
-                quake: Quake(amplitude: 2.5, duration: 0.6, shakes: 10), edge: nil,
+                form: form, impact: 1.1, duration: 2.5,
+                quake: Quake(amplitude: 2.5, duration: 1.1, shakes: 18), edge: nil,
                 jolt: Jolt(amplitude: 2, duration: 0.18, shakes: 2.5))
         case .crimson:
             return AuraTransformation(
-                form: form, impact: 0.42, duration: 1.6, quake: nil,
+                form: form, impact: 0.95, duration: 2.4, quake: nil,
                 edge: EdgeRun(
                     run: 0.24, reach: 0.5, tail: 0.26,
                     metal: [
@@ -153,7 +154,7 @@ public struct AuraTransformation: Sendable, Equatable {
                 jolt: Jolt(amplitude: 3, duration: 0.2, shakes: 2.5))
         case .azure:
             return AuraTransformation(
-                form: form, impact: 0.46, duration: 1.7, quake: nil,
+                form: form, impact: 1.0, duration: 2.5, quake: nil,
                 edge: EdgeRun(
                     run: 0.3, reach: 1, tail: 0.22,
                     metal: [

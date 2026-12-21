@@ -1,6 +1,6 @@
 import Foundation
 
-/// The agent lifted out of a chat's title while it transforms: a face several times the title's
+/// The agent lifted out of a chat's title while it transforms: a face a few times the title's
 /// springs out past its size to stand over the chat, holds there through the whole show, and flies
 /// home gathering speed as the form settles, while the new form's name is slammed in under it on
 /// the blow. Every client draws it from these curves, so a face lifts the same on every desk.
@@ -8,10 +8,11 @@ public enum FaceLift {
     /// How long the face takes to spring out of the title, and to fly back into it at the end.
     public static let out = 0.3, back = 0.34
 
-    /// The side the lifted face is drawn at over a chat `width` by `height` points: half the
-    /// smaller of the two, never under 140 nor over 240.
+    /// The side the lifted face is drawn at over a chat `width` by `height` points: about a third
+    /// of the smaller of the two, never under 110 nor over 170, so the show it throws round itself
+    /// still leaves the chat in view.
     public static func side(width: Double, height: Double) -> Double {
-        min(240, max(140, (min(width, height) * 0.5).rounded()))
+        min(170, max(110, (min(width, height) * 0.36).rounded()))
     }
 
     /// How far from the title toward its spot the face stands `time` seconds into a show of

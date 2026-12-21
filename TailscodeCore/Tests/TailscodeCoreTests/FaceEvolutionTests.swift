@@ -72,7 +72,7 @@ import Testing
             }
             let blow = Self.frame(&motion, at: 10 + move.impact, form)
             #expect((blow.flash?.alpha ?? 0) > 0.99, "\(form)")
-            let shown = Self.frame(&motion, at: 10 + move.impact + 0.45, form)
+            let shown = Self.frame(&motion, at: 10 + move.impact + 0.6, form)
             #expect((shown.flash?.alpha ?? 0) < 0.05, "\(form)")
         }
     }
@@ -90,18 +90,37 @@ import Testing
         #expect((Self.frame(&motion, at: 10 + higher.impact, .charged).flash?.alpha ?? 0) > 0.99)
     }
 
-    @Test("the character spins round once as the power gathers and faces front for the blow, then leaps past its size")
-    func theSpin() throws {
+    @Test("the character swells and shakes as the power gathers, is crushed small for the blow, bursts out past its size and settles")
+    func thePowerUp() throws {
         let move = try #require(AuraTransformation.of(.gold))
         let show = FaceEvolution(from: .plain, to: .gold, began: 0, move: move)
-        let widths = stride(from: 0.0, to: move.impact, by: 0.005).map { show.hero(at: $0, x: 12).a }
-        #expect(widths.contains { $0 < -0.5 }, "it turns its back on the way round")
-        let landing = show.hero(at: move.impact - 1e-6, x: 12)
-        #expect(landing.a > 1 && abs(landing.a - landing.d) < 0.02, "face on, and grown")
-        let blow = show.hero(at: move.impact, x: 12)
-        #expect(blow.a > 1.25 && abs(blow.a - blow.d) < 1e-9)
+        let gathering = stride(from: 0.2, to: move.impact - FaceEvolution.crush, by: 0.005).map { show.hero(at: $0, x: 12) }
+        #expect(gathering.allSatisfy { $0.a > 0.95 }, "it faces front the whole time")
+        #expect(gathering.map(\.a).max() ?? 0 > 1.12, "it swells")
+        #expect(Set(gathering.map { ($0.tx * 10).rounded() }).count > 6, "and shakes")
+        let crushed = show.hero(at: move.impact - 1e-6, x: 12)
+        #expect(crushed.a < 0.85 && abs(crushed.a - crushed.d) < 0.02, "crushed small, square")
+        let burst = show.hero(at: move.impact + FaceEvolution.burstOut, x: 12)
+        #expect(burst.a > 1.3 && abs(burst.a - burst.d) < 1e-9, "bursting out past its size")
         let settled = show.hero(at: move.duration, x: 12)
         #expect(abs(settled.a - 1) < 0.02 && abs(settled.ty) < 0.01)
+    }
+
+    @Test("the body bursts into shards of light on the blow, all burnt out before the show ends")
+    func theBodyBursts() throws {
+        let move = try #require(AuraTransformation.of(.charged))
+        var motion = Self.climbing(from: .gold, to: .charged)
+        var time = 10.0
+        var most = 0
+        var shardsLast = -1
+        while time < 10 + move.duration {
+            time += 1.0 / 60
+            let frame = Self.frame(&motion, at: time, .charged)
+            if time > 10 + move.impact + 0.02, time < 10 + move.impact + 0.2 { most = max(most, frame.burst.front.count) }
+            if time > 10 + move.impact + 1.0 { shardsLast = frame.burst.front.count }
+        }
+        #expect(most >= 26, "the shards and streaks fly out together")
+        #expect(shardsLast == 0, "and none outlive the blaze")
     }
 
     @Test("the flames are thrown far past their size on the blow and never past the room a face has")
@@ -189,10 +208,10 @@ import Testing
         #expect(FaceLift.shout(at: duration, impact: impact, duration: duration).alpha == 0)
     }
 
-    @Test("the lifted face is half the chat's smaller side, between 140 and 240 points")
+    @Test("the lifted face is about a third of the chat's smaller side, between 110 and 170 points")
     func theSide() {
-        #expect(FaceLift.side(width: 390, height: 844) == 195)
-        #expect(FaceLift.side(width: 200, height: 900) == 140)
-        #expect(FaceLift.side(width: 1400, height: 900) == 240)
+        #expect(FaceLift.side(width: 390, height: 844) == 140)
+        #expect(FaceLift.side(width: 200, height: 900) == 110)
+        #expect(FaceLift.side(width: 1400, height: 900) == 170)
     }
 }

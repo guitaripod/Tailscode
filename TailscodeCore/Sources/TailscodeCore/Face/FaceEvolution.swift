@@ -1,11 +1,12 @@
 import Foundation
 
-/// A face changing into a stronger form, the way a fighter powers up: it braces, then spins up
-/// inside a column of light while rings of it climb round its body, motes rush in and its
-/// silhouette strobes white faster and faster, until the power lands in one blow: a burst of
-/// white, a shockwave and rays thrown out, the new form's flames thrown far past their size, and
-/// the character leaping past its own and springing back, then blazing while the form settles in
-/// over the rest of the show. Everything it adds is in the hero's 24-unit box, inside the room a
+/// A face changing into a stronger form, the way a fighter powers up: it crouches, then swells with
+/// a heartbeat that quickens and shakes harder and harder inside a column of light while rings of it
+/// climb round its body, motes rush in and its silhouette strobes white, and in the last instant it
+/// is crushed in on itself, white hot, until the power lands in one blow: the body bursts apart in
+/// shards of light, a shockwave and rays are thrown out with the new form's flames far past their
+/// size, and the character bursts back out of the light larger than its own, springing back and
+/// blazing while the form settles in over the rest of the show. Everything it adds is in the hero's 24-unit box, inside the room a
 /// face leaves its aura (`reach` of the box's middle), and told from the moment it began, so a face
 /// drawn at any rate plays the same show.
 struct FaceEvolution: Sendable, Equatable {
@@ -26,26 +27,40 @@ struct FaceEvolution: Sendable, Equatable {
     /// face's aura past its square.
     static let reach = 25.0
 
-    /// What the show does to the character at `time`, its middle at `x`: a brace, then a spin
-    /// about its upright that gathers speed while it floats up, grows and trembles, landing face
-    /// on for the blow, which throws it past its size to spring back and blaze a moment larger.
+    /// What the show does to the character at `time`, its middle at `x`: a crouch, then a swell
+    /// that beats faster and a shaking that grows as it rises, crushed small in the last instant,
+    /// and on the blow bursting back out of the light past its size, springing back and blazing a
+    /// moment larger.
     func hero(at time: Double, x: Double) -> FaceAffine {
         let u = time - began
         guard time >= landsAt else {
             let g = gathered(at: time)
-            let brace = sin(.pi * min(1, u / 0.1))
-            let turn = 2 * Double.pi * (0.3 * g + 0.7 * g * g)
-            let grow = 1 + 0.12 * g * g
-            let sx = grow * cos(turn) * (1 + 0.08 * brace)
-            let sy = grow * (1 - 0.12 * brace)
-            let tremble = 0.32 * g * g * sin(2 * .pi * 29 * u)
-            return FaceAffine.scale(sx, sy, about: x, FaceEvolution.pivot)
-                .then(.move(tremble, -1.1 * FaceScene.smooth(g)))
+            let crouch = sin(.pi * min(1, u / 0.16))
+            let beat = 0.5 + 0.5 * sin(2 * .pi * (1.2 * u + 3.4 * u * u / move.impact))
+            let swell = 1 + 0.1 * g + 0.07 * g * beat
+            let crush = FaceScene.smooth((u - move.impact + FaceEvolution.crush) / FaceEvolution.crush)
+            let size = swell * (1 - 0.32 * crush)
+            let shake = 0.55 * pow(g, 1.6) * (1 - crush)
+            let dx = shake * sin(2 * .pi * 27 * u), dy = 0.45 * shake * sin(2 * .pi * 19 * u + 1.3)
+            return FaceAffine.scale(size * (1 + 0.1 * crouch), size * (1 - 0.16 * crouch), about: x, FaceEvolution.pivot)
+                .then(.move(dx, dy - 1.2 * FaceScene.smooth(g)))
         }
         let a = time - landsAt
-        let scale = 1 + 0.3 * exp(-a / 0.17) * cos(2 * .pi * a / 0.44) + 0.04 * (1 - FaceScene.smooth(a / 0.9))
-        return FaceAffine.scale(scale, scale, about: x, FaceEvolution.pivot).then(.move(0, -1.1 * exp(-a / 0.07)))
+        let scale: Double
+        if a < FaceEvolution.burstOut {
+            let k = a / FaceEvolution.burstOut
+            scale = 0.68 + 0.67 * (1 - (1 - k) * (1 - k))
+        } else {
+            let b = a - FaceEvolution.burstOut
+            scale = 1 + 0.35 * exp(-b / 0.17) * cos(2 * .pi * b / 0.42) + 0.04 * (1 - FaceScene.smooth(a / 1.1))
+        }
+        return FaceAffine.scale(scale, scale, about: x, FaceEvolution.pivot).then(.move(0, -1.2 * exp(-a / 0.12)))
     }
+
+    /// How long before the blow the character is crushed in on itself.
+    static let crush = 0.12
+    /// How long the character takes to burst back out of the light to the most it grows.
+    static let burstOut = 0.09
 
     /// The light the character's whole silhouette is lit with at `time`: strobing faster and
     /// brighter as the power gathers, whole on the blow, then fading to show the new form.
@@ -54,9 +69,10 @@ struct FaceEvolution: Sendable, Equatable {
         if time < landsAt {
             let u = time - began, g = gathered(at: time)
             let strobe = 0.5 + 0.5 * cos(2 * .pi * (3 * u + 7 * u * u / move.impact))
-            alpha = max(pow(g, 1.4) * (0.35 + 0.65 * strobe), FaceScene.smooth((u - move.impact + 0.07) / 0.07))
+            let whole = FaceScene.smooth((u - move.impact + FaceEvolution.crush) / FaceEvolution.crush)
+            alpha = max(pow(g, 1.4) * (0.35 + 0.65 * strobe), whole)
         } else {
-            alpha = exp(-(time - landsAt) / 0.14)
+            alpha = exp(-(time - landsAt) / 0.2)
         }
         guard alpha > 0.01 else { return nil }
         return FaceFlash(color: Shade(to, dark: dark).white, alpha: min(1, alpha))
@@ -184,6 +200,7 @@ struct FaceEvolution: Sendable, Equatable {
             aura.front.append(
                 FaceEvolution.ellipse(body.cx, feet, rx, rx * 0.28, from: 0, to: .pi, width: width, color: shade.glow, alpha: alpha))
         }
+        if a < 0.9 { aura.front += shatter(since: a, body: body, seed: seed, shade) }
         if a < 0.7 { aura.front += scatter(since: a, body: body, seed: seed, shade) }
         if shade.crackles, a < 0.18 {
             aura.front += FaceEvolution.lightning(
@@ -214,6 +231,41 @@ struct FaceEvolution: Sendable, Equatable {
                 FaceLight(
                     outline: FaceEvolution.kite(head, tail, width: w), color: mote.isMultiple(of: 2) ? shade.white : shade.spark,
                     alpha: alpha))
+        }
+        return lights
+    }
+
+    /// The body bursting apart on the blow: shards of light torn from all over it, flung outward
+    /// tumbling, dragged to a stop and burnt out, while the new form bursts out of the light where
+    /// it stood.
+    private func shatter(since a: Double, body: AuraBody, seed: UInt64, _ shade: Shade) -> [FaceLight] {
+        var lights: [FaceLight] = []
+        let r = body.radius
+        for index in 0..<26 {
+            let key = UInt64(index)
+            let life = 0.5 + 0.35 * FaceScene.unit(seed, 450, key)
+            guard a < life else { continue }
+            let angle = 2 * .pi * (Double(index) / 26 + 0.5 * FaceScene.unit(seed, 451, key) / 26)
+            let from = r * 0.85 * FaceScene.unit(seed, 452, key).squareRoot()
+            let c = cos(angle), s = sin(angle)
+            let speed = 26 + 30 * FaceScene.unit(seed, 453, key)
+            let drag = 3.8
+            let size = (0.75 + 0.85 * FaceScene.unit(seed, 454, key)) * (1 - 0.6 * a / life)
+            let room = FaceEvolution.reach - 0.5 - FaceEvolution.off(body) - size * 1.5 - from
+            let d = from + min(speed / drag, max(0, room)) * (1 - exp(-drag * a))
+            let x = body.cx + d * c, y = body.cy + d * s * 0.92
+            let spin = (FaceScene.unit(seed, 455, key) - 0.5) * 14 * a + angle
+            let corners = (0..<4).map { corner -> (Double, Double) in
+                let turn = spin + Double(corner) * .pi / 2
+                let stretch = corner.isMultiple(of: 2) ? 1.0 : 0.55
+                return (x + cos(turn) * size * stretch, y + sin(turn) * size * stretch)
+            }
+            var pen = FacePen()
+            pen.polygon(corners)
+            let colors = [shade.white, shade.flare, shade.spark]
+            let alpha = (1 - FaceScene.smooth((a - 0.35 * life) / (0.65 * life))) * shade.share
+            guard alpha > 0.01, let outline = pen.shapes.first?.outline else { continue }
+            lights.append(FaceLight(outline: outline, color: colors[index % colors.count], alpha: alpha))
         }
         return lights
     }

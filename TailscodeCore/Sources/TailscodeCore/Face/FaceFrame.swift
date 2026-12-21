@@ -30,7 +30,7 @@ public struct FaceFrame: Sendable, Equatable {
     /// and widens what it paints the character on to the aura's reach meanwhile.
     public var evolving = false
 
-    /// How often a face is worth drawing while it transforms: a spin and a strobe this quick
+    /// How often a face is worth drawing while it transforms: a shaking and a strobe this quick
     /// stutter at the tempo the rest of the app moves at.
     public static let evolutionFrameRate = 60.0
 }
