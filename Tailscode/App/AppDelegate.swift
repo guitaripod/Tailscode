@@ -45,6 +45,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         ProAccess.shared.start()
         ProStage.prepare(sellsPro: ProAccess.shared.sellsPro, isPro: ProAccess.shared.isPro)
         GameCenterCoordinator.shared.startWhenIdle()
+        AuraSpeaker.shared.warmIfOn()
         NotificationManager.registerCategories()
         NotificationManager.syncBadge()
         #if DEBUG

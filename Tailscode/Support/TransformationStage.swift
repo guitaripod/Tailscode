@@ -2,15 +2,15 @@ import MidgarCore
 import TailscodeCore
 import UIKit
 
-/// Plays a transformation: the hand feels it, the agent is lifted out of the chat's header to power
-/// up where it can be seen (`TransformationLift`), the prompt box throws its bolts at the impact
-/// and shudders for the form that shakes the ground, for the god forms streaks of polished metal
-/// race round the window's edge and slam together on the blow, and from the third form up the
-/// window takes it. Every frame of the edge is the compositor's: the streaks, the ring, the
-/// sparks and the shudder are keyframe animations sampled once from Core's timeline when the moment
-/// starts, so the interface's thread spends a moment setting it up and nothing while it runs, and
-/// the run is drawn at the display's own rate rather than the activity tempo, because a streak this
-/// fast stutters at anything less.
+/// Plays a transformation: the hand feels it, the ear hears it when the sounds are on
+/// (`AuraSpeaker`), the agent is lifted out of the chat's header to power up where it can be seen
+/// (`TransformationLift`), the prompt box throws its bolts at the impact and shudders for the form
+/// that shakes the ground, for the god forms streaks of polished metal race round the window's edge
+/// and slam together on the blow, and from the third form up the window takes it. Every frame of
+/// the edge is the compositor's: the streaks, the ring, the sparks and the shudder are keyframe
+/// animations sampled once from Core's timeline when the moment starts, so the interface's thread
+/// spends a moment setting it up and nothing while it runs, and the run is drawn at the display's
+/// own rate rather than the activity tempo, because a streak this fast stutters at anything less.
 @MainActor
 enum TransformationStage {
     static func play(
@@ -20,6 +20,7 @@ enum TransformationStage {
         MidgarLog.info(
             "transform to \(move.form) edge=\(move.edge != nil) lift=\(lift != nil) window=\(window != nil)", category: .ui)
         HapticEngine.shared.play(move)
+        AuraSpeaker.shared.play(move)
         aura?.flare(after: move.impact)
         guard !UIAccessibility.isReduceMotionEnabled else { return }
         if let lift, let pane { TransformationLift.play(lift, move: move, over: pane) }

@@ -57,6 +57,20 @@ enum AppPreferences {
         set { defaults.set(newValue, forKey: "pref.haptics") }
     }
 
+    /// Whether a transformation is heard and how loudly, off until the person turns it on.
+    static var auraSound: AuraSoundSetting {
+        get {
+            let volume = defaults.object(forKey: AuraSoundSetting.volumeKey) as? Double
+            return AuraSoundSetting(
+                enabled: flag(AuraSoundSetting.enabledKey, default: AuraSoundSetting.standard.enabled),
+                volume: volume ?? AuraSoundSetting.standard.volume)
+        }
+        set {
+            defaults.set(newValue.enabled, forKey: AuraSoundSetting.enabledKey)
+            defaults.set(newValue.volume, forKey: AuraSoundSetting.volumeKey)
+        }
+    }
+
     /// How hard every cue lands, 0…1. Ships at the hardware's ceiling: the setting exists to be
     /// dialled down by someone who finds it too much, not discovered by someone who finds the
     /// phone too quiet.

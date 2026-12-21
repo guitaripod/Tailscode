@@ -175,6 +175,9 @@ extension SettingsViewController: UICollectionViewDelegate {
         case .haptics:
             Theme.Haptics.tap()
             show(HapticsViewController(), selecting: item)
+        case .sounds:
+            Theme.Haptics.tap()
+            show(SoundsViewController(), selecting: item)
         case .clean:
             Theme.Haptics.tap()
             show(CleanSettingsViewController(), selecting: item)
