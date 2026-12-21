@@ -167,6 +167,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case responseStats
     case cleanMode
     case ultracodeAura
+    case effortTransformation
     case stopTurn
     case statusBand
     case usagePanel

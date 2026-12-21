@@ -1,0 +1,153 @@
+import CAdw
+import CGtkShim
+import Foundation
+import TailscodeCore
+
+/// Plays a transformation: the prompt box flares at the impact and shudders for the form that
+/// shakes the ground, and for the god forms streaks of polished metal race round the window's edge
+/// and meet. This desk has no haptics to feel it with, so the light carries it alone.
+///
+/// The shudder is a CSS animation sampled once from Core (`MatrixStylesheet.quakeRules`), so GTK
+/// plays it with nothing asked of this side; the run is one widget of render nodes (edgerun.c) laid
+/// over the window for the second it lasts, fed a frame of Core's geometry on each tick of its own
+/// frame clock at the display's rate, because a streak this fast stutters at the activity tempo.
+/// The person asked for this moment, so a window shedding work still plays it, only without the
+/// blurred glow, which is the one part whose cost grows with its reach.
+final class TransformationStage {
+    private let run: UnsafeMutablePointer<GtkWidget>
+    private let overlay: UnsafeMutablePointer<GtkWidget>
+    private let move: AuraTransformation
+    private let edge: AuraTransformation.EdgeRun
+    private let radius: Double
+    private var start = 0.0
+    private var size = (width: 0.0, height: 0.0)
+    private var loop: EdgeLoop?
+    private lazy var clock = RepeatingMotion(followsShed: false) { [weak self] in self?.step() }
+    /// Each run keeps itself until its ring has rung, since nothing else holds a moment.
+    private nonisolated(unsafe) static var playing: [ObjectIdentifier: TransformationStage] = [:]
+
+    private static var now: Double { Double(g_get_monotonic_time()) / 1_000_000 }
+
+    /// `TAILSCODE_TRANSFORM_PACE=0.05` slows the run so a headless shot can catch it.
+    private static let pace = ProcessInfo.processInfo.environment["TAILSCODE_TRANSFORM_PACE"].flatMap(Double.init) ?? 1
+
+    static func play(_ move: AuraTransformation, from box: UnsafeMutablePointer<GtkWidget>, aura: AuraPainter) {
+        AppLog.write(.ui, "transform to \(move.form)")
+        aura.flare(after: move.impact)
+        guard RepeatingMotion.deskAllows else { return }
+        if move.quake != nil { shudder(box, for: move.quake?.duration ?? 0) }
+        guard let edge = move.edge, let overlay = rootOverlay(of: box) else { return }
+        let stage = TransformationStage(move, edge: edge, over: overlay, radius: cornerRadius(of: box))
+        playing[ObjectIdentifier(stage)] = stage
+        stage.begin()
+    }
+
+    private init(
+        _ move: AuraTransformation, edge: AuraTransformation.EdgeRun,
+        over overlay: UnsafeMutablePointer<GtkWidget>, radius: Double
+    ) {
+        self.move = move
+        self.edge = edge
+        self.overlay = overlay
+        self.radius = radius
+        run = tailscode_edge_run_new()
+        let metal = edge.metal.flatMap { [$0.red, $0.green, $0.blue] }
+        let glow = [edge.glow.red, edge.glow.green, edge.glow.blue]
+        let hot = [edge.hot.red, edge.hot.green, edge.hot.blue]
+        tailscode_edge_run_style(
+            run, metal, Int32(edge.metal.count), glow, hot, edge.line, edge.glowLine,
+            CascadeBudget.budget.pulses ? 1 : 0)
+    }
+
+    private func begin() {
+        g_object_ref(UnsafeMutableRawPointer(overlay))
+        gtk_overlay_add_overlay(op(overlay), run)
+        start = Self.now
+        guard clock.lay(on: run, meaning: .working) else { return finish() }
+    }
+
+    private func finish() {
+        clock.lift()
+        gtk_overlay_remove_overlay(op(overlay), run)
+        g_object_unref(UnsafeMutableRawPointer(overlay))
+        Self.playing[ObjectIdentifier(self)] = nil
+    }
+
+    private func step() {
+        let time = (Self.now - start) * Self.pace
+        guard time < move.duration else { return finish() }
+        let width = Double(gtk_widget_get_width(run))
+        let height = Double(gtk_widget_get_height(run))
+        guard width > 0, height > 0 else { return }
+        let inset = edge.glowLine / 2
+        if loop == nil || size != (width, height) {
+            size = (width, height)
+            let fitted = EdgeLoop(width: width - 2 * inset, height: height - 2 * inset, radius: max(0, radius - inset))
+            loop = fitted
+            let whole = Self.flat(fitted.points(from: 0, to: 1, clockwise: true, step: 6), inset: inset)
+            tailscode_edge_run_loop(run, whole, Int32(whole.count / 2))
+        }
+        guard let loop else { return }
+        var bodies: [Double] = []
+        var bodyCounts: [Int32] = []
+        var heads: [Double] = []
+        var headCounts: [Int32] = []
+        var glints: [Double] = []
+        for clockwise in [true, false] {
+            if let span = edge.span(at: time) {
+                let body = Self.flat(loop.points(from: span.from, to: span.to, clockwise: clockwise, step: 4), inset: inset)
+                bodies += body
+                bodyCounts.append(Int32(body.count / 2))
+                let head = Self.flat(
+                    loop.points(from: max(span.from, span.to - 0.012), to: span.to, clockwise: clockwise, step: 2),
+                    inset: inset)
+                heads += head
+                headCounts.append(Int32(head.count / 2))
+            }
+            for glint in move.glints(at: time) {
+                let place = loop.point(at: glint.at, clockwise: clockwise)
+                glints += [place.x + inset, place.y + inset, glint.light]
+            }
+        }
+        let sheen = 90 * time / (edge.run + edge.ring)
+        tailscode_edge_run_frame(
+            run, bodies, bodyCounts, Int32(bodyCounts.count), heads, headCounts, Int32(headCounts.count),
+            edge.ringing(at: time), glints, Int32(glints.count / 3), sheen)
+    }
+
+    private static func flat(_ points: [(x: Double, y: Double)], inset: Double) -> [Double] {
+        points.flatMap { [$0.x + inset, $0.y + inset] }
+    }
+
+    /// The box shudders through the stylesheet's keyframes, taken off again once they have played
+    /// so the next climb can play them again.
+    private static func shudder(_ box: UnsafeMutablePointer<GtkWidget>, for duration: Double) {
+        Gtk.removeClass(box, "aura-quake")
+        Gtk.addClass(box, "aura-quake")
+        let held = Gtk.WeakWidget(box)
+        Gtk.after(UInt32(duration * 1000) + 50) {
+            guard let box = held.widget else { return }
+            Gtk.removeClass(box, "aura-quake")
+        }
+    }
+
+    /// The outermost overlay above the box, which on the main window is laid over everything in it
+    /// and on the quick ask over the whole card.
+    private static func rootOverlay(of widget: UnsafeMutablePointer<GtkWidget>) -> UnsafeMutablePointer<GtkWidget>? {
+        var found = gtk_widget_get_ancestor(widget, gtk_overlay_get_type())
+        while let current = found, let parent = gtk_widget_get_parent(current),
+            let higher = gtk_widget_get_ancestor(parent, gtk_overlay_get_type())
+        {
+            found = higher
+        }
+        return found
+    }
+
+    /// How round the window's corners are: square when it fills its screen, else the corners
+    /// libadwaita gives a window.
+    private static func cornerRadius(of widget: UnsafeMutablePointer<GtkWidget>) -> Double {
+        guard let window = gtk_widget_get_ancestor(widget, gtk_window_get_type()) else { return 12 }
+        let filled = gtk_window_is_maximized(ptr(window)) != 0 || gtk_window_is_fullscreen(ptr(window)) != 0
+        return filled ? 0 : 12
+    }
+}

@@ -53,8 +53,10 @@ extension QuickAskWindow {
     /// next nudge — while a level set any other way hands the caret back to the question.
     func setEffort(_ level: String?, on profileID: String, refocus: Bool = true) {
         let old = QuickAskDefaults.effort(forProfileID: profileID)
+        let before = editor.auraForm
         QuickAskDefaults.recordEffort(level, forProfileID: profileID)
         refreshTarget()
+        editor.transform(from: before)
         if refocus { editor.focus() }
         AppLog.write(.ui, "ASK effort=\(level ?? "server")")
         EffortCostTipDialog.offer(
@@ -113,10 +115,12 @@ extension QuickAskWindow {
     }
 
     /// The powers are visibly on before the question is sent: the aim's own effort, or the word
-    /// typed into the draft, lights the same rainbow the chat's box wears.
-    func refreshAura() {
-        editor.setAura(
-            effort: QuickAskDefaults.effort(forProfileID: targetServer.id), inFlight: false)
+    /// typed into the draft, lights the same ring the chat's box wears, and a climb typed here
+    /// transforms as it does there.
+    func refreshAura(byPerson: Bool = false) {
+        editor.wearAura(
+            editor.auraForm(effort: QuickAskDefaults.effort(forProfileID: targetServer.id), inFlight: false),
+            byPerson: byPerson)
     }
 
     /// The line under the box is for what just happened — a refusal, a notice, a level that moved —

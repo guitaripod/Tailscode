@@ -80,6 +80,9 @@ final class QuickAskPanel: NSPanel {
     var starterPages: [QuickAskStarterPage.Key: QuickAskStarterPage] = [:]
     /// The keys the foot was last drawn with, so a redraw that says the same thing builds nothing.
     var footShown: [QuickAskFooter.Key] = []
+    /// Words the panel itself puts in the box (a draft handed back, a box cleared) were not typed
+    /// now, so a power they light is no transformation.
+    var writingWords = false
     var menuCursor = QuickAskMenuCursor()
     /// Whether the list was last drawn for a typed box, so it is redrawn as the verbs or as
     /// everything only when that flips.
@@ -291,7 +294,7 @@ final class QuickAskPanel: NSPanel {
             self?.stashDraft()
             self?.refreshStarterVisibility()
             self?.updateSlashCompletion()
-            self?.refreshAura()
+            self.map { $0.refreshAura(byPerson: !$0.writingWords) }
             self?.renderTyping()
             self?.refreshSend()
         }
@@ -683,11 +686,12 @@ final class QuickAskPanel: NSPanel {
     }
 
     /// The powers are visibly on before the question is sent: the aim's own effort, or the word
-    /// typed into the draft, lights the same rainbow the chat's box wears.
-    func refreshAura() {
-        editor.setAura(
-            editor.auraActive(
-                effort: QuickAskDefaults.effort(forProfileID: targetServer.id), inFlight: false))
+    /// typed into the draft, lights the same ring the chat's box wears, and a climb typed or picked
+    /// here transforms as it does there.
+    func refreshAura(byPerson: Bool = false) {
+        let effort = QuickAskDefaults.effort(forProfileID: targetServer.id)
+        let lit = editor.auraActive(effort: effort, inFlight: false)
+        editor.wearAura(lit ? .azure : AuraForm.read(effort: effort), byPerson: byPerson)
     }
 
     /// The clipboard, whatever it is holding: a screenshot or a file copied in the Finder becomes

@@ -98,7 +98,7 @@ extension ChatPane {
         let kept = PasteFold.undraft(text)
         pastes = kept.pastes
         renderAttachments()
-        gtk_text_buffer_set_text(gtk_text_view_get_buffer(ptr(entryView)), kept.words, -1)
+        editor.placing { gtk_text_buffer_set_text(gtk_text_view_get_buffer(ptr(entryView)), kept.words, -1) }
         vim.reset(to: kept.words, cursor: kept.words.count, mode: .insert)
         updateVimBadge()
     }

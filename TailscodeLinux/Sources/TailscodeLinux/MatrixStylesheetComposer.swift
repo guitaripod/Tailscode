@@ -9,6 +9,8 @@ extension MatrixStylesheet {
 
         \(partyRules())
 
+        \(Self.quakeRules)
+
         .chip {
             \(t(.chip))
             min-height: 0;
@@ -490,4 +492,22 @@ extension MatrixStylesheet {
         .draw-ref:hover { border-color: \(accent); }
         """
     }
+}
+
+extension MatrixStylesheet {
+    /// The third form's shudder as a CSS animation sampled from Core's `Quake`, so GTK plays it on
+    /// its own frame clock with nothing asked of this client per frame, and a desk that turns
+    /// animations off never sees it.
+    static let quakeRules: String = {
+        guard let quake = AuraTransformation.of(.towering)?.quake else { return "" }
+        let steps = 40
+        let frames = (0...steps).map { step -> String in
+            let share = Double(step) / Double(steps)
+            return String(
+                format: "%.1f%% { transform: translateX(%.2fpx); }", share * 100,
+                quake.offset(at: quake.duration * share))
+        }
+        return ".aura-quake { animation: aura-quake \(Int(quake.duration * 1000))ms linear; }\n"
+            + "@keyframes aura-quake { \(frames.joined(separator: " ")) }"
+    }()
 }

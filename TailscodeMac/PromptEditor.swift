@@ -63,7 +63,7 @@ final class PromptEditor: NSView {
     private(set) var footerShown = false
     private var footerToken = 0
     static let footerHeight: CGFloat = 18
-    private lazy var aura = UltracodeAura(
+    private lazy var aura = ComposerAura(
         around: fieldContainer, cornerRadius: MacTheme.Radius.control)
 
     static var sendOnReturn: Bool {
@@ -597,8 +597,19 @@ final class PromptEditor: NSView {
         Ultracode.auraActive(effort: effort, draft: textView.string, inFlightInvoked: inFlight)
     }
 
-    func setAura(_ active: Bool) {
-        aura.setActive(active)
+    var auraForm: AuraForm { aura.form }
+
+    /// Wears `form`; a climb the person made by their own hand is played out as a transformation.
+    func wearAura(_ form: AuraForm, byPerson: Bool) {
+        let old = aura.form
+        aura.wear(form)
+        if byPerson { transform(from: old) }
+    }
+
+    /// Plays the climb from `old` to the form the box now wears, if it climbed at all.
+    func transform(from old: AuraForm) {
+        guard let move = AuraTransformation.climb(from: old, to: aura.form) else { return }
+        TransformationStage.play(move, in: window, box: fieldContainer, aura: aura)
     }
 
     func setAuraParked(_ parked: Bool) {

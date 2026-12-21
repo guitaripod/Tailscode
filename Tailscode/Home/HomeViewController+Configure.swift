@@ -265,7 +265,10 @@ extension HomeViewController {
     private func configureOrb() {
         agentsOrb.onWall = { [weak self] in self?.presentWall() }
         agentsOrb.onBoard = { [weak self] in self?.presentAgents() }
-        composerBar.onAuraChanged = { [weak self] in self?.applyOrbState() }
+        composerBar.onAuraChanged = { [weak self] old, _, byPerson in
+            self?.applyOrbState()
+            if byPerson { self?.composerBar.transform(from: old) }
+        }
         NotificationCenter.default.addObserver(
             self, selector: #selector(boardCoverChanged(_:)), name: AgentsPresenter.boardCoverDidChange,
             object: nil)

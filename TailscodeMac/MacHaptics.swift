@@ -73,7 +73,26 @@ final class MacHaptics {
         switch cue {
         case .tap, .selection, .step, .notch, .stepAside, .stepBack, .land: return .alignment
         case .send, .needsYou, .warning: return .generic
-        case .received, .success, .error, .listen, .hold, .listenEnd: return .levelChange
+        case .received, .success, .error, .listen, .hold, .listenEnd, .transform: return .levelChange
+        }
+    }
+
+    /// A transformation felt through the trackpad: its own recipe for the form, each beat the
+    /// heaviest shape where the phone strikes hard and the lightest where it only crackles, thinned
+    /// to beats a hand can tell apart, since this backend has nothing else to carry a rumble with.
+    func play(_ move: AuraTransformation) {
+        guard Self.isEnabled else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        if let last = lastPlayed[.transform], now - last < HapticRecipe.minimumGap(for: .transform) { return }
+        lastPlayed[.transform] = now
+        var felt = -Double.infinity
+        for beat in move.beats(strength: Self.strength) where beat.start - felt >= Self.beatSeparation {
+            felt = beat.start
+            let pattern: NSHapticFeedbackManager.FeedbackPattern =
+                beat.intensity >= 0.6 ? .levelChange : beat.intensity >= 0.35 ? .generic : .alignment
+            DispatchQueue.main.asyncAfter(deadline: .now() + beat.start) {
+                NSHapticFeedbackManager.defaultPerformer.perform(pattern, performanceTime: .now)
+            }
         }
     }
 }

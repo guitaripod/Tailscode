@@ -704,6 +704,29 @@ GtkWidget *tailscode_aura_new(void);
 void tailscode_aura_set(
     GtkWidget *area, double phase, double glow, const double *rgb, int stop_count);
 
+/// A transformation's run round the window's edge (edgerun.c), drawn as render nodes: streaks of
+/// a form's metal over a blurred glow, white-hot heads, glints, and the whole edge ringing once
+/// they meet. It never takes input; lay it over the window's content for the run and take it off.
+GtkWidget *tailscode_edge_run_new(void);
+
+/// The run's look, set once: the metal's stops as flat RGB triples (at most 16), the glow and the
+/// head's colours, how wide the line and its glow are, and whether the glow is blurred soft (a
+/// machine already shedding work gets it sharp and fainter instead).
+void tailscode_edge_run_style(
+    GtkWidget *run, const double *metal, int metal_count, const double *glow, const double *hot,
+    double line, double glow_line, gboolean soft);
+
+/// The whole edge as one closed polyline of x, y pairs, which the ring is stroked along.
+void tailscode_edge_run_loop(GtkWidget *run, const double *xy, int count);
+
+/// One frame: the streaks' bodies and heads as polylines of x, y pairs laid end to end with each
+/// one's point count in `*_counts`, how lit the ring is (0-1), the glints as x, y, light triples
+/// (at most 64), and where the metal's bands stand, in degrees.
+void tailscode_edge_run_frame(
+    GtkWidget *run, const double *bodies, const int *body_counts, int body_count,
+    const double *heads, const int *head_counts, int head_count, double ring, const double *glints,
+    int glint_count, double sheen);
+
 /// The presence orb's canvas: a GL area whose every frame is one metaball field rasterised by a
 /// fragment shader. The shader draws exactly what Core's `PresenceField` handed over and adds
 /// nothing — no motion, no colour choice, no state lives on this side. The area is transparent:

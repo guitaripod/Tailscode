@@ -3,7 +3,9 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// The pane's other hand: it holds the ultracode aura around the prompt box and turns it.
+/// The pane's other hand: it holds the aura its chat's power gives the prompt box and turns it,
+/// a band of the form's metal (`ComposerAuraLook`) that breathes, crackles with lightning where the
+/// form does, and burns to full for a moment when a transformation lands.
 ///
 /// Frames come from `gtk_widget_add_tick_callback`, like every other moving thing here, and the
 /// phase is read off the monotonic clock rather than counted up frame by frame — a dropped frame
@@ -12,14 +14,15 @@ import TailscodeCore
 /// see, so a pane tiled behind another stops painting on its own.
 final class AuraPainter: @unchecked Sendable {
     private let area: UnsafeMutablePointer<GtkWidget>
-    private let stops: [Double]
+    private var look: ComposerAuraLook?
+    private var stops: [Double] = []
     private var lastPainted = 0.0
-    private(set) var isActive = false
+    private var flareAt = -Double.infinity
+    private(set) var form = AuraForm.plain
     private lazy var lap = RepeatingMotion { [weak self] in self?.step() }
 
     init() {
         area = tailscode_aura_new()
-        stops = Ultracode.rainbowStops.flatMap { [$0.red, $0.green, $0.blue] }
         gtk_widget_set_visible(area, 0)
         paint(at: 0)
         RepeatingMotion.watch(area) { [weak self] in self?.relay() }
@@ -34,13 +37,24 @@ final class AuraPainter: @unchecked Sendable {
 
     private static var now: Double { Double(g_get_monotonic_time()) / 1_000_000 }
 
-    /// Reduced motion keeps the aura — the point of it is that a power is on, which is a fact and
-    /// not a flourish — and only stops it moving.
-    func setActive(_ active: Bool) {
-        guard active != isActive else { return }
-        isActive = active
-        gtk_widget_set_visible(area, active ? 1 : 0)
+    /// Whether the box is lit at all.
+    var isActive: Bool { form != .plain }
+
+    /// Wears `form`. Reduced motion keeps the aura — the point of it is that a power is on, which
+    /// is a fact and not a flourish — and only stops it moving.
+    func wear(_ form: AuraForm) {
+        guard form != self.form else { return }
+        self.form = form
+        look = ComposerAuraLook.of(form)
+        stops = look?.metal.flatMap { [$0.red, $0.green, $0.blue] } ?? []
+        gtk_widget_set_visible(area, isActive ? 1 : 0)
         relay()
+    }
+
+    /// The ring answering the moment its power lands, `delay` seconds from now: it burns at full
+    /// and settles back to the form's breath.
+    func flare(after delay: Double) {
+        flareAt = Self.now + delay
     }
 
     /// Reads the desk's mind again, and lays the lap or takes it off accordingly.
@@ -78,11 +92,15 @@ final class AuraPainter: @unchecked Sendable {
     }
 
     private func paint(at time: Double) {
-        let sample = Ultracode.aura(at: time)
+        guard let look else { return }
+        let sample = time == 0 ? (phase: 0.0, glow: look.strength) : look.sample(at: time)
+        let since = time - flareAt
+        let burn = since >= 0 && since < Self.flareLife ? pow(1 - since / Self.flareLife, 1.5) : 0
         stops.withUnsafeBufferPointer { buffer in
             tailscode_aura_set(
-                area, sample.phase, sample.glow, buffer.baseAddress,
-                Int32(Ultracode.rainbowStops.count))
+                area, sample.phase, max(sample.glow, burn), buffer.baseAddress, Int32(look.metal.count))
         }
     }
+
+    private static let flareLife = 0.6
 }

@@ -210,6 +210,8 @@ extension ComposerView {
 
     /// A kept box opened into the editor: the words, each chip back over its `@handle`.
     func openKept(_ text: String) {
+        openingKept = true
+        defer { openingKept = false }
         let kept = PeerMark.open(text)
         pastes = kept.pastes
         syncChips()

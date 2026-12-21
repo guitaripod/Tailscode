@@ -62,7 +62,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     private var lastMeasuredWidth: CGFloat = 0
     private(set) var isSending = false
     private let auraHost = UIView()
-    private lazy var aura = UltracodeAura(around: auraHost, cornerRadius: 23)
+    private lazy var aura = ComposerAura(around: auraHost, cornerRadius: 23)
     private(set) lazy var dictation = DictationController(host: self, key: "home-\(ObjectIdentifier(self).hashValue)")
 
     /// Which lane the box is in. Setting it draws the switch and the placeholder; everything the
@@ -73,10 +73,20 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         didSet { refreshAura() }
     }
 
-    /// Whether the power is visibly on — the same fact the aura draws, offered outward so the
-    /// presence orb can wear the rainbow the moment the word is typed.
-    private(set) var auraIsActive = false
-    var onAuraChanged: (() -> Void)?
+    /// Whether ultracode is visibly on, offered outward so the presence orb can wear the rainbow
+    /// the moment the word is typed.
+    var auraIsActive: Bool { aura.form == .azure }
+    var onAuraChanged: ((_ from: AuraForm, _ to: AuraForm, _ byPerson: Bool) -> Void)?
+
+    /// The power the box wears.
+    var form: AuraForm { aura.form }
+
+    /// Plays the transformation a person's climb from `old` to the power the box now wears sets
+    /// off, if it is a climb.
+    func transform(from old: AuraForm) {
+        guard let move = AuraTransformation.climb(from: old, to: aura.form) else { return }
+        TransformationStage.play(move, in: window, box: self, aura: aura)
+    }
 
     /// Whether the paperclip is offered at all. A lane that cannot carry a picture must not show
     /// an affordance that does nothing.
@@ -153,13 +163,13 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         }
     }
 
-    private func refreshAura() {
-        let active = Ultracode.auraActive(effort: ultracodeEffort, draft: textView.text ?? "")
-        aura.setActive(active)
-        if active != auraIsActive {
-            auraIsActive = active
-            onAuraChanged?()
-        }
+    private func refreshAura(byPerson: Bool = false) {
+        let lit = Ultracode.auraActive(effort: ultracodeEffort, draft: textView.text ?? "")
+        let form = lit ? AuraForm.azure : AuraForm.read(effort: ultracodeEffort)
+        let old = aura.form
+        guard form != old else { return }
+        aura.wear(form)
+        onAuraChanged?(old, form, byPerson)
     }
 
     override init(frame: CGRect) {
@@ -837,7 +847,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         paintInk()
         updateHeight(animated: true)
         updateSendButton()
-        refreshAura()
+        refreshAura(byPerson: true)
         delegate?.homeComposerTextDidChange(textView.text)
     }
 

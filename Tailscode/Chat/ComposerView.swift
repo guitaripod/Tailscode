@@ -149,7 +149,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     private let strike = StrikeLine()
     private var lastMeasuredWidth: CGFloat = 0
     let auraHost = UIView()
-    lazy var aura = UltracodeAura(around: auraHost, cornerRadius: 23)
+    lazy var aura = ComposerAura(around: auraHost, cornerRadius: 23)
     private(set) lazy var dictation = DictationController(host: self, key: "chat-\(ObjectIdentifier(self).hashValue)")
     var restingPlaceholder = String(localized: "Message your agent…")
     /// The lead's model, once the chat has peers: the empty box then says who the words go to.
@@ -181,7 +181,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         didSet { refreshAura() }
     }
 
-    var onAuraChange: (() -> Void)?
+    var onAuraChange: ((_ from: AuraForm, _ to: AuraForm, _ byPerson: Bool) -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -696,7 +696,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         paintInk()
         updateHeight(animated: true)
         updateSendButton()
-        refreshAura()
+        refreshAura(byPerson: true)
         delegate?.composerTextDidChange(textView.text)
         noticeChipsTaken()
     }

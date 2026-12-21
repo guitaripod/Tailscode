@@ -40,6 +40,8 @@ extension QuickAskPanel {
     /// that closed the panel would otherwise bring the next question up in normal mode: the caret
     /// hidden, the edge lit, and the first letters typed spent as commands.
     func write(_ text: String) {
+        writingWords = true
+        defer { writingWords = false }
         editor.vim.reset(to: text, cursor: text.count, mode: .insert)
         editor.refreshMode()
         editor.setText(text, caretAtEnd: true)
@@ -174,8 +176,10 @@ extension QuickAskPanel {
     func recordAimEffort(_ level: String?) {
         let server = targetServer
         let old = QuickAskDefaults.effort(forProfileID: server.id)
+        let before = editor.auraForm
         QuickAskDefaults.recordEffort(level, forProfileID: server.id)
         refreshAim()
+        editor.transform(from: before)
         EffortCostTipAlert.offer(
             model: QuickAskDefaults.model(forProfileID: server.id)?.modelID, from: old, to: level,
             in: self)

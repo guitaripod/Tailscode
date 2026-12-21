@@ -263,8 +263,10 @@ extension ChatViewController {
                 updateNavControls()
             case "level", "rail":
                 if parts.count > 1 {
-                    viewModel.setEffort(parts[1])
-                    updateNavControls()
+                    transforming {
+                        viewModel.setEffort(parts[1])
+                        updateNavControls()
+                    }
                     try? await Task.sleep(for: .seconds(0.6))
                 }
                 if parts[0] == "rail" { dialPill.openRail() }

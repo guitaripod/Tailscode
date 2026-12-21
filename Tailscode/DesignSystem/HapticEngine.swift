@@ -84,6 +84,27 @@ final class HapticEngine {
         }
     }
 
+    /// Plays a transformation's own timeline at the person's strength: the gathering, the blow on
+    /// its impact and whatever crackles after it. A phone without composed haptics gets the canned
+    /// heavy blow at the start and again on the impact.
+    func play(_ move: AuraTransformation) {
+        guard AppPreferences.hapticsEnabled else { return }
+        let strength = AppPreferences.hapticIntensity
+        let now = CACurrentMediaTime()
+        if let last = lastPlayed[.transform], now - last < HapticRecipe.minimumGap(for: .transform) { return }
+        lastPlayed[.transform] = now
+        let beats = move.beats(strength: strength)
+        guard !beats.isEmpty else { return }
+        let fallback = { @MainActor [weak self] in
+            self?.playFallback(.transform, strength: strength)
+            DispatchQueue.main.asyncAfter(deadline: .now() + move.impact) {
+                self?.playFallback(.transform, strength: strength)
+            }
+        }
+        guard supportsComposedHaptics else { return fallback() }
+        driver.play(beats) { Task { @MainActor in fallback() } }
+    }
+
     private func playFallback(_ cue: HapticCue, strength: Double) {
         switch HapticFallback.of(cue, strength: strength) {
         case .impact(let style, let intensity):

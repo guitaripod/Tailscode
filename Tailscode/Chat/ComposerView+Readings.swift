@@ -3,16 +3,19 @@ import UIKit
 
 extension ComposerView {
     /// Whether ultracode's aura is lit, which the chat's header face transforms with.
-    var auraLit: Bool { aura.isActive }
+    var auraLit: Bool { aura.form == .azure }
 
-    /// Lights or puts out ultracode's aura for the effort, the draft and the turn in flight, and
-    /// tells the chat when it changed.
-    func refreshAura() {
+    /// Wears the power the next turn goes at, ultracode's when the effort, the draft or the turn in
+    /// flight summons it, and tells the chat what it changed from and whether the person's own
+    /// typing changed it.
+    func refreshAura(byPerson: Bool = false) {
         let lit = Ultracode.auraActive(
             effort: ultracodeEffort, draft: textView.text ?? "", inFlightInvoked: ultracodeInFlight)
-        guard lit != aura.isActive else { return }
-        aura.setActive(lit)
-        onAuraChange?()
+        let form = lit ? AuraForm.azure : AuraForm.read(effort: ultracodeEffort)
+        let old = aura.form
+        guard form != old else { return }
+        aura.wear(form)
+        onAuraChange?(old, form, byPerson)
     }
 
     /// Programmatic `text` mutations while the keyboard is up leave its

@@ -310,7 +310,7 @@ final class QuickAskWindow: @unchecked Sendable {
                 self.stashDraft()
                 self.refreshStarterVisibility()
                 self.refreshSend()
-                self.refreshAura()
+                self.refreshAura(byPerson: !self.editor.placingWords)
                 self.updateSlashCompletion()
                 self.renderTyping()
             }

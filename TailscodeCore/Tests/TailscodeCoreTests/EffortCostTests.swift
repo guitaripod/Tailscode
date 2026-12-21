@@ -134,8 +134,11 @@ struct EffortCostTests {
         #expect(rungs.last?.caption == ModelDial.caption(nil), "the server's stop stays unpriced")
         #expect(
             ModelDial.rungs(options: ["low", "medium", "high"]).map(\.caption)
-                == ["thinks it through", "everyday edits and reads", "answers, not thinking", "no level sent"]
-                    .map(Localized.text))
+                == [
+                    Localized.text("Super 2") + " · " + Localized.text("thinks it through"),
+                    Localized.text("Super 1") + " · " + Localized.text("everyday edits and reads"),
+                    Localized.text("answers, not thinking"), Localized.text("no level sent"),
+                ])
     }
 
     @Test("The tip speaks once a run, for a clearly dearer level, until silenced")

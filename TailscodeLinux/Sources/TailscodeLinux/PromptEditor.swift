@@ -339,7 +339,7 @@ final class PromptEditor: @unchecked Sendable {
 
     func setText(_ text: String, caretAtEnd: Bool = true) {
         let buffer = gtk_text_view_get_buffer(ptr(textView))
-        gtk_text_buffer_set_text(buffer, text, -1)
+        placing { gtk_text_buffer_set_text(buffer, text, -1) }
         guard caretAtEnd else { return }
         var end = GtkTextIter()
         gtk_text_buffer_get_end_iter(buffer, &end)
@@ -359,7 +359,7 @@ final class PromptEditor: @unchecked Sendable {
         let buffer = gtk_text_view_get_buffer(ptr(textView))
         var end = GtkTextIter()
         gtk_text_buffer_get_end_iter(buffer, &end)
-        gtk_text_buffer_insert(buffer, &end, text, -1)
+        placing { gtk_text_buffer_insert(buffer, &end, text, -1) }
         focus()
     }
 
@@ -451,19 +451,47 @@ final class PromptEditor: @unchecked Sendable {
         grow()
     }
 
-    var auraActive: Bool { aura.isActive }
+    /// Whether the box burns ultracode's form, which the transcript's cascade and the orb read.
+    var auraActive: Bool { aura.form == .azure }
 
-    func setAura(effort: String?, inFlight: Bool, on: Bool = false) {
-        aura.setActive(
-            on
-                || Ultracode.auraActive(
-                    effort: effort, draft: text, inFlightInvoked: inFlight))
+    var auraForm: AuraForm { aura.form }
+
+    /// The form the box wears at `effort` with its own draft: ultracode's whenever Core says that
+    /// power is on, else the level's own.
+    func auraForm(effort: String?, inFlight: Bool) -> AuraForm {
+        Ultracode.auraActive(effort: effort, draft: text, inFlightInvoked: inFlight)
+            ? .azure : AuraForm.read(effort: effort)
+    }
+
+    /// Wears `form`; a climb the person made by their own hand is played out as a transformation.
+    func wearAura(_ form: AuraForm, byPerson: Bool) {
+        let old = aura.form
+        aura.wear(form)
+        if byPerson { transform(from: old) }
+    }
+
+    /// Plays the climb from `old` to the form the box now wears, if it climbed at all, on the frame
+    /// that wears the ring.
+    func transform(from old: AuraForm) {
+        guard let move = AuraTransformation.climb(from: old, to: aura.form) else { return }
+        TransformationStage.play(move, from: gtk_widget_get_parent(aura.widget) ?? widget, aura: aura)
     }
 
     /// Puts the light out whatever the draft says — for a surface that is being let go of, where
     /// the words are about to stop being anybody's.
     func stopAura() {
-        aura.setActive(false)
+        aura.wear(.plain)
+    }
+
+    /// Whether the words changing right now were put in by the app — a draft handed back, words
+    /// offered to the box — rather than typed, so a power they light is no transformation.
+    private(set) var placingWords = false
+
+    func placing(_ write: () -> Void) {
+        let was = placingWords
+        placingWords = true
+        write()
+        placingWords = was
     }
 
     /// The box is as tall as what is in it, and it stops growing at the height the settings

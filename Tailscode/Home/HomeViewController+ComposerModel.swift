@@ -22,8 +22,9 @@ extension HomeViewController {
     /// A pick in the ask lane claims that lane's own memory and leaves the server's exactly as it
     /// was: pointing lookups at something cheap may never re-aim the project chats.
     func setComposeModel(
-        _ selection: ModelSelection?, for aim: ComposerAim, announces: Bool = true
+        _ selection: ModelSelection?, for aim: ComposerAim, announces: Bool = true, transforms: Bool = true
     ) {
+        let before = composerBar.form
         let backend = viewModel.backend(forProfileID: aim.profile.id)
         let models = ModelCatalog.cached(for: aim.profile.id)
         let agentOptions = backend?.reasoningEffortOptions ?? []
@@ -62,7 +63,7 @@ extension HomeViewController {
         }
         Theme.Haptics.selection()
         appliedComposerState = nil
-        updateComposer()
+        updateComposer(from: transforms ? before : nil)
     }
 
     /// A level that moved because the model under it changed is said, not left to be noticed.
@@ -74,7 +75,8 @@ extension HomeViewController {
         if let notice = carry.notice(modelName: name) { toast(notice) }
     }
 
-    func setComposeEffort(_ level: String?, for aim: ComposerAim, quiet: Bool = false) {
+    func setComposeEffort(_ level: String?, for aim: ComposerAim, quiet: Bool = false, transforms: Bool = true) {
+        let before = composerBar.form
         switch aim.lane {
         case .chat:
             EffortPreferenceStore.recordPick(level, sessionKey: nil, contextID: aim.profile.id)
@@ -88,7 +90,14 @@ extension HomeViewController {
         modelChoices[aim.memoryKey] = choice
         if !quiet { Theme.Haptics.selection() }
         appliedComposerState = nil
+        updateComposer(from: transforms ? before : nil)
+    }
+
+    /// Redraws the box after a person's own pick, which transforms the agent when it raised the
+    /// power from `before`.
+    private func updateComposer(from before: AuraForm?) {
         updateComposer()
+        if let before { composerBar.transform(from: before) }
     }
 
     func presentComposeModelPicker(

@@ -13,6 +13,7 @@ public enum HapticCue: String, Sendable, CaseIterable, Codable {
     case stepAside
     case stepBack
     case land
+    case transform
     case step
     case send
     case received
@@ -40,7 +41,8 @@ public enum HapticCue: String, Sendable, CaseIterable, Codable {
         public var cues: [HapticCue] {
             switch self {
             case .waiting: return [.send, .step, .needsYou, .received]
-            case .everyday: return [.tap, .selection, .notch, .listen, .hold, .listenEnd, .stepAside, .stepBack, .land]
+            case .everyday:
+                return [.tap, .selection, .notch, .listen, .hold, .listenEnd, .stepAside, .stepBack, .land, .transform]
             case .outcome: return [.success, .warning, .error]
             }
         }
@@ -57,6 +59,7 @@ public enum HapticCue: String, Sendable, CaseIterable, Codable {
         case .stepAside: return Localized.text("Making room")
         case .stepBack: return Localized.text("Controls back")
         case .land: return Localized.text("Landing")
+        case .transform: return Localized.text("Powering up")
         case .step: return Localized.text("Progress")
         case .send: return Localized.text("Sent")
         case .received: return Localized.text("Turn finished")
@@ -78,6 +81,7 @@ public enum HapticCue: String, Sendable, CaseIterable, Codable {
         case .stepAside: return Localized.text("The header and the message box step aside while you read")
         case .stepBack: return Localized.text("They settle back at either end of the conversation")
         case .land: return Localized.text("A screen you swiped in from the edge comes to rest")
+        case .transform: return Localized.text("Raising the effort transforms the agent, harder the higher it goes")
         case .step: return Localized.text("A step of the work lands while you wait")
         case .send: return Localized.text("Your message leaves and the wait begins")
         case .received: return Localized.text("The agent is done and it is your turn")
@@ -158,6 +162,8 @@ public enum HapticRecipe {
             ]
         case .land:
             return [HapticBeat(intensity: 0.7, sharpness: 0.12)]
+        case .transform:
+            return transformation(.gold)
         case .step:
             return [HapticBeat(intensity: 0.34, sharpness: 0.25)]
         case .send:
@@ -194,6 +200,60 @@ public enum HapticRecipe {
         }
     }
 
+    /// A transformation as the hand feels it, each one told the way it goes on screen and timed to
+    /// land with the moment `AuraTransformation` draws: the first a crack and a swelling burst, the
+    /// second the same blow with lightning crackling off it, the third a rumble that builds while
+    /// the ground shakes and then the blow, the god form a calm warm swell that lands as one deep
+    /// thud when its light meets at the top, and the blue one crisp from the first instant,
+    /// glittering all the way round and cracking when it comes home. These are the one set of cues
+    /// written to be felt as a game is, because a power going up is the one moment that is meant
+    /// to be a show.
+    public static func transformation(_ form: AuraForm) -> [HapticBeat] {
+        let impact = AuraTransformation.of(form)?.impact ?? 0
+        switch form {
+        case .plain:
+            return []
+        case .gold:
+            return [
+                HapticBeat(intensity: 0.9, sharpness: 0.55),
+                HapticBeat(start: 0.02, duration: 0.3, intensity: 0.55, sharpness: 0.18),
+                HapticBeat(start: 0.12, intensity: 0.5, sharpness: 0.3, floor: 0.2),
+            ]
+        case .charged:
+            return transformation(.gold) + [0.07, 0.13, 0.2, 0.31].enumerated().map { index, start in
+                HapticBeat(start: start, intensity: index.isMultiple(of: 2) ? 0.6 : 0.42, sharpness: 0.95, floor: 0.2)
+            }
+        case .towering:
+            let rumble = [(0.0, 0.25), (0.18, 0.42), (0.36, 0.62)].map { start, intensity in
+                HapticBeat(start: start, duration: 0.19, intensity: intensity, sharpness: 0.06)
+            }
+            let crackle = [0.08, 0.16, 0.27].map { HapticBeat(start: impact + $0, intensity: 0.55, sharpness: 0.95, floor: 0.2) }
+            return rumble + [
+                HapticBeat(start: impact, intensity: 1, sharpness: 0.6),
+                HapticBeat(start: impact + 0.01, duration: 0.34, intensity: 0.6, sharpness: 0.22),
+            ] + crackle
+        case .crimson:
+            let swell = [(0.0, 0.18), (0.14, 0.32), (0.28, 0.48)].map { start, intensity in
+                HapticBeat(start: start, duration: 0.15, intensity: intensity, sharpness: 0.04)
+            }
+            return swell + [
+                HapticBeat(start: impact, intensity: 0.95, sharpness: 0.14),
+                HapticBeat(start: impact + 0.01, duration: 0.4, intensity: 0.32, sharpness: 0.04, floor: 0.2),
+            ]
+        case .azure:
+            let glitter = stride(from: 0.04, to: impact - 0.02, by: 0.05).map {
+                HapticBeat(start: $0, intensity: 0.32, sharpness: 1, floor: 0.3)
+            }
+            return [
+                HapticBeat(intensity: 0.8, sharpness: 0.85),
+                HapticBeat(start: 0.01, duration: impact, intensity: 0.22, sharpness: 0.6, floor: 0.2),
+            ] + glitter + [
+                HapticBeat(start: impact, intensity: 1, sharpness: 0.9),
+                HapticBeat(start: impact + 0.01, duration: 0.2, intensity: 0.5, sharpness: 0.3),
+            ]
+        }
+    }
+
     /// The shortest gap between two of the same cue. A turn can complete a dozen tool calls in a
     /// second, and a tick per completion is a rattle rather than a report — the wait should be
     /// felt as progress, not as noise.
@@ -203,6 +263,7 @@ public enum HapticRecipe {
         case .selection, .tap, .notch: return 0.03
         case .listen, .hold, .listenEnd: return 0.12
         case .stepAside, .stepBack, .land: return 0.25
+        case .transform: return 0.3
         default: return 0.08
         }
     }
@@ -210,9 +271,14 @@ public enum HapticRecipe {
     /// The cue as it should be played at this setting: reinforcement below its floor is dropped,
     /// what survives is driven by `HapticStrength.drive`, and an empty result means silence.
     public static func scaled(_ cue: HapticCue, strength: Double) -> [HapticBeat] {
+        scaled(beats(for: cue), strength: strength)
+    }
+
+    /// Beats as they should be played at this setting, by the same rule as a cue's.
+    public static func scaled(_ beats: [HapticBeat], strength: Double) -> [HapticBeat] {
         guard strength > HapticStrength.silence else { return [] }
         let drive = HapticStrength.drive(strength)
-        return beats(for: cue).compactMap { beat in
+        return beats.compactMap { beat in
             guard strength >= beat.floor else { return nil }
             return HapticBeat(
                 start: beat.start, duration: beat.duration,
@@ -303,6 +369,7 @@ public enum HapticFallback: Sendable, Equatable {
         case .stepAside: return .impact(style: .soft, intensity: drive * 0.45)
         case .stepBack: return .impact(style: .rigid, intensity: drive * 0.6)
         case .land: return .impact(style: .soft, intensity: drive * 0.75)
+        case .transform: return .impact(style: .heavy, intensity: drive)
         case .step: return .impact(style: .soft, intensity: drive * 0.5)
         case .send: return .impact(style: .medium, intensity: drive * 0.85)
         case .received: return .impact(style: .soft, intensity: drive)

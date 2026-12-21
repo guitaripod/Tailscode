@@ -45,15 +45,15 @@ extension SelfTest {
 
         let host = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 44))
         window.contentView?.addSubview(host)
-        let aura = UltracodeAura(around: host, cornerRadius: 10)
-        aura.setActive(true)
+        let aura = ComposerAura(around: host, cornerRadius: 10)
+        aura.wear(.azure)
         try expect(
             aura.laps.count == (moving ? 2 : 0),
             "the aura turns and breathes while the power is on, and does neither when motion is off")
         try expect(
             aura.laps.allSatisfy { $0.preferredFrameRateRange == tempo },
             "both laps at the tempo, because a lap the render server keeps is still this app moving")
-        aura.setActive(false)
+        aura.wear(.plain)
 
         try expect(
             PresenceOrbView().frameRate == Int(ActivityTuning.frameRate),
@@ -165,8 +165,8 @@ extension SelfTest {
             styleMask: [.titled], backing: .buffered, defer: false)
         let host = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 44))
         window.contentView?.addSubview(host)
-        let aura = UltracodeAura(around: host, cornerRadius: 10)
-        aura.setActive(true)
+        let aura = ComposerAura(around: host, cornerRadius: 10)
+        aura.wear(.azure)
         try expect(
             aura.laps.count == (moving ? 2 : 0),
             "the aura's two laps are on while the power is, and off while the desk asks for less")
@@ -176,7 +176,7 @@ extension SelfTest {
         try expect(
             aura.laps.count == (moving ? 2 : 0),
             "and a desk changing its mind lays them again — the ring asks for a whole conversation")
-        aura.setActive(false)
+        aura.wear(.plain)
         stripLaps(from: host)
         mindChanged()
         try expect(

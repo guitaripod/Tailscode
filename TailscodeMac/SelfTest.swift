@@ -354,6 +354,14 @@ enum SelfTest {
         }
 
         do {
+            let checks = try await checkTransformation()
+            report("transformation: \(checks) claims hold — each form's ring, the shudder and the run round the edge")
+        } catch {
+            report("transformation: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try await ShareChecks.run()
             report("analytics share: \(checks) claims hold — every fixture on every format at 2x, the sheet's chips, capacity, memory and picture")
         } catch {
@@ -882,6 +890,7 @@ enum SelfTest {
             case "dictation":
                 report("dictation: \(try await checkDictation()) claims hold")
                 report("quick ask dictation: \(try await checkQuickAskDictation()) claims hold")
+            case "transform": report("transformation: \(try await checkTransformation()) claims hold")
             case "terminal":
                 if let problem = await checkTerminal() { throw SelfTestFailure("terminal: \(problem)") }
                 report("terminal: a shell held by a server draws what is typed and what it answers")

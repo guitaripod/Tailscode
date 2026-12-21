@@ -400,11 +400,12 @@ enum ModelMenu {
             levels += options.map { level in
                 guard level == Ultracode.effortLevel else {
                     return UIAction(
-                        title: level.capitalized, state: choice.effort == level ? .on : .off
+                        title: level.capitalized, subtitle: AuraForm.read(effort: level).title,
+                        state: choice.effort == level ? .on : .off
                     ) { _ in actions.selectEffort(level) }
                 }
                 return UIAction(
-                    title: Ultracode.menuTitle, subtitle: Ultracode.menuSubtitle,
+                    title: Ultracode.menuTitle, subtitle: ModelDial.caption(level),
                     image: UIImage(systemName: "sparkles"),
                     state: choice.effort == level ? .on : .off
                 ) { _ in actions.selectEffort(level) }

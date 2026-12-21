@@ -474,7 +474,7 @@ extension ChatPane {
         renderAttachments()
         peerBox.clear()
         let words = peerBox.restore(kept.words, chips: kept.chips)
-        gtk_text_buffer_set_text(gtk_text_view_get_buffer(ptr(entryView)), words, -1)
+        editor.placing { gtk_text_buffer_set_text(gtk_text_view_get_buffer(ptr(entryView)), words, -1) }
         peerBox.mend()
         lastRecordedDraft = draft
         vim.reset(to: composerText(), cursor: composerText().count, mode: .insert)
@@ -602,7 +602,7 @@ extension ChatPane {
             setNotice(Localized.text("Send or clear what is in the composer first."))
             return
         }
-        gtk_text_buffer_set_text(gtk_text_view_get_buffer(ptr(entryView)), words, -1)
+        editor.placing { gtk_text_buffer_set_text(gtk_text_view_get_buffer(ptr(entryView)), words, -1) }
         sendFromComposer()
     }
 
