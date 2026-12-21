@@ -75,6 +75,10 @@ final class AuroraInkView: UIView {
     private var repaintsOnReturn = false
     private var saidRefusal = false
     private(set) var isEngaged = false
+    /// Set for a prompt, which is drawn once: an empty prompt bubble after a return to the app was
+    /// seen on an iPhone Air with no refusal and no missing drawable in the log, and could not be
+    /// made again, so every choice about a prompt's tiles is written down for the next one.
+    var traces = false
 
     init?(textView: UITextView) {
         guard let engine = AuroraEngine.shared, let atlas = AuroraAtlas.shared else { return nil }
@@ -171,6 +175,7 @@ final class AuroraInkView: UIView {
 
     /// Lets go of every tile's memory, for a row nobody can see; the next layout draws them again.
     func releaseTiles() {
+        trace("let go of its tiles")
         dropTiles()
     }
 
@@ -243,6 +248,7 @@ final class AuroraInkView: UIView {
     private static var isAway: Bool { UIApplication.shared.applicationState == .background }
 
     @objc private func wentAway() {
+        trace("away with \(tiles.count) tiles")
         repaintsOnReturn = true
     }
 
@@ -251,6 +257,7 @@ final class AuroraInkView: UIView {
     /// takes work again does the drawing.
     @objc private func cameBack() {
         guard repaintsOnReturn, !Self.isAway else { return }
+        trace("back, drawing every tile again")
         repaintsOnReturn = false
         for tile in tiles { tile.drawn = false }
         setNeedsLayout()
@@ -294,6 +301,7 @@ final class AuroraInkView: UIView {
             refuse(refusal)
             return
         }
+        trace("read \(scene.instances.count) glyphs from \(from) at \(Int(bounds.width))x\(Int(bounds.height)) pt")
         let changed = min(firstTop, scene.extent(from: from, to: from)?.lowerBound ?? 0) - 2
         for tile in tiles where Float(tile.top + tile.height) > changed { tile.drawn = false }
         fillsStale = true
@@ -452,6 +460,7 @@ final class AuroraInkView: UIView {
     private func draw(_ indices: [Int], synced: Bool) {
         guard isEngaged, !indices.isEmpty, widthPixels > 0 else { return }
         guard !Self.isAway else {
+            trace("held tiles \(indices) while away")
             repaintsOnReturn = true
             return
         }
@@ -463,6 +472,9 @@ final class AuroraInkView: UIView {
             for tile in tiles { tile.drawn = false }
         }
         let chosen = indices.filter { $0 < tiles.count && isNear(tiles[$0]) }
+        if chosen.count < indices.count {
+            trace("left tiles \(indices.filter { !chosen.contains($0) }) of \(tiles.count) out of reach at \(placeTraced)")
+        }
         guard !chosen.isEmpty else { return }
         upload()
         let base = uniforms()
@@ -494,6 +506,9 @@ final class AuroraInkView: UIView {
         }
         let missed = engine.presenter.drawNow(now)
         engine.presenter.submit(later)
+        trace(
+            "drew tiles \(chosen): \(now.count) with the transaction, \(later.count) on the presenter, "
+                + "\(missed.count) without a drawable, \(now.reduce(0) { $0 + $1.range.count }) glyphs at \(placeTraced)")
         if !now.isEmpty { afterCommit() }
         for index in chosen {
             guard let layer = tiles[index].layer else { continue }
@@ -507,6 +522,20 @@ final class AuroraInkView: UIView {
             layer.isHidden = false
             CATransaction.commit()
         }
+    }
+
+    private func trace(_ words: @autoclosure () -> String) {
+        guard traces else { return }
+        let id = String(UInt(bitPattern: ObjectIdentifier(self).hashValue) & 0xffff, radix: 16)
+        MidgarLog.info("aurora prompt \(id): \(words())", category: .ui)
+    }
+
+    /// Where the words stand in the window, in points, and whether the app is in front.
+    private var placeTraced: String {
+        guard let window else { return "no window" }
+        let shown = convert(bounds, to: window).integral
+        return "\(Int(shown.minX)),\(Int(shown.minY)) \(Int(shown.width))x\(Int(shown.height)) in \(Int(window.bounds.height)), "
+            + "app \(UIApplication.shared.applicationState.rawValue)"
     }
 
     /// Draws again, once the transaction being built has been committed, whatever was asked for

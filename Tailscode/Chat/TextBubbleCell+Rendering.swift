@@ -19,6 +19,7 @@ extension TextBubbleCell {
         cascadeBase = nil
         let inked = textView.inks(!timestamp && (cascade.map { $0.aurora != nil } ?? StreamRendererSetting.isAurora))
         if !inked || cascade?.aurora == nil { textView.ink?.rest() }
+        textView.ink?.traces = inked && isUser
         timestampLeading?.isActive = false
         timestampTrailing?.isActive = false
         applyHorizontalInsets(
