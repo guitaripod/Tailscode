@@ -98,8 +98,11 @@ final class PulseStream: @unchecked Sendable {
     #if HAS_PULSE
         private var handle: OpaquePointer?
 
-        init(direction: Direction, device: String?, name: String) throws {
-            var spec = pa_sample_spec(format: PA_SAMPLE_S16LE, rate: UInt32(PulseVoiceIO.rate), channels: 1)
+        init(
+            direction: Direction, device: String?, name: String, rate: Int = PulseVoiceIO.rate, channels: UInt8 = 1,
+            latencyBytes: Int = PulseVoiceIO.playbackLatencyBytes
+        ) throws {
+            var spec = pa_sample_spec(format: PA_SAMPLE_S16LE, rate: UInt32(rate), channels: channels)
             var attributes = pa_buffer_attr(
                 maxlength: UInt32.max, tlength: UInt32.max, prebuf: UInt32.max, minreq: UInt32.max,
                 fragsize: UInt32.max)
@@ -107,8 +110,8 @@ final class PulseStream: @unchecked Sendable {
             case .record:
                 attributes.fragsize = UInt32(PulseVoiceIO.chunkBytes)
             case .playback:
-                attributes.tlength = UInt32(PulseVoiceIO.playbackLatencyBytes)
-                attributes.maxlength = UInt32(PulseVoiceIO.playbackLatencyBytes * 2)
+                attributes.tlength = UInt32(latencyBytes)
+                attributes.maxlength = UInt32(latencyBytes * 2)
                 attributes.minreq = UInt32(PulseVoiceIO.chunkBytes / 2)
                 attributes.prebuf = UInt32(PulseVoiceIO.chunkBytes / 2)
             }
@@ -150,6 +153,15 @@ final class PulseStream: @unchecked Sendable {
             }
         }
 
+        /// Waits until everything written has been heard.
+        func drain() {
+            gate.withLock {
+                guard let handle else { return }
+                var failure: Int32 = 0
+                _ = pa_simple_drain(handle, &failure)
+            }
+        }
+
         func free() {
             gate.withLock {
                 guard let handle else { return }
@@ -158,7 +170,10 @@ final class PulseStream: @unchecked Sendable {
             }
         }
     #else
-        init(direction: Direction, device: String?, name: String) throws {
+        init(
+            direction: Direction, device: String?, name: String, rate: Int = PulseVoiceIO.rate, channels: UInt8 = 1,
+            latencyBytes: Int = PulseVoiceIO.playbackLatencyBytes
+        ) throws {
             throw VoiceAudioError.unavailable("this build has no PulseAudio support")
         }
 
@@ -167,6 +182,8 @@ final class PulseStream: @unchecked Sendable {
         func write(_ data: Data) -> String? { "unavailable" }
 
         func flush() {}
+
+        func drain() {}
 
         func free() {}
     #endif

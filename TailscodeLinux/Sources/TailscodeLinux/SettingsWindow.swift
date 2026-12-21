@@ -12,6 +12,7 @@ enum SettingsPage: String, CaseIterable {
     case conversation
     case clean
     case notifications
+    case sounds
     case accounts
     case keyboard
     case yourModel
@@ -25,6 +26,7 @@ enum SettingsPage: String, CaseIterable {
         case .conversation: return Localized.text("Conversation")
         case .clean: return CleanSetting.title
         case .notifications: return Localized.text("Notifications")
+        case .sounds: return AuraSoundWords.title
         case .accounts: return Localized.text("Accounts")
         case .keyboard: return Localized.text("Keyboard")
         case .yourModel: return YourModelWords.title
@@ -40,6 +42,7 @@ enum SettingsPage: String, CaseIterable {
         case .conversation: return AppIcon.conversation.name
         case .clean: return AppIcon.clean.name
         case .notifications: return AppIcon.notifications.name
+        case .sounds: return AppIcon.sounds.name
         case .accounts: return AppIcon.accounts.name
         case .keyboard: return AppIcon.keyboard.name
         case .yourModel: return AppIcon.yourModel.name
@@ -58,6 +61,7 @@ enum SettingsPage: String, CaseIterable {
         case .conversation: return .accent
         case .clean: return .special
         case .notifications: return .danger
+        case .sounds: return .warn
         case .accounts: return .warn
         case .keyboard: return .neutral
         case .yourModel: return .info
@@ -77,6 +81,7 @@ enum SettingsPage: String, CaseIterable {
         case .conversation: SettingsConversationPage.fill(page, context)
         case .clean: SettingsCleanPage.fill(page, context)
         case .notifications: SettingsNotificationsPage.fill(page, context)
+        case .sounds: SettingsSoundsPage.fill(page, context)
         case .accounts: SettingsAccountsPage.fill(page, context)
         case .keyboard: SettingsKeyboardPage.fill(page, context)
         case .yourModel: SettingsYourModelPage.fill(page, context)

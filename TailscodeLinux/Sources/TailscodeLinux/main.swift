@@ -19,6 +19,7 @@ NotificationCenter.default.addObserver(
 }
 Preferences.welcomeNewcomer()
 TailscodeClientFeatures.declare()
+AuraSpeaker.shared.warmIfOn()
 AgentChatsGate.declare(for: ServerDirectory.atLaunch())
 
 /// The quick ask's actions live beside the settings file, where a hand or an agent can edit them.

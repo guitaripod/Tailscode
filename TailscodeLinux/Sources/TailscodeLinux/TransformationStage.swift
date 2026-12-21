@@ -7,7 +7,8 @@ import TailscodeCore
 /// (`TransformationLift`), the prompt box throws its bolts at the impact and shudders for the form
 /// that shakes the ground, for the god forms streaks of polished metal race round the window's edge
 /// and slam together on the blow, and from the third form up the window's content takes it. This
-/// desk has no haptics to feel it with, so the light and the knock carry it alone.
+/// desk has no haptics to feel it with, so the light, the knock and, when it is on, the sound
+/// (`AuraSpeaker`) carry it.
 ///
 /// The shudder and the knock are CSS animations sampled once from Core (`MatrixStylesheet.quakeRules`,
 /// `MatrixStylesheet.joltRules`), so GTK
@@ -40,6 +41,7 @@ final class TransformationStage {
         lift: TransformationLift.Face? = nil
     ) {
         AppLog.write(.ui, "transform to \(move.form) lift=\(lift != nil)")
+        AuraSpeaker.shared.play(move)
         aura.flare(after: move.impact)
         guard RepeatingMotion.deskAllows else { return }
         if let lift, let overlay = rootOverlay(of: box) { TransformationLift.play(lift, move: move, over: overlay) }

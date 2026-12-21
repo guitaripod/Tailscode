@@ -12,6 +12,7 @@ enum AppIcon: String, CaseIterable {
     case appearance = "tailscode-appearance-symbolic"
     case conversation = "tailscode-conversation-symbolic"
     case notifications = "tailscode-notifications-symbolic"
+    case sounds = "tailscode-sounds-symbolic"
     case accounts = "tailscode-accounts-symbolic"
     case keyboard = "tailscode-keyboard-symbolic"
     case yourModel = "tailscode-your-model-symbolic"
@@ -97,6 +98,12 @@ enum AppIcon: String, CaseIterable {
             return """
                 <path d="M8 1.2a1 1 0 0 1 1 1v.5c1.9.5 3.1 2.2 3.1 4.2v2.4l1.4 1.8v1H2.5v-1L3.9 9.3V6.9c0-2 1.2-3.7 3.1-4.2v-.5a1 1 0 0 1 1-1Z"/>\
                 <path d="M6.1 13.4h3.8a1.9 1.9 0 0 1-3.8 0Z"/>
+                """
+        case .sounds:
+            return """
+                <path d="M1.4 5.6h2.7l3.6-3.3v11.4l-3.6-3.3H1.4Z"/>\
+                <path d="M9.4 5.2a3.6 3.6 0 0 1 0 5.6l-1-1.1a2.2 2.2 0 0 0 0-3.4Z"/>\
+                <path d="M11.2 2.9a6.6 6.6 0 0 1 0 10.2l-1-1.1a5.1 5.1 0 0 0 0-8Z"/>
                 """
         case .accounts:
             return """
