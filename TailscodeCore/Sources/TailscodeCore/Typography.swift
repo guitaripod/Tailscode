@@ -175,6 +175,9 @@ public enum TypeRole: String, CaseIterable, Sendable {
     case badge
     case paneIdentity
     case chip
+    /// The words in the row of facts over a phone's prompt box, read at a glance and pressed
+    /// rarely, so set below the controls beside them.
+    case factChip
     case composer
     case banner
     case note
@@ -340,6 +343,8 @@ public enum Typography {
                 axis: .chrome, family: .mono, ratio: 0.72, weight: .medium, tracking: 0.03)
         case .chip:
             return TypeSpec(axis: .chrome, family: .mono, ratio: 0.78, weight: .medium)
+        case .factChip:
+            return TypeSpec(axis: .chrome, family: .mono, ratio: 0.68, weight: .medium, figures: .tabular)
         case .composer:
             return TypeSpec(axis: .prose, family: .canvas, ratio: 0.95, lineHeight: 1.05)
         case .banner:
@@ -401,7 +406,7 @@ public enum Typography {
         case .rowTitle, .rowTitleStrong, .rowDetail, .rowMeta, .rowStamp, .rowNote, .sectionLabel,
             .hint:
             return .navigation
-        case .statusLine, .statusSentence, .segment, .pill, .badge, .paneIdentity, .chip, .banner,
+        case .statusLine, .statusSentence, .segment, .pill, .badge, .paneIdentity, .chip, .factChip, .banner,
             .note:
             return .chrome
         case .metricHero, .metricLarge, .metricValue, .metricLabel, .metricDetail, .gauge,

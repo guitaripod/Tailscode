@@ -28,7 +28,8 @@ extension ChatViewController {
     /// How full the model's window is, always visible above the composer once the transcript can
     /// say — the same share, count and ring the desktop bands wear, one tap from the whole window.
     func configureContextChip() {
-        contextChip.reserveIcon(symbols: ["cylinder.split.1x2"], minimum: 12)
+        contextChip.reserveIcon(
+            symbols: ["cylinder.split.1x2"], minimum: CGFloat(ChatChrome.factChip(on: .touch).iconSize))
         contextChip.accessibilityHint = String(localized: "Opens the range.")
         contextChip.addAction(
             UIAction { [weak self] _ in self?.presentRange() }, for: .touchUpInside)
@@ -232,7 +233,8 @@ extension ChatViewController {
                 shownRing = (percent, ink)
                 contextChip.setImage(
                     ContextRing.image(
-                        fraction: Double(percent) / 100, ink: ink, diameter: 12, stroke: 2))
+                        fraction: Double(percent) / 100, ink: ink,
+                        diameter: CGFloat(ChatChrome.factChip(on: .touch).iconSize), stroke: 1.75))
             }
         } else {
             shownRing = nil

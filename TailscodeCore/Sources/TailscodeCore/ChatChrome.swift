@@ -39,6 +39,25 @@ public enum ChatChrome {
         }
     }
 
+    /// The row of facts over the prompt box: context, spend, branch, agents out. Each is read at a
+    /// glance and pressed rarely, so on a phone, where that row costs the transcript a line, it is
+    /// drawn smaller than the controls beside the words, and a finger still gets the same target.
+    /// A desk has the room, so its facts are its ordinary chips.
+    public static func factChip(on surface: Surface) -> ChipMetrics {
+        switch surface {
+        case .touch:
+            return ChipMetrics(
+                height: 24, hit: 44, iconSize: 10, padding: 9, iconGap: 4, spacing: 5)
+        case .pointer:
+            return chip(on: .pointer)
+        }
+    }
+
+    /// The font of the row of facts on `surface`.
+    public static func factRole(on surface: Surface) -> TypeRole {
+        surface == .touch ? .factChip : chipRole
+    }
+
     /// The only corner radii the chat uses. A chip and a pill are capsules, so they have no
     /// number: their radius is half their height.
     public enum Radius {

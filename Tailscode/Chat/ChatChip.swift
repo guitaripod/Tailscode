@@ -26,8 +26,8 @@ class SlopButton: UIButton {
     }
 }
 
-/// One chip of the chat's chrome, drawn from `ChatChrome`: a capsule with a 12-point glyph, one
-/// type role, an opaque fill and a 44-point target.
+/// One chip of the chat's facts row, drawn from `ChatChrome.factChip`: a compact capsule with a
+/// small glyph, one type role, an opaque fill and a 44-point target.
 ///
 /// The fill is the canvas with a share of the ink mixed in, never a translucent grey, so the
 /// transcript passing under the row cannot print through the chip. Tone is carried on the glyph
@@ -35,9 +35,9 @@ class SlopButton: UIButton {
 @MainActor
 final class ChatChip: UIControl {
     let kind: ChatChrome.Kind
-    private let metrics = ChatChrome.chip(on: .touch)
+    private let metrics = ChatChrome.factChip(on: .touch)
     private let iconView = UIImageView()
-    private let badge = ActivityBadgeView(pointSize: 12)
+    private let badge = ActivityBadgeView(pointSize: CGFloat(ChatChrome.factChip(on: .touch).iconSize))
     private let label = UILabel()
     private let content = UIStackView()
     private var shownImage: UIImage?
@@ -225,7 +225,7 @@ final class ChatChip: UIControl {
             layer.borderColor = Theme.Color.separator.resolvedColor(with: traitCollection).cgColor
         }
 
-        label.font = Theme.Ramp.font(ChatChrome.chipRole)
+        label.font = Theme.Ramp.font(ChatChrome.factRole(on: .touch))
         label.adjustsFontForContentSizeCategory = true
         label.textColor = kind == .fact ? Theme.Color.secondaryLabel : Theme.Color.label
         label.numberOfLines = 1
@@ -257,8 +257,8 @@ final class ChatChip: UIControl {
                 equalTo: leadingAnchor, constant: CGFloat(metrics.padding)),
             content.trailingAnchor.constraint(
                 equalTo: trailingAnchor, constant: -CGFloat(metrics.padding)),
-            content.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: 5),
-            content.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -5),
+            content.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: 3),
+            content.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -3),
             content.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
 
@@ -315,7 +315,7 @@ final class ChatFactsRow: UIView {
         scroll.translatesAutoresizingMaskIntoConstraints = false
         stack.axis = .horizontal
         stack.alignment = .center
-        stack.spacing = CGFloat(ChatChrome.chip(on: .touch).spacing)
+        stack.spacing = CGFloat(ChatChrome.factChip(on: .touch).spacing)
         stack.translatesAutoresizingMaskIntoConstraints = false
         chips.forEach {
             $0.isHidden = true
