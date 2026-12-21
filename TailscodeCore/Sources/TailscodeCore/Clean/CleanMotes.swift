@@ -73,7 +73,7 @@ public enum CleanMotes {
             let line = min(seat.line, widths.count - 1)
             let depth = unit[0] * unit[0]
             let radius = 0.6 + 1.5 * depth
-            var x = min(max(radius, seat.along * width), widths[line] * width - radius)
+            var x = min(max(radius, seat.along * width), seat.reach * width - radius)
             var y = (Double(line) + 0.5) * step + (unit[1] - 0.5) * step * 0.34
             let twinkle = still ? 0.8 : 0.62 + 0.38 * (0.5 + 0.5 * sin(t * (0.9 + 0.6 * unit[2]) + unit[3] * 2 * .pi))
             var alpha = (0.28 + 0.4 * depth) * twinkle
@@ -115,11 +115,14 @@ public enum CleanMotes {
         return motes
     }
 
-    /// Where a mote sits for good: its line, the share of the column along it, and the draws that
-    /// set its depth, place within the line's height, twinkle and drift.
+    /// Where a mote sits for good: its line, the share of the column along it, how long that line
+    /// was when it was seated, and the draws that set its depth, place within the line's height,
+    /// twinkle and drift. The mote keeps clear of the end of its line as the line stood then, never
+    /// as it grows, so a word that lengthens the line cannot pull a mote seated at its end.
     fileprivate struct Seat {
         let line: Int
         let along: Double
+        let reach: Double
         let units: SIMD8<Double>
     }
 
@@ -141,7 +144,7 @@ public enum CleanMotes {
             }
             if room > best.room { best = (line, along, room) }
         }
-        return Seat(line: best.line, along: best.along, units: units)
+        return Seat(line: best.line, along: best.along, reach: widths[best.line], units: units)
     }
 
     /// Which line a point along the lines laid end to end falls on, and how far along that line it
@@ -169,7 +172,8 @@ public enum CleanMotes {
     private static let memory = Memory()
 
     /// Where each mote of a reply sits, when it first appeared and when the reply's tidying began,
-    /// in seconds from its hold, for the few replies held lately.
+    /// in seconds from its hold, for the few replies drawn lately: the one drawn longest ago is let
+    /// go, never one still on screen, which would lose its tidying clock and jump.
     private final class Memory: @unchecked Sendable {
         struct Record {
             var births: [Double]
@@ -185,11 +189,13 @@ public enum CleanMotes {
         /// rather than fly in.
         func note(_ holding: CleanHolding, count: Int, widths: [Double], at t: Double) -> Record {
             lock.withLock {
-                var record = records[holding.key] ?? {
+                if order.last != holding.key {
+                    order.removeAll { $0 == holding.key }
                     order.append(holding.key)
                     if order.count > 8 { records[order.removeFirst()] = nil }
-                    return Record(births: Array(repeating: -.infinity, count: count), seats: [], tidyingAt: nil)
-                }()
+                }
+                var record = records[holding.key]
+                    ?? Record(births: Array(repeating: -.infinity, count: count), seats: [], tidyingAt: nil)
                 while record.births.count < count { record.births.append(t) }
                 if record.seats.count < count {
                     let seed = CleanHolding.seed(holding.key)

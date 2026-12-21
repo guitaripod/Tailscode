@@ -40,7 +40,7 @@ import Testing
     }
 }
 
-@Suite struct CleanHoldingTests {
+@Suite(.serialized) struct CleanHoldingTests {
     private func holding(words: Int, level: CleanLevel = .telegram, key: String = "k") -> CleanHolding {
         CleanHolding(
             key: key, phase: .arriving, name: level.title, level: level, words: words, writer: nil,
@@ -68,8 +68,8 @@ import Testing
         }
     }
 
-    @Test func nothingEverJumpsFromTheFirstWordThroughTheTidying() {
-        let key = UUID().uuidString
+    @Test(arguments: (0..<16).map { "reply-\($0)" })
+    func nothingEverJumpsFromTheFirstWordThroughTheTidying(key: String) {
         let since = Date(timeIntervalSince1970: 5000)
         var previous: [CleanMote] = []
         var worst = 0.0
@@ -86,8 +86,7 @@ import Testing
             }
             previous = motes
         }
-        print("CLEAN_MOTES_WORST_STEP_PT \(worst)")
-        #expect(worst < 1.5)
+        #expect(worst < 1.5, "\(key) moved a mote \(worst) pt in one frame")
     }
 
     @Test func everyGhostLineSitsInsideTheColumnAndTheSameKeyDrawsTheSameGhost() {
@@ -124,6 +123,19 @@ import Testing
         CleanHolding(
             key: key, phase: phase, name: "Telegram", level: .telegram, words: words, writer: nil,
             since: Date(timeIntervalSince1970: 5000))
+    }
+
+    @Test func aReplyStillDrawnKeepsItsTidyingClockHoweverManyOthersAreDrawnBetween() {
+        let key = UUID().uuidString
+        _ = motes(held(60, key: key), at: 1)
+        _ = motes(held(60, .tidying, key: key), at: 2)
+        let before = motes(held(60, .tidying, key: key), at: 2.4)
+        for round in 0..<12 {
+            for _ in 0..<7 { _ = motes(held(20), at: 1) }
+            _ = motes(held(60, .tidying, key: key), at: 2.4 + Double(round + 1) / 1000)
+        }
+        let after = motes(held(60, .tidying, key: key), at: 2.4)
+        #expect(zip(before, after).allSatisfy { abs($0.x - $1.x) < 0.001 && abs($0.y - $1.y) < 0.001 })
     }
 
     @Test func aMoteForEachWordUpToTheMostAndEveryOneInsideItsLines() {
@@ -181,13 +193,11 @@ import Testing
         let key = UUID().uuidString
         _ = motes(held(900, key: key), at: 1)
         _ = motes(held(900, .tidying, key: key), at: 1.5)
-        var samples: [UInt64] = []
+        var samples: [Duration] = []
         for round in 0..<200 {
-            let start = DispatchTime.now().uptimeNanoseconds
-            _ = motes(held(900, .tidying, key: key), at: 2 + Double(round) / 24)
-            samples.append(DispatchTime.now().uptimeNanoseconds - start)
+            samples.append(Bench.cheapest(of: 2) { _ = motes(held(900, .tidying, key: key), at: 2 + Double(round) / 24) })
         }
-        let median = samples.sorted()[samples.count / 2]
+        let median = samples.sorted()[samples.count / 2].components.attoseconds / 1_000_000_000
         print("CLEAN_MOTES_FRAME_NS median=\(median)")
         #expect(median < 50_000)
     }
