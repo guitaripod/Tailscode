@@ -199,6 +199,6 @@ import Testing
         }
         let median = samples.sorted()[samples.count / 2].components.attoseconds / 1_000_000_000
         print("CLEAN_MOTES_FRAME_NS median=\(median)")
-        #expect(median < 50_000)
+        #expect(median < 50_000 * Int64(Bench.hostScale))
     }
 }

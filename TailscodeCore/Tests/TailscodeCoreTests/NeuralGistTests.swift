@@ -375,7 +375,7 @@ struct NeuralGistTests {
         #expect(desk.requests == 1)
         clock.advance(30)
         desk.want(key: "a", model: G.model(rounds: 6, running: true))
-        #expect(await eventually { desk.requests == 2 })
+        #expect(await eventually { desk.requests == 2 && transport.asked.count == 2 })
         #expect(transport.asked.last?.contains("Stages told earlier:") == true)
         #expect(await eventually { !desk.reading(for: "a").refreshing })
         desk.want(key: "a", model: G.model(rounds: 6, running: false), answer: "All shipped.")

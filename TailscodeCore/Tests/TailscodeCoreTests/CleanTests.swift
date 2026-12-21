@@ -684,7 +684,7 @@ private final class MovingClock: @unchecked Sendable {
         _ = desk.result(key: "warm59", text: reply, level: .telegram, recipe: .standard, eligible: false)
         let hit = Self.threadNanoseconds() - held
         print("CLEAN_RULES_WARM median=\(median)ns p90=\(times[times.count * 9 / 10])ns held=\(hit)ns")
-        #expect(median < 8_000_000)
+        #expect(median < 8_000_000 * UInt64(Bench.hostScale))
         #expect(hit * 10 < median)
     }
 
@@ -701,7 +701,7 @@ private final class MovingClock: @unchecked Sendable {
         let perReply = cheapest.milliseconds * 1e6 / 4
         #expect(desk.cost.rules == 12)
         print("CLEAN_RULES_NS_PER_REPLY \(Int(perReply))")
-        #expect(perReply < 5_000_000)
+        #expect(perReply < 5_000_000 * Double(Bench.hostScale))
     }
 }
 

@@ -16,6 +16,17 @@ enum Bench {
         return threadTime() - began
     }
 
+    /// How much more a budget allows on this host. Linux runs on the desktop's open-source
+    /// Foundation, about twice Apple's in a debug build for string work, and its full test run
+    /// spreads over twenty-eight threads, many on efficiency cores: measured there at 1.7 to 2
+    /// times the Mac (the @ list 41 ms against 22, a reply's rules 8.2 ms against 4). A budget is
+    /// about a phone in release, which clears it many times over.
+    #if os(Linux)
+    static let hostScale = 2
+    #else
+    static let hostScale = 1
+    #endif
+
     static func cheapest(of runs: Int, _ work: () throws -> Void) rethrows -> Duration {
         var best = Duration.seconds(Int64.max / 2)
         for _ in 0..<runs { best = min(best, try cost(work)) }
