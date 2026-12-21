@@ -1,7 +1,7 @@
 import TailscodeCore
 import UIKit
 
-/// The agent lifted out of the chat's header while it transforms: a face several times the
+/// The agent lifted out of the chat's header while it transforms: a face a few times the
 /// header's springs out to stand under it, powers up through the whole show there with its new
 /// form's name called out on the blow, and flies back into the header as the form settles. The
 /// header's own face hides meanwhile, so one agent is on screen at a time, and nothing here takes a

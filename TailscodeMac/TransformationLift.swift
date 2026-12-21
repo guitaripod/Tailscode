@@ -1,7 +1,7 @@
 import AppKit
 import TailscodeCore
 
-/// The agent lifted out of the window's title while it transforms, as on the phone: a face many
+/// The agent lifted out of the window's title while it transforms, as on the phone: a face a few
 /// times the title's springs out to stand over the focused pane, powers up through the whole show
 /// there with its new form's name called out on the blow, and flies back into the title as the
 /// form settles. The title's own face hides meanwhile, and nothing here takes a click, so typing

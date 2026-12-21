@@ -4,7 +4,7 @@ import Foundation
 import TailscodeCore
 
 /// The agent lifted out of the window's title while it transforms, as on the phone and the Mac: a
-/// face many times the title's springs out to stand over the focused chat, powers up through the
+/// face a few times the title's springs out to stand over the focused chat, powers up through the
 /// whole show there with its new form's name called out on the blow, and flies back into the
 /// title as the form settles, along `FaceLift`'s curves. The title's own face hides meanwhile, and
 /// nothing here takes a click, so typing carries on underneath. A climb while one is out sends it
