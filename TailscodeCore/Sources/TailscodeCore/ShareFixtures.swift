@@ -14,15 +14,14 @@ public enum ShareFixtures {
         "partialCoverage", "quarter", "year", "localSessions", "localMixed", "localSpeeds",
     ]
 
-    public static var now: Date {
-        ISO8601DateFormatter().date(from: "2026-08-07T12:00:00Z") ?? Date(timeIntervalSince1970: 0)
-    }
+    /// Noon on 7 August 2026, UTC.
+    public static let now = Date(timeIntervalSince1970: 1_786_104_000)
 
-    public static var calendar: Calendar {
+    public static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC") ?? .current
         return calendar
-    }
+    }()
 
     public struct Case: Sendable {
         public let name: String
@@ -205,16 +204,14 @@ public enum ShareFixtures {
             speeds: speeds ?? speedLedger())
     }
 
+    /// The UTC day `daysAgo` before `now` as "yyyy-MM-dd": UTC has no clock changes, so a day
+    /// back is always 86 400 seconds back.
     private static func key(daysAgo: Int) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
-        let today = calendar.startOfDay(for: now)
-        return formatter.string(
-            from: calendar.date(byAdding: .day, value: -daysAgo, to: today) ?? today)
+        now.addingTimeInterval(-Double(daysAgo) * 86_400).formatted(dayKey)
     }
+
+    private static let dayKey = Date.ISO8601FormatStyle(timeZone: TimeZone(identifier: "UTC") ?? .gmt)
+        .year().month().day()
 
     private static func report(
         spanDays: Int = 30, activeDays: Int? = nil,

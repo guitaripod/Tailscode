@@ -239,14 +239,17 @@ public enum NeuralReading {
         return parts.dropFirst().reduce(parts.first ?? "") { Localized.text("%1$@ %2$@", $0, $1) }
     }
 
-    /// A message's wall clock, "14:02:52".
+    /// A message's wall clock, "14:02:52", counted rather than formatted: a formatter costs more
+    /// than the line, and every step of a turn wears one. The moment is rounded to the nearest
+    /// millisecond first, as a formatter rounds it.
     public static func clock(_ date: Date, timeZone: TimeZone = .current) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = timeZone
-        formatter.dateFormat = "HH:mm:ss"
-        return formatter.string(from: date)
+        let milliseconds = (date.timeIntervalSince1970 * 1000).rounded()
+        let local = (milliseconds / 1000).rounded(.down) + Double(timeZone.secondsFromGMT(for: date))
+        let second = Int(local.truncatingRemainder(dividingBy: 86_400) + (local < 0 ? 86_400 : 0)) % 86_400
+        return two(second / 3600) + ":" + two(second / 60 % 60) + ":" + two(second % 60)
     }
+
+    private static func two(_ value: Int) -> String { value < 10 ? "0\(value)" : String(value) }
 
     /// "+5 −2" for what a turn wrote, nil when it wrote nothing.
     public static func tally(_ added: Int, _ removed: Int) -> String? {
