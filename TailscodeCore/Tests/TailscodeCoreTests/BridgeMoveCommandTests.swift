@@ -15,6 +15,7 @@ private struct MachineHome {
 
     let folder: URL
     let link = MoveWorld.link().url.absoluteString
+    private let program: String?
 
     /// The only programs the machine has: a shell, and neither `curl` nor `bash`.
     private var tools: URL { folder.appendingPathComponent("tools") }
@@ -22,21 +23,22 @@ private struct MachineHome {
     init(_ layout: Layout?) throws {
         folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("tailscode-home-\(UUID().uuidString)")
+        switch layout {
+        case .own, .moved: program = BridgeMoveCommands.binary
+        case .former: program = BridgeMoveCommands.formerBinary
+        case nil: program = nil
+        }
         try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
         try FileManager.default.createSymbolicLink(
             atPath: tools.appendingPathComponent("sh").path, withDestinationPath: "/bin/sh")
+        if let program { try place(program) }
         switch layout {
-        case .own:
-            try place(BridgeMoveCommands.binary)
-        case .former:
-            try place(BridgeMoveCommands.formerBinary)
+        case .own, .former, nil:
+            break
         case .moved:
-            try place(BridgeMoveCommands.binary)
             try FileManager.default.createSymbolicLink(
                 atPath: folder.appendingPathComponent(".claude-bridge").path,
                 withDestinationPath: folder.appendingPathComponent(".tailscode-server").path)
-        case nil:
-            break
         }
     }
 
@@ -53,19 +55,38 @@ private struct MachineHome {
     /// fetched: an install that is tried finds no `curl`. The shell is waited for without
     /// holding a thread of the pool every other test runs on.
     func typing(_ line: String) async throws -> [String] {
+        try await settled()
+        return try await run(line).out.split(separator: "\n").map(String.init)
+    }
+
+    /// Waits until the stand-in runs. A child another test forked while it was being written can
+    /// still hold it open for writing until that child starts its own program, and until then
+    /// Linux refuses to run it; once it has run once, nothing can hold it that way again.
+    private func settled() async throws {
+        guard let program else { return }
+        for _ in 0..<100 {
+            guard try await run("~/\(program) probe").err.contains("busy") else { return }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
+    private func run(_ line: String) async throws -> (out: String, err: String) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
         process.arguments = ["-c", line]
         process.environment = ["HOME": folder.path, "PATH": tools.path]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = FileHandle.nullDevice
+        let out = Pipe()
+        let err = Pipe()
+        process.standardOutput = out
+        process.standardError = err
         try await withCheckedThrowingContinuation { (ended: CheckedContinuation<Void, Error>) in
             process.terminationHandler = { _ in ended.resume() }
             do { try process.run() } catch { ended.resume(throwing: error) }
         }
-        return String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-            .split(separator: "\n").map(String.init)
+        return (
+            String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self),
+            String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        )
     }
 
     func remove() {
