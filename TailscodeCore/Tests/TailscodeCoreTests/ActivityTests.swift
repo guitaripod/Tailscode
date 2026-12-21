@@ -441,6 +441,15 @@ struct ConnectionPhaseTests {
         }
     }
 
+    @Test("A mark never drawn draws on its first tick, and a clock that is not a time never traps")
+    func aMarkNeverDrawnDrawsAtOnce() {
+        #expect(ActivityTuning.wantsFrame(at: 1234.5, lastDrawn: -.infinity))
+        #expect(ActivityTuning.wantsFrame(at: 1234.5, lastDrawn: .nan))
+        #expect(!ActivityTuning.wantsFrame(at: .infinity, lastDrawn: 1234.5))
+        #expect(!ActivityTuning.wantsFrame(at: .nan, lastDrawn: -.infinity))
+        #expect(!ActivityTuning.wantsFrame(at: 1234.5, lastDrawn: -.infinity, rate: 0))
+    }
+
     @Test("A panel that cannot land on the tempo runs under it rather than over it")
     func anAwkwardPanelNeverOverdraws() {
         var drawn = 0

@@ -54,7 +54,8 @@ public enum ActivityTuning {
     public static func wantsFrame(
         at time: TimeInterval, lastDrawn: TimeInterval, rate: Double = frameRate
     ) -> Bool {
-        guard rate > 0 else { return false }
+        guard rate > 0, time.isFinite else { return false }
+        guard lastDrawn.isFinite else { return true }
         return frameSlot(at: time, rate: rate) != frameSlot(at: lastDrawn, rate: rate)
     }
 
