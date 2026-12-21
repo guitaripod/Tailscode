@@ -681,9 +681,10 @@ extension MainWindow {
 
     /// The face leading the title acts out the focused chat's turn from the facts its status band
     /// reads; another chat taking focus starts its own reading, so it never celebrates the last
-    /// one's ending, and a preview or an empty pane shows no face.
+    /// one's ending, and a preview or an empty pane shows no face. A pane that reads its turn
+    /// before the window has tiled any pane is no window's focus yet, so it is left alone.
     func wearHeaderFace(_ pane: ChatPane, facts: StatusFacts?) {
-        guard pane === activePane else { return }
+        guard let splitHost, pane === splitHost.activePane else { return }
         guard pane.previewHeaderTitle == nil, let entry = pane.entry else {
             headerFaceChat = nil
             gtk_widget_set_visible(headerFace.widget, 0)
