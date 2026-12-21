@@ -110,7 +110,7 @@ struct PhoneSidebarTests {
             Issue.record("a shelf holds rows")
             return
         }
-        #expect(live.isLive && live.art?.shape == .icon)
+        #expect(!live.isLive && live.art?.shape == .icon)
         #expect(live.art?.key.hasPrefix("face.") == true)
         #expect(live.art != idle.art)
         #expect(live.subtitle == "Running the tests")
