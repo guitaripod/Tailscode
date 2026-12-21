@@ -261,7 +261,8 @@ final class PhoneOfferCard: @unchecked Sendable {
 
     /// Gives the faces exactly the card's room. The overlay would otherwise make them as tall as
     /// they are at their narrowest, where every wrapping line wraps the most, and the card would
-    /// cut off the foot of the taller face.
+    /// cut off the foot of the taller face. Its data is the faces' widget, which GTK owns, so it is
+    /// connected with no destroy notify: `tailscode_connect` would release it as a Swift box.
     private static func fillCard(_ overlay: UnsafeMutablePointer<GtkWidget>, with faces: UnsafeMutablePointer<GtkWidget>) {
         let callback:
             @convention(c) (
@@ -274,7 +275,8 @@ final class PhoneOfferCard: @unchecked Sendable {
                     x: 0, y: 0, width: gtk_widget_get_width(card), height: gtk_widget_get_height(card))
                 return 1
             }
-        tailscode_connect(overlay, "get-child-position", unsafeBitCast(callback, to: GCallback.self), faces)
+        g_signal_connect_data(
+            overlay, "get-child-position", unsafeBitCast(callback, to: GCallback.self), faces, nil, GConnectFlags(rawValue: 0))
     }
 
     private func installPainter() {
