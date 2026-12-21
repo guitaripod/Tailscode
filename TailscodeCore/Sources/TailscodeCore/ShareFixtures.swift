@@ -113,7 +113,7 @@ public enum ShareFixtures {
             return build(
                 servers: [("arch · opencode", localLedReport())], names: localNames,
                 contexts: ["llama-server/bolt": 262_144, "llama-server/pennyroyal": 131_072],
-                speeds: measuredSpeeds())
+                speeds: measured)
         case "tinyWindow":
             return build(
                 servers: [("studio", report(spanDays: 7, activeDays: 1, toolCount: 2))],
@@ -175,21 +175,26 @@ public enum ShareFixtures {
 
     /// A speed ledger that exists only for the fixture: the suite is emptied on every call, so
     /// what a fixture reads never depends on the speeds of the machine it is drawn on.
-    private static func speedLedger() -> ModelSpeedLedger {
-        let name = "tailscode.share-fixtures"
-        let defaults = UserDefaults(suiteName: name) ?? .standard
-        defaults.removePersistentDomain(forName: name)
-        return ModelSpeedLedger(defaults: defaults)
-    }
+    /// A ledger that has heard no speeds and one that has heard the fixtures' two, each made once
+    /// in a defaults suite of its own and never written again. They shared one suite that every
+    /// build emptied and the measured one filled, so a card built while another was recording
+    /// read speeds it was never given, and the same fixture drew two different cards.
+    private static let unmeasured = ledger(suite: "tailscode.share-fixtures") { _ in }
 
-    private static func measuredSpeeds() -> ModelSpeedLedger {
-        let ledger = speedLedger()
+    private static let measured = ledger(suite: "tailscode.share-fixtures.measured") { ledger in
         for (model, tokens) in [("bolt", 740.0), ("pennyroyal", 410.0)] {
             for index in 0..<4 {
                 ledger.record(
                     turnID: "\(model)-\(index)", model: model, tokens: Int(tokens), seconds: 10)
             }
         }
+    }
+
+    private static func ledger(suite: String, _ fill: (ModelSpeedLedger) -> Void) -> ModelSpeedLedger {
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        defaults.removePersistentDomain(forName: suite)
+        let ledger = ModelSpeedLedger(defaults: defaults)
+        fill(ledger)
         return ledger
     }
 
@@ -201,7 +206,7 @@ public enum ShareFixtures {
         UsageAnalytics(
             servers: servers, missingServers: missing, window: window, now: now,
             calendar: calendar, modelNames: names, contextWindows: contexts,
-            speeds: speeds ?? speedLedger())
+            speeds: speeds ?? unmeasured)
     }
 
     /// The UTC day `daysAgo` before `now` as "yyyy-MM-dd": UTC has no clock changes, so a day
