@@ -3,6 +3,9 @@
 #
 #   scripts/landing-linux/outer-rim.sh <output folder> [split] [terminal] [models]
 #
+# TAILSCODE_LANDING_THEME=<theme id> shoots the same scenes in another place, Cloud Nine's
+# (cloudnine) for its section of the page.
+#
 # Writes linux-split.png, linux-terminal.png and linux-models.png, each with its -day twin, at
 # 3840x2160, the names scripts/landing-figures.py reads from <shots>/linux. Naming scenes shoots
 # only those; none shoots all three.
@@ -18,6 +21,7 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${1:?output folder}
 shift
 SCENES=" ${*:-split terminal models} "
+THEME=${TAILSCODE_LANDING_THEME:-outerrim}
 export TAILSCODE_DEV_DISPLAY_NUM=${TAILSCODE_DEV_DISPLAY_NUM:-84} TAILSCODE_DEV_GEOM=3840x2300x24 GDK_SCALE=2
 unset TAILSCODE_HOST TAILSCODE_PASSWORD
 HOME_DIR=${XDG_RUNTIME_DIR:?}/tailscode-dev/$TAILSCODE_DEV_DISPLAY_NUM/home
@@ -27,7 +31,7 @@ mkdir -p "$OUT"
 h() { "$ROOT/scripts/dev-linuxapp.sh" "$@"; }
 
 settings() {
-    python3 - "$HOME_DIR/config/tailscode/ui.json" "$@" <<'PY'
+    python3 - "$HOME_DIR/config/tailscode/ui.json" "tailscode.theme=\"$THEME\"" "$@" <<'PY'
 import json
 import sys
 
