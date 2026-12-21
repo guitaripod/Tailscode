@@ -3,10 +3,11 @@ import TailscodeCore
 
 extension SelfTest {
     /// A transformation is a moment nobody can stop to look at, so what it promises is proved off
-    /// the objects: the prompt box wears each form's ring with lightning only where the form
-    /// crackles, a climb lays the edge run over the whole window above everything and out of the
-    /// way of every click, setting off from the foot, the third form shakes the box, and the run is
-    /// gone once it has rung.
+    /// the objects: the prompt box wears each form's ring with bolts of lightning only where the form
+    /// crackles, a climb throws a burst of bolts round the box, lays the edge run over the whole
+    /// window above everything and out of the way of every click, setting off from the foot, the
+    /// third form shakes the box, the window's content takes the blow while the run's light stays
+    /// on the edge, and the run is gone once it has rung.
     static func checkTransformation() async throws -> Int {
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
@@ -23,9 +24,10 @@ extension SelfTest {
         let aura = ComposerAura(around: host, cornerRadius: 10)
 
         aura.wear(.charged)
+        let crackling = ComposerAuraLook.of(.charged)?.crackling.count ?? 0
         try expect(
-            aura.laps.count == (moving ? 3 : 0),
-            "the second form's ring turns, breathes and crackles with lightning while the desk allows movement")
+            crackling > 2 && aura.laps.count == (moving ? 2 + crackling : 0),
+            "the second form's ring turns, breathes and crackles with bolts of lightning while the desk allows movement")
         aura.wear(.crimson)
         try expect(
             aura.laps.count == (moving ? 2 : 0) && host.layer?.borderColor == NSColor.clear.cgColor,
@@ -52,9 +54,17 @@ extension SelfTest {
             throw SelfTestFailure("transformation: the last form runs no edge")
         }
         aura.wear(.azure)
+        let thrown = aura.burstBolts
         TransformationStage.play(run, in: window, box: host, aura: aura)
+        try expect(
+            aura.burstBolts - thrown == (moving ? ComposerAuraLook.of(.azure)?.burst.count ?? -1 : 0),
+            "the impact throws a burst of bolts round the box rather than flashing its whole ring")
         let stage = content.subviews.last as? TransformationStageView
         try expect((stage != nil) == moving, "a god form lays its run over the window while the desk allows movement")
+        try expect(
+            (host.layer?.animation(forKey: "jolt") != nil) == moving
+                && stage?.layer?.animation(forKey: "jolt") == nil,
+            "the window's content takes the blow and the edge's light stays on the corners")
         if let stage {
             try expect(
                 stage.frame == content.bounds && stage.hitTest(NSPoint(x: 320, y: 210)) == nil,

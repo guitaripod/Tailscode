@@ -11,6 +11,8 @@ extension MatrixStylesheet {
 
         \(Self.quakeRules)
 
+        \(Self.joltRules)
+
         .chip {
             \(t(.chip))
             min-height: 0;
@@ -510,4 +512,23 @@ extension MatrixStylesheet {
         return ".aura-quake { animation: aura-quake \(Int(quake.duration * 1000))ms linear; }\n"
             + "@keyframes aura-quake { \(frames.joined(separator: " ")) }"
     }()
+
+    /// The class that knocks the window's content when `form` lands.
+    static func joltClass(_ form: AuraForm) -> String { "aura-jolt-\(form)" }
+
+    /// Each form's knock on the window as a CSS animation sampled from Core's `Jolt`, waiting for
+    /// its impact before it plays, so a class put on at the start of the moment lands on the blow.
+    static let joltRules: String = AuraForm.allCases.compactMap { form -> String? in
+        guard let move = AuraTransformation.of(form), let jolt = move.jolt else { return nil }
+        let name = joltClass(form)
+        let steps = 24
+        let frames = (0...steps).map { step -> String in
+            let share = Double(step) / Double(steps)
+            return String(
+                format: "%.1f%% { transform: translateY(%.2fpx); }", share * 100,
+                jolt.offset(since: jolt.duration * share))
+        }
+        return ".\(name) { animation: \(name) \(Int(jolt.duration * 1000))ms linear \(Int(move.impact * 1000))ms; }\n"
+            + "@keyframes \(name) { \(frames.joined(separator: " ")) }"
+    }.joined(separator: "\n")
 }

@@ -1,12 +1,13 @@
 import Foundation
 
 /// What happens the moment a person raises a chat's power into a form, each told the way its
-/// transformation goes on screen: the first is a gold flash and a burst, the second the same blow
-/// with lightning crackling off it, the third a long gathering while the ground shakes before it
-/// lands, the god form a calm ritual whose crimson light runs round the whole world before it
-/// settles, and the blue one the fastest and sharpest of all, light racing all the way round and
-/// glittering as it goes. Only a climb transforms: a power let down fades as the face's aura does,
-/// and a chat opened at a power it already had is not a transformation either.
+/// transformation goes on screen: the first a burst of gold sparks, the second the same blow with
+/// lightning crackling off it, the third a long gathering while the ground shakes before it lands,
+/// the god form crimson light slamming round to the top of the world in a quarter of a second, and
+/// the blue one the fastest and sharpest of all, light racing all the way round and glittering as
+/// it goes. Every form from the third up lands as a blow the whole window takes. Only a climb
+/// transforms: a power let down fades as the face's aura does, and a chat opened at a power it
+/// already had is not a transformation either.
 public struct AuraTransformation: Sendable, Equatable {
     public let form: AuraForm
     /// When the power lands, in seconds from the start: the prompt box flares, the hand feels the
@@ -19,6 +20,26 @@ public struct AuraTransformation: Sendable, Equatable {
     /// The metal that runs round the window's edge, for the god forms, which change the whole
     /// world they stand in rather than only the fighter.
     public let edge: EdgeRun?
+    /// The window taking the blow on the impact, for the forms strong enough to be felt by the
+    /// whole world around the box.
+    public let jolt: Jolt?
+
+    /// One sharp knock, measured from the impact: the window is thrown down, rebounds once and is
+    /// still again before the eye has finished taking it in.
+    public struct Jolt: Sendable, Equatable {
+        /// How far the window is thrown at the hardest, in points.
+        public let amplitude: Double
+        public let duration: Double
+        /// How many times it swings before it settles.
+        public let shakes: Double
+
+        /// Where the window stands `time` seconds after the impact: thrown at once, dying away.
+        public func offset(since time: Double) -> Double {
+            guard time > 0, time < duration else { return 0 }
+            let share = time / duration
+            return amplitude * pow(1 - share, 2) * sin(share * shakes * 2 * .pi)
+        }
+    }
 
     public struct Quake: Sendable, Equatable {
         /// How far the box moves each way, in points, at the height of the shaking.
@@ -64,22 +85,22 @@ public struct AuraTransformation: Sendable, Equatable {
         public let glowLine: Double
 
         /// How far round each streak's head has come `time` seconds in, as a share of the edge:
-        /// out of the blocks fast and braking into the meeting, so it lands rather than drifts.
+        /// already moving when it leaves and still gathering speed when the two meet, so they hit
+        /// rather than arrive.
         public func head(at time: Double) -> Double {
             guard time > 0 else { return 0 }
             guard time < run else { return reach }
             let share = time / run
-            return reach * (1 - pow(1 - share, 2.6))
+            return reach * (0.45 * share + 0.55 * share * share)
         }
 
         /// The stretch of edge a streak covers `time` seconds in, as shares of the edge from where
-        /// it set out: a long tail while it races, drawn in behind the head as it brakes, gone once
-        /// it arrives and the edge rings instead.
+        /// it set out: its whole tail behind it right up to the meeting, gone the instant it lands
+        /// and the edge rings instead.
         public func span(at time: Double) -> (from: Double, to: Double)? {
             guard time > 0, time < run else { return nil }
             let head = head(at: time)
-            let closing = min(1, (run - time) / (run * 0.3))
-            return (max(0, head - tail * max(0.15, closing)), head)
+            return (max(0, head - tail), head)
         }
 
         /// How brightly the whole edge rings `time` seconds in: a crack of light the moment the
@@ -104,37 +125,40 @@ public struct AuraTransformation: Sendable, Equatable {
         case .plain:
             return nil
         case .gold:
-            return AuraTransformation(form: form, impact: 0.04, duration: 0.6, quake: nil, edge: nil)
+            return AuraTransformation(form: form, impact: 0.04, duration: 0.6, quake: nil, edge: nil, jolt: nil)
         case .charged:
-            return AuraTransformation(form: form, impact: 0.04, duration: 0.7, quake: nil, edge: nil)
+            return AuraTransformation(form: form, impact: 0.04, duration: 0.7, quake: nil, edge: nil, jolt: nil)
         case .towering:
             return AuraTransformation(
                 form: form, impact: 0.55, duration: 1.1,
-                quake: Quake(amplitude: 2.5, duration: 0.55, shakes: 9), edge: nil)
+                quake: Quake(amplitude: 2.5, duration: 0.55, shakes: 9), edge: nil,
+                jolt: Jolt(amplitude: 2, duration: 0.18, shakes: 2.5))
         case .crimson:
             return AuraTransformation(
-                form: form, impact: 0.42, duration: 1.1, quake: nil,
+                form: form, impact: 0.24, duration: 0.7, quake: nil,
                 edge: EdgeRun(
-                    run: 0.42, reach: 0.5, tail: 0.22,
+                    run: 0.24, reach: 0.5, tail: 0.26,
                     metal: [
                         FaceRGB(0.55, 0.02, 0.16), FaceRGB(1, 0.55, 0.62), FaceRGB(0.78, 0.05, 0.26),
                         FaceRGB(1, 0.86, 0.6), FaceRGB(0.6, 0.03, 0.2), FaceRGB(1, 0.4, 0.5),
                         FaceRGB(0.55, 0.02, 0.16),
                     ],
-                    hot: FaceRGB(1, 0.94, 0.9), glow: FaceRGB(0.95, 0.1, 0.35), ring: 0.65,
-                    glitters: false, line: 3, glowLine: 12))
+                    hot: FaceRGB(1, 0.94, 0.9), glow: FaceRGB(0.95, 0.1, 0.35), ring: 0.4,
+                    glitters: false, line: 3, glowLine: 12),
+                jolt: Jolt(amplitude: 3, duration: 0.2, shakes: 2.5))
         case .azure:
             return AuraTransformation(
-                form: form, impact: 0.5, duration: 1.0, quake: nil,
+                form: form, impact: 0.3, duration: 0.7, quake: nil,
                 edge: EdgeRun(
-                    run: 0.5, reach: 1, tail: 0.18,
+                    run: 0.3, reach: 1, tail: 0.22,
                     metal: [
                         FaceRGB(0.02, 0.22, 0.62), FaceRGB(0.7, 0.92, 1), FaceRGB(0.05, 0.42, 0.95),
                         FaceRGB(1, 1, 1), FaceRGB(0.03, 0.3, 0.78), FaceRGB(0.45, 0.82, 1),
                         FaceRGB(0.02, 0.22, 0.62),
                     ],
-                    hot: FaceRGB(1, 1, 1), glow: FaceRGB(0.2, 0.6, 1), ring: 0.45,
-                    glitters: true, line: 3, glowLine: 12))
+                    hot: FaceRGB(1, 1, 1), glow: FaceRGB(0.2, 0.6, 1), ring: 0.35,
+                    glitters: true, line: 3, glowLine: 12),
+                jolt: Jolt(amplitude: 3.5, duration: 0.18, shakes: 3))
         }
     }
 
@@ -183,88 +207,6 @@ extension AuraForm {
         case .towering: return Localized.text("Super 3")
         case .crimson: return Localized.text("Super God")
         case .azure: return Localized.text("Super God Blue")
-        }
-    }
-}
-
-/// The aura a prompt box wears at its chat's power: the face's own, worn quietly, as a band of
-/// polished metal turning round the box's edge with a glow breathing under it, crackling with
-/// lightning at the second and third forms. The plain form wears none.
-public struct ComposerAuraLook: Sendable, Equatable {
-    /// The bands of the metal round the edge, ending where they began so a turning gradient meets
-    /// itself.
-    public let metal: [FaceRGB]
-    /// How strongly the ring is lit at the height of its breath: a quiet echo of the face's aura,
-    /// never a frame louder than the words inside it.
-    public let strength: Double
-    /// Seconds for one turn of the metal and for one breath of the glow, never a multiple of each
-    /// other, so the two never lock into a beat.
-    public let turn: Double
-    public let breath: Double
-    /// The dimmest the breath goes, as a share of `strength`.
-    public let floor: Double
-    /// Lightning strikes a second along the edge, none for a form without lightning.
-    public let strikes: Double
-
-    public static func of(_ form: AuraForm) -> ComposerAuraLook? {
-        let gold: [FaceRGB] = [
-            FaceRGB(0.72, 0.45, 0.02), FaceRGB(1, 0.86, 0.3), FaceRGB(1, 0.98, 0.78), FaceRGB(0.95, 0.68, 0.06),
-            FaceRGB(0.62, 0.38, 0.02), FaceRGB(1, 0.9, 0.45), FaceRGB(0.72, 0.45, 0.02),
-        ]
-        switch form {
-        case .plain:
-            return nil
-        case .gold:
-            return ComposerAuraLook(metal: gold, strength: 0.55, turn: 9, breath: 2.3, floor: 0.6, strikes: 0)
-        case .charged:
-            return ComposerAuraLook(metal: gold, strength: 0.65, turn: 7, breath: 1.9, floor: 0.6, strikes: 0.9)
-        case .towering:
-            return ComposerAuraLook(metal: gold, strength: 0.75, turn: 5.5, breath: 1.5, floor: 0.55, strikes: 1.8)
-        case .crimson:
-            return ComposerAuraLook(
-                metal: AuraTransformation.of(.crimson)?.edge?.metal ?? gold, strength: 0.6, turn: 11, breath: 3.1,
-                floor: 0.62, strikes: 0)
-        case .azure:
-            return ComposerAuraLook(
-                metal: AuraTransformation.of(.azure)?.edge?.metal ?? gold, strength: 0.85, turn: Ultracode.auraTurnSeconds,
-                breath: Ultracode.auraBreathSeconds, floor: Ultracode.auraBreathFloor, strikes: 0)
-        }
-    }
-
-    /// Where the metal's bands stand and how brightly the ring burns `time` seconds in, read off the
-    /// clock for a client that paints its own frames: a lightning strike flashes the ring to full and
-    /// back in a few hundredths of a second, twice, the way a bolt flickers.
-    public func sample(at time: Double) -> (phase: Double, glow: Double) {
-        let phase = (time / turn).truncatingRemainder(dividingBy: 1)
-        let breathing = (time / (breath * 2)).truncatingRemainder(dividingBy: 1)
-        let eased = 0.5 - 0.5 * cos(breathing * 2 * .pi)
-        let glow = strength * (floor + (1 - floor) * eased)
-        return (phase < 0 ? phase + 1 : phase, min(1, glow + (1 - glow) * strike(at: time)))
-    }
-
-    /// How much of a lightning flash is on the ring `time` seconds in, 0 to 1.
-    public func strike(at time: Double) -> Double {
-        guard strikes > 0 else { return 0 }
-        let slot = 1 / strikes
-        let index = Int(Foundation.floor(time / slot))
-        let within = time - Double(index) * slot
-        let x = sin(Double(index) * 78.233 + 1.7) * 43758.5453
-        let at = (x - Foundation.floor(x)) * slot * 0.7
-        let since = within - at
-        guard since >= 0, since < 0.16 else { return 0 }
-        let first = max(0, 1 - abs(since - 0.02) / 0.03)
-        let second = max(0, 1 - abs(since - 0.1) / 0.04) * 0.7
-        return max(first, second)
-    }
-
-    /// The ring's lightning as keyframes over one period of `period` seconds, for a client that
-    /// hands the flicker to its compositor: times as shares of the period and the flash at each.
-    public func strikeKeys(period: Double) -> [(time: Double, flash: Double)] {
-        guard strikes > 0, period > 0 else { return [] }
-        let steps = Int(period * 60)
-        return (0...steps).map { step in
-            let time = period * Double(step) / Double(steps)
-            return (Double(step) / Double(steps), strike(at: time))
         }
     }
 }
@@ -324,6 +266,19 @@ public struct EdgeLoop: Sendable, Equatable {
         return (0..<count).map { index in
             point(at: from + (to - from) * Double(index) / Double(count - 1), clockwise: clockwise)
         }
+    }
+
+    /// The way out of the edge `share` of the way round, one point long: down at the middle of the
+    /// bottom, left up the left side, whichever way the walk goes.
+    public func outward(at share: Double) -> (x: Double, y: Double) {
+        let total = perimeter
+        guard total > 0 else { return (0, 1) }
+        let step = 0.5 / total
+        let before = point(at: share - step), after = point(at: share + step)
+        let dx = after.x - before.x, dy = after.y - before.y
+        let length = (dx * dx + dy * dy).squareRoot()
+        guard length > 1e-9 else { return (0, 1) }
+        return (dy / length, -dx / length)
     }
 
     private func corner(cx: Double, cy: Double, from angle: Double, by turn: Double) -> (Double, Double) {

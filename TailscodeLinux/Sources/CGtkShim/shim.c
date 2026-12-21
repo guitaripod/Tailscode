@@ -2528,13 +2528,49 @@ void tailscode_sheen_set(GtkWidget *area, double progress, const double *rgb, do
 
 #define TAILSCODE_AURA_STOPS 16
 #define TAILSCODE_AURA_SEGMENTS 128
+#define TAILSCODE_AURA_BOLT_STROKES 64
+#define TAILSCODE_AURA_BOLT_POINTS 512
 
 typedef struct {
     double phase;
     double glow;
     double stops[TAILSCODE_AURA_STOPS * 3];
     int stop_count;
+    double bolt_points[TAILSCODE_AURA_BOLT_POINTS * 2];
+    int bolt_lengths[TAILSCODE_AURA_BOLT_STROKES];
+    double bolt_lights[TAILSCODE_AURA_BOLT_STROKES];
+    int bolt_count;
+    double bolt_core[3];
+    double bolt_glow[3];
 } TailscodeAura;
+
+/// The bolts of lightning alight on the ring this frame, each a run of points with how lit it is:
+/// a faint halo and a wider stroke of the light it throws under a thin white-hot line.
+static void tailscode_aura_bolts(cairo_t *cr, const TailscodeAura *aura) {
+    if (aura->bolt_count <= 0) return;
+    cairo_set_line_join(cr, CAIRO_LINE_JOIN_MITER);
+    static const double widths[3] = {7.0, 3.0, 1.3};
+    static const double alphas[3] = {0.2, 0.65, 1.0};
+    for (int pass = 0; pass < 3; pass++) {
+        const double *ink = pass < 2 ? aura->bolt_glow : aura->bolt_core;
+        cairo_set_line_width(cr, widths[pass]);
+        int offset = 0;
+        for (int stroke = 0; stroke < aura->bolt_count; stroke++) {
+            int length = aura->bolt_lengths[stroke];
+            double light = aura->bolt_lights[stroke];
+            if (length >= 2 && light > 0) {
+                cairo_set_source_rgba(cr, ink[0], ink[1], ink[2], alphas[pass] * light);
+                cairo_move_to(cr, aura->bolt_points[offset * 2], aura->bolt_points[offset * 2 + 1]);
+                for (int point = 1; point < length; point++) {
+                    cairo_line_to(
+                        cr, aura->bolt_points[(offset + point) * 2], aura->bolt_points[(offset + point) * 2 + 1]);
+                }
+                cairo_stroke(cr);
+            }
+            offset += length;
+        }
+    }
+}
 
 /// Where a point sits on the rectangle's edge, `u` being how far around the perimeter it is.
 static void tailscode_aura_point(
@@ -2658,6 +2694,7 @@ static void tailscode_aura_draw(
     tailscode_aura_lap(cr, colours, width, height, 4.0, 8.0, 0.10 * aura->glow);
     tailscode_aura_lap(cr, colours, width, height, 1.75, 3.5, 0.20 * aura->glow);
     tailscode_aura_lap(cr, colours, width, height, 1.0, 2.0, aura->glow);
+    tailscode_aura_bolts(cr, aura);
 }
 
 /// The ultracode aura, drawn rather than themed.
@@ -2692,6 +2729,29 @@ void tailscode_aura_set(
         aura->stop_count = count;
     }
     gtk_widget_queue_draw(area);
+}
+
+void tailscode_aura_set_bolts(
+    GtkWidget *area, const double *points, const int *lengths, const double *lights, int stroke_count,
+    const double *core, const double *glow) {
+    if (!area) return;
+    TailscodeAura *aura = g_object_get_data(G_OBJECT(area), "tailscode-aura");
+    if (!aura) return;
+    int kept = 0, used = 0;
+    for (int stroke = 0; stroke < stroke_count && kept < TAILSCODE_AURA_BOLT_STROKES; stroke++) {
+        int length = lengths[stroke];
+        if (length < 0 || used + length > TAILSCODE_AURA_BOLT_POINTS) break;
+        for (int index = 0; index < length * 2; index++) {
+            aura->bolt_points[used * 2 + index] = points[used * 2 + index];
+        }
+        aura->bolt_lengths[kept] = length;
+        aura->bolt_lights[kept] = lights[stroke];
+        used += length;
+        kept++;
+    }
+    aura->bolt_count = kept;
+    if (core) for (int index = 0; index < 3; index++) aura->bolt_core[index] = core[index];
+    if (glow) for (int index = 0; index < 3; index++) aura->bolt_glow[index] = glow[index];
 }
 
 #include <math.h>

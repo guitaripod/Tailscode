@@ -1,9 +1,10 @@
 import AppKit
 import TailscodeCore
 
-/// Plays a transformation: the trackpad knocks under a hand resting on it, the prompt box flares
-/// at the impact and shudders for the form that shakes the ground, and for the god forms streaks
-/// of polished metal race round the window's edge and meet. Every frame of it is the render
+/// Plays a transformation: the trackpad knocks under a hand resting on it, the prompt box throws
+/// its bolts at the impact and shudders for the form that shakes the ground, for the god forms
+/// streaks of polished metal race round the window's edge and slam together, and from the third
+/// form up the window's content takes the blow. Every frame of it is the render
 /// server's: the streaks, the ring, the sparks and the shudder are keyframe animations sampled once
 /// from Core's timeline when the moment starts, so the app spends a moment setting it up and
 /// nothing while it runs, and the run is drawn at the display's own rate rather than the activity
@@ -16,6 +17,21 @@ enum TransformationStage {
         guard ActivityPulse.motionAllowed else { return }
         if let quake = move.quake, let box { shake(box, quake) }
         if let edge = move.edge, let window { run(edge, of: move, round: window) }
+        if let jolt = move.jolt, let content = window?.contentView { knock(content, jolt, after: move.impact) }
+    }
+
+    /// The window's content thrown down and back on the impact, everything but the edge's light,
+    /// which stays on the window's corners.
+    private static func knock(_ content: NSView, _ jolt: AuraTransformation.Jolt, after delay: Double) {
+        let knock = CAKeyframeAnimation(keyPath: "transform.translation.y")
+        let down: Double = content.isFlipped ? 1 : -1
+        knock.values = (0...samples).map { down * jolt.offset(since: jolt.duration * Double($0) / Double(samples)) }
+        knock.beginTime = CACurrentMediaTime() + delay
+        knock.duration = jolt.duration
+        knock.isAdditive = true
+        for view in content.subviews where !(view is TransformationStageView) {
+            view.layer?.add(knock, forKey: "jolt")
+        }
     }
 
     private static let samples = 60

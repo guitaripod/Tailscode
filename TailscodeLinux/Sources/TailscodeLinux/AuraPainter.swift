@@ -4,8 +4,9 @@ import Foundation
 import TailscodeCore
 
 /// The pane's other hand: it holds the aura its chat's power gives the prompt box and turns it,
-/// a band of the form's metal (`ComposerAuraLook`) that breathes, crackles with lightning where the
-/// form does, and burns to full for a moment when a transformation lands.
+/// a band of the form's metal (`ComposerAuraLook`) that breathes, crackles with small bolts of
+/// lightning where the form does, and throws a burst of them all the way round with its glow
+/// swelling when a transformation lands.
 ///
 /// Frames come from `gtk_widget_add_tick_callback`, like every other moving thing here, and the
 /// phase is read off the monotonic clock rather than counted up frame by frame — a dropped frame
@@ -94,13 +95,47 @@ final class AuraPainter: @unchecked Sendable {
     private func paint(at time: Double) {
         guard let look else { return }
         let sample = time == 0 ? (phase: 0.0, glow: look.strength) : look.sample(at: time)
-        let since = time - flareAt
-        let burn = since >= 0 && since < Self.flareLife ? pow(1 - since / Self.flareLife, 1.5) : 0
+        let since = (time - flareAt) * TransformationStage.pace
+        let swell = since >= 0 && since < Self.swellLife ? min(1, since / 0.06) * pow(1 - since / Self.swellLife, 2) : 0
+        lay(time == 0 ? [] : bolts(look, at: time, sinceFlare: since), look)
         stops.withUnsafeBufferPointer { buffer in
             tailscode_aura_set(
-                area, sample.phase, max(sample.glow, burn), buffer.baseAddress, Int32(look.metal.count))
+                area, sample.phase, sample.glow + (1 - sample.glow) * 0.5 * swell, buffer.baseAddress,
+                Int32(look.metal.count))
         }
     }
 
-    private static let flareLife = 0.6
+    private static let swellLife = 0.55
+
+    /// Bolts lit this frame: the crackling at rest and, for a moment after an impact, the burst.
+    private func bolts(_ look: ComposerAuraLook, at time: Double, sinceFlare: Double) -> [(ComposerSpark, Double)] {
+        var lit = look.crackling(at: time).map { ($0.spark, $0.light) }
+        if sinceFlare >= 0, sinceFlare < look.burstSeconds {
+            lit += look.burst.compactMap { spark in
+                let light = spark.light(at: sinceFlare)
+                return light > 0 ? (spark, light) : nil
+            }
+        }
+        return lit
+    }
+
+    /// Hands the bolts to the drawing area. Its drawing ends at the prompt box's edge, so a fork
+    /// leaps into the box rather than out of it and losing itself past the edge.
+    private func lay(_ bolts: [(ComposerSpark, Double)], _ look: ComposerAuraLook) {
+        let width = Double(gtk_widget_get_width(area)), height = Double(gtk_widget_get_height(area))
+        guard width > 2, height > 2 else { return }
+        let loop = EdgeLoop(width: width - 2, height: height - 2, radius: 0)
+        var points: [Double] = [], lengths: [Int32] = [], lights: [Double] = []
+        for (spark, light) in bolts {
+            for stroke in spark.strokes(on: loop, leaping: -0.7) {
+                points += stroke.flatMap { [$0.x + 1, $0.y + 1] }
+                lengths.append(Int32(stroke.count))
+                lights.append(light)
+            }
+        }
+        let ink = look.boltInk(dark: MatrixTheme.palette.isDark)
+        let core = [ink.line.red, ink.line.green, ink.line.blue]
+        let glow = [ink.light.red, ink.light.green, ink.light.blue]
+        tailscode_aura_set_bolts(area, points, lengths, lights, Int32(lengths.count), core, glow)
+    }
 }

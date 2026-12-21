@@ -703,6 +703,12 @@ GtkWidget *tailscode_aura_new(void);
 /// (`glow`, 0–1), and the stops themselves as flat RGB triples in 0–1.
 void tailscode_aura_set(
     GtkWidget *area, double phase, double glow, const double *rgb, int stop_count);
+/// The bolts of lightning to draw over the ring at its next paint: `stroke_count` runs of points,
+/// `lengths[i]` points each, laid end to end in `points` as x, y pairs, each lit `lights[i]`, in
+/// `core` over `glow`. Takes effect with the next `tailscode_aura_set`.
+void tailscode_aura_set_bolts(
+    GtkWidget *area, const double *points, const int *lengths, const double *lights, int stroke_count,
+    const double *core, const double *glow);
 
 /// A transformation's run round the window's edge (edgerun.c), drawn as render nodes: streaks of
 /// a form's metal over a blurred glow, white-hot heads, glints, and the whole edge ringing once

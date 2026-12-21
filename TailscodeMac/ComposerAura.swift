@@ -4,8 +4,9 @@ import TailscodeCore
 /// The prompt box's echo of its chat's power: a band of polished metal turning round the field in
 /// the form's colours (`ComposerAuraLook`), lit only while the form is above plain. A soft ring
 /// underneath gives the glow, a crisp ring on top draws the line; both are strokes of the same
-/// rounded rect masked over one conic gradient, so the effect reads as light, not paint, and the
-/// second and third forms flicker with lightning on a third ring. The host's own border is dimmed
+/// rounded rect masked over one conic gradient, so the effect reads as light, not paint. At the
+/// second and third forms small bolts of lightning crackle a few points of the ring at a time, and
+/// a transformation lands as a burst of them all the way round. The host's own border is dimmed
 /// while the aura owns the edge and restored when it lets go. Everything that moves is handed to
 /// the render server once, so a lit box costs the app nothing while it burns.
 @MainActor
@@ -17,7 +18,8 @@ final class ComposerAura: NSObject {
     private let ringMask = CAShapeLayer()
     private let glowMask = CAShapeLayer()
     private let maskParent = CALayer()
-    private let strike = CAShapeLayer()
+    private let crackle = CALayer()
+    private var bolts: [(spark: ComposerSpark, layer: BoltLayer)] = []
     private var restoredBorderColor: CGColor?
     private(set) var form = AuraForm.plain
     /// A pane nobody can see keeps its ring lit and still: the laps go, the fact stays.
@@ -31,11 +33,9 @@ final class ComposerAura: NSObject {
     /// animation handed to the render server without a rate is the one kind of motion no picture of
     /// the window can catch running too fast.
     var laps: [CAAnimation] {
-        [
-            gradient.animation(forKey: "spin"), container.animation(forKey: "breathe"),
-            strike.animation(forKey: "lightning"),
-        ]
-        .compactMap { $0 }
+        ([gradient.animation(forKey: "spin"), container.animation(forKey: "breathe")]
+            + bolts.map { $0.layer.animation(forKey: "crackle") })
+            .compactMap { $0 }
     }
 
     init(around host: NSView, cornerRadius: CGFloat) {
@@ -60,11 +60,8 @@ final class ComposerAura: NSObject {
         container.addSublayer(gradient)
         container.mask = maskParent
         container.opacity = 0
-        strike.fillColor = nil
-        strike.lineWidth = 1.5
-        strike.opacity = 0
         host.layer?.addSublayer(container)
-        host.layer?.addSublayer(strike)
+        host.layer?.addSublayer(crackle)
         layout()
     }
 
@@ -76,7 +73,12 @@ final class ComposerAura: NSObject {
         let look = ComposerAuraLook.of(form)
         if let look {
             gradient.colors = look.metal.map { Self.color($0).cgColor }
-            strike.strokeColor = Self.color(look.metal[2].lifted).cgColor
+            bolts.forEach { $0.layer.removeFromSuperlayer() }
+            bolts = look.crackling.map { spark in
+                let bolt = BoltLayer(look, dark: host.effectiveAppearance.isDark)
+                crackle.addSublayer(bolt)
+                return (spark, bolt)
+            }
             layout()
             if !isParked { retune() }
             if restoredBorderColor == nil { restoredBorderColor = hostLayer.borderColor }
@@ -87,6 +89,8 @@ final class ComposerAura: NSObject {
             hostLayer.shadowOffset = .zero
         } else {
             stripLaps()
+            bolts.forEach { $0.layer.removeFromSuperlayer() }
+            bolts = []
             if let restoredBorderColor { hostLayer.borderColor = restoredBorderColor }
             restoredBorderColor = nil
             hostLayer.shadowOpacity = 0
@@ -100,24 +104,67 @@ final class ComposerAura: NSObject {
         container.add(fade, forKey: "fade")
     }
 
-    /// The box answering the moment its power lands, `delay` seconds from now: the ring burns at
-    /// full and the glow swells, then both settle back to the form's quiet breath.
+    /// The box answering the moment its power lands, `delay` seconds from now: bolts of the form's
+    /// light crack all the way round the ring at once and the glow swells under them, then the box
+    /// settles back to its quiet breath. Reduced motion keeps the swell and throws no bolts.
     func flare(after delay: Double) {
-        guard let look = ComposerAuraLook.of(form), let hostLayer = host?.layer else { return }
+        guard let look = ComposerAuraLook.of(form), let host, let hostLayer = host.layer else { return }
         let start = CACurrentMediaTime() + delay
-        let burn = CAKeyframeAnimation(keyPath: "opacity")
-        burn.beginTime = start
-        burn.values = [1, 1, 0]
-        burn.keyTimes = [0, 0.25, 1]
-        burn.duration = 0.6
-        strike.add(burn, forKey: "flare")
         let swell = CAKeyframeAnimation(keyPath: "shadowOpacity")
         swell.beginTime = start
         let rest = Float(0.3 * look.strength)
-        swell.values = [rest, 0.9, rest]
-        swell.keyTimes = [0, 0.15, 1]
-        swell.duration = 0.7
+        swell.values = [rest, 0.85, rest]
+        swell.keyTimes = [0, 0.12, 1]
+        swell.duration = 0.55
         hostLayer.add(swell, forKey: "flare")
+        guard ActivityPulse.motionAllowed, host.bounds.width > 0 else { return }
+        let burst = CALayer()
+        burst.frame = host.bounds
+        let loop = ringLoop(host.bounds)
+        let period = look.burstSeconds
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for spark in look.burst {
+            let bolt = BoltLayer(look, dark: host.effectiveAppearance.isDark)
+            bolt.trace(spark, on: loop, inset: Self.ringInset, bounds: host.bounds)
+            bolt.add(Self.flicker(spark, period: period, start: start), forKey: "burst")
+            burst.addSublayer(bolt)
+        }
+        hostLayer.addSublayer(burst)
+        CATransaction.commit()
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay + period + 0.05) { burst.removeFromSuperlayer() }
+    }
+
+    /// The bolts a transformation is throwing round the ring this instant, for a harness that has
+    /// to prove the impact lands as lightning rather than a flash of the whole ring.
+    var burstBolts: Int {
+        host?.layer?.sublayers?.reduce(0) { count, layer in
+            count + (layer.sublayers?.filter { $0.animation(forKey: "burst") != nil }.count ?? 0)
+        } ?? 0
+    }
+
+    /// How far in from the box's edge the ring is drawn, and the bolts with it.
+    private static let ringInset: CGFloat = 1
+
+    private func ringLoop(_ bounds: CGRect) -> EdgeLoop {
+        EdgeLoop(
+            width: bounds.width - 2 * Self.ringInset, height: bounds.height - 2 * Self.ringInset,
+            radius: cornerRadius - Self.ringInset)
+    }
+
+    /// A bolt's flicker over `period` seconds from `start`, or repeating for ever with none.
+    private static func flicker(_ spark: ComposerSpark, period: Double, start: CFTimeInterval?) -> CAKeyframeAnimation {
+        let keys = spark.keys(period: period)
+        let flicker = CAKeyframeAnimation(keyPath: "opacity")
+        flicker.values = keys.map(\.light)
+        flicker.keyTimes = keys.map { NSNumber(value: $0.time) }
+        flicker.duration = period
+        if let start {
+            flicker.beginTime = start
+        } else {
+            flicker.repeatCount = .infinity
+        }
+        return flicker
     }
 
     /// Re-fits the ring to the host; call from the host's `layout()`. The gradient stays a centred
@@ -132,12 +179,20 @@ final class ComposerAura: NSObject {
         let side = sqrt(bounds.width * bounds.width + bounds.height * bounds.height) + 8
         gradient.bounds = CGRect(x: 0, y: 0, width: side, height: side)
         gradient.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        let inset = Self.ringInset
         let path = CGPath(
-            roundedRect: bounds.insetBy(dx: 1, dy: 1), cornerWidth: cornerRadius - 1,
-            cornerHeight: cornerRadius - 1, transform: nil)
-        for ring in [ringMask, glowMask, strike] {
+            roundedRect: bounds.insetBy(dx: inset, dy: inset), cornerWidth: cornerRadius - inset,
+            cornerHeight: cornerRadius - inset, transform: nil)
+        for ring in [ringMask, glowMask] {
             ring.frame = bounds
             ring.path = path
+        }
+        crackle.frame = bounds
+        let loop = ringLoop(bounds)
+        let ink = ComposerAuraLook.of(form)
+        for bolt in bolts {
+            bolt.layer.trace(bolt.spark, on: loop, inset: inset, bounds: bounds)
+            if let ink { bolt.layer.paint(ink, dark: host.effectiveAppearance.isDark) }
         }
         CATransaction.commit()
     }
@@ -165,7 +220,7 @@ final class ComposerAura: NSObject {
     private func stripLaps() {
         gradient.removeAnimation(forKey: "spin")
         container.removeAnimation(forKey: "breathe")
-        strike.removeAnimation(forKey: "lightning")
+        bolts.forEach { $0.layer.removeAnimation(forKey: "crackle") }
     }
 
     /// The turn says a power is on, the breath says it is still on, and the lightning says how
@@ -188,20 +243,12 @@ final class ComposerAura: NSObject {
         pulse.autoreverses = true
         pulse.repeatCount = .infinity
         container.setRepeatingMotion(pulse, forKey: "breathe")
-        let keys = look.strikeKeys(period: Self.strikePeriod)
-        guard !keys.isEmpty else {
-            strike.removeAnimation(forKey: "lightning")
-            return
+        for bolt in bolts {
+            bolt.layer.setRepeatingMotion(
+                Self.flicker(bolt.spark, period: ComposerAuraLook.crackleSeconds, start: nil), forKey: "crackle",
+                meaning: .turning)
         }
-        let lightning = CAKeyframeAnimation(keyPath: "opacity")
-        lightning.values = keys.map(\.flash)
-        lightning.keyTimes = keys.map { NSNumber(value: $0.time) }
-        lightning.duration = Self.strikePeriod
-        lightning.repeatCount = .infinity
-        strike.setRepeatingMotion(lightning, forKey: "lightning")
     }
-
-    private static let strikePeriod = 4.0
 
     static func color(_ rgb: FaceRGB, alpha: CGFloat = 1) -> NSColor {
         NSColor(
@@ -210,9 +257,51 @@ final class ComposerAura: NSObject {
     }
 }
 
-extension FaceRGB {
-    /// The colour halfway to white: a strike or a highlight of this metal.
-    fileprivate var lifted: FaceRGB {
-        FaceRGB(red + (1 - red) * 0.5, green + (1 - green) * 0.5, blue + (1 - blue) * 0.5)
+/// One bolt of a form's lightning: a thin white-hot line over the light it throws and a faint halo,
+/// dark until its flicker lights it.
+@MainActor
+private final class BoltLayer: CALayer {
+    private let halo = CAShapeLayer()
+    private let glow = CAShapeLayer()
+    private let core = CAShapeLayer()
+
+    init(_ look: ComposerAuraLook, dark: Bool) {
+        super.init()
+        opacity = 0
+        paint(look, dark: dark)
+        halo.lineWidth = 8
+        glow.lineWidth = 3
+        core.lineWidth = 1.25
+        for line in [halo, glow, core] {
+            line.fillColor = nil
+            line.lineCap = .round
+            line.lineJoin = .miter
+            addSublayer(line)
+        }
+    }
+
+    override init(layer: Any) { super.init(layer: layer) }
+
+    /// Colours the bolt for the canvas under it (`ComposerAuraLook.boltInk`).
+    func paint(_ look: ComposerAuraLook, dark: Bool) {
+        let ink = look.boltInk(dark: dark)
+        halo.strokeColor = ComposerAura.color(ink.light, alpha: 0.2).cgColor
+        glow.strokeColor = ComposerAura.color(ink.light, alpha: dark ? 0.65 : 0.5).cgColor
+        core.strokeColor = ComposerAura.color(ink.line).cgColor
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    /// Lays the bolt's lines on the ring as `loop` walks it, `inset` points in from the box's edge.
+    func trace(_ spark: ComposerSpark, on loop: EdgeLoop, inset: CGFloat, bounds: CGRect) {
+        frame = bounds
+        let path = CGMutablePath()
+        for stroke in spark.strokes(on: loop) {
+            path.addLines(between: stroke.map { CGPoint(x: CGFloat($0.x) + inset, y: CGFloat($0.y) + inset) })
+        }
+        for line in [halo, glow, core] {
+            line.frame = bounds
+            line.path = path
+        }
     }
 }

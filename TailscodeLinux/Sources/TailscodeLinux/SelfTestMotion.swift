@@ -353,6 +353,11 @@ extension SelfTest {
             MatrixStylesheet.quakeRules.contains("@keyframes aura-quake")
                 && MatrixStylesheet.quakeRules.components(separatedBy: "translateX").count == 42,
             "the third form's shudder is Core's quake sampled into keyframes GTK plays on its own clock")
+        try expect(
+            [AuraForm.towering, .crimson, .azure].allSatisfy {
+                MatrixStylesheet.joltRules.contains("@keyframes \(MatrixStylesheet.joltClass($0))")
+            } && !MatrixStylesheet.joltRules.contains(MatrixStylesheet.joltClass(.charged)),
+            "from the third form up the window takes the blow, as Core's jolt sampled into keyframes that wait for the impact")
 
         let radar = RadarView()
         radar.scanning = true

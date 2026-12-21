@@ -174,18 +174,25 @@ struct AuraTransformationTests {
         #expect(blue?.metal.first == blue?.metal.last && god?.metal.first == god?.metal.last)
     }
 
-    @Test("a streak races out, brakes into the meeting, and gives way to the ringing edge")
+    @Test("a streak leaves moving, hits the meeting at its fastest, and gives way to the ringing edge")
     func aStreakArrives() throws {
         let edge = try #require(AuraTransformation.of(.azure)?.edge)
-        var last = -1.0
+        var last = -1.0, lastStep = 0.0
         for step in 0...60 {
             let head = edge.head(at: edge.run * Double(step) / 60)
             #expect(head >= last)
+            if step > 0 { #expect(head - last >= lastStep - 1e-12, "never braking"); lastStep = head - last }
             last = head
         }
         #expect(edge.head(at: edge.run) == edge.reach)
-        #expect(edge.head(at: edge.run * 0.5) > edge.reach * 0.75, "out of the blocks fast")
+        #expect(edge.head(at: edge.run * 0.1) > edge.reach * 0.04, "already moving when it leaves")
         #expect(edge.span(at: edge.run * 0.5) != nil && edge.span(at: edge.run + 0.01) == nil)
+        let late = try #require(edge.span(at: edge.run * 0.98))
+        #expect(late.to - late.from > edge.tail * 0.99, "the whole tail is there when it lands")
+        for form in [AuraForm.crimson, .azure] {
+            let move = try #require(AuraTransformation.of(form))
+            #expect(move.impact <= 0.3 && move.duration <= 0.7, "\(form) lands like a blow, not a ritual")
+        }
         #expect(edge.ringing(at: edge.run) == 1 && edge.ringing(at: edge.run + edge.ring + 1e-9) == 0)
         let god = try #require(AuraTransformation.of(.crimson))
         #expect(god.glints(at: 0.2).isEmpty)
@@ -208,6 +215,21 @@ struct AuraTransformationTests {
         }
         #expect(loop.point(at: 0.1).x < 200, "clockwise leaves to the left along the bottom")
         #expect(loop.points(from: 0, to: 0.25, clockwise: true, step: 10).count > 2)
+    }
+
+    @Test("the window takes the blow from the third form up, thrown at once and still within a fifth of a second")
+    func theJolt() throws {
+        #expect(AuraTransformation.of(.gold)?.jolt == nil && AuraTransformation.of(.charged)?.jolt == nil)
+        for form in [AuraForm.towering, .crimson, .azure] {
+            let jolt = try #require(AuraTransformation.of(form)?.jolt, "\(form)")
+            #expect(jolt.duration <= 0.2 && jolt.amplitude <= 4)
+            #expect(jolt.offset(since: 0) == 0 && jolt.offset(since: jolt.duration) == 0)
+            let swings = stride(from: 0.0, to: jolt.duration, by: 0.002).map { jolt.offset(since: $0) }
+            let first = try #require(swings.firstIndex { abs($0) > jolt.amplitude * 0.5 })
+            #expect(Double(first) * 0.002 < 0.03, "thrown at once")
+            #expect(swings.allSatisfy { abs($0) <= jolt.amplitude })
+            #expect(abs(swings.suffix(10).map(abs).max() ?? 1) < jolt.amplitude * 0.05, "still by the end")
+        }
     }
 
     @Test("the box shudders only while the third gathers, never past its amplitude")
@@ -251,14 +273,55 @@ struct AuraTransformationTests {
         for form in AuraForm.allCases where form != .plain {
             let look = try #require(ComposerAuraLook.of(form))
             #expect(look.metal.first == look.metal.last)
+            var glows: [Double] = []
             for time in stride(from: 0.0, to: 6, by: 0.013) {
                 let sample = look.sample(at: time)
                 #expect(sample.phase >= 0 && sample.phase < 1 && sample.glow >= 0 && sample.glow <= 1)
+                glows.append(sample.glow)
             }
-            let flashes = stride(from: 0.0, to: 6, by: 0.005).map(look.strike(at:)).filter { $0 > 0.5 }.count
-            #expect((flashes > 0) == (form == .charged || form == .towering), "\(form)")
+            #expect((glows.max() ?? 1) <= look.strength + 1e-9, "\(form): the ring itself never flashes")
+            #expect(look.crackling.isEmpty == !(form == .charged || form == .towering), "\(form)")
         }
-        let keys = try #require(ComposerAuraLook.of(.towering)).strikeKeys(period: 4)
-        #expect(keys.first?.time == 0 && keys.last?.time == 1 && keys.contains { $0.flash > 0.5 })
+        let charged = try #require(ComposerAuraLook.of(.charged))
+        let towering = try #require(ComposerAuraLook.of(.towering))
+        #expect(towering.crackling.count > charged.crackling.count, "the third crackles harder")
+    }
+
+    @Test("a bolt is a few points of the ring, struck and flickering out within its life, inside its loop")
+    func theBolts() throws {
+        let look = try #require(ComposerAuraLook.of(.towering))
+        let loop = EdgeLoop(width: 360, height: 90, radius: 20)
+        for spark in look.crackling + look.burst {
+            #expect(spark.at >= 0 && spark.at < 1)
+            #expect(spark.light(at: spark.born) == 1 && spark.light(at: spark.born + ComposerSpark.life + 1e-9) == 0)
+            #expect(spark.light(at: spark.born - 0.001) == 0)
+            #expect(spark.light(at: spark.born + 0.06) < 0.5, "it flickers")
+            let strokes = spark.strokes(on: loop)
+            #expect(strokes.count == (spark.reach > 0 ? 2 : 1))
+            for point in strokes.joined() {
+                #expect(point.x.isFinite && point.y.isFinite)
+                #expect(point.x > -spark.reach - 6 && point.x < 360 + spark.reach + 6)
+                #expect(point.y > -spark.reach - 6 && point.y < 90 + spark.reach + 6)
+            }
+            let ends = try #require(strokes.first)
+            let span = hypot(ends.last!.x - ends.first!.x, ends.last!.y - ends.first!.y)
+            #expect(span <= spark.length + 1e-6, "it crawls along the ring, never across the box")
+        }
+        for spark in look.crackling {
+            #expect(spark.born > 0 && spark.born + ComposerSpark.life < ComposerAuraLook.crackleSeconds)
+            let keys = spark.keys(period: ComposerAuraLook.crackleSeconds)
+            #expect(keys.first?.time == 0 && keys.last?.time == 1 && keys.contains { $0.light == 1 })
+            #expect(zip(keys, keys.dropFirst()).allSatisfy { $0.time <= $1.time })
+        }
+        let lit = stride(from: 0.0, to: 20, by: 0.01).map { look.crackling(at: $0).count }
+        #expect(lit.contains { $0 > 0 } && (lit.max() ?? 0) <= 3, "a few bolts at a time, never the whole ring")
+        let burst = look.burst
+        #expect(burst.count == look.burstBolts && look.burstSeconds <= 0.3)
+        let around = burst.map(\.at).sorted()
+        #expect(zip(around, around.dropFirst()).allSatisfy { $1 - $0 < 2.0 / Double(burst.count) }, "all the way round")
+        let paper = look.boltInk(dark: false), night = look.boltInk(dark: true)
+        #expect(night.line == look.bolt && paper.line.blue < look.boltGlow.blue, "a light page gets a deeper line")
+        let bottom = loop.outward(at: 0), left = loop.outward(at: 0.25)
+        #expect(abs(bottom.y - 1) < 1e-6 && abs(left.x + 1) < 1e-6, "out of the box, whichever side")
     }
 }

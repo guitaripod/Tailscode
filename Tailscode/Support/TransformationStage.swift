@@ -2,9 +2,10 @@ import MidgarCore
 import TailscodeCore
 import UIKit
 
-/// Plays a transformation: the hand feels it, the prompt box flares at the impact and shudders
-/// for the form that shakes the ground, and for the god forms streaks of polished metal race round
-/// the window's edge and meet. Every frame of it is the compositor's: the streaks, the ring, the
+/// Plays a transformation: the hand feels it, the prompt box throws its bolts at the impact and
+/// shudders for the form that shakes the ground, for the god forms streaks of polished metal race
+/// round the window's edge and slam together, and from the third form up the window takes the
+/// blow. Every frame of it is the compositor's: the streaks, the ring, the
 /// sparks and the shudder are keyframe animations sampled once from Core's timeline when the moment
 /// starts, so the interface's thread spends a moment setting it up and nothing while it runs, and
 /// the run is drawn at the display's own rate rather than the activity tempo, because a streak this
@@ -18,15 +19,28 @@ enum TransformationStage {
         guard !UIAccessibility.isReduceMotionEnabled else { return }
         if let quake = move.quake, let box { shake(box, quake) }
         if let edge = move.edge, let window { run(edge, of: move, round: window) }
+        if let jolt = move.jolt, let view = window?.rootViewController?.view { knock(view, jolt, after: move.impact) }
+    }
+
+    /// The window's content thrown down and back on the impact, under the edge's light, which stays
+    /// where the screen's corners are.
+    private static func knock(_ view: UIView, _ jolt: AuraTransformation.Jolt, after delay: Double) {
+        let knock = CAKeyframeAnimation(keyPath: "transform.translation.y")
+        knock.values = (0...samples).map { jolt.offset(since: jolt.duration * Double($0) / Double(samples)) }
+        knock.beginTime = CACurrentMediaTime() + delay
+        knock.duration = jolt.duration
+        knock.isAdditive = true
+        view.layer.add(knock, forKey: "jolt")
     }
 
     private static let samples = 60
 
     #if DEBUG
-        /// `TAILSCODE_TRANSFORM_PACE=0.08` slows the edge run so a screenshot can catch it.
-        private static let pace = ProcessInfo.processInfo.environment["TAILSCODE_TRANSFORM_PACE"].flatMap(Double.init) ?? 1
+        /// `TAILSCODE_TRANSFORM_PACE=0.08` slows the edge run and the box's burst so a screenshot can
+        /// catch them.
+        static let pace = ProcessInfo.processInfo.environment["TAILSCODE_TRANSFORM_PACE"].flatMap(Double.init) ?? 1
     #else
-        private static let pace = 1.0
+        static let pace = 1.0
     #endif
 
     private static func shake(_ box: UIView, _ quake: AuraTransformation.Quake) {

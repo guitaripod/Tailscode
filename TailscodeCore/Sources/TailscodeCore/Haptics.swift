@@ -203,9 +203,9 @@ public enum HapticRecipe {
     /// A transformation as the hand feels it, each one told the way it goes on screen and timed to
     /// land with the moment `AuraTransformation` draws: the first a crack and a swelling burst, the
     /// second the same blow with lightning crackling off it, the third a rumble that builds while
-    /// the ground shakes and then the blow, the god form a calm warm swell that lands as one deep
-    /// thud when its light meets at the top, and the blue one crisp from the first instant,
-    /// glittering all the way round and cracking when it comes home. These are the one set of cues
+    /// the ground shakes and then the blow, the god form a deep charge that lands as one heavy thud
+    /// and its echo when its light slams together at the top, and the blue one crisp from the first
+    /// instant, glittering all the way round and cracking twice when it comes home. These are the one set of cues
     /// written to be felt as a game is, because a power going up is the one moment that is meant
     /// to be a show.
     public static func transformation(_ form: AuraForm) -> [HapticBeat] {
@@ -233,23 +233,24 @@ public enum HapticRecipe {
                 HapticBeat(start: impact + 0.01, duration: 0.34, intensity: 0.6, sharpness: 0.22),
             ] + crackle
         case .crimson:
-            let swell = [(0.0, 0.18), (0.14, 0.32), (0.28, 0.48)].map { start, intensity in
-                HapticBeat(start: start, duration: 0.15, intensity: intensity, sharpness: 0.04)
-            }
-            return swell + [
-                HapticBeat(start: impact, intensity: 0.95, sharpness: 0.14),
-                HapticBeat(start: impact + 0.01, duration: 0.4, intensity: 0.32, sharpness: 0.04, floor: 0.2),
+            let charge = HapticBeat(duration: impact, intensity: 0.5, sharpness: 0.06, floor: 0.15)
+            return [
+                charge,
+                HapticBeat(start: impact, intensity: 1, sharpness: 0.16),
+                HapticBeat(start: impact + 0.01, duration: 0.3, intensity: 0.55, sharpness: 0.04, floor: 0.2),
+                HapticBeat(start: impact + 0.11, intensity: 0.55, sharpness: 0.12, floor: 0.25),
             ]
         case .azure:
-            let glitter = stride(from: 0.04, to: impact - 0.02, by: 0.05).map {
-                HapticBeat(start: $0, intensity: 0.32, sharpness: 1, floor: 0.3)
+            let glitter = stride(from: 0.03, to: impact - 0.02, by: 0.04).map {
+                HapticBeat(start: $0, intensity: 0.34, sharpness: 1, floor: 0.3)
             }
             return [
                 HapticBeat(intensity: 0.8, sharpness: 0.85),
-                HapticBeat(start: 0.01, duration: impact, intensity: 0.22, sharpness: 0.6, floor: 0.2),
+                HapticBeat(start: 0.01, duration: impact, intensity: 0.26, sharpness: 0.6, floor: 0.2),
             ] + glitter + [
                 HapticBeat(start: impact, intensity: 1, sharpness: 0.9),
-                HapticBeat(start: impact + 0.01, duration: 0.2, intensity: 0.5, sharpness: 0.3),
+                HapticBeat(start: impact + 0.01, duration: 0.25, intensity: 0.6, sharpness: 0.3),
+                HapticBeat(start: impact + 0.1, intensity: 0.6, sharpness: 0.7, floor: 0.25),
             ]
         }
     }

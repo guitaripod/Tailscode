@@ -3,11 +3,13 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// Plays a transformation: the prompt box flares at the impact and shudders for the form that
-/// shakes the ground, and for the god forms streaks of polished metal race round the window's edge
-/// and meet. This desk has no haptics to feel it with, so the light carries it alone.
+/// Plays a transformation: the prompt box throws its bolts at the impact and shudders for the form
+/// that shakes the ground, for the god forms streaks of polished metal race round the window's edge
+/// and slam together, and from the third form up the window's content takes the blow. This desk
+/// has no haptics to feel it with, so the light and the knock carry it alone.
 ///
-/// The shudder is a CSS animation sampled once from Core (`MatrixStylesheet.quakeRules`), so GTK
+/// The shudder and the knock are CSS animations sampled once from Core (`MatrixStylesheet.quakeRules`,
+/// `MatrixStylesheet.joltRules`), so GTK
 /// plays it with nothing asked of this side; the run is one widget of render nodes (edgerun.c) laid
 /// over the window for the second it lasts, fed a frame of Core's geometry on each tick of its own
 /// frame clock at the display's rate, because a streak this fast stutters at the activity tempo.
@@ -28,14 +30,18 @@ final class TransformationStage {
 
     private static var now: Double { Double(g_get_monotonic_time()) / 1_000_000 }
 
-    /// `TAILSCODE_TRANSFORM_PACE=0.05` slows the run so a headless shot can catch it.
-    private static let pace = ProcessInfo.processInfo.environment["TAILSCODE_TRANSFORM_PACE"].flatMap(Double.init) ?? 1
+    /// `TAILSCODE_TRANSFORM_PACE=0.05` slows the run and the box's burst so a headless shot can
+    /// catch them.
+    static let pace = ProcessInfo.processInfo.environment["TAILSCODE_TRANSFORM_PACE"].flatMap(Double.init) ?? 1
 
     static func play(_ move: AuraTransformation, from box: UnsafeMutablePointer<GtkWidget>, aura: AuraPainter) {
         AppLog.write(.ui, "transform to \(move.form)")
         aura.flare(after: move.impact)
         guard RepeatingMotion.deskAllows else { return }
         if move.quake != nil { shudder(box, for: move.quake?.duration ?? 0) }
+        if let jolt = move.jolt, let content = rootOverlay(of: box).flatMap({ gtk_overlay_get_child(op($0)) }) {
+            knock(content, form: move.form, until: move.impact + jolt.duration)
+        }
         guard let edge = move.edge, let overlay = rootOverlay(of: box) else { return }
         let stage = TransformationStage(move, edge: edge, over: overlay, radius: cornerRadius(of: box))
         playing[ObjectIdentifier(stage)] = stage
@@ -128,6 +134,20 @@ final class TransformationStage {
         Gtk.after(UInt32(duration * 1000) + 50) {
             guard let box = held.widget else { return }
             Gtk.removeClass(box, "aura-quake")
+        }
+    }
+
+    /// The window's content knocked down and back on the impact through the stylesheet's keyframes,
+    /// which wait for the impact themselves; the run's light is laid over the content, so it stays
+    /// on the window's corners while the rest takes the blow.
+    private static func knock(_ content: UnsafeMutablePointer<GtkWidget>, form: AuraForm, until end: Double) {
+        let name = MatrixStylesheet.joltClass(form)
+        Gtk.removeClass(content, name)
+        Gtk.addClass(content, name)
+        let held = Gtk.WeakWidget(content)
+        Gtk.after(UInt32(end * 1000) + 50) {
+            guard let content = held.widget else { return }
+            Gtk.removeClass(content, name)
         }
     }
 
