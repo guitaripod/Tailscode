@@ -13,6 +13,8 @@ extension MatrixStylesheet {
 
         \(Self.joltRules)
 
+        \(formNameRules())
+
         .chip {
             \(t(.chip))
             min-height: 0;
@@ -512,6 +514,24 @@ extension MatrixStylesheet {
         return ".aura-quake { animation: aura-quake \(Int(quake.duration * 1000))ms linear; }\n"
             + "@keyframes aura-quake { \(frames.joined(separator: " ")) }"
     }()
+
+    /// Each form's name as a transformation calls it out under the lifted face: in the form's ink
+    /// with its glow round it, a shout rather than a label.
+    func formNameRules() -> String {
+        let dark = palette.isDark
+        let forms = AuraForm.allCases.compactMap { form -> String? in
+            guard form.title != nil else { return nil }
+            let colors = form.callout(dark: dark)
+            return ".form-name-\(form) { color: \(Self.css(colors.ink, alpha: 1)); "
+                + "text-shadow: 0 0 \(dark ? 10 : 4)px \(Self.css(colors.glow, alpha: dark ? 0.9 : 0.35)); }"
+        }
+        return ".form-name { \(t(.formName)) }\n" + forms.joined(separator: "\n")
+    }
+
+    private static func css(_ color: FaceRGB, alpha: Double) -> String {
+        let channel = { (value: Double) in Int((min(1, max(0, value)) * 255).rounded()) }
+        return "rgba(\(channel(color.red)), \(channel(color.green)), \(channel(color.blue)), \(alpha))"
+    }
 
     /// The class that knocks the window's content when `form` lands.
     static func joltClass(_ form: AuraForm) -> String { "aura-jolt-\(form)" }

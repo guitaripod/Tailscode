@@ -210,6 +210,9 @@ extension SelfTest {
             case "fold":
                 if gtk_init_check() == 0 { report("preview fold: no display"); exit(2) }
                 report("preview fold: \(try checkPreviewFold()) claims hold — the angle, its chords and its drag")
+            case "lift":
+                if gtk_init_check() == 0 { report("transformation lift: no display"); exit(2) }
+                report("transformation lift: \(try checkTransformationLift()) claims hold")
             case "preview":
                 if gtk_init_check() == 0 { report("preview: no display"); exit(2) }
                 report("preview: \(try checkPreviewPane()) claims hold")

@@ -845,6 +845,8 @@ GtkWidget *tailscode_box_new_with_role(
 /// A move made this way is drawn and picked at the new place and never measures or lays out the
 /// child again, which is what lets a sheet slide in over a studio that must not re-wrap per frame.
 void tailscode_fixed_place(GtkWidget *fixed, GtkWidget *child, double x, double y);
+/// The same, the child scaled by `scale` about its own corner after it is moved there.
+void tailscode_fixed_place_scaled(GtkWidget *fixed, GtkWidget *child, double x, double y, double scale);
 
 /// The sentence assistive technology reads after a control's name — the hint on Done while a
 /// render is out. NULL or empty takes it away. The call is variadic, so Swift cannot make it.

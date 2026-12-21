@@ -3,10 +3,11 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// Plays a transformation: the prompt box throws its bolts at the impact and shudders for the form
+/// Plays a transformation: the agent is lifted out of the window's title to power up over the chat
+/// (`TransformationLift`), the prompt box throws its bolts at the impact and shudders for the form
 /// that shakes the ground, for the god forms streaks of polished metal race round the window's edge
-/// and slam together, and from the third form up the window's content takes the blow. This desk
-/// has no haptics to feel it with, so the light and the knock carry it alone.
+/// and slam together on the blow, and from the third form up the window's content takes it. This
+/// desk has no haptics to feel it with, so the light and the knock carry it alone.
 ///
 /// The shudder and the knock are CSS animations sampled once from Core (`MatrixStylesheet.quakeRules`,
 /// `MatrixStylesheet.joltRules`), so GTK
@@ -30,14 +31,18 @@ final class TransformationStage {
 
     private static var now: Double { Double(g_get_monotonic_time()) / 1_000_000 }
 
-    /// `TAILSCODE_TRANSFORM_PACE=0.05` slows the run and the box's burst so a headless shot can
-    /// catch them.
+    /// `TAILSCODE_TRANSFORM_PACE=0.05` slows the run, the box's burst and the lifted face so a
+    /// headless shot can catch them.
     static let pace = ProcessInfo.processInfo.environment["TAILSCODE_TRANSFORM_PACE"].flatMap(Double.init) ?? 1
 
-    static func play(_ move: AuraTransformation, from box: UnsafeMutablePointer<GtkWidget>, aura: AuraPainter) {
-        AppLog.write(.ui, "transform to \(move.form)")
+    static func play(
+        _ move: AuraTransformation, from box: UnsafeMutablePointer<GtkWidget>, aura: AuraPainter,
+        lift: TransformationLift.Face? = nil
+    ) {
+        AppLog.write(.ui, "transform to \(move.form) lift=\(lift != nil)")
         aura.flare(after: move.impact)
         guard RepeatingMotion.deskAllows else { return }
+        if let lift, let overlay = rootOverlay(of: box) { TransformationLift.play(lift, move: move, over: overlay) }
         if move.quake != nil { shudder(box, for: move.quake?.duration ?? 0) }
         if let jolt = move.jolt, let content = rootOverlay(of: box).flatMap({ gtk_overlay_get_child(op($0)) }) {
             knock(content, form: move.form, until: move.impact + jolt.duration)
@@ -80,8 +85,8 @@ final class TransformationStage {
     }
 
     private func step() {
-        let time = (Self.now - start) * Self.pace
-        guard time < move.duration else { return finish() }
+        let elapsed = (Self.now - start) * Self.pace
+        guard elapsed < move.duration else { return finish() }
         let width = Double(gtk_widget_get_width(run))
         let height = Double(gtk_widget_get_height(run))
         guard width > 0, height > 0 else { return }
@@ -94,6 +99,7 @@ final class TransformationStage {
             tailscode_edge_run_loop(run, whole, Int32(whole.count / 2))
         }
         guard let loop else { return }
+        let time = elapsed - move.edgeStart
         var bodies: [Double] = []
         var bodyCounts: [Int32] = []
         var heads: [Double] = []
@@ -115,7 +121,7 @@ final class TransformationStage {
                 glints += [place.x + inset, place.y + inset, glint.light]
             }
         }
-        let sheen = 90 * time / (edge.run + edge.ring)
+        let sheen = 90 * max(0, time) / (edge.run + edge.ring)
         tailscode_edge_run_frame(
             run, bodies, bodyCounts, Int32(bodyCounts.count), heads, headCounts, Int32(headCounts.count),
             edge.ringing(at: time), glints, Int32(glints.count / 3), sheen)

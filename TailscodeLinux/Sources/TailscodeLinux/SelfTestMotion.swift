@@ -434,7 +434,7 @@ extension SelfTest {
         try expect(
             tailscode_live_ticks() == clocks,
             "and everything the sweep started asks for no more frames than the client began with")
-        return checks
+        return checks + (try checkTransformationLift())
     }
 
     /// A picture must come back byte-identical, keyed to its server file — and two different

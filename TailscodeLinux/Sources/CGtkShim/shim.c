@@ -4709,6 +4709,14 @@ void tailscode_fixed_place(GtkWidget *fixed, GtkWidget *child, double x, double 
     gsk_transform_unref(transform);
 }
 
+void tailscode_fixed_place_scaled(GtkWidget *fixed, GtkWidget *child, double x, double y, double scale) {
+    GskTransform *transform = gsk_transform_translate(
+        NULL, &GRAPHENE_POINT_INIT((float)x, (float)y));
+    transform = gsk_transform_scale(transform, (float)scale, (float)scale);
+    gtk_fixed_set_child_transform(GTK_FIXED(fixed), child, transform);
+    gsk_transform_unref(transform);
+}
+
 void tailscode_set_accessible_description(GtkWidget *widget, const char *text) {
     if (text && text[0] != '\0') {
         gtk_accessible_update_property(

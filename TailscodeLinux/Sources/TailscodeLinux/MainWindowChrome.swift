@@ -705,6 +705,18 @@ extension MainWindow {
         gtk_widget_set_visible(headerFace.widget, 1)
     }
 
+    /// The title's face lifted out for `pane`'s climb from `old` to `new`, wearing its agent, or
+    /// none when the title shows another chat or no face at all.
+    func liftedFace(of pane: ChatPane, from old: AuraForm, to new: AuraForm) -> TransformationLift.Face? {
+        guard pane === splitHost?.activePane, let crest = headerFace.crest, let seed = headerFaceChat,
+            gtk_widget_get_visible(headerFace.widget) != 0
+        else { return nil }
+        return TransformationLift.Face(
+            view: headerFace, before: AgentCrest(agent: crest.agent, name: crest.name, maker: crest.maker, form: old),
+            after: AgentCrest(agent: crest.agent, name: crest.name, maker: crest.maker, form: new),
+            icon: headerFaceState.settled ? nil : headerFaceState.icon, seed: seed, pane: pane.root)
+    }
+
     /// The file tree and the terminal are workspace chrome, not pane chrome: they point at the
     /// focused pane's project, and follow focus rather than multiplying per pane.
     func workspaceSyncIfFocused(_ pane: ChatPane) {

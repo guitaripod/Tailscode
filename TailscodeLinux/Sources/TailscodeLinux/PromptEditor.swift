@@ -471,11 +471,16 @@ final class PromptEditor: @unchecked Sendable {
     }
 
     /// Plays the climb from `old` to the form the box now wears, if it climbed at all, on the frame
-    /// that wears the ring.
+    /// that wears the ring, with the agent lifted out of the title where the box has one.
     func transform(from old: AuraForm) {
         guard let move = AuraTransformation.climb(from: old, to: aura.form) else { return }
-        TransformationStage.play(move, from: gtk_widget_get_parent(aura.widget) ?? widget, aura: aura)
+        TransformationStage.play(
+            move, from: gtk_widget_get_parent(aura.widget) ?? widget, aura: aura, lift: lifting?(old, aura.form))
     }
+
+    /// The title's face to lift out for a climb from one form to another, where the box has a
+    /// title with a face in it.
+    var lifting: ((AuraForm, AuraForm) -> TransformationLift.Face?)?
 
     /// Puts the light out whatever the draft says — for a surface that is being let go of, where
     /// the words are about to stop being anybody's.

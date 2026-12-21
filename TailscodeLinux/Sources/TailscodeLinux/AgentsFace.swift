@@ -11,7 +11,8 @@ import TailscodeCore
 /// sidebar wear it, and the unread dot stands in a notch cut from the lower corner. The aura burns
 /// past the face's square on a picture of its own, painted again only when its drawing changes, a
 /// dozen times a second, under a glow the GPU lights, while the character above it moves with
-/// every frame.
+/// every frame. A climb it sees plays out as a transformation (`FaceEvolution`), its light and
+/// lit silhouette drawn with the character at the display's own rate until the show is over.
 final class AgentsFace: @unchecked Sendable {
     enum Size {
         case row, card, peek
@@ -21,6 +22,8 @@ final class AgentsFace: @unchecked Sendable {
         case header
         /// Megatron keeping watch over an empty board.
         case keeper
+        /// The face a transformation lifts out of the chat's title and powers up at this size.
+        case stage(Double)
 
         var side: Double {
             switch self {
@@ -30,6 +33,7 @@ final class AgentsFace: @unchecked Sendable {
             case .list: return 24
             case .header: return 26
             case .keeper: return 72
+            case .stage(let side): return side
             }
         }
 
@@ -54,6 +58,9 @@ final class AgentsFace: @unchecked Sendable {
     private var motion = FaceMotion(seed: "")
     private var current: FaceFrame?
     private var lastDrawn = -Double.infinity
+    /// How fast the face's clock runs against the desk's, below one only to slow a transformation
+    /// down for a screenshot.
+    var pace = 1.0
     private lazy var lap = RepeatingMotion(holding: false) { [weak self] in self?.step() }
 
     init(size: Size) {
@@ -137,6 +144,9 @@ final class AgentsFace: @unchecked Sendable {
     /// it.
     var isMoving: Bool { lap.isTurning }
 
+    /// Whether the face is transforming, drawn at the display's own rate until it is done.
+    var evolving: Bool { current?.evolving ?? false }
+
     private func wear(
         _ crest: AgentCrest?, megatron: Bool = false, pose: FacePose, unread: Bool, seed: String?,
         finishedAt: Date? = nil
@@ -171,7 +181,8 @@ final class AgentsFace: @unchecked Sendable {
 
     private func step() {
         let time = Self.now
-        guard ActivityTuning.wantsFrame(at: time, lastDrawn: lastDrawn, rate: FaceMotion.frameRate(pose)) else { return }
+        let rate = evolving ? FaceFrame.evolutionFrameRate : FaceMotion.frameRate(pose)
+        guard ActivityTuning.wantsFrame(at: time, lastDrawn: lastDrawn, rate: rate) else { return }
         render(at: time, still: false)
     }
 
@@ -182,7 +193,7 @@ final class AgentsFace: @unchecked Sendable {
         current =
             still
             ? FaceMotion.still(pose, cast: cast, dark: dark)
-            : motion.frame(at: time, pose: pose, cast: cast, dark: dark)
+            : motion.frame(at: time * pace, pose: pose, cast: cast, dark: dark)
         canvas.redraw()
     }
 
@@ -208,12 +219,12 @@ final class AgentsFace: @unchecked Sendable {
         return (middle - 12 * unit, middle - 12 * unit, unit)
     }
 
-    /// The glow the GPU lights, and the aura's flames on a picture painted again only when their
-    /// drawing changes.
+    /// The glow the GPU lights, a transformation's with it, and the aura's flames on a picture
+    /// painted again only when their drawing changes.
     private func underneath(_ snapshot: WallSnapshot, _ rect: WatchRect) {
-        guard let frame = current, !frame.aura.isEmpty else { return }
+        guard let frame = current, !frame.aura.isEmpty || !frame.burst.glows.isEmpty else { return }
         let at = heroAt
-        for glow in frame.aura.glows where glow.alpha > 0.005 {
+        for glow in frame.aura.glows + frame.burst.glows where glow.alpha > 0.005 {
             let ink = PartyInk(red: glow.color.red, green: glow.color.green, blue: glow.color.blue)
             let alpha = glow.alpha * frame.opacity
             snapshot.radial(
@@ -224,6 +235,7 @@ final class AgentsFace: @unchecked Sendable {
                     WallStop(offset: 1, ink: ink, alpha: 0),
                 ])
         }
+        guard !frame.aura.isEmpty else { return }
         let key = "\(frame.aura.drawing)/\(cornered)/\(unread)"
         auraPicture.ensure(key, width: rect.width, height: rect.height, in: snapshot) { cr, width, height in
             cairo_save(cr)
@@ -273,6 +285,7 @@ final class AgentsFace: @unchecked Sendable {
         cairo_save(cr)
         clipCuts(cr, width: width, height: height)
         cairo_push_group(cr)
+        Self.lights(frame.burst.behind, in: cr, at: at)
         if !frame.hero.isEmpty {
             cairo_push_group(cr)
             let heroInk = ink(frame.heroInk)
@@ -288,6 +301,7 @@ final class AgentsFace: @unchecked Sendable {
             cairo_set_operator(cr, CAIRO_OPERATOR_OVER)
             cairo_pop_group_to_source(cr)
             cairo_paint_with_alpha(cr, frame.heroAlpha)
+            if let flash = frame.flash { Self.silhouette(frame, lit: flash, in: cr, at: at) }
         } else {
             Self.letter(
                 crest?.initial ?? "·", in: cr, at: (middle, middle), size: size.whole * 0.42, ink: ink(.crest),
@@ -300,6 +314,7 @@ final class AgentsFace: @unchecked Sendable {
             cairo_fill(cr)
         }
         Self.lights(frame.aura.front, in: cr, at: at)
+        Self.lights(frame.burst.front, in: cr, at: at)
         cairo_pop_group_to_source(cr)
         cairo_paint_with_alpha(cr, frame.opacity)
         cairo_restore(cr)
@@ -323,6 +338,24 @@ final class AgentsFace: @unchecked Sendable {
         cairo_arc(cr, notch.x, notch.y, cuts.dot / 2, 0, 2 * .pi)
         PartyInk(hex: palette.accent).set(cr, alpha: 1)
         cairo_fill(cr)
+    }
+
+    /// The character's whole silhouette, eyes and windows filled, in `flash`'s light over its own
+    /// inks, faded as one.
+    private static func silhouette(
+        _ frame: FaceFrame, lit flash: FaceFlash, in cr: OpaquePointer, at: (x: Double, y: Double, unit: Double)
+    ) {
+        let shapes = frame.hero.filter { $0.role != .cut }
+        guard flash.alpha > 0.005, !shapes.isEmpty else { return }
+        cairo_push_group(cr)
+        cairo_set_source_rgba(cr, flash.color.red, flash.color.green, flash.color.blue, 1)
+        for shape in shapes {
+            trace(shape.outline, in: cr, at: at)
+            cairo_set_fill_rule(cr, shape.evenOdd ? CAIRO_FILL_RULE_EVEN_ODD : CAIRO_FILL_RULE_WINDING)
+            cairo_fill(cr)
+        }
+        cairo_pop_group_to_source(cr)
+        cairo_paint_with_alpha(cr, flash.alpha * frame.heroAlpha)
     }
 
     /// Lays an outline from the 24-unit box a face is drawn in onto the canvas, `unit` points to a

@@ -188,6 +188,10 @@ extension ChatPane {
             self?.recordDraft()
             self?.predictionBoxChanged()
         }
+        editor.lifting = { [weak self] old, new in
+            guard let self else { return nil }
+            return self.host?.liftedFace(of: self, from: old, to: new)
+        }
         gtk_box_append(ptr(row), editor.widget)
 
         Gtk.acceptFileDrops(on: row) { [weak self] paths in
