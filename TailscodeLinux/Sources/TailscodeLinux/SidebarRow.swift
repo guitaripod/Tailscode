@@ -318,7 +318,9 @@ enum SidebarRow {
         face.show(crest, column: model.columnMark, seed: model.entry.session.id)
         switch model.columnMark {
         case .activity(let activity): Tip.set(face.widget, "\(crest.spoken) · \(activity.spoken)")
-        case .unread: Tip.set(face.widget, "\(crest.spoken) · \(Localized.text("Unread"))")
+        case .unread:
+            Tip.set(face.widget, "\(crest.spoken) · \(Localized.text("Unread"))")
+            Gtk.addClass(face.widget, "unread-dot")
         case .none: Tip.set(face.widget, crest.spoken)
         }
         Gtk.addClass(face.widget, "row-state")
