@@ -400,6 +400,9 @@ extension MainWindow {
             if let analytics = ShareFixtures.analytics(named: argument.isEmpty ? "rich" : argument) {
                 ShareCardDialog.present(analytics, parent: self.window)
             }
+        case "level":
+            self.activePane.setChosenEffort(argument == "server" ? nil : argument)
+            FileHandle.standardOutput.write(Data("FORM \(self.activePane.editor.auraForm)\n".utf8))
         case "type":
             let pane = self.activePane
             pane.driverType(argument)
