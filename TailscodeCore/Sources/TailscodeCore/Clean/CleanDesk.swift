@@ -376,10 +376,11 @@ public final class CleanDesk: @unchecked Sendable {
     }
 
     private func evict() {
-        guard entries.count > Self.heldReplies else { return }
-        let oldest = entries.filter { !$0.value.asking }.sorted { $0.value.wanted < $1.value.wanted }
-            .prefix(entries.count - Self.heldReplies)
-        for (id, _) in oldest { entries.removeValue(forKey: id) }
+        while entries.count > Self.heldReplies,
+            let oldest = entries.lazy.filter({ !$0.value.asking }).min(by: { $0.value.wanted < $1.value.wanted })?.key
+        {
+            entries.removeValue(forKey: oldest)
+        }
     }
 
     /// Starts the newest reply still owed a model's version when nothing else is out. An ask that

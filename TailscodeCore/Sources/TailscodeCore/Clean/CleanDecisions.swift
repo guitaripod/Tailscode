@@ -78,6 +78,7 @@ public enum CleanDecisions {
     /// A reply carrying the model's own chat-template tags (`</reasoning_end>`, `<tool call>`) is a
     /// model talking to itself, so its questions are never the person's to answer.
     static func leaksTemplate(_ body: String) -> Bool {
+        guard body.utf8.contains(UInt8(ascii: "<")) else { return false }
         let lower = body.lowercased()
         return ["</reasoning_end>", "<reasoning_end>", "<tool call>", "<tool_call>", "</tool_call>", "<assistant>",
             "</assistant>", "<|im_start|>", "<|im_end|>", "<｜end▁of▁sentence｜>", "<｜assistant｜>"].contains {

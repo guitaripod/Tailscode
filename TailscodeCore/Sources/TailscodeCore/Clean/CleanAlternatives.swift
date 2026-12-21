@@ -245,11 +245,12 @@ enum CleanAlternatives {
 
     private static func matches(_ needle: [Character], in chars: [Character], at index: Int) -> Bool {
         guard index + needle.count <= chars.count else { return false }
-        return Array(chars[index..<(index + needle.count)]) == needle
+        return chars[index..<(index + needle.count)].elementsEqual(needle)
     }
 
     /// Splits on a separator outside parentheses.
     static func split(_ text: String, on separator: String) -> [String] {
+        guard text.contains(separator) else { return [text] }
         let needle = Array(separator)
         let chars = Array(text)
         var pieces: [String] = []

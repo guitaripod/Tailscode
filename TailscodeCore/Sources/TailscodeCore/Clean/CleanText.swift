@@ -210,34 +210,35 @@ public enum CleanText {
 
     /// A run of prose cut into sentences: a stop, a question or an exclamation mark, then a space
     /// and something that starts a sentence. A dot inside a version, a file name or an
-    /// abbreviation does not end one.
+    /// abbreviation does not end one. Read scalar by scalar, since every mark it looks for is a
+    /// scalar of its own, and the rules cut each reply into sentences several times.
     public static func sentences(_ text: String) -> [String] {
-        let chars = Array(text)
+        let scalars = Array(text.unicodeScalars)
         var out: [String] = []
         var start = 0
         var index = 0
         var depth = 0
         var inCode = false
-        while index < chars.count {
-            let char = chars[index]
-            if char == "`" { inCode.toggle() }
+        while index < scalars.count {
+            let scalar = scalars[index]
+            if scalar == "`" { inCode.toggle() }
             if !inCode {
-                if char == "(" { depth += 1 }
-                if char == ")" { depth = max(0, depth - 1) }
+                if scalar == "(" { depth += 1 }
+                if scalar == ")" { depth = max(0, depth - 1) }
             }
-            if !inCode, depth == 0, ".!?…".contains(char) {
+            if !inCode, depth == 0, Self.stops(scalar) {
                 var end = index + 1
-                while end < chars.count, ".!?…\"'”’)*".contains(chars[end]) { end += 1 }
-                if end >= chars.count {
+                while end < scalars.count, Self.stops(scalars[end]) || Self.closes(scalars[end]) { end += 1 }
+                if end >= scalars.count {
                     index = end
                     break
                 }
-                if chars[end].isWhitespace {
+                if scalars[end].properties.isWhitespace {
                     var next = end
-                    while next < chars.count, chars[next].isWhitespace { next += 1 }
-                    let opens = next >= chars.count || Self.opensSentence(chars[next])
-                    if opens && !Self.endsAbbreviation(chars, at: index, before: next) {
-                        let sentence = String(chars[start..<end]).trimmingCharacters(in: .whitespacesAndNewlines)
+                    while next < scalars.count, scalars[next].properties.isWhitespace { next += 1 }
+                    let opens = next >= scalars.count || Self.opensSentence(scalars[next])
+                    if opens && !Self.endsAbbreviation(scalars, at: index, before: next) {
+                        let sentence = Self.text(scalars[start..<end]).trimmingCharacters(in: .whitespacesAndNewlines)
                         if !sentence.isEmpty { out.append(sentence) }
                         start = next
                         index = next
@@ -247,23 +248,49 @@ public enum CleanText {
             }
             index += 1
         }
-        let tail = String(chars[min(start, chars.count)...]).trimmingCharacters(in: .whitespacesAndNewlines)
+        let tail = Self.text(scalars[min(start, scalars.count)...]).trimmingCharacters(in: .whitespacesAndNewlines)
         if !tail.isEmpty { out.append(tail) }
         return out
     }
 
-    private static func opensSentence(_ char: Character) -> Bool {
-        char.isUppercase || char.isNumber || "\"'“‘*`[(_".contains(char) || (char.isLetter && !char.isLowercase)
+    private static func text(_ scalars: ArraySlice<Unicode.Scalar>) -> String {
+        var view = String.UnicodeScalarView()
+        view.append(contentsOf: scalars)
+        return String(view)
     }
 
-    private static func endsAbbreviation(_ chars: [Character], at index: Int, before next: Int) -> Bool {
-        guard chars[index] == "." else { return false }
+    private static func stops(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar {
+        case ".", "!", "?", "\u{2026}": return true
+        default: return false
+        }
+    }
+
+    private static func closes(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar {
+        case "\"", "'", "\u{201D}", "\u{2019}", ")", "*": return true
+        default: return false
+        }
+    }
+
+    private static func opensSentence(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar {
+        case "\"", "'", "\u{201C}", "\u{2018}", "*", "`", "[", "(", "_": return true
+        default: break
+        }
+        let properties = scalar.properties
+        return properties.isUppercase || properties.numericType != nil
+            || (properties.isAlphabetic && !properties.isLowercase)
+    }
+
+    private static func endsAbbreviation(_ scalars: [Unicode.Scalar], at index: Int, before next: Int) -> Bool {
+        guard scalars[index] == "." else { return false }
         var start = index
-        while start > 0, chars[start - 1].isLetter || chars[start - 1] == "." { start -= 1 }
-        let word = String(chars[start..<index]).lowercased()
+        while start > 0, scalars[start - 1].properties.isAlphabetic || scalars[start - 1] == "." { start -= 1 }
+        let word = text(scalars[start..<index]).lowercased()
         if abbreviations.contains(word) { return true }
-        if numberedAbbreviations.contains(word) { return next < chars.count && chars[next].isNumber }
-        return word.count == 1 && word.first?.isLetter == true && index >= 2 && chars[index - 2] == "."
+        if numberedAbbreviations.contains(word) { return next < scalars.count && scalars[next].properties.numericType != nil }
+        return index - start == 1 && scalars[start].properties.isAlphabetic && index >= 2 && scalars[index - 2] == "."
     }
 
     /// Words a person reads: anything between spaces that holds a letter or a digit.
