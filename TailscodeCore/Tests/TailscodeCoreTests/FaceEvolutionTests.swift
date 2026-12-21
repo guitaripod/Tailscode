@@ -40,6 +40,19 @@ import Testing
         #expect(!after.evolving && after.burst.isEmpty && after.flash == nil)
     }
 
+    @Test("with flashing lights dimmed the silhouette only brightens toward the blow, and otherwise it strobes")
+    func dimmedFlashes() throws {
+        let move = try #require(AuraTransformation.of(.charged))
+        let show = FaceEvolution(from: .plain, to: .charged, began: 0, move: move)
+        let times = stride(from: 0.0, to: move.impact, by: 1.0 / 240).map { $0 }
+        func reversals(_ dimmed: Bool) -> Int {
+            let alphas = times.map { show.flash(at: $0, dark: true, dimmed: dimmed)?.alpha ?? 0 }
+            return zip(alphas, alphas.dropFirst()).filter { $0.0 > $0.1 + 1e-9 }.count
+        }
+        #expect(reversals(true) == 0)
+        #expect(reversals(false) > 6)
+    }
+
     @Test("a first frame, a still face, a fall and a hold never transform")
     func onlyAClimbTransforms() {
         var fresh = FaceMotion(seed: "x")

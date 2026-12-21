@@ -1,5 +1,14 @@
 import Foundation
 
+/// Whether the person asked the system to dim flashing lights, as the client reads it. A
+/// transformation's silhouette then brightens steadily as the power gathers instead of strobing,
+/// which it otherwise does up to seventeen times a second just before the blow.
+public enum FaceFlashes {
+    /// Written only by the client's interface thread when the setting changes and read by face
+    /// renders; a render that reads it a frame late strobes or brightens for that one frame.
+    nonisolated(unsafe) public static var dimmed = false
+}
+
 /// A face changing into a stronger form, the way a fighter powers up: it crouches, then swells with
 /// a heartbeat that quickens and shakes harder and harder inside a column of light while rings of it
 /// climb round its body, motes rush in and its silhouette strobes white, and in the last instant it
@@ -64,11 +73,11 @@ struct FaceEvolution: Sendable, Equatable {
 
     /// The light the character's whole silhouette is lit with at `time`: strobing faster and
     /// brighter as the power gathers, whole on the blow, then fading to show the new form.
-    func flash(at time: Double, dark: Bool) -> FaceFlash? {
+    func flash(at time: Double, dark: Bool, dimmed: Bool = FaceFlashes.dimmed) -> FaceFlash? {
         let alpha: Double
         if time < landsAt {
             let u = time - began, g = gathered(at: time)
-            let strobe = 0.5 + 0.5 * cos(2 * .pi * (3 * u + 7 * u * u / move.impact))
+            let strobe = dimmed ? 0.5 : 0.5 + 0.5 * cos(2 * .pi * (3 * u + 7 * u * u / move.impact))
             let whole = FaceScene.smooth((u - move.impact + FaceEvolution.crush) / FaceEvolution.crush)
             alpha = max(pow(g, 1.4) * (0.35 + 0.65 * strobe), whole)
         } else {

@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NeuralMetalContext.warm()
         MeterRenderer.prewarm()
         MacAuraSpeaker.shared.warmIfOn()
+        FlashingLights.follow()
         MeterStage.shared.stillWhen = { !MotionBudget.animationAllowed }
         ReviewPromptPolicy.migrateIfNeeded()
         Self.typeWhatIsTyped()
