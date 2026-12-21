@@ -24,14 +24,19 @@ final class PhoneSidebar: NSObject {
         var entry: SessionEntry
         var isLive: Bool
         var look = ""
+        /// What the chat's row is acting out on Home now, and whether it has settled, so its face on the shelf acts
+        /// out the same.
+        var icon: ActivityIcon?
+        var settled = false
 
         var crest: AgentCrest { AgentCrest.read(entry) }
 
-        /// The picture of the agent's face, shared by every chat whose agent looks the same.
+        /// The face of this chat's agent: a picture while the drawer is being built, a living face once it shows.
         var art: MidgarSidebarArt {
             var hasher = Hasher()
             hasher.combine(crest)
             hasher.combine(look)
+            hasher.combine(ChatSelection.key(entry))
             return MidgarSidebarArt(Identifier.facePrefix + String(UInt(bitPattern: hasher.finalize()), radix: 36), shape: .icon)
         }
     }
@@ -80,6 +85,10 @@ final class PhoneSidebar: NSObject {
     private var outline: [String: SidebarOutline.Item] = [:]
     /// The face each picture key on the shelf is drawn from, with the traits it is drawn under.
     private var faceArt: [String: (crest: AgentCrest, traits: UITraitCollection)] = [:]
+    /// The chat each living face on the shelf stands for, and what it is acting out now.
+    private var facePoses: [String: Recent] = [:]
+    /// The living faces standing on the shelf, kept only while the shelf shows them.
+    private let liveFaces = NSMapTable<NSString, AgentFaceView>.strongToWeakObjects()
     /// The colours and machines the Pro stage's cards were last listed with, which its pictures are painted from.
     private var stageDrawing: (inks: ProStage.Inks, machines: [ProStage.Machine])?
     private var isStale = true
@@ -162,6 +171,8 @@ final class PhoneSidebar: NSObject {
         if let traits = workspace?.home.traitCollection {
             faceArt = Dictionary(facts.recent.map { ($0.art.key, ($0.crest, traits)) }) { first, _ in first }
         }
+        facePoses = Dictionary(facts.recent.map { ($0.art.key, $0) }) { first, _ in first }
+        for (key, recent) in facePoses { liveFaces.object(forKey: key as NSString).map { Self.wear($0, recent) } }
         stageDrawing = facts.inks.map { ($0, facts.machines) }
         listed = content
         isStale = false
@@ -181,7 +192,10 @@ final class PhoneSidebar: NSObject {
         let machine = servers.first { $0.id == target } ?? servers.first
         let traits = home.traitCollection
         let recent = Self.faced(home.viewModel.entries, isLive: home.isLive).map { chat in
-            Recent(entry: chat.entry, isLive: chat.isLive, look: AgentFaceArt.look(AgentCrest.read(chat.entry), traits: traits))
+            let face = home.rowFace(chat.entry)
+            return Recent(
+                entry: chat.entry, isLive: chat.isLive, look: AgentFaceArt.look(AgentCrest.read(chat.entry), traits: traits),
+                icon: face.icon, settled: face.settled)
         }
         return Facts(
             digest: ChatListDigest(listing: home.viewModel, isLive: home.isLive), recent: recent,
@@ -389,6 +403,19 @@ extension PhoneSidebar: MidgarSidebarDelegate {
 
     /// An agent's face on the shelf, or a card of the Pro stage's tour, painted off the main thread as the Pro sheet
     /// paints it.
+    /// A chat's agent on the shelf as its living face, acting out what the chat is doing while the drawer shows it.
+    func sidebar(_ sidebar: MidgarSidebar, liveViewFor art: MidgarSidebarArt) -> UIView? {
+        guard let recent = facePoses[art.key] else { return nil }
+        let face = AgentFaceView(size: .shelf)
+        Self.wear(face, recent)
+        liveFaces.setObject(face, forKey: art.key as NSString)
+        return face
+    }
+
+    private static func wear(_ face: AgentFaceView, _ recent: Recent) {
+        face.show(recent.crest, icon: recent.icon, settled: recent.settled, seed: recent.entry.session.id)
+    }
+
     func sidebar(_ sidebar: MidgarSidebar, imageFor art: MidgarSidebarArt) async -> UIImage? {
         if let face = faceArt[art.key] { return AgentFaceArt.image(face.crest, traits: face.traits) }
         guard let benefit = ProStage.Benefit(cardID: art.key), let drawing = stageDrawing else { return nil }
