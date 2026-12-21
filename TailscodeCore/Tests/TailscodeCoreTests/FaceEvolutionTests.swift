@@ -231,10 +231,10 @@ import Testing
         #expect(FaceLift.shout(at: duration, impact: impact, duration: duration).alpha == 0)
     }
 
-    @Test("the lifted face is about a third of the chat's smaller side, between 110 and 170 points")
+    @Test("the lifted face is about a quarter of the chat's smaller side, between 84 and 120 points")
     func theSide() {
-        #expect(FaceLift.side(width: 390, height: 844) == 140)
-        #expect(FaceLift.side(width: 200, height: 900) == 110)
-        #expect(FaceLift.side(width: 1400, height: 900) == 170)
+        #expect(FaceLift.side(width: 390, height: 844) == 101)
+        #expect(FaceLift.side(width: 200, height: 900) == 84)
+        #expect(FaceLift.side(width: 1400, height: 900) == 120)
     }
 }

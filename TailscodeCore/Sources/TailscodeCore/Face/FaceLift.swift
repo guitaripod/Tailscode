@@ -8,11 +8,11 @@ public enum FaceLift {
     /// How long the face takes to spring out of the title, and to fly back into it at the end.
     public static let out = 0.3, back = 0.34
 
-    /// The side the lifted face is drawn at over a chat `width` by `height` points: about a third
-    /// of the smaller of the two, never under 110 nor over 170, so the show it throws round itself
+    /// The side the lifted face is drawn at over a chat `width` by `height` points: about a quarter
+    /// of the smaller of the two, never under 84 nor over 120, so the show it throws round itself
     /// still leaves the chat in view.
     public static func side(width: Double, height: Double) -> Double {
-        min(170, max(110, (min(width, height) * 0.36).rounded()))
+        min(120, max(84, (min(width, height) * 0.26).rounded()))
     }
 
     /// How far from the title toward its spot the face stands `time` seconds into a show of
