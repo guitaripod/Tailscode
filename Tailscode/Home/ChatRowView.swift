@@ -319,17 +319,17 @@ final class ChatRowContentView: UIView, UIContentView {
 
     private static let ageGap: CGFloat = Theme.Spacing.xs + 2
 
-    /// Stands `made` at the row's leading edge, its tile's top on the title's line, in place of
-    /// the face that was there.
+    /// Stands `made` at the row's leading edge, in place of the face that was there, centred on the
+    /// row's words: the face has no tile to square up with the title any more, and a character
+    /// hung from the title's line sat high beside three lines with its aura breaking the card's top.
     private func placeFace(_ made: AgentFaceView) {
         NSLayoutConstraint.deactivate(facePlace)
         face?.removeFromSuperview()
         face = made
         addSubview(made)
-        let notch = Self.faceSize(for: traitCollection).notch
         facePlace = [
             made.leadingAnchor.constraint(equalTo: layoutMarginsGuide.leadingAnchor),
-            made.topAnchor.constraint(equalTo: layoutMarginsGuide.topAnchor, constant: -notch),
+            made.centerYAnchor.constraint(equalTo: text.centerYAnchor),
         ]
         NSLayoutConstraint.activate(facePlace)
     }
