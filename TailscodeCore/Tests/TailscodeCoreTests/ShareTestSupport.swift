@@ -2,6 +2,16 @@ import Foundation
 @testable import TailscodeCore
 
 enum ShareTestSupport {
+    static let moneyWords = ["estimate", "bill", "spent", "free", "unpriced", "no price"]
+
+    /// Every money mark and word in the text, any case: the text is lowered once and searched
+    /// literally, because a case-blind search per word cost nine times as much, over half of the
+    /// hidden-price sweep, the longest test of the run.
+    static func moneyLeaks(in text: String) -> [String] {
+        let lower = text.lowercased()
+        return (["$", "€"] + moneyWords).filter { lower.range(of: $0, options: .literal) != nil }
+    }
+
     typealias Block = AnalyticsShare.Block
 
     static func dump(_ block: Block) -> String {

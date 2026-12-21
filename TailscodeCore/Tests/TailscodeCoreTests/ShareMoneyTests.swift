@@ -5,21 +5,12 @@ import Testing
 
 @Suite("Share money")
 struct ShareMoneyTests {
-    private static let moneyWords = ["estimate", "bill", "spent", "free", "unpriced", "no price"]
-
     private func share(_ analytics: UsageAnalytics) -> AnalyticsShare {
         AnalyticsShare(analytics, now: ShareFixtures.now, calendar: ShareFixtures.calendar)
     }
 
     private func leaks(in text: String) -> [String] {
-        var found: [String] = []
-        if text.contains("$") { found.append("$") }
-        if text.contains("€") { found.append("€") }
-        for word in Self.moneyWords
-        where text.range(of: word, options: .caseInsensitive) != nil {
-            found.append(word)
-        }
-        return found
+        ShareTestSupport.moneyLeaks(in: text)
     }
 
     private func text(of card: AnalyticsShare.Card) -> String {

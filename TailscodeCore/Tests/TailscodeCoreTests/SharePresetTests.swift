@@ -13,17 +13,8 @@ struct SharePresetTests {
         try #require(ShareFixtures.analytics(named: "rich"))
     }
 
-    private static let moneyWords = ["estimate", "bill", "spent", "free", "unpriced", "no price"]
-
     private func leaks(in text: String) -> [String] {
-        var found: [String] = []
-        if text.contains("$") { found.append("$") }
-        if text.contains("€") { found.append("€") }
-        for word in Self.moneyWords
-        where text.range(of: word, options: .caseInsensitive) != nil {
-            found.append(word)
-        }
-        return found
+        ShareTestSupport.moneyLeaks(in: text)
     }
 
     @Test("The two intimate modules sit where the brief puts them")
