@@ -176,6 +176,7 @@ enum ParityManifest {
         case .cleanMode: return .implemented("CleanPane")
         case .ultracodeAura: return .implemented("ComposerAura")
         case .effortTransformation: return .implemented("TransformationStage")
+        case .transformationSounds: return .implemented("MacAuraSpeaker")
         case .stopTurn: return .implemented("cancelCurrentTurn")
         case .statusBand: return .implemented("StatusBandView")
         case .usagePanel: return .implemented("UsagePanel")
