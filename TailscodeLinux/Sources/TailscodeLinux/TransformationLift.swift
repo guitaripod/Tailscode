@@ -22,6 +22,7 @@ final class TransformationLift {
         let pane: UnsafeMutablePointer<GtkWidget>
     }
 
+    /// The face out now, which keeps itself until it lands; only the GTK thread lifts or lands one.
     private nonisolated(unsafe) static var current: TransformationLift?
 
     /// Whether a face is out of its title now, for the harness.
