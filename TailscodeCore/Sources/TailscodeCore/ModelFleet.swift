@@ -37,6 +37,7 @@ public enum ModelCatalogStore {
     public static func record(_ models: [ModelInfo], for profileID: String) {
         guard !models.isEmpty, let data = try? JSONEncoder().encode(models) else { return }
         ModelNews.absorb(old: cached(profileID), new: models, profileID: profileID)
+        ModelFamilies.note(models)
         UserDefaults.standard.set(data, forKey: prefix + profileID)
         decoded.keep(models, for: profileID)
     }

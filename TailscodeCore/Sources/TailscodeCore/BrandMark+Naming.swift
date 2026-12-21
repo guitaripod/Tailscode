@@ -2,10 +2,23 @@ import CodingAgentKit
 import Foundation
 
 extension BrandMark {
-    /// The mark of the company that made a model: its house's where the name is one the house
-    /// table reads, then the maker a gateway files it under (`openrouter/nvidia/…`), then a word of
-    /// its own name that only one maker uses. A model nobody here can place has no mark.
+    /// The mark of the company that made a model: the maker its server names as the model's
+    /// family (a codename such as Optimus Crime says nothing of the Qwen it is), then its house's
+    /// where the name is one the house table reads, then the maker a gateway files it under
+    /// (`openrouter/nvidia/…`), then a word of its own name that only one maker uses. A model
+    /// nobody here can place has no mark.
     public static func maker(id: String, name: String? = nil, providerID: String? = nil) -> BrandMark? {
+        if let family = ModelFamilies.family(of: id, providerID: providerID),
+            let mark = named(id: family, name: nil, providerID: nil)
+        {
+            return mark
+        }
+        return named(id: id, name: name, providerID: providerID)
+    }
+
+    /// The maker read off a model's own words: its id, its catalog name and the door it is
+    /// reached through.
+    private static func named(id: String, name: String?, providerID: String?) -> BrandMark? {
         if let house = ModelNeedles.house(id: id, name: name, providerID: providerID) {
             return ModelNeedles.houses[house].mark
         }
